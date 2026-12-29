@@ -286,11 +286,11 @@ RULES = [
     # W7 of the Calculus, record item 331 (Udi, 2026-12-28 18:24 UTC): a guard that is an initiator has each other agent that
     # the implication names in a primitive atom of its body; the condition of each act that had none (Calculus T32)
     ('Community Network', 'logic-pragmas.txt', 'her dispute with the provider Bob over Deal in Orga, provided Sum',
-     'her dispute with the provider Bob over Deal in Orga, provided Alice knows Carol, Sum'),
+     'her dispute with the provider Bob over Deal in Orga, provided Alice has Carol as an arbiter of Orga, Sum'),
     ('Community Network', 'logic-pragmas.txt', 'his dispute with the customer Alice over Deal in Orga, provided Sum',
-     'his dispute with the customer Alice over Deal in Orga, provided Bob knows Carol, Sum'),
+     'his dispute with the customer Alice over Deal in Orga, provided Bob has Carol as an arbiter of Orga, Sum'),
     ('Gigs', 'logic-pragmas.txt', 'raising to Carol the dispute in Orga, provided Bob has attested',
-     'raising to Carol the dispute in Orga, provided Alice knows Carol, Bob has attested'),
+     'raising to Carol the dispute in Orga, provided Alice has Carol as an arbiter of Orga, Bob has attested'),
     ('Disputes', 'logic-pragmas.txt', 'Raise: Alice may raise Issue with Bob in Orga to Carol, provided Alice is a participant of Orga,',
      'Raise: Alice may raise Issue with Bob in Orga to Carol, provided Alice knows Bob, Alice knows Carol, Alice is a participant of Orga,'),
     ('Warded Groups', 'logic-pragmas.txt', "Ward withdraw: Alice may withdraw Wendy from Bob's Grupo, provided Wendy has Alice as a guardian",
@@ -314,6 +314,17 @@ RULES = [
      'against a Carol-bond due Day, provided Alice knows Bob and Alice knows Carol.'),
     ('Coins', 'logic-pragmas.txt', 'Redeem: Alice may redeem a Bob-coin against a Carol-coin, provided Alice knows Bob.',
      'Redeem: Alice may redeem a Bob-coin against a Carol-coin, provided Alice knows Bob and Alice knows Carol.'),
+    # Alice comes to know the issuers of the coins and bonds Bob holds by the will of neither Bob nor the issuer, so that Chain Redemption of GC and GB holds with W7 (Currencies T29, 2026-12-28; Udi, 2026-12-29 12:14 UTC, record item 343, file 102, items 9 and 10)
+    ('Coins', 'contract.txt', '3. ○ Pricing. Alice will price her offerings in Alice-coins and accept them in payment at those prices.',
+     '3. ○ Pricing. Alice will price her offerings in Alice-coins and accept them in payment at those prices.\n4. ■ Ask: Alice may ask Bob, whom she knows, who issued the coins he holds, and while she holds a Bob-coin, Bob names each issuer to her.'),
+    ('Coins', 'logic-pragmas.txt', '3. ○ Pricing. Alice will price her offerings in Alice-coins and accept them in payment at those prices.\nLogic pragmas.\nVocabulary: ',
+     '3. ○ Pricing. Alice will price her offerings in Alice-coins and accept them in payment at those prices.\n4. ■ Ask: Alice may ask Bob for issuers, provided Alice knows Bob. Name issuer: Bob names Carol to Alice, provided Alice has asked Bob for issuers, Alice holds a Bob-coin and Bob holds a Carol-coin.\nLogic pragmas.\nVocabulary: x has asked y for issuers = asked_issuers(y,x); x has named z to y = named_issuer(x,z,y); '),
+    ('Coins', 'logic-pragmas.txt', 'After x redeems a y-coin against a z-coin: no longer x holds a y-coin, y holds a y-coin, no longer y holds a z-coin, x holds a z-coin and x knows z.',
+     'After x redeems a y-coin against a z-coin: no longer x holds a y-coin, y holds a y-coin, no longer y holds a z-coin, x holds a z-coin and x knows z.\nAfter x asks y for issuers, which requires that x has not asked y for issuers: x has asked y for issuers.\nAfter x names z to y, which requires that x has not named z to y: x has named z to y and y knows z.'),
+    ('Bonds', 'contract.txt', '1. ■ Redeem: Alice may redeem a Bob-coin, or a mature Bob-bond, she holds against any coin or bond held by Bob, whom she knows.',
+     '1. ■ Redeem: Alice may redeem a Bob-coin, or a mature Bob-bond, she holds against any coin or bond held by Bob, whom she knows.\n2. ■ Ask: Alice may ask Bob, whom she knows, who issued the coins and bonds he holds, and while she holds a Bob-coin or a Bob-bond, Bob names each issuer to her.'),
+    ('Bonds', 'logic-pragmas.txt', '\nLogic pragmas.\nVocabulary: ',
+     '\n2. ■ Ask: Coins:4. Name bond issuer: Bob names Carol to Alice, provided Alice has asked Bob for issuers, Alice holds a Bob-coin and Bob holds a Carol-bond due Day. Name issuer for bond: Bob names Carol to Alice, provided Alice has asked Bob for issuers, Alice holds a Bob-bond of any maturity and Bob holds a Carol-coin. Name bond issuer for bond: Bob names Carol to Alice, provided Alice has asked Bob for issuers, Alice holds a Bob-bond of any maturity and Bob holds a Carol-bond due Day.\nLogic pragmas.\nVocabulary: x holds a y-bond of any maturity = note(x,y,bond(_),*1); '),
     ('Funded DAO', 'logic-pragmas.txt', 'for Prop, provided Alice is the steward of Delos,',
      'for Prop, provided Alice knows Carol, Alice is the steward of Delos,'),
     ('Liquid DAO', 'logic-pragmas.txt', "Revoke: Carol may revoke her delegation to Dave in Alice's Delos.",
@@ -358,6 +369,16 @@ RULES = [
     ('Distrust', 'contract.txt', '2. ■ Propagate: Alice, who does not know Carol, may declare distrust of Carol provided her friend Bob has declared it.\n3. ■ Cease', '2. ■ Cease'),
     ('Distrust', 'logic-pragmas.txt', '2. ■ Propagate: Alice may declare distrust of Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice does not know Carol, Alice and Bob are friends and Bob has declared distrust of Carol.\n3. ■ Cease', '2. ■ Cease'),
     ('Separating Distrust', '*', '2. ○ Taking sides. Alice, whose friend Bob', '2. ○ Taking sides. Alice, who knows Carol and whose friend Bob'),
+    # The texts that Udi approved, 2026-12-29 12:14 UTC (record item 343; file 102): items 3 and 4 (Calculus T32), 11 and 12 (GFF T11)
+    ('Disputes', 'contract.txt', 'to Carol, provided Orga has Alice as a participant,', 'to Carol, provided Alice knows Bob and Carol, Orga has Alice as a participant,'),
+    ('Warnings', 'contract.txt', 'of an incident, provided Alice is an officer of Orga and Orga', 'of an incident, provided Alice knows Bob, Alice is an officer of Orga and Orga'),
+    ('Labelled Overlay', 'contract.txt', 'Alice, who has no Dave-pointer to her friend Bob,', 'Alice, who knows Dave and has no Dave-pointer to her friend Bob,'),
+    ('Labelled Overlay', 'contract.txt', 'Alice, who knows Carol and either has', 'Alice, who knows Carol and Dave and either has'),
+    # The same, item 13: the names of the arbiters go to each participant (GO T20, arbiter-record.patch of GO-Grassroots-Organisations)
+    ('Community Network', 'contract.txt', '2. ■ Arbitration. Raise: ', '2. ■ Arbitration. The names of the arbiters go to each participant. Raise: '),
+    ('Community Network', 'logic-pragmas.txt', '2. ■ Arbitration. Raise: Alice', '2. ■ Arbitration. Send arbiter: The arbiter Carol of Orga goes to Bob, provided Carol is an arbiter of Orga and Orga has Bob as a participant. Raise: Alice'),
+    ('Community Network', 'logic-pragmas.txt', 'Vocabulary: z has the stake', 'Vocabulary: x has w as an arbiter of z = arbiter_of(x,w,z); z has sent its arbiter w to y = arbiter_sent(z,w,y); w serves y as an arbiter of z = serves(w,y,z); z has the stake'),
+    ('Community Network', 'logic-pragmas.txt', "\nAfter x raises to w x's dispute", "\nAfter the arbiter w of z goes to y, which requires that z has not sent its arbiter w to y: y has w as an arbiter of z, w serves y as an arbiter of z and z has sent its arbiter w to y.\nAfter x raises to w x's dispute"),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -414,6 +435,18 @@ RULES_DIG = [
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'knows the public key of Other,', 'knows the public key of Pair,'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'Alice and Bob on Key and Other.', 'Alice and Bob on Key and Pair.'),
     ('Anonymous Matching', 'logic-pragmas.txt', 'Meet: Matching:2, only if Alice has the address of Carol and Carol has the address of Alice.', 'Meet: Matching:2, only if Post carries the public key of Key, Reply carries the public key of Pair, Alice has the address of Carol by Key and Pair from Dave, Carol has the address of Alice by Pair and Key from Dave and Dave is named by the one of Post and Reply whose public key has the smaller hash.'),     # GM T3, 2026-12-26 16:40 UTC
+    # "meeting key" for "one-time key" (Udi, 2026-12-29 11:22 UTC; record item 64 of the digital paper; GSA T15, 2026-12-29 11:49 UTC; GM T4 agrees)
+    ('Anonymous Rendezvous', 'contract.txt', 'A *one-time key* is', 'A *meeting key* is'),
+    ('Anonymous Rendezvous', 'contract.txt', 'each holding a one-time key and', 'each holding a meeting key and'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'A *one-time key* is', 'A *meeting key* is'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'Key and Pair one-time keys.', 'Key and Pair meeting keys.'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'provided Alice holds the one-time key Key,', 'provided Alice holds the meeting key Key,'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'x holds the one-time key k = one_time_key(x,k)', 'x holds the meeting key k = meeting_key(x,k)'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', ': x holds the one-time key k;', ': x holds the meeting key k;'),
+    ('Anonymous Matching', 'contract.txt', 'of a one-time key of its maker', 'of a meeting key of its maker'),
+    ('Anonymous Matching', 'contract.txt', 'with the one-time keys of the two posts', 'with the meeting keys of the two posts'),
+    ('Anonymous Matching', 'logic-pragmas.txt', 'of a one-time key of its maker', 'of a meeting key of its maker'),
+    ('Anonymous Matching', 'logic-pragmas.txt', 'Key and Pair one-time keys.', 'Key and Pair meeting keys.'),
     # Maths #37, 2026-12-19 15:34 UTC, at Udi's 15:30 UTC "ok, apply all changes and push": docs/marked-changes-68-2026-12-19.md of the Calculus repo, items 13 to 17 and 20
     ('Promoted Community Market', '*', 'An *offer* is a listing of Community Market,', 'An *offer* is a listing of Digital Community Market,'),     # item 13
     ('Directory', 'contract.txt', "List me: Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.", "List me: Alice may list herself with Dora by an email address of hers, with a name if she chooses, shown on Dora's page or not, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's."),     # item 15
@@ -440,11 +473,22 @@ RULES_DIG = [
     ('AppStore', 'logic-pragmas.txt', 'After x delists from d p of y:', 'After x delists from d p of y, which requires d lists p of y:'),
     ('AppStore', 'logic-pragmas.txt', "After x withdraws x's declaration of trust in d:", "After x withdraws x's declaration of trust in d, which requires x trusts the store d:"),
     # GM T2, 16:04 UTC (/mnt/project-files/spheres/review-2026-12-19/GM/confirm-7d4052179.md): W7 of Organisation ward acquaint; Q of Tennis Courts:4 and 5, the partner's booking
-    ('Tennis Courts', 'logic-pragmas.txt', ', provided Club is an organisation, Club has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.', ', provided Club is an organisation and Wendy is a ward.'),
-    ('Promoted Matching', 'logic-pragmas.txt', ', provided Orga is an organisation, Orga has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.', ', provided Orga is an organisation and Wendy is a ward.'),
-    ('Rehearsal Rooms', 'logic-pragmas.txt', ', provided Orga is an organisation, Orga has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.', ', provided Orga is an organisation and Wendy is a ward.'),
+    # The clause "Organisation ward acquaint" is deleted: Wards acquaint of Guardians:4 has its effect (GM T4; Udi, 2026-12-29 12:14 UTC, record item 343, file 102, items 6 to 8)
+    ('Promoted Matching', 'contract.txt', '\n1. ■ Organisation and ward. Organisation ward acquaint: Orga, an organisation, and Wendy, a ward, may jointly come to know each other.', ''),
+    ('Promoted Matching', 'logic-pragmas.txt', ', and extends the union.\n1. ■ Organisation and ward. Organisation ward acquaint: Orga and Wendy may jointly come to know each other, provided Orga is an organisation, Orga has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.\nLogic pragmas.\nAfter x and y come to know each other: x and y know each other.', '.'),
+    ('Rehearsal Rooms', 'contract.txt', '\n1. ■ Organisation and ward. Organisation ward acquaint: Orga, an organisation, and Wendy, a ward, may jointly come to know each other.', ''),
+    ('Rehearsal Rooms', 'logic-pragmas.txt', ', and extends the union.', '.'),
+    ('Rehearsal Rooms', 'logic-pragmas.txt', '\n1. ■ Organisation and ward. Organisation ward acquaint: Orga and Wendy may jointly come to know each other, provided Orga is an organisation, Orga has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.', ''),
+    ('Rehearsal Rooms', 'logic-pragmas.txt', '\nAfter x and y come to know each other: x and y know each other.', ''),
+    ('Tennis Courts', 'contract.txt', 'than the bound; Carol is the partner of the booking.', 'than the bound, provided Alice knows Carol; Carol is the partner of the booking.'),
+    ('Tennis Courts', 'contract.txt', 'than the bound; so a partner', 'than the bound, provided Alice knows Carol. So a partner'),
+    ('Tennis Courts', 'contract.txt', '\n2. ■ Organisation and ward. Organisation ward acquaint: Club, an organisation, and Wendy, a ward, may jointly come to know each other.\n3. ■ Cancel', '\n2. ■ Cancel'),
+    ('Tennis Courts', 'logic-pragmas.txt', '\n2. ■ Organisation and ward. Organisation ward acquaint: Club and Wendy may jointly come to know each other, provided Club is an organisation, Club has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.\n3. ■ Cancel', '\n2. ■ Cancel'),
+    ('Tennis Courts', 'logic-pragmas.txt', '\nAfter x and y come to know each other: x and y know each other.', ''),
+    ('Tennis Courts', '*', '\n4. ■ Withdraw as partner: ', '\n3. ■ Withdraw as partner: '),
+    ('Tennis Courts', '*', '\n5. ■ Partner: ', '\n4. ■ Partner: '),
     ('Tennis Courts', 'logic-pragmas.txt', 'with the consent of Carol, and then Club has Slot of Court partnered by Carol.', 'with the consent of Carol, and then Club has Slot of Court partnered by Carol and Carol has a booking of Slot of Court in Club.'),
-    ('Tennis Courts', 'logic-pragmas.txt', '3. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one.', '3. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one and no one has a booking of Slot of Court in Club.'),
+    ('Tennis Courts', 'logic-pragmas.txt', '2. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one.', '2. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one and no one has a booking of Slot of Court in Club.'),
     ('Tennis Courts', 'logic-pragmas.txt', 'in Club, provided Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one,', 'in Club, provided Alice has a booking of Slot of Court in Club, Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one,'),
     ('Tennis Courts', 'logic-pragmas.txt', 'After x withdraws from s of r in z: no longer z has s of r partnered by x.', 'After x withdraws from s of r in z: no longer z has s of r partnered by x and no longer x has a booking of s of r in z.'),
     ('Tennis Courts', 'logic-pragmas.txt', 'After x and y partner s of r in z: z has s of r partnered by y.', 'After x and y partner s of r in z: z has s of r partnered by y and y has a booking of s of r in z.'),
@@ -733,7 +777,7 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     "Workers' Cooperative": [('Pay for work: Alice [Pay for work] <member> <issuer> <denomination> <amount> <votes>', 'Pay for work: Alice [Pay for work] <denomination> <amount> <votes>'), ('  Carol [Vote to pay] <member> <issuer> <amount>', '  Carol [Vote to pay] <amount>'),
                              ('Distribute: Alice [Distribute] <member> <issuer> <denomination> <votes>', 'Distribute: Alice [Distribute] <denomination> <votes>'), ('  Carol [Vote to distribute] <member> <issuer>', '  Carol [Vote to distribute]')],
     'Labelled Overlay': [('Labeled point friend: Alice [Labeled point] <label>', 'Labeled point friend: Alice [Labeled point]')],
-    'Coins': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem] <issuer wanted>', 'Redeem: Alice [Redeem]')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
+    'Coins': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem] <issuer wanted>', 'Redeem: Alice [Redeem]\nAsk: Alice [Ask]')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
     'Bonds': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', 'Redeem: Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
     'Denominated Currencies': [('Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>', 'Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('  Alice [Redeem] <issuer wanted>', '  Alice [Redeem]'), ('  Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', '  Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
     'Notes': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>')],

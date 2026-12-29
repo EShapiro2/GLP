@@ -3,8 +3,6 @@ Interface pragmas.
 Look: 🎾, sharing
 Book: Alice [Book] <court> <slot>
   Carol: Alice asks you to partner her booking.
-Organisation and ward: Club [Organisation ward acquaint] <ward>
-  Wendy: Club wishes that you know each other.
 Cancel: Alice [Cancel]
 Withdraw as partner: Carol [Withdraw as partner]
 Partner: Alice [Partner]

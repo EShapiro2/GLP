@@ -12,3 +12,4 @@ Escrow: Alice [Deposit] <amount> <condition>
   Alice: Carol asks to return coins to you.
 Pay issuer: Alice [Pay issuer] <amount>
 Redeem: Alice [Redeem]
+Ask: Alice [Ask]

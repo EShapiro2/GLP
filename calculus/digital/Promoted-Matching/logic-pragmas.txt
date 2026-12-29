@@ -1,5 +1,2 @@
 Promoted Matching
-Promoted Matching unites an augmentation of Anonymous Matching and Digital Promoted Gossip, and extends the union.
-1. ■ Organisation and ward. Organisation ward acquaint: Orga and Wendy may jointly come to know each other, provided Orga is an organisation and Wendy is a ward.
-Logic pragmas.
-After x and y come to know each other: x and y know each other.
+Promoted Matching unites an augmentation of Anonymous Matching and Digital Promoted Gossip.
