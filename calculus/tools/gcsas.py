@@ -1780,7 +1780,7 @@ def kinds_line(c):
             if k.startswith("possibly"):
                 continue
             if len(names) > 1:
-                k = "child" if k == "children" else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
+                k = "child" if k == "children" else "list" + k[5:] if k.startswith("lists of ") else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
             for x in names:
                 out.setdefault(x, set()).add(k)
     return out
