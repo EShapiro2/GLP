@@ -96,13 +96,18 @@ import certify  # noqa: E402
 # alternatives, the initial one is abstract, but you have an option to switch to
 # digital, childhood, villagers"; his "yes" of 22:44 UTC to the coordinator's
 # points: the old contracts stay on the live site until the move, Childhood is
-# built over the abstract sphere of the test site and is not shown where a
-# contract that they share differs, and Villagers is in revision until its
-# sphere is built).  Each sphere is built by this file, into BUILD/sphere-<path>:
+# built over the abstract sphere of the test site and Villagers over the digital
+# one, and each is not shown, in revision, where a contract that they share
+# differs).  Each sphere is built by this file, into BUILD/sphere-<path>:
 # the abstract one is /next itself and /next/abstract, the others are below it.
 # CHILDREN_REPO is a clone of EShapiro2/Children, on the server the one that
 # deploy/subsite.sh keeps for the live /childhood, with its paper's PDF.
 CHILDREN_REPO = os.environ.get('CHILDREN_REPO') or '/var/lib/glp/childhood/src/git/Children'
+# The contracts of Villagers for /next are of the branch VILLAGERS_BRANCH of GLP,
+# which tools/publish.py of EShapiro2/Villagers prints from its commit under
+# review; the clone that deploy/subsite.sh keeps has those of the live site.
+# VILLAGERS_REPO names a directory with contracts/, in place of the branch.
+VILLAGERS_REPO, VILLAGERS_BRANCH = os.environ.get('VILLAGERS_REPO') or '', 'villagers-sphere'
 LITTLE = [('Abstract', 'abstract'), ('Digital', 'digital'), ('Childhood', 'childhood'), ('Villagers', 'villagers')]
 
 
@@ -110,35 +115,46 @@ def _git(*a):
     return subprocess.run(['git', '-C', GLP, *a], capture_output=True, text=True, errors='replace')
 
 
-def childhood_fault():
-    """Why Childhood is not built over this tree's abstract sphere, or ''.  contracts/MASTER.txt of its repository names the commit of
-    the spheres that its contracts are printed on; each contract that the two spheres share is to be the same there and here."""
-    cs = os.path.join(CHILDREN_REPO, 'contracts')
+def villagers_repo():
+    """A directory with the contracts/ of Villagers: VILLAGERS_REPO, or a clone of the branch, or '' where it is not to be had."""
+    if VILLAGERS_REPO:
+        return VILLAGERS_REPO
+    d = os.path.join(BUILD, 'villagers')
+    r = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', VILLAGERS_BRANCH, 'https://github.com/EShapiro2/GLP.git', d], capture_output=True, text=True)
+    return '' if r.returncode else d
+
+
+def sphere_fault(k, repo, base):
+    """Why the site k of a repository is not built over this tree's sphere base, abstract or digital, or ''.  contracts/MASTER.txt of
+    the repository names the commit of the spheres that its contracts are printed on; each contract that the two spheres share is to
+    be the same there and here."""
+    cs = os.path.join(repo, 'contracts')
     if not os.path.exists(os.path.join(cs, 'MASTER.txt')):
-        return 'there is no clone of its repository at ' + CHILDREN_REPO
-    m = re.search(r'calculus/abstract at ([0-9a-f]{40})', read(os.path.join(cs, 'MASTER.txt')))
+        return 'there is no clone of its repository at ' + repo
+    m = re.search(rf'calculus/{base} at ([0-9a-f]{{40}})', read(os.path.join(cs, 'MASTER.txt')))
     if not m:
-        return 'contracts/MASTER.txt names no commit of calculus/abstract'
+        return f'contracts/MASTER.txt names no commit of calculus/{base}'
     if _git('cat-file', '-e', m.group(1) + '^{commit}').returncode and _git('fetch', '-q', '--depth', '1', 'https://github.com/EShapiro2/GLP.git', m.group(1)).returncode:
         return 'the commit of contracts/MASTER.txt, ' + m.group(1)[:9] + ', is not to be had'
     own = {n for n in os.listdir(cs) if os.path.isdir(os.path.join(cs, n))}
-    both = sorted(own & set(os.listdir(os.path.join(GLP, 'calculus', 'abstract'))))
+    both = sorted(own & set(os.listdir(os.path.join(GLP, 'calculus', base))))
     if both:
         return 'it has a copy of its own of ' + ', '.join(both)
     env = {e: v for e, v in os.environ.items() if e not in [x['env'] for x in SUBSITES.values()]}
-    env.update({'CHILDREN_DIR': cs, 'SHARED_ONLY': '1'})
+    env.update({SUBSITES[k]['env']: cs, 'SHARED_ONLY': '1'})
     r = subprocess.run([sys.executable, '-I', os.path.abspath(__file__)], env={**env, 'GLP_ROOT': GLP, 'BUILD_DIR': os.path.join(BUILD, 'shared')}, capture_output=True, text=True)
     if r.returncode:
         return 'its contracts are not read: ' + (r.stderr.strip().splitlines() or ['?'])[-1]
-    differ = [n for n in r.stdout.split() if _git('diff', '--quiet', m.group(1), 'HEAD', '--', 'calculus/abstract/' + n).returncode]
+    differ = [n for n in r.stdout.split() if _git('diff', '--quiet', m.group(1), 'HEAD', '--', f'calculus/{base}/' + n).returncode]
     return f"{', '.join(differ)} changed since {m.group(1)[:9]}, on which its contracts are printed" if differ else ''
 
 
 def spheres_home():
     """Builds the test site whose home is the abstract sphere."""
     shutil.rmtree(BUILD, ignore_errors=True)
-    fault = childhood_fault()
-    state = {'childhood': 'in revision' if fault else '', 'villagers': 'in revision'}
+    repo = {'childhood': CHILDREN_REPO, 'villagers': villagers_repo()}
+    fault = {'childhood': sphere_fault('Children', repo['childhood'], 'abstract'), 'villagers': sphere_fault('Villagers', repo['villagers'], 'digital')}
+    state = {p: 'in revision' if f else '' for p, f in fault.items()}
     little = json.dumps([{'name': n, 'path': p, 'state': state.get(p, '')} for n, p in LITTLE])
 
     def one(k, **more):
@@ -158,12 +174,14 @@ def spheres_home():
     with open(p, 'w', encoding='utf-8') as f:
         f.write(t)
     shutil.copytree(one('Digital', DIGITAL_DIR=os.path.join(GLP, 'calculus', 'digital')), os.path.join(www, 'digital'))
-    if fault:
-        print('childhood: not shown, in revision: ' + fault)
-        return
-    pp = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(CHILDREN_REPO))), 'papers')
-    shutil.copytree(one('Children', CHILDREN_DIR=os.path.join(CHILDREN_REPO, 'contracts'), **({'PAPERS_DIR': pp} if os.path.exists(os.path.join(pp, 'Children.pdf')) else {})),
-                    os.path.join(www, 'childhood'))
+    for k, p in (('Children', 'childhood'), ('Villagers', 'villagers')):
+        if fault[p]:
+            print(p + ': not shown, in revision: ' + fault[p])
+            continue
+        # The paper's PDF, on the server, is that of the clone that deploy/subsite.sh keeps for the live site of the same path.
+        pp = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(CHILDREN_REPO))), 'papers') if p == 'childhood' else f'/var/lib/glp/{p}/papers'
+        shutil.copytree(one(k, **{SUBSITES[k]['env']: os.path.join(repo[p], 'contracts')}, **({'PAPERS_DIR': pp} if os.path.exists(os.path.join(pp, k + '.pdf')) else {})),
+                        os.path.join(www, p))
 
 
 LAYERS = [('schemas', 'schemas.txt'), ('verdict', 'verdict.txt'), ('vmat', 'vmat.tex'),
@@ -394,13 +412,17 @@ if VILLAGERS:
             texts[f] = os.path.join(VILLAGERS, f, 'contract.txt')
             VILL.add(f)
 # Where the repository's contracts/MASTER.txt says that its contracts are
-# printed on calculus/abstract, as the Children repository's does, the
-# contracts they inherit from are those of the abstract sphere, Identity,
-# Acquaintance and Ward among them, and not those of programs/ (ChatGPT's
-# review of 2026-12-27 of the Children contracts, through Code T49).
+# printed on calculus/abstract, as the Children repository's does, or on
+# calculus/digital, as the Villagers repository's, the contracts they inherit
+# from are those of that sphere, OVER, Identity, Acquaintance and Ward among
+# them, and not those of programs/ (ChatGPT's review of 2026-12-27 of the
+# Children contracts, through Code T49).
 BASES = set()
-_abs, _master = os.path.join(GLP, 'calculus', 'abstract'), os.path.join(VILLAGERS or '', 'MASTER.txt')
-if VILLAGERS and not ALONE and os.path.isdir(_abs) and os.path.exists(_master) and 'calculus/abstract' in read(_master):
+_master = os.path.join(VILLAGERS or '', 'MASTER.txt')
+_over = re.search(r'calculus/(abstract|digital) at ', read(_master)) if VILLAGERS and not ALONE and os.path.exists(_master) else None
+OVER = SUBSITES[SUB]['path'] if ALONE else _over.group(1) if _over else ''
+_abs = os.path.join(GLP, 'calculus', OVER)
+if _over and os.path.isdir(_abs):
     for f in sorted(os.listdir(_abs)):
         if f not in VILL and os.path.exists(os.path.join(_abs, f, 'contract.txt')):
             texts[f] = os.path.join(_abs, f, 'contract.txt')
@@ -539,7 +561,7 @@ for n in BASES:
     # Its owner and its paper are those of the contract of its name on main.
     cat[n]['meta'] = contract_text(MAIN_TEXTS[n])['meta'] if n in MAIN_TEXTS else []
 if ALONE or BASES:
-    for n in cat if ALONE else BASES:
+    for n in cat if ALONE else BASES | VILL:
         lp = os.path.join(os.path.dirname(texts[n]), 'logic-pragmas.txt')
         if os.path.exists(lp):
             ls = [l for l in read(lp).split('\n') if l.strip() and not l.startswith('%')]
@@ -559,7 +581,7 @@ if ALONE or BASES:
 # 11:52 UTC, in the project chat, through the coordinator: "yes"; until then,
 # from 2026-12-20 18:39 UTC, the page showed X's text too).
 INHERITS_X = re.compile(r'^(Digital (.+?)) inherits \2(?=[,.])')
-if SUB == 'Digital':
+if OVER == 'digital':
     for n, c in cat.items():
         m = INHERITS_X.match(c['preamble'])
         if m and os.path.exists(os.path.join(GLP, 'calculus', 'abstract', file_of(m.group(2)), 'contract.txt')):
@@ -568,7 +590,7 @@ NAMEID.update({c['name']: n for n, c in cat.items()})
 for c in cat.values():
     # 'inherits X' names a contract of the abstract sphere, which the digital
     # sphere does not hold; the relation after it is to Digital P.
-    c['extends'] = extends_of(c, [re.sub(r'^(Digital (.+?)) inherits \2, and ', r'\1 ', l) for l in read(texts[c['id']]).split('\n')] if SUB == 'Digital' else read(texts[c['id']]).split('\n'))
+    c['extends'] = extends_of(c, [re.sub(r'^(Digital (.+?)) inherits \2(?: \([^()]*\))?, and ', r'\1 ', l) for l in read(texts[c['id']]).split('\n')] if OVER == 'digital' else read(texts[c['id']]).split('\n'))
     own = next((l for l in c['meta'] if l.startswith('% Owner:')), '% Owner: ')
     c['owner'] = re.sub(r'[^A-Za-z].*$', '', own[len('% Owner:'):].strip()) or owners.get(c['id'], '')
     if c['id'] in VILL:
@@ -629,7 +651,7 @@ if TEST:
     WORLDS = os.environ.get('LIVE_WORLDS') or WORLDS
     compiled = [n for n in compiled if os.path.exists(os.path.join(WORLDS, f'live_{n.lower()}', 'platform.vglp'))]
 
-# The contracts of the abstract sphere that Childhood shows (childhood_fault, above).
+# The contracts of its sphere that the site of a repository shows (sphere_fault, above).
 if os.environ.get('SHARED_ONLY'):
     print(*sorted(BASES & KEEP))
     sys.exit()
@@ -715,7 +737,7 @@ if ALONE or BASES:
     # on main reaches the spheres when main is merged here, and not before.
     subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', _tree, '--ref', 'HEAD'], check=True, stdout=subprocess.DEVNULL,
                    env={**os.environ, 'GLP_DIR': GLP})
-    _s = os.path.join(_tree, SUBSITES[SUB]['path'] if ALONE else 'abstract')
+    _s = os.path.join(_tree, OVER)
     os.makedirs(os.path.join(_s, 'sections'), exist_ok=True)
     # A contract expand.py names in a FAIL line has no full contract shown.
     _e = subprocess.run([sys.executable, '-I', os.path.join('tools', 'expand.py')], cwd=_s, capture_output=True, text=True)
@@ -811,7 +833,7 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     # The icon and family the contract's Look line names, where its owner
     # wrote one, and else about.json's, which holds them until then.
     # A Digital X has X's, as the main site's contract X has them.
-    _a = about.get(n) or about.get(c.get('textOf', '')) or ['📄', 'other', '']
+    _a = about.get(n) or about.get(c.get('textOf', '')) or about.get(n.removeprefix('Digital-')) or ['📄', 'other', '']
     _icon, _family = look_line(c.get('pragmas', [])) or (_a[0], _a[1])
     c['icon'], c['family'], c['about'] = _icon, _family, _a[2] or c['title'] + '.'
     # The shown name starts with the letters, and a contract built on another

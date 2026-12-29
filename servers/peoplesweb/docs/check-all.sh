@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the test site and runs its checks: check2.js, check-spheres.js and check-home.js, at the same time.
-# Prints why Childhood is not shown, where it is not (tools/build.py, childhood_fault), and the contracts whose text changed since the last run here.
+# Prints why Childhood or Villagers is not shown, where it is not (tools/build.py, sphere_fault), and the contracts whose text changed since the last run here.
 # CHILDREN_REPO is a clone of EShapiro2/Children, beside this repository's by default; it is brought up to date here.
 # Read the output; push Website-site only after it ends with "all passed", and in a separate command.
 cd "$(dirname "$0")/.." || exit 1
@@ -8,7 +8,7 @@ port=8765 old=/tmp/site-texts new=/tmp/site-texts.new bad=0
 export NODE_PATH=$(npm root -g) CHILDREN_REPO=${CHILDREN_REPO:-$(cd ../../.. && pwd)/children}
 git -C "$CHILDREN_REPO" pull -q --ff-only || echo "the clone of EShapiro2/Children was not brought up to date"
 CERTIFY=0 SITE_TEST=1 python3 -I tools/build.py > /tmp/build.log 2>&1 || { tail -20 /tmp/build.log; echo "the build failed"; exit 1; }
-grep '^childhood: ' /tmp/build.log
+grep -E '^(childhood|villagers): ' /tmp/build.log
 python3 -m http.server $port --directory build/www > /dev/null 2>&1 & server=$!
 trap 'kill $server' EXIT
 sleep 1
@@ -24,7 +24,7 @@ done
 # Each contract of the spheres by the hash of what its page shows, so that a changed text prints.
 python3 -I - > $new <<'PY' || bad=1
 import hashlib, json, os
-for s in ('abstract', 'digital', 'childhood'):
+for s in ('abstract', 'digital', 'childhood', 'villagers'):
     w = os.path.join('build/www', s)
     if not os.path.isdir(w):
         continue

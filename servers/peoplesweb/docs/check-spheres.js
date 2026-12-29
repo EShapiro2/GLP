@@ -9,8 +9,8 @@ const drawn = async p => { const r = await p.evaluate(() => { const a = performa
   p.on('request', r => /^https?:/.test(r.url()) && !r.url().startsWith(base) && errs.push('outside request ' + r.url()));
   const base = process.argv[2];
   // A change of the hash stays in one page, for which Playwright's networkidle sometimes never comes: wait for the content.
-  for (const [s, cs] of [['abstract', ['Friendship', 'Guardians', 'Identity']], ['digital', ['Digital-Friendship', 'Digital-Acquaintance', 'App']], ['childhood', ['Childhood', 'Children', 'Warded-Groups']]]) {
-    if (s === 'childhood' && !(await p.request.get(`${base}/childhood/index.html`)).ok()) { console.log('childhood is not shown'); continue; }
+  for (const [s, cs] of [['abstract', ['Friendship', 'Guardians', 'Identity']], ['digital', ['Digital-Friendship', 'Digital-Acquaintance', 'App']], ['childhood', ['Childhood', 'Children', 'Warded-Groups']], ['villagers', ['Village-Governance', 'Care', 'Digital-Children']]]) {
+    if (['childhood', 'villagers'].includes(s) && !(await p.request.get(`${base}/${s}/index.html`)).ok()) { console.log(s + ' is not shown'); continue; }
     await p.goto(`${base}/${s}/index.html`, {waitUntil:'networkidle'}); await p.waitForTimeout(3000); if (await drawn(p) > 6000) errs.push(s + ': the globe takes too long');
     const g = await p.evaluate(() => ({globe: document.querySelectorAll('#graph *').length, title: document.title, h2: document.querySelector('#sphere') && document.querySelector('#sphere').textContent, bar: document.querySelector('.bar-logo') && document.querySelector('.bar-logo').textContent}));
     await p.goto(`${base}/${s}/index.html#contracts`, {waitUntil:'load'}); await p.waitForSelector('#shelves .app', {state:'attached'}); await p.waitForTimeout(1500);
