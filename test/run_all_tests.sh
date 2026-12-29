@@ -10692,6 +10692,40 @@ apps_same "APPS gc village on six smartphones: frank's answers and looks, in ord
 apps_same "APPS gc village on six smartphones: frank's screen has play_village's 36 lines" "36" "$(apps_person_screen frank "$apps_gc_village_boot" | apps_count)"
 apps_same "APPS gc village on six smartphones: frank's last view is play_village's" "$(printf '%s\n' "view(frank, [identity, knows(alice), knows(diana), knows(eve), knows(frank), note(diana, coin, d29), note(diana, coin, d30), note(diana, coin, d31), note(diana, coin, d32), note(diana, coin, d33), note(diana, coin, d34), note(diana, coin, d35), note(eve, coin, e11), note(eve, coin, e12), note(eve, coin, e13), note(eve, coin, e14), note(eve, coin, e15), note(eve, coin, e16), note(eve, coin, e17), note(eve, coin, e18), note(eve, coin, e19), note(eve, coin, e20), note(frank, coin, f1), note(frank, coin, f2), note(frank, coin, f3), note(frank, coin, f4), note(frank, coin, f5), person], [alice, diana, eve], [], [tab('Contacts', knows), tab('Notes', note)])" | apps_view_sorted)" "$(apps_person_last_view frank "$apps_gc_village_boot" | apps_view_sorted)"
 
+# The app of Bonds on three smartphones (programs/apps/gb_boot.glp) and the app of Denominated Currencies on two (programs/apps/dgc_boot.glp): the super-app of programs/social/graph/core on an isolate per person, each with its own key pair and its own phone's clock, hosting the app from its certified artefact.  Each person's screen is held to be their screen in the play with no super-app, play_bonds or play_denominated, line for line, and the super-app's lines to be the connections (Currencies T29).
+apps_play_screen() { # apps_play_screen <variable> <output>: the screen a play bound to the variable, as a list, its open end left out
+    echo "$2" | sed -e 's/^\(GLP> \)*//' | grep "^$1 = " | sed -e "s/^$1 = //" -e 's/ | X[0-9]*\]$/]/'
+}
+apps_gb_boot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/gb $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/gb_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/gb.glpw"
+check "APPS gb on three smartphones: the mini-app's artefact is certified" "gb.glpw --- certified under" "$apps_gb_boot"
+check "APPS gb on three smartphones: the boot settles" "Boot settled: 3 agents (alice, bob, carol)" "$apps_gb_boot"
+check_not "APPS gb on three smartphones: no event stopped at the cap" "did not quiesce" "$apps_gb_boot"
+apps_same "APPS gb on three smartphones: alice's super-app lines, one connection each" "[sg(connected(bob)), sg(connected(carol))]" "$(apps_person_sg_sorted alice "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: alice's screen is play_bonds's" "$(apps_play_screen A "$apps_gb")" "$(apps_person_screen alice "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: bob's screen is play_bonds's" "$(apps_play_screen B "$apps_gb")" "$(apps_person_screen bob "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: carol's screen is play_bonds's" "$(apps_play_screen C "$apps_gb")" "$(apps_person_screen carol "$apps_gb_boot")"
+apps_dgc_boot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/dgc $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/dgc_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/dgc.glpw"
+check "APPS dgc on two smartphones: the mini-app's artefact is certified" "dgc.glpw --- certified under" "$apps_dgc_boot"
+check "APPS dgc on two smartphones: the boot settles" "Boot settled: 2 agents (alice, bob)" "$apps_dgc_boot"
+check_not "APPS dgc on two smartphones: no event stopped at the cap" "did not quiesce" "$apps_dgc_boot"
+apps_same "APPS dgc on two smartphones: alice's super-app lines" "[sg(connected(bob))]" "$(apps_person_sg_sorted alice "$apps_dgc_boot")"
+apps_same "APPS dgc on two smartphones: alice's screen is play_denominated's" "$(apps_play_screen A "$apps_dgc")" "$(apps_person_screen alice "$apps_dgc_boot")"
+apps_same "APPS dgc on two smartphones: bob's screen is play_denominated's" "$(apps_play_screen B "$apps_dgc")" "$(apps_person_screen bob "$apps_dgc_boot")"
+
 # The village market of GB's paper, Section 7.1, on GB's app (play_village): six villagers and the escrow agent, ten conversations, alice's with frank among them (GKK:2), the seven operations at the paper's amounts; diana's premature presentation of a frank-bond, against a diana-coin frank holds, is refused by frank's machine, the issuer's, the bond not mature by the current date at frank (Bonds:1, Redeem bond); frank redeems five diana-coins against frank-bonds diana holds (Bonds:1, Redeem coin against bond), the escrow agent and frank release charlie's deposit to him (Coins, Release), and once frank has set the clock to day 28 she redeems a mature frank-bond against a frank-coin he holds (Bonds:1, Redeem bond).  Each note is named by its identifier, alice's coins a1 to a30, bob's b1 to b15 and his bonds bb1 to bb24, charlie's c1 to c25, diana's d1 to d35, eve's e1 to e20, frank's coins f1 to f10 and his bonds fb1 to fb18 (person.glp).  Each villager's last view held: Frank 7 diana-coins, 10 eve-coins, 6 frank-bonds due day 28 and 4 frank-coins.
 apps_gbv=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/apps/gb
@@ -10711,6 +10745,22 @@ check "APPS gb village: the escrow agent releases the deposit, the frank-coins f
 apps_same "APPS gb village: frank's holdings, the 7 diana-coins d29 to d35, the 10 eve-coins e11 to e20, the 6 frank-bonds due day 28 fb1 to fb5 and fb18, and the 4 frank-coins f2 to f5; knows of the issuer added at the role that receives notes in each swap, redemption and release (GC:2, Bonds:1, Coins: knows(Alice,Dave), knows(Alice,Carol), knows(Bob,Dave)): alice by meeting, whom she comes to know before she asks eve for frank-coins (GKK:2), diana and eve by meeting and by a swap, and himself by five redemptions against frank-bonds and by the release of charlie's deposit of frank-coins, each held once, a state being a set (Audit #128)" " 1 identity; 1 knows(alice); 1 knows(diana); 1 knows(escrow); 1 knows(eve); 1 knows(frank); 1 note(diana,coin,d29); 1 note(diana,coin,d30); 1 note(diana,coin,d31); 1 note(diana,coin,d32); 1 note(diana,coin,d33); 1 note(diana,coin,d34); 1 note(diana,coin,d35); 1 note(eve,coin,e11); 1 note(eve,coin,e12); 1 note(eve,coin,e13); 1 note(eve,coin,e14); 1 note(eve,coin,e15); 1 note(eve,coin,e16); 1 note(eve,coin,e17); 1 note(eve,coin,e18); 1 note(eve,coin,e19); 1 note(eve,coin,e20); 1 note(frank,bond(28),fb1); 1 note(frank,bond(28),fb18); 1 note(frank,bond(28),fb2); 1 note(frank,bond(28),fb3); 1 note(frank,bond(28),fb4); 1 note(frank,bond(28),fb5); 1 note(frank,coin,f2); 1 note(frank,coin,f3); 1 note(frank,coin,f4); 1 note(frank,coin,f5); 1 person;" "$(apps_gbv_last F)"
 apps_same "APPS gb village: the escrow agent holds nothing in escrow once it has released, knowing charlie and frank by meeting, a deposit adding at it the escrow atom alone (GB:4, Deposit and Release)" " 1 identity; 1 knows(charlie); 1 knows(frank); 1 person;" "$(apps_gbv_last G)"
 apps_same "APPS gb village: diana's holdings, the 24 bob-bonds bb1 to bb24, the 12 frank-bonds fb6 to fb17, the 8 diana-coins d21 to d28 and the frank-coin f1, knowing bob and frank each once, a state being a set (Audit #128), though meeting, the bonds of her swap and the frank-coin her redemption takes each add it (GC:2, Bonds:1)" " 1 identity; 1 knows(bob); 1 knows(frank); 1 note(bob,bond(25),bb1); 1 note(bob,bond(25),bb10); 1 note(bob,bond(25),bb11); 1 note(bob,bond(25),bb12); 1 note(bob,bond(25),bb13); 1 note(bob,bond(25),bb14); 1 note(bob,bond(25),bb15); 1 note(bob,bond(25),bb16); 1 note(bob,bond(25),bb17); 1 note(bob,bond(25),bb18); 1 note(bob,bond(25),bb19); 1 note(bob,bond(25),bb2); 1 note(bob,bond(25),bb20); 1 note(bob,bond(25),bb21); 1 note(bob,bond(25),bb22); 1 note(bob,bond(25),bb23); 1 note(bob,bond(25),bb24); 1 note(bob,bond(25),bb3); 1 note(bob,bond(25),bb4); 1 note(bob,bond(25),bb5); 1 note(bob,bond(25),bb6); 1 note(bob,bond(25),bb7); 1 note(bob,bond(25),bb8); 1 note(bob,bond(25),bb9); 1 note(diana,coin,d21); 1 note(diana,coin,d22); 1 note(diana,coin,d23); 1 note(diana,coin,d24); 1 note(diana,coin,d25); 1 note(diana,coin,d26); 1 note(diana,coin,d27); 1 note(diana,coin,d28); 1 note(frank,bond(28),fb10); 1 note(frank,bond(28),fb11); 1 note(frank,bond(28),fb12); 1 note(frank,bond(28),fb13); 1 note(frank,bond(28),fb14); 1 note(frank,bond(28),fb15); 1 note(frank,bond(28),fb16); 1 note(frank,bond(28),fb17); 1 note(frank,bond(28),fb6); 1 note(frank,bond(28),fb7); 1 note(frank,bond(28),fb8); 1 note(frank,bond(28),fb9); 1 note(frank,coin,f1); 1 person;" "$(apps_gbv_last D)"
+
+# The village market of GB on seven smartphones (programs/apps/gb_village_boot.glp): each person's last holdings are play_village's; the isolates' order is not held (Currencies T29).
+apps_gb_vboot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/gb $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/gb_village_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/gb.glpw"
+check "APPS gb village on seven smartphones: the boot settles" "Boot settled: 7 agents (alice, bob, charlie, diana, eve, frank, escrow)" "$apps_gb_vboot"
+check_not "APPS gb village on seven smartphones: no event stopped at the cap" "did not quiesce" "$apps_gb_vboot"
+for apps_gbv_who in alice:A bob:B charlie:C diana:D eve:E frank:F escrow:G; do
+    apps_gbv_p=${apps_gbv_who%:*}; apps_gbv_v=${apps_gbv_who#*:}
+    apps_same "APPS gb village on seven smartphones: $apps_gbv_p's last holdings are play_village's" "$(apps_gbv_last "$apps_gbv_v")" "$(apps_gbv=$(echo "$apps_gb_vboot" | sed -e 's/^\(GLP> \)*//' -e "s/^\[$apps_gbv_p\] /$apps_gbv_v = /"); apps_gbv_last "$apps_gbv_v")"
+done
 
 # The village market of GC's paper, Appendix "Village Market Demonstration", on GC's app (play_village): the six villagers, eight conversations, alice's with frank among them (GKK:2), the six operations at the paper's amounts, each villager's coins issued once; each villager's last view holds the holdings of the paper's Table 1 (Currencies #11 Cowork, Code_inbox.md, 2026-10-21 07:25 UTC, item 6).
 apps_gcv=$("$REPL_RUN" <<HEREDOC
