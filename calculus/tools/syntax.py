@@ -20,7 +20,8 @@ origin, the label before its name.  The checks, by the names of the paper:
                    atom of its clause has (the Calculus at 75ecfe1; Udi, 2026-12-28 20:28 UTC)
     W5 No guard    with no guard, each agent has a literal in the head, and the act changes a local state: the head has an
                    atom x:s with not x:s' in the body, s an instance of s', or it has no longer x:s with x:s in the body
-                   and no atom at x that has a common instance with s (the Calculus at 48c7f75; Udi, 2026-12-29 13:53 UTC)
+                   and no atom at x that has a common instance with s; in this case s has no anonymous variable if its
+                   predicate is reflexive or counted (the Calculus at 7055551; Udi, 2026-12-29 21:57 UTC, file 113)
     W6 Guard       with a guard, no variable of the head is of a recursive type, as 'Seals a list of signatures' of the names line
     W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
                    x, given defined inductively: a variable of a primitive body atom of x; x in Q, a variable of the head
@@ -35,7 +36,7 @@ origin, the label before its name.  The checks, by the names of the paper:
     C2             it declares person and k = 0, or it does not and k >= 1; the tools read a contract with a first
                    line as k >= 1, and one with none (Identity) as declaring person
     C3             an introductory implication is in its own origin and in the origin of no other implication
-    C4             no head has an atom of person; a head atom x:undertake(t) is in an implication with guards, x is
+    C4             no head has a literal of person; a head atom x:undertake(t) is in an implication with guards, x is
                    not a guard, and t is of the type contract (the Calculus at f0fa5f1)
     R5             an agent that undertakes by an act it neither guards nor is created by is not a person
 
@@ -97,7 +98,7 @@ def check(n, w):
     comp = lex.env_preds() | lex.env_preds('fn') | NUM
     refl = lex.refl_preds()
     der = lex.der_clauses()
-    func, pers = pragma_preds(w, n, 'Functional'), pragma_preds(w, n, 'Persistent')
+    func, pers, cntd = (pragma_preds(w, n, k) for k in ('Functional', 'Persistent', 'Counted'))
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
     acts = [e for e in toglp.schemas(n, agents=True) if e['kind'] == 'act']
     # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
@@ -179,7 +180,7 @@ def check(n, w):
             for x in agents:
                 if not any(l[2] and l[2][0] == x for l in H):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
-            if not changes(H, B, prim, lambda x: is_var(x) and x not in consts):
+            if not changes(H, B, prim, lambda x: is_var(x) and x not in consts, refl | cntd):
                 faults.append('%s: W5, no guard, and the act may change no local state' % lab)
         # W6
         if Q:
@@ -360,12 +361,13 @@ def match(ts, us, isvar, both):
     return len(ts) == len(us) and all(go(t, 'l', u, 'u') for t, u in zip(ts, us))     # 't' marks a term that is no variable (Code T50, 2026-12-29 20:13 UTC)
 
 
-def changes(H, B, prim, isvar):
-    """The second condition of W5: a ground instance whose body holds changes the local state of an agent x."""
+def changes(H, B, prim, isvar, whole=()):
+    """The second condition of W5: a ground instance whose body holds changes the local state of an agent x.  A literal
+    of a predicate of whole, those reflexive or counted, removes an atom for sure only if it has no anonymous variable."""
     for n, p, a in H:
         if not n and any(b[0] and prim(b) and b[1] == p and b[2][:1] == a[:1] and match(a[1:], b[2][1:], isvar, False) for b in B):
             return True
-        if n and (False, p, a) in B and not any(not h[0] and h[1] == p and h[2][:1] == a[:1] and match(a[1:], h[2][1:], isvar, True) for h in H):
+        if n and not (p in whole and any(x in WILDS for x in a)) and (False, p, a) in B and not any(not h[0] and h[1] == p and h[2][:1] == a[:1] and match(a[1:], h[2][1:], isvar, True) for h in H):
             return True
     return False
 
@@ -433,7 +435,7 @@ def selftest():
     first; f and g are functional computable predicates of x, their value last.  The cases of an agent variable of the
     head (record item 331): the guard X is not given the agent Y of the head, unless a body atom of X has Y, or the
     implication creates Y, or it is or augments an introductory implication of X and Y.  The cases of W5 (record item 345):
-    an act with no guard adds an atom that its body requires absent, or removes one and adds none that may be the same."""
+    an act with no guard adds an atom that its body requires absent, or removes one and adds none that may be the same; r is reflexive (file 113, 2026-12-29)."""
     vs = lambda l: {a for a in l[2] if a[:1].isupper()}
     value = lambda l: (l[2][-1:], l[2][:-1])
     fnc = {'f', 'g'}
@@ -476,9 +478,12 @@ def selftest():
         ('removed, in a term', [no('X', 'f(A)'), P('X', 'g(A)')], [P('X', 'f(A)')], True),
         ('removed, a constant added', [no('X', 'A'), P('X', 'b')], [P('X', 'A')], False),
         ('removed, any', [no('X', '_'), P('X', 'b')], [P('X', '_')], False),
+        ('removed, any, none added', [no('X', '_')], [P('X', '_')], True),
+        ('removed, reflexive', [(True, 'r', ('X', 'A'))], [F('r', 'X', 'A')], True),
+        ('removed, any, reflexive', [(True, 'r', ('X', '_'))], [F('r', 'X', '_')], False),
     ]
     for name, H, B, holds in w5:
-        got = changes(H, B, prim, lambda x: x[:1].isupper())
+        got = changes(H, B, prim, lambda x: x[:1].isupper(), {'r'})
         print('%-24s %s' % (name, 'changes a state' if got else 'may change none'))
         bad += got != holds
     w3 = [      # W3 of a counted predicate: the counts of two head atoms at one agent, without their numbers
