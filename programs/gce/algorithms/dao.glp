@@ -1,0 +1,22 @@
+%% The algorithms of the computable phrases of DAO (GCE T7): "x sees that more than half of the members of the DAO d voted for p", and "against p".
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#count_among(Values?, Values?, Integer).
+imported procedure atoms#count(Values?, Integer).
+
+exported procedure dao_majority_for(Value?, Value?, Agent?, Store?, YesNo).
+dao_majority_for(P, D, X, St, B?) :- dao_majority(vote_for, P?, D?, X?, St?, B).
+
+exported procedure dao_majority_against(Value?, Value?, Agent?, Store?, YesNo).
+dao_majority_against(P, D, X, St, B?) :- dao_majority(vote_against, P?, D?, X?, St?, B).
+
+procedure dao_majority(Constant?, Value?, Value?, Agent?, Store?, YesNo).
+dao_majority(Q, P, D, X, St, B?) :- ground(St?), ground(D?) |
+    atoms # rows(Q?, St?, Vs), atoms # firsts(Vs?, [P?, D?, X?], Xs), atoms # rows(listed, St?, Ms), atoms # firsts(Ms?, [D?], Ys), majority(Ys?, Xs?, B).
+
+procedure majority(Values?, Values?, YesNo).
+majority(Ys, Xs, B?) :- ground(Ys?) | atoms # count_among(Ys?, Xs?, N), atoms # count(Ys?, K), more_than_half(N?, K?, B).
+
+procedure more_than_half(Integer?, Integer?, YesNo).
+more_than_half(N, K, yes) :- N? * 2 > K? | true.
+more_than_half(_, _, no) :- otherwise | true.

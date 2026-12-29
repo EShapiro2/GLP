@@ -1,10 +1,10 @@
-# GCE handover (GCE T7, after its 3rd compaction, 2026-12-29 21:14 UTC)
+# GCE handover (GCE T7, after its 4th compaction, 2026-12-29 23:00 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 69061de72.  It is for main only together with the branch `spheres` or after it.  It has:
+One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a3695c20a.  It is for main only together with the branch `spheres` or after it.  It has:
 
 1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
@@ -14,17 +14,19 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 690
 
 ## State, checked 2026-12-29
 
-- All sixteen pass gcsas.py and syntax.py in both spheres.  Charter's count is a computable phrase since 9f1b88aa5, and the compiler does not compute it yet (IVMAT's item 27).  Udi approved file 107 of the Calculus on 2026-12-29 at 19:35 UTC.
-- `cascade.sh` exits 0 on twelve; on Funded DAO only with the new Coins of the merge.  Foundation, Nonprofit and Partnership wait for GO's branch 272596de7 and Currencies' 942db9cfd.  Stays waits for the compiler, step 1.
+- The texts are those of `calculus/abstract` at spheres 5d31920cf, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
+- All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
+- `algorithms/` has a module for each of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess, in the form of `programs/vglp/cva/compiler/README.md` of IVMAT-cvgi-107, with 62 goals, all right by its `test.sh`.  IVMAT T3 takes them into `programs/vglp/cva/algorithms`, and then this directory goes.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
+- `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
-- The texts are those of `calculus/abstract` at spheres 5334ec1ce.  The sixteen NAME.glp are printed over it, by adopt.py with the line "% Sphere: abstract.".
 
 ## Next step
 
-1. After Udi's yes to item 5 of vGLP T42: add "Bob consented at [Book]" to Stays, under Cancel, take <act> out of Join in Foundation and Partnership, and <votes> out of the five buttons of DAO and Consensus DAO (GCE_inbox.md, 2026-12-29 21:12 UTC).
-2. When spheres has GO's and Currencies' branches, print and run `cascade.sh` on Foundation, Nonprofit and Partnership.
-3. No app of a subcontract (Library, Recommendations, DAO and its heirs, Chess, Stays) is printed at the merge until the compiler takes the supercontracts too, as Establish of Acquaintance (Calculus T32, 2026-12-29 16:10 UTC).
-4. When Udi approves item 6 of vGLP T42 (`docs/for-cowork/code-alignment-2026-12-29/marked-items.md` of the vGLP repo) and IVMAT T3 sends the types of the arguments, write the algorithms of all_voted (Charter), all_trustees, to_admit and keeps_purpose (Foundation), and all_partners and to_admit (Partnership), as typed GLP procedures in NAME-functions.glp beside each contract (GCE_inbox.md, 2026-12-29 15:34 UTC).
+1. When IVMAT T3 has taken `algorithms/`, delete it here.  When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
+2. keeps_purpose of Foundation: GO T20 is to say how the bylaws are read.  Its algorithm: the purpose of the new bylaws is that of the bylaws held.
+3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
+4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
+5. Motions that end: GO T20 was asked whether a motion taken ends with its votes, so that Bob may join a second time.  Foundation:1 and Partnership:1 follow its answer.
 
 ## Open
 
