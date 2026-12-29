@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report] --- volition-guarded two-phase commit as a mapping.
+"""cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term] --- volition-guarded two-phase commit as a mapping.
 
 The paper: EShapiro2/IVMAT at e9dcccd, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
@@ -41,6 +41,10 @@ The voters of an implication are its agents, unless --recipient names an agent o
 of Section 5 of the paper is not coded here.  With --report it prints, in place of the contract, the implications that
 the mapping does not reach, and those with a guard and no first proposer (Section 3, "The first proposer"), each with
 its guards that are initiators, by W7 of the Calculus (item 1 of docs/marked-changes-99-2026-12-28.md of its repo).
+
+With --term it prints, in place of the contract, the set of contracts that it maps, as the term set(DECLARATIONS,
+CONTRACTS) that cvgi.glp reads, on one line, and on a second line the recipients, as a list of recipient(N, X).  An
+implication that counts atoms has no such term, and is left out, with a line on standard error.
 """
 import itertools, os, re, sys
 
@@ -131,6 +135,47 @@ def atom(l):
     return 'not(%s)' % s if l[0] else s
 
 
+def tree(s):
+    """A term as a tree: a variable or a constant is its text, a compound term a tuple of its functor and its arguments.
+    Item@Alice and #Item are compound."""
+    toks, k = re.findall(r"'[^']*'|[A-Za-z0-9_]+|\S", s), 0
+
+    def one():
+        nonlocal k
+        t = toks[k]
+        k += 1
+        if t == '#':
+            return ('#', one())
+        if k < len(toks) and toks[k] == '(':
+            args = []
+            while toks[k] != ')':
+                k += 1
+                args.append(one())
+            k += 1
+            t = (t,) + tuple(args)
+        if k < len(toks) and toks[k] == '@':
+            k += 1
+            t = ('@', t, one())
+        return t
+    out = one()
+    assert k == len(toks), 'not a term: ' + s
+    return out
+
+
+def text(t):
+    if isinstance(t, str):
+        return t
+    if t[0] == '#':
+        return '#' + text(t[1])
+    if t[0] == '@':
+        return '%s@%s' % (text(t[1]), text(t[2]))
+    return '%s(%s)' % (t[0], ','.join(text(a) for a in t[1:]))
+
+
+def leaves(t):
+    return {t} if isinstance(t, str) else set().union(*(leaves(a) for a in t[1:]))
+
+
 def const(s):
     return re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_')
 
@@ -157,6 +202,8 @@ class Mapping:
             self.acts.append(dict(contract=c, label=c, name='Undertake ' + c, N='%s_0' % self.text[c], H=H, B=B, Q=['Alice'], roles=[],
                                   agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fcomp=set(), fnc=set(), refl=set(), der={}, consts=set(),
                                   kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, fixed={}))
+        for d in self.acts:
+            d['source'] = (d['H'], d['B'])
         self.recipients = {}
         for r in recipients:
             a, x = r.rsplit(':', 1)
@@ -306,28 +353,51 @@ class Mapping:
         return out
 
     def same_volition(self, d, e):
-        """The substitutions of the variables of e by terms of d under which the two acts have one volition."""
+        """The pairs of a substitution of variables of d and one of the variables of e, by terms, under which an act of d
+        and an act of e have one volition; d and e may be one implication, and the variables of e have an x after them."""
         if len(e['ags']) != len(d['ags']) or len(e['H']) != len(d['H']):
             return []
-        name = r"(?<![A-Za-z0-9_'])%s(?![A-Za-z0-9_(])"
+        new = {v: v + 'x' for v in e['tvars'] if v not in e['fixed']}
+        dag, eag = {x for x in d['agentnames'] if x not in d['fixed']}, {new[x] for x in e['agentnames'] if x in new}
+        head = [(l[0], l[1], tuple(tree(subst(a, new)) for a in l[2])) for l in e['H']]
+        dhead = [(l[0], l[1], tuple(tree(a) for a in l[2])) for l in d['H']]
 
-        def terms(a, b, th):
-            """The term a of e is the term b of d: th with the variables of a, or None."""
-            vs, parts, seen = vars_of(a, e['consts']), [], []
-            for k in re.split('(' + '|'.join(name % v for v in vs) + ')', a) if vs else [a]:
-                if k in vs:
-                    parts.append('(?P=v%d)' % seen.index(k) if k in seen else r"(?P<v%d>[A-Za-z0-9_']+)" % len(seen))
-                    if k not in seen:
-                        seen.append(k)
-                else:
-                    parts.append(re.escape(k))
-            m = re.fullmatch(''.join(parts), b)
-            if not m:
+        def value(t, th):
+            while isinstance(t, str) and t in th:
+                t = th[t]
+            return t
+
+        def full(t, th):
+            t = value(t, th)
+            return t if isinstance(t, str) else (t[0],) + tuple(full(a, th) for a in t[1:])
+
+        def isvar(t):
+            return isinstance(t, str) and t[0].isupper()
+
+        def unify(a, b, th):
+            """th with bindings under which a and b are one term, or None.  A variable over agents has no value but an agent."""
+            if th is None:
                 return None
-            th = dict(th)
-            for n, v in enumerate(seen):
-                if th.setdefault(v, m.group('v%d' % n)) != m.group('v%d' % n):
+            a, b = value(a, th), value(b, th)
+            if a == b:
+                return th
+            va, vb = isvar(a), isvar(b)
+            if va and vb:
+                # a variable of e goes to one of d, and one that is not over agents to one that is
+                if (b in new.values()) > (a in new.values()) or (b in new.values()) == (a in new.values()) and a in dag | eag and b not in dag | eag:
+                    a, b = b, a
+                if a in dag and b in dag or a in eag and b in eag:
+                    return None                                        # an act is proper
+                return dict(th, **{a: b})
+            if va or vb:
+                a, b = (a, b) if va else (b, a)
+                if a in dag | eag or a in leaves(full(b, th)):
                     return None
+                return dict(th, **{a: b})
+            if isinstance(a, str) or isinstance(b, str) or a[0] != b[0] or len(a) != len(b):
+                return None
+            for x, y in zip(a[1:], b[1:]):
+                th = unify(x, y, th)
             return th
 
         def heads(ls, ms, th):
@@ -338,25 +408,30 @@ class Mapping:
                 if m[:2] == ls[0][:2] and len(m[2]) == len(ls[0][2]):
                     t2 = th
                     for a, b in zip(ls[0][2], m[2]):
-                        t2 = terms(a, b, t2) if t2 is not None else None
+                        t2 = unify(a, b, t2)
                     if t2 is not None:
                         yield from heads(ls[1:], ms[:n] + ms[n + 1:], t2)
 
         def rest(vs, th):
-            """The other variables of e.  One over agents is an agent of d or another agent, one case for each, since
+            """The other variables over agents of e.  Each is an agent of d or another agent, one case for each, since
             distinct variables over agents have distinct values in an act."""
             if not vs:
                 yield th
                 return
-            v = vs[0]
-            for u in ([x for x in d['tvars'] if x in d['agentnames'] and x not in d['fixed'] and x not in th.values()] if v in e['agentnames'] else []) + [v + 'x']:
-                yield from rest(vs[1:], dict(th, **{v: u}))
+            used = {value(x, th) for x in eag}
+            for u in [x for x in d['tvars'] if x in dag and x not in used]:
+                yield from rest(vs[1:], dict(th, **{vs[0]: u}))
+            yield from rest(vs[1:], th)
         out = []
         for perm in itertools.permutations(d['ags']):
-            for th in heads(e['H'], d['H'], dict(zip(e['ags'], perm))):
-                for t2 in rest([x for x in e['tvars'] if x not in th and x not in e['fixed']], th):
-                    if t2 not in out:
-                        out.append(t2)
+            for th in heads(head, dhead, dict(zip((new[x] for x in e['ags']), perm))):
+                values = [value(x, th) for x in sorted(eag)]
+                if len(set(values)) < len(values):
+                    continue
+                for t2 in rest([x for x in sorted(eag) if x not in th], th):
+                    pair = ({v: text(full(v, t2)) for v in d['tvars'] if v in t2}, {v: text(full(new[v], t2)) for v in new})
+                    if pair not in out:
+                        out.append(pair)
         return out
 
     # ---- the rules of Figure 1
@@ -425,7 +500,7 @@ class Mapping:
                         e('Willing', '%s, of %s, %s, which voted unwilling on an attempt by %s' % (of, y, who, p), [will(y)],
                           [L(False, 'heard', y, r, N, T), declined(y), pres], [y])
             e('Withdraw', '%s, of %s' % (of, y), [(True, 'willing', (y, i))], [will(y)], [y])
-        same = [(o, th) for o in self.cases for th in self.same_volition(d, o)] if Q else []
+        same = [(o, own, th) for o in self.cases if o['Q'] and not o['skip'] for own, th in self.same_volition(d, o)] if Q else []
         for p in props:
             by = '%s, by %s' % (of, p)
             r, ra = 'r(%s,Kn,An)' % p, 'r(%s,Kn,Ap)' % p
@@ -455,14 +530,15 @@ class Mapping:
                     common.append(L(False, 'heard', p, '_', N, T))
             counts = [('with a number', [L(False, 'prop', p, 'Kp', '0', N, T), L(False, 'count', p, 'Kp'), L(True, 'count', p, 'Kn')], [L(False, 'count', p, 'Kn'), L(False, 'sum', 'Kp', 'Kn', '1')]),
                       ('with no number', [L(False, 'prop', p, '1', '0', N, T), L(False, 'count', p, '1')], [L(True, 'count', p, '_')])]
-            wills = [('', [])] if not Q else [('willing', [will(p)])]
-            for o, th in same:
+            wills = [('', [], {})] if not Q else [('willing', [will(p)], {})]
+            for o, own, th in same:
                 if p in [th.get(g, g) for g in o['Q']]:
                     To = 't(%s)' % ','.join(o['fixed'].get(x) or th.get(x, x) for x in o['tvars'])
-                    wills.append(('agreed to an attempt of %s' % o['name'], [L(False, 'busy', p, 'Rq'), L(False, 'rec', p, 'att(Rq,%s,%s)' % (o['N'], To))]))
+                    wills.append(('agreed to an attempt of %s' % o['name'], [L(False, 'busy', p, 'Rq'), L(False, 'rec', p, 'att(Rq,%s,%s)' % (o['N'], To))], own))
             for cn, ch, cb in counts:
-                for wn, wb in wills:
-                    e('Propose', ', '.join(x for x in (by, cn, wn) if x), ch, cb + wb + common)
+                for wn, wb, own in wills:
+                    at = lambda ls: [(l[0], l[1], tuple(subst(a, own) for a in l[2])) for l in ls]
+                    e('Propose', ', '.join(x for x in (by, cn, wn) if x), at(ch), at(cb) + wb + at(common))
             # Attempt
             e('Attempt', by, [L(False, 'rec', p, atta), L(False, 'busy', p, ra), prop('Ap'), (True, 'prop', (p, 'Kn', 'An', N, T))] + [L(False, 'send', p, atta, x) for x in others],
               [prop('An')] + wl(p) + Bp + [self.free(p)] + self.first(p, ra) + [L(False, 'sum', 'Ap', 'An', '1')])
@@ -538,12 +614,9 @@ class Mapping:
                 'count(Number)', 'prop(Number,Number,Name,Tuple)', 'rec(Message)', 'send(Message,Agent)', 'busy(Attempt)', 'voted(Attempt)',
                 'heard(Attempt,Name,Tuple)', 'refused(Name,Tuple,Attempt,Agent)', 'declined(Volition,Name,Tuple,Attempt,Agent)', 'log(Message)')
 
-    def header(self):
-        """The declarations of the printed contract, and for each implication that is mapped its name, its tuple, its voters
-        and its recipients.  A place of a predicate is of an agent if an implication has a name of an agent in it."""
-        out = ['Contract %s: volition-guarded two-phase commit of %s.' % (TP, ', '.join(self.contracts))]
-        out += ['Declaration: primitive predicate %s.' % x.replace('persistent ', '') if not x.startswith('persistent') else
-                'Declaration: persistent primitive predicate %s.' % x.replace('persistent ', '') for x in self.PROTOCOL]
+    def declared(self):
+        """The predicates of the contracts: the primitive and the computable ones, each with its kind and its places, and
+        the derived ones, each with its clause and its places."""
         preds, derived, dplaces = {}, {}, {}
         for d in self.acts:
             derived.update(d['der'])
@@ -565,7 +638,90 @@ class Mapping:
                     continue
                 for j, a in enumerate(args):
                     e[1][j] = e[1][j] or a in d['agentnames']
-        for name in sorted(preds):
+        return preds, derived, dplaces
+
+    def term(self):
+        """The set of the contracts and the recipients, as terms of GLP."""
+        name = lambda x: x[len('of_contracts_'):] if x.startswith('of_contracts_') else x
+        q = lambda x: "'%s'" % x
+        qs = lambda xs: '[%s]' % ','.join(q(x) for x in xs)
+        preds, derived, dplaces = self.declared()
+
+        def parse(a, consts):
+            """A term of an implication as a term of GLP."""
+            toks, k = re.findall(r"'[^']*'|[A-Za-z0-9_]+|\S", a), 0
+
+            def one():
+                nonlocal k
+                t = toks[k]
+                k += 1
+                if t == '#':
+                    return "fn('#',[%s])" % one()
+                if t == '_':
+                    out = 'any'
+                elif t[0] == "'" or t in consts or t[0].islower() or t.isdigit():
+                    out = 'con(%s)' % (t if t.isdigit() else q(t.strip("'")))
+                elif t[0].isupper():
+                    out = 'var(%s)' % q(t)
+                else:
+                    sys.exit('cvgi.py: no term of GLP for %s' % a)
+                if k < len(toks) and toks[k] == '(':
+                    args = []
+                    while toks[k] != ')':
+                        k += 1
+                        args.append(one())
+                    k += 1
+                    out = 'fn(%s,[%s])' % (q(t), ','.join(args))
+                if k < len(toks) and toks[k] == '@':
+                    k += 1
+                    out = "fn('@',[%s,%s])" % (out, one())
+                return out
+            t = one()
+            if k != len(toks):
+                sys.exit('cvgi.py: no term of GLP for %s' % a)
+            return t
+
+        def lit(l, agents, comp, consts):
+            if l[1] in comp and not (l[2] and l[2][0] in agents):
+                a = 'calc(%s,[%s])' % (q(name(l[1])), ','.join(parse(t, consts) for t in l[2]))
+            else:
+                a = 'at(%s,%s,[%s])' % (q(l[2][0]), q(name(l[1])), ','.join(parse(t, consts) for t in l[2][1:]))
+            return ('neg(%s)' if l[0] else 'pos(%s)') % a
+        lits = lambda ls, *a: '[%s]' % ','.join(lit(l, *a) for l in ls)
+        types = lambda places: '[%s]' % ','.join(q('Agent' if x else 'Any') for x in places)
+        decls = []
+        for p in sorted(preds):
+            (kind, fun, refl, pers, agentless, first), places = preds[p]
+            mods = [w for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers), ('no_agent', agentless), ('value_first', fun and first)) if on]
+            decls.append('%s(%s,[%s],%s)' % (kind, q(name(p)), ','.join(mods), types(places)))
+        comp = set().union(*(d['comp'] for d in self.acts))
+        for p in sorted(derived):
+            h, b = derived[p]
+            decls.append('derived(%s,%s,%s,%s,%s)' % (q(name(p)), types(dplaces.get(p, [False] * (len(h[2]) - 1))), q(h[2][0]), qs(h[2][1:]), lits(b, {h[2][0]}, comp, ())))
+        contracts = []
+        for c in self.contracts:
+            imps = []
+            for d in self.acts:
+                if d['contract'] != c:
+                    continue
+                H, B = d['source']
+                if any(re.match(r'[<>]', a) for l in H + B for a in l[2]):
+                    print('%s %s: left out: a literal counts atoms, as >=N, which is no term of Definition "Syntax" of the Calculus' % (d['label'], d['name']), file=sys.stderr)
+                    continue
+                ls = [lits(x, d['agents'], d['comp'], d['consts']) for x in (H, B)]
+                imps.append('vgi(%s,%s,%s,%s,%s)' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames']))))
+            contracts.append('contract(%s,%s,[%s])' % (q(self.text[c]), qs(self.text[x] for x in self.supers[c]), ','.join(imps)))
+        recs = ['recipient(%s,%s)' % (q(d['N']), q(x)) for d in self.acts for x in d['recs']]
+        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)]
+
+    def header(self):
+        """The declarations of the printed contract, and for each implication that is mapped its name, its tuple, its voters
+        and its recipients.  A place of a predicate is of an agent if an implication has a name of an agent in it."""
+        out = ['Contract %s: volition-guarded two-phase commit of %s.' % (TP, ', '.join(self.contracts))]
+        out += ['Declaration: primitive predicate %s.' % x.replace('persistent ', '') if not x.startswith('persistent') else
+                'Declaration: persistent primitive predicate %s.' % x.replace('persistent ', '') for x in self.PROTOCOL]
+        preds, derived, dplaces = self.declared()
+        for name in sorted(set(preds) - {'sum'}):
             (kind, fun, refl, pers, agentless, first), places = preds[name]
             out.append('Declaration: %s%s predicate %s(%s)%s%s.' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers)) if on), kind,
                                                                  name, ','.join('Agent' if a else 'Any' for a in places), ', with no agent' if agentless else '',
@@ -576,8 +732,7 @@ class Mapping:
         out.append('Declaration: computable predicate older(Attempt,Attempt), with no agent.')
         out.append('Declaration: derived predicate waiting(Attempt,Attempt) with waiting(Alice,Rq,Ro) <- rec(Alice,att(Rq,_,_)), older(Rq,Ro).')
         out.append('Declaration: derived predicate pending(Number,Attempt) with pending(Alice,Kq,Ro) <- prop(Alice,Kq,_,_,_), older(r(Alice,Kq,1),Ro).')
-        if 'sum' not in preds:
-            out.append('Declaration: functional computable predicate sum(Number,Number,Number), with no agent, its value first.')
+        out.append('Declaration: functional computable predicate sum(Number,Number,Number), with no agent, its value first.')
         for c in self.contracts:
             out.append('Source contract %s: %s; supercontracts %s.' % (self.text[c], c, ', '.join(self.text[x] for x in self.supers[c]) or 'none'))
         for d in self.acts:
@@ -603,27 +758,27 @@ def line(o):
 
 
 def main():
-    args, recs, a = [], [], sys.argv[1:]
+    args, recs, mode, a = [], [], None, sys.argv[1:]
     while a:
         if a[0] == '--recipient':
             recs.append(a[1])
             a = a[2:]
-        elif a[0] == '--report':
-            args.append(None)
+        elif a[0] in ('--report', '--term'):
+            mode = a[0]
             a = a[1:]
         else:
             args.append(a[0])
             a = a[1:]
-    report = None in args
-    args = [x for x in args if x is not None]
     if len(args) < 2:
         sys.exit(__doc__)
     here = os.getcwd()
     space, data = load(args[0])
     m = Mapping(space, data, args[1:], recs)
-    out = m.run()
+    out = m.run() if mode != '--term' else m.term()
     os.chdir(here)
-    if report:
+    if mode == '--term':
+        print('\n'.join(out))
+    elif mode == '--report':
         seen = []
         for d, why in m.unmapped:
             s = '%s %s: %s' % (d['label'], d['name'], why)
