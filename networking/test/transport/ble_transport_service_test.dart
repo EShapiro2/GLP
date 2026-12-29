@@ -2603,5 +2603,94 @@ void main() {
               'store, so the burst of changes must not restart the scan '
               'again (Android stops scans after repeated starts).');
     });
+
+    group('under open trust, the known peers and the strangers take turns', () {
+      late GrassrootsIdentity friend;
+
+      Future<void> startOpen(
+          TargetPlatform platform, AppLifecycleState appState) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final binding = TestWidgetsFlutterBinding.instance;
+        binding.handleAppLifecycleStateChanged(appState);
+        addTearDown(binding.resetInternalState);
+        store.dispatch(SetColdCallTrustLevelAction(
+            ProximityUnderlay.pan, ColdCallTrustLevel.open));
+        friend = await _makeHighIdentity();
+        await transport.start();
+        hostApi.scanRequests.clear();
+      }
+
+      Matcher exactly(GrassrootsIdentity peer) => unorderedEquals(
+          GrassrootsIdentity.candidateServiceUuids(peer.publicKey));
+
+      test('an Apple device scans by the prefix, then for the known peers',
+          () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        await pumpEventQueue();
+        expect(hostApi.scanRequests, isEmpty,
+            reason: 'The turn is the prefix scan\'s, whoever is known.');
+
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests.single.serviceUuids, exactly(friend),
+            reason: 'iOS shows a backgrounded app\'s beacon only to a scan '
+                'for that exact UUID.');
+
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, hasLength(2));
+        expect(hostApi.scanRequests.last.serviceUuids, isEmpty,
+            reason: 'Strangers are found by the prefix alone.');
+      });
+
+      test('with no known peer the scan is never restarted', () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        await transport.nextScanTurn();
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, isEmpty);
+      });
+
+      test('an iOS app in the background scans for the known peers only',
+          () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        final binding = TestWidgetsFlutterBinding.instance;
+        // The states an app goes through on its way to the background.
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          binding.handleAppLifecycleStateChanged(state);
+        }
+        await pumpEventQueue();
+        expect(hostApi.scanRequests.single.serviceUuids, exactly(friend),
+            reason: 'iOS reports nothing to a background scan that names no '
+                'service.');
+
+        await transport.nextScanTurn();
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, hasLength(1));
+
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          binding.handleAppLifecycleStateChanged(state);
+        }
+        await pumpEventQueue();
+        expect(hostApi.scanRequests.last.serviceUuids, isEmpty);
+      });
+
+      test('an Android device scans by the prefix alone', () async {
+        await startOpen(TargetPlatform.android, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        await transport.nextScanTurn();
+        await pumpEventQueue();
+        expect(hostApi.scanRequests, isEmpty,
+            reason: 'No scan of Android sees an iOS app in the background.');
+      });
+    });
   });
 }

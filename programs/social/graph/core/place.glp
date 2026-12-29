@@ -34,8 +34,7 @@ exported procedure os_agent(Key?, List(Key)?, List(RvServer)?, Directory?, UserI
 os_agent(Id, Known, Servers, Dir, UserIn, NetIn, Pan, Lan, Pub, Reach, Out?, NetOut?) :-
     ground(Id?), ground(Known?), ground(Servers?), ground(Dir?) |
     split_acts(Id?, UserIn?, AIn, Acts, LActs),
-    cold_calls(NetIn?, Calls),
-    split_net(Calls?, CNet, Asks),
+    split_net(NetIn?, CNet, Asks),
     links # links(Id?, Servers?, Dir?, 0, LActs?, LOut, LNet, LCmds),
     merge(AIn?, LCmds?, AIn1),
     agent # agent(Id?, AIn1?, ANet?, [user_output(AOut), os_output(AOs)]),
@@ -119,22 +118,6 @@ split_acts(Id, [msg(person, I, unlist) | Ms], As?, Ps?, [unlist | Ls?]) :-
 split_acts(Id, [M | Ms], [M? | As?], Ps?, Ls?) :-
     otherwise | split_acts(Id?, Ms?, As, Ps, Ls).
 split_acts(_, [], [], [], []).
-
-%% cold_calls(NetIn, Calls): Calls are the elements of the network input that are for the operating system of a smartphone, each once its key has arrived: a request that the two know each other (Knowledge:2) or meet (Encounters:2), an end of a channel, a rendezvous server's punch, and the runtime's report of a held link.  A cold call comes before any handshake, so its sender may run another program, or another version of this one: a call that is not whole waits here, one that is none of these ends here, and the operating system goes on to the next.
-procedure cold_calls(NetInStream?, NetInStream).
-cold_calls([M | Ms], Calls?) :-
-    cold_call(M?, C1),
-    cold_calls(Ms?, C2),
-    merge(C1?, C2?, Calls).
-cold_calls([], []).
-
-exported procedure cold_call(NetInMsg?, NetInStream).
-cold_call(msg(I, acquaint(F, D?)), [msg(I?, acquaint(F?, D))]) :- string(I?), string(F?) | true.
-cold_call(msg(I, encounter(F, D?)), [msg(I?, encounter(F?, D))]) :- string(I?), string(F?) | true.
-cold_call(msg(I, channel(F, ch(In, Out?))), [msg(I?, channel(F?, ch(In?, Out)))]) :- string(I?), string(F?) | true.
-cold_call(msg(D, punch(K, A)), [msg(D?, punch(K?, A?))]) :- string(D?), string(K?), string(A?) | true.
-cold_call(pending_link(N, K), [pending_link(N?, K?)]) :- ground(N?), string(K?) | true.
-cold_call(_, []) :- otherwise | true.
 
 %% An encounter put to this agent goes to the place; every other message to the agent.
 procedure split_net(NetInStream?, NetInStream, NetInStream).

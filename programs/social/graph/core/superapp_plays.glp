@@ -326,11 +326,6 @@ naf_alice_wait(Me, [_ | Outs], Told, Seen?, Cmds?) :-
     otherwise | naf_alice_wait(Me?, Outs?, Told?, Seen, Cmds).
 naf_alice_wait(_, [], _, [], []).
 
-%% given_after(D, K, X): the key and the term of odd_alice's cold calls are given only after the answer to them, so they never come.
-procedure given_after(Decision?, Key, Constant).
-given_after(yes, never, never).
-given_after(no, never, never).
-
 %% Bob's person, Me, calls Q and sends Q a message at once; told
 %% not_a_friend(Q), it lets Q's person consent, and told connected(Q), it
 %% sends Q a message again.
@@ -910,9 +905,6 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %% (GSA paper 977f9eb, Section 4.2, "Reconnection"; GNA, Section 6,
 %% "Reconnection").
 %%   naf_alice, naf_bob: play_not_a_friend's two persons.
-%%   odd_alice: naf_alice, who first sends the other three cold calls that are
-%% not whole: one that the operating system does not have, one whose term
-%% never comes, and a request whose key never comes.
 %%   reinvite_alice, reinvite_bob: play_reinvite's, endapp; alice invites bob
 %% again once her execution has ended, and her stream stays open.
 %%   sv_invite, sv_consent: play_sovereign's, denominated, under role watch.
@@ -929,13 +921,6 @@ sg_init(Me, naf_alice, [Q], NetIn) :-
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     naf_alice(Me?, Q?, Out?, told, Seen, In),
     send_to_user(Seen?).
-sg_init(Me, odd_alice, [Q], NetIn) :-
-    ground(Me?), ground(Q?) |
-    send_to_net([msg(Q?, hello(Me?))]),
-    send_to_net([msg(Q?, X?)]),
-    send_to_net([msg(Q?, acquaint(K?, D))]),
-    given_after(D?, K, X),
-    sg_init(Me?, naf_alice, [Q?], NetIn?).
 sg_init(Me, naf_bob, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),

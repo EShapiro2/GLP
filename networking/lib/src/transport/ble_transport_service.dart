@@ -87,6 +87,12 @@ class BleTransportService extends TransportService {
   /// is harmless. Injectable for tests.
   final Duration scanSilenceRestart;
 
+  /// How long each of the two scans of an Apple device under Open trust runs
+  /// before the other ([_scanServiceUuids]). Well below the two heartbeat
+  /// intervals after which a discovered peer that is not seen is dropped, so
+  /// one that only one of the scans sees stays between its turns.
+  final Duration scanTurn;
+
   /// The unified BLE plugin facade
   final ble.GrassrootsBluetooth _ble;
 
@@ -108,6 +114,17 @@ class BleTransportService extends TransportService {
 
   /// True while [_refreshScan] is restarting the scan (single-flight guard).
   bool _scanRefreshInFlight = false;
+
+  /// The two scans of an Apple device under Open trust take turns, each of
+  /// [scanTurn]: by the prefix, which finds strangers, and by the exact UUIDs
+  /// of the known peers, which finds one whose iOS app is in the background.
+  /// One scan cannot do both. See [_scanServiceUuids].
+  Timer? _scanTurnTimer;
+  bool _exactScanTurn = false;
+
+  /// Tells of the app going to the background and back, where iOS changes
+  /// which scan finds anyone ([_scanServiceUuids]).
+  AppLifecycleListener? _lifecycleListener;
 
   /// Latest known plugin state per pathId (synchronous mirror of `paths()`).
   /// This is a strict cache of plugin facts, not consumer state.
@@ -199,6 +216,7 @@ class BleTransportService extends TransportService {
     this.firstMoverFallback = const Duration(seconds: 5),
     this.pendingDialPatience = const Duration(seconds: 5),
     this.scanSilenceRestart = const Duration(seconds: 30),
+    this.scanTurn = const Duration(seconds: 5),
     ble.GrassrootsBluetooth? grassrootsBluetooth,
   }) : _ble = grassrootsBluetooth ?? ble.GrassrootsBluetooth();
 
@@ -323,6 +341,7 @@ class BleTransportService extends TransportService {
         anyStarted = true;
         _lastAdvertisementAt = DateTime.now();
         _armScanWatchdog();
+        _armScanTurns();
       } catch (e) {
         debugPrint('Failed to start scanning: $e');
       }
@@ -335,6 +354,25 @@ class BleTransportService extends TransportService {
     } finally {
       _starting = false;
     }
+  }
+
+  /// Have the two scans of [_scanServiceUuids] take turns, on an Apple device.
+  /// Another device never sees an iOS app in the background, so it needs none.
+  void _armScanTurns() {
+    if (!_isApple) return;
+    _scanTurnTimer?.cancel();
+    _scanTurnTimer =
+        Timer.periodic(scanTurn, (_) => unawaited(nextScanTurn()));
+    _lifecycleListener ??= AppLifecycleListener(
+        onStateChange: (_) => unawaited(_refreshScan()));
+  }
+
+  /// End the turn of the scan that runs. The scan restarts only if the filter
+  /// differs, so under Closed trust, or with no known peer, nothing changes.
+  @visibleForTesting
+  Future<void> nextScanTurn() {
+    _exactScanTurn = !_exactScanTurn;
+    return _refreshScan();
   }
 
   void _armScanWatchdog() {
@@ -402,10 +440,23 @@ class BleTransportService extends TransportService {
   /// these are the recognition UUIDs (previous, current and next slot) of every
   /// known peer, so the OS reports only those beacons and strangers are not
   /// surfaced; a known peer's beacon is then found even while its app is in
-  /// the background. Under Open trust, or with no known peers, the list is empty
-  /// and the scan is prefix-only.
+  /// the background. With no known peers the list is empty and the scan is
+  /// prefix-only.
+  ///
+  /// Under Open trust the scan is prefix-only, and an Apple device gives every
+  /// second turn ([_armScanTurns]) to the known peers' UUIDs: iOS shows the
+  /// beacon of an app in the background only to an Apple device that scans for
+  /// that exact UUID (GNA §3.3, Advertising and Recognition). An iOS app that
+  /// is itself in the background always scans for those UUIDs, since iOS then
+  /// reports nothing to a scan that names no service.
   List<String> _scanServiceUuids() {
-    if (store.state.settings.isOpenOn(ProximityUnderlay.pan)) return const [];
+    if (store.state.settings.isOpenOn(ProximityUnderlay.pan)) {
+      final exact = _isApple &&
+          (_exactScanTurn ||
+              (defaultTargetPlatform == TargetPlatform.iOS &&
+                  !_isAppInForeground));
+      if (!exact) return const [];
+    }
     final uuids = <String>{};
     for (final pubkeyHex in store.state.knownPeers.knownPubkeyHexes) {
       final pubkey = _hexToPubkeyBytes(pubkeyHex);
@@ -476,6 +527,11 @@ class BleTransportService extends TransportService {
     _scanWatchdog = null;
     _slotRotationTimer?.cancel();
     _slotRotationTimer = null;
+    _scanTurnTimer?.cancel();
+    _scanTurnTimer = null;
+    _exactScanTurn = false;
+    _lifecycleListener?.dispose();
+    _lifecycleListener = null;
     _advertisedSlot = null;
     _appliedScanUuids = null;
     try {
