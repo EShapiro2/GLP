@@ -1,0 +1,22 @@
+Works
+Interface pragmas.
+Look: 🏗️, governance
+Approve: Alice [Approve] <act>
+  Bob: Alice asks you to do the work Job for the community Orga at the price Sum.
+  Alice [Approve as supervisor] <act>
+  Bob: Alice asks you to do the work Job for the community Orga at the price Sum.
+Complete: Bob [Complete]
+Accept: Carol [Accept]
+Reject: Carol [Reject] <reason>
+Cancel: Alice [Cancel] <act>
+  Bob: Alice asks to cancel the work Job of the community Orga, with Rest of its price to you.
+  Alice [Cancel for the contractor] <act>
+  Bob: Alice asks to cancel the work Job of the community Orga, with its price to you.
+  Alice [Cancel for the community] <act>
+  Bob: Alice asks to cancel the work Job of the community Orga, with its price to the community.
+Supervise: Alice [Supervise] <act>
+  Alice [Supervise own] <act>
+Arbitration: Bob [Raise]
+  Alice [Raise for the community] <act>
+  Dave [Arbitrate] <release to Bob> <release to Orga>
+  Dave [Arbitrate for the contractor] [Arbitrate for the community]

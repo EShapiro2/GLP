@@ -1,0 +1,13 @@
+Broadcast
+Broadcast is a subcontract of Digital Friendship and Digital Time.
+Vocabulary: x holds the broadcast m made at t = broadcast(x,m,t); x has made the broadcast m = made_broadcast(x,m); x has forwarded the broadcast m to y = forwarded_broadcast(x,m,y); x sees that a broadcast is live for n minutes = live_minutes(x,n).
+the broadcast m of t is live for x: x has the current time Now, x sees that a broadcast is live for Span minutes, x sees that t plus Span is Last and x sees that Now is at most Last.
+the broadcast m of t has expired for x: x has the current time Now, x sees that a broadcast is live for Span minutes, x sees that t plus Span is Last and x sees that Now is more than Last.
+After x forwards m of t to y, which requires that y does not hold the broadcast m made at any and x has not forwarded the broadcast m to y: y holds the broadcast m made at t and x has forwarded the broadcast m to y.
+After x ceases to hold m of t: no longer x holds the broadcast m made at t.
+Broadcast:0 - | A *broadcast* is a message with a unique identifier, which its maker holds. Δ > 0 is a number of minutes, and a broadcast is *live* for Δ after it is made.
+Broadcast:0 - | Alice and Bob are persons, Cast a broadcast, Made, Now and Last times, Span a number.
+Broadcast:0 - | Computable: x sees that a broadcast is live for n minutes.
+Broadcast:0 - | Functional: x sees that a broadcast is live for n minutes.
+Broadcast:1 ■ Forward: broadcast(Bob,Cast,Made), forwarded_broadcast(Alice,Cast,Bob) <- friend(Alice,Bob), friend(Bob,Alice), broadcast(Alice,Cast,Made), time(Alice,Now), live_minutes(Alice,Span), sum(Alice,Made,Span,Last), le(Alice,Now,Last), ~broadcast(Bob,Cast,_), ~forwarded_broadcast(Alice,Cast,Bob).
+Broadcast:2 ■ Expire: ~broadcast(Alice,Cast,Made) <- time(Alice,Now), live_minutes(Alice,Span), sum(Alice,Made,Span,Last), gt(Alice,Now,Last), broadcast(Alice,Cast,Made).

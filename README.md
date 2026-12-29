@@ -1,15 +1,17 @@
 # The contracts of the village
 
 Villagers is a grassroots contract that we designed to address the needs of villagers.
-This branch has its 13 contracts: Villagers, the six groups that it unites, and the six contracts that the village adds to the master world.
+This branch has its 13 contracts: Villagers, the six groups that it unites, and the six contracts that the village adds to the digital sphere, with Digital Children, printed from EShapiro2/Children.
 
-They are printed here from the repository of the paper, EShapiro2/Villagers, at commit d16b7be02e5d31f3d44b3bf3f624668e8baa1738.
-This branch is not merged into main, and the 13 are not contracts of the master world, which is `calculus/contracts` of main.
+They are printed here from the repository of the paper, EShapiro2/Villagers, at commit c7b2375179b58ad5ecc8fb8b8bd6253b8fe1d899.
+This branch is not merged into main.
 
 For each contract NAME, the directory `contracts/NAME/` has:
 
 - `contract.txt`, the contract.
 - `logic-pragmas.txt`, its Logic pragmas, for the six contracts that have clauses.
+- `interface-pragmas.txt`, its Interface pragmas, for the same.
+- `schemas.txt` and `full-schemas.txt`, its implications, and those with every implication that it inherits, as the Calculus's `gcsas.py` prints them.
 - `full-contract.txt`, the contract with every clause that it inherits, as the Calculus's `expand.py` prints it.
 
-`contracts/MASTER.txt` names the commit of main whose `calculus/contracts` the 13 inherit from, and the commit of the Calculus that printed the full contracts.
+`contracts/MASTER.txt` names the commit of the branch spheres whose `calculus/digital` they inherit from, and the commit of EShapiro2/Children.

@@ -1,2 +1,2 @@
 Village Life
-Village Life inherits from Jobs, Help, Lending, Library, Lost and Found, Carpool, Home Exchange, Partners, Dating and Care.
+Village Life inherits from Jobs, Help, Lending, Digital Library, Lost and Found, Carpool, Home Exchange, Partners, Dating and Care.

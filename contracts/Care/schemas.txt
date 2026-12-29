@@ -1,0 +1,40 @@
+Care
+Care inherits from Digital Groups.
+Vocabulary: x has g as a circle for z = circle_for(x,g,z); x has the visit v posted in g = visit_posted(x,v,g); x has the visit v taken by y in g = visit_taken(x,v,y,g); x has the visit v made by y in g = visit_made(x,v,y,g); x has w's word that the visit v in g was missed = visit_missed(x,w,v,g).
+the circle g of x has ended: no longer x has g as a circle for any, no longer x has the visit any posted in g and no longer x has the visit any taken by any in g.
+After x opens g for the care of z, which requires that x has not named a group g: x has named a group g, x is the leader of g, x is a member of the group g of x, x has x as a member of the group g and x has g as a circle for z.
+After x opens g for x's own care, which requires that x has not named a group g: x has named a group g, x is the leader of g, x is a member of the group g of x, x has x as a member of the group g and x has g as a circle for x.
+After y posts v in x's g, which requires that x does not have the visit v posted in g: x has the visit v posted in g.
+After y takes v in x's g: no longer x has the visit v posted in g and x has the visit v taken by y in g.
+After y releases v in x's g: no longer x has the visit v taken by y in g and x has the visit v posted in g.
+After x releases v in g: no longer x has the visit v taken by any in g and x has the visit v posted in g.
+After z releases v in the circle g of x: no longer x has the visit v taken by any in g and x has the visit v posted in g.
+After y attests v in x's g made: no longer x has the visit v taken by y in g and x has the visit v made by y in g.
+After w attests v in x's g missed: no longer x has the visit v taken by any in g and x has w's word that the visit v in g was missed.
+After z attests v in the circle g of x missed: no longer x has the visit v taken by any in g and x has z's word that the visit v in g was missed.
+After w contests v in x's g, which requires that x does not have w's word that the visit v in g was missed: x has w's word that the visit v in g was missed.
+After z contests v in the circle g of x, which requires that x does not have z's word that the visit v in g was missed: x has z's word that the visit v in g was missed.
+After z ends the circle g of x: no longer x is the leader of g, no longer x is a member of the group g of x, no longer x has x as a member of the group g and the circle g of x has ended.
+Care:0 - | A *circle* is a group for the care of a person, its *patient*. A *visit* is a time at which the patient needs a person with them.
+Care:0 - | Alice, Bob, Carol and Dave are persons, Grupo a group, Visit a visit; Bob and Dave are possibly Alice or one person, and Carol is possibly Bob or Dave.
+Care:1 ◆ Open: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo), circle_for(Alice,Grupo,Carol) <- knows(Alice,Carol), knows(Carol,Alice), ~group_named(Alice,Grupo) guarded by Alice.
+Care:1 ◆ Open own: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo), circle_for(Alice,Grupo,Alice) <- ~group_named(Alice,Grupo) guarded by Alice.
+Care:1 ◆ | Alice attests that Carol asked her to.
+Care:2 ○ Ask: visit_posted(Alice,Visit,Grupo) <- member(Bob,Grupo,Alice), circle_for(Alice,Grupo,_), ~visit_taken(Alice,Visit,_,Grupo), ~visit_posted(Alice,Visit,Grupo) guarded by Bob possibly Alice=Bob.
+Care:2 ○ | Bob will see that it is taken in time, or tell the patient that it is not.
+Care:3 ○ Take: ~visit_posted(Alice,Visit,Grupo), visit_taken(Alice,Visit,Bob,Grupo) <- member(Bob,Grupo,Alice), visit_posted(Alice,Visit,Grupo) guarded by Bob possibly Alice=Bob.
+Care:3 ○ | Bob will make the visit, or release it in time for another member to take it.
+Care:4 ■ Release: ~visit_taken(Alice,Visit,Bob,Grupo), visit_posted(Alice,Visit,Grupo) <- member(Bob,Grupo,Alice), visit_taken(Alice,Visit,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Care:4 ■ Release for: ~visit_taken(Alice,Visit,_,Grupo), visit_posted(Alice,Visit,Grupo) <- leader(Alice,Grupo), visit_taken(Alice,Visit,_,Grupo) guarded by Alice.
+Care:4 ■ Release by the patient: ~visit_taken(Alice,Visit,_,Grupo), visit_posted(Alice,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_taken(Alice,Visit,_,Grupo) guarded by Carol.
+Care:5 ◆ | Report.
+Care:5 ◆ Made: ~visit_taken(Alice,Visit,Bob,Grupo), visit_made(Alice,Visit,Bob,Grupo) <- member(Bob,Grupo,Alice), visit_taken(Alice,Visit,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Care:5 ◆ Missed: ~visit_taken(Alice,Visit,_,Grupo), visit_missed(Alice,Dave,Visit,Grupo) <- member(Dave,Grupo,Alice), visit_taken(Alice,Visit,_,Grupo) guarded by Dave possibly Alice=Dave.
+Care:5 ◆ Missed by the patient: ~visit_taken(Alice,Visit,_,Grupo), visit_missed(Alice,Carol,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_taken(Alice,Visit,_,Grupo) guarded by Carol.
+Care:5 ◆ Contest: visit_missed(Alice,Dave,Visit,Grupo) <- member(Dave,Grupo,Alice), visit_made(Alice,Visit,_,Grupo), ~visit_missed(Alice,Dave,Visit,Grupo) guarded by Dave possibly Alice=Dave.
+Care:5 ◆ Contest by the patient: visit_missed(Alice,Carol,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_made(Alice,Visit,_,Grupo), ~visit_missed(Alice,Carol,Visit,Grupo) guarded by Carol.
+Care:6 ■ End: ~leader(Alice,Grupo), ~member(Alice,Grupo,Alice), ~listed(Alice,Alice,Grupo), ~circle_for(Alice,Grupo,_), ~visit_posted(Alice,_,Grupo), ~visit_taken(Alice,_,_,Grupo) <- knows(Carol,Alice), leader(Alice,Grupo), circle_for(Alice,Grupo,Carol), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) guarded by Carol.
+Care:6 ■ Close: Digital Groups:2 Close + ~circle_for(Alice,Grupo,_), ~visit_posted(Alice,_,Grupo), ~visit_taken(Alice,_,_,Grupo) <-.
+Care:6 ■ | Its visits not made end with it.
+Care:7 ○ | Keep.
+Care:7 ○ | The leader of a circle for the care of another will close it (Digital Groups:2) only with the consent of its patient.

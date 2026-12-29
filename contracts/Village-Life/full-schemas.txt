@@ -1,0 +1,134 @@
+Village Life (expanded schemas)
+Digital Gossip:0 - | *Posts* have a *budget*: what a post has when made, and the *cost* of a forward. Digital Gossip has a *gossip protocol*: to which of their friends a holder may forward a post, and with what part of the rest of the budget. A person *holds* any post they made or forwarded to them.
+Village Life:0 - | Alice, Bob, Carol and Dave are persons, Post and Reply posts, Budget and Part numbers, Wendy and Will wards, Con a contract, Act an act, Now and Next times, Link an invitation link, Serial a serial, Perm a permission, Req a request, Key and Pair meeting keys, Tome a thing, Day and Today dates, Grupo a group, Text a message, Visit a visit.
+Digital Gossip:0 - | Computable: x sees that n is a budget of a new post; x sees that n covers the cost of a forward; x sees that the gossip protocol forwards p to y from the rest of n with m.
+Digital Gossip:0 - | Functional: x sees that the gossip protocol forwards p to y from the rest of n with m.
+Digital Gossip:1 ■ Post: made(Alice,Post), post(Alice,Post), budget(Alice,Post,Budget) <- new_budget(Alice,Budget), ~made(Alice,Post) guarded by Alice.
+Digital Gossip:2 ■ Tell: post_from(Bob,Post,Alice), post(Bob,Post), budget(Bob,Post,Part) <- post(Alice,Post), budget(Alice,Post,Budget), covers(Alice,Budget), friend(Alice,Bob), friend(Bob,Alice), protocol(Alice,Post,Bob,Budget,Part) guarded by Alice.
+Digital Matching:0 - | Posts have a *test*, whether two *match*.
+Digital Matching:0 - | Computable: x sees that p and q match.
+Digital Matching:1 ■ Return: forwarded_post(Bob,Reply,Alice), post_from(Alice,Reply,Bob), post(Alice,Reply) <- post_from(Bob,Post,Alice), post(Bob,Reply), match(Bob,Post,Reply), ~post_from(Alice,Reply,Bob), ~forwarded_post(Bob,Reply,Alice).
+Digital Matching:2+Anonymous Matching:1 ■ Meet: knows(Alice,Carol), knows(Carol,Alice) <- person(Alice), person(Carol), made(Alice,Post), made(Carol,Reply), post(Alice,Reply), post(Carol,Post), match(Alice,Post,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), address_by(Alice,Carol,Key,Pair,Dave), address_by(Carol,Alice,Pair,Key,Dave), pair_server(Alice,Post,Reply,Dave) guarded by Alice, Carol.
+Digital Acquaintance:0 - | Reflexive: x knows y.
+Digital Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Digital Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Digital Ward:0 - | A ward takes an act by its guardian.
+Digital Ward:1+Digital Guardians:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), creator(Alice,Wendy), knows(Alice,Wendy), knows(Wendy,Alice), friend(Alice,Wendy), friend(Wendy,Alice) <- person(Alice) guarded by Alice.
+Digital Ward:2+Digital Guardians:5 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) guarded by Alice.
+Digital Ward:3+Digital Guardians:6 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Digital Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep his undertakings under grassroots contracts.
+Digital Friendship:1 ■ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- person(Alice), person(Bob), knows(Alice,Bob), knows(Bob,Alice), ~friend(Alice,Bob), ~friend(Bob,Alice) guarded by Alice, Bob.
+Digital Friendship:2+Digital Guardians:3+Digital Groups:3 ■ Person unfriend: ~friend(Alice,Bob), ~friend(Bob,Alice), ~member(Alice,_,Bob), ~member(Bob,_,Alice), ~listed(Alice,Bob,_), ~listed(Bob,Alice,_) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.
+Digital Friendship:3 ○ | Loss of Trust.
+Digital Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Digital Guardians:0 - | Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. A ward takes an act by a guardian, or by its *judgement* if a guardian lets it take that act. A guardian that is a ward takes its acts by its guardians in turn. A ward is not a guardian of itself, directly or through other wards. The judgement of a ward follows from its facts by a rule.
+Digital Guardians:0 - | In clause 2 Carol is possibly Alice, and in clause 4 Alice and Bob are possibly one person.
+Digital Guardians:0 - | Computable: z judges to end the friendship with y.
+Digital Guardians:2 ■ | Guardian decisions.
+Digital Guardians:2 ■ Make guardian: guardian(Bob,Wendy), has_guardian(Wendy,Bob) <- ward(Wendy), ~retired(Wendy), person(Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), friend(Carol,Bob), friend(Bob,Carol), friend(Bob,Wendy), friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) guarded by Carol, Bob.
+Digital Guardians:2 ■ Make ward guardian: guardian(Will,Wendy), has_guardian(Wendy,Will) <- ward(Wendy), ~retired(Wendy), ward(Will), ~retired(Will), guardian(Alice,Wendy), has_guardian(Wendy,Alice), guardian(Bob,Will), has_guardian(Will,Bob), friend(Alice,Bob), friend(Bob,Alice), knows(Alice,Will), friend(Will,Wendy), friend(Wendy,Will), ~guardian(Wendy,Will), ~guardian(Will,Wendy), ~has_guardian(Wendy,Will) guarded by Alice, Bob.
+Digital Guardians:2 ■ Resign: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- guardian(Bob,Wendy), has_guardian(Wendy,Bob) guarded by Bob.
+Digital Guardians:2 ■ End guardian: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- knows(Carol,Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), guardian(Bob,Wendy), has_guardian(Wendy,Bob) guarded by Carol.
+Digital Guardians:2 ■ Guardian unfriend: ~friend(Bob,Wendy), ~friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- friend(Bob,Wendy), friend(Wendy,Bob), guardian(Bob,Wendy), has_guardian(Wendy,Bob) guarded by Bob.
+Digital Guardians:2 ■ | Wendy may not end a friendship with her guardian.
+Digital Guardians:2 ■ Allow: allowed(Wendy,Act) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~allowed(Wendy,Act) guarded by Alice.
+Digital Guardians:2 ■ Disallow: ~allowed(Wendy,Act) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), allowed(Wendy,Act) guarded by Alice.
+Digital Guardians:3 ■ | Ward and person.
+Digital Guardians:3 ■ Ward acquaint: knows(Wendy,Bob), knows(Bob,Wendy) <- ward(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), knows(Alice,Bob), person(Alice), person(Bob) guarded by Alice, Bob.
+Digital Guardians:3 ■ Ward befriend: friend(Wendy,Bob), friend(Bob,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), person(Bob), knows(Wendy,Bob), knows(Bob,Wendy), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice, Bob.
+Digital Guardians:3 ■ Ward end: ~friend(Wendy,Bob), ~friend(Bob,Wendy) <- ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), allowed(Wendy,WardEnd), ~has_guardian(Wendy,Bob), ~guardian(Bob,Wendy), judges_end(Wendy,Bob), friend(Wendy,Bob), friend(Bob,Wendy).
+Digital Guardians:3 ■ Unfriend: ~friend(Bob,Wendy), ~friend(Wendy,Bob) <- ~guardian(Bob,Wendy), friend(Bob,Wendy), friend(Wendy,Bob) guarded by Bob.
+Digital Guardians:3 ■ Ward unfriend: ~friend(Wendy,Bob), ~friend(Bob,Wendy) <- knows(Alice,Bob), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~has_guardian(Wendy,Bob), ~guardian(Bob,Wendy), friend(Wendy,Bob), friend(Bob,Wendy) guarded by Alice.
+Digital Guardians:4 ■ | Wards.
+Digital Guardians:4 ■ Wards acquaint: knows(Wendy,Will), knows(Will,Wendy) <- ward(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), has_guardian(Will,Bob), person(Alice), person(Bob), knows(Alice,Will), knows(Alice,Bob), knows(Bob,Alice) guarded by Alice, Bob possibly Alice=Bob.
+Digital Guardians:4 ■ Wards befriend: friend(Wendy,Will), friend(Will,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), ~retired(Will), has_guardian(Will,Bob), knows(Wendy,Will), knows(Will,Wendy), knows(Alice,Will), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice, Bob possibly Alice=Bob.
+Digital Guardians:4 ■ Wards of one guardian befriend: friend(Wendy,Will), friend(Will,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), ~retired(Will), guardian(Alice,Will), has_guardian(Will,Alice), knows(Wendy,Will), knows(Will,Wendy) guarded by Alice.
+Digital Guardians:5 ■ Retired guardian: ~guardian(Dave,Wendy), ~has_guardian(Wendy,Dave) <- retired(Wendy), guardian(Dave,Wendy), has_guardian(Wendy,Dave).
+Digital Guardians:5 ■ Retired friend: ~friend(Wendy,Dave), ~friend(Dave,Wendy) <- retired(Wendy), friend(Wendy,Dave), friend(Dave,Wendy).
+Services:0 - | A *service* is a ward hosted by a machine at an address every person can reach.
+Digital Time:0 - | A *time* is a number of minutes, counted from one *first minute*, the same for all. The *current date* of a party is the date of the party's current time.
+Digital Time:0 - | Computable: x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that n is more than m; x sees that n is at most m; x sees that m plus k is n; x sees that m times k is n.
+Digital Time:0 - | Functional: x has the current time t; x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that m plus k is n; x sees that m times k is n.
+Digital Time:1 ■ | The current time.
+Digital Time:1 ■ First time: time(Alice,Now) <- first_minute(Alice,Now), ~time(Alice,_).
+Digital Time:1 ■ Next time: ~time(Alice,_), time(Alice,Next) <- next_minute(Alice,Now,Next), time(Alice,Now), ~time(Alice,Next).
+Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
+Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
+Rendezvous:0 - | Computable: d holds n expired; d reads s as the serial of n; z reads n as a permission of y at d; x is the recipient of n.
+Rendezvous:0 - | Functional: d reads s as the serial of n.
+Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
+Rendezvous:2 ■ | Invite by link.
+Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
+Rendezvous:2 ■ Invite by link: registered(Dave,Link,Alice), serial_reserved(Dave,Serial,Alice) <- link(Alice,Link,Dave), knows(Alice,Dave), serial(Dave,Link,Serial), rendezvous_server(Dave), ~serial_reserved(Dave,Serial,Alice), serial(Dave,Link,Serial), ~serial_reserved(Dave,Serial,Alice) guarded by Alice.
+Rendezvous:3 ■ | Use link.
+Rendezvous:3 ■ Use link: link_received(Dave,Link,Bob) <- knows(Bob,Dave), rendezvous_server(Dave), registered(Dave,Link,_), ~expired(Dave,Link), ~link_received(Dave,Link,_) guarded by Bob.
+Rendezvous:3 ■ Give addresses: ~registered(Dave,Link,Alice), ~link_received(Dave,Link,Bob), spent(Dave,Link,Alice), address(Alice,Bob,Link), address(Bob,Alice,Link) <- registered(Dave,Link,Alice), link_received(Dave,Link,Bob).
+Rendezvous:3 ■ | The link is then spent.
+Rendezvous:4 ■ | Reconnection.
+Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- permission_of(Alice,Perm,Bob,Dave), recipient(Alice,Perm), knows(Alice,Bob), knows(Bob,Alice), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
+Rendezvous:4 ■ Reach: permission_received(Dave,Perm,Alice,Req), address(Alice,Bob,Req), address(Bob,Alice,Req) <- knows(Alice,Dave), rendezvous_server(Dave), ~permission_withdrawn(Dave,Perm), permission(Alice,Bob,Perm,Dave), ~permission_received(Dave,Perm,Alice,Req) guarded by Alice.
+Rendezvous:4 ■ | Req is a new request.
+Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- permission_of(Dave,Perm,Bob,Dave), knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
+Anonymous Rendezvous:0 - | A *meeting key* is a key pair its maker uses for anonymous meetings.
+Anonymous Rendezvous:0 - | Computable: x holds the meeting key k; x knows the public key of k.
+Anonymous Rendezvous:1 ■ | Meet.
+Anonymous Rendezvous:1+Anonymous Matching:1 ■ Present: presented_keys(Dave,Key,Pair,Alice) <- meeting_key(Alice,Key), knows_key(Alice,Pair), knows(Alice,Dave), rendezvous_server(Dave), ~presented_keys(Dave,Key,Pair,Alice), made(Alice,Post), post(Alice,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), pair_server(Alice,Post,Reply,Dave) guarded by Alice.
+Anonymous Rendezvous:1 ■ Match: ~presented_keys(Dave,Key,Pair,Alice), ~presented_keys(Dave,Pair,Key,Bob), address_by(Alice,Bob,Key,Pair,Dave), address_by(Bob,Alice,Pair,Key,Dave) <- presented_keys(Dave,Key,Pair,Alice), presented_keys(Dave,Pair,Key,Bob).
+Anonymous Matching:0 - | Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
+Anonymous Matching:0 - | Computable: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
+Anonymous Matching:0 - | Functional: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
+Anonymous Matching:1 ■ | Meet.
+Free Matching:0 - | The budget of a post is an integer, the cost of a forward is one, and the gossip protocol is forwarding to any friend with the budget less one.
+Jobs:0 - | A post is a *vacancy*, stating the work and whom it seeks, or a *candidacy*, stating who its maker is and the work they seek. A vacancy and a candidacy match when each states what the other seeks.
+Help:0 - | A post is a *service*, stating work its maker does, or a *need*, stating work its maker seeks done. A service and a need match when the service is the work the need seeks.
+Lending:0 - | A post is a *loan* or a *gift*, stating a thing its maker lends or gives away, or a *wish*, stating a thing its maker seeks to borrow or receive. A loan or a gift matches a wish when it is of the thing the wish seeks.
+Digital Library:1 ◆ Shelve: shelved(Alice,Tome), shelf(Alice,Tome) <- ~shelved(Alice,Tome) guarded by Alice.
+Digital Library:1 ◆ | Tome is a thing of Alice's own.
+Digital Library:2 ■ Lend: ~shelf(Alice,Tome), borrowed(Bob,Tome,Alice,Day) <- knows(Alice,Bob), knows(Bob,Alice), today(Alice,Today), today(Bob,Today), gt(Alice,Day,Today), shelf(Alice,Tome) guarded by Alice, Bob.
+Digital Library:3 ■ Return: ~borrowed(Bob,Tome,Alice,Day), shelf(Alice,Tome) <- borrowed(Bob,Tome,Alice,Day) guarded by Bob.
+Digital Library:4 ○ | On time.
+Digital Library:4 ○ | Bob will return a borrowed thing by the agreed day.
+Lost and Found:0 - | A post is a *loss*, stating a thing its maker lost, or a *find*, stating a thing its maker found. A loss and a find match when they are of the same thing.
+Carpool:0 - | A post is a *commute*, stating a route, its times, and whether its maker drives, rides or either. Two commutes match when their routes and times agree and one maker drives and the other rides.
+Home Exchange:0 - | A post is a *home*, stating a dwelling, when it is free, and where and when its maker seeks one. Two homes match when each is where and when the other's maker seeks.
+Partners:0 - | A post is a *plan*, stating an activity, its place and its time, and whom its maker seeks for it. Two plans match when they are of the same activity, place and time and each maker is whom the other seeks.
+Dating:0 - | A post is a *profile*, stating who its maker is and whom they seek. Two profiles match when each states whom the other seeks.
+Digital Groups:0 - | A *message* is what a person sends.
+Digital Groups:0 - | In clauses 1 and 4 Bob and Carol are possibly Alice or one person.
+Digital Groups:1 ■ Message: message(Bob,Alice,Text) <- friend(Alice,Bob), friend(Bob,Alice) guarded by Alice possibly Alice=Bob.
+Digital Groups:2 ■ | Group.
+Digital Groups:2 ■ Create: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) <- ~group_named(Alice,Grupo) guarded by Alice.
+Digital Groups:2 ■ | Alice is then its leader and first member.
+Digital Groups:2+Care:6 ■ Close: ~leader(Alice,Grupo), ~member(Alice,Grupo,Alice), ~listed(Alice,Alice,Grupo), ~circle_for(Alice,Grupo,_), ~visit_posted(Alice,_,Grupo), ~visit_taken(Alice,_,_,Grupo) <- leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) guarded by Alice.
+Digital Groups:2 ■ Close member: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- ~leader(Alice,Grupo), member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo).
+Digital Groups:3 ■ | Joining and Leaving.
+Digital Groups:3 ■ Join: member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) <- leader(Alice,Grupo), friend(Alice,Bob), friend(Bob,Alice), ~member(Bob,Grupo,Alice) guarded by Alice, Bob.
+Digital Groups:3 ■ Remove: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- leader(Alice,Grupo), member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) guarded by Alice.
+Digital Groups:3 ■ Leave: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) guarded by Bob.
+Digital Groups:4 ■ | Group messaging.
+Digital Groups:4 ■ Post: posted(Alice,Text,Bob,Grupo) <- member(Bob,Grupo,Alice), leader(Alice,Grupo), friend(Alice,Bob), friend(Bob,Alice), ~posted(Alice,Text,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Digital Groups:4 ■ Post own: posted(Alice,Text,Alice,Grupo) <- member(Alice,Grupo,Alice), ~posted(Alice,Text,Alice,Grupo) guarded by Alice.
+Digital Groups:4 ■ Deliver: group_delivered(Alice,Bob,Text,Grupo,Carol), group_message(Carol,Bob,Text,Grupo,Alice) <- leader(Alice,Grupo), posted(Alice,Text,Bob,Grupo), listed(Alice,Carol,Grupo), friend(Alice,Carol), friend(Carol,Alice), ~group_delivered(Alice,Bob,Text,Grupo,Carol), ~group_message(Carol,Bob,Text,Grupo,Alice) possibly Alice=Bob, Alice=Carol, Bob=Carol.
+Digital Groups:4 ■ Deliver leader: group_delivered(Alice,Bob,Text,Grupo,Alice), group_message(Alice,Bob,Text,Grupo,Alice) <- leader(Alice,Grupo), posted(Alice,Text,Bob,Grupo), ~group_delivered(Alice,Bob,Text,Grupo,Alice) possibly Alice=Bob.
+Care:0 - | A *circle* is a group for the care of a person, its *patient*. A *visit* is a time at which the patient needs a person with them.
+Care:0 - | Bob and Dave are possibly Alice or one person, and Carol is possibly Bob or Dave.
+Care:1 ◆ Open: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo), circle_for(Alice,Grupo,Carol) <- knows(Alice,Carol), knows(Carol,Alice), ~group_named(Alice,Grupo) guarded by Alice.
+Care:1 ◆ Open own: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo), circle_for(Alice,Grupo,Alice) <- ~group_named(Alice,Grupo) guarded by Alice.
+Care:1 ◆ | Alice attests that Carol asked her to.
+Care:2 ○ Ask: visit_posted(Alice,Visit,Grupo) <- member(Bob,Grupo,Alice), circle_for(Alice,Grupo,_), ~visit_taken(Alice,Visit,_,Grupo), ~visit_posted(Alice,Visit,Grupo) guarded by Bob possibly Alice=Bob.
+Care:2 ○ | Bob will see that it is taken in time, or tell the patient that it is not.
+Care:3 ○ Take: ~visit_posted(Alice,Visit,Grupo), visit_taken(Alice,Visit,Bob,Grupo) <- member(Bob,Grupo,Alice), visit_posted(Alice,Visit,Grupo) guarded by Bob possibly Alice=Bob.
+Care:3 ○ | Bob will make the visit, or release it in time for another member to take it.
+Care:4 ■ Release: ~visit_taken(Alice,Visit,Bob,Grupo), visit_posted(Alice,Visit,Grupo) <- member(Bob,Grupo,Alice), visit_taken(Alice,Visit,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Care:4 ■ Release for: ~visit_taken(Alice,Visit,_,Grupo), visit_posted(Alice,Visit,Grupo) <- leader(Alice,Grupo), visit_taken(Alice,Visit,_,Grupo) guarded by Alice.
+Care:4 ■ Release by the patient: ~visit_taken(Alice,Visit,_,Grupo), visit_posted(Alice,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_taken(Alice,Visit,_,Grupo) guarded by Carol.
+Care:5 ◆ | Report.
+Care:5 ◆ Made: ~visit_taken(Alice,Visit,Bob,Grupo), visit_made(Alice,Visit,Bob,Grupo) <- member(Bob,Grupo,Alice), visit_taken(Alice,Visit,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Care:5 ◆ Missed: ~visit_taken(Alice,Visit,_,Grupo), visit_missed(Alice,Dave,Visit,Grupo) <- member(Dave,Grupo,Alice), visit_taken(Alice,Visit,_,Grupo) guarded by Dave possibly Alice=Dave.
+Care:5 ◆ Missed by the patient: ~visit_taken(Alice,Visit,_,Grupo), visit_missed(Alice,Carol,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_taken(Alice,Visit,_,Grupo) guarded by Carol.
+Care:5 ◆ Contest: visit_missed(Alice,Dave,Visit,Grupo) <- member(Dave,Grupo,Alice), visit_made(Alice,Visit,_,Grupo), ~visit_missed(Alice,Dave,Visit,Grupo) guarded by Dave possibly Alice=Dave.
+Care:5 ◆ Contest by the patient: visit_missed(Alice,Carol,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_made(Alice,Visit,_,Grupo), ~visit_missed(Alice,Carol,Visit,Grupo) guarded by Carol.
+Care:6 ■ End: ~leader(Alice,Grupo), ~member(Alice,Grupo,Alice), ~listed(Alice,Alice,Grupo), ~circle_for(Alice,Grupo,_), ~visit_posted(Alice,_,Grupo), ~visit_taken(Alice,_,_,Grupo) <- knows(Carol,Alice), leader(Alice,Grupo), circle_for(Alice,Grupo,Carol), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) guarded by Carol.
+Care:6 ■ | Its visits not made end with it.
+Care:7 ○ | Keep.
+Care:7 ○ | The leader of a circle for the care of another will close it (Digital Groups:2) only with the consent of its patient.

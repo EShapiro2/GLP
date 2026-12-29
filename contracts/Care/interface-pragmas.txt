@@ -1,0 +1,15 @@
+Care
+Interface pragmas.
+Look: 🫂, care
+Open: Alice [Open] <name> [Open own] <name>
+Ask: Bob [Ask] <visit>
+Take: Bob [Take]
+Release: Bob [Release]
+  Alice [Release for]
+  Carol [Release by the patient]
+Report: Bob [Made]
+  Dave [Missed]
+  Carol [Missed by the patient]
+  Dave [Contest]
+  Carol [Contest by the patient]
+End: Carol [End]

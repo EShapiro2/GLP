@@ -1,0 +1,46 @@
+Care (expanded schemas)
+Digital Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep his undertakings under grassroots contracts.
+Care:0 - | Alice, Bob, Carol and Dave are persons, Grupo a group, Text a message, Visit a visit.
+Digital Friendship:1 ■ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- person(Alice), person(Bob), knows(Alice,Bob), knows(Bob,Alice), ~friend(Alice,Bob), ~friend(Bob,Alice) guarded by Alice, Bob.
+Digital Friendship:2+Digital Groups:3 ■ Unfriend: ~friend(Alice,Bob), ~friend(Bob,Alice), ~member(Alice,_,Bob), ~member(Bob,_,Alice), ~listed(Alice,Bob,_), ~listed(Bob,Alice,_) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.
+Digital Friendship:3 ○ | Loss of Trust.
+Digital Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Digital Groups:0 - | A *message* is what a person sends.
+Digital Groups:0 - | In clauses 1 and 4 Bob and Carol are possibly Alice or one person.
+Digital Groups:1 ■ Message: message(Bob,Alice,Text) <- friend(Alice,Bob), friend(Bob,Alice) guarded by Alice possibly Alice=Bob.
+Digital Groups:2 ■ | Group.
+Digital Groups:2 ■ Create: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) <- ~group_named(Alice,Grupo) guarded by Alice.
+Digital Groups:2 ■ | Alice is then its leader and first member.
+Digital Groups:2+Care:6 ■ Close: ~leader(Alice,Grupo), ~member(Alice,Grupo,Alice), ~listed(Alice,Alice,Grupo), ~circle_for(Alice,Grupo,_), ~visit_posted(Alice,_,Grupo), ~visit_taken(Alice,_,_,Grupo) <- leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) guarded by Alice.
+Digital Groups:2 ■ Close member: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- ~leader(Alice,Grupo), member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo).
+Digital Groups:3 ■ | Joining and Leaving.
+Digital Groups:3 ■ Join: member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) <- leader(Alice,Grupo), friend(Alice,Bob), friend(Bob,Alice), ~member(Bob,Grupo,Alice) guarded by Alice, Bob.
+Digital Groups:3 ■ Remove: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- leader(Alice,Grupo), member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) guarded by Alice.
+Digital Groups:3 ■ Leave: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) guarded by Bob.
+Digital Groups:4 ■ | Group messaging.
+Digital Groups:4 ■ Post: posted(Alice,Text,Bob,Grupo) <- member(Bob,Grupo,Alice), leader(Alice,Grupo), friend(Alice,Bob), friend(Bob,Alice), ~posted(Alice,Text,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Digital Groups:4 ■ Post own: posted(Alice,Text,Alice,Grupo) <- member(Alice,Grupo,Alice), ~posted(Alice,Text,Alice,Grupo) guarded by Alice.
+Digital Groups:4 ■ Deliver: group_delivered(Alice,Bob,Text,Grupo,Carol), group_message(Carol,Bob,Text,Grupo,Alice) <- leader(Alice,Grupo), posted(Alice,Text,Bob,Grupo), listed(Alice,Carol,Grupo), friend(Alice,Carol), friend(Carol,Alice), ~group_delivered(Alice,Bob,Text,Grupo,Carol), ~group_message(Carol,Bob,Text,Grupo,Alice) possibly Alice=Bob, Alice=Carol, Bob=Carol.
+Digital Groups:4 ■ Deliver leader: group_delivered(Alice,Bob,Text,Grupo,Alice), group_message(Alice,Bob,Text,Grupo,Alice) <- leader(Alice,Grupo), posted(Alice,Text,Bob,Grupo), ~group_delivered(Alice,Bob,Text,Grupo,Alice) possibly Alice=Bob.
+Care:0 - | A *circle* is a group for the care of a person, its *patient*. A *visit* is a time at which the patient needs a person with them.
+Care:0 - | Bob and Dave are possibly Alice or one person, and Carol is possibly Bob or Dave.
+Care:1 ◆ Open: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo), circle_for(Alice,Grupo,Carol) <- knows(Alice,Carol), knows(Carol,Alice), ~group_named(Alice,Grupo) guarded by Alice.
+Care:1 ◆ Open own: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo), circle_for(Alice,Grupo,Alice) <- ~group_named(Alice,Grupo) guarded by Alice.
+Care:1 ◆ | Alice attests that Carol asked her to.
+Care:2 ○ Ask: visit_posted(Alice,Visit,Grupo) <- member(Bob,Grupo,Alice), circle_for(Alice,Grupo,_), ~visit_taken(Alice,Visit,_,Grupo), ~visit_posted(Alice,Visit,Grupo) guarded by Bob possibly Alice=Bob.
+Care:2 ○ | Bob will see that it is taken in time, or tell the patient that it is not.
+Care:3 ○ Take: ~visit_posted(Alice,Visit,Grupo), visit_taken(Alice,Visit,Bob,Grupo) <- member(Bob,Grupo,Alice), visit_posted(Alice,Visit,Grupo) guarded by Bob possibly Alice=Bob.
+Care:3 ○ | Bob will make the visit, or release it in time for another member to take it.
+Care:4 ■ Release: ~visit_taken(Alice,Visit,Bob,Grupo), visit_posted(Alice,Visit,Grupo) <- member(Bob,Grupo,Alice), visit_taken(Alice,Visit,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Care:4 ■ Release for: ~visit_taken(Alice,Visit,_,Grupo), visit_posted(Alice,Visit,Grupo) <- leader(Alice,Grupo), visit_taken(Alice,Visit,_,Grupo) guarded by Alice.
+Care:4 ■ Release by the patient: ~visit_taken(Alice,Visit,_,Grupo), visit_posted(Alice,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_taken(Alice,Visit,_,Grupo) guarded by Carol.
+Care:5 ◆ | Report.
+Care:5 ◆ Made: ~visit_taken(Alice,Visit,Bob,Grupo), visit_made(Alice,Visit,Bob,Grupo) <- member(Bob,Grupo,Alice), visit_taken(Alice,Visit,Bob,Grupo) guarded by Bob possibly Alice=Bob.
+Care:5 ◆ Missed: ~visit_taken(Alice,Visit,_,Grupo), visit_missed(Alice,Dave,Visit,Grupo) <- member(Dave,Grupo,Alice), visit_taken(Alice,Visit,_,Grupo) guarded by Dave possibly Alice=Dave.
+Care:5 ◆ Missed by the patient: ~visit_taken(Alice,Visit,_,Grupo), visit_missed(Alice,Carol,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_taken(Alice,Visit,_,Grupo) guarded by Carol.
+Care:5 ◆ Contest: visit_missed(Alice,Dave,Visit,Grupo) <- member(Dave,Grupo,Alice), visit_made(Alice,Visit,_,Grupo), ~visit_missed(Alice,Dave,Visit,Grupo) guarded by Dave possibly Alice=Dave.
+Care:5 ◆ Contest by the patient: visit_missed(Alice,Carol,Visit,Grupo) <- knows(Carol,Alice), circle_for(Alice,Grupo,Carol), visit_made(Alice,Visit,_,Grupo), ~visit_missed(Alice,Carol,Visit,Grupo) guarded by Carol.
+Care:6 ■ End: ~leader(Alice,Grupo), ~member(Alice,Grupo,Alice), ~listed(Alice,Alice,Grupo), ~circle_for(Alice,Grupo,_), ~visit_posted(Alice,_,Grupo), ~visit_taken(Alice,_,_,Grupo) <- knows(Carol,Alice), leader(Alice,Grupo), circle_for(Alice,Grupo,Carol), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) guarded by Carol.
+Care:6 ■ | Its visits not made end with it.
+Care:7 ○ | Keep.
+Care:7 ○ | The leader of a circle for the care of another will close it (Digital Groups:2) only with the consent of its patient.

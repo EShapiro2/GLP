@@ -1,18 +1,19 @@
 Emergencies
-Emergencies unites Broadcast and Organisation, and extends the union.
-A *personal emergency* is a broadcast that includes the location of its maker, a description and the help its maker asks; it ceases to be live when its maker resolves it. A *village emergency* is a broadcast that includes instructions. A *resolution* of a personal emergency and an *answer* to it are broadcasts.
-Alice and Bob are persons, Orga an organisation, Cast and Reply broadcasts, Call a personal emergency.
-1. ■ Personal emergency: Alice may broadcast Call as a personal emergency, provided Alice has no live personal emergency.
-2. ■ Village emergency: Alice may broadcast Cast as a village emergency of Orga, provided Alice is an officer of Orga and Orga has Alice as an officer.
-3. ■ Emergency forward: Alice may forward the village emergency Cast to Bob in Orga, provided Orga has Alice as a participant, Orga has Bob as a participant, Alice holds the broadcast Cast, Cast is live and Orga has the village emergency Cast.
-4. ■ Resolve: Alice may broadcast Reply as the resolution of Call, provided Alice has broadcast the personal emergency Call.
-5. ■ Answer: Bob may broadcast Reply as an answer to Call, provided Bob holds the broadcast Call and Call is live.
+Emergencies inherits from Broadcast, Digital Organisation and Digital Place.
+A *personal emergency* is a broadcast that includes the place of its maker, a description and the help its maker asks; it ceases to be live when its maker resolves it. A *village emergency* is a broadcast that includes instructions. A *resolution* of a personal emergency and an *answer* to it are broadcasts.
+Alice and Bob are persons, Orga an organisation, Cast and Reply broadcasts, Call a personal emergency, Made, Now and Last times, Span a number, Spot a place.
+1. ■ Personal emergency: Alice may broadcast Call of Now from Spot as a personal emergency, provided Alice is a person, Alice has the current time Now, Alice is at the place Spot since any and Alice sees that Alice has no live personal emergency.
+2. ■ Village emergency: Alice may broadcast Cast of Now as a village emergency of Orga, provided Alice has the current time Now, Alice is an officer of Orga and Orga has Alice as an officer.
+3. ■ Emergency forward: Alice may forward the village emergency Cast of Made to Bob in Orga, provided Alice knows Bob, Alice is a participant of Orga, Orga has Alice as a participant, Orga has Bob as a participant, Alice holds the broadcast Cast made at Made, the broadcast Cast of Made is live for Alice and Orga has the village emergency Cast.
+4. ■ Resolve: Alice may broadcast Reply of Now as the resolution of Call, provided Alice has the current time Now and Alice has broadcast the personal emergency Call from any. Forward: Broadcast:1, only if Alice sees that Cast is not resolved. Expire resolved: Alice ceases to hold the resolved Cast of Made, provided Alice sees that Cast is resolved.
+5. ■ Answer: Bob may broadcast Reply of Now as an answer to Call, provided Bob is a person, Bob has the current time Now, Bob holds the broadcast Call made at Made, the broadcast Call of Made is live for Bob, Bob sees that Call is a personal emergency and Bob sees that Call is not resolved.
 6. ○ Help. Bob will give the help he answered.
 Logic pragmas.
-Vocabulary: x has broadcast the personal emergency m = personal_emergency(x,m); x has broadcast the village emergency m of z = village_emergency(x,m,z); z has the village emergency m = village_emergency_of(z,m); z has the village emergency m with y = village_emergency_with(z,m,y); x has no live personal emergency = no_live_emergency(x); x has resolved m by k = resolved(x,m,k); y has answered m by k = emergency_answer(y,m,k).
-After x broadcasts m as a personal emergency, which requires x has not made the broadcast m: x has made the broadcast m, x holds the broadcast m and x has broadcast the personal emergency m.
-After x broadcasts m as a village emergency of z, which requires x has not made the broadcast m: x has made the broadcast m, x holds the broadcast m, x has broadcast the village emergency m of z and z has the village emergency m.
-After x forwards the village emergency m to y in z, which requires y does not hold the broadcast m and x has not forwarded the broadcast m to y: y holds the broadcast m, y holds the broadcast m from x, x has forwarded the broadcast m to y and z has the village emergency m with y.
-After x broadcasts k as the resolution of m, which requires x has not made the broadcast k and x has not resolved m by someone: x has made the broadcast k, x holds the broadcast k and x has resolved m by k.
-After y broadcasts k as an answer to m, which requires y has not made the broadcast k: y has made the broadcast k, y holds the broadcast k and y has answered m by k.
-Environment: x has no live personal emergency.
+Vocabulary: x has broadcast the personal emergency m from p = personal_emergency(x,m,p); x has broadcast the village emergency m of z = village_emergency(x,m,z); z has the village emergency m = village_emergency_of(z,m); z has the village emergency m with y = village_emergency_with(z,m,y); x has resolved m by k = resolved(x,m,k); y has answered m by k = emergency_answer(y,m,k); x sees that x has no live personal emergency = no_live_emergency(x); x sees that m is a personal emergency = is_call(x,m); x sees that m is resolved = is_resolved(x,m); x sees that m is not resolved = not_resolved(x,m).
+After x broadcasts m of t from p as a personal emergency, which requires that x has not made the broadcast m: x has made the broadcast m, x holds the broadcast m made at t and x has broadcast the personal emergency m from p.
+After x broadcasts m of t as a village emergency of z, which requires that x has not made the broadcast m: x has made the broadcast m, x holds the broadcast m made at t, x has broadcast the village emergency m of z and z has the village emergency m.
+After x forwards the village emergency m of t to y in z, which requires that y does not hold the broadcast m made at any and x has not forwarded the broadcast m to y: y holds the broadcast m made at t, x has forwarded the broadcast m to y and z has the village emergency m with y.
+After x broadcasts k of t as the resolution of m, which requires that x has not made the broadcast k and x has not resolved m by any: x has made the broadcast k, x holds the broadcast k made at t and x has resolved m by k.
+After x ceases to hold the resolved m of t: no longer x holds the broadcast m made at t.
+After y broadcasts k of t as an answer to m, which requires that y has not made the broadcast k: y has made the broadcast k, y holds the broadcast k made at t and y has answered m by k.
+Computable: x sees that x has no live personal emergency; x sees that m is a personal emergency; x sees that m is resolved; x sees that m is not resolved.

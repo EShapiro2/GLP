@@ -1,30 +1,35 @@
 % Written by tools/expand.py from rev/; do not edit.
 Notices
-An *identity* is a unique cryptographic key pair.
-A *party* to a contract is whoever has an identity, and a *person* is a party who established their own identity.
-Alice *trusts* Bob when she knows Bob personally and believes him to keep the undertakings he signs under grassroots contracts.
-A *broadcast* is a message with a unique identifier, which its maker holds. Δ > 0 is a period of time, and a broadcast is *live* for Δ after it is made.
-A *relation* is a friendship or the membership of a group. Bob *trusts* Orga, an organisation of Alice, when he trusts Alice. The *decision rule*, which the creator of an organisation decides, says who decides for an organisation and how. An organisation takes an act of a party by those who decide for the organisation.
-An *organisation* is a ward with *participants*, which include its *officers*, each with a *role*. The *bylaws*, which its founder decides, name the roles of an organisation and say who decides each of its acts and how, their own amendment included.
+An *identity* is unique, and its party is known by it.
+A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+A *digital identity* is the public key of a *key pair*. It is unique, and its party is known by it and signs with the private key of the pair.
+Alice *trusts* Bob when she knows Bob personally and believes him to keep his undertakings under grassroots contracts.
+A *time* is a number of minutes, counted from one first minute, the same for all. The *current date* of a party is the date of the party's current time.
+A *broadcast* is a message with a unique identifier, which its maker holds. Δ > 0 is a number of minutes, and a broadcast is *live* for Δ after it is made.
+A ward takes an act by its guardian.
+Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. A ward takes an act by a guardian, or by its *judgement* if a guardian lets it take that act. A guardian that is a ward takes its acts by its guardians in turn. A ward is not a guardian of itself, directly or through other wards. The judgement of a ward follows from its facts by a rule.
+An *organisation* is a ward with *participants*, which include its *officers*, each a person with a *role* and a guardian of it. An *organ* of an organisation is a ward that is a guardian of it. The *bylaws*, which its founder decides, name the roles and the organs of an organisation and say who decides each of its acts and how, for example any officer, all its officers or an organ, their own amendment included.
 A *notice* is a broadcast that includes its text and the area it is for.
-Alice, Bob and Carol are persons, Orga and Will organisations.
-Knowledge:1. ○ Establish: Alice may establish an identity once. Alice will make herself known by her public key, sign her acts with her private key, and be accountable for every act signed with it.
-Knowledge:2. ■ Acquaint: Alice and Bob may jointly come to know each other.
-Knowledge:3. ■ Introduce: Alice may introduce Carol to Bob with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.
-Friendship:1. ○ Befriend: Alice and Bob, who trust each other and are not friends, may jointly become friends.
-Friendship:2. ■ Unfriend: Alice may end her friendship with Bob.
-Friendship:3. ○ Loss of Trust. Alice will end her friendship with Bob if she ceases to trust him.
+Alice, Bob and Carol are persons, Wendy and Will wards, Orga an organisation.
 Broadcast:1. ■ Forward: Alice, who holds a live broadcast, forwards it to her friend Bob, who does not hold it; Bob then holds it.
 Broadcast:2. ■ Expire: Alice ceases to hold a broadcast that is not live.
-Guardians:1. ■ Enter: Alice may create an organisation, Orga, and establish Orga's identity by choosing Orga's key pair. Alice is then the creator, an officer and a friend of Orga.
-Guardians:2, Organisation:4. ■ Officer decisions. Make officer: Those who decide for Orga may make Bob, a friend of an officer of Orga, an officer and a friend of Orga, with the consent of Bob, only if Bob is a participant; the decision names his role. Resign: Bob may end his guardianship of Orga. End officer: Those who decide for Orga, other than Bob, may end Bob's guardianship. Officer unfriend: Bob may end his friendship with Orga, which ends his guardianship. Orga may not end a friendship with her officer.
-Guardians:3. ■ Organisation and person. Organisation acquaint: Orga, an organisation of Alice, and Bob may jointly come to know each other. Organisation befriend: Orga may enter a relation with Bob with the consent of Bob and Alice, provided Orga and Bob know each other and Alice and Bob are friends. Organisation end, Unfriend, Organisation unfriend: Orga, Bob or Alice may end the relation of Bob and Orga.
-Guardians:4. ■ Organisations. Organisations acquaint: Orga, an organisation of Alice, and Will, an organisation of Bob, may jointly come to know each other. Organisations befriend: Orga may enter a relation with Will with the consent of Will, Alice and Bob, provided Orga and Will know each other, Alice knows Will and is a friend of Bob, Alice and Bob possibly one person.
-Guardians:5. ■ Retire: Those who decide for Orga may retire Orga; every guardianship and relation of Orga then ends and Orga can take no act.
-Organisation:1. ■ Found: Alice, or an organisation with the consent of Alice, may create Orga (Guardians:1); Alice is then its first officer.
-Organisation:2. ■ Acts of the organisation. Propose: An officer, or a person the bylaws name, may propose an act of Orga. Vote: Those who decide the act may vote on it. Act: An officer the bylaws name for the act may take it for Orga after the votes decide it according to the bylaws.
-Organisation:3. ■ Participation. Join: Bob may become a participant of Orga with the consent of those who decide for Orga. Leave, Expel: Either Bob or those who decide for Orga may end Bob's participation, and with it every role he holds.
-Organisation:5. ■ Amend: Those who decide it may amend the bylaws.
-Organisation:6. ○ Accountability. Orga will be accountable at law for its undertakings where it is a juridical person, and every officer who decided an act of Orga will be accountable for it with Orga.
+Digital Acquaintance:1. ■ Acquaint: Alice and Bob may jointly come to know each other by their identities.
+Digital Acquaintance:2. ■ Introduce: Alice may introduce Carol to Bob by Carol's identity, with the consent of Bob, provided Alice and Bob know each other and Alice knows Carol.
+Digital Ward:1, Digital Guardians:1. ■ Create: Alice may create a ward, Wendy, and endow Wendy with an identity, and then Alice is the creator of Wendy, and Alice and Wendy know each other and are friends. Alice is then the guardian of Wendy.
+Digital Ward:2. ■ Retire: Alice, the guardian of Wendy, may retire Wendy, and her guardianship of Wendy then ends.
+Digital Ward:3. ■ Undertake: Alice, the guardian of Wendy, may have Wendy undertake a contract.
+Digital Friendship:1. ■ Befriend: Alice and Bob, who (○ trust each other) and are not friends, may jointly become friends.
+Digital Friendship:2. ■ Unfriend: Alice may end her friendship with Bob.
+Digital Friendship:3. ○ Loss of Trust. Alice will end her friendship with Bob if she ceases to trust him.
+Digital Guardians:2, Digital Organisation:4. ■ Guardian decisions. Make guardian: A guardian of Wendy may make Bob, a friend of a guardian of Wendy and of Wendy, a guardian of Wendy, with the consent of Bob, only if Bob is a participant; the decision names his role. Make ward guardian: A guardian of Wendy may make Will, a friend of Wendy, a guardian of Wendy, with the consent of Will, provided Wendy is not a guardian of Will, directly or (◆ through other wards), only if Bob is a participant; the decision names his role. Resign: Bob may end his guardianship of Wendy, only if Bob is a participant; the decision names his role. End guardian: A guardian of Wendy other than Bob may end Bob's guardianship, only if Bob is a participant; the decision names his role. Guardian unfriend: Bob may end his friendship with Wendy, which ends his guardianship, only if Bob is a participant; the decision names his role. Wendy may not end a friendship with her guardian. Allow: A guardian of Wendy may let Wendy take a named act by her judgement, and may end this, only if Bob is a participant; the decision names his role. Establish: Orga may make Will an organ of Orga (Digital Guardians:2).
+Digital Guardians:3. ■ Ward and person. Ward acquaint: Wendy, a ward of Alice, and Bob may jointly come to know each other. Ward befriend: Wendy may befriend Bob with the consent of Bob and Alice, provided Wendy and Bob know each other and Alice and Bob are friends. Ward end, Unfriend, Ward unfriend: Wendy, Bob or Alice may end the friendship of Bob and Wendy.
+Digital Guardians:4. ■ Wards. Wards acquaint: Wendy, a ward of Alice, and Will, a ward of Bob, may jointly come to know each other, provided Alice and Bob know each other and Alice knows Will. Wards befriend: Wendy may befriend Will with the consent of Will, Alice and Bob, provided Wendy and Will know each other, Alice knows Will and is a friend of Bob, Alice and Bob possibly one person.
+Digital Guardians:5. ■ Retire: Digital Ward:2; every guardianship and friendship of Wendy then ends.
+Digital Guardians:6. ■ Undertake: Digital Ward:3.
+Digital Organisation:1. ■ Found: Alice, or an organisation with the consent of Alice, may create Orga (Digital Guardians:1); Alice is then its first officer.
+Digital Organisation:2. ■ Acts of the organisation. Act: An officer or an organ of Orga takes each act of Orga, after it was decided according to the bylaws.
+Digital Organisation:3. ■ Participation. Join: Bob may become a participant of Orga with the consent of Orga. Leave, Expel: Either Bob or Orga may end Bob's participation, and with it every role he holds.
+Digital Organisation:5. ■ Amend: Orga may amend the bylaws.
+Digital Organisation:6. ○ Accountability. Orga will be accountable at law for its undertakings where it is a juridical person, and every person who decided an act of Orga, as an officer or in an organ, will be accountable for it with Orga.
 Notices:1. ■ Notice: Alice, an officer of Orga, may broadcast a notice.
-Notices:2. ■ Notice forward: Alice, a participant of Orga, may forward a live notice of Orga that she holds to Bob, a participant of Orga, who does not hold it; Bob then holds it.
+Notices:2. ■ Notice forward: Alice, a participant of Orga, may forward a live notice of Orga that she holds to Bob, a participant of Orga whom she knows and who does not hold it; Bob then holds it.

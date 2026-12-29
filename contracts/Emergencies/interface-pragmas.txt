@@ -1,0 +1,8 @@
+Emergencies
+Interface pragmas.
+Look: 🚨, care
+Personal emergency: Alice [Personal emergency] <call>
+Village emergency: Alice [Village emergency] <instructions>
+Emergency forward: Alice [Emergency forward]
+Resolve: Alice [Resolve] <resolution>
+Answer: Bob [Answer] <answer>

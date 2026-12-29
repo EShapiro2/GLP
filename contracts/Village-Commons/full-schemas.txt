@@ -1,0 +1,132 @@
+Village Commons (expanded schemas)
+Village Commons:0 - | Alice, Bob and Carol are persons, Wendy and Will wards, Con a contract, Dave a service, Act an act, Gov, Orga and Club organisations, Motion a motion, Role a role, Deed and Bylaws texts, Res and Court resources, Slot a slot, Post and Reply posts, Budget and Part numbers, Now and Next times, Link an invitation link, Serial a serial, Perm a permission, Req a request, Key and Pair meeting keys.
+Digital Acquaintance:0 - | Reflexive: x knows y.
+Digital Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Digital Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Digital Ward:0 - | A ward takes an act by its guardian.
+Digital Ward:1+Digital Guardians:1+Digital Organisation:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), creator(Alice,Wendy), knows(Alice,Wendy), knows(Wendy,Alice), friend(Alice,Wendy), friend(Wendy,Alice) <- person(Alice) guarded by Alice.
+Digital Ward:2+Digital Guardians:5+Digital Organisation:4 ■ Ward retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- ~retired(Wendy), ~organisation(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) guarded by Alice.
+Digital Ward:3+Digital Guardians:6 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Digital Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep his undertakings under grassroots contracts.
+Digital Friendship:1 ■ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- person(Alice), person(Bob), knows(Alice,Bob), knows(Bob,Alice), ~friend(Alice,Bob), ~friend(Bob,Alice) guarded by Alice, Bob.
+Digital Friendship:2+Digital Guardians:3 ■ Person unfriend: ~friend(Alice,Bob), ~friend(Bob,Alice) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.
+Digital Friendship:3 ○ | Loss of Trust.
+Digital Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Digital Guardians:0 - | Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. A ward takes an act by a guardian, or by its *judgement* if a guardian lets it take that act. A guardian that is a ward takes its acts by its guardians in turn. A ward is not a guardian of itself, directly or through other wards. The judgement of a ward follows from its facts by a rule.
+Digital Guardians:0 - | In clause 2 Carol is possibly Alice, and in clause 4 Alice and Bob are possibly one person.
+Digital Guardians:0 - | Computable: z judges to end the friendship with y.
+Digital Guardians:2 ■ | Guardian decisions.
+Digital Guardians:2+Digital Organisation:4 ■ Make guardian: guardian(Bob,Wendy), has_guardian(Wendy,Bob) <- ward(Wendy), ~retired(Wendy), person(Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), friend(Carol,Bob), friend(Bob,Carol), friend(Bob,Wendy), friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), ~organisation(Wendy) guarded by Carol, Bob.
+Digital Guardians:2+Digital Organisation:4 ■ Make ward guardian: guardian(Will,Wendy), has_guardian(Wendy,Will) <- ward(Wendy), ~retired(Wendy), ward(Will), ~retired(Will), guardian(Alice,Wendy), has_guardian(Wendy,Alice), guardian(Bob,Will), has_guardian(Will,Bob), friend(Alice,Bob), friend(Bob,Alice), knows(Alice,Will), friend(Will,Wendy), friend(Wendy,Will), ~guardian(Wendy,Will), ~guardian(Will,Wendy), ~has_guardian(Wendy,Will), ~organisation(Wendy) guarded by Alice, Bob.
+Digital Guardians:2+Digital Organisation:3 ■ Guardian resign: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- ~organisation(Wendy), guardian(Bob,Wendy), has_guardian(Wendy,Bob) guarded by Bob.
+Digital Guardians:2+Digital Organisation:3 ■ End guardian: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- knows(Carol,Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), ~organisation(Wendy), guardian(Bob,Wendy), has_guardian(Wendy,Bob) guarded by Carol.
+Digital Guardians:2+Digital Organisation:4 ■ Guardian unfriend: ~friend(Bob,Wendy), ~friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- ~organisation(Wendy), friend(Bob,Wendy), friend(Wendy,Bob), guardian(Bob,Wendy), has_guardian(Wendy,Bob) guarded by Bob.
+Digital Guardians:2 ■ | Wendy may not end a friendship with her guardian.
+Digital Guardians:2 ■ Allow: allowed(Wendy,Act) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~allowed(Wendy,Act) guarded by Alice.
+Digital Guardians:2 ■ Disallow: ~allowed(Wendy,Act) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), allowed(Wendy,Act) guarded by Alice.
+Digital Guardians:3 ■ | Ward and person.
+Digital Guardians:3 ■ Ward acquaint: knows(Wendy,Bob), knows(Bob,Wendy) <- ward(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), knows(Alice,Bob), person(Alice), person(Bob) guarded by Alice, Bob.
+Digital Guardians:3 ■ Ward befriend: friend(Wendy,Bob), friend(Bob,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), person(Bob), knows(Wendy,Bob), knows(Bob,Wendy), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice, Bob.
+Digital Guardians:3 ■ Ward end: ~friend(Wendy,Bob), ~friend(Bob,Wendy) <- ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), allowed(Wendy,WardEnd), ~has_guardian(Wendy,Bob), ~guardian(Bob,Wendy), judges_end(Wendy,Bob), friend(Wendy,Bob), friend(Bob,Wendy).
+Digital Guardians:3 ■ Unfriend: ~friend(Bob,Wendy), ~friend(Wendy,Bob) <- ~guardian(Bob,Wendy), friend(Bob,Wendy), friend(Wendy,Bob) guarded by Bob.
+Digital Guardians:3 ■ Ward unfriend: ~friend(Wendy,Bob), ~friend(Bob,Wendy) <- knows(Alice,Bob), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~has_guardian(Wendy,Bob), ~guardian(Bob,Wendy), friend(Wendy,Bob), friend(Bob,Wendy) guarded by Alice.
+Digital Guardians:4 ■ | Wards.
+Digital Guardians:4 ■ Wards acquaint: knows(Wendy,Will), knows(Will,Wendy) <- ward(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), has_guardian(Will,Bob), person(Alice), person(Bob), knows(Alice,Will), knows(Alice,Bob), knows(Bob,Alice) guarded by Alice, Bob possibly Alice=Bob.
+Digital Guardians:4 ■ Wards befriend: friend(Wendy,Will), friend(Will,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), ~retired(Will), has_guardian(Will,Bob), knows(Wendy,Will), knows(Will,Wendy), knows(Alice,Will), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice, Bob possibly Alice=Bob.
+Digital Guardians:4 ■ Wards of one guardian befriend: friend(Wendy,Will), friend(Will,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), ~retired(Will), guardian(Alice,Will), has_guardian(Will,Alice), knows(Wendy,Will), knows(Will,Wendy) guarded by Alice.
+Digital Guardians:5 ■ Retired guardian: ~guardian(Dave,Wendy), ~has_guardian(Wendy,Dave) <- retired(Wendy), guardian(Dave,Wendy), has_guardian(Wendy,Dave).
+Digital Guardians:5 ■ Retired friend: ~friend(Wendy,Dave), ~friend(Dave,Wendy) <- retired(Wendy), friend(Wendy,Dave), friend(Dave,Wendy).
+Digital Organisation:0 - | An *organisation* is a ward with *participants*, which include its *officers*, each a person with a *role* and a guardian of it. An *organ* of an organisation is a ward that is a guardian of it. The *bylaws*, which its founder decides, name the roles and the organs of an organisation and say who decides each of its acts and how, for example any officer, all its officers or an organ, their own amendment included.
+Digital Organisation:0 - | Computable: x sees that the bylaws of z entitle x to propose motions; z sees that the votes decide m according to the bylaws of z; the bylaws of z entitle x to take m; the bylaws of z entitle x to found organisations; the bylaws of z entitle x to admit y; the bylaws of z entitle x to expel y; the bylaws of z entitle x to appoint y; the bylaws of z entitle x to establish w; the bylaws of z entitle x to amend them as m says; x sees that the bylaws of z entitle x to vote on m; z is to do t by m; z is to have the bylaws t by m.
+Digital Organisation:0 - | Functional: z is to do t by m; z is to have the bylaws t by m.
+Digital Organisation:1 ■ Found: bylaws(Orga,Bylaws), ward(Orga), has_guardian(Orga,Alice), guardian(Alice,Orga), creator(Alice,Orga), knows(Alice,Orga), knows(Orga,Alice), friend(Alice,Orga), friend(Orga,Alice), organisation(Orga), officer(Alice,Orga), has_officer(Orga,Alice), first_officer(Orga,Alice), role(Alice,Orga,Role), has_role(Orga,Alice,Role), participant(Alice,Orga), has_participant(Orga,Alice), founder(Alice,Orga) <- person(Alice) guarded by Alice.
+Digital Organisation:1 ■ Found by an organisation: bylaws(Orga,Bylaws), ward(Orga), has_guardian(Orga,Alice), guardian(Alice,Orga), creator(Alice,Orga), knows(Alice,Orga), knows(Orga,Alice), friend(Alice,Orga), friend(Orga,Alice), organisation(Orga), officer(Alice,Orga), has_officer(Orga,Alice), first_officer(Orga,Alice), role(Alice,Orga,Role), has_role(Orga,Alice,Role), participant(Alice,Orga), has_participant(Orga,Alice), founder(Gov,Orga) <- person(Alice), knows(Carol,Alice), organisation(Gov), officer(Carol,Gov), founder_ok(Gov,Carol) guarded by Alice, Carol.
+Digital Organisation:2 ■ | Acts of the organisation.
+Digital Organisation:2 ■ Propose: proposed(Orga,Motion) <- officer(Bob,Orga), proposer(Bob,Orga), ~proposed(Orga,Motion) guarded by Bob.
+Digital Organisation:2 ■ Vote: vote(Orga,Bob,Motion) <- participant(Bob,Orga), voter(Bob,Orga,Motion), organisation(Orga), proposed(Orga,Motion), ~vote(Orga,Bob,Motion) guarded by Bob.
+Digital Organisation:2 ■ Act: taken(Orga,Motion), did(Orga,Motion,Deed) <- officer(Alice,Orga), proposed(Orga,Motion), taker(Orga,Alice,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed), ~taken(Orga,Motion) guarded by Alice.
+Digital Organisation:2 ■ Organ act: taken(Orga,Motion), did(Orga,Motion,Deed) <- knows(Bob,Orga), ward(Will), guardian(Bob,Will), has_guardian(Will,Bob), guardian(Will,Orga), has_guardian(Orga,Will), proposed(Orga,Motion), taker(Orga,Will,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed), ~taken(Orga,Motion) guarded by Bob.
+Digital Organisation:3 ■ | Participation.
+Digital Organisation:3 ■ Join: participant(Bob,Orga), has_participant(Orga,Bob) <- knows(Bob,Alice), knows(Bob,Orga), officer(Alice,Orga), admitter(Orga,Alice,Bob), ~participant(Bob,Orga) guarded by Bob, Alice.
+Digital Organisation:3 ■ Leave: ~participant(Bob,Orga), ~has_participant(Orga,Bob) <- ~officer(Bob,Orga), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Bob.
+Digital Organisation:3 ■ Officer leave: ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~participant(Bob,Orga), ~has_participant(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Bob.
+Digital Organisation:3 ■ Expel: ~participant(Bob,Orga), ~has_participant(Orga,Bob) <- knows(Alice,Bob), officer(Alice,Orga), expeller(Orga,Alice,Bob), ~officer(Bob,Orga), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Alice.
+Digital Organisation:3 ■ Officer expel: ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~participant(Bob,Orga), ~has_participant(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- knows(Carol,Bob), guardian(Carol,Orga), has_guardian(Orga,Carol), officer(Carol,Orga), expeller(Orga,Carol,Bob), guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Carol.
+Digital Organisation:3 ■ | Every role Bob holds in Orga ends with his participation.
+Digital Organisation:4 ■ | Officers and organs.
+Digital Organisation:4 ■ Appoint: guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob), role(Bob,Orga,Role), has_role(Orga,Bob,Role) <- ward(Orga), ~retired(Orga), person(Bob), guardian(Carol,Orga), has_guardian(Orga,Carol), friend(Carol,Bob), friend(Bob,Carol), friend(Bob,Orga), friend(Orga,Bob), participant(Bob,Orga), officer(Carol,Orga), appointer(Orga,Carol,Bob), ~guardian(Bob,Orga), ~has_guardian(Orga,Bob) guarded by Carol, Bob.
+Digital Organisation:4 ■ | The decision names his role.
+Digital Organisation:4 ■ Establish: guardian(Will,Orga), has_guardian(Orga,Will) <- ward(Orga), ~retired(Orga), ward(Will), ~retired(Will), guardian(Alice,Orga), has_guardian(Orga,Alice), guardian(Bob,Will), has_guardian(Will,Bob), friend(Alice,Bob), friend(Bob,Alice), knows(Alice,Will), friend(Will,Orga), friend(Orga,Will), ~guardian(Orga,Will), officer(Alice,Orga), establisher(Orga,Alice,Will), ~guardian(Will,Orga), ~has_guardian(Orga,Will) guarded by Alice, Bob.
+Digital Organisation:4 ■ Resign: ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob) guarded by Bob.
+Digital Organisation:4 ■ End officer: ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- knows(Carol,Bob), guardian(Carol,Orga), has_guardian(Orga,Carol), officer(Carol,Orga), appointer(Orga,Carol,Bob), guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob) guarded by Carol.
+Digital Organisation:4 ■ Officer unfriend: ~friend(Bob,Orga), ~friend(Orga,Bob), ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- friend(Bob,Orga), friend(Orga,Bob), guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob) guarded by Bob.
+Digital Organisation:4 ■ Retire: retired(Orga), ~has_guardian(Orga,Alice), ~guardian(Alice,Orga) <- organisation(Orga), ~retired(Orga), has_guardian(Orga,Alice), guardian(Alice,Orga) guarded by Alice.
+Digital Organisation:4 ■ Retired officer: ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- retired(Orga), officer(Bob,Orga), has_officer(Orga,Bob).
+Digital Organisation:5 ■ Amend: ~bylaws(Orga,_), bylaws(Orga,Bylaws), taken(Orga,Motion) <- officer(Alice,Orga), amender(Orga,Alice,Motion), proposed(Orga,Motion), to_have_bylaws(Orga,Motion,Bylaws), ~taken(Orga,Motion) guarded by Alice.
+Digital Organisation:6 ○ | Accountability.
+Digital Organisation:6 ○ | Orga will be accountable at law for its undertakings where it is a juridical person, and every person who decided an act of Orga, as an officer or in an organ, will be accountable for it with Orga.
+Digital Booking:0 - | An organisation has *resources*, each with *slots*. A slot is *free* when it is not booked. A booking is *outstanding* until its slot has passed or it is cancelled. The bylaws name the *bound*, the number of outstanding bookings a participant may have.
+Digital Booking:0 - | Computable: z has the slot s of the resource r; z sees that x has fewer outstanding bookings than the bound.
+Digital Booking:1+Tennis Courts:1+Tools:5 ■ Book: booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), partnered(Orga,Res,Slot,Carol), booking(Carol,Orga,Res,Slot) <- participant(Alice,Orga), has_participant(Orga,Alice), under_bound(Orga,Alice), slot(Orga,Res,Slot), ~slot_booked(Orga,Res,Slot,_), knows(Alice,Carol), participant(Carol,Orga), has_participant(Orga,Carol), under_bound(Orga,Carol), ~partnered(Orga,Res,Slot,_), ~tool_withdrawn(Orga,Res) guarded by Alice, Carol.
+Digital Booking:2+Tennis Courts:2 ■ Cancel: ~booking(Alice,Orga,Res,Slot), ~slot_booked(Orga,Res,Slot,Alice) <- booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice) guarded by Alice.
+Digital Meeting Rooms:0 - | A resource is a *room*.
+Digital Appointments:0 - | A resource is the time of a *provider*, an officer of the organisation.
+Digital Gossip:0 - | *Posts* have a *budget*: what a post has when made, and the *cost* of a forward. Digital Gossip has a *gossip protocol*: to which of their friends a holder may forward a post, and with what part of the rest of the budget. A person *holds* any post they made or forwarded to them.
+Digital Gossip:0 - | Computable: x sees that n is a budget of a new post; x sees that n covers the cost of a forward; x sees that the gossip protocol forwards p to y from the rest of n with m.
+Digital Gossip:0 - | Functional: x sees that the gossip protocol forwards p to y from the rest of n with m.
+Digital Gossip:1 ■ Post: made(Alice,Post), post(Alice,Post), budget(Alice,Post,Budget) <- new_budget(Alice,Budget), ~made(Alice,Post) guarded by Alice.
+Digital Gossip:2 ■ Tell: post_from(Bob,Post,Alice), post(Bob,Post), budget(Bob,Post,Part) <- post(Alice,Post), budget(Alice,Post,Budget), covers(Alice,Budget), friend(Alice,Bob), friend(Bob,Alice), protocol(Alice,Post,Bob,Budget,Part) guarded by Alice.
+Digital Matching:0 - | Posts have a *test*, whether two *match*.
+Digital Matching:0 - | Computable: x sees that p and q match.
+Digital Matching:1 ■ Return: forwarded_post(Bob,Reply,Alice), post_from(Alice,Reply,Bob), post(Alice,Reply) <- post_from(Bob,Post,Alice), post(Bob,Reply), match(Bob,Post,Reply), ~post_from(Alice,Reply,Bob), ~forwarded_post(Bob,Reply,Alice).
+Digital Matching:2+Anonymous Matching:1 ■ Meet: knows(Alice,Carol), knows(Carol,Alice) <- person(Alice), person(Carol), made(Alice,Post), made(Carol,Reply), post(Alice,Reply), post(Carol,Post), match(Alice,Post,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), address_by(Alice,Carol,Key,Pair,Dave), address_by(Carol,Alice,Pair,Key,Dave), pair_server(Alice,Post,Reply,Dave) guarded by Alice, Carol.
+Services:0 - | A *service* is a ward hosted by a machine at an address every person can reach.
+Digital Time:0 - | A *time* is a number of minutes, counted from one *first minute*, the same for all. The *current date* of a party is the date of the party's current time.
+Digital Time:0 - | Computable: x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that n is more than m; x sees that n is at most m; x sees that m plus k is n; x sees that m times k is n.
+Digital Time:0 - | Functional: x has the current time t; x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that m plus k is n; x sees that m times k is n.
+Digital Time:1 ■ | The current time.
+Digital Time:1 ■ First time: time(Alice,Now) <- first_minute(Alice,Now), ~time(Alice,_).
+Digital Time:1 ■ Next time: ~time(Alice,_), time(Alice,Next) <- next_minute(Alice,Now,Next), time(Alice,Now), ~time(Alice,Next).
+Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
+Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
+Rendezvous:0 - | Computable: d holds n expired; d reads s as the serial of n; z reads n as a permission of y at d; x is the recipient of n.
+Rendezvous:0 - | Functional: d reads s as the serial of n.
+Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
+Rendezvous:2 ■ | Invite by link.
+Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
+Rendezvous:2 ■ Invite by link: registered(Dave,Link,Alice), serial_reserved(Dave,Serial,Alice) <- link(Alice,Link,Dave), knows(Alice,Dave), serial(Dave,Link,Serial), rendezvous_server(Dave), ~serial_reserved(Dave,Serial,Alice), serial(Dave,Link,Serial), ~serial_reserved(Dave,Serial,Alice) guarded by Alice.
+Rendezvous:3 ■ | Use link.
+Rendezvous:3 ■ Use link: link_received(Dave,Link,Bob) <- knows(Bob,Dave), rendezvous_server(Dave), registered(Dave,Link,_), ~expired(Dave,Link), ~link_received(Dave,Link,_) guarded by Bob.
+Rendezvous:3 ■ Give addresses: ~registered(Dave,Link,Alice), ~link_received(Dave,Link,Bob), spent(Dave,Link,Alice), address(Alice,Bob,Link), address(Bob,Alice,Link) <- registered(Dave,Link,Alice), link_received(Dave,Link,Bob).
+Rendezvous:3 ■ | The link is then spent.
+Rendezvous:4 ■ | Reconnection.
+Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- permission_of(Alice,Perm,Bob,Dave), recipient(Alice,Perm), knows(Alice,Bob), knows(Bob,Alice), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
+Rendezvous:4 ■ Reach: permission_received(Dave,Perm,Alice,Req), address(Alice,Bob,Req), address(Bob,Alice,Req) <- knows(Alice,Dave), rendezvous_server(Dave), ~permission_withdrawn(Dave,Perm), permission(Alice,Bob,Perm,Dave), ~permission_received(Dave,Perm,Alice,Req) guarded by Alice.
+Rendezvous:4 ■ | Req is a new request.
+Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- permission_of(Dave,Perm,Bob,Dave), knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
+Anonymous Rendezvous:0 - | A *meeting key* is a key pair its maker uses for anonymous meetings.
+Anonymous Rendezvous:0 - | Computable: x holds the meeting key k; x knows the public key of k.
+Anonymous Rendezvous:1 ■ | Meet.
+Anonymous Rendezvous:1+Anonymous Matching:1 ■ Present: presented_keys(Dave,Key,Pair,Alice) <- meeting_key(Alice,Key), knows_key(Alice,Pair), knows(Alice,Dave), rendezvous_server(Dave), ~presented_keys(Dave,Key,Pair,Alice), made(Alice,Post), post(Alice,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), pair_server(Alice,Post,Reply,Dave) guarded by Alice.
+Anonymous Rendezvous:1 ■ Match: ~presented_keys(Dave,Key,Pair,Alice), ~presented_keys(Dave,Pair,Key,Bob), address_by(Alice,Bob,Key,Pair,Dave), address_by(Bob,Alice,Pair,Key,Dave) <- presented_keys(Dave,Key,Pair,Alice), presented_keys(Dave,Pair,Key,Bob).
+Anonymous Matching:0 - | Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
+Anonymous Matching:0 - | Computable: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
+Anonymous Matching:0 - | Functional: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
+Anonymous Matching:1 ■ | Meet.
+Free Matching:0 - | The budget of a post is an integer, the cost of a forward is one, and the gossip protocol is forwarding to any friend with the budget less one.
+Partners:0 - | A post is a *plan*, stating an activity, its place and its time, and whom its maker seeks for it. Two plans match when they are of the same activity, place and time and each maker is whom the other seeks.
+Tennis Courts:0 - | The activity is tennis, the place is a *club*, an organisation that has a fixed number of courts, and the time is a slot.
+Tennis Courts:0 - | A booking is of the one who books and of a *partner*, and counts among the outstanding bookings of each.
+Tennis Courts:2 ■ Cancel partner: ~partnered(Club,Court,Slot,Carol), ~booking(Carol,Club,Court,Slot) <- ~slot_booked(Club,Court,Slot,_), partnered(Club,Court,Slot,Carol), booking(Carol,Club,Court,Slot).
+Tennis Courts:3 ■ Withdraw as partner: ~partnered(Club,Court,Slot,Carol), ~booking(Carol,Club,Court,Slot) <- partnered(Club,Court,Slot,Carol), booking(Carol,Club,Court,Slot) guarded by Carol.
+Tennis Courts:4 ■ Partner: partnered(Club,Court,Slot,Carol), booking(Carol,Club,Court,Slot) <- booking(Alice,Club,Court,Slot), slot_booked(Club,Court,Slot,Alice), ~partnered(Club,Court,Slot,_), knows(Alice,Carol), participant(Carol,Club), has_participant(Club,Carol), under_bound(Club,Carol) guarded by Alice, Carol.
+Rehearsal Rooms:0 - | The activity is music, the place is a *studio*, an organisation that has rehearsal rooms, and the time is a slot.
+Tools:0 - | A resource is a *tool*, a thing that the organisation owns and its participants use. A tool is *withdrawn* while it cannot be used.
+Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
+Tools:2 ○ | Return.
+Tools:2 ○ | Alice will return the tool to an officer of Orga by the end of her slot, as she took it, also if she cancels her booking or leaves Orga.
+Tools:3 ◆ Take back: ~tool_held(Orga,Res,Alice), tool_returned(Orga,Res,Alice,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), tool_held(Orga,Res,Alice) guarded by Carol.
+Tools:4 ■ Withdraw: tool_withdrawn(Orga,Res) <- officer(Carol,Orga), has_officer(Orga,Carol), ~tool_withdrawn(Orga,Res) guarded by Carol.
+Tools:4 ■ Restore: ~tool_withdrawn(Orga,Res), ~tool_broken(Orga,Res,_) <- officer(Carol,Orga), has_officer(Orga,Carol), tool_withdrawn(Orga,Res) guarded by Carol.
+Tools:4 ■ | A booking of a withdrawn tool stays until Alice cancels it or its slot passes.
+Tools:6 ◆ Report: tool_broken(Orga,Res,Alice) <- knows(Alice,Orga), tool_held(Orga,Res,Alice), ~tool_broken(Orga,Res,Alice) guarded by Alice.

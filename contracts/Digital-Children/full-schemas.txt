@@ -1,0 +1,93 @@
+Digital Children (expanded schemas)
+Digital Friendship:0 - | Alice *trusts* Bob when she knows Bob personally and believes him to keep his undertakings under grassroots contracts.
+Digital Children:0 - | Alice, Bob and Carol are persons, Grupo a group, Text a message, Wendy and Will children, Con a contract, Dave a party, Act an act.
+Digital Friendship:1 ■ Befriend: friend(Alice,Bob), friend(Bob,Alice) <- person(Alice), person(Bob), knows(Alice,Bob), knows(Bob,Alice), ~friend(Alice,Bob), ~friend(Bob,Alice) guarded by Alice, Bob.
+Digital Friendship:2+Digital Groups:3+Digital Guardians:3 ■ Person unfriend: ~friend(Alice,Bob), ~friend(Bob,Alice), ~member(Alice,_,Bob), ~member(Bob,_,Alice), ~listed(Alice,Bob,_), ~listed(Bob,Alice,_) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice) guarded by Alice.
+Digital Friendship:3 ○ | Loss of Trust.
+Digital Friendship:3 ○ | Alice will end her friendship with Bob if she ceases to trust him.
+Digital Groups:0 - | A *message* is what a person sends.
+Digital Groups:0 - | In clauses 1 and 4 Bob and Carol are possibly Alice or one person.
+Digital Groups:1+Digital Warded Groups:1 ■ Message: message(Bob,Alice,Text) <- friend(Alice,Bob), friend(Bob,Alice), person(Alice), ~retired(Bob) guarded by Alice possibly Alice=Bob.
+Digital Groups:2 ■ | Group.
+Digital Groups:2+Digital Warded Groups:2 ■ Create: group_named(Alice,Grupo), leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo) <- ~group_named(Alice,Grupo), person(Alice) guarded by Alice.
+Digital Groups:2 ■ | Alice is then its leader and first member.
+Digital Groups:2+Digital Warded Groups:2 ■ Close: ~leader(Alice,Grupo), ~member(Alice,Grupo,Alice), ~listed(Alice,Alice,Grupo) <- leader(Alice,Grupo), member(Alice,Grupo,Alice), listed(Alice,Alice,Grupo), person(Alice) guarded by Alice.
+Digital Groups:2 ■ Close member: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- ~leader(Alice,Grupo), member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo).
+Digital Groups:3 ■ | Joining and Leaving.
+Digital Groups:3+Digital Warded Groups:3+Digital Children:3 ■ Join: member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) <- leader(Alice,Grupo), friend(Alice,Bob), friend(Bob,Alice), ~member(Bob,Grupo,Alice), person(Bob), person(Alice) guarded by Alice, Bob.
+Digital Groups:3 ■ Remove: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- leader(Alice,Grupo), member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) guarded by Alice.
+Digital Groups:3 ■ Leave: ~member(Bob,Grupo,Alice), ~listed(Alice,Bob,Grupo) <- member(Bob,Grupo,Alice), listed(Alice,Bob,Grupo) guarded by Bob.
+Digital Groups:4 ■ | Group messaging.
+Digital Groups:4+Digital Warded Groups:1 ■ Post: posted(Alice,Text,Bob,Grupo) <- member(Bob,Grupo,Alice), leader(Alice,Grupo), friend(Alice,Bob), friend(Bob,Alice), ~posted(Alice,Text,Bob,Grupo), person(Bob), ~retired(Alice) guarded by Bob possibly Alice=Bob.
+Digital Groups:4+Digital Warded Groups:1 ■ Post own: posted(Alice,Text,Alice,Grupo) <- member(Alice,Grupo,Alice), ~posted(Alice,Text,Alice,Grupo), person(Alice) guarded by Alice.
+Digital Groups:4+Digital Warded Groups:1 ■ Deliver: group_delivered(Alice,Bob,Text,Grupo,Carol), group_message(Carol,Bob,Text,Grupo,Alice) <- leader(Alice,Grupo), posted(Alice,Text,Bob,Grupo), listed(Alice,Carol,Grupo), friend(Alice,Carol), friend(Carol,Alice), ~group_delivered(Alice,Bob,Text,Grupo,Carol), ~group_message(Carol,Bob,Text,Grupo,Alice), ~retired(Alice), ~retired(Carol) possibly Alice=Bob, Alice=Carol, Bob=Carol.
+Digital Groups:4+Digital Warded Groups:1 ■ Deliver leader: group_delivered(Alice,Bob,Text,Grupo,Alice), group_message(Alice,Bob,Text,Grupo,Alice) <- leader(Alice,Grupo), posted(Alice,Text,Bob,Grupo), ~group_delivered(Alice,Bob,Text,Grupo,Alice), ~retired(Alice) possibly Alice=Bob.
+Digital Acquaintance:0 - | Reflexive: x knows y.
+Digital Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Digital Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Digital Ward:0 - | A ward takes an act by its guardian.
+Digital Ward:1+Digital Guardians:1+Digital Children:1 ◆ Enter: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), creator(Alice,Wendy), knows(Alice,Wendy), knows(Wendy,Alice), friend(Alice,Wendy), friend(Wendy,Alice), child(Wendy) <- person(Alice) guarded by Alice.
+Digital Ward:2+Digital Guardians:5+Digital Warded Groups:3+Digital Children:4 ○ Of age: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Digital Ward:3+Digital Guardians:6 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Digital Guardians:0 - | Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. A ward takes an act by a guardian, or by its *judgement* if a guardian lets it take that act. A guardian that is a ward takes its acts by its guardians in turn. A ward is not a guardian of itself, directly or through other wards. The judgement of a ward follows from its facts by a rule.
+Digital Guardians:0 - | In clause 2 Carol is possibly Alice, and in clause 4 Alice and Bob are possibly one person.
+Digital Guardians:0 - | Computable: z judges to end the friendship with y.
+Digital Guardians:2 ■ | Guardian decisions.
+Digital Guardians:2+Digital Children:6 ■ Make guardian: guardian(Bob,Wendy), has_guardian(Wendy,Bob), ~agreed_guardian(Wendy,_,Bob) <- ward(Wendy), ~retired(Wendy), person(Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), friend(Carol,Bob), friend(Bob,Carol), friend(Bob,Wendy), friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), child(Wendy), all_agreed_guardian(Wendy,Carol,Bob) guarded by Carol, Bob.
+Digital Guardians:2+Digital Children:6 ■ Resign: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob) <- guardian(Bob,Wendy), has_guardian(Wendy,Bob), knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Bob, Carol.
+Digital Guardians:2+Digital Children:6 ■ End guardian: ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), ~agreed_end(Wendy,_,Bob) <- knows(Carol,Bob), guardian(Carol,Wendy), has_guardian(Wendy,Carol), guardian(Bob,Wendy), has_guardian(Wendy,Bob), all_agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Digital Guardians:2+Digital Warded Groups:3+Digital Children:6 ■ Guardian unfriend: ~friend(Bob,Wendy), ~friend(Wendy,Bob), ~guardian(Bob,Wendy), ~has_guardian(Wendy,Bob), ~member(Bob,_,Wendy), ~member(Wendy,_,Bob), ~listed(Bob,Wendy,_), ~listed(Wendy,Bob,_) <- friend(Bob,Wendy), friend(Wendy,Bob), guardian(Bob,Wendy), has_guardian(Wendy,Bob), knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Bob, Carol.
+Digital Guardians:2 ■ | Wendy may not end a friendship with her guardian.
+Digital Guardians:2+Digital Children:6 ■ Allow: allowed(Wendy,Act) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~allowed(Wendy,Act), child(Wendy) guarded by Alice.
+Digital Guardians:2 ■ Disallow: ~allowed(Wendy,Act) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), allowed(Wendy,Act) guarded by Alice.
+Digital Guardians:3 ■ | Ward and person.
+Digital Guardians:3+Digital Children:2 ■ Child acquaint: knows(Wendy,Bob), knows(Bob,Wendy) <- ward(Wendy), has_guardian(Wendy,Alice), person(Alice), person(Bob), child(Wendy), knows(Alice,Bob), guardian(Alice,Wendy), ~retired(Wendy) guarded by Alice, Bob, Wendy.
+Digital Guardians:3+Digital Children:2 ■ Child befriend: friend(Wendy,Bob), friend(Bob,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), person(Bob), knows(Wendy,Bob), knows(Bob,Wendy), friend(Alice,Bob), friend(Bob,Alice), child(Wendy) guarded by Alice, Bob, Wendy.
+Digital Guardians:3+Digital Warded Groups:3+Digital Children:2 ■ Judged end: ~friend(Wendy,Bob), ~friend(Bob,Wendy), ~member(Wendy,_,Bob), ~member(Bob,_,Wendy), ~listed(Wendy,Bob,_), ~listed(Bob,Wendy,_) <- ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), allowed(Wendy,WardEnd), ~has_guardian(Wendy,Bob), ~guardian(Bob,Wendy), judges_end(Wendy,Bob), friend(Wendy,Bob), friend(Bob,Wendy), child(Wendy).
+Digital Guardians:3+Digital Warded Groups:3 ■ Unfriend: ~friend(Bob,Wendy), ~friend(Wendy,Bob), ~member(Bob,_,Wendy), ~member(Wendy,_,Bob), ~listed(Bob,Wendy,_), ~listed(Wendy,Bob,_) <- ~guardian(Bob,Wendy), friend(Bob,Wendy), friend(Wendy,Bob) guarded by Bob.
+Digital Guardians:3+Digital Warded Groups:3+Digital Children:2 ■ Child unfriend: ~friend(Wendy,Bob), ~friend(Bob,Wendy), ~member(Wendy,_,Bob), ~member(Bob,_,Wendy), ~listed(Wendy,Bob,_), ~listed(Bob,Wendy,_) <- knows(Alice,Bob), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~has_guardian(Wendy,Bob), ~guardian(Bob,Wendy), friend(Wendy,Bob), friend(Bob,Wendy) guarded by Alice.
+Digital Guardians:4 ■ | Wards.
+Digital Guardians:4+Digital Children:2 ■ Children acquaint: knows(Wendy,Will), knows(Will,Wendy) <- ward(Wendy), has_guardian(Wendy,Alice), ward(Will), has_guardian(Will,Bob), person(Alice), person(Bob), child(Wendy), child(Will), knows(Alice,Will), knows(Bob,Wendy), knows(Alice,Bob), knows(Bob,Alice), guardian(Alice,Wendy), guardian(Bob,Will), ~retired(Wendy), ~retired(Will) guarded by Alice, Bob, Wendy, Will possibly Alice=Bob.
+Digital Guardians:4+Digital Children:2 ■ Children befriend: friend(Wendy,Will), friend(Will,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), ~retired(Will), has_guardian(Will,Bob), knows(Wendy,Will), knows(Will,Wendy), knows(Alice,Will), friend(Alice,Bob), friend(Bob,Alice), child(Wendy), child(Will) guarded by Alice, Bob, Wendy, Will possibly Alice=Bob.
+Digital Guardians:4+Digital Children:2 ■ Children of one guardian befriend: friend(Wendy,Will), friend(Will,Wendy) <- ward(Wendy), ~retired(Wendy), guardian(Alice,Wendy), has_guardian(Wendy,Alice), ward(Will), ~retired(Will), guardian(Alice,Will), has_guardian(Will,Alice), knows(Wendy,Will), knows(Will,Wendy), child(Wendy), child(Will) guarded by Alice, Wendy, Will.
+Digital Guardians:5 ■ Retired guardian: ~guardian(Dave,Wendy), ~has_guardian(Wendy,Dave) <- retired(Wendy), guardian(Dave,Wendy), has_guardian(Wendy,Dave).
+Digital Guardians:5 ■ Retired friend: ~friend(Wendy,Dave), ~friend(Dave,Wendy) <- retired(Wendy), friend(Wendy,Dave), friend(Dave,Wendy).
+Digital Warded Groups:0 - | In clause 1 Wendy is possibly Alice, and in clause 3 Bob is possibly Alice.
+Digital Warded Groups:1 ■ | A ward's messages.
+Digital Warded Groups:1+Digital Children:2 ■ Child message: message(Bob,Wendy,Text) <- ward(Wendy), ~retired(Wendy), ~retired(Bob), friend(Wendy,Bob), friend(Bob,Wendy), child(Wendy) guarded by Wendy.
+Digital Warded Groups:1+Digital Children:3 ■ Child post: posted(Alice,Text,Wendy,Grupo) <- ward(Wendy), ~retired(Wendy), leader(Alice,Grupo), ~retired(Alice), member(Wendy,Grupo,Alice), ~posted(Alice,Text,Wendy,Grupo), child(Wendy) guarded by Wendy possibly Alice=Wendy.
+Digital Warded Groups:1+Digital Children:3 ■ Child post own: posted(Wendy,Text,Wendy,Grupo) <- ward(Wendy), ~retired(Wendy), member(Wendy,Grupo,Wendy), ~posted(Wendy,Text,Wendy,Grupo), child(Wendy) guarded by Wendy.
+Digital Warded Groups:2 ■ | A ward's group.
+Digital Warded Groups:2+Digital Children:3 ■ Child create: group_named(Wendy,Grupo), leader(Wendy,Grupo), member(Wendy,Grupo,Wendy), listed(Wendy,Wendy,Grupo) <- ward(Wendy), ~retired(Wendy), ~group_named(Wendy,Grupo), child(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) guarded by Wendy, Alice.
+Digital Warded Groups:2+Digital Children:3 ■ Child close: ~leader(Wendy,Grupo), ~member(Wendy,Grupo,Wendy), ~listed(Wendy,Wendy,Grupo) <- ward(Wendy), ~retired(Wendy), leader(Wendy,Grupo), member(Wendy,Grupo,Wendy), listed(Wendy,Wendy,Grupo), child(Wendy) guarded by Wendy.
+Digital Warded Groups:2 ■ Guardian close: ~leader(Wendy,Grupo), ~member(Wendy,Grupo,Wendy), ~listed(Wendy,Wendy,Grupo) <- guardian(Alice,Wendy), leader(Wendy,Grupo), member(Wendy,Grupo,Wendy), listed(Wendy,Wendy,Grupo) guarded by Alice.
+Digital Warded Groups:3 ■ | A ward's memberships.
+Digital Warded Groups:3+Digital Children:3 ■ Child join: member(Wendy,Grupo,Bob), listed(Bob,Wendy,Grupo) <- leader(Bob,Grupo), person(Bob), friend(Bob,Wendy), friend(Wendy,Bob), ~person(Wendy), ~retired(Wendy), person(Alice), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Alice,Bob), friend(Bob,Alice), ~member(Wendy,Grupo,Bob), child(Wendy) guarded by Bob, Alice, Wendy possibly Alice=Bob.
+Digital Warded Groups:3+Digital Children:3 ■ Guardian join: member(Wendy,Grupo,Alice), listed(Alice,Wendy,Grupo) <- leader(Alice,Grupo), person(Alice), friend(Alice,Wendy), friend(Wendy,Alice), ~person(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), ~member(Wendy,Grupo,Alice), child(Wendy) guarded by Alice, Wendy.
+Digital Warded Groups:3+Digital Children:3 ■ Children join: member(Will,Grupo,Wendy), listed(Wendy,Will,Grupo) <- leader(Wendy,Grupo), ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Wendy,Will), friend(Will,Wendy), ward(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will), knows(Alice,Will), friend(Alice,Bob), friend(Bob,Alice), ~member(Will,Grupo,Wendy), child(Wendy), child(Will) guarded by Wendy, Will, Alice, Bob possibly Alice=Bob.
+Digital Warded Groups:3+Digital Children:3 ■ Children of one guardian join: member(Will,Grupo,Wendy), listed(Wendy,Will,Grupo) <- leader(Wendy,Grupo), ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Wendy,Will), friend(Will,Wendy), ward(Will), ~retired(Will), has_guardian(Will,Alice), guardian(Alice,Will), ~member(Will,Grupo,Wendy), child(Wendy), child(Will) guarded by Wendy, Will, Alice.
+Digital Warded Groups:3+Digital Children:3 ■ Child withdraw: ~member(Wendy,Grupo,Bob), ~listed(Bob,Wendy,Grupo) <- knows(Alice,Bob), has_guardian(Wendy,Alice), guardian(Alice,Wendy), member(Wendy,Grupo,Bob), listed(Bob,Wendy,Grupo) guarded by Alice possibly Alice=Bob.
+Digital Warded Groups:3+Digital Children:3 ■ Child add: member(Will,Grupo,Wendy), listed(Wendy,Will,Grupo) <- leader(Wendy,Grupo), ward(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Wendy,Will), friend(Will,Wendy), friend(Alice,Will), friend(Will,Alice), ~member(Will,Grupo,Wendy), child(Wendy), child(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Wendy, Will, Alice, Bob possibly Alice=Will.
+Digital Warded Groups:3+Digital Children:3 ■ Child leave: ~member(Wendy,Grupo,Alice), ~listed(Alice,Wendy,Grupo) <- ward(Wendy), ~retired(Wendy), member(Wendy,Grupo,Alice), listed(Alice,Wendy,Grupo), child(Wendy) guarded by Wendy.
+Digital Warded Groups:3+Digital Children:3 ■ Child remove: ~member(Bob,Grupo,Wendy), ~listed(Wendy,Bob,Grupo) <- leader(Wendy,Grupo), ward(Wendy), ~retired(Wendy), member(Bob,Grupo,Wendy), listed(Wendy,Bob,Grupo), child(Wendy) guarded by Wendy.
+Digital Warded Groups:3 ■ Retired member: ~member(Wendy,Grupo,Dave), ~listed(Dave,Wendy,Grupo) <- retired(Wendy), member(Wendy,Grupo,Dave), listed(Dave,Wendy,Grupo).
+Digital Warded Groups:3 ■ Retired leader: ~leader(Wendy,Grupo), ~member(Wendy,Grupo,Wendy), ~listed(Wendy,Wendy,Grupo) <- retired(Wendy), leader(Wendy,Grupo), member(Wendy,Grupo,Wendy), listed(Wendy,Wendy,Grupo).
+Digital Children:0 - | A *child* is a ward that a minor operates, and takes an act by the will of the minor.
+Digital Children:0 - | In clause 2 Alice and Bob are possibly one person.
+Digital Children:0 - | Computable: z sees that every guardian of z other than x agreed that y becomes a guardian of z; z sees that every guardian of z other than x and y agreed that y's guardianship of z ends.
+Digital Children:1 ◆ | Alice is a legal parent of the minor who operates Wendy.
+Digital Children:2 ■ | A child's acquaintances and friends.
+Digital Children:2 ■ Child end: ~friend(Wendy,Dave), ~friend(Dave,Wendy), ~member(Wendy,_,Dave), ~member(Dave,_,Wendy), ~listed(Wendy,Dave,_), ~listed(Dave,Wendy,_) <- child(Wendy), ~retired(Wendy), ~has_guardian(Wendy,Dave), ~guardian(Dave,Wendy), friend(Wendy,Dave), friend(Dave,Wendy) guarded by Wendy.
+Digital Children:2 ■ Introduce friend: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), friend(Wendy,Dave), ~made_known(Wendy,Dave,Alice).
+Digital Children:3 ■ | A child's groups.
+Digital Children:3 ■ | Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
+Digital Children:3 ■ Introduce leader: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), member(Wendy,Grupo,Dave), ~made_known(Wendy,Dave,Alice).
+Digital Children:4 ○ | A guardian of Wendy will do so if the minor who operates Wendy comes of age, and not before.
+Digital Children:5 ○ | A minor who is not a ward.
+Digital Children:5 ○ | Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
+Digital Children:6 ■ | A child's guardians.
+Digital Children:6 ■ Agree to guardian: agreed_guardian(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), ~has_guardian(Wendy,Bob), ~agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ Withdraw agreement to guardian: ~agreed_guardian(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ Agree to end: agreed_end(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), has_guardian(Wendy,Bob), ~agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ Withdraw agreement to end: ~agreed_end(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ | Only a person may be a guardian of a child.

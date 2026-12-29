@@ -1,0 +1,5 @@
+Notices
+Interface pragmas.
+Look: 📌, governance
+Notice: Alice [Notice] <notice>
+Notice forward: Alice [Notice forward]

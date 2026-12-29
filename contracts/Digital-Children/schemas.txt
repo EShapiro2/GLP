@@ -1,0 +1,57 @@
+Digital Children
+Digital Children inherits from Digital Warded Groups.
+Vocabulary: z is a child = child(z); z has made y known to x = made_known(z,y,x); z has the agreement of x that y becomes a guardian of z = agreed_guardian(z,x,y); z has the agreement of x that y's guardianship of z ends = agreed_end(z,x,y); z sees that every guardian of z other than x agreed that y becomes a guardian of z = all_agreed_guardian(z,x,y); z sees that every guardian of z other than x and y agreed that y's guardianship of z ends = all_agreed_end(z,x,y).
+After z makes y known to x, which requires that z has not made y known to x: x knows y and z has made y known to x.
+After x leaves x's friend y, which requires that x and y are friends: x and y are no longer friends, x is a member of no group of y, y is a member of no group of x, x has y as a member of no group and y has x as a member of no group.
+After x agrees that y becomes a guardian of z, which requires that z does not have the agreement of x that y becomes a guardian of z: z has the agreement of x that y becomes a guardian of z.
+After x withdraws x's agreement that y becomes a guardian of z: no longer z has the agreement of x that y becomes a guardian of z.
+After x agrees that y's guardianship of z ends, which requires that z does not have the agreement of x that y's guardianship of z ends: z has the agreement of x that y's guardianship of z ends.
+After x withdraws x's agreement that y's guardianship of z ends: no longer z has the agreement of x that y's guardianship of z ends.
+Digital Children:0 - | A *child* is a ward that a minor operates, and takes an act by the will of the minor.
+Digital Children:0 - | Alice, Bob and Carol are persons, Wendy and Will children, Dave a party, Grupo a group; in clause 2 Alice and Bob are possibly one person.
+Digital Children:0 - | Computable: z sees that every guardian of z other than x agreed that y becomes a guardian of z; z sees that every guardian of z other than x and y agreed that y's guardianship of z ends.
+Digital Children:1 ◆ Enter: Digital Guardians:1 Create + child(Wendy) <-.
+Digital Children:1 ◆ | Alice is a legal parent of the minor who operates Wendy.
+Digital Children:2 ■ | A child's acquaintances and friends.
+Digital Children:2 ■ Child acquaint: Digital Guardians:3 Ward acquaint <- child(Wendy), knows(Alice,Bob), guardian(Alice,Wendy), ~retired(Wendy) guarded by Alice, Wendy.
+Digital Children:2 ■ Children acquaint: Digital Guardians:4 Wards acquaint <- child(Wendy), child(Will), knows(Alice,Will), knows(Bob,Wendy), knows(Alice,Bob), knows(Bob,Alice), guardian(Alice,Wendy), guardian(Bob,Will), ~retired(Wendy), ~retired(Will) guarded by Alice, Bob, Wendy, Will.
+Digital Children:2 ■ Child befriend: Digital Guardians:3 Ward befriend <- child(Wendy) guarded by Wendy.
+Digital Children:2 ■ Children befriend: Digital Guardians:4 Wards befriend <- child(Wendy), child(Will) guarded by Wendy, Will.
+Digital Children:2 ■ Children of one guardian befriend: Digital Guardians:4 Wards of one guardian befriend <- child(Wendy), child(Will) guarded by Wendy, Will.
+Digital Children:2 ■ Judged end: Digital Guardians:3 Ward end <- child(Wendy).
+Digital Children:2 ■ Child unfriend: Digital Guardians:3 Ward unfriend <-.
+Digital Children:2 ■ Child message: Digital Warded Groups:1 Ward message <- child(Wendy).
+Digital Children:2 ■ Child end: ~friend(Wendy,Dave), ~friend(Dave,Wendy), ~member(Wendy,_,Dave), ~member(Dave,_,Wendy), ~listed(Wendy,Dave,_), ~listed(Dave,Wendy,_) <- child(Wendy), ~retired(Wendy), ~has_guardian(Wendy,Dave), ~guardian(Dave,Wendy), friend(Wendy,Dave), friend(Dave,Wendy) guarded by Wendy.
+Digital Children:2 ■ Introduce friend: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), friend(Wendy,Dave), ~made_known(Wendy,Dave,Alice).
+Digital Children:3 ■ | A child's groups.
+Digital Children:3 ■ Child create: Digital Warded Groups:2 Ward create <- child(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) guarded by Alice.
+Digital Children:3 ■ Child join: Digital Warded Groups:3 Ward join <- child(Wendy) guarded by Wendy.
+Digital Children:3 ■ Guardian join: Digital Warded Groups:3 Guardian join <- child(Wendy) guarded by Wendy.
+Digital Children:3 ■ Join: Digital Groups:3 Join <- person(Alice).
+Digital Children:3 ■ Child add: Digital Warded Groups:3 Ward add, Will in place of Bob <- child(Wendy), child(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Bob.
+Digital Children:3 ■ | Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
+Digital Children:3 ■ Children join: Digital Warded Groups:3 Wards join <- child(Wendy), child(Will).
+Digital Children:3 ■ Children of one guardian join: Digital Warded Groups:3 Wards of one guardian join <- child(Wendy), child(Will).
+Digital Children:3 ■ Child withdraw: Digital Warded Groups:3 Ward withdraw <-.
+Digital Children:3 ■ Child leave: Digital Warded Groups:3 Ward leave <- child(Wendy).
+Digital Children:3 ■ Child remove: Digital Warded Groups:3 Ward remove <- child(Wendy).
+Digital Children:3 ■ Child close: Digital Warded Groups:2 Ward close <- child(Wendy).
+Digital Children:3 ■ Child post: Digital Warded Groups:1 Ward post <- child(Wendy).
+Digital Children:3 ■ Child post own: Digital Warded Groups:1 Ward post own <- child(Wendy).
+Digital Children:3 ■ Introduce leader: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), member(Wendy,Grupo,Dave), ~made_known(Wendy,Dave,Alice).
+Digital Children:4 ○ Of age: Digital Warded Groups:3 Retire <-.
+Digital Children:4 ○ | A guardian of Wendy will do so if the minor who operates Wendy comes of age, and not before.
+Digital Children:5 ○ | A minor who is not a ward.
+Digital Children:5 ○ | Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
+Digital Children:6 ■ | A child's guardians.
+Digital Children:6 ■ Agree to guardian: agreed_guardian(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), ~has_guardian(Wendy,Bob), ~agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ Withdraw agreement to guardian: ~agreed_guardian(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_guardian(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ Make guardian: Digital Guardians:2 Make guardian + ~agreed_guardian(Wendy,_,Bob) <- child(Wendy), all_agreed_guardian(Wendy,Carol,Bob).
+Digital Children:6 ■ Agree to end: agreed_end(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), has_guardian(Wendy,Bob), ~agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ Withdraw agreement to end: ~agreed_end(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_end(Wendy,Carol,Bob) guarded by Carol.
+Digital Children:6 ■ End guardian: Digital Guardians:2 End guardian + ~agreed_end(Wendy,_,Bob) <- all_agreed_end(Wendy,Carol,Bob).
+Digital Children:6 ■ Resign: Digital Guardians:2 Resign <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
+Digital Children:6 ■ Guardian unfriend: Digital Guardians:2 Guardian unfriend <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
+Digital Children:6 ■ Make child guardian: Digital Guardians:2 Make ward guardian <- child(Wendy), child(Will), person(Will).
+Digital Children:6 ■ Allow: Digital Guardians:2 Allow <- child(Wendy).
+Digital Children:6 ■ | Only a person may be a guardian of a child.

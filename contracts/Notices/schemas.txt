@@ -1,0 +1,9 @@
+Notices
+Notices inherits from Broadcast and Digital Organisation.
+Vocabulary: x has broadcast the notice m of z = notice(x,m,z); z has the notice m = notice_of(z,m); z has the notice m with y = notice_with(z,m,y).
+After x broadcasts m of t as a notice of z, which requires that x has not made the broadcast m: x has made the broadcast m, x holds the broadcast m made at t, x has broadcast the notice m of z and z has the notice m.
+After x forwards the notice m of t to y in z, which requires that y does not hold the broadcast m made at any and x has not forwarded the broadcast m to y: y holds the broadcast m made at t, x has forwarded the broadcast m to y and z has the notice m with y.
+Notices:0 - | A *notice* is a broadcast that includes its text and the area it is for.
+Notices:0 - | Alice and Bob are persons, Orga an organisation, Cast a broadcast, Made, Now and Last times, Span a number.
+Notices:1 ■ Notice: made_broadcast(Alice,Cast), broadcast(Alice,Cast,Now), notice(Alice,Cast,Orga), notice_of(Orga,Cast) <- time(Alice,Now), officer(Alice,Orga), has_officer(Orga,Alice), ~made_broadcast(Alice,Cast) guarded by Alice.
+Notices:2 ■ Notice forward: broadcast(Bob,Cast,Made), forwarded_broadcast(Alice,Cast,Bob), notice_with(Orga,Cast,Bob) <- knows(Alice,Bob), participant(Alice,Orga), has_participant(Orga,Alice), has_participant(Orga,Bob), broadcast(Alice,Cast,Made), time(Alice,Now), live_minutes(Alice,Span), sum(Alice,Made,Span,Last), le(Alice,Now,Last), notice_of(Orga,Cast), ~broadcast(Bob,Cast,_), ~forwarded_broadcast(Alice,Cast,Bob) guarded by Alice.

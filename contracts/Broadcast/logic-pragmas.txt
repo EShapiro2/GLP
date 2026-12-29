@@ -1,11 +1,14 @@
 Broadcast
-Broadcast extends Friendship.
-A *broadcast* is a message with a unique identifier, which its maker holds. Δ > 0 is a period of time, and a broadcast is *live* for Δ after it is made.
-Alice and Bob are persons, Cast a broadcast.
-1. ■ Forward: Alice forwards Cast to Bob, provided Alice and Bob are friends, Alice holds the broadcast Cast and Cast is live.
-2. ■ Expire: Alice ceases to hold Cast, provided Cast is not live.
+Broadcast is a subcontract of Digital Friendship and Digital Time.
+A *broadcast* is a message with a unique identifier, which its maker holds. Δ > 0 is a number of minutes, and a broadcast is *live* for Δ after it is made.
+Alice and Bob are persons, Cast a broadcast, Made, Now and Last times, Span a number.
+1. ■ Forward: Alice forwards Cast of Made to Bob, provided Alice and Bob are friends, Alice holds the broadcast Cast made at Made and the broadcast Cast of Made is live for Alice.
+2. ■ Expire: Alice ceases to hold Cast of Made, provided the broadcast Cast of Made has expired for Alice.
 Logic pragmas.
-Vocabulary: x holds the broadcast m = broadcast(x,m); y holds the broadcast m from x = broadcast_from(y,m,x); x has made the broadcast m = made_broadcast(x,m); x has forwarded the broadcast m to y = forwarded_broadcast(x,m,y); m is live, for x = live(x,m).
-After x forwards m to y, which requires y does not hold the broadcast m and x has not forwarded the broadcast m to y: y holds the broadcast m, y holds the broadcast m from x and x has forwarded the broadcast m to y.
-After x ceases to hold m: no longer x holds the broadcast m and x holds the broadcast m from no one.
-Environment: m is live, for x.
+Vocabulary: x holds the broadcast m made at t = broadcast(x,m,t); x has made the broadcast m = made_broadcast(x,m); x has forwarded the broadcast m to y = forwarded_broadcast(x,m,y); x sees that a broadcast is live for n minutes = live_minutes(x,n).
+the broadcast m of t is live for x: x has the current time Now, x sees that a broadcast is live for Span minutes, x sees that t plus Span is Last and x sees that Now is at most Last.
+the broadcast m of t has expired for x: x has the current time Now, x sees that a broadcast is live for Span minutes, x sees that t plus Span is Last and x sees that Now is more than Last.
+After x forwards m of t to y, which requires that y does not hold the broadcast m made at any and x has not forwarded the broadcast m to y: y holds the broadcast m made at t and x has forwarded the broadcast m to y.
+After x ceases to hold m of t: no longer x holds the broadcast m made at t.
+Computable: x sees that a broadcast is live for n minutes.
+Functional: x sees that a broadcast is live for n minutes.

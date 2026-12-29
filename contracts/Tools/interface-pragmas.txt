@@ -1,0 +1,8 @@
+Tools
+Interface pragmas.
+Look: 🔧, sharing
+Hand over: Carol [Hand over]
+  Alice: Carol asks you to attest that you took the tool Res of the organisation Orga.
+Take back: Carol [Take back]
+Withdraw: Carol [Withdraw] [Restore]
+Report: Alice [Report]
