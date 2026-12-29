@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_run.py FILE SCENARIO [--runs K] [--seed S] [--steps M] [--show] --- runs of the printed contract, against the contracts.
 
-The paper: EShapiro2/IVMAT at 5e5bfbe, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
+The paper: EShapiro2/IVMAT at 17a5de5, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
 of it by the rules Will, Unwill and Act of the Calculus (Definition "Operational semantics": proper ground instances,
 R1 to R4), over the agents of SCENARIO.  After each transition it computes the function sigma of Section 4 and tests:
 

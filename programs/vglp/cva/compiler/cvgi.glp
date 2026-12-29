@@ -1,4 +1,4 @@
-%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT 5e5bfbe, Section 3, "The mapping", Figure 1 and the paragraphs after it).
+%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT 17a5de5, Section 3, "The mapping", Figure 1 and the paragraphs after it).
 %%
 %% voters(Set) prints the recipients that the check of Section 6 finds, and cvgi(Set) the contract with them.
 %% cvgi(Set, Recipients) prints the contract, one term a line: the declarations, a term mapped for each implication of the set, and the implications.  mapping(Set, Recipients, Out) gives them as a list.  A set and the contract printed have implications in one form, that of Definition "Syntax" of the Calculus: x:s is at(x, P, Ts), P the predicate and Ts the arguments of s.  cvgi.py --term prints the set of a contract with its supercontracts.
@@ -1253,7 +1253,7 @@ decl_outs1([D|Ds], O0, [decl(D?)|Os?]) :- decl_outs1(Ds?, O0?, Os).
 exported procedure cvgi(XSet?, XRecs?).
 cvgi(S, Rc) :- mapping(S?, Rc?, Os), send_to_user(Os?).
 
-%% --- The check of the voters (IVMAT 5e5bfbe, Section 6) ----------------------
+%% --- The check of the voters (IVMAT 17a5de5, Section 6) ----------------------
 %% found(Set, Recipients) finds the voters of each implication by the four steps of "Finding the voters", with the check on the implications, and gives the other agents as its recipients.  The check here has chains of one step, and an atom with the anonymous variable is given no instance; a removal with it removes each instance.  cvgi_voters.py is its test.
 %% chk(N, Ag, Av, Adds, Rems, Req, Forb, Plain, Must, Ders): what the implication N adds, removes, requires and forbids, each an atom as a positive literal at its agent; the agents at which it is plain; those that Definition "Voters, Recipient" has as voters by N; and the predicates that it derives from, each at its agent.  Av has its agents too.  chk is of a case of N: Must has agents of N, and Of the agents of N in whose place each agent of the case is.
 XDer   ::= from(Constant, Constant).
