@@ -88,7 +88,7 @@ class PathRecord {
   final Underlay underlay;
 
   /// The peer's `ip:port`, or null on a path that has none the layer knows:
-  /// a PAN path, and a WebRTC or WebSocket one.
+  /// a PAN path.
   final String? address;
 
   /// Where [address] is from; null with it.

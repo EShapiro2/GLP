@@ -10,7 +10,6 @@ import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 import 'package:grassroots_networking_core/src/paths/path_record.dart';
 
 import 'helpers/event_waits.dart';
-import 'support/webrtc_dart_engine.dart';
 
 /// The headless layer keeps a record of each path to a peer and reports the
 /// peer's addresses by `wan.onPeerAddress` (GNA, decision 45).  It holds one
@@ -43,9 +42,8 @@ void main() {
     OutboundQueueStore? queueStore,
     HeadlessKnownPeersStore? knownPeersStore,
     ServerAddress? serverAddress,
-    WebRtcEngine? engine,
     Duration heartbeatInterval =
-        HeadlessGrassrootsNetwork.defaultHeartbeatInterval,
+        HeadlessGrassrootsNetwork.heartbeatInterval,
   }) async {
     final layer = HeadlessGrassrootsNetwork(
       identity: await GrassrootsIdentity.create(
@@ -57,9 +55,7 @@ void main() {
       knownPeersStore: knownPeersStore,
       serverAddress: serverAddress,
       rendezvousServer: serverAddress != null,
-      webRtcEngine: engine,
-      heartbeatInterval: heartbeatInterval,
-    );
+    )..debugHeartbeatInterval = heartbeatInterval;
     addTearDown(layer.dispose);
     expect(await layer.start(), isTrue);
     return layer;
@@ -218,8 +214,7 @@ void main() {
     final addressOfB = '127.0.0.1:${b.boundPort}';
     final stored = MemoryKnownPeersStore()
       ..save({
-        hexOf(b.getIdentity()):
-            KnownPeerRecord(address: addressOfB, webRtc: false),
+        hexOf(b.getIdentity()): addressOfB,
       });
     final a = await node(0x75, knownPeersStore: stored);
     final (atA, _) = reports(a);
@@ -256,26 +251,5 @@ void main() {
     expect(client.pathRecords(server.getIdentity()), isEmpty);
     await server.stop();
     expect(server.pathRecords(client.getIdentity()), isEmpty);
-  }, timeout: Timeout.none);
-
-  test('a WebRTC path has one record, without an address, and no report',
-      () async {
-    if (skipped()) return;
-    final a = await node(0x79, engine: WebRtcDartEngine());
-    final b = await node(0x7a, engine: WebRtcDartEngine());
-    final (atA, _) = reports(a);
-    a.putKnownPeer(b.getIdentity());
-    b.putKnownPeer(a.getIdentity());
-    final cardA = await a.wan.webRtcCard(b.getIdentity());
-    final cardB = await b.wan.webRtcCard(a.getIdentity());
-    await a.wan.punchWebRtc(b.getIdentity(), cardB);
-    await b.wan.punchWebRtc(a.getIdentity(), cardA);
-    await untilBothReachable(a, b);
-
-    final record = a.pathRecords(b.getIdentity()).single;
-    expect((record.underlay, record.address, record.source),
-        (Underlay.wan, null, null));
-    expect(record.score, greaterThanOrEqualTo(70));
-    expect(atA, isEmpty);
   }, timeout: Timeout.none);
 }

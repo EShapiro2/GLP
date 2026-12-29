@@ -132,8 +132,7 @@ class PathScores {
     if (opened) {
       standing?.end();
       // A session's path may have an address now and none now: before the
-      // local network is read, or beside a WebRTC connection.  It completed
-      // once at each.
+      // local network is read.  It completed once at each.
       final credited = sameSession ? standing.credited : <_Path>{};
       peer.sessions[underlay] = _Session(session, path, credited);
       if (credited.add(path)) {

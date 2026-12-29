@@ -218,7 +218,7 @@ class HeadlessGrassrootsNetwork {
       final pubkey = _bytes(peerHex);
       if (!_noiseSessions.hasSession(PeerTransport.wan, pubkey)) return;
       _pathScores.attemptsExhausted(peerHex, Underlay.wan,
-          at: DateTime.now(), interval: heartbeatInterval);
+          at: DateTime.now(), interval: _heartbeat);
       _tearDownSession(pubkey);
     },
   );
@@ -265,6 +265,11 @@ class HeadlessGrassrootsNetwork {
   /// (every 10 s in the implementation) on every live connection of every
   /// underlay."  The same tick drives the sweep and the queue's replay.
   static const Duration heartbeatInterval = Duration(seconds: 10);
+
+  /// Another interval of the heartbeat, for a test, given before [start].
+  @visibleForTesting
+  set debugHeartbeatInterval(Duration interval) => _heartbeat = interval;
+  Duration _heartbeat = heartbeatInterval;
 
   /// When authenticated traffic was last heard from each peer with a
   /// session, by pubkey hex: a verified ANNOUNCE or a packet its session
@@ -783,7 +788,7 @@ class HeadlessGrassrootsNetwork {
     for (final entry in udp.rawSocketsByType.entries) {
       _holePunchServices[entry.key] = HolePunchService(socket: entry.value);
     }
-    _heartbeatTimer = Timer.periodic(heartbeatInterval, (_) {
+    _heartbeatTimer = Timer.periodic(_heartbeat, (_) {
       _announceOnLiveSessions();
       _tearDownSilentSessions();
       _holdRendezvousSessions();
@@ -833,13 +838,13 @@ class HeadlessGrassrootsNetwork {
     final now = DateTime.now();
     for (final hex in _reachablePeers.toList()) {
       final heard = _lastHeard[hex];
-      if (heard != null && now.difference(heard) <= heartbeatInterval * 2) {
+      if (heard != null && now.difference(heard) <= _heartbeat * 2) {
         continue;
       }
       debugPrint('[headless][liveness] ${hex.substring(0, 8)} silent for two '
           'intervals; tearing the session down');
       _pathScores.sessionSilent(hex, Underlay.wan,
-          interval: heartbeatInterval);
+          interval: _heartbeat);
       _tearDownSession(_bytes(hex));
     }
   }

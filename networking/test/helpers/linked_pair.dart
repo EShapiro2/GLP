@@ -15,7 +15,6 @@ import 'package:grassroots_networking_core/src/models/underlay.dart';
 import 'package:grassroots_networking_core/src/paths/path_order.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
 import 'package:grassroots_networking_core/src/transport/address_utils.dart';
-import 'package:grassroots_networking_core/src/transport/ip_address_io.dart';
 import 'package:grassroots_networking_core/src/transport/local_network.dart';
 
 import 'event_waits.dart';
@@ -153,7 +152,7 @@ class LinkedPair {
           parseAddressString(candidate)!,
       ]
           .firstWhere((address) =>
-              address.ip.type.toInternetAddressType() ==
+              address.ip.type ==
               InternetAddressType.IPv4)
           .port;
 

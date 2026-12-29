@@ -4283,9 +4283,8 @@ class GrassrootsNetwork {
   /// UDP path of that session already standing is kept only where its remote
   /// address is the one selected; standing at another, it is dropped and the
   /// path associated at the one selected, so a new recorded address replaces
-  /// a dead path.  A path of the
-  /// other IP session neither satisfies nor blocks this one.  With
-  /// [onlyThere] the path is opened at [udpAddress] and at no other: a
+  /// a dead path.  A path of the other IP session neither satisfies nor
+  /// blocks this one.  With [onlyThere] the path is opened at [udpAddress] and at no other: a
   /// rendezvous server's addresses are tried one by one, and the recorded one
   /// may be the one that has just failed.
   Future<PeerTransport?> _ensureUdpConnection(
