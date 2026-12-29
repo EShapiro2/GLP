@@ -21,6 +21,7 @@
 // the store says how many to ask for.
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:glp_runtime/multiagent/agent_runtime.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
@@ -93,6 +94,11 @@ class DirectoryAgent {
     // The agent is bound to its layer before the layer starts, so that no
     // message the layer delivers finds no agent.
     await agent.initialize();
+    final refusal = agent.updateRefusal;
+    if (refusal != null) {
+      stderr.writeln('the new program is refused, and the agent runs the '
+          'program it was saved under: $refusal');
+    }
     for (final r in rendezvous) {
       layer.wan.putRendezvousServer(r.key, r.address);
     }

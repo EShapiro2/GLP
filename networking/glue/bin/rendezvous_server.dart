@@ -22,7 +22,8 @@
 /// package, so it compiles to a native executable.
 ///
 /// Compile, from `networking/glue` after `flutter pub get`:
-///   dart compile exe bin/rendezvous_server.dart -o rendezvous_server
+///   dart build cli -t bin/rendezvous_server.dart -o <dir>
+/// which writes `<dir>/bundle/bin/rendezvous_server`.
 ///
 /// Run:
 ///   rendezvous_server --identity rv-identity.json --port 9516 \
@@ -39,13 +40,12 @@
 /// (IGLP, Definition "Restart": "the local state s_p of p at restart is its
 /// local state at termination"; Implementation Notes, "Persistence": "the
 /// runtime keeps it by a store the host gives it, beside the layer's queue"),
-/// so that a restart keeps the registrations and the requests awaiting their
-/// match, and the names the agent gave out.  The agent is told nothing at boot: it admits a
-/// request by the keys that sign it, each request carrying the other
-/// friend's signature over their pair, and reads no source identity, so an
-/// update of the Grassroots App leaves the signatures friends hold good (GSA,
-/// "Distribution and Activation", "Reconnection"; rv_agent.glp, "Admission
-/// by key").
+/// so that a restart keeps the registrations and the permissions withdrawn,
+/// and the names the agent gave out.  The agent is told nothing at boot: it
+/// admits a request by the key that signs it and by the permission it carries,
+/// which the friend signed, and reads no source identity, so an update of the
+/// Grassroots App leaves the permissions people hold good (GNA Section 6,
+/// "Versions").
 ///
 /// `--allow-app-attest-development` makes the server accept attestations of
 /// App Attest's development environment beside production's, those of an iPhone
@@ -162,6 +162,11 @@ Future<void> main(List<String> argv) async {
   // The agent is bound to its layer before the layer starts, so that no
   // message the layer delivers finds no agent.
   await agent.initialize();
+  final refusal = agent.updateRefusal;
+  if (refusal != null) {
+    stderr.writeln('the new program is refused, and the agent runs the program '
+        'it was saved under: $refusal');
+  }
   // The agent is started from agent(ch(_?,_),ch(_?,_)), every agent's initial
   // goal (IGLP, Implementation Notes, "Boot": "a deployed agent is spawned by
   // its application with the same initial goal"), which initialize() posts;
