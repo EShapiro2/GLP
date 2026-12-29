@@ -204,8 +204,11 @@ patterns([], _, []).
 patterns([T|Ts], Ns, [U?|Us?]) :- ground(Ns?) | pattern(T?, Ns?, U), patterns(Ts?, Ns?, Us).
 %% The literals of an agent as terms of the program: first those that give values.
 procedure lits(XLits?, XNames?, XDecls?, XTerms).
-lits(Ls, Ns, Ds, Ts?) :- ground(Ls?), ground(Ns?), ground(Ds?) |
-    of_rank(Ls?, 0, Ds?, L0), of_rank(Ls?, 1, Ds?, L1), l_twice(L0?, L2, L3), ls_vars(L2?, [], Vs), n_minus(Ns?, Vs?, Xs), in_turn(L1?, [], Xs?, L4), of_rank(Ls?, 2, Ds?, L5), l_app(L4?, L5?, L6), l_app(L3?, L6?, L7), lits_each(L7?, Ns?, Ds?, Ts).
+lits(Ls, Ns, Ds, Ts?) :- ground(Ns?) | lits_by(Ls?, Ns?, Ns?, Ds?, Ts).
+%% The same, where Ns are the variables with no value yet, and Al those that are numbered.
+procedure lits_by(XLits?, XNames?, XNames?, XDecls?, XTerms).
+lits_by(Ls, Ns, Al, Ds, Ts?) :- ground(Ls?), ground(Ns?), ground(Ds?) |
+    of_rank(Ls?, 0, Ds?, L0), of_rank(Ls?, 1, Ds?, L1), l_twice(L0?, L2, L3), ls_vars(L2?, [], Vs), n_minus(Ns?, Vs?, Xs), in_turn(L1?, [], Xs?, L4), of_rank(Ls?, 2, Ds?, L5), l_app(L4?, L5?, L6), l_app(L3?, L6?, L7), lits_each(L7?, Al?, Ds?, Ts).
 %% The atoms with a value, each after those that give its other arguments, the variables Xs being those with no value yet; first the first atom whose other arguments have values, or the first of all.
 procedure in_turn(XLits?, XLits?, XNames?, XLits).
 in_turn([], [], _, []).
@@ -333,273 +336,77 @@ row_in(R, Rs, [R?|Rs?]) :- otherwise | true.
 procedure signature(PRows?, XNames).
 signature([], []).
 signature([row(P, S, _)|Rs], [P?, S?|Ns?]) :- signature(Rs?, Ns).
-%% The rows of one predicate and sign together.
-procedure groups(PRows?, PRowss).
-groups([], []).
-groups([row(P, S, Ts)|Rs], Gs?) :- ground(P?), ground(S?) | groups(Rs?, G1), group_in(row(P?, S?, Ts?), G1?, Gs).
-procedure group_in(PRow?, PRowss?, PRowss).
-group_in(row(P, S, Ts), [[row(Q, Z, Us)|Rs]|Gs], [[row(P?, S?, Ts?), row(Q?, Z?, Us?)|Rs?]|Gs?]) :- P? =?= Q?, S? =?= Z? | true.
-group_in(R, Gs, [[R?]|Gs?]) :- otherwise | true.
-%% The vectors of the rows: the terms of the rows in order, for each order of the rows of each group.
-procedure vectors(PRowss?, XTermss).
-vectors([], [[]]).
-vectors([G|Gs], Vs?) :- orders(G?, Os), vectors(Gs?, V1), each_order(Os?, V1?, Vs).
-procedure orders(PRows?, PRowss).
-orders([], [[]]).
-orders([R|Rs], Os?) :- orders(Rs?, O1), placed_all(O1?, R?, Os).
-procedure placed_all(PRowss?, PRow?, PRowss).
-placed_all([], _, []).
-placed_all([O|Os], R, Ps?) :- ground(R?) | placed(O?, R?, P1), placed_all(Os?, R?, P2), rs_app(P1?, P2?, Ps).
-procedure placed(PRows?, PRow?, PRowss).
-placed([], R, [[R?]]).
-placed([X|Xs], R, [[R?, X?|Xs?]|Ps?]) :- ground(X?), ground(Xs?), ground(R?) | placed(Xs?, R?, P1), in_front(P1?, X?, Ps).
-procedure in_front(PRowss?, PRow?, PRowss).
-in_front([], _, []).
-in_front([O|Os], X, [[X?|O?]|Ps?]) :- ground(X?) | in_front(Os?, X?, Ps).
-procedure rs_app(PRowss?, PRowss?, PRowss).
-rs_app([], Ys, Ys?).
-rs_app([X|Xs], Ys, [X?|Zs?]) :- rs_app(Xs?, Ys?, Zs).
-procedure each_order(PRowss?, XTermss?, XTermss).
-each_order([], _, []).
-each_order([O|Os], Vs, Ws?) :- ground(Vs?) | row_terms(O?, Ts), before_each(Vs?, Ts?, W1), each_order(Os?, Vs?, W2), tss_app(W1?, W2?, Ws).
-procedure row_terms(PRows?, XTerms).
-row_terms([], []).
-row_terms([row(_, _, Ts)|Rs], Us?) :- row_terms(Rs?, U1), ts_app(Ts?, U1?, Us).
 procedure ts_app(XTerms?, XTerms?, XTerms).
 ts_app([], Us, Us?).
 ts_app([T|Ts], Us, [T?|Vs?]) :- ts_app(Ts?, Us?, Vs).
-procedure before_each(XTermss?, XTerms?, XTermss).
-before_each([], _, []).
-before_each([V|Vs], Ts, [W?|Ws?]) :- ground(Ts?) | ts_app(Ts?, V?, W), before_each(Vs?, Ts?, Ws).
-procedure tss_app(XTermss?, XTermss?, XTermss).
-tss_app([], Ys, Ys?).
-tss_app([X|Xs], Ys, [X?|Zs?]) :- tss_app(Xs?, Ys?, Zs).
 
-%% A class: its signature, its acts, one for each vector, and the vectors.
-PClass  ::= class(XNames, PActs, XTermss).
-PClasses ::= [] ; [PClass | PClasses].
-procedure classes(PActs?, PClasses).
-classes([], []).
-classes([pact(F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of))|As], Cs?) :- ground(H?), ground(Ag?) |
-    rows_of(H?, Ag?, Rw), rows_two(Rw?, W1, W2), signature(W1?, Sg), groups(W2?, Gs), vectors(Gs?, Ws), classes(As?, C1),
-    class_in(Sg?, pact(F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?)), Ws?, C1?, Cs).
-procedure rows_two(PRows?, PRows, PRows).
-rows_two(X, X?, X?) :- ground(X?) | true.
-procedure class_in(XNames?, PAct?, XTermss?, PClasses?, PClasses).
-class_in(Sg, A, Vs, [], [class(Sg?, As?, Ws?)]) :- with_act(Vs?, A?, [], [], As, Ws).
-class_in(Sg, A, Vs, [class(Sh, Bs, Us)|Cs], [class(Sg?, As?, Ws?)|Cs?]) :- Sg? =?= Sh? | with_act(Vs?, A?, Bs?, Us?, As, Ws).
-class_in(Sg, A, Vs, [C|Cs], [C?|Ds?]) :- otherwise | class_in(Sg?, A?, Vs?, Cs?, Ds).
-procedure with_act(XTermss?, PAct?, PActs?, XTermss?, PActs, XTermss).
-with_act([], _, As, Vs, As?, Vs?).
-with_act([V|Vs], A, Bs, Us, [A?|As?], [V?|Ws?]) :- ground(A?) | with_act(Vs?, A?, Bs?, Us?, As, Ws).
-%% The arguments of the volitions of a class: a column of the vectors each, without one that is a constant or that is as another; a column of terms of one functor is the columns of their arguments.
-procedure arguments(XTermss?, XTermss).
-arguments(Vs, Ws?) :- columns(Vs?, C1), opened(C1?, C2), columns_once(C2?, [], C3), columns(C3?, Ws).
-procedure columns(XTermss?, XTermss).
-columns([], []).
-columns([[]|_], []).
-columns([[T|Ts]|Vs], [C?|Cs?]) :- firsts([[T?|Ts?]|Vs?], C, V1), columns(V1?, Cs).
-procedure firsts(XTermss?, XTerms, XTermss).
-firsts([], [], []).
-firsts([[]|Vs], Ts?, Us?) :- firsts(Vs?, Ts, Us).
-firsts([[T|Ts]|Vs], [T?|Us?], [Ts?|Ws?]) :- firsts(Vs?, Us, Ws).
-procedure opened(XTermss?, XTermss).
-opened([], []).
-opened([C|Cs], Ds?) :- ground(C?) | one_functor(C?, A), opened(Cs?, D1), opened_1(A?, C?, D1?, Ds).
-procedure opened_1(XB?, XTerms?, XTermss?, XTermss).
-opened_1(no, C, Ds, [C?|Ds?]).
-opened_1(yes, C, Ds, Es?) :- inner(C?, V1), columns(V1?, C1), tss_app(C1?, Ds?, Es).
-procedure one_functor(XTerms?, XB).
-one_functor([], yes).
-one_functor([fn(_, _)], yes).
-one_functor([fn(F, _), fn(G, Us)|Vs], A?) :- F? =?= G? | one_functor([fn(G?, Us?)|Vs?], A).
-one_functor(_, no) :- otherwise | true.
-procedure inner(XTerms?, XTermss).
-inner([], []).
-inner([fn(_, Ts)|Vs], [Ts?|Us?]) :- inner(Vs?, Us).
-inner([_|Vs], Us?) :- otherwise | inner(Vs?, Us).
-procedure columns_once(XTermss?, XTermss?, XTermss).
-columns_once([], _, []).
-columns_once([C|Cs], Seen, Ds?) :- ground(C?), ground(Seen?) | tss_in(C?, Seen?, A), one_constant(C?, B), b_or(A?, B?, D), columns_1(D?, C?, Cs?, Seen?, Ds).
-procedure columns_1(XB?, XTerms?, XTermss?, XTermss?, XTermss).
-columns_1(yes, _, Cs, Seen, Ds?) :- columns_once(Cs?, Seen?, Ds).
-columns_1(no, C, Cs, Seen, [C?|Ds?]) :- ground(C?) | columns_once(Cs?, [C?|Seen?], Ds).
-procedure tss_in(XTerms?, XTermss?, XB).
-tss_in(_, [], no).
-tss_in(C, [D|_], yes) :- C? =?= D? | true.
-tss_in(C, [_|Ds], A?) :- otherwise | tss_in(C?, Ds?, A).
-procedure one_constant(XTerms?, XB).
-one_constant([], yes).
-one_constant([con(_)], yes).
-one_constant([con(C), con(D)|Ts], A?) :- C? =?= D? | one_constant([con(D?)|Ts?], A).
-one_constant(_, no) :- otherwise | true.
-%% The type of each column: Agent if each entry is a variable over agents of its act.
-procedure column_types(XTermss?, PActs?, XTerms).
-column_types([], _, []).
-column_types([C|Cs], As, [T?|Ts?]) :- ground(As?) | all_agents(C?, As?, A), type_name(A?, T), column_types(Cs?, As?, Ts).
-procedure all_agents(XTerms?, PActs?, XB).
-all_agents([], _, yes).
-all_agents([var(X)|Ts], [pact(_, _, act(_, _, _, _, _, _, _, Av, _, _, _, _, _, _, _, _, _))|As], A?) :- n_in(X?, Av?, B), all_agents(Ts?, As?, C), b_and(B?, C?, A).
-all_agents(_, _, no) :- otherwise | true.
-%% The acts of a class with their vectors, each pair once.
-PEnt    ::= ent(PAct, XTerms).
-PEnts   ::= [] ; [PEnt | PEnts].
-procedure entries(PActs?, XTermss?, PEnts).
-entries([], _, []).
-entries([_|_], [], []).
-entries([A|As], [V|Vs], Es?) :- entries(As?, Vs?, E1), ent_in(ent(A?, V?), E1?, Es).
-procedure ent_in(PEnt?, PEnts?, PEnts).
-ent_in(E, Es, Fs?) :- ground(E?), ground(Es?) | has_ent(E?, Es?, A), ent_add(A?, E?, Es?, Fs).
-procedure has_ent(PEnt?, PEnts?, XB).
-has_ent(_, [], no).
-has_ent(E, [F|_], yes) :- E? =?= F? | true.
-has_ent(E, [_|Fs], A?) :- otherwise | has_ent(E?, Fs?, A).
-procedure ent_add(XB?, PEnt?, PEnts?, PEnts).
-ent_add(yes, _, Es, Es?).
-ent_add(no, E, Es, [E?|Es?]).
-
-%% vol(V, Types, Entries): a class as the program has it, V the functor of its volitions.
-PVol    ::= vol(Constant, XTerms, PEnts).
+%% An act with its class, whose name is that of the first act of the class, and its rows, those of the literals of its head apart from the others.
+PVol    ::= vol(Constant, PAct, PRows).
 PVols   ::= [] ; [PVol | PVols].
-procedure vols(PClasses?, PVols).
-vols([], []).
-vols([class(_, As, Vs)|Cs], [vol(F?, Ts?, Es?)|Ws?]) :- ground(As?) | arguments(Vs?, Us), tss_two(Us?, U1, U2), columns(U1?, C), column_types(C?, As?, Ts), vol_name(As?, F), entries(As?, U2?, Es), vols(Cs?, Ws).
-procedure tss_two(XTermss?, XTermss, XTermss).
-tss_two(X, X?, X?) :- ground(X?) | true.
-procedure vol_name(PActs?, Constant).
-vol_name([pact(F, _, _)|_], G?) :- string(F?) | string_concat(['v_', F?], G).
-vol_name(_, v_none) :- otherwise | true.
-procedure vol_types(PVols?, XTerms).
-vol_types([], []).
-vol_types([vol(F, Ts, _)|Vs], [fn(F?, Ts?)|Us?]) :- vol_types(Vs?, Us).
-%% The volition of an act: that of its vectors which is least.
+PSig    ::= sig(XNames, Constant).
+PSigs   ::= [] ; [PSig | PSigs].
+procedure vols(PActs?, PSigs?, PVols).
+vols([], _, []).
+vols([pact(F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of))|As], Sg, [vol(C?, pact(F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?)), Rw?)|Ws?]) :- ground(F?), ground(H?), ground(Ag?), ground(Sg?) |
+    rows_of(H?, Ag?, R1), signature(R1?, S), lit_rows(H?, [], Rw), string_two(F?, F1, F2), class_of(Sg?, S?, F1?, F2?, Sg?, C, S1), vols(As?, S1?, Ws).
+procedure class_of(PSigs?, XNames?, Constant?, Constant?, PSigs?, Constant, PSigs).
+class_of([], S, F, G, Sg, F?, [sig(S?, G?)|Sg?]).
+class_of([sig(T, C)|_], S, _, _, Sg, C?, Sg?) :- T? =?= S? | true.
+class_of([_|Ss], S, F, G, Sg, C?, S1?) :- otherwise | class_of(Ss?, S?, F?, G?, Sg?, C, S1).
+
+%% The volition of each act, by its agents and the literals of its head.
 procedure vol_items(PVols?, PItems?, PItems).
 vol_items([], Is, Is?).
-vol_items([vol(F, _, Es)|Vs], I0, Is?) :- vol_items(Vs?, I0?, I1), vol_each(Es?, F?, I1?, Is).
-procedure vol_each(PEnts?, Constant?, PItems?, PItems).
-vol_each([], _, Is, Is?).
-vol_each([ent(A, V)|Es], F, I0, [clause(vol_of, [in(T?), out(W?)], [], Gs?)|Is?]) :- ground(A?), ground(F?) |
-    same_act(Es?, A?, Vs, Fs), least_vol([V?|Vs?], F?, 1, Gs, W), act_term(A?, T), vol_each(Fs?, F?, I0?, Is).
-procedure act_term(PAct?, XTerm).
-act_term(pact(F, Xs, _), fn(F?, Xs?)).
-%% The vectors of the entries of the act, and the other entries.
-procedure same_act(PEnts?, PAct?, XTermss, PEnts).
-same_act([], _, [], []).
-same_act([ent(B, V)|Es], A, [V?|Vs?], Fs?) :- A? =?= B? | same_act(Es?, A?, Vs, Fs).
-same_act([E|Es], A, Vs?, [E?|Fs?]) :- otherwise | same_act(Es?, A?, Vs, Fs).
-procedure least_vol(XTermss?, Constant?, Integer?, PGoals, XTerm).
-least_vol([], _, _, [], any).
-least_vol([V], F, _, [], fn(F?, V?)).
-least_vol([V, W|Vs], F, K, [goal(lesser, [in(fn(F?, V?)), in(fn(F?, W?)), out(var(X?))])|Gs?], T?) :- ground(F?), ground(K?) | local(K?, X0), string_two(X0?, X, X1), least_more(Vs?, F?, X1?, K?, Gs, T).
-procedure least_more(XTermss?, Constant?, Constant?, Integer?, PGoals, XTerm).
-least_more([], _, X, _, [], var(X?)).
-least_more([V|Vs], F, X, K, [goal(lesser, [in(var(X?)), in(fn(F?, V?)), out(var(Y?))])|Gs?], T?) :- ground(F?), integer(K?) | K1 := K? + 1, least_name(K1?, K2, Y0), string_two(Y0?, Y, Y1), least_more(Vs?, F?, Y1?, K2?, Gs, T).
-procedure least_name(Integer?, Integer, Constant).
-least_name(K, K?, X?) :- ground(K?) | local(K?, X).
+vol_items([vol(C, pact(F, Xs, act(_, _, _, _, _, Ag, _, _, _, _, _, _, _, _, _, _, _)), Rw)|Vs], I0, [clause(vol_of, [in(fn(F?, Xs?)), out(var('V_'))], [], [goal(volition, [in(con(C?)), in(A?), in(fn(list, Hs?)), out(var('V_'))])])|Is?]) :-
+    names_list(Ag?, A), heads_of(Rw?, Hs), vol_items(Vs?, I0?, Is).
+procedure heads_of(PRows?, XTerms).
+heads_of([], []).
+heads_of([row(P, S, Ts)|Rs], [fn(l, [con(P?), con(Z?), fn(list, Ts?)])|Hs?]) :- sign_of(S?, Z), heads_of(Rs?, Hs).
+procedure sign_of(Constant?, Constant).
+sign_of(p, adds).
+sign_of(_, removes) :- otherwise | true.
+procedure rows_patterns(PRows?, XNames?, XTerms).
+rows_patterns([], _, []).
+rows_patterns([row(P, S, Ts)|Rs], Al, [fn(l, [con(P?), con(Z?), fn(list, Us?)])|Hs?]) :- ground(Al?) | sign_of(S?, Z), patterns(Ts?, Al?, Us), rows_patterns(Rs?, Al?, Hs).
+
+%% --- Proposals and wills ----------------------------------------------------
+%% The acts of each class that have a guard; and for each of them the patterns of its volition, its candidates and the ways of its guards.
+procedure guarded(PVols?, PVols).
+guarded([], []).
+guarded([vol(_, pact(_, _, act(_, _, _, _, [], _, _, _, _, _, _, _, _, _, _, _, _)), _)|Vs], Ws?) :- guarded(Vs?, Ws).
+guarded([V|Vs], [V?|Ws?]) :- otherwise | guarded(Vs?, Ws).
+procedure class_items(PVols?, XNames?, PItems?, PItems).
+class_items([], _, I0, [clause(acts_in, [in(any), out(fn(list, []))], [other], [])|I0?]).
+class_items([vol(C, A, Rw)|Vs], Seen, I0, Is?) :- ground(C?), ground(Seen?), ground(Vs?), ground(A?), ground(Rw?) |
+    n_in(C?, Seen?, B), members([vol(C?, A?, Rw?)|Vs?], C?, Ts), class_item(B?, C?, Ts?, I1?, Is), class_items(Vs?, [C?|Seen?], I0?, I1).
+procedure class_item(XB?, Constant?, XTerms?, PItems?, PItems).
+class_item(yes, _, _, Is, Is?).
+class_item(no, C, Ts, Is, [clause(acts_in, [in(con(C?)), out(fn(list, Ts?))], [], [])|Is?]).
+procedure members(PVols?, Constant?, XTerms).
+members([], _, []).
+members([vol(D, pact(F, _, _), _)|Vs], C, [con(F?)|Ts?]) :- C? =?= D? | members(Vs?, C?, Ts).
+members([_|Vs], C, Ts?) :- otherwise | members(Vs?, C?, Ts).
+procedure pattern_items(PVols?, PItems?, PItems).
+pattern_items([], I0, [clause(patterns_of, [in(any), out(fn(list, [])), out(fn(list, []))], [other], [])|I0?]).
+pattern_items([vol(_, pact(F, _, act(_, _, _, _, _, Ag, _, _, Vs, _, _, _, _, _, _, _, _)), Rw)|Ws], I0, [clause(patterns_of, [in(con(F?)), out(fn(list, Ps?)), out(fn(list, Hs?))], [], [])|Is?]) :- ground(Vs?) |
+    vars_of(Ag?, A), patterns(A?, Vs?, Ps), rows_patterns(Rw?, Vs?, Hs), pattern_items(Ws?, I0?, Is).
+procedure found_items(PVols?, Constant?, XSups?, XDecls?, PItems?, PItems).
+found_items([], P, _, _, I0, [clause(P?, [in(any), out(fn(list, []))], [other], [])|I0?]).
+found_items([vol(_, pact(F, Xs, A), _)|Vs], P, Us, Ds, I0, [clause(P?, [in(con(F?)), out(fn(list, Ls?))], [], [])|Is?]) :- ground(F?), ground(P?), ground(Us?), ground(Ds?) |
+    found_for(P?, pact(F?, Xs?, A?), Us?, Ds?, Ls), found_items(Vs?, P?, Us?, Ds?, I0?, Is).
 procedure string_two(Constant?, Constant, Constant).
 string_two(X, X?, X?) :- ground(X?) | true.
-%% A variable of the program that no contract has.
-procedure local(Integer?, Constant).
-local(K, X?) :- term_to_string(K?, S), string_concat(['V_', S?], X).
-%% The lesser of two volitions of one class, by their arguments in order; only of a class with an act that has two vectors.
-procedure lesser_items(PVols?, PItems).
-lesser_items([], [clause(lesser, [in(any), in(var('W_')), out(var('W_'))], [other], [])]).
-lesser_items([vol(F, Ts, Es)|Vs], Is?) :- lesser_items(Vs?, I0), two_vectors(Es?, A), lesser_vol(A?, F?, Ts?, I0?, Is).
-procedure two_vectors(PEnts?, XB).
-two_vectors([], no).
-two_vectors([ent(A, _)|Es], B?) :- ground(A?), ground(Es?) | same_act(Es?, A?, Vs, _), tss_some(Vs?, C), two_vectors(Es?, D), b_or(C?, D?, B).
-procedure tss_some(XTermss?, XB).
-tss_some([], no).
-tss_some([_|_], yes).
-procedure lesser_vol(XB?, Constant?, XTerms?, PItems?, PItems).
-lesser_vol(no, _, _, Is, Is?).
-lesser_vol(yes, F, Ts, Is, Js?) :- ground(Ts?) | numbered(Ts?, 'A_', 1, As0), numbered(Ts?, 'B_', 1, Bs0), ts_two(As0?, As, As1), ts_two(Bs0?, Bs, Bs1), lesser_each(As?, Bs?, [], F?, As1?, Bs1?, Is?, Js).
 procedure numbered(XTerms?, String?, Integer?, XTerms).
 numbered([], _, _, []).
 numbered([_|Ts], P, K, [var(X?)|Us?]) :- ground(P?), integer(K?) | term_to_string(K?, S), string_concat([P?, S?], X), K1 := K? + 1, numbered(Ts?, P?, K1?, Us).
-procedure lesser_each(XTerms?, XTerms?, PGuards?, Constant?, XTerms?, XTerms?, PItems?, PItems).
-lesser_each([A|As], [B|Bs], Gs, F, V, W, I0, [clause(lesser, [in(fn(F?, V?)), in(fn(F?, W?)), out(fn(F?, V?))], Hs?, [])|Is?]) :- ground(A?), ground(B?), ground(Gs?), ground(F?), ground(V?), ground(W?) |
-    guard_last(Gs?, before(A?, B?), Hs), guard_last(Gs?, same(A?, B?), G1), lesser_each(As?, Bs?, G1?, F?, V?, W?, I0?, Is).
-lesser_each(_, _, _, _, _, _, Is, Is?) :- otherwise | true.
-procedure guard_last(PGuards?, PGuard?, PGuards).
-guard_last([], G, [G?]).
-guard_last([H|Hs], G, [H?|Ks?]) :- guard_last(Hs?, G?, Ks).
-
-%% --- Proposals and wills ----------------------------------------------------
-%% The clauses that have, for a volition, the acts that an agent may propose and the ways to come to be willing: a goal for each act and vector of the class, whose clause matches the vector.
-procedure by_vol(PVols?, Constant?, XSups?, XDecls?, PItems?, PItems, PItems?, PItems).
-by_vol([], _, _, _, Is, Is?, Js, Js?).
-by_vol([vol(F, Ts, E0)|Vs], P, Us, Ds, I0, [clause(P?, [in(fn(F?, As?)), out(Cs?)], [], Gs?)|Is?], J0, Js?) :- ground(P?), ground(Ts?), ground(Us?), ground(Ds?), ground(F?) |
-    guarded(E0?, Es0), ents_two(Es0?, Es, Es1), numbered(Ts?, 'S_', 1, As0), ts_two(As0?, As, As1), each_goal(Es?, P?, As1?, 1, Gs, Cs), by_vol(Vs?, P?, Us?, Ds?, I0?, Is, J0?, J1), each_match(Es1?, P?, Ts?, 1, Us?, Ds?, J1?, Js).
-%% The entries of the acts with a guard.
-procedure guarded(PEnts?, PEnts).
-guarded([], []).
-guarded([ent(pact(_, _, act(_, _, _, _, [], _, _, _, _, _, _, _, _, _, _, _, _)), _)|Es], Fs?) :- guarded(Es?, Fs).
-guarded([E|Es], [E?|Fs?]) :- otherwise | guarded(Es?, Fs).
-procedure ents_two(PEnts?, PEnts, PEnts).
-ents_two(X, X?, X?) :- ground(X?) | true.
 procedure ts_two(XTerms?, XTerms, XTerms).
 ts_two(X, X?, X?) :- ground(X?) | true.
-procedure goal_name(Constant?, PAct?, Integer?, Constant).
-goal_name(P, pact(F, _, _), K, N?) :- string(P?), string(F?) | term_to_string(K?, S), string_concat([P?, '_', S?, '_', F?], N).
-goal_name(P, _, _, P?) :- otherwise | true.
-procedure each_goal(PEnts?, Constant?, XTerms?, Integer?, PGoals, XTerm).
-each_goal([], _, _, _, [], fn(list, [])).
-each_goal([E|Es], P, As, K, Gs?, var(X?)) :- ground(K?) | local(K?, X0), string_two(X0?, X, X1), each_goal1([E?|Es?], P?, As?, K?, X1?, Gs).
-procedure each_goal1(PEnts?, Constant?, XTerms?, Integer?, Constant?, PGoals).
-each_goal1([], _, _, _, _, []).
-each_goal1([ent(A, _)], P, As, K, X, [goal(N?, Bs?)]) :- goal_name(P?, A?, K?, N), read_args(As?, [in(fn(list, [])), out(var(X?))], Bs).
-each_goal1([ent(A, _), E|Es], P, As, K, X, [goal(N?, Bs?)|Gs?]) :- ground(P?), ground(As?), integer(K?) |
-    goal_name(P?, A?, K?, N), K1 := K? + 1, least_name(K1?, K2, Y0), string_two(Y0?, Y, Y1), read_args(As?, [in(var(Y?)), out(var(X?))], Bs), each_goal1([E?|Es?], P?, As?, K2?, Y1?, Gs).
-procedure read_args(XTerms?, PArgs?, PArgs).
-read_args([], As, As?).
-read_args([T|Ts], As, [in(T?)|Bs?]) :- read_args(Ts?, As?, Bs).
-%% The procedure of each goal.
-procedure each_match(PEnts?, Constant?, XTerms?, Integer?, XSups?, XDecls?, PItems?, PItems).
-each_match([], _, _, _, _, _, Is, Is?).
-each_match([ent(A, V)|Es], P, Ts, K, Us, Ds, I0, [declared(N?, D?)|Is?]) :- ground(A?), ground(V?), ground(P?), ground(Ts?), integer(K?), ground(Us?), ground(Ds?) |
-    goal_name(P?, A?, K?, N0), string_two(N0?, N, N1), list_type(P?, L), read_args(Ts?, L?, D), K1 := K? + 1, each_match(Es?, P?, Ts?, K1?, Us?, Ds?, I0?, I1),
-    linear(V?, [], V1, _, Gs), found_for(P?, A?, Us?, Ds?, Ls), match_items(N1?, Ts?, V1?, Gs?, Ls?, I1?, Is).
-procedure list_type(Constant?, PArgs).
-list_type(ways_of, [in(var('Ways')), out(var('Ways'))]).
-list_type(_, [in(var('Cands')), out(var('Cands'))]) :- otherwise | true.
-%% The clause that matches, and one for the volitions that it does not match, if there is any.
-procedure match_items(Constant?, XTerms?, XTerms?, PGuards?, XTerms?, PItems?, PItems).
-match_items(N, Ts, V, Gs, Ls, I0, [clause(N?, As?, Gs?, [])|Is?]) :- ground(N?), ground(V?), ground(Gs?) |
-    ts_app(Ls?, [var('T_')], L1), read_args(V?, [in(var('T_')), out(fn(more, L1?))], As), all_match(V?, Gs?, A), match_else(A?, N?, Ts?, I0?, Is).
-procedure match_else(XB?, Constant?, XTerms?, PItems?, PItems).
-match_else(yes, _, _, Is, Is?).
-match_else(no, N, Ts, Is, [clause(N?, As?, [other], [])|Is?]) :- anys(Ts?, Us), read_args(Us?, [in(var('T_')), out(var('T_'))], As).
-procedure anys(XTerms?, XTerms).
-anys([], []).
-anys([_|Ts], [any|Us?]) :- anys(Ts?, Us).
-procedure all_match(XTerms?, PGuards?, XB).
-all_match(_, [_|_], no).
-all_match([], [], yes).
-all_match([var(_)|Ts], [], A?) :- all_match(Ts?, [], A).
-all_match([_|_], [], no) :- otherwise | true.
-%% The terms with a new variable at each occurrence of a variable but its first, and the guards by which it is the same.
-procedure linear(XTerms?, XNames?, XTerms, XNames, PGuards).
-linear([], Seen, [], Seen?, []).
-linear([var(X)|Ts], Seen, [T?|Us?], S2?, Gs?) :- ground(X?), ground(Seen?) | n_in(X?, Seen?, A), linear(Ts?, [X?|Seen?], Us, S2, G1), linear_1(A?, X?, Seen?, T, G1?, Gs).
-linear([fn(F, As)|Ts], Seen, [fn(F?, Bs?)|Us?], S2?, Gs?) :- linear(As?, Seen?, Bs, S1, G1), linear(Ts?, S1?, Us, S2, G2), gs_app(G1?, G2?, Gs).
-linear([T|Ts], Seen, [T?|Us?], S2?, Gs?) :- otherwise | linear(Ts?, Seen?, Us, S2, Gs).
-procedure linear_1(XB?, Constant?, XNames?, XTerm, PGuards?, PGuards).
-linear_1(no, X, _, var(X?), Gs, Gs?).
-linear_1(yes, X, Seen, var(Y?), Gs, [same(var(X?), var(Y1?))|Gs?]) :- string(X?) | n_count(Seen?, 0, K), term_to_string(K?, S), string_concat([X?, '_', S?], Y0), string_two(Y0?, Y, Y1).
-linear_1(yes, _, _, any, Gs, Gs?) :- otherwise | true.
-procedure n_count(XNames?, Integer?, Integer).
-n_count([], K, K?).
-n_count([_|Xs], K, J?) :- integer(K?) | K1 := K? + 1, n_count(Xs?, K1?, J).
-procedure gs_app(PGuards?, PGuards?, PGuards).
-gs_app([], Hs, Hs?).
-gs_app([G|Gs], Hs, [G?|Ks?]) :- gs_app(Gs?, Hs?, Ks).
 
 %% What an act has for a volition: its candidates, or its ways.
 procedure found_for(Constant?, PAct?, XSups?, XDecls?, XTerms).
-found_for(cands_of, pact(F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of)), Us, Ds, Ls?) :- ground(Q?), ground(In?), ground(Vs?), ground(Iv?), ground(Av?) |
+found_for(proposals_of, pact(F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of)), Us, Ds, Ls?) :- ground(Q?), ground(In?), ground(Vs?), ground(Iv?), ground(Av?) |
     n_both(Q?, In?, Ps), n_minus(Vs?, Iv?, Ns), cands_for(Ps?, F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Ns?, Us?, Ds?, Ls).
-found_for(ways_of, pact(_, _, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of)), Us, Ds, Ls?) :- ground(Q?), ground(In?), ground(Cr?), ground(Vs?), ground(Iv?) |
+found_for(guards_of, pact(_, _, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of)), Us, Ds, Ls?) :- ground(Q?), ground(In?), ground(Cr?), ground(Vs?), ground(Iv?) |
     n_minus(Vs?, Iv?, Ns), creator(Cr?, Q?, In?, Z), willers(Cr?, Z?, Q?, Ws), ways_for(Ws?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Ns?, Us?, Ds?, Ls).
 found_for(_, _, _, _, []) :- otherwise | true.
 %% Of an act that creates an agent, only the guard that starts the agent has a way.
@@ -608,17 +415,17 @@ willers([], _, Q, Q?).
 willers([_|_], Z, _, Z?).
 procedure ways_for(XNames?, XAct?, XNames?, XSups?, XDecls?, XTerms).
 ways_for([], _, _, _, _, []).
-ways_for([Y|Ys], act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of), Ns, Us, Ds, [fn(way, [var(Y?), fn(list, Ls?), Cs?])|Ws?]) :-
-    ground(Y?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Nm?), ground(Ns?), ground(Us?), ground(Ds?) |
-    conditions(Y?, G?, H?, B?, Q?, Cr?, Us?, C), records(C?, Y?, Ag?, Nm?, Cr?, Ds?, R), lits(R?, Ns?, Ds?, Ls), names_list(Cr?, Cs),
+ways_for([Y|Ys], act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of), Ns, Us, Ds, [fn(way_of, [con(K?), fn(list, Ls?), fn(list, Cs?)])|Ws?]) :-
+    ground(Y?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Nm?), ground(Ns?), ground(Us?), ground(Ds?), ground(Vs?) |
+    conditions(Y?, G?, H?, B?, Q?, Cr?, Us?, C), records(C?, Y?, Ag?, Nm?, Cr?, Ds?, R), lits_by(R?, Ns?, Vs?, Ds?, Ls), place(Vs?, Y?, 1, K), vars_of(Cr?, Cv), patterns(Cv?, Vs?, Cs),
     ways_for(Ys?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Ns?, Us?, Ds?, Ws).
 %% The candidates of the proposers: the shape of the act, whose variables that the volition does not give are numbered, and the literals by which they have values; no two variables over agents have one value.
 procedure cands_for(XNames?, Constant?, XTerms?, XAct?, XNames?, XSups?, XDecls?, XTerms).
 cands_for([], _, _, _, _, _, _, []).
-cands_for([P|Ps], F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of), Ns, Us, Ds, [fn(cand, [var(P?), fn(S?, Ts?), fn(list, Ls?)])|Cs?]) :-
+cands_for([P|Ps], F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of), Ns, Us, Ds, [fn(cand_of, [con(K?), fn(S?, Ts?), fn(list, Ls?)])|Cs?]) :-
     ground(P?), ground(F?), ground(Xs?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Av?), ground(Vs?), ground(T?), ground(Iv?), ground(Ns?), ground(Us?), ground(Ds?) |
-    conditions(P?, G?, H?, B?, Q?, Cr?, Us?, C), propose_by(Q?, yes, P?, N?, T?, C?, Vs?, Iv?, Ds?, L0), lits(L0?, Ns?, Ds?, L1), n_both(Vs?, Av?, Dv), pairs_apart(Dv?, Ns?, L2), ts_app(L1?, L2?, Ls),
-    shape_name(F?, S), patterns(Xs?, Ns?, Ts),
+    conditions(P?, G?, H?, B?, Q?, Cr?, Us?, C), propose_by(Q?, yes, P?, N?, T?, C?, Vs?, Iv?, Ds?, L0), lits_by(L0?, Ns?, Vs?, Ds?, L1), n_both(Vs?, Av?, Dv), pairs_apart(Dv?, Vs?, L2), ts_app(L1?, L2?, Ls),
+    shape_name(F?, S), patterns(Xs?, Vs?, Ts), place(Vs?, P?, 1, K),
     cands_for(Ps?, F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Ns?, Us?, Ds?, Cs).
 procedure shape_name(Constant?, Constant).
 shape_name(F, S?) :- string(F?) | string_concat(['p_', F?], S).
@@ -640,7 +447,7 @@ free_cands([pact(F, Xs, act(N, G, H, B, [], Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I
 free_cands([_|As], Us, Ds, Cs?) :- otherwise | free_cands(As?, Us?, Ds?, Cs).
 procedure free_cand(XNames?, Constant?, XTerms?, Constant?, XLits?, XLits?, XNames?, XNames?, XNames?, XSups?, XDecls?, XTerms?, XTerms).
 free_cand([], _, _, _, _, _, _, _, _, _, _, Cs, Cs?).
-free_cand([P|_], F, Xs, G, H, B, Cr, Av, Vs, Us, Ds, C0, [fn(cand, [var('M_'), fn(S?, Ts?), fn(list, Ls?)])|C0?]) :- ground(P?), ground(Vs?), ground(Ds?) |
+free_cand([P|_], F, Xs, G, H, B, Cr, Av, Vs, Us, Ds, C0, [fn(cand, [var('M_'), fn(S?, Ts?), fn(list, Ls?), fn(list, [])])|C0?]) :- ground(P?), ground(Vs?), ground(Ds?) |
     conditions(P?, G?, H?, B?, [], Cr?, Us?, C), n_minus(Vs?, [P?], Ns0), names_two(Ns0?, Ns1, Ns2), names_two(Ns1?, Ns3, Ns4), lits(C?, Ns2?, Ds?, L1), n_both(Vs?, Av?, Dv), pairs_apart(Dv?, Ns3?, L2), ts_app(L1?, L2?, L3), shape_name(F?, S), patterns(Xs?, Ns4?, T1),
     s_terms(T1?, [b(var(P?), var('M_'))], Ts), s_terms(L3?, [b(var(P?), var('M_'))], Ls).
 procedure filled_items(PActs?, PItems?, PItems).
@@ -713,22 +520,25 @@ tables_1(Ds, Cs, Us, Rc, Sy, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?
 procedure tables_2(XActs?, XSups?, XDecls?, XSays?, PItems).
 tables_2(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), named_acts(Bs?, Ps), tables_3(Ps?, Us?, Ds?, Sy?, Is).
 procedure tables_3(PActs?, XSups?, XDecls?, XSays?, PItems).
-tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?) | classes(As?, Cs), vols(Cs?, Vs), tables_4(As?, Vs?, Us?, Ds?, Sy?, Is).
+tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?) | vols(As?, [], Vs), tables_4(As?, Vs?, Us?, Ds?, Sy?, Is).
 procedure tables_4(PActs?, PVols?, XSups?, XDecls?, XSays?, PItems).
-tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant')|Ft?]), type('Act', At?), type('Vol', Vt?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
+tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant')|Ft?]), type('Act', At?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
     ground(As?), ground(Vs?), ground(Us?), ground(Ds?), ground(Ms?) |
     motion_forms(Ms?, Ds?, Fm), forms(As?, Fm?, Fo), forms_two(Fo?, Fo1, Fo2), forms_two(Fo2?, Fo3, Fo4), form_types(Fo1?, Ft), parts_items(Fo3?, Pi), made_items(Fo4?, Mi),
     items_app(Pi?, [declared(made, [in(var('Constant')), in(var('Values')), out(var('Value'))])|I01?], I0), items_app(Mi?, [declared(filled, [in(var('Shape')), in(var('Env')), out(var('Act'))])|I1?], I01),
-    act_types(As?, At, St), vol_types(Vs?, Vt), filled_items(As?, [heading('The guards, the voters and the recipients of an act.'), declared(sides_of, [in(var('Act')), out(var('Sides'))])|I2?], I1),
+    act_types(As?, At, St), filled_items(As?, [heading('The guards, the voters and the recipients of an act.'), declared(sides_of, [in(var('Act')), out(var('Sides'))])|I2?], I1),
     sides_items(As?, [heading('The volition of an act.'), declared(vol_of, [in(var('Act')), out(var('Vol'))])|I3?], I2),
-    lesser_items(Vs?, L), items_app(L?, [heading('The conditions of an act on an agent of it, and its changes there.'), declared(conds, [in(var('Act')), in(var('Agent')), out(var('Lits'))])|I4?], L1),
-    vol_items(Vs?, [declared(lesser, [in(var('Vol')), in(var('Vol')), out(var('Vol'))])|L1?], I3),
+    vol_items(Vs?, [heading('The conditions of an act on an agent of it, and its changes there.'), declared(conds, [in(var('Act')), in(var('Agent')), out(var('Lits'))])|I4?], I3),
     conds_items(As?, Us?, Ds?, [declared(changes, [in(var('Act')), in(var('Agent')), out(var('Chgs'))])|I5?], I4),
-    changes_items(As?, Ds?, [heading('The acts that an agent may propose, by their volition.'), declared(cands_of, [in(var('Vol')), out(var('Cands'))])|I6?], I5),
-    by_vol(Vs?, cands_of, Us?, Ds?, J1?, I6, [heading('The ways in which an agent may come to be willing a volition.'), declared(ways_of, [in(var('Vol')), out(var('Ways'))])|I7?], J1),
-    by_vol(Vs?, ways_of, Us?, Ds?, J2?, I7, [heading('The acts with no guard.'), declared(frees, [in(var('Agent')), out(var('Cands'))]), clause(frees, [in(var('M_')), out(fn(list, Fs?))], [], []), heading('Whether a predicate is that of a motion phrase; the atoms of an act that the machine finds; and the consent of a guard to an act at an earlier act.'), declared(is_motion, [in(var('Constant')), out(var('YesNo'))])|I8?], J2),
+    changes_items(As?, Ds?, [heading('The acts with a guard by the class of their volitions, and the volition of each as patterns, whose variables are numbered.'), declared(acts_in, [in(var('Constant')), out(var('Values'))])|I6?], I5),
+    guarded(Vs?, Gd), vols_four(Gd?, G1, G2, G3, G4), class_items(G1?, [], [declared(patterns_of, [in(var('Value')), out(var('Pats')), out(var('HeadPs'))])|J1?], I6),
+    pattern_items(G2?, [heading('For each guard of an act that is an initiator, the shape of the act and the literals by which it has the other values.'), declared(proposals_of, [in(var('Value')), out(var('CandsOf'))])|J2?], J1),
+    found_items(G3?, proposals_of, Us?, Ds?, [heading('For each guard of an act, the literals by which it comes to be willing the volition, and the agents that it creates.'), declared(guards_of, [in(var('Value')), out(var('WaysOf'))])|J3?], J2),
+    found_items(G4?, guards_of, Us?, Ds?, [heading('The acts with no guard.'), declared(frees, [in(var('Agent')), out(var('Cands'))]), clause(frees, [in(var('M_')), out(fn(list, Fs?))], [], []), heading('Whether a predicate is that of a motion phrase; the atoms of an act that the machine finds; and the consent of a guard to an act at an earlier act.'), declared(is_motion, [in(var('Constant')), out(var('YesNo'))])|I8?], J3),
     motion_items(Ms?, [declared(facts_of, [in(var('Act')), out(var('Ats'))])|I9?], I8), fact_items(As?, Fp?, no, [declared(consent_of, [in(var('Act')), in(var('Agent')), out(var('Consent'))])|I10?], I9), consent_items(As?, Cn?, no, I10),
     free_cands(As?, Us?, Ds?, Fs).
+procedure vols_four(PVols?, PVols, PVols, PVols, PVols).
+vols_four(X, X?, X?, X?, X?) :- ground(X?) | true.
 procedure forms_two(XForms?, XForms, XForms).
 forms_two(X, X?, X?) :- ground(X?) | true.
 procedure items_app(PItems?, PItems?, PItems).

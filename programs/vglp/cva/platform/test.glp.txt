@@ -184,11 +184,11 @@ live_vols([], _, Fs, Fs?).
 live_vols([I|Is], As, F0, Fs?) :- ground(As?) | cands_of(I?, Cs), live_cands(Cs?, As?, F0?, F1), live_vols(Is?, As?, F1?, Fs).
 procedure live_cands(Cands?, Abs?, Faults?, Faults).
 live_cands([], _, Fs, Fs?).
-live_cands([cand(P, S, Ls)|Cs], As, F0, Fs?) :- ground(As?) | abs_acts(As?, P?, S?, Ls?, Gs), live_acts(Gs?, As?, F0?, F1), live_cands(Cs?, As?, F1?, Fs).
-procedure abs_acts(Abs?, Agent?, Shape?, Lits?, Acts).
-abs_acts([], _, _, _, []).
-abs_acts([ab(Q, K, St, _, _, _)|_], P, S, Ls, Gs?) :- P? =?= Q? | solve(Ls?, Q?, K?, St?, [[]], Es), shaped(Es?, S?, [], Gs).
-abs_acts([_|As], P, S, Ls, Gs?) :- otherwise | abs_acts(As?, P?, S?, Ls?, Gs).
+live_cands([cand(P, S, Ls, E)|Cs], As, F0, Fs?) :- ground(As?) | abs_acts(As?, P?, S?, Ls?, E?, Gs), live_acts(Gs?, As?, F0?, F1), live_cands(Cs?, As?, F1?, Fs).
+procedure abs_acts(Abs?, Agent?, Shape?, Lits?, Env?, Acts).
+abs_acts([], _, _, _, _, []).
+abs_acts([ab(Q, K, St, _, _, _)|_], P, S, Ls, E, Gs?) :- P? =?= Q? | solve(Ls?, Q?, K?, St?, [E?], Es), shaped(Es?, S?, [], Gs).
+abs_acts([_|As], P, S, Ls, E, Gs?) :- otherwise | abs_acts(As?, P?, S?, Ls?, E?, Gs).
 procedure live_acts(Acts?, Abs?, Faults?, Faults).
 live_acts([], _, Fs, Fs?).
 live_acts([G|Gs], As, F0, Fs?) :- ground(G?), ground(As?) | sides_of(G?, S), parties(S?, Qs, Ps, _), all_will(Qs?, G?, As?, A), all_hold(Ps?, G?, As?, B), both(A?, B?, C0), last_minute(T), reported(T?, Rp), facts_of(G?, Xs), all_shown(Xs?, Rp?, E), both(C0?, E?, C), opposite(C?, D), fault_if(D?, not_live(G?), F0?, F1), live_acts(Gs?, As?, F1?, Fs).

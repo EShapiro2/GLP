@@ -24,14 +24,25 @@ Chgs   ::= [] ; [Chg | Chgs].
 %% The guards of an act, its voters and its recipients.
 Agents ::= [] ; [Agent | Agents].
 Sides  ::= sides(Agents, Agents, Agents).
-%% A way in which the agent of it comes to be willing a volition, with the agents that it creates.
-Way    ::= way(Agent, Lits, Agents).
+%% A volition: the agents of an act and the literals of its head, each in order, with the class of the acts whose heads have the same predicates and signs.  A literal has its agent before its arguments, and the constant '_' for the anonymous variable.
+Sign   ::= adds ; removes.
+Head   ::= l(Constant, Sign, Values).
+Heads  ::= [] ; [Head | Heads].
+Vol    ::= vol(Constant, Agents, Heads).
+Vols   ::= [] ; [Vol | Vols].
+%% The volition of an act as patterns, whose variables are numbered as those of the act; and for each guard of the act, by its number, the way in which it comes to be willing the volition, with the agents that it creates, and, for each guard that is an initiator, the shape of the act and the literals by which it has the values of the act that the volition does not have.
+HeadP  ::= l(Constant, Sign, Pats).
+HeadPs ::= [] ; [HeadP | HeadPs].
+WayOf  ::= way_of(Integer, Lits, Pats).
+WaysOf ::= [] ; [WayOf | WaysOf].
+CandOf  ::= cand_of(Integer, Shape, Lits).
+CandsOf ::= [] ; [CandOf | CandsOf].
+%% The same for a volition, with the values of the variables that the volition has.
+Way    ::= way(Agent, Lits, Agents, Env).
 Ways   ::= [] ; [Way | Ways].
-%% An act that an initiator of it may propose: the shape of the act, and the literals by which the initiator has its other values.
-Cand   ::= cand(Agent, Shape, Lits).
+Cand   ::= cand(Agent, Shape, Lits, Env).
 Cands  ::= [] ; [Cand | Cands].
 Acts   ::= [] ; [Act | Acts].
-Vols   ::= [] ; [Vol | Vols].
 
 %% --- Messages and inputs ----------------------------------------------------
 %% An attempt: its proposer, the number of its proposal and its own number.
@@ -287,7 +298,9 @@ num_fits_x(bound(N), _, M, E, Es, [E?|Es?]) :- integer(N?), N? =< M? | true.
 num_fits_x(_, _, _, _, Es, Es?) :- otherwise | true.
 
 procedure holds(Lits?, State?, YesNo).
-holds(Ls, st(who(Me, K, _), St, _, _, _), R?) :- solve(Ls?, Me?, K?, St?, [[]], Es), some_env(Es?, R).
+holds(Ls, S, R?) :- holds_by(Ls?, [], S?, R).
+procedure holds_by(Lits?, Env?, State?, YesNo).
+holds_by(Ls, E, st(who(Me, K, _), St, _, _, _), R?) :- solve(Ls?, Me?, K?, St?, [E?], Es), some_env(Es?, R).
 procedure some_env(Envs?, YesNo).
 some_env([], no).
 some_env([_|_], yes).
@@ -332,6 +345,118 @@ procedure take_row(Fit?, Pat?, Integer?, Values?, Values?, Rows?, Rows).
 take_row(no_fit, _, _, _, R, Rs, [R?|Rs?]).
 take_row(fit(_), v(N), M, Us, _, Rs, [Ws?|Rs?]) :- integer(N?), N? < M? | K := M? - N?, append_n(Us?, K?, Ws).
 take_row(fit(_), _, _, _, _, Rs, Rs?) :- otherwise | true.
+
+%% --- Volitions --------------------------------------------------------------
+%% The volition of an act of the class C: its agents and the literals of its head in order, so that two acts with one volition have one term.
+Order  ::= before ; same ; after.
+procedure volition(Constant?, Agents?, Heads?, Vol).
+volition(C, As, Hs, vol(C?, Bs?, Js?)) :- agents_sorted(As?, Bs), heads_sorted(Hs?, Js).
+procedure agents_sorted(Agents?, Agents).
+agents_sorted([], []).
+agents_sorted([A|As], Cs?) :- agents_sorted(As?, Bs), agent_in(A?, Bs?, Cs).
+procedure agent_in(Agent?, Agents?, Agents).
+agent_in(A, [B|Bs], [B?|Cs?]) :- B? @< A? | agent_in(A?, Bs?, Cs).
+agent_in(A, Bs, [A?|Bs?]) :- otherwise | true.
+procedure heads_sorted(Heads?, Heads).
+heads_sorted([], []).
+heads_sorted([H|Hs], Js?) :- heads_sorted(Hs?, Is), head_in(H?, Is?, Js).
+procedure head_in(Head?, Heads?, Heads).
+head_in(H, [], [H?]).
+head_in(H, [I|Is], Js?) :- ground(H?), ground(I?) | head_order(H?, I?, O), head_in_1(O?, H?, I?, Is?, Js).
+procedure head_in_1(Order?, Head?, Head?, Heads?, Heads).
+head_in_1(after, H, I, Is, [I?|Js?]) :- head_in(H?, Is?, Js).
+head_in_1(_, H, I, Is, [H?, I?|Is?]) :- otherwise | true.
+procedure head_order(Head?, Head?, Order).
+head_order(l(P, _, _), l(Q, _, _), O?) :- P? =?\= Q? | constant_order(P?, Q?, O).
+head_order(l(P, adds, _), l(Q, removes, _), before) :- P? =?= Q? | true.
+head_order(l(P, removes, _), l(Q, adds, _), after) :- P? =?= Q? | true.
+head_order(l(_, _, Vs), l(_, _, Us), O?) :- otherwise | values_order(Vs?, Us?, O).
+procedure values_order(Values?, Values?, Order).
+values_order([], [], same).
+values_order([], [_|_], before).
+values_order([_|_], [], after).
+values_order([V|Vs], [U|Us], O?) :- value_order(V?, U?, A), values_order_1(A?, Vs?, Us?, O).
+procedure values_order_1(Order?, Values?, Values?, Order).
+values_order_1(same, Vs, Us, O?) :- values_order(Vs?, Us?, O).
+values_order_1(O, _, _, O?) :- otherwise | true.
+%% A constant is before a compound value, and compound values are in the order of their functors and then of their arguments.
+procedure value_order(Value?, Value?, Order).
+value_order(V, U, same) :- V? =?= U? | true.
+value_order(V, U, O?) :- otherwise, constant(V?), constant(U?) | constant_order(V?, U?, O).
+value_order(V, U, before) :- otherwise, constant(V?), compound(U?) | true.
+value_order(V, U, after) :- otherwise, compound(V?), constant(U?) | true.
+value_order(V, U, O?) :- otherwise | parts_of(V?, F, Vs), parts_of(U?, G, Us), constant_order(F?, G?, A), values_order_1(A?, Vs?, Us?, O).
+%% Two constants that are not one may have one name, as 1 and '1': the number is before.
+procedure constant_order(Constant?, Constant?, Order).
+constant_order(C, D, same) :- C? =?= D? | true.
+constant_order(C, D, before) :- C? @< D? | true.
+constant_order(C, D, after) :- D? @< C? | true.
+constant_order(C, _, before) :- otherwise, number(C?) | true.
+constant_order(_, _, after) :- otherwise | true.
+
+%% The environments by which the patterns of an act are a volition: each literal of its head is a literal of the volition, and each agent an agent of it, one to one.
+procedure as_volition(Pats?, HeadPs?, Agents?, Heads?, Envs).
+as_volition(Ps, Ls, As, Hs, Es?) :- heads_fit(Ls?, Hs?, [], [], E1), each_agents_fit(E1?, Ps?, As?, Es).
+procedure heads_fit(HeadPs?, Heads?, Env?, Envs?, Envs).
+heads_fit([], [], E, Es, [E?|Es?]).
+heads_fit([], [_|_], _, Es, Es?).
+heads_fit([L|Ls], Hs, E, E0, Es?) :- head_fits(L?, Ls?, Hs?, [], E?, E0?, Es).
+%% The literal is each literal of the volition in turn; Sk are those that it was already.
+procedure head_fits(HeadP?, HeadPs?, Heads?, Heads?, Env?, Envs?, Envs).
+head_fits(_, _, [], _, _, Es, Es?).
+head_fits(l(P, S, Ps), Ls, [l(Q, Z, Vs)|Hs], Sk, E, E0, Es?) :- P? =?= Q?, S? =?= Z?, ground(P?), ground(S?), ground(Ps?), ground(Ls?), ground(Vs?), ground(Hs?), ground(Sk?), ground(E?) |
+    fits(Ps?, Vs?, E?, F), heads_joined(Sk?, Hs?, Rs), heads_more(F?, Ls?, Rs?, E1?, Es), head_fits(l(P?, S?, Ps?), Ls?, Hs?, [l(Q?, Z?, Vs?)|Sk?], E?, E0?, E1).
+head_fits(L, Ls, [H|Hs], Sk, E, E0, Es?) :- otherwise | head_fits(L?, Ls?, Hs?, [H?|Sk?], E?, E0?, Es).
+procedure heads_more(Fit?, HeadPs?, Heads?, Envs?, Envs).
+heads_more(no_fit, _, _, Es, Es?).
+heads_more(fit(E), Ls, Hs, E0, Es?) :- heads_fit(Ls?, Hs?, E?, E0?, Es).
+procedure heads_joined(Heads?, Heads?, Heads).
+heads_joined([], Hs, Hs?).
+heads_joined([H|Hs], Is, [H?|Js?]) :- heads_joined(Hs?, Is?, Js).
+procedure each_agents_fit(Envs?, Pats?, Agents?, Envs).
+each_agents_fit([], _, _, []).
+each_agents_fit([E|Es], Ps, As, Fs?) :- ground(Ps?), ground(As?) | agents_fit(Ps?, As?, E?, F1?, Fs), each_agents_fit(Es?, Ps?, As?, F1).
+procedure agents_fit(Pats?, Agents?, Env?, Envs?, Envs).
+agents_fit([], [], E, Es, [E?|Es?]).
+agents_fit([], [_|_], _, Es, Es?).
+agents_fit([P|Ps], As, E, E0, Es?) :- agent_fits(P?, Ps?, As?, [], E?, E0?, Es).
+procedure agent_fits(Pat?, Pats?, Agents?, Agents?, Env?, Envs?, Envs).
+agent_fits(_, _, [], _, _, Es, Es?).
+agent_fits(P, Ps, [A|As], Sk, E, E0, Es?) :- ground(P?), ground(Ps?), ground(A?), ground(As?), ground(Sk?), ground(E?) |
+    fits([P?], [A?], E?, F), agents_joined(Sk?, As?, Bs), agents_more(F?, Ps?, Bs?, E1?, Es), agent_fits(P?, Ps?, As?, [A?|Sk?], E?, E0?, E1).
+procedure agents_more(Fit?, Pats?, Agents?, Envs?, Envs).
+agents_more(no_fit, _, _, Es, Es?).
+agents_more(fit(E), Ps, As, E0, Es?) :- agents_fit(Ps?, As?, E?, E0?, Es).
+procedure agents_joined(Agents?, Agents?, Agents).
+agents_joined([], As, As?).
+agents_joined([A|As], Bs, [A?|Cs?]) :- agents_joined(As?, Bs?, Cs).
+
+%% The candidates of a volition, and the ways in which an agent may come to be willing it: of each act of its class, for each environment by which the act has the volition.
+procedure cands_of(Vol?, Cands).
+cands_of(vol(C, As, Hs), Cs?) :- acts_in(C?, Ns), cands_in(Ns?, As?, Hs?, Cs).
+procedure cands_in(Values?, Agents?, Heads?, Cands).
+cands_in([], _, _, []).
+cands_in([N|Ns], As, Hs, Cs?) :- ground(N?), ground(As?), ground(Hs?) | patterns_of(N?, Ps, Ls), as_volition(Ps?, Ls?, As?, Hs?, Es), cands_by(Es?, N?, C1?, Cs), cands_in(Ns?, As?, Hs?, C1).
+procedure cands_by(Envs?, Value?, Cands?, Cands).
+cands_by([], _, Cs, Cs?).
+cands_by([E|Es], N, C0, Cs?) :- ground(N?) | proposals_of(N?, Ps), cands_at(Ps?, E?, C1?, Cs), cands_by(Es?, N?, C0?, C1).
+procedure cands_at(CandsOf?, Env?, Cands?, Cands).
+cands_at([], _, Cs, Cs?).
+cands_at([cand_of(K, S, Ls)|Ps], E, C0, [cand(A?, S?, Ls?, E?)|Cs?]) :- ground(E?) | agent_at(x(K?), E?, A), cands_at(Ps?, E?, C0?, Cs).
+procedure ways_of(Vol?, Ways).
+ways_of(vol(C, As, Hs), Ws?) :- acts_in(C?, Ns), ways_in(Ns?, As?, Hs?, Ws).
+procedure ways_in(Values?, Agents?, Heads?, Ways).
+ways_in([], _, _, []).
+ways_in([N|Ns], As, Hs, Ws?) :- ground(N?), ground(As?), ground(Hs?) | patterns_of(N?, Ps, Ls), as_volition(Ps?, Ls?, As?, Hs?, Es), ways_by(Es?, N?, W1?, Ws), ways_in(Ns?, As?, Hs?, W1).
+procedure ways_by(Envs?, Value?, Ways?, Ways).
+ways_by([], _, Ws, Ws?).
+ways_by([E|Es], N, W0, Ws?) :- ground(N?) | guards_of(N?, Gs), ways_at(Gs?, E?, W1?, Ws), ways_by(Es?, N?, W0?, W1).
+procedure ways_at(WaysOf?, Env?, Ways?, Ways).
+ways_at([], _, Ws, Ws?).
+ways_at([way_of(K, Ls, Ps)|Gs], E, W0, [way(A?, Ls?, Zs?, E?)|Ws?]) :- ground(E?) | agent_at(x(K?), E?, A), agents_at(Ps?, E?, Zs), ways_at(Gs?, E?, W0?, Ws).
+procedure agents_at(Pats?, Env?, Agents).
+agents_at([], _, []).
+agents_at([P|Ps], E, [A?|As?]) :- ground(E?) | agent_at(P?, E?, A), agents_at(Ps?, E?, As).
 
 %% --- Tables, read in the agent state ----------------------------------------
 %% The volition of an act, and whether the agent guards the act.
@@ -413,7 +538,7 @@ cands_each([], _, Cs, Cs?).
 cands_each([I|Is], Me, C0, Cs?) :- ground(Me?) | cands_of(I?, C), my_cands(C?, Me?, C1?, Cs), cands_each(Is?, Me?, C0?, C1).
 procedure my_cands(Cands?, Agent?, Cands?, Cands).
 my_cands([], _, Cs, Cs?).
-my_cands([cand(P, S, Ls)|Cs], Me, C0, [cand(P?, S?, Ls?)|Ds?]) :- P? =?= Me? | my_cands(Cs?, Me?, C0?, Ds).
+my_cands([cand(P, S, Ls, E)|Cs], Me, C0, [cand(P?, S?, Ls?, E?)|Ds?]) :- P? =?= Me? | my_cands(Cs?, Me?, C0?, Ds).
 my_cands([_|Cs], Me, C0, Ds?) :- otherwise | my_cands(Cs?, Me?, C0?, Ds).
 procedure heard_acts(Heards?, Vols?, Acts?, Acts).
 heard_acts([], _, Gs, Gs?).
@@ -424,8 +549,8 @@ heard_1(no, _, Gs, Gs?).
 %% The acts of the candidates, by the agent state, each once.
 procedure acts_of(Cands?, Agent?, Kind?, Store?, Acts?, Acts).
 acts_of([], _, _, _, Gs, Gs?).
-acts_of([cand(_, S, Ls)|Cs], Me, K, St, G0, Gs?) :- ground(Me?), ground(K?), ground(St?) |
-    solve(Ls?, Me?, K?, St?, [[]], Es), shaped(Es?, S?, G0?, G1), acts_of(Cs?, Me?, K?, St?, G1?, Gs).
+acts_of([cand(_, S, Ls, E)|Cs], Me, K, St, G0, Gs?) :- ground(Me?), ground(K?), ground(St?) |
+    solve(Ls?, Me?, K?, St?, [E?], Es), shaped(Es?, S?, G0?, G1), acts_of(Cs?, Me?, K?, St?, G1?, Gs).
 procedure shaped(Envs?, Shape?, Acts?, Acts).
 shaped([], _, Gs, Gs?).
 shaped([E|Es], S, G0, Gs?) :- ground(S?) | filled(S?, E?, G), with(G?, G0?, G1), shaped(Es?, S?, G1?, Gs).
@@ -865,13 +990,13 @@ wills_3(yes, _, _, ready).
 wills_3(no, S, I, W?) :- ways_of(I?, Ws), by_way(Ws?, S?, W).
 procedure by_way(Ways?, State?, Will).
 by_way([], _, not_ready).
-by_way([way(Y, Ls, Cr)|Ws], S, W?) :- ground(S?) | is_agent(Y?, S?, A), by_way_1(A?, Ls?, Cr?, Ws?, S?, W).
+by_way([way(Y, Ls, Cr, E)|Ws], S, W?) :- ground(S?) | is_agent(Y?, S?, A), by_way_1(A?, Ls?, E?, Cr?, Ws?, S?, W).
 procedure is_agent(Agent?, State?, YesNo).
 is_agent(Y, st(who(Me, _, _), _, _, _, _), yes) :- Y? =?= Me? | true.
 is_agent(_, _, no) :- otherwise | true.
-procedure by_way_1(YesNo?, Lits?, Agents?, Ways?, State?, Will).
-by_way_1(no, _, _, Ws, S, W?) :- by_way(Ws?, S?, W).
-by_way_1(yes, Ls, Cr, Ws, S, W?) :- ground(S?) | has_met(Ls?, S?, Ms, A), holds(Ms?, S?, B), both(A?, B?, C), by_way_2(C?, Cr?, Ws?, S?, W).
+procedure by_way_1(YesNo?, Lits?, Env?, Agents?, Ways?, State?, Will).
+by_way_1(no, _, _, _, Ws, S, W?) :- by_way(Ws?, S?, W).
+by_way_1(yes, Ls, E, Cr, Ws, S, W?) :- ground(S?), ground(E?) | has_met(Ls?, E?, S?, Ms, A), holds_by(Ms?, E?, S?, B), both(A?, B?, C), by_way_2(C?, Cr?, Ws?, S?, W).
 procedure by_way_2(YesNo?, Agents?, Ways?, State?, Will).
 by_way_2(no, _, Ws, S, W?) :- by_way(Ws?, S?, W).
 by_way_2(yes, [], _, _, ready).
@@ -880,10 +1005,10 @@ procedure by_way_3(YesNo?, Agents?, Will).
 by_way_3(yes, _, ready).
 by_way_3(no, Zs, creates(Zs?)).
 %% The literals met(z) of a way, and the others.
-procedure has_met(Lits?, State?, Lits, YesNo).
-has_met([], _, [], yes).
-has_met([has(met, [v(Z)])|Ls], S, Ms?, B?) :- ground(S?), constant(Z?) | met_with(Z?, S?, A), has_met(Ls?, S?, Ms, C), both(A?, C?, B).
-has_met([L|Ls], S, [L?|Ms?], B?) :- otherwise | has_met(Ls?, S?, Ms, B).
+procedure has_met(Lits?, Env?, State?, Lits, YesNo).
+has_met([], _, _, [], yes).
+has_met([has(met, [P])|Ls], E, S, Ms?, B?) :- ground(S?), ground(E?) | agent_at(P?, E?, Z), met_with(Z?, S?, A), has_met(Ls?, E?, S?, Ms, C), both(A?, C?, B).
+has_met([L|Ls], E, S, [L?|Ms?], B?) :- otherwise | has_met(Ls?, E?, S?, Ms, B).
 procedure met_with(Agent?, State?, YesNo).
 met_with(Z, st(_, _, pr(_, Mt, _, _, _, _, _, _, _, _, _, _), _, _), B?) :- in(Z?, Mt?, B).
 %% An attempt in the record, or one that the agent heard of, of an act that the agent guards with the volition.

@@ -2,8 +2,8 @@
 %% ============================================================================
 %% A test by a script: each line is what one agent has on its input, and is read once nothing else is left to do.
 %% ============================================================================
-%% A line: the agent, and a request of its person, or a report of its machine.
-Line   ::= by(Agent, Input).
+%% A line: an agent, and a request of its person, or a report of its machine; or an agent and an act whose volition its person requests.
+Line   ::= by(Agent, Input) ; wills(Agent, Act).
 Script ::= [] ; [Line | Script].
 %% The inputs of the agents.
 Hand   ::= hand(Agent, Inputs?).
@@ -12,6 +12,7 @@ Hands  ::= [] ; [Hand | Hands].
 procedure reads(Script?, Hands?, Done).
 reads([], Hs, done) :- when_idle | close_hands(Hs?).
 reads([by(A, I)|Ls], Hs, D?) :- when_idle | handed(Hs?, A?, I?, Hs1), reads(Ls?, Hs1?, D).
+reads([wills(A, G)|Ls], Hs, D?) :- when_idle | vol_of(G?, V), handed(Hs?, A?, person(request(V?)), Hs1), reads(Ls?, Hs1?, D).
 procedure close_hands(Hands?).
 close_hands([]).
 close_hands([hand(_, [])|Hs]) :- close_hands(Hs?).
