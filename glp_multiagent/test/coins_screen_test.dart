@@ -36,7 +36,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/manifests/coins_ui.dart';
 import 'package:glp_multiagent/ui_runtime/agent_surface.dart';
@@ -50,19 +49,7 @@ import 'package:glp_multiagent/isolate_protocol.dart'
 import 'package:glp_runtime/engine/glp_engine.dart';
 import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'programs_dir.dart';
-
-Future<void> _loadFonts() async {
-  Future<void> add(FontLoader l, String p) async =>
-      l.addFont(Future.value(ByteData.view(File(p).readAsBytesSync().buffer)));
-  final f = FontLoader('AppFont');
-  await add(f, '/System/Library/Fonts/Supplemental/Arial.ttf');
-  await add(f, '/System/Library/Fonts/Supplemental/Arial Bold.ttf');
-  await f.load();
-  final mi = FontLoader('MaterialIcons');
-  await add(mi,
-      '/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-  await mi.load();
-}
+import 'sdk_fonts.dart';
 
 Widget _phoneApp(Widget surface) => Directionality(
       textDirection: TextDirection.ltr,
@@ -109,7 +96,7 @@ Future<void> _shot(WidgetTester tester, String path) async {
 void main() {
   testWidgets('the currency mini-app: alice mints 2 and swaps them with bob',
       (tester) async {
-    await _loadFonts();
+    await loadSdkFonts();
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -299,7 +286,7 @@ void main() {
       expect(inForm(find.widgetWithText(ChoiceChip, label)), findsOneWidget);
     }
     expect(inForm(find.byType(ChoiceChip)), findsNWidgets(4));
-    await _shot(tester, '/private/tmp/coins-forms.png');
+    await _shot(tester, '$shotsDir/coins-forms.png');
 
     // --- The mint: the mint form's one field is its one argument. ------------
     await request('mint', {
@@ -317,7 +304,7 @@ void main() {
     expect(find.textContaining('minted(2)'), findsNothing);
     expect(find.text('BALANCES'), findsNothing);
     expect(find.text('SCREEN'), findsNothing);
-    await _shot(tester, '/private/tmp/coins-minted.png');
+    await _shot(tester, '$shotsDir/coins-minted.png');
 
     // The question stands: a stream question takes one element per
     // submission and stays open while its stream does (vGLP, Remark
@@ -338,7 +325,7 @@ void main() {
           [4]: ('peer', 'bob'),
           [5]: ('number', '2'),
         },
-        formShot: '/private/tmp/coins-swap-form.png');
+        formShot: '$shotsDir/coins-swap-form.png');
     expect(screen(), contains('swap_done(bob)'));
     expect(holdings(), 'holdings([lot(bob, 2)])');
     await message(screen().indexOf('swap_done(bob)'), 'swap_done', [('Friend', 'bob')]);
@@ -421,7 +408,7 @@ void main() {
     expect(inCard(find.widgetWithText(ElevatedButton, 'yes')), findsOneWidget);
     expect(inCard(find.widgetWithText(ElevatedButton, 'no')), findsOneWidget);
     await show(find.byKey(constructKey(card.id)));
-    await _shot(tester, '/private/tmp/coins-card.png');
+    await _shot(tester, '$shotsDir/coins-card.png');
 
     await show(inCard(find.widgetWithText(ElevatedButton, 'yes')));
     await tester.tap(inCard(find.widgetWithText(ElevatedButton, 'yes')));
@@ -433,6 +420,6 @@ void main() {
     expect(find.byKey(constructKey(card.id)), findsNothing);
     expect(questions().map((c) => c.id), [form.id]);
     expect(holdings(), 'holdings([lot(alice, 2)])');
-    await _shot(tester, '/private/tmp/coins-accepted.png');
+    await _shot(tester, '$shotsDir/coins-accepted.png');
   });
 }
