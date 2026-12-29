@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 7, Grassroots Cooperatives and cites a clause as Cooperative:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Constitution and Denominated Currencies, Denominated Grassroots Currencies, SGC's (programs/currencies/sovereign).
-% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
+% Last changed: 2026-12-29, by GO T20: the buttons of the act Ask (Coins:4 and Bonds:2; Udi, 2026-12-29 12:14 UTC, reported by Maths #50), and no field for the type in Pay issuer.  Before: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
 % Schemas: Cooperative.glp beside this file.
 Cooperative
 Cooperative inherits from Constitution and Denominated Currencies (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
@@ -90,8 +90,11 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <denomination>
   CarolOfficer: Alice asks to deposit more bonds with your organisation Carol.
   AliceOfficer [Deposit bond more for Alice and Carol]
   CarolOfficer: AliceOfficer asks to deposit more bonds of the organisation Alice with your organisation Carol.
+Ask: AliceOfficer [Ask for Alice]
+  Proposer [Proposal of Alice for Ask]
+  Voter [Vote of Alice for Ask]
 Pay issuer: AliceOfficer [Pay issuer for Alice] <denomination>
-  Proposer [Proposal of Alice for Pay issuer] <amount> <type>
+  Proposer [Proposal of Alice for Pay issuer] <amount>
   Voter [Vote of Alice for Pay issuer]
 Pay: AliceOfficer [Pay for Alice] <denomination>
   Bob: AliceOfficer asks to pay coins of the organisation Alice to you.
