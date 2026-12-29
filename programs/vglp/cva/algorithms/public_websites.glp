@@ -1,7 +1,7 @@
 %% The algorithm of the computable phrase "x has as public pages s" of Public Websites, whose owner is GW (IVMAT, Appendix B, "Computable phrases", kind 2).  The other two phrases of the contract, of adopting and of dropping by a motion, are motion phrases, and have none.
 imported procedure atoms#rows(Constant?, Store?, Rows).
 
-%% The public pages of x are one text, which string_to_term/2 reads as the list of the pages, at(Path, Page) each, in the order of their paths.  The homepage is public, and has the empty path, so it is the first.  One website has one text, whatever the order of its atoms.  A person who has not opened a website has none.
+%% The public pages of x are one text, which string_to_term/2 reads as the list of the pages, at(Path, Page) each, with Page the text that x signed, in the order of their paths.  The homepage is public, and has the empty path, so it is the first.  One website has one text, whatever the order of its atoms.  A person who has not opened a website has none.
 Entry   ::= at(Value, Value).
 Entries ::= [] ; [Entry | Entries].
 
