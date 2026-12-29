@@ -136,6 +136,12 @@ procedure p_items(PItems?, PStrs).
 p_items([], []).
 p_items([I|Is], [S?|Ss?]) :- p_item(I?, S), p_items(Is?, Ss).
 
+%% --- What the app of the contracts gives -------------------------------------
+%% says(Motions, Found, Consents): the predicates of the motion phrases, those whose atoms the machine finds, and the consents, each to the implication of the name N at the variable X by an atom of X (IVMAT, Appendix B).
+XConsent  ::= consent(Constant, Constant, Constant, XTerms).
+XConsents ::= [] ; [XConsent | XConsents].
+XSays     ::= says(XNames, XNames, XConsents).
+
 %% --- Acts -------------------------------------------------------------------
 %% An act with its functor; its arguments are the variables of its tuple.
 PAct    ::= pact(Constant, XTerms, XAct).
@@ -198,19 +204,31 @@ patterns([], _, []).
 patterns([T|Ts], Ns, [U?|Us?]) :- ground(Ns?) | pattern(T?, Ns?, U), patterns(Ts?, Ns?, Us).
 %% The literals of an agent as terms of the program: first those that give values.
 procedure lits(XLits?, XNames?, XDecls?, XTerms).
-lits(Ls, Ns, Ds, Ts?) :- ground(Ls?), ground(Ns?), ground(Ds?) | lits_of(Ls?, 0, Ns?, Ds?, T1?, Ts), lits_of(Ls?, 1, Ns?, Ds?, T2?, T1), lits_of(Ls?, 2, Ns?, Ds?, [], T2).
-procedure lits_of(XLits?, Integer?, XNames?, XDecls?, XTerms?, XTerms).
-lits_of([], _, _, _, Ts, Ts?).
-lits_of([L|Ls], R, Ns, Ds, T0, Ts?) :- ground(L?), ground(R?), ground(Ns?), ground(Ds?) |
-    l_pred(L?, P), kind_of(P?, Ds?, K), kind_two(K?, K1, K2), rank(L?, K1?, R1), n_same(R1?, R?, A), lit(L?, K2?, Ns?, Ds?, T), t_when(A?, T?, T1?, Ts), lits_of(Ls?, R?, Ns?, Ds?, T0?, T1).
-procedure kind_two(XKind?, XKind, XKind).
-kind_two(K, K?, K?) :- ground(K?) | true.
+lits(Ls, Ns, Ds, Ts?) :- ground(Ls?), ground(Ns?), ground(Ds?) |
+    of_rank(Ls?, 0, Ds?, L0), of_rank(Ls?, 1, Ds?, L1), l_twice(L0?, L2, L3), ls_vars(L2?, [], Vs), n_minus(Ns?, Vs?, Xs), in_turn(L1?, [], Xs?, L4), of_rank(Ls?, 2, Ds?, L5), l_app(L4?, L5?, L6), l_app(L3?, L6?, L7), lits_each(L7?, Ns?, Ds?, Ts).
+%% The atoms with a value, each after those that give its other arguments, the variables Xs being those with no value yet; first the first atom whose other arguments have values, or the first of all.
+procedure in_turn(XLits?, XLits?, XNames?, XLits).
+in_turn([], [], _, []).
+in_turn([], [L|Ls], Xs, Ms?) :- l_rev([L?|Ls?], [], Ks), in_turn_none(Ks?, Xs?, Ms).
+in_turn([L|Ls], Sk, Xs, Ms?) :- ground(L?), ground(Xs?) | l_args(L?, Ts), last_apart(Ts?, Us, T), ts_vars(Us?, [], V1), n_both(V1?, Xs?, W), n_none(W?, A), t_vars(T?, [], V2), n_minus(Xs?, V2?, X1), in_turn_1(A?, L?, Ls?, Sk?, Xs?, X1?, Ms).
+procedure in_turn_1(XB?, XLit?, XLits?, XLits?, XNames?, XNames?, XLits).
+in_turn_1(yes, L, Ls, Sk, _, Xs, [L?|Ms?]) :- l_rev(Sk?, Ls?, L1), in_turn(L1?, [], Xs?, Ms).
+in_turn_1(no, L, Ls, Sk, Xs, _, Ms?) :- in_turn(Ls?, [L?|Sk?], Xs?, Ms).
+procedure in_turn_none(XLits?, XNames?, XLits).
+in_turn_none([], _, []).
+in_turn_none([L|Ls], Xs, [L?|Ms?]) :- in_turn(Ls?, [], Xs?, Ms).
+procedure l_rev(XLits?, XLits?, XLits).
+l_rev([], Ms, Ms?).
+l_rev([L|Ls], Ms, Ns?) :- l_rev(Ls?, [L?|Ms?], Ns).
+procedure of_rank(XLits?, Integer?, XDecls?, XLits).
+of_rank([], _, _, []).
+of_rank([L|Ls], R, Ds, Ms?) :- ground(L?), ground(R?), ground(Ds?) | l_pred(L?, P), kind_of(P?, Ds?, K), rank(L?, K?, R1), n_same(R1?, R?, A), l_when(A?, [L?], One), of_rank(Ls?, R?, Ds?, M1), l_app(One?, M1?, Ms).
+procedure lits_each(XLits?, XNames?, XDecls?, XTerms).
+lits_each([], _, _, []).
+lits_each([L|Ls], Ns, Ds, [T?|Ts?]) :- ground(L?), ground(Ns?), ground(Ds?) | l_pred(L?, P), kind_of(P?, Ds?, K), lit(L?, K?, Ns?, Ds?, T), lits_each(Ls?, Ns?, Ds?, Ts).
 procedure n_same(Integer?, Integer?, XB).
 n_same(X, Y, yes) :- X? =?= Y? | true.
 n_same(_, _, no) :- otherwise | true.
-procedure t_when(XB?, XTerm?, XTerms?, XTerms).
-t_when(yes, T, Ts, [T?|Ts?]).
-t_when(no, _, Ts, Ts?).
 procedure rank(XLit?, XKind?, Integer).
 rank(neg(_), _, 2).
 rank(pos(_), with_value, 1).
@@ -677,18 +695,24 @@ made_items([], [clause(made, [in(any), in(any), out(con(none))], [other], [])]).
 made_items([form(F, Us)|Fs], [clause(made, [in(con(F?)), in(fn(list, Us?)), out(fn(F?, Us?))], [], [])|Is?]) :- ground(F?), ground(Us?) | made_items(Fs?, Is).
 
 %% --- All the tables ---------------------------------------------------------
-exported procedure tables(XSet?, XRecs?).
-tables(set(Ds, Cs), Rc) :- ground(Ds?), ground(Cs?) | own_decls(Ds?, D1), sups(Cs?, Us), tables_1(D1?, Cs?, Us?, Rc?, Is), p_items(Is?, Ss), send_to_user(Ss?).
-procedure tables_1(XDecls?, XContracts?, XSups?, XRecs?, PItems).
-tables_1(Ds, Cs, Us, Rc, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?, Rc?, Ds?, As, _), tables_2(As?, Us?, Ds?, Is).
-procedure tables_2(XActs?, XSups?, XDecls?, PItems).
-tables_2(As, Us, Ds, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), named_acts(Bs?, Ps), tables_3(Ps?, Us?, Ds?, Is).
-procedure tables_3(PActs?, XSups?, XDecls?, PItems).
-tables_3(As, Us, Ds, Is?) :- ground(As?), ground(Us?), ground(Ds?) | classes(As?, Cs), vols(Cs?, Vs), tables_4(As?, Vs?, Us?, Ds?, Is).
-procedure tables_4(PActs?, PVols?, XSups?, XDecls?, PItems).
-tables_4(As, Vs, Us, Ds, [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant')|Ft?]), type('Act', At?), type('Vol', Vt?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
-    ground(As?), ground(Vs?), ground(Us?), ground(Ds?) |
-    forms(As?, [], Fo), forms_two(Fo?, Fo1, Fo2), forms_two(Fo2?, Fo3, Fo4), form_types(Fo1?, Ft), parts_items(Fo3?, Pi), made_items(Fo4?, Mi),
+exported procedure tables(XSet?, XRecs?, XSays?).
+tables(set(Ds, Cs), Rc, Sy) :- ground(Ds?), ground(Cs?) | own_decls(Ds?, D1), sups(Cs?, Us), said(Sy?, S1), tables_1(D1?, Cs?, Us?, Rc?, S1?, Is), p_items(Is?, Ss), send_to_user(Ss?).
+%% The predicates have their own names.
+procedure said(XSays?, XSays).
+said(says(Ms, Fs, Cs), says(M1?, F1?, C1?)) :- own_names(Ms?, M1), own_names(Fs?, F1), own_consents(Cs?, C1).
+procedure own_consents(XConsents?, XConsents).
+own_consents([], []).
+own_consents([consent(N, X, P, Ts)|Cs], [consent(N?, X?, P1?, Ts?)|Ds?]) :- own_name(P?, P1), own_consents(Cs?, Ds).
+procedure tables_1(XDecls?, XContracts?, XSups?, XRecs?, XSays?, PItems).
+tables_1(Ds, Cs, Us, Rc, Sy, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?, Rc?, Ds?, As, _), tables_2(As?, Us?, Ds?, Sy?, Is).
+procedure tables_2(XActs?, XSups?, XDecls?, XSays?, PItems).
+tables_2(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), named_acts(Bs?, Ps), tables_3(Ps?, Us?, Ds?, Sy?, Is).
+procedure tables_3(PActs?, XSups?, XDecls?, XSays?, PItems).
+tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?) | classes(As?, Cs), vols(Cs?, Vs), tables_4(As?, Vs?, Us?, Ds?, Sy?, Is).
+procedure tables_4(PActs?, PVols?, XSups?, XDecls?, XSays?, PItems).
+tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant')|Ft?]), type('Act', At?), type('Vol', Vt?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
+    ground(As?), ground(Vs?), ground(Us?), ground(Ds?), ground(Ms?) |
+    motion_forms(Ms?, Ds?, Fm), forms(As?, Fm?, Fo), forms_two(Fo?, Fo1, Fo2), forms_two(Fo2?, Fo3, Fo4), form_types(Fo1?, Ft), parts_items(Fo3?, Pi), made_items(Fo4?, Mi),
     items_app(Pi?, [declared(made, [in(var('Constant')), in(var('Values')), out(var('Value'))])|I01?], I0), items_app(Mi?, [declared(filled, [in(var('Shape')), in(var('Env')), out(var('Act'))])|I1?], I01),
     act_types(As?, At, St), vol_types(Vs?, Vt), filled_items(As?, [heading('The guards, the voters and the recipients of an act.'), declared(sides_of, [in(var('Act')), out(var('Sides'))])|I2?], I1),
     sides_items(As?, [heading('The volition of an act.'), declared(vol_of, [in(var('Act')), out(var('Vol'))])|I3?], I2),
@@ -697,10 +721,56 @@ tables_4(As, Vs, Us, Ds, [heading('The values, the acts of the contracts, their 
     conds_items(As?, Us?, Ds?, [declared(changes, [in(var('Act')), in(var('Agent')), out(var('Chgs'))])|I5?], I4),
     changes_items(As?, Ds?, [heading('The acts that an agent may propose, by their volition.'), declared(cands_of, [in(var('Vol')), out(var('Cands'))])|I6?], I5),
     by_vol(Vs?, cands_of, Us?, Ds?, J1?, I6, [heading('The ways in which an agent may come to be willing a volition.'), declared(ways_of, [in(var('Vol')), out(var('Ways'))])|I7?], J1),
-    by_vol(Vs?, ways_of, Us?, Ds?, J2?, I7, [heading('The acts with no guard.'), declared(frees, [in(var('Agent')), out(var('Cands'))]), clause(frees, [in(var('M_')), out(fn(list, Fs?))], [], [])], J2),
+    by_vol(Vs?, ways_of, Us?, Ds?, J2?, I7, [heading('The acts with no guard.'), declared(frees, [in(var('Agent')), out(var('Cands'))]), clause(frees, [in(var('M_')), out(fn(list, Fs?))], [], []), heading('Whether a predicate is that of a motion phrase; the atoms of an act that the machine finds; and the consent of a guard to an act at an earlier act.'), declared(is_motion, [in(var('Constant')), out(var('YesNo'))])|I8?], J2),
+    motion_items(Ms?, [declared(facts_of, [in(var('Act')), out(var('Ats'))])|I9?], I8), fact_items(As?, Fp?, no, [declared(consent_of, [in(var('Act')), in(var('Agent')), out(var('Consent'))])|I10?], I9), consent_items(As?, Cn?, no, I10),
     free_cands(As?, Us?, Ds?, Fs).
 procedure forms_two(XForms?, XForms, XForms).
 forms_two(X, X?, X?) :- ground(X?) | true.
 procedure items_app(PItems?, PItems?, PItems).
 items_app([], Is, Is?).
 items_app([I|Is], Js, [I?|Ks?]) :- items_app(Is?, Js?, Ks).
+
+%% --- Motions, facts of the machine and consents -----------------------------
+%% A motion phrase of k arguments declares the terms of its last k - 1 arguments, which its first one is.
+procedure motion_forms(XNames?, XDecls?, XForms).
+motion_forms([], _, []).
+motion_forms([P|Ps], Ds, Fs?) :- ground(P?), ground(Ds?) | types_at(Ds?, P?, Ts), motion_forms(Ps?, Ds?, F1), motion_form(Ts?, P?, F1?, Fs).
+procedure motion_form(XNames?, Constant?, XForms?, XForms).
+motion_form([], _, Fs, Fs?).
+motion_form([_|Ts], P, Fs, [form(P?, Vs?)|Fs?]) :- vars_of(Ts?, Us), numbered(Us?, 'A_', 1, Vs).
+procedure types_at(XDecls?, Constant?, XNames).
+types_at([], _, []).
+types_at([computable(Q, _, Ts, _)|_], P, Ts?) :- P? =?= Q? | true.
+types_at([_|Ds], P, Ts?) :- otherwise | types_at(Ds?, P?, Ts).
+procedure motion_items(XNames?, PItems?, PItems).
+motion_items(Ps, I0, Is?) :- ground(Ps?) | n_none(Ps?, A), last_other(A?, G), motion_each(Ps?, [clause(is_motion, [in(any), out(con(no))], G?, [])|I0?], Is).
+procedure motion_each(XNames?, PItems?, PItems).
+motion_each([], Is, Is?).
+motion_each([P|Ps], I0, [clause(is_motion, [in(con(P?)), out(con(yes))], [], [])|Is?]) :- motion_each(Ps?, I0?, Is).
+%% The last clause needs a guard only if there is one before it.
+procedure last_other(XB?, PGuards).
+last_other(yes, []).
+last_other(no, [other]).
+%% An act of the machine has no guard and one agent, and its head adds an atom of a predicate whose atoms the machine finds.
+procedure fact_items(PActs?, XNames?, XB?, PItems?, PItems).
+fact_items([], _, A, I0, [clause(facts_of, [in(any), out(fn(list, []))], G?, [])|I0?]) :- b_not(A?, B), last_other(B?, G).
+fact_items([pact(F, Xs, act(_, _, H, _, [], [_], _, _, _, _, _, _, _, _, _, _, _))|As], Fp, A, I0, Is?) :- ground(Fp?) | facts_in(H?, Fp?, Ts), fact_item(Ts?, fn(F?, Xs?), A?, B, I1?, Is), fact_items(As?, Fp?, B?, I0?, I1).
+fact_items([_|As], Fp, A, I0, Is?) :- otherwise | fact_items(As?, Fp?, A?, I0?, Is).
+procedure fact_item(XTerms?, XTerm?, XB?, XB, PItems?, PItems).
+fact_item([], _, A, A?, Is, Is?).
+fact_item([T|Ts], G, _, yes, Is, [clause(facts_of, [in(G?), out(fn(list, [T?|Ts?]))], [], [])|Is?]).
+procedure facts_in(XLits?, XNames?, XTerms).
+facts_in([], _, []).
+facts_in([pos(at(_, P, Ts))|Ls], Fp, Us?) :- ground(P?), ground(Fp?) | n_in(P?, Fp?, A), facts_in(Ls?, Fp?, U1), fact_term(A?, fn(at, [con(P?), fn(list, Ts?)]), U1?, Us).
+facts_in([_|Ls], Fp, Us?) :- otherwise | facts_in(Ls?, Fp?, Us).
+procedure fact_term(XB?, XTerm?, XTerms?, XTerms).
+fact_term(yes, T, Ts, [T?|Ts?]).
+fact_term(no, _, Ts, Ts?).
+%% A clause for each consent, of each case of the implication.
+procedure consent_items(PActs?, XConsents?, XB?, PItems).
+consent_items([], _, A, [clause(consent_of, [in(any), in(any), out(con(asks))], G?, [])]) :- b_not(A?, B), last_other(B?, G).
+consent_items([pact(F, Xs, act(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _))|As], Cn, A, Is?) :- ground(Cn?) | consents_in(Cn?, N?, fn(F?, Xs?), A?, B, I1?, Is), consent_items(As?, Cn?, B?, I1).
+procedure consents_in(XConsents?, Constant?, XTerm?, XB?, XB, PItems?, PItems).
+consents_in([], _, _, A, A?, Is, Is?).
+consents_in([consent(M, X, P, Ts)|Cs], N, G, _, B?, I0, [clause(consent_of, [in(G?), in(var('M_')), out(fn(by, [con(P?), fn(list, Ts?)]))], [same(var('M_'), var(X?))], [])|Is?]) :- M? =?= N?, ground(G?) | consents_in(Cs?, N?, G?, yes, B, I0?, Is).
+consents_in([_|Cs], N, G, A, B?, I0, Is?) :- otherwise | consents_in(Cs?, N?, G?, A?, B, I0?, Is).

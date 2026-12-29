@@ -34,9 +34,9 @@ procedure wish(Player?, Request, Player, Integer).
 wish(pl(Me, Kd, St, Ws, Os, Nw, Fs, Sd), R?, P?, K?) :- ground(Me?), ground(Ws?) |
     random(Sd?, 10, A, S1), random(S1?, 9, K1, S2), K := K1? - 1, offers(Me?, Of), wish_1(A?, Ws?, Of?, pl(Me?, Kd?, St?, Ws?, Os?, Nw?, Fs?, S2?), R, P).
 procedure wish_1(Integer?, Vols?, Offers?, Player?, Request, Player).
-wish_1(1, [I|Is], _, pl(Me, Kd, St, Ws, Os, Nw, Fs, Sd), cancel(J?), pl(Me?, Kd?, St?, Ws?, Os?, Nw?, Fs?, S1?)) :- ground(I?), ground(Is?) | len([I?|Is?], 0, L), random(Sd?, L?, N, S1), nth_of(N?, [I?|Is?], I?, J).
+wish_1(1, [I|Is], _, pl(Me, Kd, St, Ws, Os, Nw, _, Sd), cancel(J?), pl(Me?, Kd?, St?, Ws?, Os?, Nw?, [], S1?)) :- ground(I?), ground(Is?) | len([I?|Is?], 0, L), random(Sd?, L?, N, S1), nth_of(N?, [I?|Is?], I?, J).
 wish_1(_, _, Of, P, R?, P1?) :- otherwise, ground(Of?) | implied(Of?, P?, P2, F), wish_2(F?, Of?, P2?, R, P1).
-%% An act that is found, if any.
+%% After a cancel the person may request each undertaking again.  An act that is found, if any.
 Found  ::= nothing ; found(Act, YesNo).
 procedure wish_2(Found?, Offers?, Player?, Request, Player).
 wish_2(found(G, B), _, P, request(I?), P1?) :- ground(G?) | vol_of(G?, I), named(B?, G?, P?, P1).
@@ -177,8 +177,8 @@ one(As, N, Sd) :- run(As?, N?, Sd?, C, Sh), send_to_user(Sh?), send_to_user([C?]
 %% K runs, with the seeds from Sd: the number of the acts of each kind, and the faults of each.
 Count  ::= n(Constant, Integer).
 Counts ::= [] ; [Count | Counts].
-Report ::= seed(Integer, Integer, Faults, Counts).
-procedure report(Integer?, Check?, Shows?, Report).
+Result ::= seed(Integer, Integer, Faults, Counts).
+procedure report(Integer?, Check?, Shows?, Result).
 report(Sd, ck(_, _, N, Fs), Sh, seed(Sd?, N?, Fs?, Cs?)) :- counts(Sh?, [], Cs).
 %% How often each act is committed, by its name.
 procedure counts(Shows?, Counts?, Counts).
@@ -193,5 +193,5 @@ counted_one([C|Cs], F, [C?|Ds?]) :- otherwise | counted_one(Cs?, F?, Ds).
 exported procedure runs(Agents?, Integer?, Integer?, Integer?).
 runs(_, 0, _, _).
 runs(As, K, N, Sd) :- K? > 0, ground(N?), ground(Sd?), ground(As?) | run(As?, N?, Sd?, C, Sh), report(Sd?, C?, Sh?, R), runs_more(R?, As?, K?, N?, Sd?).
-procedure runs_more(Report?, Agents?, Integer?, Integer?, Integer?).
+procedure runs_more(Result?, Agents?, Integer?, Integer?, Integer?).
 runs_more(R, As, K, N, Sd) :- ground(R?), integer(K?), integer(Sd?) | send_to_user([R?]), K1 := K? - 1, S1 := Sd? + 1, runs(As?, K1?, N?, S1?).

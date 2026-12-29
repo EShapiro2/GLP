@@ -1,0 +1,19 @@
+
+%% ============================================================================
+%% The algorithms of the computable phrases, for a test: of arithmetic and of the days, and each other phrase true, with the value 1.
+%% ============================================================================
+%% The days of the test have 1440 minutes.
+procedure decides(Constant?, Values?, Agent?, Store?, YesNo).
+decides(gt, [X, Y], _, _, B?) :- lesser_of(Y?, X?, B).
+decides(lt, [X, Y], _, _, B?) :- lesser_of(X?, Y?, B).
+decides(le, [X, Y], _, _, B?) :- lesser_of(Y?, X?, A), opposite(A?, B).
+decides(_, _, _, _, yes) :- otherwise | true.
+procedure lesser_of(Value?, Value?, YesNo).
+lesser_of(X, Y, yes) :- integer(X?), integer(Y?), X? < Y? | true.
+lesser_of(_, _, no) :- otherwise | true.
+procedure finds(Constant?, Values?, Agent?, Store?, Bound).
+finds(sum, [X, Y], _, _, bound(Z?)) :- integer(X?), integer(Y?) | Z := X? + Y?.
+finds(product, [X, Y], _, _, bound(Z?)) :- integer(X?), integer(Y?) | Z := X? * Y?.
+finds(next_minute, [X], _, _, bound(Z?)) :- integer(X?) | Z := X? + 1.
+finds(first_minute, [], _, _, bound(0)).
+finds(_, _, _, _, bound(1)) :- otherwise | true.

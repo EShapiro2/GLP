@@ -6,6 +6,9 @@ Requests ::= [] ; [Request | Requests].
 %% The persons of the test write their requests on the input themselves, so a request question gets no answer.
 procedure request(Agent?, Inputs).
 request(_, []).
+%% The machines of the test give their reports with the requests, so a question to a machine gets no answer.
+procedure machine(Agent?, Inputs).
+machine(_, []).
 %% An approval by a draw from the number of the attempt: a person says yes four times of five, and yes to each hello.
 procedure approve(Agent?, About?, Inputs).
 approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
@@ -39,8 +42,7 @@ deliver([port(X, O?)|Ps], P, Q, W, [port(X?, O)|Qs?]) :- otherwise | deliver(Ps?
 %% An agent of the test: its person's requests are merged into its input.
 procedure agent_of(Agent?, Kind?, Integer?, Inputs?, Nets?, Nets, Shows).
 agent_of(Me, Kd, Sd, Ps, NetIn, Out?, Sh?) :- ground(Me?) |
-    from_net(NetIn?, Ns), merge(Ps?, Ns?, In1), merge(Own?, In1?, In),
-    step(In?, Out, Own, Sh, st(who(Me?, Kd?, no), [], pr([], [], [], [], 0, [], [], free, [], [], [], []), asks([], [], [], []), sched(0, [], 0, no, Sd?))).
+    from_net(NetIn?, Ns), merge(Ps?, Ns?, In), starts_up(Me?, Kd?, Sd?, In?, Out, Sh).
 
 %% ============================================================================
 %% The test of a run: do its commits, in an order that the messages allow, make a run of the contracts?
