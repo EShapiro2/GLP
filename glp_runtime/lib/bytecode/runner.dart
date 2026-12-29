@@ -4,6 +4,7 @@ import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapFCP, HeapCell;
 import 'package:glp_runtime/runtime/commit.dart';
+import 'package:glp_runtime/runtime/writer_bindings.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart';
 import 'opcodes.dart';
 import 'package:glp_runtime/engine_v2/step_outcome.dart';
@@ -299,7 +300,7 @@ class RunnerContext {
   int goalId;
   int kappa;  // Mutable - updated by Requeue for tail calls
   CallEnv env;
-  final Map<HeapCell, Object?> sigmaHat = <HeapCell, Object?>{}; // σ̂w: tentative writer bindings
+  final WriterBindings sigmaHat = WriterBindings(); // σ̂w: tentative writer bindings
   final Set<HeapCell> Si = <HeapCell>{};       // clause-level preliminary suspension set
   final SuspensionSet U = SuspensionSet(); // goal-level suspension set (reader IDs)
   bool inBody = false;
@@ -2508,6 +2509,46 @@ StepOutcome _buildTentativeStructure(
   return StepOutcome.advance;
 }
 
+/// The term of [value], a tentative structure the committing clause assigns a
+/// goal writer: each clause variable placed in it is what the variable holds,
+/// a writer or a reader as the occurrence is, or a fresh variable where it
+/// holds nothing yet.
+StructTerm _committedStruct(_TentativeStruct value, RunnerContext cx) {
+  final args = value.args;
+  final n = args.length;
+  if (n == 0) return StructTerm(value.functor, <Term>[]);
+  final terms = List<Term>.filled(n, _committedArg(args[0], cx));
+  for (var i = 1; i < n; i++) {
+    terms[i] = _committedArg(args[i], cx);
+  }
+  return StructTerm(value.functor, terms);
+}
+
+/// The argument [arg] of a tentative structure, as [_committedStruct] has it.
+Term _committedArg(Object? arg, RunnerContext cx) {
+  if (arg is _ClauseVar) {
+    final heap = cx.rt.heap;
+    final resolved = cx.clauseVars[arg.varIndex];
+    if (resolved is VarRef) {
+      final isResolvedWriter = heap.isWriter(resolved.addr);
+      if (arg.isWriter == isResolvedWriter) return resolved;
+      if (arg.isWriter) {
+        final wid = heap.tryWriterForReader(resolved.addr);
+        return wid != null ? VarRef(wid) : resolved;
+      }
+      return VarRef(heap.pairedReaderAddr(resolved.addr));
+    }
+    if (resolved is Term) return resolved;
+    final (freshWriterAddr, freshReaderAddr) = heap.allocateVariable();
+    final fresh = VarRef(arg.isWriter ? freshWriterAddr : freshReaderAddr);
+    cx.clauseVars[arg.varIndex] = fresh;
+    return fresh;
+  }
+  if (arg is _TentativeStruct) return _convertTentativeToStruct(arg, cx);
+  if (arg == null) return ConstTerm(null);
+  return arg is Term ? arg : ConstTerm(arg);
+}
+
 mixin OpExecutors {
   /// `clause_try` (0x01): reset clause-local state for a fresh clause attempt.
   StepOutcome execClauseTry(RunnerContext cx) {
@@ -2806,67 +2847,21 @@ mixin OpExecutors {
     // guard was cleared when the guard succeeded.
     cx.rt.releaseWait(cx.goalId);
 
-    // Convert tentative structures to real Terms before committing.
-    final convertedSigmaHat = <HeapCell, Object?>{};
-    for (final entry in cx.sigmaHat.entries) {
-      final writerAddr = entry.key;
-      final value = entry.value;
+    // Convert tentative structures to real Terms before committing, in place,
+    // and enforce WxW: writer→writer bindings are prohibited.
+    final sigmaHat = cx.sigmaHat;
+    final bound = sigmaHat.length;
+    for (var i = 0; i < bound; i++) {
+      final value = sigmaHat.valueAt(i);
       if (value is _TentativeStruct) {
-        final termArgs = <Term>[];
-        for (final arg in value.args) {
-          if (arg is _ClauseVar) {
-            final resolved = cx.clauseVars[arg.varIndex];
-            if (resolved is VarRef) {
-              final isResolvedWriter = cx.rt.heap.isWriter(resolved.addr);
-              if (arg.isWriter && isResolvedWriter) {
-                termArgs.add(resolved);
-              } else if (arg.isWriter && !isResolvedWriter) {
-                final wid = cx.rt.heap.tryWriterForReader(resolved.addr);
-                termArgs.add(wid != null ? VarRef(wid) : resolved);
-              } else if (!arg.isWriter && !isResolvedWriter) {
-                termArgs.add(resolved);
-              } else {
-                termArgs.add(VarRef(cx.rt.heap.pairedReaderAddr(resolved.addr)));
-              }
-            } else if (resolved is Term) {
-              termArgs.add(resolved);
-            } else {
-              final (freshWriterAddr, freshReaderAddr) =
-                  cx.rt.heap.allocateVariable();
-              cx.clauseVars[arg.varIndex] =
-                  VarRef(arg.isWriter ? freshWriterAddr : freshReaderAddr);
-              termArgs.add(
-                  VarRef(arg.isWriter ? freshWriterAddr : freshReaderAddr));
-            }
-          } else if (arg is _TentativeStruct) {
-            termArgs.add(_convertTentativeToStruct(arg, cx));
-          } else if (arg == null) {
-            termArgs.add(ConstTerm(null));
-          } else if (arg is Term) {
-            termArgs.add(arg);
-          } else {
-            termArgs.add(ConstTerm(arg));
-          }
-        }
-        convertedSigmaHat[writerAddr] = StructTerm(value.functor, termArgs);
-      } else {
-        convertedSigmaHat[writerAddr] = value;
-      }
-    }
-
-    // Enforce WxW: writer→writer bindings are prohibited.
-    for (final entry in convertedSigmaHat.entries) {
-      final value = entry.value;
-      if (value is VarRef && cx.rt.heap.isWriter(value.addr)) {
+        sigmaHat.setValueAt(i, _committedStruct(value, cx));
+      } else if (value is VarRef && cx.rt.heap.isWriter(value.addr)) {
         throw StateError(
-            'WxW violation in commit: W${entry.key} → W${value.addr} (both unbound writers)');
+            'WxW violation in commit: W${sigmaHat.cellAt(i)} → W${value.addr} (both unbound writers)');
       }
     }
 
-    final acts = CommitOps.applySigmaHatFCP(
-      heap: cx.rt.heap,
-      sigmaHat: convertedSigmaHat,
-    );
+    final acts = CommitOps.applyBindings(cx.rt.heap, sigmaHat);
     for (final a in acts) {
       cx.rt.enqueueReactivatedGoal(a);
     }

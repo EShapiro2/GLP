@@ -114,6 +114,9 @@ class HeapFCP {
   final Map<HeapCell, ({void Function(Term) fn, HeapCell? tag})>
       _bindCallbacks = {};
 
+  /// Whether any callback is registered.
+  bool get hasBindCallbacks => _bindCallbacks.isNotEmpty;
+
   // ==========================================================================
   // Variable Allocation (IGLP app:in-heap, Variable pairs)
   // ==========================================================================
@@ -407,7 +410,7 @@ class HeapFCP {
     cell.tag = CellTag.ValueTag;
 
     // Notify external observer if registered
-    if (fireCallback) {
+    if (fireCallback && _bindCallbacks.isNotEmpty) {
       final callback = _bindCallbacks.remove(writerAddr);
       if (callback != null) {
         callback.fn(value);
@@ -479,7 +482,9 @@ class HeapFCP {
       throw StateError('bindWriterToReader target is not a reader at $readerAddr');
     }
 
-    final activations = <GoalRef>[];
+    // The goals this binding wakes: none but where a goal is suspended on the
+    // writer and the chain already ends in a value.
+    var activations = const <GoalRef>[];
 
     // Where the reader's dereference chain ends: an unbound writer (VarRef)
     // or a bound value.
@@ -498,6 +503,7 @@ class HeapFCP {
       } else {
         // Chain already ends in a bound value — this binding determines the
         // suspended goals' variable; activate them
+        activations = <GoalRef>[];
         _walkAndActivate(wc.suspensions, activations);
       }
     }
@@ -507,7 +513,8 @@ class HeapFCP {
     // Tag remains WrtTag
 
     // An external callback follows the chain like the suspensions do
-    final callback = _bindCallbacks.remove(writerAddr);
+    final callback =
+        _bindCallbacks.isEmpty ? null : _bindCallbacks.remove(writerAddr);
     if (callback != null) {
       if (chainEnd is VarRef) {
         _bindCallbacks[chainEnd.addr] = callback;
