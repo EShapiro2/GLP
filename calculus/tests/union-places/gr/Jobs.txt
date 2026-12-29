@@ -1,0 +1,7 @@
+Jobs
+Jobs extends Knowledge.
+Alice and Bob are persons, Item a job.
+1. ■ Post: Alice may post the job Item to Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x has an offer of the job j posted to z = posted(x,j,z).
+After x posts the job j to z: x has an offer of the job j posted to z.

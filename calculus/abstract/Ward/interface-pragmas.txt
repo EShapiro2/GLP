@@ -1,5 +1,6 @@
 Ward
 Interface pragmas.
+Look: 🧸, care
 Wards: those Alice is a guardian of.
 Create: Alice [Create] <name>
 Retire: Alice [Retire]

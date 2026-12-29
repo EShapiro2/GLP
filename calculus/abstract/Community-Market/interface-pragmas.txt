@@ -5,7 +5,7 @@ Listing: Bob [Post listing] <listing>
   Bob [Send listing]
   Alice [Pass]
   Bob [Withdraw listing]
-Order: Alice [Order]
+Order: Alice [Order] <listing>
   Bob: Alice asks to order the good of your listing.
 Deliver: Alice [Deliver]
 Cancel: Alice [Cancel] [Cancel for the buyer] [Cancel for the seller]

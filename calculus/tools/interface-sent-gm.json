@@ -2,7 +2,7 @@
  "Gossip": [
   "Look: 💬, social",
   "Posts: the posts Alice holds.",
-  "Post: Alice [Post] <post>",
+  "Post: Alice [Post] <post> <budget>",
   "Tell: Alice [Tell]"
  ],
  "Matching": [
@@ -12,7 +12,7 @@
  ],
  "Promoted Gossip": [
   "Look: 📢, money",
-  "Post: Alice [Post] <post>",
+  "Post: Alice [Post] <post> <budget>",
   "Tell: Alice [Tell]",
   "Keep: Alice [Keep]"
  ],
@@ -54,7 +54,7 @@
  ],
  "Promoted Community Market": [
   "Look: 🛍️, network",
-  "Post: Alice [Post]"
+  "Post: Alice [Post] <post> <budget>"
  ],
  "Tennis Courts": [
   "Look: 🎾, sharing",
@@ -71,7 +71,7 @@
  "Digital Gossip": [
   "Look: 💬, social",
   "Posts: the posts Alice holds.",
-  "Post: Alice [Post] <post>",
+  "Post: Alice [Post] <post> <budget>",
   "Tell: Alice [Tell]"
  ],
  "Digital Matching": [
@@ -81,7 +81,7 @@
  ],
  "Digital Promoted Gossip": [
   "Look: 📢, money",
-  "Post: Alice [Post] <post>",
+  "Post: Alice [Post] <post> <budget>",
   "Tell: Alice [Tell]",
   "Keep: Alice [Keep]"
  ]

@@ -1,2 +1,2 @@
 Promoted Matching
-Promoted Matching unites an augmentation of Anonymous Matching and Digital Promoted Gossip.
+Promoted Matching inherits from Anonymous Matching and Digital Promoted Gossip.

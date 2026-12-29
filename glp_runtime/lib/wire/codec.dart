@@ -270,24 +270,33 @@ const int wireMsgKindGone = 3;
 /// [senderIncarnation], "the incarnation its sender is in when it sends it" (IGLP
 /// cec4682, Definition "madGLP Local State", the paragraph after it).  The
 /// kind byte is new in code-format version 2, the sender's incarnation and the
-/// kind gone in version 4.
+/// kind gone in version 4, the receiver's incarnation in version 5.
 sealed class WireMessage {
   /// The incarnation of the sender when it sends the message.
   final int senderIncarnation;
-  const WireMessage({required this.senderIncarnation});
+
+  /// The incarnation of the receiver that the message is addressed to, 0 where
+  /// it is addressed to none (IGLP 0e14c4a, §cf-terms, Messages: "The clen
+  /// incarnation of the receiver that the message is addressed to follows, 0
+  /// if it is addressed to none").
+  final int receiverIncarnation;
+  const WireMessage(
+      {required this.senderIncarnation, this.receiverIncarnation = 0});
 }
 
 /// Kind 0 — a value `G := T↑`.
 class WireValueMessage extends WireMessage {
   final WireAssignment assignment;
-  const WireValueMessage(this.assignment, {required super.senderIncarnation});
+  const WireValueMessage(this.assignment,
+      {required super.senderIncarnation, super.receiverIncarnation});
   @override
   bool operator ==(Object other) =>
       other is WireValueMessage &&
       other.senderIncarnation == senderIncarnation &&
+      other.receiverIncarnation == receiverIncarnation &&
       other.assignment == assignment;
   @override
-  int get hashCode => Object.hash(senderIncarnation, assignment);
+  int get hashCode => Object.hash(senderIncarnation, receiverIncarnation, assignment);
 }
 
 /// A message naming a link and carrying no term: a request `req(G)`, an
@@ -307,7 +316,8 @@ sealed class WireLinkMessage extends WireMessage {
       required this.agent,
       required this.incarnation,
       required this.index,
-      required super.senderIncarnation});
+      required super.senderIncarnation,
+      super.receiverIncarnation});
 
   String get agentString => utf8.decode(agent);
 
@@ -322,10 +332,12 @@ sealed class WireLinkMessage extends WireMessage {
       other.incarnation == incarnation &&
       other.index == index &&
       other.senderIncarnation == senderIncarnation &&
+      other.receiverIncarnation == receiverIncarnation &&
       bytesEqual(other.agent, agent);
   @override
   int get hashCode =>
-      Object.hash(kind, isReader, incarnation, index, senderIncarnation, Object.hashAll(agent));
+      Object.hash(kind, isReader, incarnation, index,
+          senderIncarnation, receiverIncarnation, Object.hashAll(agent));
 }
 
 /// Kind 1 — a request `req(G)`. G is a reader name `_r(p,e,i)`.
@@ -334,7 +346,8 @@ class WireRequestMessage extends WireLinkMessage {
       {required super.agent,
       required super.incarnation,
       required super.index,
-      required super.senderIncarnation})
+      required super.senderIncarnation,
+      super.receiverIncarnation})
       : super(isReader: true);
 
   /// Build with a UTF-8 symbolic agent name (simulation realisation).
@@ -342,12 +355,14 @@ class WireRequestMessage extends WireLinkMessage {
       {required String agent,
       required int incarnation,
       required int index,
-      required int senderIncarnation})
+      required int senderIncarnation,
+      int receiverIncarnation = 0})
       : this(
             agent: Uint8List.fromList(utf8.encode(agent)),
             incarnation: incarnation,
             index: index,
-            senderIncarnation: senderIncarnation);
+            senderIncarnation: senderIncarnation,
+            receiverIncarnation: receiverIncarnation);
 
   @override
   int get kind => wireMsgKindRequest;
@@ -359,7 +374,8 @@ class WireAckMessage extends WireLinkMessage {
       {required super.agent,
       required super.incarnation,
       required super.index,
-      required super.senderIncarnation})
+      required super.senderIncarnation,
+      super.receiverIncarnation})
       : super(isReader: true);
 
   /// Build with a UTF-8 symbolic agent name (simulation realisation).
@@ -367,12 +383,14 @@ class WireAckMessage extends WireLinkMessage {
       {required String agent,
       required int incarnation,
       required int index,
-      required int senderIncarnation})
+      required int senderIncarnation,
+      int receiverIncarnation = 0})
       : this(
             agent: Uint8List.fromList(utf8.encode(agent)),
             incarnation: incarnation,
             index: index,
-            senderIncarnation: senderIncarnation);
+            senderIncarnation: senderIncarnation,
+            receiverIncarnation: receiverIncarnation);
 
   @override
   int get kind => wireMsgKindAcknowledgement;
@@ -387,7 +405,8 @@ class WireGoneMessage extends WireLinkMessage {
       required super.agent,
       required super.incarnation,
       required super.index,
-      required super.senderIncarnation});
+      required super.senderIncarnation,
+      super.receiverIncarnation});
 
   /// Build with a UTF-8 symbolic agent name (simulation realisation).
   WireGoneMessage.symbolic(
@@ -395,13 +414,15 @@ class WireGoneMessage extends WireLinkMessage {
       required String agent,
       required int incarnation,
       required int index,
-      required int senderIncarnation})
+      required int senderIncarnation,
+      int receiverIncarnation = 0})
       : this(
             isReader: isReader,
             agent: Uint8List.fromList(utf8.encode(agent)),
             incarnation: incarnation,
             index: index,
-            senderIncarnation: senderIncarnation);
+            senderIncarnation: senderIncarnation,
+            receiverIncarnation: receiverIncarnation);
 
   @override
   int get kind => wireMsgKindGone;
@@ -832,26 +853,28 @@ WireAssignment decodeAssignmentFromBytes(Uint8List b) {
 }
 
 /// Encode a message with its opening u8 kind and the clen incarnation of its
-/// sender (§cf-terms, Messages; code-format versions 2 and 4): 0 value, then
+/// sender and that of the receiver it is addressed to (§cf-terms, Messages;
+/// code-format versions 2, 4 and 5): 0 value, then
 /// the assignment, a serializer message's serial among it (version 3); 1
 /// request / 2 acknowledgement / 3 gone, then polarity, agent, clen incarnation,
 /// clen index — no term.
 void encodeMessage(WireWriter w, WireMessage m) {
   switch (m) {
-    case WireValueMessage(:final assignment, :final senderIncarnation):
+    case WireValueMessage(:final assignment):
       w.u8(wireMsgKindValue);
-      w.clen(senderIncarnation);
+      w.clen(m.senderIncarnation);
+      w.clen(m.receiverIncarnation);
       encodeAssignment(w, assignment);
     case WireLinkMessage(
         :final kind,
         :final isReader,
         :final agent,
         :final incarnation,
-        :final index,
-        :final senderIncarnation
+        :final index
       ):
       w.u8(kind);
-      w.clen(senderIncarnation);
+      w.clen(m.senderIncarnation);
+      w.clen(m.receiverIncarnation);
       w.u8(isReader ? 1 : 0);
       w.bytes(agent);
       w.clen(incarnation);
@@ -862,9 +885,12 @@ void encodeMessage(WireWriter w, WireMessage m) {
 WireMessage decodeMessage(WireReader r) {
   final kind = r.u8();
   final senderIncarnation = r.clen();
+  final receiverIncarnation = r.clen();
   switch (kind) {
     case wireMsgKindValue:
-      return WireValueMessage(decodeAssignment(r), senderIncarnation: senderIncarnation);
+      return WireValueMessage(decodeAssignment(r),
+          senderIncarnation: senderIncarnation,
+          receiverIncarnation: receiverIncarnation);
     case wireMsgKindRequest:
     case wireMsgKindAcknowledgement:
     case wireMsgKindGone:
@@ -881,38 +907,63 @@ WireMessage decodeMessage(WireReader r) {
       final index = r.clen();
       return switch (kind) {
         wireMsgKindRequest => WireRequestMessage(
-            agent: agent, incarnation: incarnation, index: index, senderIncarnation: senderIncarnation),
+            agent: agent,
+            incarnation: incarnation,
+            index: index,
+            senderIncarnation: senderIncarnation,
+            receiverIncarnation: receiverIncarnation),
         wireMsgKindAcknowledgement => WireAckMessage(
-            agent: agent, incarnation: incarnation, index: index, senderIncarnation: senderIncarnation),
+            agent: agent,
+            incarnation: incarnation,
+            index: index,
+            senderIncarnation: senderIncarnation,
+            receiverIncarnation: receiverIncarnation),
         _ => WireGoneMessage(
             isReader: pol == 1,
             agent: agent,
             incarnation: incarnation,
             index: index,
-            senderIncarnation: senderIncarnation),
+            senderIncarnation: senderIncarnation,
+            receiverIncarnation: receiverIncarnation),
       };
     default:
       throw WireFormatException('unknown message kind: $kind');
   }
 }
 
-/// The incarnation byte(s) of the message [payload] rewritten to [senderIncarnation]:
-/// the kind byte, the new clen incarnation, then the rest of the message after its
-/// old incarnation.  A message queued before a restart after a crash is sent in
-/// the incarnation the restart opened, "the incarnation its sender is in when it sends
-/// it" (IGLP db0a117).
-Uint8List messageWithSenderIncarnation(Uint8List payload, int senderIncarnation) {
+/// The message [payload] with the incarnations of its opening rewritten where
+/// given: its sender's to [sender], and its receiver's to [receiver], 0 for
+/// none, as a value pending on a link is addressed again to another holder.
+Uint8List messageWithIncarnations(Uint8List payload,
+    {int? sender, int? receiver}) {
   final r = WireReader(payload);
   final kind = r.u8();
-  r.clen(); // the incarnation written when the message was made
-  final w = WireWriter();
-  w.u8(kind);
-  w.clen(senderIncarnation);
-  final rest = Uint8List.sublistView(payload, r.offset);
-  final b = BytesBuilder(copy: false)
-    ..add(w.toBytes())
-    ..add(rest);
-  return b.toBytes();
+  final wasSender = r.clen();
+  final wasReceiver = r.clen();
+  return _messageOpening(
+      kind, sender ?? wasSender, receiver ?? wasReceiver, payload, r.offset);
+}
+
+/// The message [payload] of code-format version 4, which names no incarnation
+/// of its receiver, as one of this version, addressed to none: what an agent
+/// saved before version 5 holds unsent or pending.
+Uint8List messageOfFormat4(Uint8List payload) {
+  final r = WireReader(payload);
+  final kind = r.u8();
+  final sender = r.clen();
+  return _messageOpening(kind, sender, 0, payload, r.offset);
+}
+
+Uint8List _messageOpening(
+    int kind, int sender, int receiver, Uint8List payload, int rest) {
+  final w = WireWriter()
+    ..u8(kind)
+    ..clen(sender)
+    ..clen(receiver);
+  return (BytesBuilder(copy: false)
+        ..add(w.toBytes())
+        ..add(Uint8List.sublistView(payload, rest)))
+      .toBytes();
 }
 
 Uint8List encodeMessageToBytes(WireMessage m) {

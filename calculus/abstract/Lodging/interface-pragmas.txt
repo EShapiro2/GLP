@@ -5,7 +5,7 @@ Listing: Bob [Post listing] <listing>
   Bob [Send listing]
   Alice [Pass]
   Bob [Withdraw listing]
-Book: Alice [Book]
+Book: Alice [Book] <listing>
   Bob: Alice asks to book nights of your listing.
 Check-in and checkout: Alice [Check in] [Check out]
 Cancelling: Alice [Cancel] [Cancel for the traveller] [Cancel for the host]

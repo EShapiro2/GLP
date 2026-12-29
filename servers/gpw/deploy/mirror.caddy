@@ -1,0 +1,26 @@
+# The mirroring server's part of the Caddy configuration.  Caddy reads one
+# file, /etc/caddy/Caddyfile, which is the site's
+# (servers/peoplesweb/deploy/Caddyfile), and this file is imported by it:
+#     import /etc/caddy/mirror.caddy
+# after the site's global options, which must then have
+#     {
+#         on_demand_tls {
+#             ask http://127.0.0.1:8053/gpw/v1/mirror-ask
+#         }
+#     }
+# The site's file has neither yet, so the server serves no mirror by it.
+# TLS decision (GW's paper, Implementation Notes, 2026-07-12): on-demand TLS,
+# with issuance authorized by the name service's mirror-ask endpoint, so that
+# certificates track bound web-names.  Mirrors live at
+# /var/lib/gpw/mirrors/<full-hostname>/: page bytes at their paths, the
+# signed area manifest at /.gpw/area-manifest.json, page signatures at
+# /.gpw/pages/<path>.sig.json.  The apex, peoplesweb.org, is the site's.
+
+# Every bound web-name, at any hostname the ask endpoint authorizes.
+https:// {
+	tls {
+		on_demand
+	}
+	root * /var/lib/gpw/mirrors/{host}
+	file_server
+}

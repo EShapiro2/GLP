@@ -27,7 +27,7 @@ def main():
         f = NM.file_of(name) + '.txt'
         rp, gp = os.path.join(ROOT, 'rev', f), os.path.join(ROOT, 'gr', f)
         rl, gl = open(rp, encoding='utf-8').read().split('\n'), open(gp, encoding='utf-8').read().split('\n')
-        if len(gl) < 2 or not re.match(r'^%s (?:extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b' % re.escape(name), gl[1]):
+        if len(gl) < 2 or not re.match(r'^%s (?:inherits from|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b' % re.escape(name), gl[1]):
             continue
         new = line_of(name, gl[1])
         if new and rl[1] != new:

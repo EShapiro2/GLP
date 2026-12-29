@@ -2,7 +2,8 @@
 ///
 /// Spawns agent isolates based on BootConfig and routes messages between them.
 /// Execution is event-driven: agents drain+flush on Start and on each incoming
-/// NetworkMsg. There is no tick loop or external clock.
+/// NetworkMsg, and on each wait's timer that fires in them ([TimerFired]).
+/// There is no tick loop or external clock.
 ///
 /// Termination is external: the caller shuts down isolates when done.
 ///
@@ -22,6 +23,7 @@
 /// See: IGLP app:in-execution (Agent Execution and Boot).
 
 import 'dart:async';
+import 'dart:collection' show Queue;
 import 'dart:isolate';
 import 'dart:typed_data';
 
@@ -31,12 +33,24 @@ import 'package:glp_runtime/runtime/body_kernels.dart' show formatTerm;
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 import 'package:glp_runtime/runtime/runtime.dart' show GlpRuntime;
 import 'package:glp_runtime/runtime/scheduler.dart';
+import 'package:glp_runtime/runtime/saved_state.dart'
+    show StateReader, StateWriter;
+import 'package:glp_runtime/runtime/terms.dart' show ModuleTerm;
+import 'package:glp_runtime/engine_v2/code_image.dart' show CodeImage;
+import 'package:glp_runtime/engine_v2/interp.dart'
+    show ByteRunner, codeArtefactFromProgram;
+import 'package:glp_runtime/wire/artefact.dart' show Artefact;
+import 'package:glp_runtime/wire/codec.dart' show bytesEqual;
+import 'package:glp_runtime/multiagent/stored_program.dart'
+    show StoredProgram, codeIdentityOf;
 import 'package:glp_runtime/multiagent/boot_loader.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/multiagent/identity.dart'
     show LayerSigner, PersonIdentity;
 import 'package:glp_runtime/multiagent/mad_context.dart' show MadContext;
 import 'package:glp_runtime/multiagent/simulation_network.dart';
+import 'package:glp_runtime/multiagent/agent_state_store.dart'
+    show MemoryAgentStateStore;
 
 /// Message types for inter-isolate communication
 sealed class IsolateMessage {}
@@ -45,11 +59,45 @@ sealed class IsolateMessage {}
 class Ready extends IsolateMessage {
   final String agentId;
   final SendPort sendPort;
-  Ready(this.agentId, this.sendPort);
+
+  /// The agent was restarted from a saved state it could not restore, and
+  /// started as after a crash, in the incarnation its [AgentConfig] named
+  /// (IGLP eb40e65, Implementation Notes, "Persistence", Failure).
+  final bool stateLost;
+
+  Ready(this.agentId, this.sendPort, {this.stateLost = false});
 }
 
-/// Signal to start execution
+/// Signal to start execution: the agent's first run at the boot, or at a
+/// restart the run that goes on from the restored state and hands its layer
+/// the messages the state holds undelivered.
 class Start extends IsolateMessage {}
+
+/// Manager → agent: save the agent's local state and send it back
+/// ([AgentSaved]), the graceful exit's save (IGLP eb40e65, Definition
+/// "Graceful Exit, Crash"; Implementation Notes, "Persistence").  The agent
+/// takes it between its cycles, and takes no event after it.
+class SaveForExit extends IsolateMessage {}
+
+/// Agent → manager: the agent's local state, saved at a graceful exit.
+class AgentSaved extends IsolateMessage {
+  final String agentId;
+  final Uint8List state;
+
+  /// The compiled program the agent runs, with the files of its directory
+  /// ([StoredProgram]'s bytes), which the store keeps beside the state (IGLP
+  /// eb40e65, Implementation Notes, "Persistence", What is saved).
+  final Uint8List program;
+
+  AgentSaved(this.agentId, this.state, this.program);
+}
+
+/// Agent → manager: the agent could not save its local state.
+class AgentSaveFailed extends IsolateMessage {
+  final String agentId;
+  final String error;
+  AgentSaveFailed(this.agentId, this.error);
+}
 
 /// Agent → router: an outbound send. The wire carries opaque payload bytes
 /// only, no MessageType (IGLP app:in-networking, The contract; Payloads), and
@@ -107,19 +155,28 @@ class Deliver extends IsolateMessage {
   final String messageId;
   final String senderMessageId;
 
-  Deliver(this.fromId, this.payload, this.messageId, this.senderMessageId);
+  /// The underlay the message is reported delivered over: the WAN for a
+  /// message between the two agents of a pair of the WAN relation, the PAN
+  /// for any other (IGLP, "Simulation realisation", working copy of
+  /// 2026-12-05).
+  final Underlay underlay;
+
+  Deliver(this.fromId, this.payload, this.messageId, this.senderMessageId,
+      [this.underlay = Underlay.pan]);
 
   @override
   String toString() => 'Deliver(from=$fromId, id=$messageId, ${payload.length}B)';
 }
 
 /// Router → agent: what the layer reports of a peer, its discovery, its
-/// connection, or its disconnection, over [underlay], the PAN throughout
-/// (IGLP, Implementation Notes, "Networking Seam", The contract: "the layer
-/// reports peer discovery, connection, disconnection, and reachability";
-/// "Simulation realisation": "the harness cuts and restores" the adjacency
-/// relation, "the reported underlay is the PAN throughout").  The peer is
-/// named by its id in the directory.  One unit of work, answered with
+/// connection, or its disconnection, over [underlay] (IGLP, Implementation
+/// Notes, "Networking Seam", The contract: "the layer reports peer discovery,
+/// connection, disconnection, and reachability"; "Simulation realisation":
+/// "the harness cuts and restores" the adjacency relation, and adds pairs to
+/// the WAN relation and removes them, "the reported underlay of a connection
+/// of the WAN relation ... is the WAN, and of any other connection ... the
+/// PAN", Udi, 2026-12-04 06:46 UTC).  The peer is named by its id in the
+/// directory.  One unit of work, answered with
 /// [AgentIdle].  Until 2026-11-07 no connectivity event reached an agent
 /// isolate, and peer_app/2 answered `none` for every peer under `:boot`.
 ///
@@ -142,15 +199,40 @@ class PeerConnectivity extends IsolateMessage {
 }
 
 /// An agent reports that it has finished one unit of work — a `Start`, a
-/// `Deliver` or a [PeerConnectivity] — having drained its queue and flushed everything the drain
+/// `Deliver`, a [PeerConnectivity] or a wait's timer that fired at it
+/// ([TimerFired]) — having drained its queue and flushed everything the drain
 /// produced. It is sent after the flush, so the traffic that work generated is
 /// already on its way to the manager when this arrives: a port delivers in
 /// order, so the manager never sees an agent idle while its own output is still
 /// unaccounted for.
 class AgentIdle extends IsolateMessage {
   final String agentId;
-  AgentIdle(this.agentId);
+
+  /// The time on the system clock, in milliseconds since the epoch, at which
+  /// the agent's earliest armed wait fires once this unit is done
+  /// ([GlpRuntime.nextWaitFiring]); null where none is armed.  A [settle]
+  /// with a horizon reads it.
+  final int? nextTimer;
+
+  AgentIdle(this.agentId, [this.nextTimer]);
 }
+
+/// Agent → manager: a wait's timer fired at the agent, a unit of work the
+/// agent takes of its own, answered with [AgentIdle] as a unit handed to it
+/// is: the agent applies the firing, which wakes the goal waiting on it,
+/// drains and flushes ([GlpRuntime.waitFiredSink]; IGLP, Implementation
+/// Notes, "Event-driven execution", where a fired timer is one more event, a
+/// point for the paper's owner; GLP Task 5a, 2026-12-17).  Sent as the timer
+/// fires, before the agent applies it, so the manager counts the unit before
+/// its AgentIdle can arrive: a port delivers in order.
+class TimerFired extends IsolateMessage {
+  final String agentId;
+  TimerFired(this.agentId);
+}
+
+/// An agent isolate to its own port: apply the next of the timers that have
+/// fired ([TimerFired]), in its turn among the events the isolate takes.
+class _ApplyFiring extends IsolateMessage {}
 
 /// One line an agent sent to its person (`send_to_user/1`), forwarded to the
 /// manager so a harness can assert what a play produced rather than that it
@@ -228,6 +310,21 @@ class AgentConfig {
   /// "Networking seam").  Where it names none, each is `none`.
   final Application? application;
 
+  /// The local state the agent restarts from, saved at its graceful exit
+  /// (IGLP eb40e65, Definition "Restart"), or null where it boots afresh.
+  final Uint8List? savedState;
+
+  /// The compiled program the store keeps ([StoredProgram]'s bytes), which a
+  /// restart after a graceful exit runs, compiling nothing; null where the
+  /// agent compiles its program.
+  final Uint8List? storedProgram;
+
+  /// The incarnation the agent boots afresh in: at a restart after a crash,
+  /// or where [savedState] cannot be restored (Definition "Restart after a
+  /// Crash"; Implementation Notes, "Persistence", Restart and Failure); null
+  /// at the boot, incarnation 1.
+  final int? incarnation;
+
   AgentConfig({
     required this.agentId,
     this.person,
@@ -240,7 +337,33 @@ class AgentConfig {
     required this.mainPort,
     this.traceConfig = const TraceConfig(),
     this.application,
+    this.savedState,
+    this.storedProgram,
+    this.incarnation,
   });
+
+  /// This configuration for a restart from [savedState], or afresh in
+  /// [incarnation].
+  AgentConfig restarted(
+          {Uint8List? savedState,
+          Uint8List? storedProgram,
+          required int incarnation}) =>
+      AgentConfig(
+        agentId: agentId,
+        person: person,
+        keyPair: keyPair,
+        directory: directory,
+        programSource: programSource,
+        programDir: programDir,
+        rootSelfGlpPath: rootSelfGlpPath,
+        bootPath: bootPath,
+        mainPort: mainPort,
+        traceConfig: traceConfig,
+        application: application,
+        savedState: savedState,
+        storedProgram: storedProgram,
+        incarnation: incarnation,
+      );
 }
 
 /// Manages agent isolates and message routing.
@@ -259,6 +382,26 @@ class IsolateManager {
   /// Each agent's public key, made when the manager spawns it.
   final Map<String, PubKey> _keys = {};
 
+  /// The store the harness keeps for each agent "as Persistence specifies"
+  /// (IGLP eb40e65, Implementation Notes, "Simulation realisation"): its key
+  /// pair, the local state saved at its graceful exit, the running mark and
+  /// its incarnation, in the memory of the process, which outlives the
+  /// agent's isolate.
+  final Map<String, MemoryAgentStateStore> _stores = {};
+
+  /// The store the harness keeps for [agentId], or null where the boot
+  /// declares no such agent.
+  MemoryAgentStateStore? storeOf(String agentId) => _stores[agentId];
+
+  /// Each agent's configuration, from which the harness restarts it.
+  final Map<String, AgentConfig> _configs = {};
+
+  /// Awaiting the Ready of an agent being restarted ([restart]).
+  final Map<String, Completer<bool>> _restarting = {};
+
+  /// Awaiting the state of an agent saving at its graceful exit ([exit]).
+  final Map<String, Completer<AgentSaved>> _saving = {};
+
   /// [agentId]'s public key, made at its spawn (IGLP, Implementation Notes,
   /// "Boot"), or null where the boot declares no such agent.
   PubKey? keyOf(String agentId) => _keys[agentId];
@@ -268,11 +411,21 @@ class IsolateManager {
   /// Trace configuration (set via boot)
   TraceConfig _traceConfig = TraceConfig.off;
 
-  /// Units of work handed to each agent — one per `Start`, one per `Deliver`.
+  /// Units of work handed to each agent — one per `Start`, one per `Deliver`
+  /// — and those it takes of its own, one per wait's timer that fires at it
+  /// ([TimerFired]).
   final Map<String, int> _workSent = {};
 
   /// Units of work each agent has reported finished, via [AgentIdle].
   final Map<String, int> _workDone = {};
+
+  /// The time on the system clock at which each agent's earliest armed wait
+  /// fires, as its last [AgentIdle] reported it; null where none is armed.
+  final Map<String, int?> _nextTimer = {};
+
+  /// The end, on the system clock, of the horizon the running [settle] waits
+  /// for timers within; null where it waits for none.
+  int? _timerHorizon;
 
   /// Awaiting [settle]; completed when the system is quiescent.
   Completer<void>? _settle;
@@ -312,6 +465,11 @@ class IsolateManager {
   List<String> outputOf(String agentId) =>
       List.unmodifiable(_outputs[agentId] ?? const []);
 
+  /// Where set, told each line an agent sends its person as it arrives, the
+  /// agent's name first, so that a harness can wait on the line it expects
+  /// rather than on quiescence (test/multiagent/timer_wake_test.dart).
+  void Function(String agentId, String line)? onOutput;
+
   /// The messages the router has delivered, by sender and destination.
   final Map<(String, String), int> _delivered = {};
 
@@ -323,7 +481,9 @@ class IsolateManager {
   /// sender first, with the number delivered, in order of the first delivery.
   Map<(String, String), int> get deliveries => Map.unmodifiable(_delivered);
 
-  /// Whether every agent has finished every unit of work handed to it.
+  /// Whether every agent has finished every unit of work handed to it, and,
+  /// where the running [settle] names a horizon, no agent has a wait armed
+  /// that fires within it ([_timerHorizon]).
   ///
   /// A message parked in the router (a pair under [cut] or [holdDelivery]) was
   /// never handed to anyone, so it does not keep the system busy — parking is
@@ -331,6 +491,12 @@ class IsolateManager {
   bool get _quiescent {
     for (final id in _workSent.keys) {
       if ((_workDone[id] ?? 0) < _workSent[id]!) return false;
+    }
+    final horizon = _timerHorizon;
+    if (horizon != null) {
+      for (final next in _nextTimer.values) {
+        if (next != null && next <= horizon) return false;
+      }
     }
     return true;
   }
@@ -363,28 +529,55 @@ class IsolateManager {
   /// clocks while their agents were still being booted).  A run that never
   /// settles is the suite's watchdog's to report (test/run_all_tests.sh,
   /// Section Q).
+  ///
+  /// [timers] is the horizon of a play that depends on timers (the REPL's
+  /// `:timers`): settle then also waits until no agent has a wait armed that
+  /// fires within [timers] of this call, every such timer having fired and
+  /// the work it woke being done, a fired timer being a unit of work the
+  /// agent takes of its own ([TimerFired]).  A timer due beyond the horizon
+  /// is not waited for, so a play whose timers recur, as a guardian's renewal
+  /// does, still settles; one that fires while settle waits for other work
+  /// is counted as that work is.  Given none, the default, settle waits for
+  /// no timer, as it did before timers woke their agents (GLP Task 5a,
+  /// 2026-12-17): a play that depends on a timer names its horizon, its
+  /// timers well inside it.
   Future<void> settle(
-      {Duration? timeout}) async {
+      {Duration? timeout, Duration? timers}) async {
     if (_faults.isNotEmpty) {
       throw StateError('an agent faulted before settling: ${_faults.first}');
     }
-    if (_quiescent) return;
-    final c = Completer<void>();
-    _settle = c;
-    if (timeout == null) {
-      await c.future;
-      return;
-    }
-    await c.future.timeout(timeout, onTimeout: () {
-      _settle = null;
-      final outstanding = <String>[];
-      for (final id in _workSent.keys) {
-        final owed = _workSent[id]! - (_workDone[id] ?? 0);
-        if (owed > 0) outstanding.add('$id owes $owed');
+    _timerHorizon = timers == null
+        ? null
+        : DateTime.now().millisecondsSinceEpoch + timers.inMilliseconds;
+    try {
+      if (_quiescent) return;
+      final c = Completer<void>();
+      _settle = c;
+      if (timeout == null) {
+        await c.future;
+        return;
       }
-      throw StateError(
-          'agents did not settle within $timeout: ${outstanding.join(', ')}');
-    });
+      await c.future.timeout(timeout, onTimeout: () {
+        _settle = null;
+        final outstanding = <String>[];
+        for (final id in _workSent.keys) {
+          final owed = _workSent[id]! - (_workDone[id] ?? 0);
+          if (owed > 0) outstanding.add('$id owes $owed');
+        }
+        final horizon = _timerHorizon;
+        if (horizon != null) {
+          for (final MapEntry(key: id, value: next) in _nextTimer.entries) {
+            if (next != null && next <= horizon) {
+              outstanding.add('$id has a timer due within the horizon');
+            }
+          }
+        }
+        throw StateError(
+            'agents did not settle within $timeout: ${outstanding.join(', ')}');
+      });
+    } finally {
+      _timerHorizon = null;
+    }
   }
 
   /// Record that [agentId] faulted, and fail any pending [settle] and any
@@ -475,7 +668,8 @@ class IsolateManager {
     // names by the key the router authenticated; a key it names no agent by
     // is a fault --- the layer authenticates every sender --- and the message
     // is dropped and reported (GLP #3 Cowork, 2026-10-11 12:59 UTC, "01:05").
-    router.onDeliver = (toId, fromPk, payload, messageId, senderMessageId, t) {
+    router.onDeliver =
+        (toId, fromPk, payload, messageId, senderMessageId, underlay) {
       final port = _agentPorts[toId];
       if (port == null) {
         print('[IsolateManager] WARNING: Unknown destination $toId');
@@ -489,7 +683,7 @@ class IsolateManager {
       }
       _noteWorkSent(toId);
       _delivered.update((fromId, toId), (n) => n + 1, ifAbsent: () => 1);
-      port.send(Deliver(fromId, payload, messageId, senderMessageId));
+      port.send(Deliver(fromId, payload, messageId, senderMessageId, underlay));
     };
 
     // The router reports each agent's connections and disconnections to its
@@ -524,6 +718,11 @@ class IsolateManager {
       }
       // An isolate that died during init reports it here so boot() fails fast
       // instead of awaiting a Ready that will never come (Issue 19).
+      if (msg is AgentInitFailed && _restarting.containsKey(msg.agentId)) {
+        _restarting.remove(msg.agentId)!.completeError(StateError(
+            'Agent ${msg.agentId} failed to restart: ${msg.error}'));
+        return;
+      }
       if (msg is AgentInitFailed && !readyCompleter.isCompleted) {
         readyCompleter.completeError(
           StateError('Agent ${msg.agentId} failed to initialize: ${msg.error}'),
@@ -550,22 +749,15 @@ class IsolateManager {
         application: application,
       );
 
-      // An uncaught asynchronous error, and an exit, both bypass the isolate's
-      // own try/catch. One port carries each: `onError` sends a two-element
-      // list, `onExit` the message given here, which is null.
-      final events = ReceivePort();
-      _isolateEvents[directive.agentId] = events;
-      events.listen((event) {
-        if (event is List) {
-          _recordFault(directive.agentId, 'uncaught async error: ${event.first}');
-        } else {
-          _noteIsolateExit(directive.agentId);
-        }
-      });
-
-      _isolates[directive.agentId] = await Isolate.spawn(
-          _agentIsolateEntry, agentConfig,
-          onError: events.sendPort, onExit: events.sendPort);
+      _configs[directive.agentId] = agentConfig;
+      // The store the harness keeps for the agent: its key pair from the
+      // spawn, and the running mark set at its start (IGLP eb40e65,
+      // Implementation Notes, "Persistence", When).
+      final store = MemoryAgentStateStore();
+      await store.saveKeyPair(agentConfig.keyPair);
+      await store.saveRunning(true);
+      _stores[directive.agentId] = store;
+      await _spawn(agentConfig);
     }
 
     // Wait for all agents to be ready
@@ -582,12 +774,189 @@ class IsolateManager {
     router.bootComplete();
   }
 
+  /// Spawn [agentConfig]'s isolate, with a port carrying its uncaught
+  /// asynchronous errors and its exit.
+  Future<void> _spawn(AgentConfig agentConfig) async {
+    final agentId = agentConfig.agentId;
+    // An uncaught asynchronous error, and an exit, both bypass the isolate's
+    // own try/catch. One port carries each: `onError` sends a two-element
+    // list, `onExit` the message given here, which is null.
+    final events = ReceivePort();
+    _isolateEvents[agentId] = events;
+    events.listen((event) {
+      if (event is List) {
+        _recordFault(agentId, 'uncaught async error: ${event.first}');
+      } else {
+        _noteIsolateExit(agentId);
+      }
+    });
+
+    _isolates[agentId] = await Isolate.spawn(_agentIsolateEntry, agentConfig,
+        onError: events.sendPort, onExit: events.sendPort);
+  }
+
+  // --- Graceful exit, crash and restart (IGLP eb40e65, Implementation
+  // Notes, "Simulation realisation": "The harness ends an agent's isolate by
+  // a graceful exit, saving its local state in a store it keeps for the agent
+  // as Persistence specifies, or by a crash (Definition Graceful Exit,
+  // Crash), and restarts the agent from that store (Definitions Restart and
+  // Restart after a Crash).  A message to an agent whose isolate has ended
+  // waits in the router's queue until the restart.") ---
+
+  /// Whether [agentId]'s isolate has been ended and not restarted.
+  bool isEnded(String agentId) => _router.isEnded(agentId);
+
+  /// The agent's isolate, ready to be ended: the agents quiescent first, so
+  /// that the isolate is ended between its cycles with no work owed.
+  Future<void> _toEnd(String agentId, String how) async {
+    if (!_configs.containsKey(agentId)) {
+      throw ArgumentError('no agent $agentId in the boot');
+    }
+    if (_router.isEnded(agentId)) {
+      throw StateError('agent $agentId has ended already, and is not '
+          'ended by $how');
+    }
+    await settle();
+  }
+
+  /// End [agentId]'s isolate and its layer: no event reaches it from now, a
+  /// message to it waits in the router's queue ([SimulationRouter.agentEnded]),
+  /// and its exit is no fault.
+  void _endIsolate(String agentId) {
+    _router.agentEnded(agentId);
+    _agentPorts.remove(agentId);
+    _isolateEvents.remove(agentId)?.close();
+    _isolates.remove(agentId)?.kill(priority: Isolate.immediate);
+  }
+
+  /// End [agentId] by a graceful exit: the agents quiescent, the agent saves
+  /// its local state, the harness keeps it in the agent's store and clears
+  /// the running mark, and the isolate ends ("An application exits
+  /// gracefully when it ends after the runtime has saved the local state of
+  /// its agent, the agent having taken no transition since the save",
+  /// Definition "Graceful Exit, Crash"; Persistence, When: "the save clears
+  /// it").  Where the save fails, the running mark stays set, so the restart
+  /// follows a crash, and the failure is reported as a fault (Persistence,
+  /// Failure).
+  Future<void> exit(String agentId) async {
+    await _toEnd(agentId, 'a graceful exit');
+    final saving = Completer<AgentSaved>();
+    _saving[agentId] = saving;
+    _agentPorts[agentId]!.send(SaveForExit());
+    Object? failure;
+    try {
+      final saved = await saving.future;
+      final state = saved.state;
+      final store = _stores[agentId]!;
+      await store.save(state);
+      await store.saveProgram(saved.program);
+      await store.saveRunning(false);
+      _log('$agentId exits gracefully, its state (${state.length} bytes) '
+          'saved');
+    } catch (e) {
+      failure = e;
+    } finally {
+      _saving.remove(agentId);
+      _endIsolate(agentId);
+    }
+    if (failure != null) {
+      _recordFault(agentId, 'the state was not saved at the graceful exit: '
+          '$failure; the running mark stays set, so the restart follows a '
+          'crash');
+    }
+  }
+
+  /// End [agentId] by a crash: the agents quiescent, the isolate ends with
+  /// no save, and the running mark stays set (Definition "Graceful Exit,
+  /// Crash": "An application crashes when it ends otherwise").
+  Future<void> crash(String agentId) async {
+    await _toEnd(agentId, 'a crash');
+    _endIsolate(agentId);
+    _log('$agentId crashes');
+  }
+
+  /// Restart [agentId] from the store the harness keeps for it (Definitions
+  /// "Restart" and "Restart after a Crash"; Implementation Notes,
+  /// "Persistence", Restart): where the store holds a saved state and the
+  /// running mark is clear, the agent follows a graceful exit and goes on from
+  /// that state; where the mark is set, it follows a crash, and the harness
+  /// increments the incarnation the store keeps and writes it at once, and
+  /// the agent starts afresh in it, under the key pair the store keeps.  A
+  /// saved state the agent cannot restore is lost, and the agent starts as
+  /// after a crash (Failure).  The running mark is set at the start.  Once
+  /// the agent is ready, the router reports its sessions and delivers the
+  /// messages that waited for it ([SimulationRouter.agentRestarted]), and the
+  /// agent is started: the run that goes on from its state, or its first.
+  /// Returns once the agent is started; the caller settles.
+  Future<void> restart(String agentId) async {
+    final config = _configs[agentId];
+    if (config == null) throw ArgumentError('no agent $agentId in the boot');
+    if (!_router.isEnded(agentId)) {
+      throw StateError('agent $agentId runs, and is restarted only once its '
+          'isolate has ended');
+    }
+    final store = _stores[agentId]!;
+    final saved = await store.load();
+    final crashed = await store.loadRunning();
+    final next = (await store.loadIncarnation() ?? 1) + 1;
+    final graceful = saved != null && !crashed;
+    if (!graceful) {
+      // "The runtime then discards the saved state, increments the
+      // incarnation and writes it to the store at once, so that a second
+      // crash opens a further incarnation" (Persistence, Restart).
+      await store.saveIncarnation(next);
+      await store.discard();
+    }
+    await store.saveRunning(true);
+    final ready = Completer<bool>();
+    _restarting[agentId] = ready;
+    _workSent.remove(agentId);
+    _workDone.remove(agentId);
+    _nextTimer.remove(agentId);
+    // After a graceful exit the agent runs the compiled program the store
+    // keeps, compiling nothing; after a crash it starts afresh, from its
+    // program as at the boot (Definition "Restart after a Crash").
+    await _spawn(config.restarted(
+        savedState: graceful ? saved : null,
+        storedProgram: graceful ? await store.loadProgram() : null,
+        incarnation: next));
+    final stateLost = await ready.future;
+    if (graceful && stateLost) {
+      await store.saveIncarnation(next);
+      await store.discard();
+    }
+    _log('$agentId restarted '
+        '${graceful && !stateLost ? 'from its saved state' : 'afresh, in incarnation $next'}');
+    _router.agentRestarted(agentId);
+    _noteWorkSent(agentId);
+    _agentPorts[agentId]!.send(Start());
+  }
+
   /// Harness control: visible disconnection of a pair (IGLP app:in-networking,
   /// Simulation realisation).  The simulation's only.
   void cut(String a, String b) => _simulation('cut').cut(a, b);
 
   /// Harness control: reverse a [cut], flushing queued messages in order.
   void restore(String a, String b) => _simulation('restore').restore(a, b);
+
+  /// Harness control: add the pair of [a] and [b] to the WAN relation, which
+  /// connects them over the WAN (IGLP, Implementation Notes, "Simulation
+  /// realisation", Udi, 2026-12-04 06:46 UTC; [SimulationRouter.addWan]).
+  /// The simulation's only.
+  void addWan(String a, String b) => _simulation('addWan').addWan(a, b);
+
+  /// Harness control: remove the pair of [a] and [b] from the WAN relation,
+  /// which disconnects them over the WAN ([SimulationRouter.removeWan]).
+  void removeWan(String a, String b) =>
+      _simulation('removeWan').removeWan(a, b);
+
+  /// Whether [a] and [b] are a pair of the WAN relation.
+  bool isWan(String a, String b) => _simulation('isWan').isWan(a, b);
+
+  /// The agent of the simulation [name] names, by its readable name or its
+  /// key, by its id, or null where it names none
+  /// ([NetworkDirectory.agentNamed]).
+  String? agentNamed(String name) => _router.directory.agentNamed(name);
 
   /// Harness control: invisible delay of a pair's delivery (IGLP
   /// app:in-networking, Simulation realisation).
@@ -633,15 +1002,27 @@ class IsolateManager {
     if (msg is Ready) {
       _log('${msg.agentId} ready');
       _agentPorts[msg.agentId] = msg.sendPort;
+      _restarting.remove(msg.agentId)?.complete(msg.stateLost);
+
+    } else if (msg is AgentSaved) {
+      _saving[msg.agentId]?.complete(msg);
+
+    } else if (msg is AgentSaveFailed) {
+      _saving[msg.agentId]?.completeError(StateError(msg.error));
 
     } else if (msg is AgentIdle) {
+      _nextTimer[msg.agentId] = msg.nextTimer;
       _noteWorkDone(msg.agentId);
+
+    } else if (msg is TimerFired) {
+      _noteWorkSent(msg.agentId);
 
     } else if (msg is AgentFaulted) {
       _recordFault(msg.agentId, msg.error);
 
     } else if (msg is AgentOutput) {
       _outputs.putIfAbsent(msg.agentId, () => []).add(msg.line);
+      onOutput?.call(msg.agentId, msg.line);
 
     } else if (msg is RouterSend || msg is RouterTrust ||
         msg is RouterKnownPeer) {
@@ -706,14 +1087,177 @@ void _agentIsolateEntry(AgentConfig config) async {
 
   log('Starting isolate');
 
-  // The networking seam (IGLP, Implementation Notes, "Networking Seam"): the
-  // agent talks to a GlpNetwork, the simulation's client, made with the
-  // agent's key pair --- the key the networking layer holds for the agent
-  // (IGLP, Implementation Notes, "Boot") --- over the directory, which holds
-  // every agent of the boot from the spawn.  The client is made before the
-  // engine, which signs by it ([LayerSigner]): the layer holds the private
-  // key, the runtime none (the GLP paper f265fec, "Identity and signature";
-  // IGLP 07a2b00, "The contract").
+  // At a restart after a graceful exit the agent runs the compiled program
+  // the store keeps, and compiles nothing (IGLP eb40e65, Implementation
+  // Notes, "Persistence", What is saved and Restart); a state with no
+  // program kept is one "under a program the store no longer keeps", and is
+  // lost (Failure).
+  StoredProgram? stored;
+  final saved = config.savedState;
+  final keptProgram = config.storedProgram;
+  var stateLost = false;
+  if (saved != null && keptProgram != null) {
+    try {
+      stored = StoredProgram.fromBytes(keptProgram);
+    } catch (e) {
+      print('[$agentId] ERROR: the program the store keeps cannot be read: '
+          '$e; the saved state is lost, and the agent starts as after a '
+          'crash');
+      stateLost = true;
+    }
+  } else if (saved != null) {
+    print('[$agentId] ERROR: the store keeps no program the saved state was '
+        'saved under; the state is lost, and the agent starts as after a '
+        'crash');
+    stateLost = true;
+  }
+
+  var agent = _buildAgent(config, log, stored: stored);
+  if (agent == null) return;
+
+  // At a restart after a graceful exit the agent goes on from the state it
+  // saved (IGLP eb40e65, Definition "Restart"); a state it cannot restore is
+  // lost, reported, and the agent starts as after a crash, in the next
+  // incarnation (Implementation Notes, "Persistence", Failure), on an engine
+  // made again, as nothing of the failed restore is kept.
+  _Running? running;
+  if (saved != null && stored != null) {
+    try {
+      running = _restoreAgent(agent, saved, stored, config, log);
+    } catch (e) {
+      print('[$agentId] ERROR: the saved state cannot be restored, and is '
+          'lost: $e; the agent starts as after a crash');
+      stateLost = true;
+      stored = null;
+      agent = _buildAgent(config, log);
+      if (agent == null) return;
+    }
+  }
+  if (running == null) {
+    // Every start but a restart from a saved state boots the agent afresh:
+    // at the boot in incarnation 1, at a restart after a crash in the
+    // incarnation the harness wrote to the store (Definition "Restart after a
+    // Crash").
+    final incarnation = config.incarnation;
+    if (incarnation != null) agent.ctx.startInIncarnation(incarnation);
+    final posted = _postGoal(agent.engine, config, log);
+    if (posted == null) return;
+    final netInWriter = _initializeSerializerEntry(agent.ctx, posted, log);
+    log('Network input ready: writer=$netInWriter');
+    final main = posted.scheduler.runners['main'];
+    running = _Running(posted.scheduler,
+        main is ByteRunner ? codeIdentityOf(main.image) : Uint8List(0));
+  }
+
+  final engine = agent.engine;
+  final ctx = agent.ctx;
+  final scheduler = running.scheduler;
+  final programIdentity = running.programIdentity;
+
+  // One event's work: reduce until quiescent, then perform the Sends.
+  Future<void> runEvent() => _drainAndSend(scheduler, () {
+        ctx.flushMessages();
+        return ctx.answered();
+      }, agentId, engine.debugTrace);
+
+  // The agent's local state as the harness keeps it at a graceful exit
+  // (IGLP eb40e65, Implementation Notes, "Persistence", What is saved): the
+  // runtime's and the context's whole state, held to the code the agent runs
+  // and to its name and key.  The isolate holds no writer of the person's or
+  // the network's input apart from the serializer entry, which the context
+  // saves.
+  Uint8List snapshot() {
+    final w = StateWriter(
+      programIdentity: programIdentity,
+      agentName: ctx.agentId,
+      agentKey: config.keyPair.pub.bytes,
+      appModule: engine.appModule,
+    );
+    agent!.runtime.saveState(w);
+    ctx.saveState(w);
+    w.optCell(null);
+    w.optCell(null);
+    return w.finish();
+  }
+
+  // The compiled program the agent runs, with the files of its directory,
+  // which the store keeps beside the state (Persistence, What is saved): the
+  // one the store gave it, or its compilation.
+  final runningProgram = stored;
+  Uint8List program() {
+    if (runningProgram != null) return runningProgram.toBytes();
+    final module = engine.appModule;
+    return StoredProgram.compiled(
+            codeArtefactFromProgram(engine.combinedProgram), module,
+            app: config.application,
+            files: StoredProgram.filesOf(module?.directory))
+        .toBytes();
+  }
+
+  _wireOutput(agent.runtime, config);
+  _wireTracing(tc, agentId, scheduler, ctx);
+
+  // A wait's timer that fires is an event of the agent's own (IGLP,
+  // Implementation Notes, "Event-driven execution", lists the start, a
+  // delivered message, the person's act and a place event; a fired timer is
+  // one more, a point for the paper's owner; GLP Task 5a, 2026-12-17): the
+  // firing is kept and the isolate's own port told, so that the event loop
+  // applies it in its turn, after the events before it, and runs the agent
+  // ([_eventLoop], [_ApplyFiring]).  The manager is told first, as the timer
+  // fires, that the agent owes a unit of work of its own ([TimerFired]), so
+  // that a settle never takes the agent for idle between the firing and its
+  // run.  Until 2026-12-17 the firing woke the goal at once and nothing ran
+  // it, and a boot settled with the goal unrun.
+  final firings = Queue<void Function()>();
+  agent.runtime.waitFiredSink = (apply) {
+    firings.add(apply);
+    config.mainPort.send(TimerFired(agentId));
+    receivePort.sendPort.send(_ApplyFiring());
+  };
+
+  // A restart after a graceful exit sets again the timer of each goal that
+  // waits on one ([GlpRuntime.rearmRestoredWaits]).
+  agent.runtime.rearmRestoredWaits();
+
+  // Signal ready
+  config.mainPort
+      .send(Ready(agentId, receivePort.sendPort, stateLost: stateLost));
+
+  final runtime = agent.runtime;
+  await _eventLoop(receivePort, config, ctx, agent.network, config.directory,
+      runEvent, firings, () => runtime.nextWaitFiring, snapshot, program, log);
+}
+
+/// An agent's engine, its context and runtime, and the layer bound to them,
+/// its program loaded.
+typedef _Agent = ({
+  GlpEngine engine,
+  MadContext ctx,
+  GlpRuntime runtime,
+  GlpNetwork network,
+});
+
+/// The scheduler an agent's events run on, and the identity of the code it
+/// runs, which its saved state is held to.
+class _Running {
+  final Scheduler scheduler;
+  final Uint8List programIdentity;
+  _Running(this.scheduler, this.programIdentity);
+}
+
+/// Make the agent: the simulation's client, made with the agent's key pair
+/// --- the key the networking layer holds for the agent (IGLP,
+/// Implementation Notes, "Boot") --- over the directory, which holds every
+/// agent of the boot from the spawn; the engine, which signs by it
+/// ([LayerSigner]): the layer holds the private key, the runtime none (the
+/// GLP paper f265fec, "Identity and signature"; IGLP 07a2b00, "The
+/// contract"); the layer bound; and the program loaded.  Null where the load
+/// fails, the failure reported to the manager.
+///
+/// Given [stored], the compiled program the store keeps, the engine runs it,
+/// and nothing is compiled.
+_Agent? _buildAgent(AgentConfig config, void Function(String) log,
+    {StoredProgram? stored}) {
   final directory = config.directory;
   final simulation = _simulationClient(config, directory);
   final engine = _makeEngine(config, simulation);
@@ -725,32 +1269,69 @@ void _agentIsolateEntry(AgentConfig config) async {
   final app = config.application;
   if (app != null) runtime.selfApps = (running: app, installed: app);
 
-  if (!_loadProgram(engine, config, log)) return;
-  engine.debugTrace = tc.glp;  // Enable GLP trace only when requested
+  if (stored != null) {
+    engine.runCompiled(stored.image,
+        module: stored.module, scope: stored.typeScope);
+    log('Running the compiled program the store keeps; nothing is compiled');
+  } else if (!_loadProgram(engine, config, log)) {
+    return null;
+  }
+  engine.debugTrace = config.traceConfig.glp;
+  return (engine: engine, ctx: ctx, runtime: runtime, network: network);
+}
 
-  final posted = _postGoal(engine, config, log);
-  if (posted == null) return;
-
-  final netInWriter = _initializeSerializerEntry(ctx, posted, log);
-
-  // The scheduler over the code image the goal was posted on, and one event's
-  // work on it: reduce until quiescent, then perform the Sends.
-  final scheduler = posted.scheduler;
-  Future<void> runEvent() => _drainAndSend(scheduler, () {
-        ctx.flushMessages();
-        return ctx.answered();
-      }, agentId, engine.debugTrace);
-
-  log('Network input ready: writer=$netInWriter');
-
-  _wireOutput(runtime, config);
-  _wireTracing(tc, agentId, scheduler, ctx);
-
-  // Signal ready
-  config.mainPort.send(Ready(agentId, receivePort.sendPort));
-
-  await _eventLoop(
-      receivePort, config, ctx, network, directory, runEvent, log);
+/// Go on from the local state [saved], saved at the agent's graceful exit
+/// (IGLP eb40e65, Definition "Restart": "the local state s_p of p at restart
+/// is its local state at the exit"): the state held to the agent's name, key
+/// and code, read back into the runtime and the context, a runner made for
+/// each module a goal runs, the place events routed again, and every
+/// standing declaration made to the new layer before any goal is reduced
+/// ("The networking layer keeps no declaration across a launch: at a restart
+/// after a graceful exit, before the first goal is reduced, the runtime
+/// declares to the layer again every declaration the saved state holds",
+/// Implementation Notes, "Persistence", Restart).  Throws where the state
+/// cannot be restored.
+_Running _restoreAgent(_Agent agent, Uint8List saved, StoredProgram stored,
+    AgentConfig config, void Function(String) log) {
+  final image = stored.image;
+  final identity = stored.identity;
+  final r = StateReader(saved);
+  if (r.agentName != agent.ctx.agentId ||
+      !bytesEqual(r.agentKey, config.keyPair.pub.bytes)) {
+    throw StateError('the saved state is agent ${r.agentName}\'s, of another '
+        'name or key');
+  }
+  if (!bytesEqual(r.programIdentity, identity)) {
+    throw StateError('the saved state is of other code than the agent runs');
+  }
+  r.readTables(appModule: stored.module);
+  agent.runtime.restoreState(r);
+  agent.ctx.restoreState(r);
+  r.optCell();
+  r.optCell();
+  r.expectEnd();
+  final scheduler =
+      Scheduler(rt: agent.runtime, runners: {'main': ByteRunner(image)});
+  for (final MapEntry(key: goal, value: key)
+      in agent.runtime.goalPrograms.entries) {
+    if (key is! String || !key.startsWith('module:')) continue;
+    final module = agent.runtime.getGoalModule(goal);
+    if (module is! ModuleTerm) {
+      throw StateError('goal $goal runs module code $key and carries no '
+          'module');
+    }
+    agent.runtime.runners.putIfAbsent(
+        key,
+        () => ByteRunner(CodeImage.fromArtefactBytes(
+            (module.artefact as Artefact).toBytes())));
+  }
+  agent.ctx.resumePlaceEvents();
+  agent.ctx.takeOffPresent();
+  final redeclared = agent.ctx.declareStandingToLayer();
+  log('Restored the state saved at the graceful exit (${saved.length} '
+      'bytes); ${redeclared.length} standing declarations made to the layer '
+      'again');
+  return _Running(scheduler, identity);
 }
 
 /// The agent's engine, in madGLP mode, signing by [simulation], the
@@ -1019,9 +1600,11 @@ void _wireTracing(
   }
 }
 
-/// The agent's event loop over [receivePort]: [Start], and the simulation
-/// router's [Deliver]s and [PeerConnectivity] reports, each one unit of work,
-/// answered with [AgentIdle].
+/// The agent's event loop over [receivePort]: [Start], the simulation
+/// router's [Deliver]s and [PeerConnectivity] reports, and the agent's own
+/// timers that fired, [firings] in the order they fired, one at each
+/// [_ApplyFiring]: each one unit of work, answered with [AgentIdle], which
+/// carries the time its earliest armed wait fires, [nextTimer].
 Future<void> _eventLoop(
     ReceivePort receivePort,
     AgentConfig config,
@@ -1029,15 +1612,38 @@ Future<void> _eventLoop(
     GlpNetwork network,
     NetworkDirectory directory,
     Future<void> Function() runEvent,
+    Queue<void Function()> firings,
+    int? Function() nextTimer,
+    Uint8List Function() snapshot,
+    Uint8List Function() program,
     void Function(String) log) async {
   final agentId = config.agentId;
   // Event-driven message handling loop
   await for (final msg in receivePort) {
     try {
-    if (msg is Start) {
+    if (msg is SaveForExit) {
+      // The graceful exit's save, between cycles; the agent takes no event
+      // after it, and the harness ends the isolate (IGLP eb40e65, Definition
+      // "Graceful Exit, Crash").
+      try {
+        config.mainPort.send(AgentSaved(agentId, snapshot(), program()));
+      } catch (e) {
+        config.mainPort.send(AgentSaveFailed(agentId, '$e'));
+      }
+      receivePort.close();
+      break;
+
+    } else if (msg is Start) {
       // Initial drain+flush: kicks off the agent's goal.
       await runEvent();
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
+
+    } else if (msg is _ApplyFiring) {
+      // A wait's timer fired ([TimerFired]): the firing applied, which wakes
+      // the goal waiting on it, then a drain and flush, as for a delivery.
+      firings.removeFirst()();
+      await runEvent();
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
 
     } else if (msg is Deliver) {
       // The simulation router's delivery.
@@ -1049,7 +1655,7 @@ Future<void> _eventLoop(
           Uint8List.fromList(msg.payload),
           msg.messageId,
           msg.senderMessageId,
-          Underlay.pan,
+          msg.underlay,
         );
       } else {
         print('[$agentId] ERROR: delivery from unknown ${msg.fromId}');  // Always print errors
@@ -1061,7 +1667,7 @@ Future<void> _eventLoop(
       // is acknowledged to the layer (IGLP, Implementation Notes,
       // "Persistence"; GNA, Section 2.9, acknowledge(messageId)).
       network.acknowledge(msg.messageId);
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
 
     } else if (msg is PeerConnectivity) {
       // What the layer reports of a peer, surfaced through the network's
@@ -1083,6 +1689,16 @@ Future<void> _eventLoop(
             '${msg.peerId}');  // Always print errors
       } else {
         log('Peer ${msg.peerId} ${msg.event.name} over ${msg.underlay.name}');
+        // A connection or a disconnection over the WAN is the router's
+        // addition of the pair to the WAN relation or its removal, which
+        // peer_address/2 answers by ([SimulationNetworkClient.wanSession]).
+        if (network is SimulationNetworkClient &&
+            msg.underlay == Underlay.wan &&
+            (msg.event == ConnectivityEvent.connected ||
+                msg.event == ConnectivityEvent.disconnected)) {
+          network.wanSession(peerPk,
+              connected: msg.event == ConnectivityEvent.connected);
+        }
         // A presence the report puts on a nearby stream is followed by a run,
         // as a place event is (IGLP b20951d, after Definition "Seam
         // Predicates": a presence on a nearby stream is bridged below the
@@ -1109,7 +1725,7 @@ Future<void> _eventLoop(
           await runEvent();
         }
       }
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
     }
     } catch (e, st) {
       // An uncaught throw used to end the isolate here, silently. Report it, and
@@ -1118,7 +1734,7 @@ Future<void> _eventLoop(
       print('[$agentId] ERROR: uncaught while handling ${msg.runtimeType}: $e');
       print(st);
       config.mainPort.send(AgentFaulted(agentId, '$e'));
-      config.mainPort.send(AgentIdle(agentId));
+      config.mainPort.send(AgentIdle(agentId, nextTimer()));
     }
   }
 }

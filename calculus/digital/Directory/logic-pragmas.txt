@@ -1,5 +1,5 @@
 Directory
-Directory extends Rendezvous.
+Directory inherits from Rendezvous.
 A *directory* is a service with a page every person can read.
 Alice, Bob and Carol are persons, Dora and Dave services, Mail an email address, Name a name, Link an invitation link.
 1. ■ Open directory: Carol may make Dora a directory, provided Carol is a guardian of Dora.

@@ -1,17 +1,17 @@
 AppStore
-AppStore unites Digital Programs, Digital Signing and Services, and extends the union (GNA, GLP Networking API and Services, in preparation).
+AppStore inherits from Digital Programs, Digital Signing and Services (GNA, GLP Networking API and Services, in preparation).
 A *store* is a service holding a list of programs. Alice *trusts* a store when she has declared it and has not withdrawn the declaration.
 Alice, Bob and Carol are persons, Dave a service, Prog a program.
 1. ■ Open store: Carol may make Dave a store, provided Carol is a guardian of Dave.
 2. ○ Listing. List: Carol may list in Dave Prog of Bob, provided Carol is a guardian of Dave, Dave is a store, Carol trusts Bob as a developer and Carol holds Prog of Bob. Carol lists it after adding her signature to its signatures. Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave and Carol knows Bob. Carol will delist it if she ceases to trust Bob as a developer.
 3. ■ Store trust. Trust store: Alice may declare trust in Dave, provided Dave is a store, Carol is a guardian of Dave, Alice knows Carol and Alice knows Dave. Untrust store: Alice may withdraw her declaration of trust in Dave.
-4. ■ Install from store. Install from store: Alice may ask the store Dave for Prog, provided Alice trusts the store Dave. Give program: Dave gives Alice Prog of Bob, provided Dave lists Prog of Bob and Alice trusts the store Dave. Alice then has the program installed.
+4. ■ Install from store. Install from store: Alice may ask the store Dave for Prog, provided Alice trusts the store Dave. Give program: Dave gives Alice Prog of Bob with the signatures Seals, provided Dave lists Prog of Bob, Dave holds Prog of Bob with the signatures Seals, Alice trusts the store Dave and Alice is not leaving Prog of Bob. Alice then has the program installed.
 Logic pragmas.
-Vocabulary: d is a store = store(d); d lists p of y = lists_program(d,p,y); d has p of y signed by x = listing_signed(d,p,y,x); x trusts the store d = trusts_store(x,d); d has from x a request for p = program_request(d,x,p).
+Vocabulary: d is a store = store(d); d lists p of y = lists_program(d,p,y); x trusts the store d = trusts_store(x,d); d has from x a request for p = program_request(d,x,p).
 After x makes d a store, which requires that d is not a store: d is a store.
-After x lists in d p of y, which requires that d does not list p of anyone: d lists p of y and d has p of y signed by x.
-After x delists from d p of y, which requires that d lists p of y: no longer d lists p of y and d has p of y signed by no one.
+After x lists in d p of y, which requires that d does not list p of any: d lists p of y, x is forwarding p of y to d and d is receiving p of y from x.
+After x delists from d p of y, which requires that d lists p of y: no longer d lists p of y.
 After x declares trust in d, which requires that x does not trust the store d: x trusts the store d.
 After x withdraws x's declaration of trust in d, which requires that x trusts the store d: no longer x trusts the store d.
 After x asks the store d for p, which requires that d does not have from x a request for p: d has from x a request for p.
-After d gives x p of z, which requires that d has from x a request for p and x does not have p of z installed: no longer d has from x a request for p, x holds p of z and x has p of z installed.
+After d gives x p of z with the signatures s, which requires that d has from x a request for p and x does not have p of z installed: no longer d has from x a request for p, x holds p of z, x holds p of z with the signatures s and x has p of z installed.

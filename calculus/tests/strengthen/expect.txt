@@ -1,5 +1,5 @@
 K          commute yes; return yes; recover same
-L          commute yes; return yes; recover same
+L          commute yes; return yes; recover equivalent
 M          commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
 3 contracts, 0 with a fault

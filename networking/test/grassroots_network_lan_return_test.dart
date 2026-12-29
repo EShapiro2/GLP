@@ -593,6 +593,57 @@ void main() {
     await reachedOverLan(dialer, peerId);
   });
 
+  /// "Callback when an agent reported discovered on this underlay is no
+  /// longer discovered on it: its presence is no longer observed and it holds
+  /// no session on the underlay" (GNA §3.1).  In the run of GLP issue 209 the
+  /// side that stayed reported the peer lost as the new session replaced the
+  /// old one, never discovered it again, and so did not report its later
+  /// loss.
+  test(
+      'where a peer whose transport restarted makes a new LAN session, the '
+      'side that stayed has the peer discovered as long as it holds a '
+      'session with it, and lost once when it holds none',
+      timeout: Timeout.none, () async {
+    final (dialerId, peerId) = await pair(0x9f, 0xa0);
+    final (stays, live) = await startNode(peerId, dialerId);
+    final events = <String>[];
+    final lost = Completer<void>();
+    var gone = false;
+    stays.lan!.onPeerDiscovered = (_) => events.add('discovered');
+    stays.lan!.onPeerLost = (_) {
+      events.add('lost');
+      if (gone) lost.complete();
+    };
+    final before = await startDialer(dialerId, peerId);
+    before.debugResolveLanInstance(peerId.lanToken, live);
+    await reachedOverLan(before, peerId);
+    await reachedOverLan(stays, dialerId);
+    expect(events, ['discovered']);
+    final session = stays.debugSessionHash(Underlay.lan, dialerId.publicKey);
+
+    // The dialer comes back at another port, and the side that stayed is
+    // told nothing of its leaving.
+    await before.dispose();
+    final after = await startDialer(dialerId, peerId);
+    after.debugResolveLanInstance(peerId.lanToken, live);
+    await reachedOverLan(after, peerId);
+    await stateWhere(stays.store, (_) =>
+        stays.peerUnderlays(dialerId.publicKey).contains(Underlay.lan));
+    expect(stays.debugSessionHash(Underlay.lan, dialerId.publicKey),
+        isNot(session));
+    // As many times lost as found again, and found last.
+    expect(events.last, 'discovered');
+    expect(events.where((e) => e == 'discovered').length,
+        events.where((e) => e == 'lost').length + 1);
+
+    gone = true;
+    await after.dispose();
+    stays.debugRemoveStalePeers(
+        now: DateTime.now().add(const Duration(hours: 2)));
+    await lost.future;
+    expect(events.last, 'lost');
+  });
+
   /// The ports a peer has left are advertised beside the one it holds, and
   /// resolve after it too (Alice's log of the same run, 01:56:20.949), so an
   /// address resolved is no sign that the session is dead.

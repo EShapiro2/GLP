@@ -2,7 +2,7 @@ Digital Auction
 Interface pragmas.
 Rides: the persons Alice rides with.
 Call: Alice [Call] <ride>
-Bid: Bob [Bid]
+Bid: Bob [Bid] <bid>
 Award: Alice [Award] [Close]
 Arrive: Alice [Arrive]
   Bob [Driver arrive]

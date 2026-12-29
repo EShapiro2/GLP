@@ -1,2 +1,2 @@
 Digital Auction
-Digital Auction inherits Auction, and is a subcontract of Digital Local Overlay.
+Digital Auction inherits Auction, and is a subcontract of Digital Local Overlay and Digital Place.

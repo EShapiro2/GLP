@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grassroots_networking_core/src/protocol/layer_versions.dart';
 import 'package:grassroots_networking_core/src/protocol/protocol_handler.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:cryptography/cryptography.dart';
@@ -35,18 +36,16 @@ void main() {
         final payload = handler.createAnnouncePayload();
 
         // The irreducible record (spec §ANNOUNCE and Liveness):
-        // pubkey(32) + version(2) + signature(64).
+        // pubkey(32) + versions(9) + signature(64).
         expect(payload.length, equals(announcePayloadLength));
 
         // Public key (first 32 bytes)
         final pubkeyFromPayload = payload.sublist(0, 32);
         expect(pubkeyFromPayload, equals(testIdentity.publicKey));
 
-        // Protocol version (next 2 bytes)
-        final versionData =
-            ByteData.view(payload.buffer, payload.offsetInBytes + 32, 2);
-        final version = versionData.getUint16(0, Endian.big);
-        expect(version, equals(ProtocolHandler.protocolVersion));
+        // Version declaration (next 9 bytes)
+        expect(payload.sublist(32, 32 + LayerVersions.length),
+            equals(LayerVersions.smartphone.encode()));
       });
 
       test(
@@ -71,8 +70,8 @@ void main() {
         final decoded = handler.decodeAnnounce(payload);
 
         expect(decoded.publicKey, equals(testIdentity.publicKey));
-        expect(decoded.protocolVersion,
-            equals(ProtocolHandler.protocolVersion));
+        expect(decoded.versions.kind, LayerKind.smartphone);
+        expect(decoded.versions.version, LayerVersions.smartphone.version);
       });
 
       test('throws on a payload longer than the fixed record', () {
@@ -88,9 +87,9 @@ void main() {
       test('throws when a signed payload byte is tampered', () {
         final payload = handler.createAnnouncePayload();
 
-        // Flip a bit inside the version field — structure still parses, but
-        // the trailing signature no longer covers the bytes.
-        payload[33] ^= 0xFF;
+        // Another version of the same kind — structure still parses, but the
+        // trailing signature no longer covers the bytes.
+        payload[33] ^= 0x01;
 
         expect(
           () => handler.decodeAnnounce(payload),
@@ -129,9 +128,7 @@ void main() {
 
         // Well-formed record carrying testIdentity's key + version...
         final record = BytesBuilder()..add(testIdentity.publicKey);
-        final versionBytes = ByteData(2)
-          ..setUint16(0, ProtocolHandler.protocolVersion, Endian.big);
-        record.add(versionBytes.buffer.asUint8List());
+        record.add(LayerVersions.smartphone.encode());
         final recordBytes = record.toBytes();
 
         // ...but signed under a different identity. Forged: an ANNOUNCE whose
@@ -148,29 +145,93 @@ void main() {
       });
     });
 
-    group('protocol version refusal', () {
-      test('an ANNOUNCE carrying a different protocol version is refused',
-          () async {
-        // Build a payload identical to ours but with version+1, re-signed —
-        // structurally valid, wrong protocol (spec: the wire changed
-        // incompatibly; mixed versions are refused at ANNOUNCE).
-        final own = handler.createAnnouncePayload();
-        final tampered = Uint8List.fromList(own.sublist(0, 34));
-        final view = ByteData.view(tampered.buffer);
-        view.setUint16(32, ProtocolHandler.protocolVersion + 1, Endian.big);
-        final resigned = Uint8List.fromList(
-            [...tampered, ...handler.signBytes(tampered)]);
+    group('versions (GNA §2.6)', () {
+      /// A layer of a kind as it would declare itself.
+      LayerVersions layer(LayerKind kind, int version,
+              {required int earliest,
+              required int phone,
+              required int server}) =>
+          LayerVersions(
+              kind: kind,
+              version: version,
+              earliest: earliest,
+              withSmartphone: phone,
+              withServer: server);
 
+      test('an ANNOUNCE of a layer that declares no versions is refused', () {
+        // The record of version 9: the key, the version, the signature.
+        final record =
+            Uint8List.fromList([...testIdentity.publicKey, 0, 9]);
         expect(
-          () => handler.decodeAnnounce(resigned),
+          () => handler.decodeAnnounce(
+              Uint8List.fromList([...record, ...handler.signBytes(record)])),
+          throwsA(isA<FormatException>()),
+        );
+      });
+
+      test('an ANNOUNCE whose versions do not agree with ours is refused', () {
+        final later = ProtocolHandler(
+          identity: testIdentity,
+          sodium: sodium,
+          versions: layer(LayerKind.smartphone, 12,
+              earliest: 11, phone: 12, server: 10),
+        );
+        expect(
+          () => handler.decodeAnnounce(later.createAnnouncePayload()),
           throwsA(isA<FormatException>().having(
               (e) => e.message, 'message', contains('refused'))),
         );
       });
 
-      test('an ANNOUNCE carrying our protocol version is accepted', () {
+      test('an ANNOUNCE whose versions agree with ours is accepted', () {
         final decoded = handler.decodeAnnounce(handler.createAnnouncePayload());
-        expect(decoded.protocolVersion, ProtocolHandler.protocolVersion);
+        expect(decoded.versions.version, LayerVersions.smartphone.version);
+      });
+
+      test('a server updated ahead of the smartphones talks to them as the '
+          'version they work with, and so does a smartphone ahead of the '
+          'servers', () {
+        final phone10 = layer(LayerKind.smartphone, 10,
+            earliest: 10, phone: 10, server: 10);
+        final server10 = layer(LayerKind.server, 10,
+            earliest: 10, phone: 10, server: 10);
+        final server13 = layer(LayerKind.server, 13,
+            earliest: 10, phone: 10, server: 10);
+        final phone12 = layer(LayerKind.smartphone, 12,
+            earliest: 10, phone: 10, server: 10);
+
+        expect(phone10.agreesWith(server13), isTrue);
+        expect(server13.agreesWith(phone10), isTrue);
+        expect(server13.talksAs(phone10), 10);
+        expect(phone10.talksAs(server13), 10);
+        expect(phone12.agreesWith(server10), isTrue);
+        expect(phone12.agreesWith(phone10), isTrue);
+        expect(phone10.agreesWith(phone12), isTrue);
+      });
+
+      test('two layers are refused where either is asked for a version it '
+          'cannot talk as, and each side finds it', () {
+        final phone = layer(LayerKind.smartphone, 10,
+            earliest: 10, phone: 10, server: 10);
+        // It no longer talks as version 10.
+        final server = layer(LayerKind.server, 13,
+            earliest: 12, phone: 10, server: 13);
+        // It asks for a smartphone's version that this smartphone has not.
+        final ahead = layer(LayerKind.server, 13,
+            earliest: 10, phone: 11, server: 13);
+        for (final other in [server, ahead]) {
+          expect(phone.agreesWith(other), isFalse);
+          expect(other.agreesWith(phone), isFalse);
+        }
+      });
+
+      test('a declaration is read as it was written', () {
+        final written = layer(LayerKind.server, 300,
+            earliest: 257, phone: 512, server: 299);
+        final read = LayerVersions.decode(written.encode());
+        expect(read.kind, LayerKind.server);
+        expect([read.version, read.earliest, read.withSmartphone, read.withServer],
+            [300, 257, 512, 299]);
       });
     });
 

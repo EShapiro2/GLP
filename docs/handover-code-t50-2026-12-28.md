@@ -1,14 +1,15 @@
-# Code T50's handover, 2026-12-29 15:56 UTC
+# Code T50's handover, 2026-12-29 20:50 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
 ## Now
 
-1. **The checker** has the Calculus's new W5 and W7 since `main` 8c7f28e81.  Udi's yes to W5's new words is asked by Maths #51; when Calculus T32 tells it, compare `programs/gsc/syntax.glp` with them at once.
-2. **`code/join-32`**, e6f3ec510, `/home/user/wt-32`, not pushed: all that owners released on 29 December.  The Dart and app tests pass.  Sections run in `/home/user/tmp/j33/{a,b,c}.txt` (copies `wt-32b`, `wt-32c`).  It waits on Currencies T29: an open type, `programs/apps/dgc/miniapp.glp` line 23.  Then merge, mail each owner its commit (the merge commits name them), close pull request 271 with a word to Dan.
-3. **The two servers** run a4f690de8, protocol version 9; the join has version 10.  Both take their saved state under the join (tested).  After the merge the text for Udi goes to the coordinator, without `--new-state` and without `--move-queues` (GSA T15).
-4. After the merges: the whole suite on one commit of `main`; the daily print.
-5. The marked change of `CLAUDE.md` here and in Integration that removes helpers, nightly runs and Clouds that no longer exist: to Coordination T25, for Udi's yes.
+1. **`main`** has everything that owners released on 29 December until 18:00 UTC, 52b8c808e.  All tests passed but four networking tests that need IPv6 and the four records of `simulation/CSSN/2026-10-25`, which wait for CSSN's new runs.
+2. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, its sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`. Propose the IPv6 addresses that it prints for `services.json` to GSA T15 (issue 227).
+3. **The checker** on `main` has the Calculus with files 107 and 109 to 111; its verdicts on the 185 contracts of `spheres` 426cc3432 are those of the Calculus's `syntax.py`.
+4. **Code's two rule files**, proposed without the helpers that no longer run: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  The coordinator asks Udi.  At his yes, merge both.
+5. The daily print, 21:47 UTC.
+6. Udi, 20:01 UTC: IVMAT is finished and implemented fully before anything else.  A request of IVMAT T3 comes first.
 
 ## Open
 
@@ -19,22 +20,24 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 
 ## Held
 
-Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres`, at its head, go then:
+Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres` go then these branches, each at its head; the owners' last mails to Code name them:
 
-- `code/cascade-syntax` 4854083ca: the records' verdict by the Calculus's definition.
-- GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m` 942db9cfd; then print Foundation, Nonprofit and Partnership.
-- GCE `claude/project-thread-1gjma6` ffa7d8139; print no app of Charter.
-- GW `claude/gw-t7-w7-conditions` 422e3b819; print Websites and Public Websites.
-- GM `claude/project-thread-qlnybi` 05d1e03c7; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
-- GGGA `claude/ggga-t6-distrust` 97ae6d2fd; print; the rule of Distrust in `IFP_RULES` goes.
-- `IVMAT-buttons` e5e4cadee, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`, Relay.
+- `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the printed Logic pragmas of `spheres` where they are behind (Calculus T32, 17:30 UTC).
+- GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m`; then print Foundation, Nonprofit and Partnership.
+- GCE `claude/project-thread-1gjma6` 22f6cb866; GUI `claude/project-thread-m9hj8o`, the four cards.
+- GW `claude/gw-t7-w7-conditions`; print Websites and Public Websites.
+- GM `claude/project-thread-qlnybi`, its `Matching.txt` on the conflict; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
+- GRH `GRH`.
+- GGGA `claude/ggga-t6-distrust`; print; the rule of Distrust in `IFP_RULES` goes.
+- `IVMAT-buttons`, `IVMAT-cvgi`, CSSN `claude/cssn-children-app-1798350706`, `Website-site`.
+- `IVMAT-envkinds` only after the owners have written the pragmas of the phrases from outside their contracts.
 
-Print no platform of a contract that counts votes until the compiler counts them.
+Print no platform of a contract that counts votes, and none of a subcontract, until the new compiler takes them; `main` keeps the apps that it has.
 
 ## Rules that came
 
 - Udi, 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses."
-- Code puts no question to Udi.  Each goes to the coordinator as the full text for him, after `python3 -I tools/myenglish/check.py --udi`, with its sources in the project files first.
+- Code puts no question to Udi.  Each goes to the coordinator, its sources in the project files first.
 
 ## The two scheduled tasks
 

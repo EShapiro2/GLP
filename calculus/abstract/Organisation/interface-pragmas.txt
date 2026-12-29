@@ -3,10 +3,10 @@ Interface pragmas.
 Look: 🏛️, governance
 Organisations: those Alice is a participant of.
 Create: Alice [Create] <name>
-Found: Alice [Found] <organisation> <role>
-  Alice [Found by an organisation] <organisation> <founder> <officer> <role>
-  Carol: Alice asks for the consent of your organisation Gov to found the organisation Orga.
-Acts of the organisation: Bob [Propose] <act> [Vote]
+Found: Alice [Found] <organisation> <bylaws> <role>
+  Carol [Found by an organisation] <organisation> <bylaws> <role>
+  Alice: Carol asks you to found the organisation Orga for the organisation Gov, as its first officer.
+Acts of the organisation: Bob [Propose] <act> [Vote] <act>
   Alice [Act] <act>
   Bob [Organ act] <act>
 Participation: Bob [Join]
@@ -14,14 +14,14 @@ Participation: Bob [Join]
   Bob [Leave] [Officer leave]
   Alice [Expel]
   Carol [Officer expel]
-Guardian decisions: Carol [Make guardian] <person>
+Guardian decisions: Carol [Make guardian]
   Bob: Carol asks you to be a guardian of the ward Wendy.
   Alice [Make ward guardian]
   Bob: Alice asks that your ward Will be a guardian of her ward Wendy.
   Carol [End guardian]
   Bob [Guardian resign] [Guardian unfriend]
   Alice [Ward retire]
-Officers and organs: Carol [Appoint] <person> <role>
+Officers and organs: Carol [Appoint] <role>
   Bob: Carol asks you to be an officer of the organisation Orga.
   Alice [Establish]
   Bob: Alice asks that your ward Will be an organ of her organisation Orga.
@@ -30,7 +30,7 @@ Officers and organs: Carol [Appoint] <person> <role>
 Amend: Alice [Amend] <amendment>
 Ward and person: Alice [Ward acquaint]
   Bob: Alice wishes that you and her ward Wendy know each other.
-  Alice [Ward befriend] <ward>
+  Alice [Ward befriend]
   Bob: Alice asks that you and her ward Wendy befriend.
   Alice [Ward unfriend]
   Bob [Unfriend]

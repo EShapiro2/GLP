@@ -1,8 +1,8 @@
-/// widowed_writer/1 and widowed_reader/1 (the GLP paper 07835e1,
-/// appendix-guards.tex, the guard table's two rows and the paragraph on link
-/// ends after it): widowed_writer(X) succeeds when the reader paired to the
-/// writer X occurs in no goal of the agent and in no link end the agent
-/// holds, the goal being reduced not counted, and widowed_reader(X?) when the
+/// widowed_writer/1 and widowed_reader/1 (the GLP paper 6596c6b,
+/// appendix-guards.tex, the guard table's two rows and the paragraphs on
+/// reachable variables after it): widowed_writer(X) succeeds when the reader
+/// paired to the writer X is reachable from no goal of the agent, the goal
+/// being reduced not counted, and occurs in no link end the agent holds, and widowed_reader(X?) when the
 /// writer paired to the reader X? does; each is declared in its one mode,
 /// `procedure widowed_writer(_).` and `procedure widowed_reader(_?).`.  A
 /// goal whose guard finds the pair occurring suspends, and is re-tried at
@@ -40,7 +40,8 @@ String _v(Object? term) =>
     '$term'.replaceAllMapped(RegExp(r'^Const\((.*)\)$'), (m) => m[1]!);
 
 void main() {
-  group('widowed_writer(X): the reader paired to the writer occurs nowhere', () {
+  group('widowed_writer(X): the reader paired to the writer is reachable from '
+      'nowhere', () {
     test('succeeds once the goal holding W? has ended', () async {
       final r =
           await _engine().runGoal('watch(W, O), holder(W?, T?), release(T)');
@@ -52,6 +53,22 @@ void main() {
       final r = await _engine().runGoal('watch(W, O), holder(W?, T?)');
       expect(r.status, ExecutionStatus.suspended, reason: '${r.error}');
       expect(r.bindings['O'], isNull);
+    });
+
+    // "A variable is reachable from a goal ... if it occurs in a term that the
+    // agent has assigned to a reader reachable from the goal, and the
+    // assignment has not yet been communicated" (the GLP paper,
+    // appendix-guards.tex, after the guard table).
+    test('suspends while W? is in the term assigned to a reader a goal holds, '
+        'and succeeds once that goal has ended', () async {
+      final held =
+          await _engine().runGoal('watch(W, O), box(W?, B), opened(B?, T?)');
+      expect(held.status, ExecutionStatus.suspended, reason: '${held.error}');
+      expect(held.bindings['O'], isNull);
+      final ended = await _engine()
+          .runGoal('watch(W, O), box(W?, B), opened(B?, T?), release(T)');
+      expect(ended.status, ExecutionStatus.succeeded, reason: '${ended.error}');
+      expect(_v(ended.bindings['O']), 'widowed');
     });
 
     // The guard looks through the agent's goals, and a goal may hold an
@@ -90,7 +107,8 @@ void main() {
     });
   });
 
-  group('widowed_reader(X?): the writer paired to the reader occurs nowhere', () {
+  group('widowed_reader(X?): the writer paired to the reader is reachable from '
+      'nowhere', () {
     // Its success in one agent no well-typed program brings about, the
     // checker refusing a head that leaves an output unassigned: the writer
     // goes with a link end retired, at a crash of the agent that holds it,
