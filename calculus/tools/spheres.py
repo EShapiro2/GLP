@@ -381,6 +381,12 @@ RULES = [
     ('Consensus DAO', 'logic-pragmas.txt', "Alice holds Delos as deciding by consensus, Alice holds the votes of at least Votes persons for Prop of Alice's Delos and Alice has at most Votes persons as a member of Delos.", 'Alice holds Delos as deciding by consensus and Alice sees that every member of the DAO Delos voted for Prop.'),
     ('Consensus DAO', 'logic-pragmas.txt', 'x holds d as deciding by consensus = consensus(x,d);', 'x holds d as deciding by consensus = consensus(x,d); x sees that every member of the DAO d voted for p = dao_all_for(x,p,d);'),
     ('Consensus DAO', 'logic-pragmas.txt', "p asks x's d to decide by consensus; p asks x's d to decide by a majority.", "x sees that every member of the DAO d voted for p; p asks x's d to decide by consensus; p asks x's d to decide by a majority."),
+    # A passed proposal changes the decision rule of a DAO once (GCE T7, 2026-12-29 23:05 UTC, GLP e2e34ac47)
+    ('Consensus DAO', 'logic-pragmas.txt', 'Alice may make Delos decide by consensus,', 'Alice may make Delos decide by consensus by Prop,'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'Alice may make Delos decide by a majority,', 'Alice may make Delos decide by a majority by Prop,'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'x holds d as deciding by consensus = consensus(x,d);', 'x holds d as deciding by consensus = consensus(x,d); x has applied p to d = applied(x,p,d);'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'After x makes d decide by consensus, which requires x does not hold d as deciding by consensus: x holds d as deciding by consensus.', 'After x makes d decide by consensus by p, which requires x does not hold d as deciding by consensus and x has not applied p to d: x holds d as deciding by consensus and x has applied p to d.'),
+    ('Consensus DAO', 'logic-pragmas.txt', 'After x makes d decide by a majority, which requires x holds d as deciding by consensus: no longer x holds d as deciding by consensus.', 'After x makes d decide by a majority by p, which requires x holds d as deciding by consensus and x has not applied p to d: no longer x holds d as deciding by consensus and x has applied p to d.'),
     # The same, GO T20: the act that takes a decision of Orga by the count of votes; W7 fails it for Double and Votes too (record item 314)
     ('Central Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a governor of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a governor of Orga,'),
