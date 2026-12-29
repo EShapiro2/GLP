@@ -28,11 +28,11 @@ Then from `glp_runtime/`:
 printf '../programs/gff/mesh-plays\n:limit 300000000\nplay_unlink(A, B, D).\n:quit\n' | bin/glpc
 ```
 
-The other plays the same way: `play_leave(A, B, C, D)`, `play_triangle(A, B, C, D)`, `play_withdraw(A, B, D, F1, F2, F3, F4, F5)`, `play_oneway(A, B, D)`, `play_friend_leaves(A, B, C, D)`, `play_comes_back(A, B, D)`, `play_held_no_friends(A, B, C, D)`, `play_held_oneway(A, B, D)`.  Each binds every person to the views it was drawn; the last view's machine state is the person's state when the play ends, and the run ends suspended, as GFF's own play does (`programs/apps/gff`).
+The other plays the same way: `play_leave(A, B, C, D)`, `play_triangle(A, B, C, D)`, `play_withdraw(A, B, D, F1, F2, F3, F4, F5)`, `play_oneway(A, B, D)`, `play_friend_leaves(A, B, C, D)`, `play_author_friend_leaves(A, B, C, E, D)`, `play_comes_back(A, B, D)`, `play_held_no_friends(A, B, C, D)`, `play_held_oneway(A, B, D)`.  Each binds every person to the views it was drawn; the last view's machine state is the person's state when the play ends, and the run ends suspended, as GFF's own play does (`programs/apps/gff`).
 
 ## The plays
 
-Dave is the author in each.  A person follows his feed only once they know him (Mesh Following:1, since 2026-12-28).  So each person who knows dave already introduces him, before they follow, to those who do not (Knowledge:3): alice does so in `play_unlink`, `play_triangle`, `play_withdraw`, `play_friend_leaves` and `play_held_no_friends`, bob in `play_comes_back` and `play_held_oneway`, and in `play_leave` alice introduces dave to bob, and bob to carol.  In `play_oneway` both befriend dave.
+Dave is the author in each.  A person follows his feed only once they know him (Mesh Following:1, since 2026-12-28).  So each person who knows dave already introduces him, before they follow, to those who do not (Knowledge:3): alice does so in `play_unlink`, `play_triangle`, `play_withdraw`, `play_friend_leaves`, `play_author_friend_leaves` and `play_held_no_friends`, bob in `play_comes_back` and `play_held_oneway`, and in `play_leave` alice introduces dave to bob, and bob to carol.  In `play_oneway` both befriend dave.
 
 **`play_unlink(A, B, D)`**, Unlink, and the author's friend who keeps her last link.  Alice meets and befriends dave, so she has a dave-pointer to him, and meets bob.  Bob follows dave's feed through alice (Mesh Following:1); he asks her and she grants it (Mesh Links:1, 2).  Alice follows through bob and asks him; bob, linked to her alone, declines and owes her an introduction (Mesh Settling:2).  Alice unfollows (Mesh Links:6): her pointer to dave and her link to bob are two dave-pointers, so neither Unlink nor Leave applies, and she keeps the link.  Bob unfollows with one dave-pointer, and Unlink ends the link (Mesh Leaving:2).
 
@@ -46,6 +46,8 @@ Dave is the author in each.  A person follows his feed only once they know him (
 
 **`play_friend_leaves(A, B, C, D)`**, a friend of the author leaving with two Dave-links (Mesh Leaving:1).  Alice befriends dave and knows bob and carol, who know her and, by her introduction, dave.  Bob and carol follow through alice, ask her and are granted.  Alice follows through bob and asks bob and carol, each linked to her alone, who decline.  Alice unfollows and keeps both links, being a friend of the author with no Dave-link to a third person, and dave's item reaches bob and carol from her.
 
+**`play_author_friend_leaves(A, B, C, E, D)`**, Leave as a friend of the author (Mesh Leaving:1).  Alice befriends dave and knows bob, carol and erin, who know her alone and, by her introduction, dave.  The three follow through alice in turn, ask her and are granted.  Alice follows through bob and asks the three, each linked to her alone, who decline.  Alice unfollows, and Leave ends her links to bob and carol, links the two, and keeps erin: alice's state holds `linked_kept(carol, bob, erin, dave)` and erin's `kept(alice, dave)`.  Dave's item reaches alice from him and erin from alice.  It does not reach bob and carol, who still follow: their one way to dave was through alice, and each has asked everyone they know with a dave-pointer.
+
 **`play_comes_back(A, B, D)`**, a follower who leaves and comes back (Mesh Links:6).  Bob befriends dave and does not follow; alice, who knows bob and, by his introduction, dave, follows through him, asks him and is granted.  She unfollows, and Unlink ends her link.  She follows again: her Unfollow forgot whom she had asked, so she asks bob again and is granted, and dave's item reaches her through bob.
 
 **`play_held_no_friends(A, B, C, D)`**, a request that was held for good before the revision of 2026-12-27 (GFF's review of 2026-12-21).  Alice and carol are dave's friends; bob, their friend, not following, adds dave-pointers to alice and carol, and alice follows through him and asks him.  Bob drops both pointers (Mesh Links:7) and grants her request, and dave's item reaches him.  If bob drops them before alice follows, her Follow is refused and the play stops there.
@@ -57,6 +59,8 @@ In these two plays the holder is not full, so neither is the first known gap of 
 A follower who has left keeps the introductions she owes: bob's final state in `play_unlink` still holds `owes(alice, dave)` after he has left, and no clause ends an `owes` atom but the pass that gives the introduction.  Unfollow ends her `asked_link` atoms (Mesh Links:6), so none is left in the final states of those who have left.
 
 ## Runs
+
+Later on 2026-12-29, `play_author_friend_leaves` was added and ended in the state described above, on the platform of the contracts in GFF T11's wording, which is the same as before it.  No play shows Leave linked partners as a friend of the author.
 
 On 2026-12-29, on the same platform as the runs below, with `play_withdraw` written again so that it reaches Withdraw, all nine plays ended in the state described above.
 
