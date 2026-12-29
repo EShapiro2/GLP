@@ -78,6 +78,7 @@ FUNL = "Functions: "   # 'Functions: n is the root of m.': a state that is a fun
 REN = re.compile(r"^Renaming of (.+?): (.*)\.$")      # 'Renaming of Guardians: an organisation for a ward.': the words for words of a renaming
 PUT = re.compile(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,.]|$)")      # a citation that puts one of its names for a name of the act cited: 'Child add: Warded Groups:3 Ward add, Will in place of Bob' (Calculus #8, third task, 2026-11-24)
 OPL = "Operated: "   # 'Operated: z is a child.': an agent of which the state holds is operated by a person, and an act that it guards is taken by its own will (Calculus 319a897, Definition Operational semantics, rule Will)
+OPD = re.compile(r"An? \*([a-z]+)\* is a ward that an? [^.;]*?\boperates\b")   # 'A *child* is a ward that a minor operates, ...': the definition says it, with no line 'Operated' (Calculus T32, 2026-12-29 17:40 UTC; CSSN T24)
 CMPL = "Computable: "   # the Calculus at 218883b, Section 2.2: 'Computable: phrase, ...' declares each phrase computable; read as ENVL
 DERL = re.compile(r"^([b-z][ ',].*?) if ([^:]+)\.$")      # 'x points beyond y if x points to z and x is further from z than from y.': the phrase before 'if' is derived, its clause the facts after it (the Calculus, Section 2.2; Udi, 2026-12-28 20:28 UTC, record item 339)
 ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform gives, an environment predicate of the term; no act adds or ends it
@@ -654,6 +655,9 @@ def read_gr(name, d="gr"):
     dfl = []           # the 'Default: ' lines, read once every 'Parameters: ' line is
     for i, l in enumerate(lines[1:]):
         m = CLAUSE.match(l)
+        for w in OPD.findall(l) if not m else []:
+            if "z is a " + w not in c.own.op:
+                c.own.op.append("z is a " + w)
         if m:
             c.clauses.append((int(m.group(1)), m.group(2), params_in(m.group(3), c.params)))
         elif l == PRAGMAS:
