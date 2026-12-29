@@ -80,11 +80,16 @@ class SavedStateFormatException implements Exception {
 /// not read.  Version 9 (2026-12-26) writes, with each stream of the seam, the
 /// agents it was given and that were not taken off it since
 /// ([PlaceStreams.present]; audit issue 339); a version-8 state is read, with
-/// none.  A state of an earlier version is
+/// none.  Version 10 (2026-12-29) writes, with each goal waiting on a timer,
+/// the deadline of its wait on the machine's clock, or none where the timer
+/// had fired and its firing was not yet applied, so that a restart sets the
+/// timer again (audit issue 287; [GlpRuntime.rearmRestoredWaits]); a state of
+/// version 8 or 9 is read, and each wait in it is due at the restart, since
+/// its deadline was not kept.  A state of an earlier version is
 /// lost at the restart, and the agent starts afresh (IGLP db0a117,
 /// "Persistence", Failure; [SavedStateFormatException]).
 const List<int> savedStateMagic = [0x47, 0x4C, 0x50, 0x53];
-const int savedStateVersion = 9;
+const int savedStateVersion = 10;
 
 /// The earliest format version still read.
 const int earliestSavedStateVersion = 8;
@@ -315,6 +320,7 @@ class StateWriter {
 
   void u8(int v) => _roots.u8(v);
   void uint(int v) => _roots.uint(v);
+  void sint(int v) => _roots.sint(v);
   void boolean(bool v) => _roots.u8(v ? 1 : 0);
   void str(String s) => _roots.str(s);
   void optStr(String? s) {
@@ -330,6 +336,11 @@ class StateWriter {
   void optCell(HeapCell? c) {
     boolean(c != null);
     if (c != null) cell(c);
+  }
+
+  void optSint(int? v) {
+    boolean(v != null);
+    if (v != null) sint(v);
   }
 
   void term(Term t) => _term(_roots, t);
@@ -785,6 +796,8 @@ class StateReader {
 
   int u8() => _in.u8();
   int uint() => _in.uint();
+  int sint() => _in.sint();
+  int? optSint() => boolean() ? sint() : null;
   bool boolean() => _in.u8() == 1;
   String str() => _in.str();
   String? optStr() => boolean() ? str() : null;

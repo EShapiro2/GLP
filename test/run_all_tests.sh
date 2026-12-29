@@ -24,7 +24,7 @@
 #   APPS - The apps of the contracts (programs/apps), mini-apps compiled down the cascade: GKK's, GSG's, GSN's, GSNP's, GAI's, GC's and GB's
 #   TY - The tight typing discipline: no untyped procedure and no open type off test/OPEN_TYPES
 #   NET - networking's own tests (GNA): flutter test in networking/ and networking/glue, dart test in networking/core, flutter test in servers/directory
-#   DL - the debugging log service of the phones (servers/debuglog): dart test there
+#   DL - two servers, the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service): dart test in each
 #   OR - Udi's rules kept (tools/myenglish/rules_guard.py) and check.py --test
 #
 # Every section runs unless GLP_SECTIONS names a subset ("Section selection"
@@ -8958,6 +8958,18 @@ check "MB8 nearby: remove(nearby(pan)) closes the stream" "\[alice\] closed$" "$
 check_not "MB8 nearby: nothing is gone while the adjacency stands" "\[alice\] gone(" "$mb8"
 check_not "MB8 no failed goal" "→ failed" "$mb8"
 
+# MB9: a fired timer wakes its agent (GLP Task 5a, 2026-12-17; IGLP, Implementation Notes, "Event-driven execution", which lists the start, a delivered message, the person's act and a place event as an agent's events: a fired timer is one more, a point for the paper's owner).  alice alone, with no peer, no person's act and no message, arms wait_until(T + 500) at her start and tells her person armed(T); when the timer fires her waiter runs and tells her person fired(T2) (timer_wake_boot.glp).  The play's horizon is :timers 2000: the boot settles once every timer due within 2000 ms of its call to settle, made as soon as the agents are started, has fired and its work is done, and the play's one timer, 500 ms, falls well inside it.  Until 2026-12-17 the firing woke the waiter and nothing ran it, and the boot settled at once with armed(T) alone.
+mb9=$("$REPL_RUN" <<HEREDOC
+:timers 2000
+:boot $GLP_DIR/programs/tests/multiagent/timer_wake_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "MB9 timer wake: the boot settles with one agent" "Boot settled: 1 agents" "$mb9"
+check "MB9 timer wake: alice arms the timer at her start" "\[alice\] armed([0-9]*)$" "$mb9"
+check "MB9 timer wake: the fired timer runs alice's waiter with no other event, the boot settling only after it" "\[alice\] fired([0-9]*)$" "$mb9"
+check_not "MB9 no failed goal" "→ failed" "$mb9"
+
 echo ""
 fi  # Section MB
 
@@ -10502,6 +10514,40 @@ check "APPS gb bonds: once the loan is taken bob holds the two Alice-coins and b
 check "APPS gb bonds: alice redeems the Bob-bond bb1 due day 5 once the current date at bob, its issuer, is day 5, against the Alice-coin a1 bob holds, nobody asked, and comes to know the coin's issuer, herself (Bonds:1, Redeem bond: today(Bob,Today), Day at most Today, knows(Alice,Carol))" "\[redeem_bond(alice, bob, 5, \[bb1\], alice)\]), view(alice, \[note(alice, coin, a1), knows(alice), note(bob, bond(5), bb2), note(bob, bond(5), bb3)," "$apps_gb_flat"
 check "APPS gb bonds: ... and bob holds the bond presented, bb1, and the Alice-coin a2" "view(bob, \[note(bob, bond(5), bb1), note(alice, coin, a2), knows(alice), note(bob, bond(5), bb4), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
 check "APPS gb bonds: carol answers yes to alice's deposit of the Alice-coins a3 and a4 for bob on the condition day 10, and holds them in escrow from alice for bob, each an escrow note (Coins, Deposit: escrow_note(Carol,Dave,Type,Alice,Bob,Cond,*SumSet))" "gave(deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice)), yes), view(carol, \[knows(alice), identity, person\], \[alice\], \[deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice))\]), view(carol, \[escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a3), escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a4), knows(alice), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
+
+# The app of Denominated Currencies, programs/apps/dgc: the same host on the platform of Currencies' contract programs/currencies/sovereign/Denominated-Currencies.txt, its wrapper the same file as GSG's, the agent reading the current date from the machine's clock by now/1, each person setting the clock to day 1; two executions over one conversation (play_denominated), in the denomination usd: each establishes their identity, alice meets bob, each issues two coins of their own, their first issue, and alice three bonds due day 10; alice swaps her coins for bob's; bob accepts one more Alice-coin in payment and pays alice her coin a1; and alice pays it back to him, nobody asked, which uses up his acceptance (Denominated Currencies:1 to :4) (Currencies T29).
+check "APPS dgc: platform.vglp is what vGLP's compiler prints from Denominated-Currencies.glp and .txt" "^dgc/platform.vglp: as printed$" "$apps_print"
+check "APPS dgc: the types written again hold the atoms of the platform, a note with its denomination, note(Peer, CValue, CValue, CValue), and the acceptances, accepts(Peer, CValue, CValue) (Denominated-Currencies.txt, Vocabulary)" "^Atom     ::= identity ; person ; knows(Peer) ; note(Peer, CValue, CValue, CValue) ; issued_in(CValue) ; escrow_note(Peer, CValue, CValue, Peer, Peer, Speech, CValue) ; escrow_denomination(Peer, Peer, Speech, CValue) ; issued_bond_in(CValue, Integer) ; accepts(Peer, CValue, CValue)\.$" "$(cat "$GLP_DIR/programs/apps/dgc/self.glp")"
+if cmp -s "$GLP_DIR/programs/apps/gsg/miniapp.glp" "$GLP_DIR/programs/apps/dgc/miniapp.glp"; then
+    _check_pass "APPS dgc: miniapp.glp is the same file as GSG's app's"
+else
+    _check_fail "APPS dgc: miniapp.glp is the same file as GSG's app's" "programs/apps/dgc/miniapp.glp differs from programs/apps/gsg/miniapp.glp"
+fi
+APPS_ART=$(mktemp -d)
+apps_dgc=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/dgc $APPS_ART
+$GLP_DIR/programs/apps/dgc
+:limit 60000000
+play_denominated(A, B).
+:quit
+HEREDOC
+2>&1)
+rm -rf "$APPS_ART"
+apps_dgc_flat=$(echo "$apps_dgc" | sed -e "s/, \[tab('Contacts', knows), tab('Notes', note)\])/)/g")
+check "APPS dgc: the mini-app's artefact is certified" "dgc.glpw --- certified under" "$apps_dgc"
+check "APPS dgc loads" "Loaded program: .*programs/apps/dgc$" "$apps_dgc"
+check_not "APPS dgc: no failed play" "→ failed" "$apps_dgc"
+check_not "APPS dgc: no error" "Error" "$apps_dgc"
+check "APPS dgc: the run suspends, no agent left with an own transaction or a trigger" "→ suspended" "$apps_dgc"
+check_not "APPS dgc: ... and is not stopped at the limit" "capped" "$apps_dgc"
+check_not "APPS dgc: no attempt refused" "refused(" "$apps_dgc"
+check "APPS dgc: alice's first issue, two usd-denominated Alice-coins, records the denomination, issued_in(usd) (Denominated Coins, First issue)" "\[first_issue(alice, usd, \[a1, a2\], 2)\]), view(alice, \[note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), knows(bob), identity, person\], \[bob\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice issues three usd-denominated Alice-bonds due day 10, on record, later than day 1, the current date (Denominated Currencies:1)" "\[issue_denominated_bond(alice, 10, usd, \[ab1, ab2, ab3\], 3)\]), view(alice, \[note(alice, bond(10), usd, ab1), note(alice, bond(10), usd, ab2), note(alice, bond(10), usd, ab3), issued_bond_in(usd, 10)," "$apps_dgc_flat"
+check "APPS dgc: bob answers yes to the swap of two Alice-coins for two Bob-coins, of the one denomination usd (Denominated Currencies:2, Swap)" "gave(swap(alice, bob, alice, bob, coin, usd, \[a1, a2\], 2, coin, 2), yes)" "$apps_dgc_flat"
+check "APPS dgc: bob, who holds an Alice-coin, accepts one more in payment, the acceptance l1 (Denominated Currencies:3, Accept)" "\[accept(bob, alice, usd, \[l1\], 1)\]), view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice pays bob the Alice-coin a1, which he accepts (Denominated Currencies:4, Pay own accepted coins)" "\[pay_own_accepted_coins(alice, bob, usd, \[a1\])\]), view(alice, \[knows(bob), note(bob, coin, usd, b1), note(bob, coin, usd, b2), note(alice, bond(10), usd, ab1)" "$apps_dgc_flat"
+check "APPS dgc: ... and bob holds it, his acceptance l1 used up" "view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\]), view(bob, \[note(alice, coin, usd, a1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check_not "APPS dgc: ... and nobody asks bob of the payment" "gave(pay_own_accepted_coins" "$apps_dgc_flat"
 
 # Each app on two smartphones: the super-app of programs/social/graph/core on two isolates, each person with its own key pair, hosting the app from its certified artefact, gsg.glpw or gsn.glpw, which :artefact writes beside the super-app and load_file/2 reads there (programs/apps/gsg_boot.glp, gsn_boot.glp).  The two persons' lines interleave as the isolates run; each person's lines, their prefix stripped, are held exactly, in order: what the super-app told the person, sg(...), and the mini-app's screen, the steps of play_friends and play_network.
 # A boot prints each line an agent sends its person in GLP syntax, as the REPL prints a binding, a quoted constant quoted, so that the line reads back as the term: utterance('Flood on Main Street') (GLP #9 Cowork, Code_inbox 2026-10-20 09:22 UTC, item 4.2).
@@ -12236,23 +12282,23 @@ fi  # Section NET
 
 if _section DL; then
 # =============================================================================
-# Section DL: the debugging log service of the phones (servers/debuglog)
+# Section DL: the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service)
 # =============================================================================
 #
 # GLP/phones/docs/debugging.md, "The log service": `dart test` in
-# servers/debuglog, as Section NET runs networking/core: under the watchdog,
-# the raw output and json report in the run's directory (dl.txt and dl.json),
-# each failing test a FAIL line "servers/debuglog/test/<file>: <test name>",
+# servers/debuglog, and in servers/gpw/name_service (GW T7, 2026-12-29 14:26 UTC), as Section NET runs networking/core: under the watchdog,
+# the raw output and json report in the run's directory (dl-<server>.txt and .json),
+# each failing test a FAIL line "<server>/test/<file>: <test name>",
 # a missing dart or a run that exits non-zero naming no failing test a hard
 # failure.  No known-red list: a red test fails it.
-echo "=== Section DL: the debugging log service (servers/debuglog) ==="
+echo "=== Section DL: the debugging log service and the name service ==="
 echo ""
 DL_RAW_DIR="$SUITE_RUN_DIR"
 mkdir -p "$DL_RAW_DIR" 2>/dev/null || true
-DL_REL="servers/debuglog"
-DL_RAW="$DL_RAW_DIR/dl.txt"
-DL_JSON="$DL_RAW_DIR/dl.json"
-echo "  (raw output and json report in $DL_RAW_DIR: dl.txt and dl.json)"
+for DL_REL in servers/debuglog servers/gpw/name_service; do
+DL_RAW="$DL_RAW_DIR/dl-$(basename "$DL_REL").txt"
+DL_JSON="$DL_RAW_DIR/dl-$(basename "$DL_REL").json"
+echo "  $DL_REL (raw output and json report: $DL_RAW and .json)"
 DL_PASSED=0
 DL_FAILED=0
 if ! command -v dart >/dev/null 2>&1; then
@@ -12294,8 +12340,9 @@ fi
 PASS=$((PASS + DL_PASSED))
 FAIL=$((FAIL + DL_FAILED))
 if [ $DL_FAILED -eq 0 ]; then
-    echo "  PASS: All $DL_PASSED debugging log service tests passed"
+    echo "  PASS: all $DL_PASSED tests of $DL_REL passed"
 fi
+done
 
 echo ""
 
