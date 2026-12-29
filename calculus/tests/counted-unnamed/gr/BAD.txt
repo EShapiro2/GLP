@@ -1,0 +1,8 @@
+BAD
+BAD inherits from Coins.
+Alice and Bob are persons, Sum a number.
+1. ■ Give: Alice may give Bob Sum gems, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x holds n gems = gems(x,n).
+After x gives y n gems: no longer x holds n gems and y holds n gems.
+Counted: x holds n stones.
