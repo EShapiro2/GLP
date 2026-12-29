@@ -5,16 +5,19 @@
 /// Agents make variable pairs, send their ends to each other in cold calls and
 /// inside values, join them, and assign the writers, while the messages are
 /// delivered in any order, some of them twice, and each report of a held link
-/// is authorised after a while.  When all is delivered and authorised, every
+/// is authorised after a while; and now and then an agent terminates and is
+/// restarted from its saved state ("Graceful Exit, Crash and Restart").  When all is delivered and authorised, every
 /// reader has the value of its writer, wherever the two went, and no agent has
 /// an entry, a record, a goal, a pending value or anything held.
 library;
 
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart' show deepDeref;
 import 'package:glp_runtime/runtime/runtime.dart';
+import 'package:glp_runtime/runtime/saved_state.dart';
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:test/test.dart';
 
@@ -41,6 +44,29 @@ class _Agent {
     ctx.wp.initializeSerializerEntry(w);
     input = VarRef(r);
   }
+
+  /// The agent [a] restarted from its saved state, with the ends it has.
+  _Agent.restarted(_Agent a) {
+    final w = StateWriter(
+        programIdentity: Uint8List(0),
+        agentName: a.ctx.agentId,
+        agentKey: Uint8List(0));
+    a.rt.saveState(w);
+    a.ctx.saveState(w);
+    w.term(a.input);
+    for (final e in a.ends) {
+      w.term(e.term);
+    }
+    final r = StateReader(w.finish())..readTables(appModule: null);
+    ctx = MadContext(agentId: a.ctx.agentId, runtime: rt);
+    rt.restoreState(r);
+    ctx.restoreState(r);
+    input = r.term();
+    for (final e in a.ends) {
+      ends.add(_End(e.id, e.isWriter, r.term()));
+    }
+    r.expectEnd();
+  }
 }
 
 class _Run {
@@ -58,13 +84,21 @@ class _Run {
   _Run(int seed, List<String> names)
       : rng = Random(seed),
         agents = {for (final n in names) n: _Agent(n)} {
-    for (final MapEntry(key: from, value: a) in agents.entries) {
-      a.ctx.onMessageReady = (to, m) =>
-          messages.add((from: from, to: to, payload: m.payload));
-      a.ctx.traceSink = (line) {
-        if (line.contains('joined with')) joins++;
-      };
-    }
+    agents.values.forEach(connect);
+  }
+
+  void connect(_Agent a) {
+    a.ctx.onMessageReady = (to, m) =>
+        messages.add((from: a.ctx.agentId, to: to, payload: m.payload));
+    a.ctx.traceSink = (line) {
+      if (line.contains('joined with')) joins++;
+    };
+  }
+
+  void restart(String name) {
+    final a = _Agent.restarted(agents[name]!);
+    agents[name] = a;
+    connect(a);
   }
 
   T pick<T>(List<T> xs) => xs[rng.nextInt(xs.length)];
@@ -182,6 +216,7 @@ class _Run {
 
   void run(int steps) {
     for (var i = 0; i < steps; i++) {
+      if (rng.nextInt(30) == 0) restart(pick(agents.keys.toList()));
       final a = pick(agents.values.toList());
       switch (rng.nextInt(10)) {
         case 0:
