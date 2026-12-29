@@ -1,7 +1,6 @@
 Digital Encounters
 Digital Encounters inherits from Digital Acquaintance and Digital Place.
-A person is *nearby* Alice when the two are in one place.
-A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.
+Two parties are *nearby* each other when they are in one place.
 Alice and Bob are persons, Spot a place.
 1. ■ Open place: Alice may declare her place open. Close place: Alice may close her place.
 2. ■ Encounter: Alice and Bob may jointly meet at an open place, provided Alice is a person, Bob is a person, Alice does not know Bob, Bob does not know Alice, Alice and Bob are nearby each other at Spot, Alice has declared the place open and Bob has declared the place open.

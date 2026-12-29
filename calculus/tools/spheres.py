@@ -59,8 +59,6 @@ HELD_ABS = ['Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging',
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
 RENAMED = {'Forwarding': 'Signing'}
-# What the contract.txt of a Digital X has after its first line.  Digital Encounters: Digital Grassroots Contracts 8fcd0eb, Section 4.
-DIG_TEXT = {'Encounters': 'A person is nearby Alice when her phone reaches theirs by Bluetooth or the local network, without the Internet.'}
 HELD_DIG = ['Digital Identity']     # no Digital Proxy: a person and their personal machine are one agent (Digital Grassroots Contracts eb118de; Udi 2026-12-26 10:03 and 10:13 UTC).  Both are at the tag digital-proxy-2026-12-26-spheres
 # Digital X for these also, which Digital Grassroots Contracts presents.
 ALSO = ['Identity', 'Acquaintance', 'Friendship', 'Ward', 'Guardians', 'Groups', 'Signing', 'Warded Signing', 'Gossip', 'Matching', 'Notes', 'Coins',
@@ -543,6 +541,7 @@ RULES_DIG = [
     ('Services', 'logic-pragmas.txt', 'is a ward operated by a machine', 'is a ward hosted by a machine'),
     ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
     # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
+    ('Rendezvous', 'contract.txt', 'Rendezvous inherits from Services.', 'Rendezvous inherits from Services and Digital Time.'),     # a link expires by the current time of the server (Udi, 2026-12-29 21:55 UTC, file 112, item 16)
     ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m on its page: no longer', 'After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m off its page: no longer', 'After x delists from d by e under m off its page, which requires d lists x by e under m off its page: no longer'),
@@ -833,13 +832,9 @@ def plan():
                     if old not in t:
                         raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (d, f, old[:60]))
                     t = t.replace(old, new)
-            if n in DIG_TEXT:       # after the definitions of X
-                ls = t.split('\n')
-                ls.insert(next(i for i, l in enumerate(ls) if l.startswith('Alice and Bob are persons')), DIG_TEXT[n])
-                t = '\n'.join(ls)
             fs[f] = t      # Digital Notes has the definition of Notes (Maths #38, 2026-12-19 18:24 UTC, item 2 (d))
             if f == 'contract.txt':
-                fs[SHORT] = '\n'.join(ls[:2] + [DIG_TEXT[x] for x in [n] if x in DIG_TEXT]) + '\n'      # the first line only, written in the sphere; the tree has the text
+                fs[SHORT] = '\n'.join(ls[:2]) + '\n'      # the first line only, written in the sphere; the tree has the text
         digital[d] = fs
         how.append((d, 'digital', 'digital of ' + n))
     for n in sorted(only):
@@ -1027,7 +1022,7 @@ IMP = 'implementation-pragmas.txt'
 # GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
 IMP_RULES = {
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
-                    "Use link: expired(Dave, Link), the links whose expiry has passed, which Dave keeps current, by now/1 against the link's expiry."),
+                    "Use link: Dave holds Link expired if his current time is after the expiry that Link names."),
                    (None, "Reach: Alice's app makes each request with a new serial, as it makes a link."),     # GSA T13, audit 328
                    (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
@@ -1036,8 +1031,11 @@ IMP_RULES = {
     'Digital Encounters': [("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
                            ("Found by the phone: x is nearby y.", None),
                            (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."),
-                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.')],
-    # how a phone finds a place: vGLP T42, 2026-12-29 21:02 and 21:05 UTC, with GSA T15, GRH T5 and GO T20
+                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.'),
+                           (None, "Encounter: Alice's phone takes the place of another such person only while it reaches the phone of each such person at that place."),
+                           (None, "Encounter: if Alice's phone reaches several such persons with smaller keys, it takes the places of those she has not met, one after the other, and stays at each until the two have met or their phones no longer reach each other.  It then stays where it is."),
+                           (None, 'Encounter: let Alice have met each such person with a smaller key that her phone reaches, and each such person at her place that it reaches.  If a person with a larger key whom she has not met cannot take her place, since their phone does not reach another person there, her phone makes a new place at her position.')],
+    # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
     'Digital Place': [(None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
                       (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
                       (None, 'Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.')],
