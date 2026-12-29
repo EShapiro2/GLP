@@ -2908,6 +2908,16 @@ const compiledHeader =
     '%% (vGLP, Definition "Canonical Compilation").  Do not edit: edit\n'
     '%% the .vglp source and compile again.\n';
 
+/// Whether [text], a file's, begins with [compiledHeader]: whether the compiler
+/// wrote it.  Its lines may end as Windows ends them, which git for Windows
+/// makes of every text file it checks out: until 2026-12-29 no compiled module
+/// was known there, and a program with one was refused, its types undefined
+/// (GLP issue 182).
+bool isCompiledText(String text) =>
+    text.startsWith(compiledHeader) || text.startsWith(_compiledHeaderCrLf);
+
+final _compiledHeaderCrLf = compiledHeader.replaceAll('\n', '\r\n');
+
 class _Emitted {
   final ProcDecl? decl;
   final Procedure procedure;
