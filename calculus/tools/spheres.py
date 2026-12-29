@@ -1029,7 +1029,12 @@ IMP_RULES = {
     # `x is nearby y' is no phrase of Encounters since Place: `nearby each other at p' is of the places of the two (Udi, 2026-12-29 20:19 UTC; vGLP T42, 20:41 UTC, item 6)
     'Digital Encounters': [("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
                            ("Found by the phone: x is nearby y.", None),
-                           (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
+                           (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."),
+                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.')],
+    # how a phone finds a place: vGLP T42, 2026-12-29 21:02 and 21:05 UTC, with GSA T15, GRH T5 and GO T20
+    'Digital Place': [(None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
+                      (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
+                      (None, 'Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.')],
 }
 
 
@@ -1054,9 +1059,9 @@ def implementations(digital):
     for n, rules in IMP_RULES.items():
         x = n[len('Digital '):] if n.startswith('Digital ') else n
         f = files.get(NM.file_of(x)) or files.get(NM.glp_name(x)) or files.get(x)
-        if not f:
+        if not f and any(old for old, _ in rules):      # a contract new in the spheres, as Place, has no owner's text on main yet
             raise SystemExit("spheres.py: no text of %s on GLP main for its Implementation pragmas" % n)
-        ls = implementation_of(f[2])
+        ls = implementation_of(f[2]) if f else []
         for old, new in rules:
             if old is None:
                 if new not in ls:      # the owner's text on main may have it already
