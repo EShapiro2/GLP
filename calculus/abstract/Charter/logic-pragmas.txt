@@ -1,7 +1,7 @@
 Charter
 Charter restricts Organisation.
 A *chartered organisation* is an organisation whose bylaws are its *charter*: its acts are decided as the bylaws say, but the charter is amended only when as many have voted on the amendment as the organisation has officers.
-Alice is a person, Orga an organisation, Motion an act of Orga.
+Alice is a person, Orga an organisation, Motion an act.
 1. ■ Amend: Organisation:5 Amend, only if at least as many persons voted on Motion in Orga as Orga has officers.
 Logic pragmas.
 Vocabulary: at least as many persons voted on m in z as z has officers = all_voted(z,m).

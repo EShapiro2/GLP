@@ -7,16 +7,14 @@ Leave, Expel: Bob [Leave] <director>
   Bob [Officer leave] <director>
   Decider: Bob asks to end his participation and his office in Orga.
   Codecider: Bob asks to end his participation and his office in Orga.
-  Bob [Expel] <officer> <director>
-  Decider: Bob consents to end his participation in Orga.
-  DeciderB: Bob consents to end his participation in Orga.
-  Codecider: Bob consents to end his participation in Orga.
-  CodeciderB: Bob consents to end his participation in Orga.
-  Bob [Officer expel] <director>
-  Decider: Bob consents to end his participation and his office in Orga.
-  DeciderB: Bob consents to end his participation and his office in Orga.
-  Codecider: Bob consents to end his participation and his office in Orga.
-  CodeciderB: Bob consents to end his participation and his office in Orga.
+  Alice [Expel] <director>
+  Bob: Alice asks to end your participation in Orga.
+  Decider: Alice asks to end Bob's participation in Orga.
+  Codecider: Alice asks to end Bob's participation in Orga.
+  Carol [Officer expel] <director>
+  Bob: Carol asks to end your participation and your office in Orga.
+  Decider: Carol asks to end Bob's participation and his office in Orga.
+  Codecider: Carol asks to end Bob's participation and his office in Orga.
 Bank deposit: Bob [Bank deposit] <amount>
 Loan: Alice [Loan] <denomination> <amount> <maturity> <total>
   Bob: Alice offers you coins of Orga for your bonds.

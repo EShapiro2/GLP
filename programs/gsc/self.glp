@@ -2423,8 +2423,23 @@ Fault ::= no_introductory_act
         ; value_type(Constant, Constant)
         ; value_number(Constant, Number)
         ; item_argument(Constant, Constant)
-        ; unsupplied(Constant, Constant).
+        ; unsupplied(Constant, Constant)
+        ; no_initiator(Constant, Misses)
+        ; no_change(Constant)
+        ; head_predicate(Constant, Integer, Atom)
+        ; computable_wildcard(Constant, Integer, Atom)
+        ; no_provenance(Constant, Constant)
+        ; derived_wildcard(Constant, Integer, Atom)
+        ; clause_repeated(Constant, Constant)
+        ; clause_agent(Constant, SAtom)
+        ; clause_derived(Constant, SAtom)
+        ; clause_wildcard(Constant, SAtom)
+        ; clause_unbound(Constant, Constant).
 Faults  ::= [] ; [Fault | Faults].
+% missing(Role, Vars): the variables of a schema that its role Role is not
+% given (syntax.glp, W7).
+Miss    ::= missing(Integer, Args).
+Misses  ::= [] ; [Miss | Misses].
 % What def:signature is decided against (volition.glp): sig(Is, Cj, OA, OD,
 % TA, TD), the indices of a schema's agent roles, its conjuncts, the
 % predicates of the atoms it adds and of those it deletes or clears, and the
@@ -4565,24 +4580,52 @@ check_read([], C, V?) :- ground(C?) |
     check # check_env_params(D?, Ev?, Pm?, V).
 check_read([F|Fs], _, malformed([F?|Fs?])).
 
-% The verdict by the Calculus's Definition "Syntax" (syntax.glp), C the contract and Cs its supercontracts.
-imported procedure syntax#syntax(NDeclared?, NDeclareds?, Preds?, Verdict).
-exported procedure syntax(WDeclared?, WDeclareds?, Verdict).
-syntax(C, Cs, V?) :- ground(C?), ground(Cs?) |
-    read_faults(C?, F),
-    syntax_read(F?, C?, Cs?, V).
+% The verdict by the Calculus's Definition "Syntax" (syntax.glp), C the contract and Cs its supercontracts.  Before the contract of syntax/3 its declarations may stand that no other reader of a term reads (Calculus T32, Code_inbox 2026-12-29 14:26 UTC, items 3 and 4): functional([P, ...], C), each P a computable predicate that is functional, its value last, today being so with no declaration; and derived([clause(P, [X1, ..., Xk], Atoms), ...], C), each P a derived predicate with its clause, X1 its agent and Atoms the atoms of its body, each with its agent first, as an atom of a schema.  A clause has its variables by their names.
+DClause   ::= clause(Constant, PNames, SAtoms).
+DClauses  ::= [] ; [DClause | DClauses].
+YDeclared ::= WDeclared ; functional(Preds, YDeclared) ; derived(DClauses, YDeclared).
+YDeclareds ::= [] ; [YDeclared | YDeclareds].
+% yd(D, Fn, Der): a contract as another reader reads it, its functional predicates and its clauses.
+YParts    ::= yd(WDeclared, Preds, DClauses).
 
-procedure syntax_read(Faults?, WDeclared?, WDeclareds?, Verdict).
-syntax_read([], C, Cs, V?) :- ground(C?) |
+procedure y_parts(YDeclared?, Preds?, DClauses?, YParts).
+y_parts(functional(Ps, C), Fn, Der, R?) :- preds_app(Ps?, Fn?, Fn1), y_parts(C?, Fn1?, Der?, R).
+y_parts(derived(Cs, C), Fn, Der, R?) :- clauses_app(Cs?, Der?, Der1), y_parts(C?, Fn?, Der1?, R).
+y_parts([], Fn, Der, yd([], Fn?, Der?)).
+y_parts([S|Ss], Fn, Der, yd([S?|Ss?], Fn?, Der?)).
+y_parts(reflexive(Rf, B), Fn, Der, yd(reflexive(Rf?, B?), Fn?, Der?)).
+y_parts(environment(Ev, B), Fn, Der, yd(environment(Ev?, B?), Fn?, Der?)).
+y_parts(parametric(Pm, D), Fn, Der, yd(parametric(Pm?, D?), Fn?, Der?)).
+
+procedure clauses_app(DClauses?, DClauses?, DClauses).
+clauses_app([], T, T?).
+clauses_app([C|Cs], T, [C?|R?]) :- clauses_app(Cs?, T?, R).
+
+imported procedure syntax#syntax(NDeclared?, NDeclareds?, Preds?, Preds?, DClauses?, Verdict).
+exported procedure syntax(YDeclared?, YDeclareds?, Verdict).
+syntax(Y, Ys, V?) :-
+    y_parts(Y?, [], [], P),
+    syntax_parts(P?, Ys?, V).
+
+procedure syntax_parts(YParts?, YDeclareds?, Verdict).
+syntax_parts(yd(C, Fn, Der), Cs, V?) :- ground(C?) |
+    read_faults(C?, F),
+    syntax_read(F?, C?, Fn?, Der?, Cs?, V).
+
+procedure syntax_read(Faults?, WDeclared?, Preds?, DClauses?, YDeclareds?, Verdict).
+syntax_read([], C, Fn, Der, Cs, V?) :- ground(C?) |
     unnamed(C?, D),
     env_preds(C?, Ev),
     unnamed_all(Cs?, Ds),
-    syntax # syntax(D?, Ds?, Ev?, V).
-syntax_read([F|Fs], _, _, malformed([F?|Fs?])).
+    syntax # syntax(D?, Ds?, Ev?, Fn?, Der?, V).
+syntax_read([F|Fs], _, _, _, _, malformed([F?|Fs?])).
 
-procedure unnamed_all(WDeclareds?, NDeclareds).
+procedure unnamed_all(YDeclareds?, NDeclareds).
 unnamed_all([], []).
-unnamed_all([C|Cs], [D?|Ds?]) :- unnamed(C?, D), unnamed_all(Cs?, Ds).
+unnamed_all([C|Cs], [D?|Ds?]) :- y_parts(C?, [], [], P), unnamed_parts(P?, D), unnamed_all(Cs?, Ds).
+
+procedure unnamed_parts(YParts?, NDeclared).
+unnamed_parts(yd(C, _, _), D?) :- unnamed(C?, D).
 
 % A contract as the checker reads it, each schema of the clause syntax in
 % the checker's form with its roles' names, schema(Name, Names, Vars,
@@ -5761,11 +5804,17 @@ compile_read([F|Fs], Nm, _, malformed([F?|Fs?])) :- ground(F?), ground(Fs?) |
 % A contract checked once by the Calculus's Definition "Syntax", Cs its
 % supercontracts, and compiled on that verdict, which is given back: the
 % verdict is syntax/3's, and a contract that syntax/3 refuses is not compiled.
+% The two may have the declarations functional and derived of syntax/3, which
+% the compiler to VMAT does not read.
 imported procedure compile#compile_on_verdict(Verdict?, Constant?, NDeclared?).
-exported procedure compile_contract(Constant?, WDeclared?, WDeclareds?, Verdict).
+exported procedure compile_contract(Constant?, YDeclared?, YDeclareds?, Verdict).
 compile_contract(Nm, C, Cs, V?) :- ground(Nm?), ground(C?), ground(Cs?) |
     syntax(C?, Cs?, V0),
-    compile_syntax(V0?, Nm?, C?, V).
+    y_parts(C?, [], [], P),
+    compile_parts(P?, V0?, Nm?, V).
+
+procedure compile_parts(YParts?, Verdict?, Constant?, Verdict).
+compile_parts(yd(C, _, _), V0, Nm, V?) :- compile_syntax(V0?, Nm?, C?, V).
 
 procedure compile_syntax(Verdict?, Constant?, WDeclared?, Verdict).
 compile_syntax(V0, Nm, C, V0?) :- ground(V0?), ground(Nm?), ground(C?) |
