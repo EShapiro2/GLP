@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at 17a5de5, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 947af09, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 

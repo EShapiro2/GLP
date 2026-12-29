@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_voters.py TERM [--why] --- the check of the voters, the test of voters(SET) of cvgi.glp.
 
-The paper: EShapiro2/IVMAT at 17a5de5, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
+The paper: EShapiro2/IVMAT at 947af09, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
 cvgi.py --term prints, its first line.  The program finds the voters of each implication of the set by the four steps of
 "Finding the voters", with the check on the implications, and prints the recipients as the list of recipient(N, X) that
 cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.
