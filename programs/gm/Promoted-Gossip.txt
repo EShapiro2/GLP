@@ -1,7 +1,7 @@
 % Promoted Gossip: the contract, the one copy, its owner's.
 % Owner: GM (Udi, 2026-11-20, "ok" to the text and "yes" to writing it, in the thread Grassroots Matching).
 % Paper: GM, Anonymous Grassroots Matching, in preparation (EShapiro2/GM-Grassroots-Matching), which prints it in its box.
-% Last changed: 2026-12-29, GM T4: the coins of a post are declared by the pragma "Counted:" (the Calculus at fd1baec8, approved by Udi, 2026-12-29 19:35 UTC, reported by Calculus T32), on GLP branch spheres at 8e9064845; before, the same day, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: in the Logic pragmas the coins of a post have their denomination, so that Keep takes coins of the denomination that Post took; before, 2026-11-20, first written, the text as Udi approved it; the Logic pragmas are the Calculus's, written by adopt.py on 2026-11-21; no Interface pragmas yet.
+% Last changed: 2026-12-29, GM T4: in the Logic pragmas a holder has one part to take for each forward received, of the budget of that forward, and the phrase of leaves is of a budget and not of a post; before, 2026-12-29, GM T4: the coins of a post are declared by the pragma "Counted:" (the Calculus at fd1baec8, approved by Udi, 2026-12-29 19:35 UTC, reported by Calculus T32), on GLP branch spheres at 8e9064845; before, the same day, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: in the Logic pragmas the coins of a post have their denomination, so that Keep takes coins of the denomination that Post took; before, 2026-11-20, first written, the text as Udi approved it; the Logic pragmas are the Calculus's, written by adopt.py on 2026-11-21; no Interface pragmas yet.
 Promoted Gossip
 Promoted Gossip inherits from Gossip and Community Bank.
 The budget of a post is Orga-coins, and the cost of a forward is a number of them. The gossip protocol also says what part of the budget is the holder's.
@@ -12,16 +12,17 @@ Alice and Bob are persons, Orga a community.
 Logic pragmas
 Promoted Gossip inherits from Gossip and Community Bank.
 The budget of a post is Orga-coins, and the cost of a forward is a number of them. The gossip protocol also says what part of the budget is the holder's.
-Alice and Bob are persons, Orga a community, Dollar a fiat currency, Kept a number.
-1. ■ Post: Gossip:1, and then no longer Alice holds Budget Dollar-denominated Orga-coins, Alice holds Budget Dollar-denominated Orga-coins for Post and Alice has a part of Post to take.
-2. ■ Tell: Gossip:2, and then no longer Alice holds Part Dollar-denominated Orga-coins for Post, Bob holds Part Dollar-denominated Orga-coins for Post and Bob has a part of Post to take.
-3. ■ Keep: Alice may take Kept Dollar-denominated Orga-coins of Post, provided Alice holds the post Post and Alice sees that the gossip protocol leaves of Post the budget Kept.
+Alice and Bob are persons, Orga a community, Dollar a fiat currency, Budget and Kept numbers.
+1. ■ Post: Gossip:1, and then no longer Alice holds Budget Dollar-denominated Orga-coins, Alice holds Budget Dollar-denominated Orga-coins for Post and Alice has a part of the budget Budget for Post to take.
+2. ■ Tell: Gossip:2, and then no longer Alice holds Part Dollar-denominated Orga-coins for Post, Bob holds Part Dollar-denominated Orga-coins for Post and Bob has a part of the budget Part for Post to take.
+3. ■ Keep: Alice may take Kept Dollar-denominated Orga-coins of the budget Budget for Post, provided Alice holds the post Post and Alice sees that the gossip protocol leaves Kept of the budget Budget.
 Logic pragmas.
-Vocabulary: x holds n c-denominated z-coins for p = post_coins(x,p,z,c,n); x has a part of p to take = part_due(x,p); x sees that the gossip protocol leaves of p the budget n = leaves(x,p,n).
-After x takes n c-denominated z-coins of p: no longer x has a part of p to take, no longer x holds n c-denominated z-coins for p and x holds n c-denominated z-coins.
-Computable: x sees that the gossip protocol leaves of p the budget n.
-Functional: x sees that the gossip protocol leaves of p the budget n.
-Counted: x holds n c-denominated z-coins for p.
+Vocabulary: x holds n c-denominated z-coins for p = post_coins(x,p,z,c,n); x has k parts of the budget n for p to take = part_due(x,p,n,k); x sees that the gossip protocol leaves m of the budget n = leaves(x,n,m).
+x has a part of the budget n for p to take: x has 1 parts of the budget n for p to take.
+After x takes m c-denominated z-coins of the budget n for p: no longer x has a part of the budget n for p to take, no longer x holds m c-denominated z-coins for p and x holds m c-denominated z-coins.
+Computable: x sees that the gossip protocol leaves m of the budget n.
+Functional: x sees that the gossip protocol leaves m of the budget n.
+Counted: x holds n c-denominated z-coins for p; x has k parts of the budget n for p to take.
 Interface pragmas
 Look: 📢, money
 Post: Alice [Post] <post> <budget>
