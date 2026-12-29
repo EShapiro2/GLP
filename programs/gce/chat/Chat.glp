@@ -2,7 +2,7 @@
 %% complete in itself.  Not to be edited: edit Chat.txt and run adopt.py Chat.
 % contract_named(chat, C): the contract, Chat.
 procedure contract_named(Constant?, SDeclared).
-contract_named(chat, environment([today], reflexive([knows], [sas(establish, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+contract_named(chat, environment([today], reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
  sas(befriend, ['Alice', 'Bob'], [], [atom(friend, ['Alice', 'Bob']), atom(friend, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), not(atom(friend, ['Alice', 'Bob'])), not(atom(friend, ['Bob', 'Alice']))], true, ['Alice', 'Bob']),
  sas(unfriend, ['Alice', 'Bob'], [], [not(atom(friend, ['Alice', 'Bob'])), not(atom(friend, ['Bob', 'Alice'])), not(atom(member, ['Alice', '_', 'Bob'])), not(atom(member, ['Bob', '_', 'Alice'])), not(atom(listed, ['Alice', 'Bob', '_'])), not(atom(listed, ['Bob', 'Alice', '_']))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob']), atom(friend, ['Alice', 'Bob']), atom(friend, ['Bob', 'Alice'])], true, ['Alice']),
  sas(message, ['Bob', 'Alice'], ['Text', 'Today'], [atom(message, ['Bob', 'Alice', 'Text']), atom(sent_message, ['Alice', 'Bob', 'Text', const('Today')]), atom(received_message, ['Bob', 'Alice', 'Text', const('Today')])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(friend, ['Alice', 'Bob']), atom(friend, ['Bob', 'Alice']), atom(today, ['Alice', const('Today')])], true, ['Alice']),
@@ -23,4 +23,4 @@ Contracts ::= [] ; [Constant | Contracts].
 Origin ::= origin(Constant, Contracts).
 Origins ::= [] ; [Origin | Origins].
 procedure origins_named(Constant?, Origins).
-origins_named(chat, [origin(establish, ['Identity']), origin(befriend, ['Friendship']), origin(unfriend, ['Friendship', 'Groups']), origin(message, ['Groups', 'Chat']), origin(create, ['Groups']), origin(close, ['Groups']), origin(close_member, ['Groups']), origin(join, ['Groups']), origin(remove, ['Groups']), origin(leave, ['Groups']), origin(post, ['Groups']), origin(post_own, ['Groups']), origin(deliver, ['Groups']), origin(deliver_leader, ['Groups'])]).
+origins_named(chat, [origin(be_a_person, ['Identity']), origin(befriend, ['Friendship']), origin(unfriend, ['Friendship', 'Groups']), origin(message, ['Groups', 'Chat']), origin(create, ['Groups']), origin(close, ['Groups']), origin(close_member, ['Groups']), origin(join, ['Groups']), origin(remove, ['Groups']), origin(leave, ['Groups']), origin(post, ['Groups']), origin(post_own, ['Groups']), origin(deliver, ['Groups']), origin(deliver_leader, ['Groups'])]).
