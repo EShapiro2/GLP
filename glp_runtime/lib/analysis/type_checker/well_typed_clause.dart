@@ -2295,6 +2295,9 @@ WellTypedResult _checkModedTermPerArg(
     });
   }
 
+  // Definition (Well-Typed Clause), condition 4.
+  errors.addAll(_secondInversions(modedTerm, head));
+
   // Check duality within this term, every occurrence of a writer against
   // every occurrence of its reader.
   errors.addAll(_checkTermDuality(variableTypes, dfa, open, head));
@@ -2322,6 +2325,40 @@ WellTypedResult _checkModedTermPerArg(
     errors: errors,
     repeats: repeats,
   );
+}
+
+/// Condition 4 of TGLP's Definition "Well-Typed Clause": on every path of the
+/// moded head, and of every moded body goal, that ends at a functor or a
+/// constant, mode inversions occur at most once, counted from the root.  The
+/// root of a moded head is consumed and that of a moded body goal is produced.
+/// So below its first mode inversion a clause writes variables only where the
+/// mode is again the root's, and gives no value where the other party gives it.
+///
+/// An error for each path of [atom] whose second mode inversion is at a
+/// functor or a constant.  The time is linear in the size of [atom].
+List<WellTypedError> _secondInversions(ModedCompound atom, bool head) {
+  final errors = <WellTypedError>[];
+  final root = head ? Mode.consume : Mode.produce;
+  final stack = <(ModedTerm, bool, PathLink)>[];
+  void push(ModedCompound t, bool inverted, PathLink link) {
+    for (var i = t.args.length - 1; i >= 0; i--) {
+      if (t.args[i] is ModedVariable) continue;
+      stack.add(
+          (t.args[i], inverted, PathLink(pathStepOf(t.args[i], i + 1), link)));
+    }
+  }
+
+  push(atom, false, PathLink(pathStepOf(atom, 0), null));
+  while (stack.isNotEmpty) {
+    final (t, above, link) = stack.removeLast();
+    if (above && t.mode == root) {
+      errors.add(InconsistentPathError(ModedPath.ending(link),
+          'a second mode inversion at ${link.step.symbol}: only a variable is written there (Definition "Well-Typed Clause", condition 4)'));
+      continue;
+    }
+    if (t is ModedCompound) push(t, above || t.mode != root, link);
+  }
+  return errors;
 }
 
 /// Check duality within a term (same logic as well_typed_term.dart).  A pair

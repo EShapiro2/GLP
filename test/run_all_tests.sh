@@ -997,12 +997,15 @@ check "wait test" "Xwait = done" "$a22"
 
 # --- A23: DiffList ---
 # dl_append/dl_to_list are prelude defined guards, unfolded by the PE.
+# The tail of a difference list is a hole that dl_to_list fills, so the goal
+# gives it a writer: [1,2,3]\[] gives the value in place of dl_to_list (TGLP,
+# Definition "Well-Typed Clause", condition 4).
 echo "--- A23: Difference lists ---"
 a23=$("$REPL_RUN" <<HEREDOC
 $TYPED/diff_list.glp
 $TYPED/bb_diff.glp
 Xdl = foo\bar.
-test_dl_to_list([1,2,3]\\[], Ldtl).
+test_dl_to_list([1,2,3|Tdtl?]\\Tdtl, Ldtl).
 :quit
 HEREDOC
 2>&1)
@@ -1713,14 +1716,15 @@ check "numbers: the library and its tests load" "Loaded program: .*lib/numbers" 
 check "numbers: root of each whole number below 3000" "R1 = ok" "$a43b"
 check "numbers: distance between [I, 0, 2I] and [I, I, I], and of a point to itself, for each I below 300" "R2 = ok" "$a43b"
 
-# --- A44: Circular terms, the step cGLP does not have ---
-# GLP-Spec glp.tex, "Circular terms" (GLP-ICLP-2026 main 9d2dedb; Audit
-# Finding 1, Grassroots-Audit #31): cGLP Reduce requires the writer mgu and the
-# accumulated substitution acyclic, so p(Y, Y?) with p(f(X?), X) has no Reduce;
-# "an implementation of GLP makes no occurs check ... and builds a circular
-# term".  TGLP's well-typing accepts the program.  The two acyclic controls
-# reduce as cGLP does: p(Y, a) gives f(a), and p(Y, Z?) gives Y = f(Z?), the
-# normalised writer mgu {Y := f(Z), X := Z} of GLP-Spec Proposition E.1.
+# --- A44: Circular terms ---
+# GLP-Spec glp.tex, "Circular terms" (Audit Finding 1, Grassroots-Audit #31;
+# Lean's findings of 2026-12-29): "A writer mgu may be cyclic".  The goal
+# p(Y, Y?) with the clause p(f(X?), X) has a Reduce, which assigns Y? the term
+# f(Y?), and the run has no outcome; "An implementation of GLP makes no occurs
+# check", and builds the circular term.  TGLP's well-typing accepts the
+# program.  The two acyclic controls: p(Y, a) gives f(a), and p(Y, Z?) gives
+# Y = f(Z?), the normalised writer mgu {Y := f(Z), X := Z} of GLP-Spec
+# Proposition E.1.
 echo "--- A44: Circular terms ---"
 a44=$("$REPL_RUN" <<HEREDOC
 $TYPED/cyclic_mgu_test.glp
@@ -1734,7 +1738,7 @@ HEREDOC
 check "circular: the well-typed fixture loads" "Loaded: .*cyclic_mgu_test.glp" "$a44"
 check "circular: the finite control p(Y, a)" "Y1 = f(a)$" "$a44"
 check "circular: the acyclic control p(Y, Z?) binds Y to f of Z's variable" "Y2 = f(X[0-9]*)$" "$a44"
-check "circular: the implementation takes the step cGLP lacks and builds a circular term" "Y3 = f(f(<circular>))$" "$a44"
+check "circular: the goal p(Y, Y?) reduces and builds a circular term" "Y3 = f(f(<circular>))$" "$a44"
 
 SECTION_A_PASS=$PASS
 SECTION_A_FAIL=$FAIL
@@ -1917,6 +1921,7 @@ POSITIVE_FILES=(
     "$TC_DIR/positive/subtyping/head_pair_integer_to_constant.glp"
     "$TC_DIR/positive/subtyping/constants_fewer_alternatives.glp"
     "$TC_DIR/positive/subtyping/contravariant_response_slot.glp"
+    "$TC_DIR/positive/subtyping/variable_below_contravariant_slot.glp"
     "$TC_DIR/positive/subtyping/direct_constant_subtype.glp"
     "$TC_DIR/positive/subtyping/struct_fewer_functors.glp"
     # Subtyping through the root self.glp unions Number ::= Integer ; Real. and
@@ -2055,6 +2060,14 @@ NEGATIVE_FILES=(
     # violation; the type checker reaches the mode error first.
     "$TC_DIR/negative/head/merge_reader_at_input.glp"
     "$TC_DIR/negative/head/merge_writer_at_output.glp"
+    # Condition 4 of TGLP's Definition "Well-Typed Clause": mode inversions
+    # occur at most once on a path that ends at a functor or a constant.  In a
+    # head, in a body goal, below a contravariant slot, and a constant at the
+    # Out of a channel.
+    "$TC_DIR/negative/head/value_at_second_inversion.glp"
+    "$TC_DIR/negative/body/value_at_second_inversion.glp"
+    "$TC_DIR/negative/subtyping/value_below_contravariant_slot.glp"
+    "$GLP_DIR/programs/tests/mad_w_clean.glp"
 
     # --- typechecker/negative/body ---
     "$TC_DIR/negative/body/merge_undefined_proc.glp"

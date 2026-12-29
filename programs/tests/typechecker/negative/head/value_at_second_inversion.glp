@@ -1,0 +1,12 @@
+% test: value_at_second_inversion
+% expected: fail
+% description: Condition 4 of Definition "Well-Typed Clause" (TGLP,
+%   well-typing.tex) in a clause head.  The reader of the output r(X) of p
+%   gives X.  The clause gives it in place of the reader: the moded head
+%   ↓p(↑r(↓five)) has two mode inversions on its path to five.
+
+Nat ::= zero ; five.
+R ::= r(Nat?).
+
+procedure p(R).
+p(r(five)).

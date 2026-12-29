@@ -170,12 +170,13 @@ void main() {
       expect(_show(engine, pair.args[1]), '0');
     });
 
-    test('cons(ch([it(a)], closed), A): the receive meeting the closed Out it '
-        'writes matches', () async {
+    test('cons(ch([it(a)], closed), A): refused, since cons gives the Out of '
+        'its channel (TGLP, Definition "Well-Typed Clause", condition 4)',
+        () async {
       final engine = _load('$_types$_written');
       final r = await engine.runGoal('cons(ch([it(a)], closed), A)');
-      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
-      expect(_show(engine, r.bindings['A']), 'matched');
+      expect(r.status, isNot(ExecutionStatus.succeeded));
+      expect('${r.error}', contains('a second mode inversion at closed'));
     });
 
     test('cons(ch([it(a)], Out), A): an open Out is written closed', () async {

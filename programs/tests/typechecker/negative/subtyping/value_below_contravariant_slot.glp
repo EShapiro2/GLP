@@ -1,0 +1,21 @@
+% test: value_below_contravariant_slot
+% expected: fail
+% description: The program of TGLP, well-typing.tex, after Remark "Subtyping
+%   Variance".  Zero <: Nat, and so R <: Q.  Every condition of Definition
+%   "Well-Typed Clause" but condition 4 holds, and main(Z) would assign Z the
+%   term r(five), which does not conform to Q.  The clause p(r(five)) is
+%   refused.
+
+Zero ::= zero.
+Nat ::= zero ; five.
+R ::= r(Nat?).
+Q ::= r(Zero?).
+
+procedure p(R).
+p(r(five)).
+
+procedure c(R?, Q).
+c(X, X?).
+
+procedure main(Q).
+main(Y?) :- p(X), c(X?, Y).
