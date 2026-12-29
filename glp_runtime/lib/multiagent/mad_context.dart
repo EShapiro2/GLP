@@ -1026,7 +1026,10 @@ class MadContext {
   /// appendix-guards.tex, "Networking seam"; GLP T23 and GSA T14, 2026-12-26,
   /// on audit issue 339).  An agent the new layer has already reported is then
   /// given to the stream again, as at a declaration; the others are when it
-  /// reports them.
+  /// reports them.  A state of a version before 11 was saved by a runtime
+  /// that reported the sessions over the WAN and no declared peer without
+  /// one, so its stream is given lost(K) here for each declared peer that has
+  /// no session and that it was not just given.
   void takeOffPresent() {
     for (final underlay in ProximityUnderlay.values) {
       final streams = runtime.nearbyStreams;
@@ -1041,12 +1044,21 @@ class MadContext {
     }
     final reachable = runtime.reachableStreams;
     if (!reachable.isDeclared(reachableKey)) return;
-    for (final agent in reachable.present(reachableKey)) {
+    final told = reachable.present(reachableKey).toSet();
+    for (final agent in told) {
       reachable.deliver(reachableKey, StructTerm('lost', [ConstTerm(agent)]));
       _trace('[MAD $agentId] restart: lost($agent)');
     }
-    for (final pk in _wanSessions.values) {
-      reachable.deliver(reachableKey, _presenceTerm('connected', pk));
+    for (final hex in _peerSessions.keys) {
+      reachable.deliver(
+          reachableKey, _presenceTerm('connected', PubKey.fromHex(hex)));
+    }
+    if (runtime.restoredStateVersion < 11) {
+      for (final pk in _declaredWithoutSession()) {
+        final lost = _presenceTerm('lost', pk);
+        if (told.contains('${(lost.args.single as ConstTerm).value}')) continue;
+        reachable.deliver(reachableKey, lost);
+      }
     }
   }
 
@@ -1076,25 +1088,22 @@ class MadContext {
   /// [application], null where the session is unattested.  Called by the host
   /// that binds the network, from the layer's `onPeerConnected`.
   void peerConnected(PubKey pk, Underlay underlay, Application? application) {
+    final first = !_peerSessions.containsKey(pk.hex);
     final sessions = _peerSessions.putIfAbsent(pk.hex, () => {});
     sessions.remove(underlay); // the latest report last
     sessions[underlay] = application;
-    if (underlay == Underlay.wan && !_wanSessions.containsKey(pk.hex)) {
-      _wanSessions[pk.hex] = pk;
-      _reach(_presenceTerm('connected', pk));
-    }
+    if (first) _reach(_presenceTerm('connected', pk));
   }
 
   /// The layer reported [pk] no longer reachable over [underlay].  Called by
   /// the host that binds the network, from the layer's `onPeerDisconnected`.
   void peerDisconnected(PubKey pk, Underlay underlay) {
-    if (underlay == Underlay.wan && _wanSessions.remove(pk.hex) != null) {
-      _reach(_presenceTerm('lost', pk));
-    }
     final sessions = _peerSessions[pk.hex];
     if (sessions == null) return;
     sessions.remove(underlay);
-    if (sessions.isEmpty) _peerSessions.remove(pk.hex);
+    if (sessions.isNotEmpty) return;
+    _peerSessions.remove(pk.hex);
+    _reach(_presenceTerm('lost', pk));
   }
 
   // ===========================================================================
@@ -1166,7 +1175,7 @@ class MadContext {
   /// simulation the readable name standing for it, as the seam names the
   /// sender of a message (IGLP, Remark "Agent Names"; Implementation Notes,
   /// "Simulation realisation": "a readable name stands for a key").
-  Term _presenceTerm(String functor, PubKey pk) {
+  StructTerm _presenceTerm(String functor, PubKey pk) {
     return StructTerm(functor, [ConstTerm(runtime.keyName(pk.hex))]);
   }
 
@@ -1227,33 +1236,46 @@ class MadContext {
   // AGENTS REACHABLE (Definition Seam Predicates: reachable(S))
   // ===========================================================================
   //
-  // GLP-Spec cb9df43, appendix-guards, "Networking seam": "reachable(S)
-  // assigns S a stream of the agents the networking layer connects to over
-  // the WAN: connected(K) when the layer has a session with the agent of key
-  // K over the WAN, beginning with every agent it has one with when it is
-  // declared, and lost(K) when that session ends.  A further declaration
-  // supersedes the earlier one and closes its stream, and remove(reachable)
-  // ends the declaration and closes its stream."  IGLP 0c77e47, after
-  // Definition "Seam Predicates": a reach is bridged below the madGLP layer,
-  // the stream fed serializer-fashion and closed as a place's.
+  // IGLP 7a3a34b, the paragraph after Definition "Seam Predicates":
+  // "declare(reachable(S)) assigns S a stream of the agents the layer connects
+  // to, over any underlay.  It reports connected(K) when the layer's first
+  // session with the agent of key K is established, authenticated and
+  // attested, and lost(K) when its last session with that agent ends; a
+  // declared rendezvous server is reported too, unattested.  The stream begins
+  // with connected(K) for every agent the layer has a session with when it is
+  // declared.  It reports lost(K) for each peer K that the program has declared
+  // and not retired, and with which the layer has no session, once both the
+  // peer and the stream are declared.  remove(reachable) ends the declaration,
+  // and a further declaration supersedes the earlier one; each closes the
+  // stream, as for a place."  The same text is the GLP paper's, "Networking
+  // seam" (Udi, 2026-12-29 14:43 UTC; audit issue 305).  Until then the stream
+  // had the sessions over the WAN alone, and no declared peer without one.
   //
-  // The layer reports a session over the WAN by onPeerConnected(pk, wan,
-  // application?) and its end by onPeerDisconnected(pk, wan) (GNA api.tex,
-  // Section 2.3).  The runtime keeps the agents with which the layer has a
-  // session over the WAN, so a declaration is given connected for every one
-  // when it is made.  What the layer reports is the layer's and is reported
-  // again after a restart, so the record is not part of the agent's saved
-  // state; the declaration and its stream are ([GlpRuntime.reachableStreams]).
-  // In the simulation the router reports a connection over the WAN at each
-  // addition of a pair to its WAN relation and a disconnection at each
-  // removal, so the stream is given connected(K) for each WAN peer at the
-  // declaration and at each addition, and lost(K) at each removal (IGLP,
-  // "Simulation realisation", Udi, 2026-12-04 06:46 UTC); until 2026-12-05
-  // the router reported the PAN throughout and the stream carried nothing.
+  // The layer reports a session by onPeerConnected(pk, underlay,
+  // application?) and its end by onPeerDisconnected(pk, underlay) (GNA
+  // api.tex, Section 2.3), kept in [_peerSessions].  What the layer reports is
+  // the layer's and is reported again after a restart, so the record is not
+  // part of the agent's saved state; the declaration, its stream and the
+  // agents it was given are ([GlpRuntime.reachableStreams]).  In the
+  // simulation the router reports a connection over the PAN for an adjacent
+  // agent and over the WAN for a pair of its WAN relation.
 
-  /// The agents with which the layer has a session over the WAN, as
-  /// reported and not since ended, by key hex, in order of report.
-  final Map<String, PubKey> _wanSessions = {};
+  /// The peers the program has declared, by `declare(peer(P))`, and not
+  /// retired, with which the layer has no session, in the order declared.
+  List<PubKey> _declaredWithoutSession() => [
+        for (final d in runtime.seamDeclarations.standing)
+          if (d.kind == SeamDeclarationKind.peer &&
+              !_peerSessions.containsKey(d.args.single))
+            PubKey.fromHex(d.args.single)
+      ];
+
+  /// The program declared the peer [pk], which it had not declared or had
+  /// retired: where the layer has no session with it, the reachable stream
+  /// that stands is given `lost(K)`.  Called by `declare(peer(P))` once the
+  /// layer took the declaration.
+  void peerDeclared(PubKey pk) {
+    if (!_peerSessions.containsKey(pk.hex)) _reach(_presenceTerm('lost', pk));
+  }
 
   /// A reach the layer reported: to the host's [reachSink] where it is set,
   /// delivered at once where it is not; where no reachable declaration
@@ -1269,17 +1291,21 @@ class MadContext {
     }
   }
 
-  /// Declare a watch on the agents reachable over the WAN, its stream growing
+  /// Declare a watch on the agents reachable over any underlay, its stream growing
   /// from [streamWriterAddr], the writer of the `S` of
   /// `declare(reachable(S))`; a declaration already standing is superseded
   /// and its stream closed.  The stream is given `connected(K)` at once for
-  /// every agent with which the layer has a session over the WAN.
+  /// every agent with which the layer has a session, over any underlay, and
+  /// then `lost(K)` for each declared peer with which it has none.
   void declareReachable(HeapCell streamWriterAddr) {
     runtime.reachableStreams.declare(reachableKey, streamWriterAddr);
     _trace('[MAD $agentId] declare reachable: stream writer=$streamWriterAddr');
-    for (final pk in _wanSessions.values) {
-      runtime.reachableStreams
-          .deliver(reachableKey, _presenceTerm('connected', pk));
+    for (final hex in _peerSessions.keys) {
+      runtime.reachableStreams.deliver(
+          reachableKey, _presenceTerm('connected', PubKey.fromHex(hex)));
+    }
+    for (final pk in _declaredWithoutSession()) {
+      runtime.reachableStreams.deliver(reachableKey, _presenceTerm('lost', pk));
     }
   }
 

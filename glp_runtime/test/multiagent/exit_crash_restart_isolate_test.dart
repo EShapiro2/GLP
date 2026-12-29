@@ -91,6 +91,11 @@ void main() {
     for (final poker in ['carol', 'dave', 'erin']) {
       manager.holdDelivery(poker, 'alice');
     }
+    // Bob's one session is then that of the WAN pair: his stream has the
+    // agents connected over any underlay (IGLP 7a3a34b; audit issue 305).
+    for (final other in ['alice', 'carol', 'dave', 'erin']) {
+      manager.cut('bob', other);
+    }
     manager.start();
     await manager.settle();
     manager.addWan('alice', 'bob');

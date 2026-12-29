@@ -1703,7 +1703,9 @@ BodyKernelResult _declarePeer(GlpRuntime rt, List<Term> a) {
   return _peerCall(rt, who, what, a[0],
       (network, pk) {
     network.putKnownPeer(pk);
+    final first = !rt.seamDeclarations.hasPeer(pk.hex);
     rt.seamDeclarations.peer(pk.hex);
+    if (first && ctx is MadContext) ctx.peerDeclared(pk);
   });
 }
 
@@ -1850,7 +1852,7 @@ BodyKernelResult _removeNearby(GlpRuntime rt, List<Term> a) {
   return BodyKernelResult.success;
 }
 
-/// `declare(reachable(S))`: assign S a stream of the agents the layer connects to over the WAN, `connected(K)` when the layer has a session with the agent of key K over the WAN, beginning with every agent it has one with when it is declared, and `lost(K)` when that session ends; a further declaration supersedes the earlier one and closes its stream (GLP-Spec cb9df43, appendix-guards, "Networking seam"; IGLP 0c77e47, Definition "Seam Predicates" and the paragraph after it).  The stream is fed and closed as a place's, by the runtime's bookkeeping ([GlpRuntime.reachableStreams]); what feeds it is what the layer reports, `onPeerConnected` and `onPeerDisconnected` over the WAN ([MadContext.declareReachable]).
+/// `declare(reachable(S))`: assign S a stream of the agents the layer connects to, over any underlay: `connected(K)` when the layer's first session with the agent of key K is established and `lost(K)` when its last ends, beginning with `connected(K)` for every agent it has a session with when it is declared, and `lost(K)` for each peer K declared and not retired with which it has none, once both the peer and the stream are declared; a further declaration supersedes the earlier one and closes its stream (IGLP 7a3a34b, the paragraph after Definition "Seam Predicates"; audit issue 305).  The stream is fed and closed as a place's, by the runtime's bookkeeping ([GlpRuntime.reachableStreams]); what feeds it is what the layer reports, `onPeerConnected` and `onPeerDisconnected` ([MadContext.declareReachable]), and the peers declared ([MadContext.peerDeclared]).
 ///
 /// Where no layer is bound the declaration stands all the same, and its stream carries nothing (IGLP 0c77e47, Implementation Notes, "One interface": "a nearby or reachable declaration stands and its stream carries nothing").
 BodyKernelResult _declareReachable(GlpRuntime rt, List<Term> a) {

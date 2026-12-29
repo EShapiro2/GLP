@@ -111,16 +111,35 @@ watch([E | S]) :- ground(E?) | send_to_user([E?]), watch(S?).
 watch([]).
 ''';
 
-/// An agent that declares a watch on the agents reachable over the WAN when
-/// its person says `watch`, and tells its person each reach (GLP-Spec
-/// cb9df43, "Networking seam": reachable(S), Reach ::= connected(Key) ;
-/// lost(Key)).
+/// An agent that declares a watch on the agents reachable, over any underlay,
+/// when its person says `watch`, and tells its person each reach (IGLP
+/// 7a3a34b, Definition "Seam Predicates": reachable(S), Reach ::=
+/// connected(Key) ; lost(Key)).
 const String _reacher = r'''
 exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- go(In?).
 
 procedure go(Stream(Constant)?).
 go([watch | _]) :- declare(reachable(S)), watch(S?).
+go([]).
+
+procedure watch(Stream(Reach)?).
+watch([R | S]) :- ground(R?) | send_to_user([R?]), watch(S?).
+watch([]) :- send_to_user([closed]).
+''';
+
+/// An agent that declares and retires peers, and declares a watch on the
+/// agents reachable, each at its person's word.
+const String _peerReacher = r'''
+RcIn ::= watch ; peer(Key) ; retired(Key).
+
+exported procedure agent(Channel(Stream(RcIn), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(In, []), ch(_, [])) :- go(In?).
+
+procedure go(Stream(RcIn)?).
+go([watch | In]) :- declare(reachable(S)), watch(S?), go(In?).
+go([peer(K) | In]) :- ground(K?) | declare(peer(K?)), go(In?).
+go([retired(K) | In]) :- ground(K?) | retire(peer(K?)), go(In?).
 go([]).
 
 procedure watch(Stream(Reach)?).
@@ -393,6 +412,7 @@ void main() {
   late String declarer;
   late String reacher;
   late String failer;
+  late String peerReacher;
   final declaredPeer = generateKeyPair().pub;
   final declaredServer = generateKeyPair().pub;
 
@@ -411,6 +431,8 @@ void main() {
     File(watcher).writeAsStringSync(_watcher);
     failer = '${dir.path}/failer.glp';
     File(failer).writeAsStringSync(_failer);
+    peerReacher = '${dir.path}/peer_reacher.glp';
+    File(peerReacher).writeAsStringSync(_peerReacher);
     reacher = '${dir.path}/reacher.glp';
     File(reacher).writeAsStringSync(_reacher);
     declarer = '${dir.path}/declarer.glp';
@@ -989,15 +1011,16 @@ void main() {
     });
 
     test('a reachable declaration begins with every agent the layer has a '
-        'session with over the WAN, and is fed connected and lost from what '
-        'the layer reports over the WAN, each followed by a run', () async {
-      // GLP-Spec cb9df43, "Networking seam": "reachable(S) assigns S a
-      // stream of the agents the networking layer connects to over the WAN:
-      // connected(K) when the layer has a session with the agent of key K
-      // over the WAN, beginning with every agent it has one with when it is
-      // declared, and lost(K) when that session ends."  GNA api.tex, Section
-      // 2.3: onPeerConnected(pk, underlay, application?) and
-      // onPeerDisconnected(pk, underlay).
+        'session with, over any underlay, and is fed connected at the first '
+        'session with an agent and lost at the end of the last', () async {
+      // IGLP 7a3a34b, the paragraph after Definition "Seam Predicates":
+      // "declare(reachable(S)) assigns S a stream of the agents the layer
+      // connects to, over any underlay.  It reports connected(K) when the
+      // layer's first session with the agent of key K is established,
+      // authenticated and attested, and lost(K) when its last session with
+      // that agent ends ...  The stream begins with connected(K) for every
+      // agent the layer has a session with when it is declared" (audit issue
+      // 305).  Until 2026-12-29 it had the sessions over the WAN alone.
       final kp = generateKeyPair();
       final network = _WireNetwork(kp, _Wire());
       final agent = AgentRuntime(
@@ -1013,26 +1036,91 @@ void main() {
       final a = generateKeyPair().pub;
       final b = generateKeyPair().pub;
       final c = generateKeyPair().pub;
+      final d = generateKeyPair().pub;
       Future<String> next(int n) async {
         var count = 0;
         return out.lineWhere((l) => l.startsWith('< ') && ++count == n);
       }
 
       network.onPeerConnected!(a, Underlay.wan, null); // before the declaration
-      network.onPeerConnected!(b, Underlay.pan, null); // not over the WAN
+      network.onPeerConnected!(b, Underlay.pan, null);
+      network.onPeerConnected!(b, Underlay.lan, null); // a second session
+      network.onPeerConnected!(d, Underlay.lan, null);
+      network.onPeerDisconnected!(d, Underlay.lan); // ended before it
       await agent.injectUserInput(ConstTerm('watch'));
-      expect(await next(1), '< connected(${a.hex})');
-      network.onPeerConnected!(a, Underlay.wan, null); // already connected
-      network.onPeerConnected!(c, Underlay.wan, null);
-      expect(await next(2), '< connected(${c.hex})');
-      network.onPeerDisconnected!(b, Underlay.pan); // not over the WAN
-      network.onPeerDisconnected!(a, Underlay.wan);
-      expect(await next(3), '< lost(${a.hex})');
-      expect([for (final l in out) if (l.startsWith('< ')) l], [
+      expect(await next(2), '< connected(${b.hex})');
+      network.onPeerConnected!(a, Underlay.pan, null); // a second session
+      network.onPeerConnected!(c, Underlay.lan, null);
+      expect(await next(3), '< connected(${c.hex})');
+      network.onPeerDisconnected!(b, Underlay.pan); // still over the LAN
+      network.onPeerDisconnected!(a, Underlay.wan); // still over the PAN
+      network.onPeerDisconnected!(b, Underlay.lan);
+      expect(await next(4), '< lost(${b.hex})');
+      network.onPeerDisconnected!(b, Underlay.lan); // no session to end
+      network.onPeerDisconnected!(a, Underlay.pan);
+      expect(await next(5), '< lost(${a.hex})');
+      expect(shown(out), [
         '< connected(${a.hex})',
+        '< connected(${b.hex})',
         '< connected(${c.hex})',
+        '< lost(${b.hex})',
         '< lost(${a.hex})',
       ]);
+    });
+
+    test('a reachable stream has lost(K) for each peer declared and not '
+        'retired with which the layer has no session, once both the peer and '
+        'the stream are declared', () async {
+      // IGLP 7a3a34b, the paragraph after Definition "Seam Predicates": "It
+      // reports lost(K) for each peer K that the program has declared and not
+      // retired, and with which the layer has no session, once both the peer
+      // and the stream are declared" (audit issue 305).
+      final kp = generateKeyPair();
+      final network = _WireNetwork(kp, _Wire());
+      final agent = AgentRuntime(
+        agentId: 'reacher',
+        program: peerReacher,
+        rootSelfGlpPath: root,
+        keyPair: kp,
+        network: network,
+      );
+      final out = _Lines();
+      agent.onOutput = out.add;
+      await agent.initialize();
+      final [a, b, c, d, e] = [for (var i = 0; i < 5; i++) generateKeyPair().pub];
+      Future<void> say(String f, PubKey k) =>
+          agent.injectUserInput(StructTerm(f, [ConstTerm(k.hex)]));
+
+      network.onPeerConnected!(b, Underlay.pan, null);
+      await say('peer', a); // the peer before the stream, no session
+      await say('peer', b); // a session over the PAN
+      await say('peer', c); // retired before the stream
+      await say('retired', c);
+      expect(shown(out), isEmpty);
+      await agent.injectUserInput(ConstTerm('watch'));
+      expect(shown(out), ['< connected(${b.hex})', '< lost(${a.hex})']);
+
+      await say('peer', d); // the stream before the peer, no session
+      await say('peer', b); // a cycle after it; b has a session
+      expect(shown(out).skip(2), ['< lost(${d.hex})']);
+      await say('peer', d); // declared already
+      await say('peer', b); // a cycle after it; b has a session
+      expect(shown(out), hasLength(3));
+
+      network.onPeerConnected!(e, Underlay.lan, null);
+      await say('peer', e);
+      await say('peer', b); // a cycle after it; b has a session
+      expect(shown(out).skip(3), ['< connected(${e.hex})']);
+
+      // A further declaration begins again.
+      await agent.injectUserInput(ConstTerm('watch'));
+      expect(shown(out).skip(4), unorderedEquals([
+        '< closed',
+        '< connected(${b.hex})',
+        '< connected(${e.hex})',
+        '< lost(${a.hex})',
+        '< lost(${d.hex})',
+      ]));
     });
 
     test('a reachable declaration survives a restart, and is fed by the '
@@ -1182,12 +1270,11 @@ void main() {
   });
 
   group('AgentRuntime over the simulation', () {
-    test('a reachable declaration stands and its stream carries nothing: the '
-        'router reports the PAN throughout', () async {
-      // IGLP 0c77e47, Implementation Notes, "Simulation realisation": "Not
-      // provided: the WAN underlay and the rendezvous server, so ... a
-      // reachable declaration's stream, which carries nothing"; "the
-      // reported underlay is the PAN throughout".
+    test('a reachable declaration has the agents the router reports over the '
+        'PAN', () async {
+      // IGLP 7a3a34b, the paragraph after Definition "Seam Predicates": "a
+      // stream of the agents the layer connects to, over any underlay" (audit
+      // issue 305).
       final agent = AgentRuntime(
         agentId: 'reacher',
         program: reacher,
@@ -1198,10 +1285,14 @@ void main() {
       await agent.initialize();
       await agent.injectUserInput(ConstTerm('watch'));
       expect(agent.runtime!.reachableStreams.isDeclared('wan'), isTrue);
+      final peer = generateKeyPair().pub;
+      agent.onConnectivityEvent(peer, Underlay.pan, ConnectivityEvent.connected);
       agent.onConnectivityEvent(
-          generateKeyPair().pub, Underlay.pan, ConnectivityEvent.connected);
-      await agent.injectUserInput(ConstTerm('watch')); // a cycle after it
-      expect([for (final l in out) if (l.startsWith('< ')) l], isEmpty);
+          peer, Underlay.pan, ConnectivityEvent.disconnected);
+      expect(await out.lineWhere((l) => l.startsWith('< lost')),
+          '< lost(${peer.hex})');
+      expect(shown(out),
+          ['< connected(${peer.hex})', '< lost(${peer.hex})']);
     });
 
     test('an unknown sender is a fault: its message is dropped and reported, '

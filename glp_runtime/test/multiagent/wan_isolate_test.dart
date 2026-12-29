@@ -5,24 +5,23 @@
 /// declaration's stream is given connected(K) and lost(K), and
 /// peer_address/2 answers by the relation.
 ///
-/// IGLP, Implementation Notes, "Simulation realisation", as Udi approved it
-/// on 2026-12-04 06:46 UTC: "The router also owns a WAN relation, empty by
-/// default, to which the harness adds a pair and from which it removes one,
-/// apart from the adjacency.  Adding a pair connects its two agents over the
-/// WAN, and removing it disconnects them.  A reachable declaration's stream
-/// is given connected(K) for each WAN peer of the declaring agent at the
-/// declaration and at each addition.  It is given lost(K) at each removal.
-/// peer_address(P, A) assigns A address(S), S the readable name standing for
-/// P, where the agent and P are a pair of the WAN relation, and none
-/// otherwise; punch_udp/1 does nothing."  "the reported underlay is the WAN
-/// for a connection of the WAN relation, and the PAN otherwise."
+/// IGLP, Implementation Notes, "Simulation realisation": "The router also owns
+/// a WAN relation, separate from the adjacency relation and empty by default
+/// ... Adding a pair connects its two agents over the WAN, and removing it
+/// disconnects them.  ...  peer_address(P, A) assigns A address(S), S the
+/// readable name standing for P, if the agent and P are a pair of the WAN
+/// relation, and none otherwise; punch_udp/1 does nothing."  The stream has
+/// the agents "the layer connects to, over any underlay", connected at the
+/// first session and lost at the end of the last (IGLP 7a3a34b, the paragraph
+/// after Definition "Seam Predicates"; audit issue 305): the PAN, on which the
+/// harness cuts and restores a pair, and the WAN.
 ///
 /// Alice declares reachable(S) when carol's poke reaches her, which the
 /// harness holds until the alice--bob pair is in the relation, so the
-/// declaration is given connected(bob) at once.  At each reach alice tells
-/// her person the reach and what peer_address/2 answers for bob and for
-/// carol, after a punch_udp/1, each in a phase the harness has settled, on no
-/// clock.
+/// declaration is given connected(bob) at once, and connected(carol), who is
+/// adjacent.  At each reach alice tells her person the reach and what
+/// peer_address/2 answers for bob and for carol, after a punch_udp/1, each in
+/// a phase the harness has settled, on no clock.
 @Timeout.none
 library;
 
@@ -68,53 +67,69 @@ void main() {
   setUp(() => manager = IsolateManager());
   tearDown(() async => manager.shutdown());
 
-  test('a reachable declaration is given connected(K) for each WAN peer at '
-      'the declaration and at each addition, lost(K) at each removal, and '
+  test('a reachable declaration is given connected(K) at the first session '
+      'with K, over the PAN or the WAN, lost(K) at the end of the last, and '
       'peer_address answers address(S) for a WAN peer and none otherwise',
       () async {
     final config = bootWithProgram(_boot, _program);
 
     await manager.boot(config);
+    manager.cut('alice', 'bob');
     manager.holdDelivery('carol', 'alice');
     manager.start();
     await manager.settle();
     expect(manager.outputOf('alice'), isEmpty,
-        reason: 'the WAN relation is empty by default, and alice has not '
-            'declared');
+        reason: 'alice has not declared');
 
     manager.addWan('alice', 'bob');
     await manager.settle();
     expect(manager.outputOf('alice'), isEmpty,
         reason: 'alice has no reachable declaration yet');
 
+    var told = 0;
+    void next(List<String> notes, String reason) {
+      expect(manager.outputOf('alice').skip(told), notes, reason: reason);
+      told += notes.length;
+    }
+
     manager.releaseDelivery('carol', 'alice');
     await manager.settle();
-    expect(manager.outputOf('alice'),
-        ['note(connected(bob), address(bob), none)'],
-        reason: 'connected for each WAN peer at the declaration');
+    next([
+      'note(connected(carol), address(bob), none)',
+      'note(connected(bob), address(bob), none)',
+    ], 'connected for the PAN peer and for the WAN peer at the declaration');
 
     manager.addWan('carol', 'alice');
     await manager.settle();
-    expect(manager.outputOf('alice').skip(1),
-        ['note(connected(carol), address(bob), address(carol))'],
-        reason: 'connected at each addition');
+    next([], 'a second session with carol is no reach');
 
     manager.removeWan('alice', 'bob');
     await manager.settle();
-    expect(manager.outputOf('alice').skip(2),
-        ['note(lost(bob), none, address(carol))'],
-        reason: 'lost at each removal, and peer_address none after it');
+    next(['note(lost(bob), none, address(carol))'],
+        "lost at the removal, bob's one session, and peer_address none");
+
+    manager.cut('alice', 'carol');
+    await manager.settle();
+    next([], 'carol has a session over the WAN yet');
 
     manager.addWan('bob', 'carol');
     await manager.settle();
-    expect(manager.outputOf('alice'), hasLength(3),
-        reason: "a pair of two other agents is no reach of alice's");
+    next([], "a pair of two other agents is no reach of alice's");
 
     manager.addWan('alice', 'bob');
     await manager.settle();
-    expect(manager.outputOf('alice').skip(3),
-        ['note(connected(bob), address(bob), address(carol))'],
-        reason: 'a pair removed and added again is connected again');
+    next(['note(connected(bob), address(bob), address(carol))'],
+        'a pair removed and added again is connected again');
+
+    manager.removeWan('alice', 'carol');
+    await manager.settle();
+    next(['note(lost(carol), address(bob), none)'],
+        'the last session with carol ended');
+
+    manager.restore('alice', 'carol');
+    await manager.settle();
+    next(['note(connected(carol), address(bob), none)'],
+        'adjacent again, connected again');
 
     expect(manager.isWan('alice', 'bob'), isTrue);
     expect(manager.faults, isEmpty,

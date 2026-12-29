@@ -89,7 +89,10 @@ class SavedStateFormatException implements Exception {
 /// code-format version 5, which name the incarnation of the receiver they are
 /// addressed to, and with each requester recorded for a link the incarnation
 /// its request carried (IGLP 0e14c4a, "madGLP Local States and Transitions"); a
-/// message of a state before it is read as addressed to none.  A state of an earlier version is
+/// message of a state before it is read as addressed to none.  In a state of version 11
+/// the reachable stream was given `lost(K)` for each declared peer without a
+/// session; a restart from an earlier one gives it them
+/// ([MadContext.takeOffPresent]; audit issue 305).  A state of an earlier version is
 /// lost at the restart, and the agent starts afresh (IGLP db0a117,
 /// "Persistence", Failure; [SavedStateFormatException]).
 const List<int> savedStateMagic = [0x47, 0x4C, 0x50, 0x53];

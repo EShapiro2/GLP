@@ -52,6 +52,8 @@ import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
+import 'package:glp_runtime/runtime/body_kernels.dart' show reachableKey;
+import 'package:glp_runtime/runtime/saved_state.dart' show savedStateVersion;
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 
@@ -701,6 +703,49 @@ go :- declare(nearby(pan, S1)), watch(first, S1?), declare(nearby(pan, S2)),
   // supersedes the earlier one and closes its stream, and the removal ends the
   // declaration and closes its stream."  IGLP 07a2b00, Definition "Seam
   // Predicates".
+  group('reachable stream (Definition Seam Predicates)', () {
+    PubKey key(int seed) => PubKey.fromHex(_hex(seed));
+
+    // IGLP 7a3a34b, the paragraph after Definition "Seam Predicates": "It
+    // reports lost(K) for each peer K that the program has declared and not
+    // retired, and with which the layer has no session, once both the peer and
+    // the stream are declared"; IGLP, Implementation Notes, "Persistence",
+    // Restart: the runtime reports "each saved with the reachable declaration
+    // lost" (audit issues 305 and 339).
+    for (final (version, extra) in [
+      (savedStateVersion, <String>[]),
+      (10, ['lost(${_hex(2)})']),
+    ]) {
+      test('at a restart from a state of version $version each agent the '
+          'stream has is lost, once${extra.isEmpty ? '' : ', and a declared '
+              'peer it was never given is lost too'}', () {
+        final a = _agentContext();
+        a.rt.seamDeclarations
+          ..peer(_hex(1))
+          ..peer(_hex(2))
+          ..peer(_hex(3));
+        final (w, _) = a.rt.heap.allocateVariable();
+        // The stream as an earlier runtime left it: connected(1), and nothing
+        // for 2 and 3.
+        a.rt.reachableStreams.declare(reachableKey, w);
+        a.rt.reachableStreams.deliver(reachableKey,
+            StructTerm('connected', [ConstTerm(_hex(1))]));
+        // The new layer has reported a session with 3 already.
+        a.ctx.peerConnected(key(3), Underlay.lan, null);
+        a.rt.reachableStreams.deliver(
+            reachableKey, StructTerm('lost', [ConstTerm(_hex(3))]));
+
+        a.rt.restoredStateVersion = version;
+        a.ctx.takeOffPresent();
+        expect(_presences(a.rt, w).presences.skip(3), [
+          'lost(${_hex(1)})',
+          'connected(${_hex(3)})',
+          ...extra,
+        ]);
+      });
+    }
+  });
+
   group('public_address and network streams (the GLP paper f265fec)', () {
     test('public_address(S) begins with the present address, none where the '
         'layer knows none, then each change, none where it is lost', () {

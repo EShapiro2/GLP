@@ -6,8 +6,13 @@
 /// each of these meanwhile, the agents quiescent before its prompt returns.
 /// :wan P Q and :unwan P Q add and remove the pair of P and Q".  Alice
 /// declares reachable(S) at her start and tells her person each reach, with
-/// what peer_address/2 answers for bob, so each :wan and :unwan shows in her
-/// lines before the REPL reports it settled.
+/// what peer_address/2 answers for bob: address(bob) while the two are a pair
+/// of the WAN relation.  Bob is adjacent to alice, so a pair added is a second
+/// session with him and no reach (IGLP 7a3a34b, the paragraph after
+/// Definition "Seam Predicates"; audit issue 305); :crash carol and
+/// :restart carol end carol's session with her and make it again, so each
+/// shows in her lines, with bob's address as :wan and :unwan left the
+/// relation, before the REPL reports it settled.
 @Timeout.none
 library;
 
@@ -18,7 +23,7 @@ import 'package:test/test.dart';
 
 const _boot = '''
 procedure boot.
-boot :- agent(ch(_?, _), ch(_?, _))@alice, say(alice, ch(_?, _))@alice, agent(ch(_?, _), ch(_?, _))@bob, say(bob, ch(_?, _))@bob.
+boot :- agent(ch(_?, _), ch(_?, _))@alice, say(alice, ch(_?, _))@alice, agent(ch(_?, _), ch(_?, _))@bob, say(bob, ch(_?, _))@bob, agent(ch(_?, _), ch(_?, _))@carol, say(carol, ch(_?, _))@carol.
 exported procedure say(Constant?, Channel(Stream(Constant), Stream(Constant))?).
 say(P, ch(_, [P?])).
 ''';
@@ -32,8 +37,11 @@ agent(ch(In, []), ch(_, [])) :- start(In?).
 
 procedure start(Stream(Constant)?).
 start([alice | _]) :- declare(reachable(S)), watch(S?).
-start([bob | _]).
+start([P | _]) :- otherwise | quiet(P?).
 start([]).
+
+procedure quiet(Constant?).
+quiet(_).
 
 procedure watch(Stream(Reach)?).
 watch([R | S]) :- ground(R?) | peer_address(bob, B), send_to_user([note(R?, B?)]), watch(S?).
@@ -69,40 +77,52 @@ void main() {
   test(':wan and :unwan act on the running boot, which runs until the next '
       ':boot or :quit, the agents quiescent before the prompt returns',
       () async {
+    const cycle = ':crash carol\n:restart carol\n';
     final out = await _repl(':wan alice bob\n'
         ':boot $bootPath\n'
-        ':wan alice bob\n'
-        ':unwan bob alice\n'
+        ':wan alice bob\n$cycle'
+        ':unwan bob alice\n$cycle'
         ':wan alice zed\n'
         ':wan alice\n'
         ':boot $bootPath\n'
-        ':unwan alice bob\n'
-        ':wan alice bob\n'
+        ':unwan alice bob\n$cycle'
+        ':wan alice bob\n$cycle'
         ':quit\n');
 
-    int at(String s, [int from = 0]) {
+    var from = 0;
+    void then(String s) {
       final i = out.indexOf(s, from);
       expect(i, isNonNegative, reason: 'missing "$s" after $from in:\n$out');
-      return i;
+      from = i + s.length;
     }
 
-    final noBoot = at('No boot is running: :wan acts on the agents of a :boot');
-    final booted = at('✓ Boot settled: 2 agents (alice, bob)', noBoot);
-    final connected = at('[alice] note(connected(bob), address(bob))', booted);
-    final added = at('✓ WAN pair alice, bob added; settled', connected);
-    final lost = at('[alice] note(lost(bob), none)', added);
-    final removed = at('✓ WAN pair bob, alice removed; settled', lost);
-    final noAgent = at('No agent zed in the running boot', removed);
-    final usage = at('Usage: :wan <agent> <agent>', noAgent);
-    final booted2 = at('✓ Boot settled: 2 agents (alice, bob)', usage);
-    final removed2 = at('✓ WAN pair alice, bob removed; settled', booted2);
-    expect(out.substring(booted2, removed2), isNot(contains('note(')),
-        reason: 'the new boot starts with the WAN relation empty, so the '
-            'removal of a pair not in it reports nothing');
-    final connected2 =
-        at('[alice] note(connected(bob), address(bob))', removed2);
-    at('✓ WAN pair alice, bob added; settled', connected2);
-    at('Goodbye!', connected2);
+    void cycled(String address) {
+      then('[alice] note(lost(carol), $address)');
+      then('✓ carol crashed; settled');
+      then('[alice] note(connected(carol), $address)');
+      then('✓ carol restarted; settled');
+    }
+
+    then('No boot is running: :wan acts on the agents of a :boot');
+    then('[alice] note(connected(bob), none)');
+    then('✓ Boot settled: 3 agents (alice, bob, carol)');
+    then('✓ WAN pair alice, bob added; settled');
+    cycled('address(bob)');
+    then('✓ WAN pair bob, alice removed; settled');
+    cycled('none');
+    then('No agent zed in the running boot');
+    then('Usage: :wan <agent> <agent>');
+    then('[alice] note(connected(bob), none)');
+    then('✓ Boot settled: 3 agents (alice, bob, carol)');
+    // The new boot starts with the WAN relation empty.
+    then('✓ WAN pair alice, bob removed; settled');
+    cycled('none');
+    then('✓ WAN pair alice, bob added; settled');
+    cycled('address(bob)');
+    then('Goodbye!');
+    // One connected(bob) at each boot: a pair added or removed is no reach.
+    expect('note(connected(bob)'.allMatches(out).length, 2, reason: out);
+    expect(out, isNot(contains('note(lost(bob)')), reason: out);
     expect(out, isNot(contains('failed')), reason: out);
   }, timeout: Timeout.none);
 }
