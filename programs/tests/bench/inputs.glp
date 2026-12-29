@@ -1,0 +1,74 @@
+% The inputs of the engine's benchmarks (tools/cloud/bench/README.md), and the
+% two benchmark programs the repository did not have.  The other programs are
+% those of programs/book, programs/p99, programs/gsc, programs/vglp,
+% programs/cssn and programs/sglp, run where they are.
+
+Integers ::= [] ; [Integer | Integers].
+Streams ::= [] ; [Stream(Integer) | Streams].
+
+% range(N, M, Xs): Xs is N, N+1, ..., M.
+exported procedure range(Integer?, Integer?, Stream(Integer)).
+range(N, M, []) :- N? > M? | true.
+range(N, M, [N?|Xs?]) :- N? =< M?, integer(M?) | N1 := N? + 1, range(N1?, M?, Xs).
+
+% randoms(N, S, Xs): Xs is N integers of 0..65535, drawn by the linear
+% congruential generator S' = (S * 25173 + 13849) mod 65536 from S.
+exported procedure randoms(Integer?, Integer?, Stream(Integer)).
+randoms(0, _, []).
+randoms(N, S, [S1?|Xs?]) :- N? > 0, integer(S?) |
+    N1 := N? - 1,
+    S1 := (S? * 25173 + 13849) mod 65536,
+    randoms(N1?, S1?, Xs).
+
+% streams(K, M, Xss): Xss is K streams, each the integers 1..M, each made by a
+% goal of its own as it is read.
+exported procedure streams(Integer?, Integer?, Streams).
+streams(0, _, []).
+streams(K, M, [Xs?|Xss?]) :- K? > 0, integer(M?) |
+    K1 := K? - 1,
+    range(1, M?, Xs),
+    streams(K1?, M?, Xss).
+
+% count(Xs, N): N is the length of Xs, counted as it arrives.
+exported procedure count(Stream(Integer)?, Integer).
+count(Xs, N?) :- count_from(Xs?, 0, N).
+
+procedure count_from(Stream(Integer)?, Integer?, Integer).
+count_from([], N, N?).
+count_from([_|Xs], K, N?) :- K1 := K? + 1, count_from(Xs?, K1?, N).
+
+% chain(K, Xs, Ys): the stream Xs passed through K goals, each of which passes
+% on one element at a time.  A goal suspends on each element it waits for, and
+% the goal before it wakes it: the benchmark of suspension and wake-up.
+exported procedure chain(Integer?, Stream(Integer)?, Stream(Integer)).
+chain(0, Xs, Xs?).
+chain(K, Xs, Ys?) :- K? > 0 |
+    K1 := K? - 1,
+    pass(Xs?, Zs),
+    chain(K1?, Zs?, Ys).
+
+procedure pass(Stream(Integer)?, Stream(Integer)).
+pass([], []).
+pass([X|Xs], [X?|Ys?]) :- pass(Xs?, Ys).
+
+% token(K, M, N): a token goes M times around a ring of K goals, and N is its
+% last count.  One goal can reduce at a time, and each reduction wakes the next
+% goal: no goal finds a second element, so the tail budget is never used.
+exported procedure token(Integer?, Integer?, Integer).
+token(K, M, N?) :- integer(M?) |
+    ring(K?, [0|Back?], Out),
+    last(Out?, M?, Back, N).
+
+procedure ring(Integer?, Stream(Integer)?, Stream(Integer)).
+ring(0, Xs, Xs?).
+ring(K, Xs, Ys?) :- K? > 0 |
+    K1 := K? - 1,
+    pass(Xs?, Zs),
+    ring(K1?, Zs?, Ys).
+
+procedure last(Stream(Integer)?, Integer?, Stream(Integer), Integer).
+last([], M, [], M?).
+last([X|Xs], M, [X1?|Back?], N?) :- X? < M?, integer(M?) |
+    X1 := X? + 1,
+    last(Xs?, M?, Back, N).
+last([X|_], M, [], X?) :- X? >= M? | true.

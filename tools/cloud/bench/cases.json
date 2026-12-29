@@ -1,0 +1,19 @@
+{
+ "_": "The benchmarks of the engine: run_cases.py runs them, README.md describes them.  A case is what is loaded (paths from programs/), the goal (its text, or a file of inputs/), what it measures, and the reductions and status its run must have.  To add a program, add a case.",
+ "cases": [
+  {"name": "nrev", "group": "classic", "load": ["tests/bench/inputs.glp", "book/recursive/list_processing/reverse_naive.glp"], "goal": "range(1, 700, Xs), reverse_naive(Xs?, Ys), count(Ys?, N).", "what": "naive reverse of 700 elements: list matching and tail calls"},
+  {"name": "qsort", "group": "classic", "load": ["tests/bench/inputs.glp", "book/recursive/list_processing/quicksort.glp"], "goal": "randoms(8000, 1, Xs), quicksort(Xs?, Ys).", "what": "quicksort of 8000 numbers: comparison guards"},
+  {"name": "primes", "group": "classic", "load": ["book/recursive/arithmetic_trees/primes.glp"], "goal": "primes(5000, Ps).", "what": "the sieve to 5000: guards, and a chain of goals that suspend"},
+  {"name": "queens", "group": "classic", "load": ["p99/misc/p90.glp"], "goal": "queens(8, S).", "what": "all solutions of 8 queens: guards, arithmetic, ground terms"},
+  {"name": "fib", "group": "classic", "load": ["book/recursive/arithmetic_trees/fibonacci.glp"], "goal": "fib(23, F).", "what": "fib(23): arithmetic and spawns"},
+  {"name": "hanoi", "group": "classic", "load": ["book/recursive/arithmetic_trees/hanoi.glp"], "goal": "hanoi(15, a, b, M).", "what": "hanoi of 15 discs: spawns and append"},
+  {"name": "merge_tree", "group": "classic", "load": ["tests/bench/inputs.glp", "book/streams/producers_consumers/merge_tree.glp"], "goal": "streams(64, 400, Xs), merge_tree(Xs?, Ys), count(Ys?, N).", "what": "64 streams of 400 merged by a tree of merges"},
+  {"name": "chain", "group": "classic", "load": ["tests/bench/inputs.glp"], "goal": "range(1, 1000, Xs), chain(250, Xs?, Ys), count(Ys?, N).", "what": "1000 elements through 250 goals, long tail calls"},
+  {"name": "token", "group": "classic", "load": ["tests/bench/inputs.glp"], "goal": "token(100, 2500, N).", "what": "a token around a ring of 100 goals: a suspension and a wake-up at each reduction"},
+  {"name": "check", "group": "real", "load": ["gsc"], "goal_file": "check_children.goal", "limit": 1000000000, "what": "the checker of speech-act schemas on the contract Children (cascade.sh, its step verdict)"},
+  {"name": "compile", "group": "real", "load": ["vglp/cva/compiler"], "goal_file": "compile_coins.goal", "limit": 1000000000, "what": "the vGLP compiler on the contract Coins (cascade.sh, its step platform)"},
+  {"name": "compile_big", "group": "real", "load": ["vglp/cva/compiler"], "goal_file": "compile_children.goal", "limit": 1000000000, "what": "the vGLP compiler on the contract Children"},
+  {"name": "play", "group": "real", "load": ["cssn"], "goal": "play_figure(V1, V2, V3, V4).", "limit": 100000000, "what": "a play of the CSSN platform with scripted persons"},
+  {"name": "simulate", "group": "real", "load": ["sglp/examples"], "goal": "social_graph(100, 90, days, 20260927).", "limit": 1000000000000000, "what": "sGLP's social graph, 100 agents for 90 days"}
+ ]
+}
