@@ -366,7 +366,7 @@ SelfGlpReading _selfGlpReadingOf(Iterable<String> selfPaths,
       final stem = ppath.join(dir, q.replaceAll('#', ppath.separator));
       final glp = File('$stem.glp');
       if (glp.existsSync() &&
-          glp.readAsStringSync().startsWith(compiledHeader)) {
+          isCompiledText(glp.readAsStringSync())) {
         final Module c;
         try {
           c = _parseFile(glp.path);
@@ -486,7 +486,7 @@ VglpProgram? _vglpProgramOf(Directory root, String? programsDir) {
     final glp = File(ppath.join(
         f.parent.path, '${name.substring(0, name.length - '.vglp'.length)}.glp'));
     if (glp.existsSync() &&
-        !glp.readAsStringSync().startsWith(compiledHeader)) {
+        !isCompiledText(glp.readAsStringSync())) {
       continue;  // the hand-written module stands
     }
     sources.add(_normPath(f.path));
@@ -603,7 +603,7 @@ Map<String, Module> _compileLayers(VglpProgram program, Directory root,
 /// first line the compiler's header.
 bool _isCompiledSelfGlp(String path) {
   final f = File(path);
-  return f.existsSync() && f.readAsStringSync().startsWith(compiledHeader);
+  return f.existsSync() && isCompiledText(f.readAsStringSync());
 }
 
 /// The type a name denotes in the scope of a source of [program], the
@@ -797,7 +797,7 @@ void _attachVolitionalRecords(List<DiscoveredModule> modules,
       if (!source.existsSync()) continue;
       final compiled = File(path);
       if (!compiled.existsSync() ||
-          !compiled.readAsStringSync().startsWith(compiledHeader)) {
+          !isCompiledText(compiled.readAsStringSync())) {
         continue;
       }
       m.volitional = volitionalRecord(source.readAsStringSync());
