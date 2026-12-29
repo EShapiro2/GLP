@@ -4,7 +4,7 @@ GCE is Nimrod Talmon's contracts, `programs/gce` of EShapiro2/GLP.  It has no pa
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at e85c70aed.  It is for main only together with the branch `spheres` or after it.  It has:
+One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 9f1b88aa5.  It is for main only together with the branch `spheres` or after it.  It has:
 
 1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
@@ -14,7 +14,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at e85
 
 ## State, checked 2026-12-29 at spheres 8c39dbf40
 
-- All sixteen pass gcsas.  All but Charter pass syntax.py (Charter:1 Amend, W7, waits for a count in the logic).
+- All sixteen pass gcsas.  All pass syntax.py, Charter since 9f1b88aa5, at spheres b3a91f935: its count is a computable phrase.  Its app no longer counts the votes, until the pragma defines the count and the compiler computes it (my mail to Calculus, IVMAT and GO, 2026-12-29, Blocking: yes).
 - `cascade.sh` exits 0 on twelve.  Foundation, Nonprofit and Partnership wait for GO's branch 272596de7 and Currencies' 942db9cfd.  Stays waits for `pragmas.sh`, line 992, IVMAT's, which Udi holds until that paper is done.
 - The list of faults, each with its owner, is `/mnt/project-files/gce/faults-2026-12-29/faults.md` of the project.
 
