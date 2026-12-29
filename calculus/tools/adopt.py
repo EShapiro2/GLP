@@ -57,7 +57,7 @@ code and from calculus/tools/ in GLP: it uses the gcsas.py, toglp.py, expand.py 
 their rev/ and gr/ in a temporary directory from NAME and every contract it is written from, by the first lines, so
 that it compiles as it does in the Calculus.  Python's standard library and nothing else.
 """
-import os, re, shutil, subprocess, sys, tempfile
+import contextlib, io, os, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names as NM      # the names of the contracts and their files (tools/names.py, NAMES.txt)
 
@@ -453,7 +453,12 @@ def main():
             if not f.endswith('.txt'):
                 continue
             k += 1
-            rev, gr = calculus_text(n)
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rev, gr = calculus_text(n)
+            except SystemExit:      # die(): the contract has no text of the Calculus; the others are still compared
+                bad.append('%s: no text of the Calculus' % path.strip())
+                continue
             _, arev, agr, _ = split(read(f))
             d = [(w, first(x, y)) for w, x, y in (('contract', arev, rev), ('Logic pragmas', agr, gr)) if x != y]
             if d:
