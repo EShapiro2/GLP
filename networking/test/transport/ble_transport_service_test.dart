@@ -1005,6 +1005,112 @@ void main() {
     });
   });
 
+  group('BleTransportService — a dial to an address the peer has left', () {
+    const serviceUuid = '84c40316-0871-e5ad-8888-000000000000';
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late BleTransportService transport;
+    late Store<AppState> store;
+
+    Future<void> start({required Duration pendingDialPatience}) async {
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      store = Store<AppState>(appReducer, initialState: AppState.initial);
+      transport = BleTransportService(
+        identity: await _makeLowIdentity(),
+        store: store,
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+        firstMoverFallback: Duration.zero,
+        pendingDialPatience: pendingDialPatience,
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+      store.dispatch(SetColdCallTrustLevelAction(
+          ProximityUnderlay.pan, ColdCallTrustLevel.open));
+    }
+
+    Future<void> sight(String remoteId) async {
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: remoteId,
+        serviceUuids: [serviceUuid],
+        rssi: -55,
+        connectable: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    Future<void> path(String remoteId, BlePathState state) async {
+      callbacks.pushPath(BlePath(
+        pathId: 'central:$remoteId',
+        role: BleRole.central,
+        state: state,
+        rssi: -55,
+        mtu: 515,
+        canSend: state == BlePathState.ready,
+      ));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('an overdue dial does not hold back a dial to the live address',
+        () async {
+      await start(pendingDialPatience: Duration.zero);
+      await sight('LEFT');
+      await sight('LEFT');
+      expect(hostApi.calls, contains('connect:LEFT'));
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, contains('connect:LIVE'));
+    });
+
+    test('a dial within the patience holds back the other', () async {
+      await start(pendingDialPatience: const Duration(hours: 1));
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, isNot(contains('connect:LIVE')));
+    });
+
+    test('a dial whose link is up holds back the other, though not yet ready',
+        () async {
+      await start(pendingDialPatience: Duration.zero);
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await path('LEFT', BlePathState.connected);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, isNot(contains('connect:LIVE')));
+    });
+
+    test('where both connect, the first stands and the second is ended, '
+        'unreported', () async {
+      await start(pendingDialPatience: Duration.zero);
+      final events = <(String, bool)>[];
+      final sub = transport.connectionStream
+          .listen((e) => events.add((e.peerId, e.connected)));
+      addTearDown(sub.cancel);
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      await path('LIVE', BlePathState.connecting);
+      await path('LIVE', BlePathState.ready);
+      await path('LEFT', BlePathState.ready);
+      expect(hostApi.calls, contains('disconnect:central:LEFT'));
+      expect(hostApi.calls, isNot(contains('disconnect:central:LIVE')));
+      await path('LEFT', BlePathState.disconnected);
+      expect(events,
+          [('central:LIVE', true)]);
+      expect(transport.isDeviceConnected('central:LIVE'), isTrue);
+      expect(transport.isDeviceConnected('central:LEFT'), isFalse);
+    });
+  });
+
   // The iOS plugin reports a ready path as canSend=false while a notification
   // or write waits in its queue. It accepts and queues further ones meanwhile.
   group('BleTransportService — a ready path with a waiting send', () {
