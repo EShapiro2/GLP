@@ -1,10 +1,10 @@
-# GCE handover (GCE T7, 2026-12-29 17:29 UTC)
+# GCE handover (GCE T7, 2026-12-29 17:38 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 8882e2789.  It is for main only together with the branch `spheres` or after it.  It has:
+One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at f0d1ce0cc.  It is for main only together with the branch `spheres` or after it.  It has:
 
 1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
@@ -17,7 +17,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 888
 - All sixteen pass gcsas.py and syntax.py in both spheres.  Charter's count is a computable phrase since 9f1b88aa5, and the compiler does not compute it yet (IVMAT's item 27).  It rests on change 4 of file 105 of the Calculus, which waits for Udi.
 - `cascade.sh` exits 0 on twelve; on Funded DAO only with the new Coins of the merge.  Foundation, Nonprofit and Partnership wait for GO's branch 272596de7 and Currencies' 942db9cfd.  Stays waits for the compiler, step 1.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
-- For the Calculus to take: `/mnt/project-files/gce/buttons-2026-12-29/`, buttons-spheres.patch and expand.patch.
+- Warnings.txt rests on the Organisation of the spheres, so Warnings.glp and its buttons of Expel wait for GO's Organisation.
 
 ## Next step
 
