@@ -1,5 +1,5 @@
 Digital Gigs
-Digital Gigs unites Digital Community Network, Digital Overlay and Digital Recommendations, and extends and weakens the union.
+Digital Gigs inherits from Digital Community Network, Digital Overlay and Digital Recommendations.
 A *worker* is a provider and a *client* a customer. A *job* names the work, its price in community coins and its deadline; its terms say what is released to whom on cancellation.
 Alice, Bob and Carol are persons, Orga a community network, Gov an organisation, Sum, Total, Top, Pot, Back and Rest numbers, Job a job, Skill a skill or a service; in clause 1 Carol is a worker, in clause 4 an arbiter, and in clause 6 Skill is the job.
 1. ■ Job. Post job: Alice may post Job in Orga, provided Alice is a client of Orga. Alice posts the job to the workers she points to. Send job: Alice may send Job to Bob in Orga, provided Alice is a client of Orga, Alice has Job posted in Orga, Alice holds the stake of Orga at the number S, Alice points to Bob and Bob is a worker of Orga. Pass: Bob may pass Job of Alice to Carol in Orga, provided Bob is a worker of Orga, Bob has received Job of Alice in Orga, Bob points to Carol and Carol is a worker of Orga. Withdraw job: Alice may withdraw Job from Orga.

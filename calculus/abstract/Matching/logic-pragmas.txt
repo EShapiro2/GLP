@@ -1,5 +1,5 @@
 Matching
-Matching extends Gossip.
+Matching inherits from Gossip.
 Posts have a *test*, whether two *match*.
 Alice, Bob and Carol are persons, Post and Reply posts.
 1. ■ Return: Bob forwards Reply to Alice, provided Bob holds the post Post from Alice, Bob holds the post Reply and Post and Reply match.

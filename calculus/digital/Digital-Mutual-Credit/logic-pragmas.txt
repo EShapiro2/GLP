@@ -1,5 +1,5 @@
 Digital Mutual Credit
-Digital Mutual Credit extends Digital Bank, and weakens it.
+Digital Mutual Credit inherits from Digital Bank.
 A *mutual credit society* is a bank whose bylaws name one role, *member*, held by every participant. A member is *in the red* by their coins in circulation less the other persons' coins they hold.
 Alice and Bob are persons, Orga a mutual credit society.
 1. ■ Leave: Digital Organisation:3 Leave, only if Bob holds exactly 0 Orga-coins. Leave owed nothing: Bob may end his participation in Orga, provided Bob is not an officer of Orga, Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin. Officer leave: Digital Organisation:3 Officer leave, only if Bob holds exactly 0 Orga-coins. Officer leave owed nothing: Bob may leave Orga and his office in Orga, provided Orga holds exactly 0 Bob-coins and Bob holds an Orga-coin.

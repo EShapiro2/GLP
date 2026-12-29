@@ -1,5 +1,5 @@
 Digital Basic Democratic Organ
-Digital Basic Democratic Organ extends Digital Guardians, and augments it.
+Digital Basic Democratic Organ inherits from Digital Guardians.
 A *basic democratic organ* is a ward whose guardians are its *members*, each a person with one vote. It *decides* an act when more than half of its members have voted for a proposal of the act. It takes an act by one of its members, after it decided the act. A basic democratic organ is an example of an organ that the bylaws of an organisation may specify.
 Alice, Bob and Carol are persons, Demos a basic democratic organ, Wendy a ward, Motion an act.
 1. ■ Create: Digital Guardians:1 Create. Found: Alice may found the organ Demos, provided Alice is a person.

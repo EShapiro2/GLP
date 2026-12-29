@@ -1,5 +1,5 @@
 Digital Agora
-Digital Agora extends Digital Bonds.
+Digital Agora inherits from Digital Bonds.
 An *item* is a one-of-a-kind thing named by its maker.
 Alice, Bob, Carol and Dave are persons, Item and Thing items, Wish something wanted, Mart a market, Day a maturity date, Cond a condition, Sum a number; in clauses 4 and 5 Carol is possibly Alice, in clause 5 Bob is possibly Carol, and in clause 6 Dave is possibly Alice or Bob.
 1. ■ Make: Alice may make the item Item.

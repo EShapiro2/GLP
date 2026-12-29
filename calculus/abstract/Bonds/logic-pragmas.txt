@@ -1,5 +1,5 @@
 Bonds
-Bonds extends Coins.
+Bonds inherits from Coins.
 A *bond* is a note that is a unit of its issuer's debt, due at its maturity date, which it includes. An *Alice-bond* is a bond issued by Alice. A bond is *mature* when its maturity date is at most the current date.
 Alice, Bob and Carol are parties, Day and Term maturity dates; Carol is possibly Alice or Bob.
 1. ■ Redeem: Coins:2. Redeem coin against bond: Alice may redeem a Bob-coin against a Carol-bond due Day, provided Alice knows Bob and Alice knows Carol. Redeem bond: Alice may redeem a Bob-bond due Day against a Carol-coin, provided Alice knows Bob, Alice knows Carol and Day has come for Bob. Redeem bond against bond: Alice may redeem a Bob-bond due Day against a Carol-bond due Term, provided Alice knows Bob, Alice knows Carol and Day has come for Bob.

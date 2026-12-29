@@ -1,5 +1,5 @@
 Digital Chat
-Digital Chat strengthens Digital Groups, and restricts it.
+Digital Chat inherits from Digital Groups.
 Alice and Bob are persons, Text a message and Today a date.
 1. ■ Message: Digital Groups:1, only if the current date is Today, and then Alice has sent Text to Bob on Today and Bob has received Text from Alice on Today.
 Logic pragmas.

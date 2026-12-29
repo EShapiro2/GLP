@@ -1,5 +1,5 @@
 Digital Shares
-Digital Shares unites Digital Organisation and Digital Notes, and extends the union.
+Digital Shares inherits from Digital Organisation and Digital Notes.
 A *share* of Orga is an Orga-note that gives its holder a vote in Orga and a part of its dividends.
 Alice is a party, Orga an organisation.
 Logic pragmas.

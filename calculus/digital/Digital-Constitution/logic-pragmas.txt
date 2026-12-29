@@ -1,5 +1,5 @@
 Digital Constitution
-Digital Constitution extends Digital Organisation, and augments it.
+Digital Constitution inherits from Digital Organisation.
 A *constitutional democratic community* is an organisation whose bylaws name one role, *member*, held by every participant, and are *egalitarian*: the rule by which the members decide an act names no member and no other role.
 Alice, Bob, Carol and Dave are persons, Orga a constitutional democratic community, Motion an act.
 1. ■ Join: Digital Organisation:3 Join, only if more than half of the members of Orga voted that Bob becomes a participant of Orga, on the votes of Orga for it. Vote of Orga for Join: Carol may vote on whether Bob becomes a participant of Orga in Orga, provided Carol is entitled to vote on whether Bob becomes a participant of Orga in Orga, Orga knows Bob, Carol knows Bob and Carol is a participant of Orga.

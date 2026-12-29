@@ -1,5 +1,5 @@
 Digital Organisation
-Digital Organisation extends Digital Guardians, and augments it.
+Digital Organisation inherits from Digital Guardians.
 An *organisation* is a ward with *participants*, which include its *officers*, each a person with a *role* and a guardian of it. An *organ* of an organisation is a ward that is a guardian of it. The *bylaws*, which its founder decides, name the roles and the organs of an organisation and say who decides each of its acts and how, for example any officer, all its officers or an organ, their own amendment included.
 Alice, Bob and Carol are persons, Gov and Orga organisations, Wendy and Will wards, Motion an act, Role a role, Votes and Double numbers.
 1. ■ Create: Digital Guardians:1 Create. Found: Alice may found Orga in the role Role, provided Alice is a person. Found by an organisation: Alice may found Orga for Gov in the role Role, with the consent of Carol, provided Alice is a person, Carol knows Alice and Carol is entitled to found organisations for Gov.
