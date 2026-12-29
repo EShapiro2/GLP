@@ -135,10 +135,10 @@ script(grace, Me, [_, Bob, Frank, Carol, Dave, Eve], [own([G1], propose(establis
                                                       approval(befriend(Bob?, Me?), yes),
                                                       approval(child_acquaint(Dave?, Me?, Bob?), yes),
                                                       approval(child_befriend(Dave?, Me?, Bob?), yes),
-                                                      approval(make_guardian(Me?, Dave?, Bob?, [Bob?]), yes),
+                                                      approval(make_guardian(Me?, Dave?, Bob?), yes),
                                                       approval(child_acquaint(Eve?, Me?, Bob?), yes),
                                                       approval(child_befriend(Eve?, Me?, Bob?), yes),
-                                                      approval(make_guardian(Me?, Eve?, Bob?, [Bob?]), yes),
+                                                      approval(make_guardian(Me?, Eve?, Bob?), yes),
                                                       at(Dave?, holds(group_message(Carol?, speech(utterance('Hi from Carol!'), Carol?), study, Frank?))),
                                                       own([G2], propose(child_unfriend(Dave?, Carol?, G2?))), at(Dave?, lacks(friend(Carol?))),
                                                       wait(lacks(guardian(Eve?)))]) :-
@@ -313,7 +313,7 @@ script(res_bob, Me, [Alice, Carol], [own([B1], propose(establish(B1?))), wait(ho
                                      approval(befriend(Alice?, Me?), yes),
                                      approval(child_acquaint(Carol?, Me?, Alice?), yes),
                                      approval(child_befriend(Carol?, Me?, Alice?), yes),
-                                     approval(make_guardian(Me?, Carol?, Alice?, [Alice?]), yes),
+                                     approval(make_guardian(Me?, Carol?, Alice?), yes),
                                      approval(resign(Alice?, Carol?, Me?), yes), at(Carol?, lacks(has_guardian(Alice?))),
                                      own([B2], propose(of_age(Carol?, B2?))), at(Carol?, holds(retired))]) :-
     ground(Me?), ground(Alice?), ground(Carol?) | true.
