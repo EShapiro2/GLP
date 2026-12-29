@@ -253,6 +253,7 @@ void main() {
           remoteAgent: 'bob',
           table: charlie.wp,
           records: charlie.up,
+          goals: charlie.globalSendRegistry,
         );
         charlie.registerGlobalSendSpawns(gres.spawns);
         final lres = localize(
@@ -261,6 +262,8 @@ void main() {
           fromAgent: 'charlie',
           table: bob.wp,
           records: bob.up,
+          goals: bob.globalSendRegistry,
+          localIncarnation: 1,
           freshAddrAllocator: () => bobRt.heap.allocateVariable(),
         );
         bob.send(StructTerm('m', [VarRef(lres.freshPairs[0].readerAddr)]),

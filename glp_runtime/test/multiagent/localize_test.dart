@@ -7,6 +7,7 @@
 /// names, and creates table entries for _r names.
 
 import 'package:test/test.dart';
+import 'package:glp_runtime/multiagent/global_send.dart';
 import 'package:glp_runtime/multiagent/global_writers_table.dart';
 import 'package:glp_runtime/multiagent/imported_writer_records.dart';
 import 'package:glp_runtime/multiagent/mad_helpers.dart';
@@ -41,6 +42,8 @@ void main() {
         fromAgent: 'p',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
+        localIncarnation: 1,
         freshAddrAllocator: allocateAddr,
       );
 
@@ -88,6 +91,8 @@ void main() {
         fromAgent: 'p',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
+        localIncarnation: 1,
         freshAddrAllocator: allocateAddr,
       );
 
@@ -138,6 +143,8 @@ void main() {
         fromAgent: 'p',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
+        localIncarnation: 1,
         freshAddrAllocator: allocateAddr,
       );
 

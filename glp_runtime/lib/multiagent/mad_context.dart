@@ -40,14 +40,19 @@ typedef MessageDeliveryCallback = FutureOr<void> Function(
     String destination, OutboundMessage message);
 
 /// A pending reader-name value ([MadContext._pendingReaderValues]):
-/// [holderIncarnation] is the incarnation this end records of the holder, from the first
-/// request or acknowledgement from it, null until one arrives.
+/// [holders] are the recorded holders of the link, to each of which the value
+/// is addressed.
 typedef _PendingReaderValue = ({
   List<int> payload,
-  String destination,
-  List<GlobalName> nestedReaderNames,
-  int? holderIncarnation
+  LinkHolders holders,
+  List<GlobalName> nestedReaderNames
 });
+
+/// What a report of a held link is of (IGLP, "Held Links", the four cases):
+/// an outgoing message, the request of the holder of a forwarded reader or the
+/// value of the holder of a forwarded writer; an assignment that came to the
+/// anchor; or a request that came to it.
+enum _Held { message, assignment, request }
 
 /// madGLP Agent Context
 ///
@@ -273,9 +278,9 @@ class MadContext {
   final Map<GlobalName, ({Term value, String fromAgent})> _heldAssignments =
       {};
 
-  /// Held incoming requests (Definition Held Link, case 3): every request
-  /// reaching the anchor is held — the agent the anchor exported the name to
-  /// sends none, so a request always means the name was forwarded. The
+  /// Held incoming requests (Definition Held Link, case 3): a request
+  /// reaching the anchor is held, "unless its requester is a recorded holder
+  /// of the link". The
   /// requesters are retained so authorisation can record each among the
   /// link's holders.  Per link, in order of arrival: the first is the one
   /// reported, and "a request from a further requester --- the reader
@@ -288,18 +293,18 @@ class MadContext {
   /// request, acknowledgement or value from the holder").
   final Map<GlobalName, List<(String, int)>> _heldRequests = {};
 
-  /// The (link, requester) pairs the anchor has recorded, by link: a requester
-  /// is recorded when its request is held.  "A request repeating a (link,
-  /// requester) pair already recorded --- the link held, authorised or closed
-  /// --- is dropped" (§app:requests-acks).  A link's pairs are released when
-  /// the link closes, after which every request for it is dropped as one "for
-  /// a closed link" (madGLP Receive, Request case).
-  final Map<GlobalName, Set<String>> _requestPairs = {};
+  /// The reader ends of this agent that are held (Definition Held Link, case
+  /// 1): the name was forwarded to the agent, and its request is held.  The
+  /// value of an end is the assignment that came for it meanwhile, null until
+  /// one does: "when this end of the link is held at q, the assignment is held
+  /// too and applied on authorisation" (Definition "madGLP Send Transaction",
+  /// Reader case).
+  final Map<GlobalName, ({Term value, String fromAgent})?> _heldEnds = {};
 
-  /// Links reported and not yet answered, newest report per link. Keyed as
-  /// `(anchor, index, isWriter)`; the value is the agent the name or traffic
-  /// came from — the `S` of the `pending_link(G, S)` report.
-  final Map<GlobalName, String> _reportedLinks = {};
+  /// The reports not yet answered, of each link in their order: the agent the
+  /// name or the traffic came from, the `S` of the `pending_link(G, S)`
+  /// report, and what it is a report of.  An answer is to the first.
+  final Map<GlobalName, List<(String, _Held)>> _reportedLinks = {};
 
   /// Send MAD trace output to traceSink if set, otherwise silent.
   void _trace(String msg) {
@@ -435,7 +440,8 @@ class MadContext {
 
     // Record names forwarded by this globalization: arrivals for them are
     // stale from now on (Definition Globalize, case 3).
-    _recordForwardedNames(result.globalizeResult);
+    _recordForwardedNames(
+        result.globalizeResult, result.destination, result.otherIncarnation);
 
     // Imported writers occurring in the value were forwarded under their
     // original names (Definition Globalize, case 4): drop their goals too.
@@ -463,41 +469,35 @@ class MadContext {
       held: holdValue,
     ));
     if (holdValue) {
-      _reportPendingLink(result.globalName, record.sender);
+      _reportPendingLink(result.globalName, record.sender, _Held.message);
     }
 
-    // The requesters recorded among the link's holders before the value was
-    // produced each receive it as well: "p cannot tell the current holder
-    // from the past one: it sends the value to each, a past holder discards
-    // it, and the current holder acknowledges" (§app:requests-acks).  Only a
-    // reader-name link at its anchor has requesters.
-    for (final requester in result.requesters) {
-      if (requester == result.destination) continue;
+    // The other holders recorded for the link each receive it as well: "p
+    // cannot tell the current holder from the past one: it sends the value to
+    // each, a past holder discards it, and the current holder acknowledges"
+    // (§app:requests-acks).  Only a reader-name link at its anchor has others.
+    for (final holder in result.holders.receivers) {
+      if (holder == result.destination) continue;
       mp.add(OutboundMessage(
-        destination: requester,
+        destination: holder,
         type: MessageType.assignment,
         payload: PayloadCodec.withReceiverIncarnation(
-            payload, result.requesterIncarnations[requester]),
+            payload, result.holders.incarnationOf(holder)),
         link: result.globalName,
       ));
-      _trace('[MAD $agentId] value ${result.globalName} sent to requester '
-          '$requester as well');
+      _trace('[MAD $agentId] value ${result.globalName} sent to holder '
+          '$holder as well');
     }
 
     // A reader-name value pends until acknowledged (§app:requests-acks): a
     // request addresses it to the requester as well, the acknowledgement
     // releases it. Writer-name values are fire-and-forget — they always find
     // their fixed anchor entry.
-    // The spawns' names are the value's self-anchored reader links, recorded
-    // so the acknowledgement can name their holder.
     if (result.globalName.isReader && result.globalName.index > 0) {
       _pendingReaderValues[result.globalName] = (
         payload: payload,
-        destination: result.destination,
-        nestedReaderNames: result.globalizeResult.spawns
-            .map((s) => s.globalName)
-            .toList(),
-        holderIncarnation: result.otherIncarnation,
+        holders: result.holders,
+        nestedReaderNames: _nestedReaderNames(result.globalizeResult),
       );
       _trace('[MAD $agentId] value ${result.globalName} pending until ack');
     }
@@ -567,15 +567,39 @@ class MadContext {
       runtime.heap.onBind(key, (Term value) => onWriterBound(key, value),
           tag: key);
 
-  /// Record the reader names a globalization forwarded (Definition Globalize,
-  /// case 3): from now on a value arriving for such a name is stale
-  /// at this agent and is dropped, not held.
-  void _recordForwardedNames(GlobalizeResult result) {
+  /// Remove the heap callback of the `global_send` goal that was registered
+  /// under [key]: it sits on [key], or, where [key] was bound to a reader, on
+  /// the writer its chain ends at.
+  void _unwatch(HeapCell key) {
+    final end = runtime.heap.derefAddr(key);
+    runtime.heap.removeBindCallback(end is VarRef ? end.addr : key, tag: key);
+  }
+
+  /// Record the reader names a globalization for [remoteAgent] forwarded
+  /// (Definition Globalize, case 3): from now on a value arriving for such a
+  /// name is stale at this agent and is dropped, not held.  "If p forwards a
+  /// reader while it retains an assignment for it, p discards the assignment,
+  /// since the anchor sends the value to the new holder" (IGLP, "Held Links").
+  /// Where this agent is the anchor, it "records q among the holders of the
+  /// link", and adds a copy of a pending value, addressed to q.  [incarnation]
+  /// is the one the message to [remoteAgent] is addressed to.
+  void _recordForwardedNames(
+      GlobalizeResult result, String remoteAgent, int? incarnation) {
     for (final gn in result.forwardedNames) {
       _forwardedReaderNames.add(gn);
+      _discardRetained(gn);
       _trace('[MAD $agentId] forwarded $gn under its original anchor');
+      if (gn.agent == agentId) _recordAndSend(gn, remoteAgent, incarnation);
     }
   }
+
+  /// The reader names anchored at this agent that a globalized value carries:
+  /// those it allocated, and its own names that it forwarded.
+  List<GlobalName> _nestedReaderNames(GlobalizeResult result) => [
+        for (final s in result.spawns) s.globalName,
+        for (final gn in result.forwardedNames)
+          if (gn.agent == agentId) gn,
+      ];
 
   /// Remove the `global_send` goal of every imported writer this globalization
   /// forwarded (Definition Globalize, case 4). `globalize` already removed the
@@ -587,7 +611,7 @@ class MadContext {
       globalSendRegistry.removeGoalFor(rec.writerAddr);
       // The goal's heap hook goes with it: this writer will never be bound
       // here, and nothing must fire on its behalf.
-      runtime.heap.removeBindCallback(rec.writerAddr);
+      _unwatch(rec.writerAddr);
       _trace('[MAD $agentId] forwarded imported writer as ${rec.name} — '
           'record and goal removed, link left');
     }
@@ -600,21 +624,118 @@ class MadContext {
   /// exactly when the name was forwarded", so its existence is already the
   /// proof that the other end is at an agent we did not exchange the name with.
   /// The request goes into M_p marked held and reported; Send skips it until
-  /// `authorise_link/2` answers.
+  /// `authorise_link/2` answers, and the end is held with it ([_heldEnds]).
+  /// M_p is a set, so where the same request is in it already, held since the
+  /// agent had the name before, it is not added again; the name is reported
+  /// again, having come from another agent or again from the same.
+  ///
+  /// The request for a name that came from its anchor, and that this agent
+  /// has forwarded before, is not held (Definition "Localize", case 2).
   void _queueLocalizeRequests(LocalizeResult result, String fromAgent) {
     for (final gn in result.requests) {
-      mp.add(OutboundMessage(
-        destination: gn.agent,
-        type: MessageType.request,
-        payload: PayloadCodec.createRequestPayload(gn,
-            senderIncarnation: _incarnation,
-            receiverIncarnation: gn.incarnation),
-        link: gn,
-        held: true,
-      ));
-      _trace('[MAD $agentId] queued req($gn) to ${gn.agent} — HELD');
-      _reportPendingLink(gn, fromAgent);
+      if (mp.findHeld(gn) == null) _queueRequest(gn, held: true);
+      _heldEnds[gn] = null;
+      _reportPendingLink(gn, fromAgent, _Held.message);
     }
+    for (final gn in result.renewedRequests) {
+      _queueRequest(gn, held: false);
+    }
+  }
+
+  void _queueRequest(GlobalName gn, {required bool held}) {
+    mp.add(OutboundMessage(
+      destination: gn.agent,
+      type: MessageType.request,
+      payload: PayloadCodec.createRequestPayload(gn,
+          senderIncarnation: _incarnation,
+          receiverIncarnation: gn.incarnation),
+      link: gn,
+      held: held,
+    ));
+    _trace('[MAD $agentId] queued req($gn) to ${gn.agent}'
+        '${held ? ' — HELD' : ''}');
+  }
+
+  /// Localize [value], which came from [fromAgent] (Definition "Localize"):
+  /// the entries and records made and the goals spawned; the joins closed; the
+  /// requests queued; an assignment that arrived early for any of the names
+  /// delivered; and the names replaced by the agent's variables.  [handler]
+  /// names the Send case, for the trace.  A value carrying no global name is
+  /// returned as it is.
+  Term _localize(Term value, String fromAgent, String handler,
+      {List<GlobalName>? names}) {
+    final globalNames = names ?? extractGlobalNames(value);
+    if (globalNames.isEmpty) return value;
+    _trace('[MAD $agentId] $handler: localizing ${globalNames.length} global '
+        'names');
+    final result = localize(
+      globalNames: globalNames,
+      localAgent: agentId,
+      localIncarnation: _incarnation,
+      fromAgent: fromAgent,
+      table: wp,
+      records: up,
+      goals: globalSendRegistry,
+      forwardedBefore: _forwardedReaderNames,
+      freshAddrAllocator: () => runtime.heap.allocateVariable(),
+    );
+    registerGlobalSendSpawns(result.spawns);
+    result.joins.forEach(_closeJoined);
+    // The requests first: an early assignment for a held end is retained.
+    _queueLocalizeRequests(result, fromAgent);
+    _deliverHeldReaderAssignments(globalNames);
+    final localized = localizeTermWithResult(value, globalNames, result);
+    _trace('[MAD $agentId] $handler: localized value = $localized');
+    return localized;
+  }
+
+  /// Close the link of [join], whose two ends this agent joined (Definition
+  /// "Localize", cases ia and ib); [localize] has removed the entry, or the
+  /// record and the goal.  "If q ≠ p, the link is then closed at q. Agent q
+  /// removes from its outgoing messages the request for _r(p,i), if it is
+  /// there, and adds (gone(_w(p,i)), p) and (gone(_r(p,i)), p), at which p
+  /// removes its entry and its goal", each addressed to the incarnation in the
+  /// name.  A report of the end is then of nothing: "If the end was joined
+  /// after its report, there is nothing to release or drop, and the answer has
+  /// no effect" (IGLP, "Held Links").
+  void _closeJoined(LinkJoin join) {
+    final name = join.name;
+    if (name.isReader) _unwatch(join.writerAddr);
+    _trace('[MAD $agentId] $name joined with the other end of its link here');
+    if (name.agent == agentId && name.incarnation == _incarnation) {
+      // This agent's own link: the end that came back is closed, with what was
+      // held for it, and the other end, wherever it is, stays.  Where the
+      // reader is exported again it has the same name, and a value for the name
+      // may come to this agent as a holder from before: it is dropped, as one
+      // for a name this agent forwarded.
+      _releaseHeld(name);
+      if (name.isReader) _forwardedReaderNames.add(name);
+      return;
+    }
+    final reader = name.isReader ? name : name.paired;
+    mp.removeOfLink(reader);
+    for (final end in [reader.paired, reader]) {
+      _releaseHeld(end);
+      _sendGone(end, name.agent, name.incarnation);
+    }
+    _appliedReaderNames.add(reader);
+  }
+
+  /// The reader end [name] is held here no more, and an assignment retained
+  /// with it is discarded.
+  void _discardRetained(GlobalName name) {
+    final retained = _heldEnds.remove(name);
+    if (retained != null) _dropNamesOf(retained.value);
+  }
+
+  /// Release what is held and reported of the link end [name].
+  void _releaseHeld(GlobalName name) {
+    final early = _heldReaderAssignments.remove(name);
+    if (early != null) _dropNamesOf(early.value);
+    _discardRetained(name);
+    _heldAssignments.remove(name);
+    _heldRequests.remove(name);
+    _reportedLinks.remove(name);
   }
 
   // =========================================================================
@@ -717,33 +838,8 @@ class MadContext {
     }
 
     // Localize the content: replace global names with local variables
-    // Per IGLP, madGLP Receive Transaction: "Localize T↑ by q to get T_q↓"
-    final globalNames = extractGlobalNames(content);
-    if (globalNames.isNotEmpty) {
-      _trace('[MAD $agentId] _handleSerializerAssignment: found ${globalNames.length} global names to localize');
-      final localizeResult = localize(
-        globalNames: globalNames,
-        localAgent: agentId,
-        fromAgent: fromAgent,
-        table: wp,
-        records: up,
-        freshAddrAllocator: () => runtime.heap.allocateVariable(),
-      );
-
-      // Register spawned goals from localization (_w cases; the records were
-      // added by localize alongside them)
-      registerGlobalSendSpawns(localizeResult.spawns);
-
-      // Issue 7: deliver any `_r` assignment that arrived before these entries.
-      _deliverHeldReaderAssignments(globalNames);
-
-      // Request rule: forwarded names teach their anchors the new holder.
-      _queueLocalizeRequests(localizeResult, fromAgent);
-
-      // Replace global names with local variables in content
-      content = localizeTermWithResult(content, globalNames, localizeResult);
-      _trace('[MAD $agentId] _handleSerializerAssignment: localized content = $content');
-    }
+    // Per IGLP, madGLP Send Transaction: "T_q↓"
+    content = _localize(content, fromAgent, '_handleSerializerAssignment');
 
     _appendToNetworkInput(content);
     wp.recordSerializerAppend(fromAgent, senderIncarnation, serial);
@@ -1520,8 +1616,8 @@ class MadContext {
   /// after anything the transaction itself appends, so a link is reported only
   /// once the term carrying it can be read." A cold-call carrying a held link
   /// therefore reaches the program first, and the report about it second.
-  void _reportPendingLink(GlobalName gn, String sender) {
-    _reportedLinks[gn] = sender;
+  void _reportPendingLink(GlobalName gn, String sender, _Held held) {
+    (_reportedLinks[gn] ??= []).add((sender, held));
     _deferredReports.add(StructTerm(
         'pending_link', [groundGlobalName(gn), ConstTerm(sender)]));
     _trace('[MAD $agentId] HELD $gn from $sender — reporting pending_link');
@@ -1542,13 +1638,15 @@ class MadContext {
   /// answered.
   bool hasReportedLink(GlobalName link) => _reportedLinks.containsKey(link);
 
-  /// Number of links reported and awaiting an answer.
-  int get reportedLinkCount => _reportedLinks.length;
+  /// Number of reports awaiting an answer.
+  int get reportedLinkCount =>
+      _reportedLinks.values.fold(0, (n, reports) => n + reports.length);
 
-  /// Every link reported and not yet answered, with the sender each was
-  /// reported against — the `(G, S)` of its `pending_link` report.
-  Iterable<(GlobalName, String)> get reportedLinks =>
-      _reportedLinks.entries.map((e) => (e.key, e.value));
+  /// Every report not yet answered, the `(G, S)` of its `pending_link` term.
+  Iterable<(GlobalName, String)> get reportedLinks => [
+        for (final MapEntry(key: gn, value: reports) in _reportedLinks.entries)
+          for (final (sender, _) in reports) (gn, sender),
+      ];
 
   /// Handle _w(p, i) := T assignment with i > 0 (we globalized writer Y)
   ///
@@ -1613,7 +1711,7 @@ class MadContext {
     // This is why `q` is kept in the entry `(X, q)`.
     if (entry.remoteAgent != fromAgent && !authorised) {
       _heldAssignments[globalName] = (value: value, fromAgent: fromAgent);
-      _reportPendingLink(globalName, fromAgent);
+      _reportPendingLink(globalName, fromAgent, _Held.assignment);
       return;
     }
 
@@ -1623,7 +1721,7 @@ class MadContext {
     // Localize the value: replace global names with local variables
     // Per IGLP, madGLP Receive Transaction: "Localize T↑ by p to get T_p↓"
     final localizedValue =
-        _localizeNested(value, fromAgent, '_handleWriterAssignment');
+        _localize(value, fromAgent, '_handleWriterAssignment');
 
     // Bind the writer with localized value, reactivating suspended goals
     final activations = _bindAndReactivate(writerAddr, localizedValue);
@@ -1651,6 +1749,7 @@ class MadContext {
       if (_forwardedReaderNames.contains(globalName)) {
         _trace('[MAD $agentId] _handleReaderAssignment: $globalName was '
             'forwarded — stale value dropped');
+        _dropNamesOf(value);
         return;
       }
       // A repeat of a value already applied here finds its entry removed, and
@@ -1658,6 +1757,7 @@ class MadContext {
       if (_appliedReaderNames.contains(globalName)) {
         _trace('[MAD $agentId] _handleReaderAssignment: $globalName was '
             'applied before — a repeat, dropped');
+        _dropNamesOf(value);
         return;
       }
       // An end this agent lost: answered gone (IGLP db0a117).
@@ -1673,12 +1773,23 @@ class MadContext {
       return;
     }
 
+    // Definition "madGLP Send Transaction", Reader case: "when this end of the
+    // link is held at q, the assignment is held too and applied on
+    // authorisation"; "an assignment for a link already holding one is
+    // dropped" (IGLP, "Held Links").
+    if (_heldEnds.containsKey(globalName)) {
+      _heldEnds[globalName] ??= (value: value, fromAgent: fromAgent);
+      _trace('[MAD $agentId] _handleReaderAssignment: the end $globalName is '
+          'held — the assignment with it');
+      return;
+    }
+
     _trace('[MAD $agentId] _handleReaderAssignment: localize-reader entry, writerAddr=${entry.writerAddr}');
 
     // Localize the value: replace global names with local variables
     // Per IGLP, madGLP Receive Transaction: "Localize T↑ by q to get T_q↓"
     final localizedValue =
-        _localizeNested(value, fromAgent, '_handleReaderAssignment');
+        _localize(value, fromAgent, '_handleReaderAssignment');
 
     // Bind the writer with localized value, reactivating suspended goals
     final activations = _bindAndReactivate(entry.writerAddr, localizedValue);
@@ -1704,32 +1815,23 @@ class MadContext {
         'to $fromAgent');
   }
 
-  /// The value [value] of an assignment from [fromAgent] with its nested
-  /// global names localized (Definition Localize): the entries and records
-  /// made and the spawned goals registered, an assignment that arrived early
-  /// for any of the names delivered, the requests the forwarded names call
-  /// for queued, and the names replaced by the fresh variables.  [handler]
-  /// names the Receive case, for the trace.  A value carrying no global name
-  /// is returned as it is.
-  Term _localizeNested(Term value, String fromAgent, String handler) {
-    final globalNames = extractGlobalNames(value);
-    if (globalNames.isEmpty) return value;
-    _trace('[MAD $agentId] $handler: localizing ${globalNames.length} nested global names');
-    final localizeResult = localize(
-      globalNames: globalNames,
-      localAgent: agentId,
-      fromAgent: fromAgent,
-      table: wp,
-      records: up,
-      freshAddrAllocator: () => runtime.heap.allocateVariable(),
-    );
-    registerGlobalSendSpawns(localizeResult.spawns);
-    _deliverHeldReaderAssignments(globalNames);
-    _queueLocalizeRequests(localizeResult, fromAgent);
-    final localizedValue =
-        localizeTermWithResult(value, globalNames, localizeResult);
-    _trace('[MAD $agentId] $handler: localized value = $localizedValue');
-    return localizedValue;
+  /// A value [value] of a reader name was dropped here, and with it the reader
+  /// names it carries: the anchor may have exported them to this agent, taking
+  /// it for the holder, and sent it their values.  An assignment that came
+  /// early for such a name is dropped too, and one that comes hereafter is as
+  /// one for a name this agent forwarded.  Where the name itself comes later,
+  /// from the holder or from the anchor, this agent requests the value again
+  /// (Definition "Localize", case 2).
+  void _dropNamesOf(Term value) {
+    final dropped = [value];
+    while (dropped.isNotEmpty) {
+      for (final gn in extractGlobalNames(dropped.removeLast())) {
+        if (gn.isWriter || wp.findByRemote(gn) != null) continue;
+        final early = _heldReaderAssignments.remove(gn);
+        if (early != null) dropped.add(early.value);
+        _forwardedReaderNames.add(gn);
+      }
+    }
   }
 
   /// Deliver any held `_r` assignments whose `LocalizeEntry` was just created.
@@ -1743,6 +1845,7 @@ class MadContext {
   void _deliverHeldReaderAssignments(List<GlobalName> globalNames) {
     for (final gn in globalNames) {
       if (gn.isWriter) continue; // only `_r` names create LocalizeEntries
+      if (wp.findByRemote(gn) == null) continue; // joined
       final held = _heldReaderAssignments.remove(gn);
       if (held == null) continue;
       _trace('[MAD $agentId] delivering held assignment for $gn from '
@@ -1765,23 +1868,8 @@ class MadContext {
     _trace('[MAD $agentId] handleMadAssignmentWithGlobalNames: $globalName with ${nestedGlobalNames.length} nested names');
 
     // Localize the nested global names
-    final localizeResult = localize(
-      globalNames: nestedGlobalNames,
-      localAgent: agentId,
-      fromAgent: fromAgent,
-      table: wp,
-      records: up,
-      freshAddrAllocator: () => runtime.heap.allocateVariable(),
-    );
-
-    // Register spawned goals from localization
-    registerGlobalSendSpawns(localizeResult.spawns);
-
-    // Issue 7: deliver any `_r` assignment that arrived before these entries.
-    _deliverHeldReaderAssignments(nestedGlobalNames);
-
-    // Request rule: forwarded names teach their anchors the new holder.
-    _queueLocalizeRequests(localizeResult, fromAgent);
+    _localize(value, fromAgent, 'handleMadAssignmentWithGlobalNames',
+        names: nestedGlobalNames);
 
     // Now handle the main assignment
     handleMadAssignment(
@@ -1956,21 +2044,30 @@ class MadContext {
     }
     for (final rec in up.retireAt(agent, incarnation)) {
       globalSendRegistry.removeGoalFor(rec.writerAddr);
-      runtime.heap.removeBindCallback(rec.writerAddr);
+      _unwatch(rec.writerAddr);
       retired.add(rec.name);
     }
+    // A link anchored here has its other end at the holder recorded last.  A
+    // holder recorded before it is taken off.
+    bool atAgent(LinkHolders holders) {
+      if (!holders.contains(agent) || !below(holders.incarnationOf(agent))) {
+        return false;
+      }
+      if (holders.last == agent) return true;
+      holders.drop(agent);
+      return false;
+    }
+
     for (final goal in globalSendRegistry.retireWhere((g) =>
         g.globalName.isReader &&
         g.globalName.agent == agentId &&
-        g.destination == agent &&
-        below(g.otherIncarnation))) {
-      runtime.heap.removeBindCallback(goal.readerAddr);
+        atAgent(g.holders))) {
+      _unwatch(goal.readerAddr);
       retired.add(goal.globalName);
     }
     for (final MapEntry(key: name, value: pending)
         in _pendingReaderValues.entries.toList()) {
-      final h = pending.holderIncarnation;
-      if (pending.destination == agent && below(h)) {
+      if (atAgent(pending.holders)) {
         _pendingReaderValues.remove(name);
         retired.add(name);
       }
@@ -2052,7 +2149,7 @@ class MadContext {
         } else {
           final goal = globalSendRegistry.removeGoalForLink(name);
           if (goal != null) {
-            runtime.heap.removeBindCallback(goal.readerAddr);
+            _unwatch(goal.readerAddr);
             held = true;
           }
           if (_pendingReaderValues.remove(name) != null) held = true;
@@ -2068,7 +2165,7 @@ class MadContext {
       if (rec != null) {
         up.remove(rec.writerAddr);
         globalSendRegistry.removeGoalFor(rec.writerAddr);
-        runtime.heap.removeBindCallback(rec.writerAddr);
+        _unwatch(rec.writerAddr);
         held = true;
       }
     }
@@ -2081,11 +2178,7 @@ class MadContext {
   /// that traffic for it is answered gone ([_lostEnd]).
   void _endRetired(GlobalName name) {
     final removed = mp.removeOfLink(name);
-    _heldReaderAssignments.remove(name);
-    _heldAssignments.remove(name);
-    _heldRequests.remove(name);
-    _requestPairs.remove(name);
-    _reportedLinks.remove(name);
+    _releaseHeld(name);
     _retiredEnds.add(name);
     _trace('[MAD $agentId] end $name retired'
         '${removed == 0 ? '' : ', $removed messages of it removed'}');
@@ -2110,13 +2203,17 @@ class MadContext {
   void _answerGone(GlobalName name, String fromAgent, int incarnation) {
     _trace('[MAD $agentId] traffic for the lost end $name from $fromAgent: '
         'answered gone');
-    mp.add(OutboundMessage(
-      destination: fromAgent,
-      type: MessageType.gone,
-      payload: PayloadCodec.createGonePayload(name,
-          senderIncarnation: _incarnation, receiverIncarnation: incarnation),
-    ));
+    _sendGone(name, fromAgent, incarnation);
   }
+
+  /// Add gone([name]) to M_p, to [toAgent] in its incarnation [incarnation].
+  void _sendGone(GlobalName name, String toAgent, int incarnation) =>
+      mp.add(OutboundMessage(
+        destination: toAgent,
+        type: MessageType.gone,
+        payload: PayloadCodec.createGonePayload(name,
+            senderIncarnation: _incarnation, receiverIncarnation: incarnation),
+      ));
 
   /// Whether a value, a request or an acknowledgement from [fromAgent] for the
   /// link [name], carrying the incarnation [incarnation] of its sender, is
@@ -2139,8 +2236,10 @@ class MadContext {
   /// Handle req(_r(p, i)) — we are the anchor p (madGLP Receive, Request
   /// case): the request is held; on authorisation the requester is recorded
   /// among the link's holders and a pending value is addressed to it as well.
-  /// A request repeating a recorded (link, requester) pair, and a request for
-  /// a closed link, are dropped.
+  /// "If p is a recorded holder of the link, the copy addressed to p of a
+  /// pending value becomes undelivered": the value is sent to it again.  A
+  /// request of a requester whose request is held, and a request for a closed
+  /// link, are dropped.
   void handleRequest(GlobalName globalName, String fromAgent,
       {int senderIncarnation = 1}) {
     _trace('[MAD $agentId] handleRequest: req($globalName) from $fromAgent '
@@ -2149,18 +2248,6 @@ class MadContext {
     if (globalName.agent == agentId &&
         globalName.incarnation < _incarnation &&
         _lostEnd(globalName, fromAgent, senderIncarnation)) {
-      return;
-    }
-
-    // "A request repeating a (link, requester) pair already recorded --- the
-    // link held, authorised or closed --- is dropped" (§app:requests-acks); "A
-    // request from a requester already recorded for the link ... [is]
-    // dropped, so each party is reported once" (§Held Links) — a request
-    // delivered twice among them (Remark "Fair Message Delivery").  A closed
-    // link's pairs are released, and the closed case falls to the test below.
-    if (_requestPairs[key]?.contains(fromAgent) ?? false) {
-      _trace('[MAD $agentId] handleRequest: ($globalName, $fromAgent) '
-          'recorded before — request dropped');
       return;
     }
 
@@ -2174,16 +2261,33 @@ class MadContext {
       return;
     }
 
-    // Definition Held Link, case 3: at the anchor, a request. Every request is
-    // held — the agent the anchor exported the name to sends none, so a request
-    // is proof the name was forwarded. Nothing is redirected and no holder is
+    // "If the requester is a recorded holder and the value is pending, p sends
+    // it the value again: the requester may have forwarded the reader, dropped
+    // the value, and then received the reader back" (§app:requests-acks).  So
+    // too the agent the anchor exported the name to, with which it exchanged
+    // the name: "A link end at agent p is held when the agent at its other end
+    // is not the one p exchanged the name with" (IGLP, "Held Links").
+    if (_holdersOf(key)!.contains(fromAgent)) {
+      _trace('[MAD $agentId] handleRequest: $fromAgent is a recorded holder '
+          'of $globalName');
+      _recordAndSend(key, fromAgent, senderIncarnation);
+      return;
+    }
+
+    // Definition Held Link, case 3: at the anchor, a request of any other is
+    // held.  Nothing is redirected and no holder is
     // recorded until `authorise_link/2` answers.  A further requester's
-    // request is held behind the one reported, and reported in its turn.
-    (_requestPairs[key] ??= <String>{}).add(fromAgent);
+    // request is held behind the one reported, and reported in its turn; one
+    // of a requester whose request is held is dropped.
+    if (_heldRequests[key]?.any((r) => r.$1 == fromAgent) ?? false) {
+      _trace('[MAD $agentId] handleRequest: ($globalName, $fromAgent) held '
+          'already — request dropped');
+      return;
+    }
     final queue = _heldRequests[key] ??= <(String, int)>[];
     queue.add((fromAgent, senderIncarnation));
     if (queue.length == 1) {
-      _reportPendingLink(globalName, fromAgent);
+      _reportPendingLink(globalName, fromAgent, _Held.request);
     } else {
       _trace('[MAD $agentId] handleRequest: req($globalName) from '
           '$fromAgent held behind ${queue.length - 1} — reported in its turn');
@@ -2194,8 +2298,13 @@ class MadContext {
   /// value not yet produced (the `global_send` goal waits) or produced and
   /// pending.  Otherwise the link is closed — acknowledged or refused.
   bool _readerLinkIsLive(GlobalName globalName) =>
-      _pendingReaderValues.containsKey(globalName) ||
-      globalSendRegistry.hasGoalForLink(globalName);
+      _holdersOf(globalName) != null;
+
+  /// The recorded holders of the reader-name link [globalName] anchored here,
+  /// or null where the link is closed.
+  LinkHolders? _holdersOf(GlobalName globalName) =>
+      _pendingReaderValues[globalName]?.holders ??
+      globalSendRegistry.goalForLink(globalName)?.holders;
 
   /// After the program answered the held request reported for the link
   /// [globalName], report the next requester held for it, in its turn (§Held
@@ -2206,7 +2315,7 @@ class MadContext {
     final queue = _heldRequests[globalName];
     if (queue == null) return;
     if (queue.isNotEmpty && _readerLinkIsLive(globalName)) {
-      _reportPendingLink(globalName, queue.first.$1);
+      _reportPendingLink(globalName, queue.first.$1, _Held.request);
       return;
     }
     for (final (requester, _) in queue) {
@@ -2216,44 +2325,28 @@ class MadContext {
     _heldRequests.remove(globalName);
   }
 
-  /// Release the request records of the reader-name link [globalName], now
-  /// closed: its recorded (link, requester) pairs, and the requests held
-  /// behind the one reported, which are for a closed link.
-  void _releaseRequestRecords(GlobalName globalName, {bool held = false}) {
-    _requestPairs.remove(globalName);
-    if (held) _heldRequests.remove(globalName);
-  }
-
-  /// Perform the request the anchor held, once authorised (madGLP Receive,
-  /// Request case): record the requester among the link's holders, with the
-  /// incarnation [incarnation] its request carried as the incarnation the end records of it,
-  /// and address a pending value to it as well, unsent.
-  void _applyRequest(GlobalName globalName, String fromAgent, int incarnation) {
-    final pending = _pendingReaderValues[globalName];
-    if (pending != null) {
-      // Address the pending value to the requester as well: "if the value is
-      // pending, p addresses it to s as well" (§app:requests-acks). The copy
-      // sent to a past holder is dropped there as stale; the value stays
-      // pending until the current holder's acknowledgement arrives.
-      _addressPendingTo(globalName, pending, fromAgent, incarnation);
-      _trace('[MAD $agentId] handleRequest: pending $globalName addressed '
-          'to $fromAgent as well');
-      return;
-    }
-
-    // Value not yet produced: record the requester among the link's holders —
-    // per-link runtime state consulted at send time, when the value goes to
-    // each holder recorded (§app:requests-acks).
-    if (globalSendRegistry.recordRequester(globalName, fromAgent,
-        incarnation: incarnation)) {
-      _trace('[MAD $agentId] handleRequest: $fromAgent recorded among the '
-          'holders of $globalName');
-      return;
-    }
-
-    // No pending value, no goal: the link is closed — stale request, dropped.
-    _trace('[MAD $agentId] handleRequest: $globalName matches nothing — '
-        'stale request dropped');
+  /// Record [holder] among the holders of the reader-name link [name] anchored
+  /// here, in [incarnation] where it is known, and, where the value of the link
+  /// is pending, address it to [holder] too, undelivered: "if the value is
+  /// pending, p addresses it to s as well, and if it is not yet produced, p
+  /// sends it to each recorded holder once it is" (§app:requests-acks).  A copy
+  /// to [holder] that is in M_p undelivered is not added again.  A closed link
+  /// needs nothing.
+  void _recordAndSend(GlobalName name, String holder, int? incarnation) {
+    final holders = _holdersOf(name);
+    if (holders == null) return;
+    holders.record(holder, incarnation);
+    _trace('[MAD $agentId] $holder recorded among the holders of $name');
+    final pending = _pendingReaderValues[name];
+    if (pending == null || mp.hasSendableTo(holder, name)) return;
+    mp.add(OutboundMessage(
+      destination: holder,
+      type: MessageType.assignment,
+      payload: PayloadCodec.withReceiverIncarnation(
+          pending.payload, holders.incarnationOf(holder)),
+      link: name,
+    ));
+    _trace('[MAD $agentId] pending $name addressed to $holder');
   }
 
   /// Handle ack(_r(p, i)) from agent s — we sent the value (madGLP Receive,
@@ -2261,7 +2354,9 @@ class MadContext {
   /// name anchored here occurs in the acknowledged value — s localized them —
   /// re-addressing any pending value of such a link to s; then remove the
   /// acknowledged value: the link is closed. An acknowledgement for a closed
-  /// link is dropped.
+  /// link is dropped.  A pending value that is addressed to s already is not
+  /// sent to it again: s had its name from this agent, and requests it where s
+  /// has forwarded the name before (Definition "Localize", case 2).
   void handleAck(GlobalName globalName, String fromAgent,
       {int senderIncarnation = 1}) {
     if (globalName.agent == agentId &&
@@ -2277,50 +2372,15 @@ class MadContext {
       return;
     }
     for (final nested in removed.nestedReaderNames) {
-      _recordHolder(nested, fromAgent, senderIncarnation);
+      final holders = _holdersOf(nested);
+      if (holders != null && holders.contains(fromAgent)) {
+        holders.record(fromAgent, senderIncarnation);
+      } else {
+        _recordAndSend(nested, fromAgent, senderIncarnation);
+      }
     }
-    // The link is closed: every request for it is now dropped as one for a
-    // closed link, so its recorded (link, requester) pairs are released.
-    _releaseRequestRecords(globalName);
     _trace('[MAD $agentId] handleAck: pending $globalName released — link '
         'closed');
-  }
-
-  /// Record [holder] as the holder of the link [globalName] (per-link runtime
-  /// state): a not-yet-fired global_send goal has its destination updated; a
-  /// pending value addressed elsewhere is re-addressed to [holder]. A closed
-  /// link needs nothing.
-  void _recordHolder(GlobalName globalName, String holder, int incarnation) {
-    if (globalSendRegistry.recordHolder(globalName, holder, incarnation: incarnation)) {
-      _trace('[MAD $agentId] holder of $globalName recorded as $holder');
-      return;
-    }
-    final pending = _pendingReaderValues[globalName];
-    if (pending != null && pending.destination != holder) {
-      _addressPendingTo(globalName, pending, holder, incarnation);
-      _trace('[MAD $agentId] pending $globalName re-addressed to holder '
-          '$holder');
-    }
-  }
-
-  /// Address the pending value [pending] of the reader-name link [key] to
-  /// [holder], whose incarnation [incarnation] the end records: it is recorded as the
-  /// value's destination, and the value is queued to it, unsent.
-  void _addressPendingTo(GlobalName key, _PendingReaderValue pending,
-      String holder, int incarnation) {
-    _pendingReaderValues[key] = (
-      payload: pending.payload,
-      destination: holder,
-      nestedReaderNames: pending.nestedReaderNames,
-      holderIncarnation: incarnation,
-    );
-    mp.add(OutboundMessage(
-      destination: holder,
-      type: MessageType.assignment,
-      payload:
-          PayloadCodec.withReceiverIncarnation(pending.payload, incarnation),
-      link: key,
-    ));
   }
 
   // =========================================================================
@@ -2351,74 +2411,86 @@ class MadContext {
   }
 
   bool _answerLink(GlobalName gn, bool authorise) {
-    if (_reportedLinks.remove(gn) == null) {
+    final reports = _reportedLinks[gn];
+    if (reports == null) {
       _trace('[MAD $agentId] answerLink: $gn was not reported — ignored');
       return false;
     }
+    final (_, held) = reports.removeAt(0);
+    if (reports.isEmpty) _reportedLinks.remove(gn);
     _trace('[MAD $agentId] answerLink: $gn '
         '${authorise ? "AUTHORISED" : "REFUSED"}');
 
-    final heldMessage = mp.findHeld(gn);
-    final heldAssignment = _heldAssignments.remove(gn);
-    // The held request reported for the link is the first held for it.
-    final heldQueue = gn.isWriter ? null : _heldRequests[gn];
-    final heldRequester = (heldQueue == null || heldQueue.isEmpty)
-        ? null
-        : heldQueue.removeAt(0);
-
-    if (authorise) {
-      // A held outgoing message becomes unsent — the same message, released.
-      if (heldMessage != null) {
-        heldMessage.held = false;
-        // Case 2: the value now goes, so its record has served its purpose.
-        final rec = up.findByLink(gn);
-        if (rec != null) up.remove(rec.writerAddr);
-        _trace('[MAD $agentId] answerLink: held message for $gn released');
-      }
-      // A retained assignment is applied, by the ordinary receive path.
-      if (heldAssignment != null) {
-        _handleWriterAssignment(
-            gn, heldAssignment.value, heldAssignment.fromAgent,
-            authorised: true);
-      }
-      // A retained request is performed.
-      if (heldRequester != null) {
-        _applyRequest(gn, heldRequester.$1, heldRequester.$2);
-      }
+    if (!authorise) {
+      _dropLink(gn);
       return true;
     }
-
-    // Refuse: drop the link.
-    if (heldMessage != null) {
-      mp.remove(heldMessage);
-      _trace('[MAD $agentId] answerLink: held message for $gn removed');
+    switch (held) {
+      // A held outgoing message becomes unsent — the same message, released.
+      case _Held.message:
+        final message = mp.findHeld(gn);
+        if (message != null) {
+          message.held = false;
+          // Case 2: the value now goes, so its record has served its purpose.
+          final rec = up.findByLink(gn);
+          if (rec != null) up.remove(rec.writerAddr);
+          _trace('[MAD $agentId] answerLink: held message for $gn released');
+        }
+        // Case 1: the end is held no more, and an assignment retained with it
+        // is applied, and acknowledged.
+        final retained = _heldEnds.remove(gn);
+        if (retained != null) {
+          _handleReaderAssignment(gn, retained.value, retained.fromAgent);
+        }
+      // A retained assignment is applied, by the ordinary receive path.
+      case _Held.assignment:
+        final assignment = _heldAssignments.remove(gn);
+        if (assignment != null) {
+          _handleWriterAssignment(gn, assignment.value, assignment.fromAgent,
+              authorised: true);
+        }
+      // A retained request is performed: the requester is recorded among the
+      // link's holders, with the incarnation its request carried, and a pending
+      // value is addressed to it.  The held request reported for the link is
+      // the first held for it.
+      case _Held.request:
+        final queue = _heldRequests[gn];
+        if (queue != null && queue.isNotEmpty) {
+          final (requester, incarnation) = queue.removeAt(0);
+          _recordAndSend(gn, requester, incarnation);
+        }
     }
-    _dropLink(gn);
     return true;
   }
 
-  /// Release a refused link's entry, record, and `global_send` goal at this
-  /// agent, and any pending value addressed by it.
+  /// Drop a refused link: the held message is removed from M_p, a retained
+  /// assignment is discarded, and the link's entry, record, and `global_send`
+  /// goal at this agent are released, with any pending value addressed by it
+  /// and the requests held for it, which are for a closed link.
   void _dropLink(GlobalName gn) {
+    final message = mp.findHeld(gn);
+    if (message != null) mp.remove(message);
+    _discardRetained(gn);
+    _heldAssignments.remove(gn);
+    _heldRequests.remove(gn);
     if (gn.isWriter) {
       if (gn.agent == agentId) wp.removeGlobalizeEntry(gn.index);
     } else {
-      wp.removeLocalizeEntry(gn);
+      if (wp.findByRemote(gn) != null) {
+        // A value that comes for the name hereafter is dropped.
+        wp.removeLocalizeEntry(gn);
+        _appliedReaderNames.add(gn);
+      }
       _pendingReaderValues.remove(gn);
-      // The link is closed: its recorded pairs go, and the requests still
-      // held for it are for a closed link, dropped.
-      _releaseRequestRecords(gn, held: true);
     }
     final rec = up.findByLink(gn);
     if (rec != null) {
       up.remove(rec.writerAddr);
       globalSendRegistry.removeGoalFor(rec.writerAddr);
-      runtime.heap.removeBindCallback(rec.writerAddr);
+      _unwatch(rec.writerAddr);
     }
     final goal = globalSendRegistry.removeGoalForLink(gn);
-    if (goal != null) {
-      runtime.heap.removeBindCallback(goal.readerAddr);
-    }
+    if (goal != null) _unwatch(goal.readerAddr);
     _trace('[MAD $agentId] _dropLink: $gn released — entry, record, goal');
   }
 
@@ -2432,8 +2504,9 @@ class MadContext {
   /// M_p with their held marks and the pending values, the `global_send` goals
   /// and the heap callbacks that fire them, and the records Implementation
   /// Notes adds to the local state --- the early and held assignments, the
-  /// applied and forwarded reader names, the held requests and recorded
-  /// requesters, and the links reported and not yet answered.  Written at the
+  /// held ends, the applied and forwarded reader names, the held requests, and
+  /// the reports not yet answered; the recorded holders of a link are with its
+  /// goal or its pending value.    Written at the
   /// end of an event cycle, when no transaction is in progress.
   void saveState(StateWriter w, {bool scanning = false}) {
     if (!scanning && _deferredReports.isNotEmpty) {
@@ -2486,9 +2559,7 @@ class MadContext {
         in _pendingReaderValues.entries) {
       name.save(w);
       w.bytes(pending.payload);
-      w.str(pending.destination);
-      w.boolean(pending.holderIncarnation != null);
-      if (pending.holderIncarnation != null) w.uint(pending.holderIncarnation!);
+      pending.holders.save(w);
       w.uint(pending.nestedReaderNames.length);
       for (final gn in pending.nestedReaderNames) {
         gn.save(w);
@@ -2512,19 +2583,23 @@ class MadContext {
         w.uint(e);
       }
     }
-    w.uint(_requestPairs.length);
-    for (final MapEntry(key: name, value: requesters)
-        in _requestPairs.entries) {
+    w.uint(_heldEnds.length);
+    for (final MapEntry(key: name, value: retained) in _heldEnds.entries) {
       name.save(w);
-      w.uint(requesters.length);
-      for (final q in requesters) {
-        w.str(q);
+      w.boolean(retained != null);
+      if (retained != null) {
+        w.term(retained.value);
+        w.str(retained.fromAgent);
       }
     }
     w.uint(_reportedLinks.length);
-    for (final MapEntry(key: name, value: sender) in _reportedLinks.entries) {
+    for (final MapEntry(key: name, value: reports) in _reportedLinks.entries) {
       name.save(w);
-      w.str(sender);
+      w.uint(reports.length);
+      for (final (sender, held) in reports) {
+        w.str(sender);
+        w.u8(held.index);
+      }
     }
   }
 
@@ -2580,14 +2655,18 @@ class MadContext {
       // A state before version 11 holds messages of code-format version 4.
       final saved = r.bytes();
       final payload = r.version < 11 ? messageOfFormat4(saved) : saved;
-      final destination = r.str();
-      final holderIncarnation = r.boolean() ? r.uint() : null;
+      final LinkHolders holders;
+      if (r.version < 12) {
+        final last = r.str();
+        holders = LinkHolders(last, r.boolean() ? r.uint() : null);
+      } else {
+        holders = LinkHolders.restore(r);
+      }
       final nested = [for (var j = r.uint(); j > 0; j--) GlobalName.restore(r)];
       _pendingReaderValues[name] = (
         payload: payload,
-        destination: destination,
+        holders: holders,
         nestedReaderNames: nested,
-        holderIncarnation: holderIncarnation,
       );
     }
     _forwardedReaderNames
@@ -2609,15 +2688,68 @@ class MadContext {
         for (var j = r.uint(); j > 0; j--) (r.str(), r.uint())
       ];
     }
-    _requestPairs.clear();
-    for (var i = r.uint(); i > 0; i--) {
-      final name = GlobalName.restore(r);
-      _requestPairs[name] = {for (var j = r.uint(); j > 0; j--) r.str()};
-    }
+    _heldEnds.clear();
     _reportedLinks.clear();
+    if (r.version < 12) {
+      _restoreHeldBefore12(r);
+      return;
+    }
     for (var i = r.uint(); i > 0; i--) {
       final name = GlobalName.restore(r);
-      _reportedLinks[name] = r.str();
+      if (r.boolean()) {
+        final value = r.term();
+        _heldEnds[name] = (value: value, fromAgent: r.str());
+      } else {
+        _heldEnds[name] = null;
+      }
+    }
+    for (var i = r.uint(); i > 0; i--) {
+      final name = GlobalName.restore(r);
+      _reportedLinks[name] = [
+        for (var j = r.uint(); j > 0; j--) (r.str(), _Held.values[r.u8()])
+      ];
+    }
+  }
+
+  /// The rest of a state before version 12.  It has the (link, requester) pairs
+  /// recorded: a requester whose request is not held was authorised, and is a
+  /// recorded holder of the link.  And it has one report of a link, with the
+  /// agent it names: what it is of is what is held of the link.  A reader end
+  /// whose request is in M_p held is a held end.
+  void _restoreHeldBefore12(StateReader r) {
+    for (var i = r.uint(); i > 0; i--) {
+      final name = GlobalName.restore(r);
+      final holders = _holdersOf(name);
+      final heldOf = {for (final (q, _) in _heldRequests[name] ?? const []) q};
+      for (var j = r.uint(); j > 0; j--) {
+        final q = r.str();
+        if (holders == null || heldOf.contains(q) || holders.contains(q)) {
+          continue;
+        }
+        final (last, e) = (holders.last, holders.lastIncarnation);
+        holders
+          ..record(q, null)
+          ..record(last, e);
+      }
+    }
+    for (final m in mp.all) {
+      final link = m.link;
+      if (m.held && link != null && wp.findByRemote(link) != null) {
+        _heldEnds[link] = null;
+      }
+    }
+    for (var i = r.uint(); i > 0; i--) {
+      final name = GlobalName.restore(r);
+      _reportedLinks[name] = [
+        (
+          r.str(),
+          _heldAssignments.containsKey(name)
+              ? _Held.assignment
+              : _heldRequests.containsKey(name)
+                  ? _Held.request
+                  : _Held.message
+        )
+      ];
     }
   }
 
@@ -2632,9 +2764,19 @@ class MadContext {
   int get heldRequestCount =>
       _heldRequests.values.fold(0, (n, q) => n + q.length);
 
-  /// Number of (link, requester) pairs recorded for links still live.
+  /// Number of (link, requester) pairs of the links that are live: the holders
+  /// recorded, and the requests held.
   int get recordedRequestPairCount =>
-      _requestPairs.values.fold(0, (n, s) => n + s.length);
+      heldRequestCount +
+      [
+        for (final goal in globalSendRegistry.all)
+          if (goal.globalName.isReader) goal.holders,
+        for (final pending in _pendingReaderValues.values) pending.holders,
+      ].fold(0, (n, holders) => n + holders.recorded.length);
+
+  /// Number of assignments retained with a held reader end.
+  int get retainedAssignmentCount =>
+      _heldEnds.values.where((a) => a != null).length;
 
   /// Number of reader-name assignments retained because they arrived early,
   /// before the entry their localization creates (IGLP app:in-networking,
@@ -2707,6 +2849,7 @@ class MadContext {
       remoteAgent: destAgent,
       table: wp,
       records: up,
+      goals: globalSendRegistry,
       remoteIncarnation: addressedTo,
     );
 
@@ -2714,7 +2857,7 @@ class MadContext {
     registerGlobalSendSpawns(globalizeResult.spawns);
 
     // Record names forwarded by this globalization (stale-drop bookkeeping).
-    _recordForwardedNames(globalizeResult);
+    _recordForwardedNames(globalizeResult, destAgent, addressedTo);
 
     // Imported writers in the term were forwarded under their original names
     // (Definition Globalize, case 4): drop their goals — this agent leaves
@@ -2770,10 +2913,8 @@ class MadContext {
     if (!isWriter && gnIndex > 0) {
       _pendingReaderValues[globalName] = (
         payload: payload,
-        destination: destAgent,
-        nestedReaderNames:
-            globalizeResult.spawns.map((s) => s.globalName).toList(),
-        holderIncarnation: null,
+        holders: LinkHolders(destAgent),
+        nestedReaderNames: _nestedReaderNames(globalizeResult),
       );
       _trace('[MAD $agentId] send: value ${globalName} pending until ack');
     }

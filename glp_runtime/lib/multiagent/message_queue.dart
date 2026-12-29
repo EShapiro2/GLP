@@ -143,6 +143,13 @@ class MessageQueue {
     return null;
   }
 
+  /// Whether a message of the link named [link] to [destination] is here and
+  /// not held.
+  bool hasSendableTo(String destination, GlobalName link) =>
+      _queuesByDestination[destination]
+          ?.any((m) => !m.held && m.link == link) ??
+      false;
+
   /// Remove every message of the link named [link], held or not (IGLP
   /// db0a117, Definition "Retire"); the number removed.
   int removeOfLink(GlobalName link) {

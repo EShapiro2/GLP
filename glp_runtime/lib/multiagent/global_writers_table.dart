@@ -33,6 +33,11 @@ class GlobalizeEntry {
   /// Local State").
   int? holderIncarnation;
 
+  /// Whether the reader of this writer was exported too, under the reader name
+  /// of the same index, and came back: exported again, it has the same name
+  /// again ([LinkHolders.again]).
+  bool readerReturned = false;
+
   GlobalizeEntry({
     required this.writerAddr,
     required this.remoteAgent,
@@ -118,9 +123,17 @@ class GlobalWritersTable {
   /// Corresponds to global name `_w(agentId, i)`.
   final Map<int, GlobalizeEntry> _globalizeEntries = {};
 
-  /// LocalizeEntries: search by (agent, index)
+  /// The index of the GlobalizeEntry of each writer that has one: Globalize
+  /// gives the reader of an exported writer the writer's index (IGLP,
+  /// Definition "Globalize", case 2).
+  final Map<HeapCell, int> _indexByWriter = {};
+
+  /// LocalizeEntries, by the reader name each was made for.
   /// These entries are created when localizing `_r(p, i)` names.
-  final List<LocalizeEntry> _localizeEntries = [];
+  final Map<GlobalName, LocalizeEntry> _localizeEntries = {};
+
+  /// The LocalizeEntries again, by their local writers.
+  final Map<HeapCell, LocalizeEntry> _localizeByWriter = {};
 
   GlobalWritersTable(this.agentId);
 
@@ -198,17 +211,30 @@ class GlobalWritersTable {
   /// - Create entry (Y, q) at index i
   /// - Replace Y with `_w(p, i)` in globalized term
   ///
-  /// Returns the allocated index.
+  /// Where [at] is given, the entry is made at that index and none is
+  /// allocated: the writer's reader was exported before it, under `_r(p, at)`,
+  /// and "the names of the two ends of a pair that p has exported have one
+  /// index" (IGLP, Definition "Globalize", case 1).
+  ///
+  /// Returns the entry's index.
   int addGlobalizeEntry(HeapCell writerAddr, String remoteAgent,
-      {int? holderIncarnation}) {
-    final index = _nextIndex++;
+      {int? holderIncarnation, int? at}) {
+    final index = at ?? _nextIndex++;
+    if (_globalizeEntries.containsKey(index)) {
+      throw StateError('a second GlobalizeEntry at index $index of $agentId');
+    }
     _globalizeEntries[index] = GlobalizeEntry(
       writerAddr: writerAddr,
       remoteAgent: remoteAgent,
       holderIncarnation: holderIncarnation,
     );
+    _indexByWriter[writerAddr] = index;
     return index;
   }
+
+  /// The index of the GlobalizeEntry of the writer [writerAddr], or null where
+  /// it has none.  The serializer entry, at index 0, is not one.
+  int? indexOfWriter(HeapCell writerAddr) => _indexByWriter[writerAddr];
 
   /// Add LocalizeEntry.
   ///
@@ -230,12 +256,17 @@ class GlobalWritersTable {
       );
     }
 
-    _localizeEntries.add(LocalizeEntry(
+    _addLocalize(LocalizeEntry(
       writerAddr: writerAddr,
       remoteAgent: name.agent,
       remoteIncarnation: name.incarnation,
       remoteIndex: name.index,
     ));
+  }
+
+  void _addLocalize(LocalizeEntry entry) {
+    _localizeEntries[entry.name] = entry;
+    _localizeByWriter[entry.writerAddr] = entry;
   }
 
   /// Lookup GlobalizeEntry by index.
@@ -251,37 +282,22 @@ class GlobalWritersTable {
   /// Used by Globalize's forwarding case: an unbound imported reader is one
   /// whose paired writer carries a LocalizeEntry (X, o, k) — the entry's
   /// presence is the condition, since applying the incoming value removes it.
-  LocalizeEntry? findLocalizeEntryByWriter(HeapCell writerAddr) {
-    for (final entry in _localizeEntries) {
-      if (entry.writerAddr == writerAddr) {
-        return entry;
-      }
-    }
-    return null;
-  }
+  LocalizeEntry? findLocalizeEntryByWriter(HeapCell writerAddr) =>
+      _localizeByWriter[writerAddr];
 
   /// Search for LocalizeEntry matching the reader name [name], `_r(p, e, i)`.
   ///
   /// Used when receiving `_r(p, e, i) := T`:
   /// - Search for entry with remoteAgent=p, remoteIncarnation=e and remoteIndex=i
   /// - That entry's writerAddr is the local writer to assign
-  LocalizeEntry? findByRemote(GlobalName name) {
-    for (final entry in _localizeEntries) {
-      if (entry.remoteAgent == name.agent &&
-          entry.remoteIncarnation == name.incarnation &&
-          entry.remoteIndex == name.index) {
-        return entry;
-      }
-    }
-    return null;
-  }
+  LocalizeEntry? findByRemote(GlobalName name) => _localizeEntries[name];
 
   /// The GlobalizeEntries standing, by index.
   Iterable<MapEntry<int, GlobalizeEntry>> get globalizeEntries =>
       _globalizeEntries.entries;
 
   /// The LocalizeEntries standing.
-  Iterable<LocalizeEntry> get localizeEntries => _localizeEntries;
+  Iterable<LocalizeEntry> get localizeEntries => _localizeEntries.values;
 
   /// Remove GlobalizeEntry at index.
   ///
@@ -297,7 +313,8 @@ class GlobalWritersTable {
       // IGLP Definition Index-0 Serializer: "This entry is never removed."
       return;
     }
-    _globalizeEntries.remove(index);
+    final entry = _globalizeEntries.remove(index);
+    if (entry != null) _indexByWriter.remove(entry.writerAddr);
   }
 
   /// Remove LocalizeEntry by the reader name [name].
@@ -306,12 +323,8 @@ class GlobalWritersTable {
   ///
   /// Safe to call on non-existent entry (idempotent).
   void removeLocalizeEntry(GlobalName name) {
-    _localizeEntries.removeWhere(
-      (e) =>
-          e.remoteAgent == name.agent &&
-          e.remoteIncarnation == name.incarnation &&
-          e.remoteIndex == name.index,
-    );
+    final entry = _localizeEntries.remove(name);
+    if (entry != null) _localizeByWriter.remove(entry.writerAddr);
   }
 
   /// Retire every entry whose other end is at [agent] and whose recorded
@@ -334,15 +347,17 @@ class GlobalWritersTable {
       }
     }
     for (final (i, _) in globalize) {
-      _globalizeEntries.remove(i);
+      removeGlobalizeEntry(i);
     }
     final localize = [
-      for (final e in _localizeEntries)
+      for (final e in _localizeEntries.values)
         if (e.remoteAgent == agent &&
             (incarnation == null || e.remoteIncarnation < incarnation))
           e
     ];
-    _localizeEntries.removeWhere(localize.contains);
+    for (final e in localize) {
+      removeLocalizeEntry(e.name);
+    }
     return (globalize: globalize, localize: localize);
   }
 
@@ -389,9 +404,10 @@ class GlobalWritersTable {
       w.str(e.remoteAgent);
       w.boolean(e.holderIncarnation != null);
       if (e.holderIncarnation != null) w.uint(e.holderIncarnation!);
+      w.boolean(e.readerReturned);
     }
     w.uint(_localizeEntries.length);
-    for (final e in _localizeEntries) {
+    for (final e in _localizeEntries.values) {
       w.cell(e.writerAddr);
       w.str(e.remoteAgent);
       w.uint(e.remoteIncarnation);
@@ -410,20 +426,24 @@ class GlobalWritersTable {
       _serializerAppended.add((sender, incarnation, r.uint()));
     }
     _globalizeEntries.clear();
+    _indexByWriter.clear();
     for (var i = r.uint(); i > 0; i--) {
       final index = r.uint();
       final writer = r.cell();
       final agent = r.str();
       final holderIncarnation = r.boolean() ? r.uint() : null;
       _globalizeEntries[index] = GlobalizeEntry(
-          writerAddr: writer, remoteAgent: agent, holderIncarnation: holderIncarnation);
+          writerAddr: writer, remoteAgent: agent, holderIncarnation: holderIncarnation)
+        ..readerReturned = r.version >= 12 && r.boolean();
+      _indexByWriter[writer] = index;
     }
     _localizeEntries.clear();
+    _localizeByWriter.clear();
     for (var i = r.uint(); i > 0; i--) {
       final writer = r.cell();
       final agent = r.str();
       final incarnation = r.uint();
-      _localizeEntries.add(LocalizeEntry(
+      _addLocalize(LocalizeEntry(
           writerAddr: writer,
           remoteAgent: agent,
           remoteIncarnation: incarnation,
@@ -441,7 +461,7 @@ class GlobalWritersTable {
       buf.writeln('    [${entry.key}] ${entry.value}');
     }
     buf.writeln('  LocalizeEntries:');
-    for (final entry in _localizeEntries) {
+    for (final entry in _localizeEntries.values) {
       buf.writeln('    $entry');
     }
     return buf.toString();
