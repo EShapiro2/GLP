@@ -20,16 +20,16 @@ x is entitled to appoint y in z: x is an officer of z and the bylaws of z entitl
 x is entitled to establish w in z: x is an officer of z and the bylaws of z entitle x to establish w.
 x is entitled to amend the bylaws of z as m says: x is an officer of z and the bylaws of z entitle x to amend them as m says.
 x is entitled to vote on m in z: x is a participant of z and x sees that the bylaws of z entitle x to vote on m.
-the earlier bylaws of z have ended: z has no bylaws.
+the earlier bylaws of z have ended: no longer z has any bylaws.
 After x founds z with the bylaws t in the role r: z has the bylaws t, z is a ward, z has x as a guardian, x is a guardian of z, x is the creator of z, x and z know each other, x and z are friends, z is an organisation, x is the first officer of z in the role r and x is the founder of z.
 After x founds z for w with the bylaws t in the role r: z has the bylaws t, z is a ward, z has x as a guardian, x is a guardian of z, x is the creator of z, x and z know each other, x and z are friends, z is an organisation, x is the first officer of z in the role r and w is the founder of z.
-After y leaves z and y's office in z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, no longer y is a participant of z, no longer z has y as a participant, y holds no role in z and z has y in no role.
-After x expels the officer y from z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, no longer y is a participant of z, no longer z has y as a participant, y holds no role in z and z has y in no role.
+After y leaves z and y's office in z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, no longer y is a participant of z, no longer z has y as a participant, no longer y holds any role in z and no longer z has y in any role.
+After x expels the officer y from z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, no longer y is a participant of z, no longer z has y as a participant, no longer y holds any role in z and no longer z has y in any role.
 After x appoints y an officer of z in the role r, which requires that y is not a guardian of z and z does not have y as a guardian: y is a guardian of z, z has y as a guardian, y is an officer of z, z has y as an officer, y holds the role r in z and z has y in the role r.
 After x makes w an organ of z, which requires that w is not a guardian of z and z does not have w as a guardian: w is a guardian of z and z has w as a guardian.
-After y resigns y's office in z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, y holds no role in z and z has y in no role.
-After x ends y's office in z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, y holds no role in z and z has y in no role.
-After y ends y's friendship with z and y's office in z: y and z are no longer friends, no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, y holds no role in z and z has y in no role.
+After y resigns y's office in z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, no longer y holds any role in z and no longer z has y in any role.
+After x ends y's office in z: no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, no longer y holds any role in z and no longer z has y in any role.
+After y ends y's friendship with z and y's office in z: y and z are no longer friends, no longer y is a guardian of z, no longer z has y as a guardian, no longer y is an officer of z, no longer z has y as an officer, no longer y holds any role in z and no longer z has y in any role.
 After x proposes m in z, which requires that z does not have m proposed: z has m proposed.
 After x votes on m in z, which requires that z does not hold x's vote on m: z holds x's vote on m.
 After x takes m for z, which requires that z does not have m taken: z has m taken and z did Deed by m.
@@ -37,7 +37,7 @@ After y takes m for z, which requires that z does not have m taken: z has m take
 After y becomes a participant of z, which requires that y is not a participant of z: y is a participant of z and z has y as a participant.
 After y ends y's participation in z: no longer y is a participant of z and no longer z has y as a participant.
 After x ends y's participation in z: no longer y is a participant of z and no longer z has y as a participant.
-After z ends y's office in z at retirement: no longer y is an officer of z, no longer z has y as an officer, y holds no role in z and z has y in no role.
+After z ends y's office in z at retirement: no longer y is an officer of z, no longer z has y as an officer, no longer y holds any role in z and no longer z has y in any role.
 After x amends the bylaws of z as m says, which requires that z does not have m taken: the earlier bylaws of z have ended, z has the bylaws Bylaws and z has m taken.
 Computable: x sees that the bylaws of z entitle x to propose motions; z sees that the votes decide m according to the bylaws of z; the bylaws of z entitle x to take m; the bylaws of z entitle x to found organisations; the bylaws of z entitle x to admit y; the bylaws of z entitle x to expel y; the bylaws of z entitle x to appoint y; the bylaws of z entitle x to establish w; the bylaws of z entitle x to amend them as m says; x sees that the bylaws of z entitle x to vote on m; z is to do t by m; z is to have the bylaws t by m.
 Functional: z is to do t by m; z is to have the bylaws t by m.

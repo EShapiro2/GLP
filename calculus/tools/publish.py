@@ -18,7 +18,7 @@ Figure 1 of the paper, and the programs that print them.
                                     adopted OLD (tools/changes.py)
     DIR/README.md, OWNERS.md, MIGRATION.md, STATE.txt (a line for each contract: name, owner, certified, compiled (yes, no or parametric), adopted), STATUS.txt, VERDICTS.txt, tools/, tests/
 """
-import os, shutil, sys, tempfile
+import os, re, shutil, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names as NM      # the names of the contracts and their files (tools/names.py, NAMES.txt)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +27,8 @@ import relations
 MAP = [('rev', '%s.txt', 'contract.txt'), ('gr', '%s.txt', 'logic-pragmas.txt'), ('sas', '%s.txt', 'schemas.txt'),
        ('exp', '%s.txt', 'full-contract.txt'), ('gx', '%s.txt', 'full-pragmas.txt'), ('flat', '%s.txt', 'flat.txt'),
        ('sasx', '%s.txt', 'full-schemas.txt'), ('glp', '%s.glp.txt', 'term.glp.txt')]
+
+COUNT = re.compile(r'(?<=[(,])\*(?=\w+\))')      # the tools' mark of the number of a counted predicate
 
 
 def state(out, names):
@@ -102,7 +104,10 @@ def build(out, hold=()):
         d = os.path.join(out, NM.file_of(n)); os.makedirs(d, exist_ok=True)
         for src, pat, dst in MAP:
             p = os.path.join(ROOT, src, pat % NM.file_of(n))
-            if os.path.exists(p): shutil.copyfile(p, os.path.join(d, dst))
+            if os.path.exists(p) and src in ('sas', 'sasx'):      # an atom of a counted predicate as the Calculus writes it, note(x,y,coin,n): the tools mark its number, *n
+                t = open(p, encoding='utf-8').read()
+                open(os.path.join(d, dst), 'w', encoding='utf-8').write('\n'.join(COUNT.sub('', l) if ' <-' in l else l for l in t.split('\n')))
+            elif os.path.exists(p): shutil.copyfile(p, os.path.join(d, dst))
             else: missing.append('%s: %s' % (n, dst))
         open(os.path.join(d, 'relations.txt'), 'w', encoding='utf-8').write(relations.text(n, ROOT))      # tools/relations.py
         c = os.path.join(ROOT, 'cascade', NM.file_of(n))
