@@ -2876,6 +2876,11 @@ k_shows "CSSN village act 7: alice requests that kids_chat be closed" A "did(pro
 k_lacks "CSSN village act 7: ... carol's machine proposes it on alice's request, and kids_chat is closed at carol, who leads it no longer" C "leader($K_K)"
 k_lacks "CSSN village act 7: ... carol's membership and her listing of herself ended in the one act" C "listed(carol, $K_K)"
 k_never "CSSN village act 7: ... alice's person is never asked on the close, her request her approval" A "gave(guardian_close"
+# Guardian join (Warded Groups:3): alice, the only guardian of carol, leads a group and adds carol to it, which Child join does not let her, its leader and its guardian being two persons.
+k_shows "CSSN village: alice, carol's only guardian, adds carol to the group home that alice leads (Guardian join)" A "did(propose(guardian_join(carol, alice, home)))"
+k_shows "CSSN village: ... carol approving" C "gave(guardian_join(carol, alice, home), yes)"
+k_holds "CSSN village: ... and carol is a member of home" C "member(home, alice)"
+k_holds "CSSN village: ... and alice has her as a member" A "listed(carol, home)"
 # Act 8, coming of age (Declare of age): a guardian of eve, no other guardian and not eve being asked, and eve's agent retires.
 k_shows "CSSN village act 8: bob, a guardian of eve, declares eve of age" B "did(propose(of_age(eve, bob)))"
 k_never "CSSN village act 8: ... and nobody is asked, grace not" G "gave(of_age"

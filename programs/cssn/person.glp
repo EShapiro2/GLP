@@ -12,6 +12,7 @@
 %%   5. Child-managed group.  Once carol is friends with dave, eve and frank, she creates kids_chat (CSSN:3) and invites dave and then eve, alice, bob and the child answering yes (child_join_2(r?, s?, p?, q? ; n)); carol posts 'Welcome everyone!' (GSN:5; post_own(a? ; x, n)), and her agent delivers it to every member she lists who is her friend (deliver(a, q ; x, n)); dave, having it, posts 'Thanks Carol!' to carol (post(p?, a ; x, n)), whose agent delivers it likewise; eve, having dave's, posts 'Hi all!'; and, once her own has come back to her, leaves the group (GSN:4; leave(a, q? ; n)).
 %%   6. Adult-managed group.  Once frank is friends with dave and carol, he creates study and invites dave and then carol, bob and alice, the child's guardians, and the child answering yes (child_join(a?, s?, p? ; n)); frank posts 'Welcome to the study group'; dave, once he has it and eve's post to kids_chat, posts 'Hi from Dave!' to frank; carol, once she has dave's, has delivered eve's post and eve has left kids_chat, posts 'Hi from Carol!' to frank.  Each child answers its invitation to the study group once its own requests in kids_chat are made, and bob answers dave's once dave's post to kids_chat has come back to dave.
 %%   7. Guardians ending.  Once dave's phone shows carol's post to the study group, grace ends dave's friendship with carol (GnW:3; child_unfriend(r, s, p?)), and carol's agent drops dave from kids_chat, his leader no longer his friend (GSN:4, drop); once dave's phone shows him out of kids_chat, bob ends dave's membership of the study group (child_leave(a, s, p? ; n)).  Once carol's phone shows dave out of kids_chat, alice closes it, guardian_close(carol, alice, n): her request is a Request of rho_N to carol's machine, the opener of its parts, which completes the list from its listed atoms and proposes the close, naming the request, alice's machine voting yes, unasked (vGLP f0acbc1, Section 3.2, Definitions "Local Specification, Part, Guard Set, Opener, Request" and "Proposing"; Section 5.4, "Act schemas as local specifications").
+%%      Once kids_chat is closed, alice, the only guardian of carol, creates home and adds carol, carol alone answering yes (Guardian join, guardian_join(r?, p? ; n)).
 %%   8. Coming of age.  Once dave's phone shows him out of the study group, bob, a guardian of eve, declares eve of age (Of age), no one else asked: it ends bob's and grace's guardianship of eve, her friendships and her memberships, and eve's agent is retired.
 %% Each role's person knows the keys of the other six, in the order alice, bob, grace, frank, carol, dave, eve, as the play gives them; each of fig_alice to fig_dave the keys of the other three, in the order alice, bob, carol, dave, as the screens test gives them; its own key is the first argument.
 %% Any other role has no script: its person reports the views and acts on nothing.
@@ -57,7 +58,7 @@ looks([D | Ds], Ws, [d(D?) | Es?]) :- looks(Ds?, Ws?, Es).
 looks(Ds, [W | Ws], [w(W?) | Es?]) :- looks(Ds?, Ws?, Es).
 looks(Ds, [], Es?) :- draws(Ds?, Es).
 
-%% The scripts, by role.  The groups are named by constants, as Children.glp writes a group, const(Grupo): kids_chat, led by carol, and study, led by frank.
+%% The scripts, by role.  The groups are named by constants, as Children.glp writes a group, const(Grupo): kids_chat, led by carol, study, led by frank, and home, led by alice.
 %% script(Role, Me, Ps, Ss): the script Ss of the role, Me the person's own key and Ps the keys the person knows, each peer named by its key in Ps, by its position there.
 procedure script(Constant?, Key?, List(Key)?, Steps).
 script(alice, Me, [Bob, _, Frank, Carol, Dave, Eve], [own([A1], propose(establish(A1?))), wait(holds(identity)),
@@ -83,7 +84,9 @@ script(alice, Me, [Bob, _, Frank, Carol, Dave, Eve], [own([A1], propose(establis
                                                       approval(child_join(Carol?, Frank?, Me?, study), yes),
                                                       at(Carol?, lacks(listed(Dave?, kids_chat))),
                                                       own([A14], propose(guardian_close(Carol?, A14?, kids_chat))),
-                                                      at(Carol?, lacks(leader(kids_chat)))]) :-
+                                                      at(Carol?, lacks(leader(kids_chat))),
+                                                      own([A16], propose(create(A16?, home))), wait(holds(leader(home))),
+                                                      own([A17], propose(guardian_join(Carol?, A17?, home))), wait(holds(listed(Carol?, home)))]) :-
     ground(Me?), ground(Bob?), ground(Frank?), ground(Carol?), ground(Dave?), ground(Eve?) | true.
 script(bob, Me, [Alice, Grace, Frank, Carol, Dave, Eve], [own([B1], propose(establish(B1?))), wait(holds(identity)),
                                                           own([B2], propose(acquaint(B2?, Grace?))), wait(holds(knows(Grace?))),
@@ -176,7 +179,8 @@ script(carol, Me, [Alice, Bob, _, Frank, Dave, Eve], [approval(child_acquaint(Me
                                                       wait(holds(group_delivered(Eve?, speech(utterance('Hi all!'), Eve?), kids_chat, Dave?))),
                                                       wait(holds(group_delivered(Eve?, speech(utterance('Hi all!'), Eve?), kids_chat, Eve?))),
                                                       wait(lacks(listed(Eve?, kids_chat))),
-                                                      own([C10, C11], propose(child_post(Frank?, C10?, speech(utterance('Hi from Carol!'), C11?), study))), wait(holds(group_message(Me?, speech(utterance('Hi from Carol!'), Me?), study, Frank?)))]) :-
+                                                      own([C10, C11], propose(child_post(Frank?, C10?, speech(utterance('Hi from Carol!'), C11?), study))), wait(holds(group_message(Me?, speech(utterance('Hi from Carol!'), Me?), study, Frank?))),
+                                                      approval(guardian_join(Me?, Alice?, home), yes), wait(holds(member(home, Alice?)))]) :-
     ground(Me?), ground(Alice?), ground(Bob?), ground(Frank?), ground(Dave?), ground(Eve?) | true.
 script(dave, Me, [Alice, Bob, Grace, Frank, Carol, Eve], [approval(child_acquaint(Me?, Grace?, Bob?), yes),
                                                       approval(child_befriend(Me?, Grace?, Bob?), yes),
