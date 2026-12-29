@@ -5,8 +5,8 @@ Alice and Bob are persons, Wendy a ward, Item and Source items.
 2. ■ Ward forward: Wendy forwards Item to Bob by judgement, provided Wendy is a ward, Wendy is not retired, Wendy has Alice as a guardian, Wendy is allowed the act WardForward, Wendy holds the item Item, Wendy and Bob are friends and Wendy judges to forward Item to Bob.
 3. ■ Forward to a ward: Alice may forward Item to Wendy, adding her signature to the signatures Item carries, provided Alice is a person, Wendy is a ward, Alice holds the item Item and Alice and Wendy are friends.
 Logic pragmas.
-Vocabulary: z judges to answer s with t = judges_sign(z,s,t); z judges to forward t to y = judges_forward(z,t,y); z has forwarded t to y = forwarded(z,t,y).
+Vocabulary: z judges to answer s with t = judges_sign(z,s,t); z judges to forward t to y = judges_forward(z,t,y).
 Computable: z judges to answer s with t; z judges to forward t to y.
 Functional: z judges to answer s with t.
-After z signs t by judgement, which requires that z does not hold the item t: z holds the item t.
-After z forwards t to y by judgement, which requires that z has not forwarded t to y: y holds the item t signed by z and z has forwarded t to y.
+After z signs t by judgement, which requires that z does not hold the item t: z holds the item t and z holds the item t signed by z.
+After z forwards t to y by judgement, which requires that z has not forwarded t to y: y holds the item t, y holds the item t signed by z and z has forwarded t to y.
