@@ -4,14 +4,14 @@
 % Defines: thing, shelf, lent out, borrowed; a day is a day of GB's calendar.
 % Schemas: LIB.glp beside this file, written by tools/contracts.py.
 Library
-Library inherits from Knowledge.
+Library is a subcontract of Knowledge.
 Alice and Bob are parties.
 1. ◆ Shelve: Alice may put a thing of her own on her shelf, under a new name of hers.
 2. ■ Lend: Alice may lend Bob a thing from her shelf until a day later than the current date, with the consent of Bob, provided Alice and Bob know each other; it then leaves the shelf, and Bob holds it.
 3. ■ Return: Bob may return a borrowed thing; it then goes back on Alice's shelf.
 4. ○ On time. Bob will return a borrowed thing by the agreed day.
 Logic pragmas
-Library extends Knowledge.
+Library is a subcontract of Knowledge.
 Alice and Bob are parties, Tome a thing, Day a day and Today a date.
 1. ◆ Shelve: Alice may put Tome on her shelf under a new name of hers. Tome is a thing of Alice's own.
 2. ■ Lend: Alice may lend Bob Tome from her shelf until Day, with the consent of Bob, provided Alice and Bob know each other, Alice and Bob have the date Today and Day is more than Today.
