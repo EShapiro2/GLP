@@ -3,7 +3,7 @@
 % Paper: GFF, Grassroots Feeds and Followers, in preparation, Section 4, Mesh Feeds, which prints it in its box.
 % Extends and augments: Mesh Following (Mesh-Following.txt beside this file): its Unfollow also forgets whom she has asked.
 % Defines: Dave-link.
-% Last changed: 2026-12-27: Drop, by which a Dave-pointer with none back is removed, and Grant, Splice, Pass and Return say and test the Dave-pointers of both persons, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: Unfollow forgets whom she has asked for a Dave-link, after the act-level model showed followers who came back left with no one to ask, some with no link at all; before that, Ask only where Alice and Bob know each other, as Grant and Splice need, after a review found that a request to one who did not know her was held for good; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
+% Last changed: 2026-12-28: the record of Drop is at Bob, whom Alice dropped, so that each person of the act has a literal in its head, by W5 of the Calculus, the clause unchanged (GFF T11); before that, 2026-12-27: Drop, by which a Dave-pointer with none back is removed, and Grant, Splice, Pass and Return say and test the Dave-pointers of both persons, after GFF's clause check of GLP pull request 269 (2026-12-26); before that, 2026-12-09: Unfollow forgets whom she has asked for a Dave-link, after the act-level model showed followers who came back left with no one to ask, some with no link at all; before that, Ask only where Alice and Bob know each other, as Grant and Splice need, after a review found that a request to one who did not know her was held for good; before that, split off Mesh Feeds, its clauses unchanged (Yuval Lande).
 % Names: its name is in no table; the tools read it from NAMES-drafts.txt beside this file, by CALCULUS_NAMES (calculus/tools/names.py).
 % Schemas: Mesh-Links.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Mesh Links
@@ -29,12 +29,12 @@ Alice, Bob, Carol and Dave are persons, Hop a number.
 6. ■ Unfollow: Mesh Following:2, and then Alice has asked no one for a Dave-link.
 7. ■ Drop: Alice drops Bob in Dave's feed, provided Bob does not have a Dave-pointer to Alice. Drop the author: Alice drops Dave as the author, provided Alice does not count Dave as a friend.
 Logic pragmas.
-Vocabulary: x has asked y for a w-link = asked_link(x,y,w); x has a request out to y in w's feed = asking(x,y,w); x holds a request from y for a w-link at the number n = link_request(x,y,w,n); x has dropped y in w's feed = dropped(x,y,w).
+Vocabulary: x has asked y for a w-link = asked_link(x,y,w); x has a request out to y in w's feed = asking(x,y,w); x holds a request from y for a w-link at the number n = link_request(x,y,w,n); y has been dropped by x in w's feed = dropped(y,x,w).
 After x asks y for a w-link, which requires x has not asked y for a w-link and x has a request out to no one in w's feed: x has asked y for a w-link, x has a request out to y in w's feed and y holds a request from x for a w-link at the number 0.
 After x grants y a w-link at the number n, which requires x does not have a w-pointer to y and y does not have a w-pointer to x: no longer x holds a request from y for a w-link at the number n, no longer y has a request out to x in w's feed, x has a w-pointer to y and y has a w-pointer to x.
 After x splices y into a w-link to z at the number n, which requires x does not have a w-pointer to y, z does not have a w-pointer to y, y does not have a w-pointer to x and y does not have a w-pointer to z: no longer x holds a request from y for a w-link at the number n, no longer y has a request out to x in w's feed, no longer x has a w-pointer to z, no longer z has a w-pointer to x, x has a w-pointer to y, z has a w-pointer to y, y has a w-pointer to x, y has a w-pointer to z and y and z know each other.
 After x passes y on to z in w's feed, which requires z does not hold a request from y for a w-link at the number 1: no longer x holds a request from y for a w-link at the number 0, no longer y has a request out to x in w's feed, y has a request out to z in w's feed, z holds a request from y for a w-link at the number 1 and y and z know each other.
 After x returns a request from y for a w-link: no longer x holds a request from y for a w-link at the number 1 and no longer y has a request out to x in w's feed.
-After x drops y in w's feed: no longer x has a w-pointer to y and x has dropped y in w's feed.
+After x drops y in w's feed: no longer x has a w-pointer to y and y has been dropped by x in w's feed.
 After x drops w as the author: no longer x has a w-pointer to w.
 Interface pragmas
