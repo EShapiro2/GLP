@@ -82,7 +82,7 @@
   ],
   [
    "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
-   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+   "  Proposer [Proposal of Alice for Pay issuer] <amount>"
   ],
   [
    "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
@@ -131,6 +131,10 @@
   [
    "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
    "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ],
+  [
+   "Pay issuer: AliceOfficer [Pay issuer for Alice] <denomination>",
+   "Ask: AliceOfficer [Ask for Alice]\n  Proposer [Proposal of Alice for Ask]\n  Voter [Vote of Alice for Ask]\nPay issuer: AliceOfficer [Pay issuer for Alice] <denomination>"
   ]
  ],
  "Central Bank": [
@@ -264,7 +268,7 @@
   ],
   [
    "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
-   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+   "  Proposer [Proposal of Alice for Pay issuer] <amount>"
   ],
   [
    "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
@@ -313,6 +317,10 @@
   [
    "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
    "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ],
+  [
+   "Pay issuer: AliceOfficer [Pay issuer for Alice] <denomination>",
+   "Ask: AliceOfficer [Ask for Alice]\n  Proposer [Proposal of Alice for Ask]\n  Voter [Vote of Alice for Ask]\nPay issuer: AliceOfficer [Pay issuer for Alice] <denomination>"
   ]
  ],
  "Cooperative": [
@@ -398,7 +406,7 @@
   ],
   [
    "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
-   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+   "  Proposer [Proposal of Alice for Pay issuer] <amount>"
   ],
   [
    "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
@@ -447,6 +455,10 @@
   [
    "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
    "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ],
+  [
+   "Pay issuer: AliceOfficer [Pay issuer for Alice] <denomination>",
+   "Ask: AliceOfficer [Ask for Alice]\n  Proposer [Proposal of Alice for Ask]\n  Voter [Vote of Alice for Ask]\nPay issuer: AliceOfficer [Pay issuer for Alice] <denomination>"
   ]
  ],
  "Corporation": [
@@ -532,7 +544,7 @@
   ],
   [
    "  Proposer [Proposal of Alice for Pay issuer] <issuer> <amount> <type>",
-   "  Proposer [Proposal of Alice for Pay issuer] <amount> <type>"
+   "  Proposer [Proposal of Alice for Pay issuer] <amount>"
   ],
   [
    "  Proposer [Proposal of Alice for Pay] <payee> <amount> <issuer> <type>",
@@ -581,6 +593,10 @@
   [
    "  Alice [Swap for Bob] <officer of the other party> <issuer wanted> <amount given> <amount wanted> <votes of the other party>",
    "  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>"
+  ],
+  [
+   "Pay issuer: AliceOfficer [Pay issuer for Alice] <denomination>",
+   "Ask: AliceOfficer [Ask for Alice]\n  Proposer [Proposal of Alice for Ask]\n  Voter [Vote of Alice for Ask]\nPay issuer: AliceOfficer [Pay issuer for Alice] <denomination>"
   ]
  ],
  "Gigs": [
