@@ -98,9 +98,20 @@ SOURCES.update({
     # PDF on the GLP papers branch: "huh? you have access to the repo").
     # Its main file is anonymous, so no author is named.
     'Calculus': {'repo': 'GCC-Grassroots-Contracts-Calculus', 'main': 'main.tex'},
+    # The digital paper and IVMAT, on the branch papers for the auditors, who
+    # close a finding when its correction is in a PDF there (Udi, 2026-12-29
+    # 22:33 UTC, "yes, with anonymous authors", copied to Website T11 by the
+    # coordinator).  Each is built only while its main file is anonymous
+    # (ANONYMOUS_ONLY), and the site does not serve them (BRANCH_ONLY).
+    'Digital': {'repo': 'DigitalRealisation-of-Grassroots-Contracts', 'main': 'main.tex'},
+    'IVMAT': {'repo': 'IVMAT', 'main': 'main_UIVE.tex'},
     # GGGA is not built: "GGGA is but a draft, so dont show it" (Udi,
     # 2026-11-12, to Audit #1, reported by Audit #1).
 })
+# Papers whose PDF is published only with anonymous authors: tools/papers_sync.py builds none from a main file that is not anonymous.
+ANONYMOUS_ONLY = {'Digital', 'IVMAT'}
+# Papers whose PDF is on the branch papers of GLP and not on the site: tools/build.py leaves them out.
+BRANCH_ONLY = {'Digital', 'IVMAT'}
 for _d, _p in {'GSC': 'GSC', 'GC': 'GC', 'GB': 'GB', 'SGC': 'SGC'}.items():
     BY_DIR[_d].setdefault('pdf', _p)
 

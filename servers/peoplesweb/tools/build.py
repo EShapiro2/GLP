@@ -86,7 +86,7 @@ WORLDS, WWW = os.path.join(GLP, 'programs', 'vglp', 'cva', 'web_worlds'), os.pat
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(HERE, 'tools'))
 from menu_spec import spec   # noqa: E402
-from papers import cite_of, foundational, key_of, load_state, paper_of  # noqa: E402
+from papers import BRANCH_ONLY, cite_of, foundational, key_of, load_state, paper_of  # noqa: E402
 import directories  # noqa: E402
 import certify  # noqa: E402
 
@@ -683,7 +683,7 @@ synced = os.environ.get('PAPERS_DIR') or ''
 pdfs = {}
 if synced and os.path.isdir(synced):
     for f in os.listdir(synced):
-        if f.endswith('.pdf'):
+        if f.endswith('.pdf') and f[:-4] not in BRANCH_ONLY:
             pdfs[f] = os.path.join(synced, f)
 served = {f[:-4] for f in pdfs}
 paper_state = load_state(synced) if synced else {}
