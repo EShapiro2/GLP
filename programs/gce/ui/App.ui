@@ -27,7 +27,6 @@ SCREEN Settings ABOUT Alice:
     Invite by link: Alice may register Link with Dave, Dave FROM link, Link FROM link
     Use link: Alice may present Link of Bob to Dave, Dave FROM knows, Bob TYPED, Link TYPED
     LIST Links: "Alice has signed Link as an invitation link that names Dave"
-    LIST Expired: "Alice holds Link expired"
     Permit: Alice may give Bob Perm that names Dave, Dave FROM knows, Bob TYPED, Perm TYPED
     Withdraw: Alice may withdraw Perm with Dave, Dave FROM knows, Perm TYPED
     LIST Withdrawn: "Alice holds the permission Perm withdrawn"

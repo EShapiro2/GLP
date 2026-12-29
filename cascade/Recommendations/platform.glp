@@ -243,6 +243,9 @@ atom_of(_, unshown) :- otherwise | true.
 procedure contract_schemas(Schemas).
 contract_schemas([schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])]), schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])]), schema(introduce, [], [rs(guarded, [atom(knows, [role(3)])], [], [atom(identity, []), atom(person, []), atom(knows, [role(2)])], []), rs(guarded, [], [], [atom(identity, []), atom(person, []), atom(knows, [role(1)]), atom(knows, [role(3)])], []), rs(unguarded, [], [], [atom(identity, []), atom(person, [])], [])]), schema(recommend, [num('Skill')], [rs(guarded, [atom(recommended, [role(2), num('Skill')])], [], [atom(identity, []), atom(knows, [role(2)])], [atom(recommended, [role(2), num('Skill')])]), rs(unguarded, [atom(recommendation, [role(1), num('Skill')])], [], [atom(identity, [])], [])]), schema(show, [pvar('Alice'), num('Skill')], [rs(guarded, [atom(shown, [role(2), pvar('Alice'), num('Skill')])], [], [atom(identity, []), atom(recommendation, [pvar('Alice'), num('Skill')]), atom(knows, [role(2)])], [atom(shown, [role(2), pvar('Alice'), num('Skill')])]), rs(unguarded, [atom(sees, [pvar('Alice'), role(1), num('Skill')])], [], [atom(identity, [])], [])]), lschema(withdraw, [num('Skill')], [rs(unguarded, [], [atom(recommendation, [role(2), num('Skill')]), atom(shown, [any, role(2), num('Skill')])], [atom(identity, [])], []), rs(guarded, [], [], [atom(identity, [])], []), rs(unguarded, [], [atom(sees, [role(2), role(1), num('Skill')])], [atom(identity, [])], [])], [listing(3, 1, shown, [role(3), role(2), num('Skill')], fcons(true), [], [])])]).
 
+procedure unguarded_schemas(Schemas).
+unguarded_schemas([]).
+
 procedure schema_entry(Constant?, Schema).
 schema_entry(establish, schema(establish, [], [rs(guarded, [atom(identity, []), atom(person, [])], [], [], [atom(identity, [])])])).
 schema_entry(acquaint, schema(acquaint, [], [rs(guarded, [atom(knows, [role(2)])], [], [atom(identity, []), atom(person, [])], []), rs(guarded, [atom(knows, [role(1)])], [], [atom(identity, []), atom(person, [])], [])])).
@@ -1536,7 +1539,7 @@ dispatch_own(take(rd(At), sub(_)), Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals
 dispatch_own(take(_, _), Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St, D?) :- otherwise | next(no_own, no, Ap0?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?, D).
 
 procedure opening(St?, Infos, St).
-opening(St, Is?, St1?) :- ground(St?) | st_id(St?, Id), st_app(St?, Ap), app_state(Ap?, S), contract_schemas(Ss), reflexive_preds(Rf), opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
+opening(St, Is?, St1?) :- ground(St?) | st_id(St?, Id), st_app(St?, Ap), app_state(Ap?, S), unguarded_schemas(Ss), reflexive_preds(Rf), opening1(Ss?, Rf?, Id?, S?, St?, Is, St1).
 
 procedure opening1(Schemas?, Preds?, Peer?, GAtoms?, St?, Infos, St).
 opening1(Ss, Rf, Id, S, St, Is?, St1?) :- ground(Id?), ground(S?) | hat(Rf?, Id?, S?, Sh), opened(Ss?, Id?, Sh?, Cs), meet_all(Cs?, St?, [], Is0, St1), dedup(Is0?, Is).

@@ -1,10 +1,12 @@
 CLB: Club
 CLB extends Knowledge.
 Alice and Bob are persons, Orga a club.
-1. ■ Admit: Those who decide for Orga may make Bob a member of Orga, with the consent of Bob. Invite: Alice may let Bob into Orga, with the consent of Bob and those who decide for Orga. Expel: Alice may end Bob's membership in Orga, with the consent of those who decide for Orga, other than Bob.
+1. ■ Admit: Those who decide for Orga may make Bob a member of Orga, with the consent of Bob. Invite: Alice may let Bob into Orga, with the consent of Bob and those who decide for Orga. Expel: Alice may end Bob's membership in Orga, with the consent of those who decide for Orga, other than Bob. Found: Alice may found Orga. Seat: Alice may seat Bob in Orga, with the consent of those who decide for Orga and those who seat for Orga.
 Logic pragmas.
-Vocabulary: y is a member of z = member(y,z); z has y as a member = has_member(z,y).
-Roles: those who decide for z = deciders(z), listed by z has y as a member and y is a member of z.
+Vocabulary: y is a member of z = member(y,z); z has y as a member = has_member(z,y); y has a seat in z = seat(y,z); z has seated y = has_seat(z,y).
+Roles: those who decide for z = deciders(z), listed by z has y as a member and y is a member of z; those who seat for z = seaters(z), listed by z has seated y and y has a seat in z.
 After g makes y a member of z, which requires y is not a member of z: y is a member of z and z has y as a member.
 After x lets y into z, which requires x is a member of z, z has x as a member and y is not a member of z: y is a member of z and z has y as a member.
 After x ends y's membership in z, which requires x is a member of z and z has x as a member: no longer y is a member of z and no longer z has y as a member.
+After x founds z: x is a member of z, z has x as a member, x has a seat in z and z has seated x.
+After x seats y in z, which requires x is a member of z, z has x as a member and y does not have a seat in z: y has a seat in z and z has seated y.

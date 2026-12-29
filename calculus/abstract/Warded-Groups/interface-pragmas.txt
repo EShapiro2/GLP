@@ -16,7 +16,7 @@ A ward's memberships: Bob [Ward join]
   Wendy [Wards of one guardian join]
   Will: Wendy asks you to join the group.
   Alice: Wendy asks that Will join the group.
-  Alice [Ward withdraw] <leader> <group>
+  Alice [Ward withdraw] <group>
   Wendy [Ward leave]
   Wendy [Ward remove]
   Wendy [Ward add]

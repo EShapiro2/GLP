@@ -655,9 +655,12 @@ Workers' Cooperative restricts Cooperative: holds
 --- adopt.py --tree Community Bank: exit 0
 Community Bank: compiled; printed flat.txt, full-contract.txt, full-pragmas.txt, full-schemas.txt, relations.txt, schemas.txt, term.glp.txt
 Community-Bank.glp: contract_named(community_bank, ...
+origins_named(community_bank, [origin(establish, ['Knowledge']), origin(acquaint, ['Knowledge']), origin(introduce, ['Knowledge']), origin(open, ['Bank', 'Community Bank'])]).
 --- adopt.py --tree Workers' Cooperative: exit 0
 Workers' Cooperative: compiled; printed flat.txt, full-contract.txt, full-pragmas.txt, full-schemas.txt, relations.txt, schemas.txt, term.glp.txt
 Workers-Cooperative.glp: contract_named(workers_cooperative, ...
+origins_named(workers_cooperative, [origin(establish, ['Knowledge']), origin(acquaint, ['Knowledge']), origin(introduce, ['Knowledge']), origin(join, ['Cooperative', 'Workers'' Cooperative'])]).
 --- adopt.py --tree Savings Bank: exit 0
 Savings Bank: compiled; printed flat.txt, full-contract.txt, full-pragmas.txt, full-schemas.txt, relations.txt, schemas.txt, term.glp.txt
 Savings-Bank.glp: contract_named(savings_bank, ...
+origins_named(savings_bank, [origin(establish, ['Knowledge']), origin(acquaint, ['Knowledge']), origin(introduce, ['Knowledge']), origin(open, ['Bank', 'Community Bank', 'Savings Bank'])]).

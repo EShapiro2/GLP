@@ -1,6 +1,6 @@
 Coins
 Interface pragmas.
-Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>
+Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>
   Bob: Alice asks to swap coins with you.
 Pay: Alice [Pay] <amount>
   Bob: Alice asks to pay you coins.
@@ -11,4 +11,5 @@ Escrow: Alice [Deposit] <amount> <condition>
   Carol [Return] <amount>
   Alice: Carol asks to return coins to you.
 Pay issuer: Alice [Pay issuer] <amount>
-Redeem: Alice [Redeem] <issuer wanted>
+Redeem: Alice [Redeem]
+Ask: Alice [Ask]

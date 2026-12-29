@@ -250,6 +250,7 @@ interface([
   volitional('Approval', '\'Approval\'', approval_w, greet(dual('Peer'), dual('Proposal'), dual('List'('Word')), 'Stream'('Trigger'))),
   compiled(atom_of, 2),
   compiled(contract_schemas, 1),
+  compiled(unguarded_schemas, 1),
   compiled(schema_entry, 2),
   compiled(schema_numeric, 2),
   compiled(schema_forms, 2),

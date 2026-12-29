@@ -2,7 +2,8 @@
 """tests.py --- the regression cases of the reviews: each tests/CASE/gr is a small set of contracts, and
 tests/CASE/expect.txt what tools/gcsas.py prints for it and the schemas it writes; a case with two publication
 directories, tests/CASE/old and tests/CASE/new, is one of tools/changes.py, and expect.txt is what it prints; a case
-with a file tests/CASE/interface prints tools/cascade.py's contract text of each contract, as well; a case with a file
+with a file tests/CASE/syntax prints the faults that tools/syntax.py finds in each contract, as well; a case with a
+file tests/CASE/interface prints tools/cascade.py's contract text of each contract, as well; a case with a file
 tests/CASE/relations is one of tools/relations.py, on schemas written by hand in tests/CASE/schemas, or on a
 publication directory tests/CASE/pub, or, with neither, on the schemas gcsas.py prints from tests/CASE/gr.
 
@@ -99,6 +100,18 @@ def run_case(case):
                 except Exception as ex:
                     out += ['--- term ' + f[:-4], 'EXCEPTION %s: %s' % (type(ex).__name__, ex)]
         finally:
+            toglp.ROOT = root
+    if os.path.exists(os.path.join(d, 'syntax')):      # a case of syntax.py: the faults of each contract by the Definition (Syntax)
+        import syntax, toglp
+        cwd, root, toglp.ROOT = os.getcwd(), toglp.ROOT, d
+        os.chdir(d)
+        try:
+            w = gcsas.World(NM.names_in('gr'))
+            for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
+                fs = syntax.check(NM.name_of(f[:-4]), w)
+                out += ['--- syntax ' + f[:-4]] + (fs or ['no fault'])
+        finally:
+            os.chdir(cwd)
             toglp.ROOT = root
     rev = os.path.join(d, 'rev')
     if os.path.isdir(rev):              # a case with the texts too: tools/expand.py's expanded texts, and its --check

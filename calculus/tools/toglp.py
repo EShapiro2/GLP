@@ -340,6 +340,7 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
     if record is not None:
         record[e['name']] = list(roles)
     others, bound, listed, lists, deciders, onecons = [], [], [], [], [], []
+    group = 0
     wrap = lambda x: 'const(%s)' % q(x) if x in cvars else 'num(%s)' % q(x) if x in nums else q(x)
     onecons.extend('eq(%s, %s)' % (wrap(v), wrap(w)) for v, w in spliteq)
     for g in e['guards']:           # those who decide: one of them, named, and every other the first agent of the role lists for it
@@ -349,7 +350,8 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
             a = [x for x in a if not x.startswith('-')]
             if a[0] not in roles:
                 roles.append(a[0])
-            k = len(deciders) + 1
+            group += 1          # each group of deciders has its names, whether or not a guard of the act is its decider, as in the first loop above
+            k = group
             d, x = 'Decider' + ('' if k == 1 else 'ABCDEFG'[k - 1]), 'Codecider' + ('' if k == 1 else 'ABCDEFG'[k - 1])
             if p not in ONE:
                 listed.append(x)
@@ -520,8 +522,16 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
             # each note (below), which the cardinality binds, so that #n and *n are of one predicate (Code T49, 2026-12-26 12:51 UTC)
             x = 'X%d' % (len(bound) + 1)
             bound.append(x)
-            at = 'atom(%s, [%s])' % (l[1], ', '.join([o for o, _ in out] + ['const(%s)' % q(x)]))
-            return None, ['%s(cardinality([%s], %s, true), %s)' % (cmp('eq'), q(x), at, arg(exact))]
+            xs, os_ = [x], [o for o, _ in out]
+            for i, a in enumerate(args):        # a wildcard in a count is any value, a variable the count binds too
+                if a == '_':
+                    y = 'X%d' % (len(bound) + 1)
+                    bound.append(y)
+                    xs.append(y)
+                    val = (l[1], len(l[2]), i) in cplaces or any(k[1] == l[1] and len(k[2]) == len(l[2]) and k[2][i] in cvals for f in acts for k in f['head'] + f['body'])
+                    os_[i] = 'const(%s)' % q(y) if val else q(y)
+            at = 'atom(%s, [%s])' % (l[1], ', '.join(os_ + ['const(%s)' % q(x)]))
+            return None, ['%s(cardinality([%s], %s, true), %s)' % (cmp('eq'), ', '.join(q(x) for x in xs), at, arg(exact))]
         if mult is not None:        # a set of notes, one atom for each (Udi, 2026-11-24, design decisions 49 to 51; GSC's
             # set('N') and size('N'), GLP claude/project-thread-pgtsao 0daa1b8): the amount n is the size of the set
             sv = '%sSet' % mult
@@ -719,6 +729,13 @@ def contract_term(n):
     declared, envd, pard = set(), set(), set()
     values, rlist, kinds = values_of(n, declared, envd, pard)
     agents, used, out, roles = agents_of(acts, values), {}, [], 0
+    # A phrase's first place is of an agent (Calculus, Section 6.1): a name that is first in computable atoms only, and of
+    # the kind of no agent, as Perm in 'Perm is a permission of Bob at Dave', would be a role that no agent is in.
+    hold = agents_of(acts, set(values) | envd)
+    hk = {'person', 'party', 'ward'} | {k for x in hold for k in kinds.get(x, ())}
+    bad = sorted(x for x in agents - hold if kinds.get(x) and not set(kinds[x]) & hk)
+    if bad:
+        raise gcsas.Err('%s: a phrase has %s, no agent, in its first place' % (n, ', '.join(bad)))
     ak = {'person'} | {k for x in agents for k in kinds.get(x, ())}      # a name of the kind of one who holds a state is an agent
     agents = agents | {x for x, ks in kinds.items() if ks & ak}
     own = gcsas.kinds_line(gcsas.read_gr(n))
@@ -791,6 +808,10 @@ def contract_term(n):
             ORIGINS[n].append((re.match(r"\w+\(('[^']*'|\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
     body = '[' + ',\n '.join(out) + ']'
     body = 'reflexive([%s], %s)' % (', '.join(refl), body) if refl else body
+    # A derived predicate (the Calculus, Definition Syntax) has no form in the term, whose language is GSC's.
+    der = {p for p in w.lexicon(n).der_clauses() if any(l[1] == p for e in acts for l in e['head'] + e['body'])}
+    if der:
+        raise gcsas.Err('%s: the term has no form for the derived predicate %s' % (n, ', '.join(sorted(der))))
     # The environment predicates: today, and those the Logic pragmas declare, 'Environment: x is nearby y.' (GSC's
     # appendix "Values in Speech-Act Schemas"; vGLP compiler README, 6 and 10), where an act of the contract has them.
     env = [p for p in ENV + sorted(envd - set(ENV)) if any(l[1] == p for e in acts for l in e['head'] + e['body'])]

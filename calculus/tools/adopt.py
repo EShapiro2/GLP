@@ -437,6 +437,11 @@ def introduction(name, text):
     return found[0] if found else None
 
 
+def quoted(c):
+    """A name as a quoted constant of GLP: an apostrophe in it is written twice (GLP-Spec, appendix-lp.tex)."""
+    return "'%s'" % c.replace("'", "''")
+
+
 def module(name, term, intro=None, origins=''):
     """NAME.glp: the full schemas, the Calculus's term.glp.txt, in the form of programs/gsc/README.md, "Writing a
     contract": a file of its own, procedure contract_named(Constant?, SDeclared), one clause returning the contract
@@ -460,7 +465,7 @@ def module(name, term, intro=None, origins=''):
                  'Origin ::= origin(Constant, Contracts).\n'
                  'Origins ::= [] ; [Origin | Origins].\n'
                  'procedure origins_named(Constant?, Origins).\n'
-                 'origins_named(%s, [%s]).\n' % (ident, ident, ', '.join("origin(%s, [%s])" % (s, ', '.join("'%s'" % c for c in cs.split('+'))) for s, cs in (l.split(' ', 1) for l in origins.split('\n') if l))))
+                 'origins_named(%s, [%s]).\n' % (ident, ident, ', '.join("origin(%s, [%s])" % (s, ', '.join(quoted(c) for c in cs.split('+'))) for s, cs in (l.split(' ', 1) for l in origins.split('\n') if l))))
     return body
 
 
@@ -483,6 +488,7 @@ def main():
         print('%s: compiled; printed %s' % (a[2], ', '.join(sorted(out))))
         glp = module(a[2], out['term.glp.txt'], None, org)      # NAME.glp: its file and the atom of contract_named, NAMES.txt's fourth column
         print('%s.glp: %s' % (NM.file_of(a[2]), ' '.join(l.split(', ')[0] + ', ...' for l in glp.split('\n') if l.startswith('contract_named('))))
+        print('\n'.join(l for l in glp.split('\n') if l.startswith('origins_named(')))
         return
     if not GLP:
         die('no clone of GLP: set GLP_DIR')

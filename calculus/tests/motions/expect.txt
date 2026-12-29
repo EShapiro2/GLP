@@ -23,10 +23,10 @@ ORG:2 ■ Retire: retired(Orga) <- ~retired(Orga) guarded by deciders(Orga).
 CUR:0 - | A *party* to a contract is whoever has an identity.
 CUR:1 ■ Pay: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum) <- knows(Alice,Bob), coin(Alice,Alice,*Sum) guarded by Alice.
 CUR:1 ■ Pay for Alice: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum), ~vote_pay_alice(Alice,_,Bob,Sum) <- knows(Alice,Bob), coin(Alice,Alice,*Sum), knows(AliceOfficer,Alice), knows(AliceOfficer,Bob), taker_pay_alice(AliceOfficer,Alice,Bob,Sum), decided_pay_alice(Alice,Bob,Sum) guarded by AliceOfficer taken for Alice by AliceOfficer.
-CUR:1 ■ Vote of Alice for Pay: vote_pay_alice(Alice,Voter,Bob,Sum) <- voter_pay_alice(Voter,Alice,Bob,Sum), knows(Alice,Bob), ~vote_pay_alice(Alice,Voter,Bob,Sum) guarded by Voter.
+CUR:1 ■ Vote of Alice for Pay: vote_pay_alice(Alice,Voter,Bob,Sum) <- voter_pay_alice(Voter,Alice,Bob,Sum), knows(Alice,Bob), knows(Voter,Bob), ~vote_pay_alice(Alice,Voter,Bob,Sum) guarded by Voter.
 CUR:2 ■ Pay late: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum) <- knows(Alice,Bob), allows(Bob,Alice,Days), coin(Alice,Alice,*Sum) guarded by Alice.
 CUR:2 ■ Pay late for Alice: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum), ~vote_pay_late_alice(Alice,_,Bob,Sum,Days) <- knows(Alice,Bob), allows(Bob,Alice,Days), coin(Alice,Alice,*Sum), knows(AliceOfficer,Alice), knows(AliceOfficer,Bob), taker_pay_late_alice(AliceOfficer,Alice,Bob,Sum,Days), decided_pay_late_alice(Alice,Bob,Sum,Days) guarded by AliceOfficer taken for Alice by AliceOfficer.
-CUR:2 ■ Vote of Alice for Pay late: vote_pay_late_alice(Alice,Voter,Bob,Sum,Days) <- voter_pay_late_alice(Voter,Alice,Bob,Sum,Days), knows(Alice,Bob), ~vote_pay_late_alice(Alice,Voter,Bob,Sum,Days) guarded by Voter.
+CUR:2 ■ Vote of Alice for Pay late: vote_pay_late_alice(Alice,Voter,Bob,Sum,Days) <- voter_pay_late_alice(Voter,Alice,Bob,Sum,Days), knows(Alice,Bob), knows(Voter,Bob), ~vote_pay_late_alice(Alice,Voter,Bob,Sum,Days) guarded by Voter.
 CLB:1 ■ Pay: fund(Alice,Sum) <- guarded by Alice.
 CLB:1 ■ Pay for Alice: fund(Alice,Sum), ~vote_pay_of_clb_alice(Alice,_,Sum) <- knows(AliceOfficer,Alice), taker_pay_of_clb_alice(AliceOfficer,Alice,Sum), decided_pay_of_clb_alice(Alice,Sum) guarded by AliceOfficer taken for Alice by AliceOfficer.
 CLB:1 ■ Vote of Alice for Pay of CLB: vote_pay_of_clb_alice(Alice,Voter,Sum) <- voter_pay_of_clb_alice(Voter,Alice,Sum), ~vote_pay_of_clb_alice(Alice,Voter,Sum) guarded by Voter.

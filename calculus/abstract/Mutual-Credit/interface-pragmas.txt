@@ -1,5 +1,5 @@
 Mutual Credit
 Interface pragmas.
 Look: 🤝, money
-Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>
+Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]
 Redeem member's coin: Bob [Redeem member's coin]

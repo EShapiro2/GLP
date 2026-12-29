@@ -79,6 +79,7 @@ REN = re.compile(r"^Renaming of (.+?): (.*)\.$")      # 'Renaming of Guardians: 
 PUT = re.compile(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,.]|$)")      # a citation that puts one of its names for a name of the act cited: 'Child add: Warded Groups:3 Ward add, Will in place of Bob' (Calculus #8, third task, 2026-11-24)
 OPL = "Operated: "   # 'Operated: z is a child.': an agent of which the state holds is operated by a person, and an act that it guards is taken by its own will (Calculus 319a897, Definition Operational semantics, rule Will)
 CMPL = "Computable: "   # the Calculus at 218883b, Section 2.2: 'Computable: phrase, ...' declares each phrase computable; read as ENVL
+DERL = re.compile(r"^([b-z][ ',].*?) if ([^:]+)\.$")      # 'x points beyond y if x points to z and x is further from z than from y.': the phrase before 'if' is derived, its clause the facts after it (the Calculus, Section 2.2; Udi, 2026-12-28 20:28 UTC, record item 339)
 ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform gives, an environment predicate of the term; no act adds or ends it
 KNDL = "Kind of note: "   # 'Kind of note: bond, y-bonds due Day for y-notes.': a kind of Notes's notes (Udi, 2026-11-16: special cases, not instances); see kind_forms
 KINDL = re.compile(r"^Kind of note: ([a-z]+), (.+?) for ([b-z])-notes(; its acts keep their names)?\.$")
@@ -321,6 +322,7 @@ class Lex:
         self.op = []      # basic states declared operated: 'Operated: z is a child.'
         self.fn = []      # basic states declared functions: 'Functions: n is the root of m.', the first place the value
         self.env = []     # basic states declared environment predicates: 'Environment: x is nearby y.', given by the platform
+        self.der = {}     # basic state declared derived -> the facts of its clause: 'x points beyond y if x points to z and ...'
         self.par = []     # basic states declared parameters: 'Parameters: x is entitled to propose m in z.'
         self.one = set()  # role predicates any one of whom decides: 'any guardian of z = any_guardian(z), any one listed by z has y as a guardian ...'
         self.dflt = {}    # a parameter -> the state it takes where no first line binds it: 'Default: x is an officer of z for x is entitled to vote on m in z.'
@@ -335,6 +337,7 @@ class Lex:
         l.env = list(self.env)
         l.fn = list(self.fn)
         l.op = list(self.op)
+        l.der = dict(self.der)
         l.par = list(self.par)
         l.dflt = dict(self.dflt)
         l.one = set(self.one)
@@ -365,6 +368,17 @@ class Lex:
             out.add(b[0])
         return out
 
+    def der_clauses(self):
+        """{predicate: (args, literals)}, the clause of each derived predicate, x:p(args) <- literals, by its phrase."""
+        out = {}
+        norm = lambda t: t.replace(",", "")
+        for t, r in self.der.items():
+            b = [(p, a) for tt, p, a in self.basic if norm(tt) == norm(t)]
+            if not b:
+                raise Err("'%s if %s.' names no phrase of the vocabulary" % (t, r))
+            out[b[0][0]] = (tuple(b[0][1]), pattern(r, self))
+        return out
+
     def add(self, other):
         for attr in ("basic", "roles", "defs"):
             mine = getattr(self, attr)
@@ -385,6 +399,8 @@ class Lex:
         self.env.extend(t for t in other.env if t not in self.env)
         self.fn.extend(t for t in other.fn if t not in self.fn)
         self.op.extend(t for t in other.op if t not in self.op)
+        for k, v in other.der.items():
+            self.der.setdefault(k, v)
         self.par.extend(t for t in other.par if t not in self.par)
         for k, v in other.dflt.items():
             self.dflt.setdefault(k, v)
@@ -635,6 +651,10 @@ def read_gr(name, d="gr"):
         elif l.startswith(REFL):
             c.own.refl.extend(t for t in l[len(REFL):].rstrip(".").split("; ") if t not in c.own.refl)
             c.header.append(("prose", l))      # a kept declaration: once in the schemas, in the flat text and in every expansion
+        elif DERL.match(l):
+            m = DERL.match(params_in(l, c.params))
+            c.own.der[m.group(1)] = m.group(2)
+            c.header.append(("prose", l))      # a kept declaration, as 'Computable:'
         elif l.startswith(OPL):
             c.own.op.extend(t for t in l[len(OPL):].rstrip(".").split("; ") if t not in c.own.op)
             c.header.append(("prose", l))      # a kept declaration, as 'Reflexive:'
@@ -982,6 +1002,7 @@ class World:
                     pl.env = [ft(t) for t in pl.env]
                     pl.fn = [ft(t) for t in pl.fn]
                     pl.op = [ft(t) for t in pl.op]
+                    pl.der = {ft(k): ft(v) for k, v in pl.der.items()}
                     pl.par = [ft(t) for t in pl.par]
                     pl.dflt = {ft(k): ft(v) for k, v in pl.dflt.items()}
                     pl.one = {fp(r) for r in pl.one}
@@ -2695,14 +2716,16 @@ def refine_map(w, n, lex):
 
 def refine_lit(l, rmap, name=None):
     """A literal of a kind with its denomination: coin(Alice,Carol) is coin(Alice,Carol,Dollar); with name, that name
-    for the denomination (a place of a phrase)."""
+    for the denomination (a place of a phrase).  'Bob holds exactly 0 Orga-coins' says none of any denomination, so the
+    count of none has the wildcard there (GO T19, 2026-12-27 10:34 UTC, Mutual Credit's Leave)."""
     neg, p, a = l[0], l[1], tuple(l[2])
     k = (p, len(a), (a[-1][:1] if a and a[-1][:1] in MARK else ""))
     if k not in rmap:
         return l
     pb, spec = rmap[k]
     vals = [x.lstrip(MARK) for x in a]
-    return (neg, pb, tuple(m + (vals[i] if t_ == "v" else (name or i)) for t_, i, m in spec))
+    none = name is None and a[-1:] == ("#0",)
+    return (neg, pb, tuple(m + (vals[i] if t_ == "v" else "_" if none else (name or i)) for t_, i, m in spec))
 
 
 def refine_entries(w, n, entries, text=False):
@@ -3352,6 +3375,10 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
     # 'z knows y'; Calculus #6, the client's decision, 2026-11-15)
     kn = [p for t, p, a in lex.basic if t == KNOWS]
     knows = [(False, kn[0], (org, a)) for a in dict.fromkeys(at("vote", VOTER)) if agents and kn and a in agents and a != org]
+    # and so does the one who votes or proposes, a guard of the vote or of the proposal: W7 of the Calculus (record item
+    # 331; Udi, 2026-12-28 18:24 UTC), by which a guard has each other agent that the implication names in a primitive
+    # atom of its body
+    knows_by = lambda x, k: [(False, kn[0], (x, a)) for a in dict.fromkeys(at(k, x)) if agents and kn and a in agents and a not in (org, x)]
     # where GO's entitlements are its bylaws' (Environment), the one entitled is also named by GO's participation, and
     # the motion is proposed, as GO:2 has them: an environment atom names no agent and traces no value (GSC #21, 2026-11-25)
     def go_atoms(T, x):
@@ -3366,7 +3393,7 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
     part = lambda k, x: go_atoms(GO_PART[k], x) if k == "proposer" or f["st"].get(k, {}).get("bylaws") else []
     prop = [(False, pr("proposed"), at("proposed", None))] if "proposed" in f["st"] else []
     vote = dict(kind="act", label=label, mark=mark, name=f["vname"], head=[(False, pr("vote"), at("vote", VOTER))],
-                body=[(False, pr("voter"), at("voter", VOTER))] + part("voter", VOTER) + prop + knows + [(True, pr("vote"), at("vote", VOTER))], guards=[VOTER], must=[],
+                body=[(False, pr("voter"), at("voter", VOTER))] + part("voter", VOTER) + prop + knows + knows_by(VOTER, "vote") + [(True, pr("vote"), at("vote", VOTER))], guards=[VOTER], must=[],
                 same=[p for p in o.get("same", []) if set(p.split("=")) <= set(at("vote", VOTER))],      # the names of the act possibly one are so in its motion
                 names={label: f["vname"]}, voteact=True)
     votes = [vote]
@@ -3375,7 +3402,7 @@ def gen_vote(lex, o, org, k, name, label, mark, taker=None, agents=None):
             raise Err("%s %s: the act names %s, the name of the one who proposes" % (label, name, PROPOSER))
         bylaws = go_atoms(GO_PROPOSER, PROPOSER)
         votes.insert(0, dict(kind="act", label=label, mark=mark, name=f["pname"], head=list(prop),
-                             body=part("proposer", PROPOSER) + bylaws + [(True,) + prop[0][1:]] + [(False, kn[0], (org, a)) for a in dict.fromkeys(at("proposed", None)) if agents and kn and a in agents and a != org],
+                             body=part("proposer", PROPOSER) + bylaws + [(True,) + prop[0][1:]] + [(False, kn[0], (org, a)) for a in dict.fromkeys(at("proposed", None)) if agents and kn and a in agents and a != org] + knows_by(PROPOSER, "proposed"),
                              guards=[PROPOSER], must=[], same=[p for p in o.get("same", []) if set(p.split("=")) <= set(at("proposed", None))],
                              names={label: f["pname"]}, voteact=True))
     if taker and "taker" not in f["st"]:
@@ -3593,8 +3620,9 @@ def gen_votes_text(lex, o, org, name, label, mark, takers=None, agents=None):
 
 # ---- the two maps between a flat text and schemas ---------------------------------------
 
-def phi(lines, lex):
-    """The schemas of the lines of a flat text."""
+def phi(lines, lex, rmap=None):
+    """The schemas of the lines of a flat text; rmap is refine_map's, for a count of none, whose words name no
+    denomination (refine_lit)."""
     out = []
     for l in lines:
         m = ENTRY.match(l)
@@ -3621,6 +3649,7 @@ def phi(lines, lex):
         eff, cnd = lits_of(mm.group(2) if mm else low(body), lex), lits_of(conds, lex)
         rp = lex.refl_preds()
         cnd = [x for x in cnd if x[0] or not self_atom(x[1], x[2], rp)]
+        cnd = [refine_lit(x, rmap) if rmap and x[2][-1:] == ("#0",) else x for x in cnd]
         out.append(dict(kind="act", label=label, mark=mark, name=name, head=eff, same=same, must=must,
                         body=cnd + [d for d in ((False, p, a) for x, p, a in eff if x and WILD not in a) if d not in cnd], guards=[g for _, g in persons]))
     return out
@@ -3682,7 +3711,7 @@ def arg_bind(a, v, b):
 
 def phrase_of(l, ib):
     t, b = tb_of(l, ib)
-    return wild(fill(t, b), l[0])
+    return wild(fill(t, b).replace("_-denominated ", ""), l[0])       # of any denomination: the words name none (refine_lit)
 
 
 def guard_text(g, ir):
@@ -3761,14 +3790,17 @@ def match_lits(pats, lits, b=None):
     return out
 
 
-def pattern(text, lex):
-    """A phrase with places as literals with places."""
+NOBODY = 'Nobody'     # who holds a state of a definition that names no holder, where nobody acts: no literal has this name
+
+
+def pattern(text, lex, actor=None):
+    """A phrase with places as literals with places; a state whose holder it does not name is held by actor."""
     vs = sorted(set(re.findall(r"(?<![A-Za-z'-])([b-z])(?='s|-[A-Za-z]|[ ,.]|$)", text)))
     up = {v: "Zz" + v.upper() + "zz" for v in vs}
     filled = " ".join(fill(tok, up) for tok in toks(text))
     back = {v: k for k, v in up.items()}
     bk = lambda a: "@".join(back.get(x, x) if "(" not in x else re.sub(r"Zz[A-Z]zz", lambda m: back.get(m.group(0), m.group(0)), x) for x in a.split("@"))
-    return [(n, p, tuple(a[0] + bk(a[1:]) if a[:1] in MARK else bk(a) for a in args)) for n, p, args in lits_of(filled, lex)]
+    return [(n, p, tuple(a[0] + bk(a[1:]) if a[:1] in MARK else bk(a) for a in args)) for n, p, args in lits_of(filled, lex, actor=actor)]
 
 
 def fold_states(lits, lex, actor=None):
@@ -3788,7 +3820,7 @@ def fold_states(lits, lex, actor=None):
     for t, r, isact in lex.defs:
         if isact:
             continue
-        pat = pattern(r, lex)
+        pat = pattern(r, lex, actor or NOBODY)
         if pat and not any(x[0] for x in pat) and set(tvars(t)) <= set(tvars(r)):   # a place the right side does not name cannot be folded back
             defs.append((t, pat))
     defs.sort(key=lambda d: -len(d[1]))
@@ -4115,7 +4147,7 @@ def decompile(w, n):
     body, by = [], {}
     for e in entries:
         if e["label"].endswith(":0"):
-            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or e["text"].startswith(CMPL) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
+            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or DERL.match(e["text"]) or e["text"].startswith(CMPL) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
                 head_lines.append(e["text"])      # a declaration of the Logic pragmas, after the lexicon lines
             else:
                 head_lines.append(("prose", e["text"]))
@@ -4312,7 +4344,7 @@ def main():
             put("gx", n, expanded(w, n))
             w.sasx[n] = sx0
             lex = w.lexicon(n)
-            res.append("commute " + ("yes" if norm(phi(get("flat", n), lex)) == norm(sx) else "NO"))
+            res.append("commute " + ("yes" if norm(phi(get("flat", n), lex, refine_map(w, n, lex))) == norm(sx) else "NO"))
             f2 = [w.contract(n).title + " (flat text)"] + psi(sx, lex)
             res.append("return " + ("yes" if f2 == get("flat", n) else "equivalent" if norm(phi(f2, lex)) == norm(phi(get("flat", n), lex)) else "NO"))
             back = decompile(w, n)
