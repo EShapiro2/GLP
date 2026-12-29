@@ -1635,6 +1635,36 @@ done
 check "text: the comparison can fail" "Q = no" "$a42b"
 check_not "text: no abort" "ABORT" "$a42$a42b"
 
+# --- A42c: Text: string_to_characters/2 ---
+# The characters of a string in their order, each a string of one character,
+# and string_concat/2 of them the string again (characters_test.glp).  later(X)
+# reads a string that is assigned after the goal waits for it.  The kernel's
+# abort is the Dart test's (string_to_characters_kernel_test.dart).
+echo "--- A42c: Text, the characters of a string ---"
+a42c=$("$REPL_RUN" <<'HEREDOC'
+../programs/tests/typed/characters_test.glp
+string_to_characters('Ab 7', C1).
+string_to_characters('', C2).
+string_to_characters([], C3).
+words('Alice  may befriend Bob. ', W1).
+later(W2).
+kinds('aZ7.é', K1).
+back('Alice ∧ Bob 😀', B1).
+string_to_characters(7, C4).
+:quit
+HEREDOC
+2>&1)
+check "characters: the fixture loads" "Loaded: .*characters_test.glp" "$a42c"
+check "characters: each a string, a digit quoted" "C1 = \['A', b, ' ', '7'\]" "$a42c"
+check "characters: the empty string has none" "C2 = \[\]" "$a42c"
+check "characters: the empty list has [ and ]" "C3 = \['\[', '\]'\]" "$a42c"
+check "characters: the words of a text" "W1 = \['Alice', may, befriend, 'Bob.'\]" "$a42c"
+check "characters: a string assigned later" "W2 = \['Alice', knows, 'Bob'\]" "$a42c"
+check "characters: compared by @<" "K1 = \[small, capital, digit, mark, mark\]" "$a42c"
+check "characters: string_concat gives the string again" "B1 = 'Alice ∧ Bob 😀'" "$a42c"
+check "characters: a number is no string" "string_to_characters) is not well-typed" "$a42c"
+check_not "characters: no abort" "ABORT" "$a42c"
+
 # --- A43: The tree library, programs/lib/tree ---
 # A size-annotated balanced tree of constants (Code #24's task 2, Cloud_inbox
 # 2026-11-06 17:50 UTC): each operation against a list model, the balance at

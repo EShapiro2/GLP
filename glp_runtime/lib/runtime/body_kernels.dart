@@ -119,6 +119,7 @@ void registerStandardBodyKernels(BodyKernelRegistry registry) {
   registry.register('_term_to_string', 2, termToStringKernel);
   registry.register('_hash', 2, hashKernel);
   registry.register('_string_to_term', 2, stringToTermKernel);
+  registry.register('_string_to_characters', 2, stringToCharactersKernel);
 
   // Time operations
   registry.register('_now', 1, nowKernel);
@@ -2156,6 +2157,35 @@ BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
         "[ABORT] '_string_to_term'/2: the text is not a ground term: $text");
   }
   return bindResult(rt, args[1], t, kernel: "'_string_to_term'/2");
+}
+
+/// `'_string_to_characters'(S?, Cs)` --- assigns Cs the list of the characters
+/// of the string S in their order, each a string of one character, so that
+/// `string_to_characters(S, Cs), string_concat(Cs?, S1)` gives S1 the
+/// characters of S.  A character is a Unicode code point, as in the standard
+/// order of constants, `@<`, which compares strings by the codes of their
+/// characters.  The empty string has the empty list, and the empty list, which
+/// is a String, the characters `[` and `]`, as in `'_string_concat'`.  The
+/// kernel aborts where S is not a string.  The clause of
+/// string_to_characters/2 guards S a string.
+BodyKernelResult stringToCharactersKernel(GlpRuntime rt, List<Object?> args) {
+  if (args.length != 2) {
+    return kernelAbort(
+        "[ABORT] '_string_to_characters'/2: expected 2 arguments, got ${args.length}");
+  }
+  final s = _deref(rt, args[0]);
+  if (s is! ConstTerm || (s.value is! String && s.value != nil)) {
+    return kernelAbort(
+        "[ABORT] '_string_to_characters'/2: the first argument is not a string: $s");
+  }
+  final text = s.value == nil ? '[]' : s.value as String;
+  Term characters = ConstTerm(nil);
+  for (final code in text.runes.toList().reversed) {
+    characters =
+        StructTerm('.', [ConstTerm(String.fromCharCode(code)), characters]);
+  }
+  return bindResult(rt, args[1], characters,
+      kernel: "'_string_to_characters'/2");
 }
 
 /// The runtime term of the ground term [t] the reader read, a list as its
