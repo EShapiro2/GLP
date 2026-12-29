@@ -634,12 +634,16 @@ function layoutWith(rule, probe){
     let best = cand(p, c.id, WAY[key] || []);
     const bare = cand(p, c.id, []);
     if (bare.cost < best.cost) best = bare;
+    // An arrow that still crosses an ellipse after the search is searched for
+    // again from the start with a wider berth too (Website T11, 2026-12-29: two
+    // arrows of the digital sphere's 104 contracts crossed one).
+    let wide = false;
     const around = cur => { const opts = [];
       const add = (tt, ff) => { if (tt > t0 + eps && tt < t1 - eps){
         const way = cur.way.filter(x => Math.abs(x[0] - tt) > eps); way.push([tt, ff]); way.sort((x, y) => x[0] - y[0]); opts.push(way); } };
       for (const [id, t] of cur.h){
         const [a, b] = ER(id), tc = th0(id), fc = PHI[id], st = Math.sin(tc);
-        for (const m of [4 / 265, 12 / 265]){
+        for (const m of wide ? [4 / 265, 12 / 265, 24 / 265] : [4 / 265, 12 / 265]){
           add(tc, fc - (a + m) / st); add(tc, fc + (a + m) / st);
           add(tc - b - m, fc); add(tc + b + m, fc);
           add(t, fc - (a + m) / st); add(t, fc + (a + m) / st); }
@@ -652,7 +656,7 @@ function layoutWith(rule, probe){
         let k = 0, w = -1; pts.forEach(([t, f], i) => { const e = Math.max(lo - f, f - hi) * Math.sin(t); if (e > w){ w = e; k = i; } });
         add(pts[k][0], Math.max(lo, Math.min(hi, pts[k][1]))); }
       return opts.map(way => cand(p, c.id, way)).sort((x, y) => x.cost - y.cost); };
-    for (let n = 0; n < 24 && (best.n || best.cost > 1e3 || best.sw > 0.05); n++){
+    const search = best => { for (let n = 0; n < 24 && (best.n || best.cost > 1e3 || best.sw > 0.05); n++){
       const rs = around(best);
       let next = rs[0];
       // Stuck: two waypoints at once, from the best few of one.
@@ -660,7 +664,9 @@ function layoutWith(rule, probe){
         for (const r of rs.slice(0, 12)){ const r2 = around(r)[0]; if (r2 && (!next || r2.cost < next.cost)) next = r2; }
       if (!next || next.cost >= best.cost) break;
       best = next;
-    }
+    } return best; };
+    const first = best; best = search(first);
+    if (best.n){ wide = true; const b2 = search(first); if (b2.cost < best.cost) best = b2; }
     WAY[key] = best.way;
   }));
 }
