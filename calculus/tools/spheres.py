@@ -416,6 +416,9 @@ RULES = [
     ('Ads', 'logic-pragmas.txt', 'After x attests a view of d of y: x has attested a view of d of y.', "After x attests a view of d of y in z for n c-denominated z-coins, x's earnings from d rising from e to f: x has attested a view of d of y, no longer x has earned e from d of y in z, x has earned f from d of y in z, no longer y has n c-denominated z-coins locked for d and x holds n c-denominated z-coins."),
     ('Ads', 'logic-pragmas.txt', 'After x attests a click of d of y: x has attested a click of d of y.', "After x attests a click of d of y in z for n c-denominated z-coins, x's earnings from d rising from e to f: x has attested a click of d of y, no longer x has earned e from d of y in z, x has earned f from d of y in z, no longer y has n c-denominated z-coins locked for d and x holds n c-denominated z-coins."),
     ('Ads', 'logic-pragmas.txt', 'Environment: d is for the profile of x.', 'Functional: x reads in d the currency c; x reads in d the budget n; x reads in d the price n of a view; x reads in d the price n of a click; x reads in d the cap n.\nEnvironment: d is for the profile of x; x reads in d the currency c; x reads in d the budget n; x reads in d the price n of a view; x reads in d the price n of a click; x reads in d the cap n.'),
+    # The Calculus, Section 2.1: a condition that no name is in a place is written `not ... any' (Calculus T32, 2026-12-29)
+    ('Booking', 'logic-pragmas.txt', 's of r is free in z: z has s of r booked by no one.', 's of r is free in z: z does not have s of r booked by any.'),
+    ('Websites', 'logic-pragmas.txt', 'p is unused by x: x has the page no one under p as anyone.', 'p is unused by x: x does not have the page any under p as any.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -578,6 +581,11 @@ RULES_DIG = [
      'Club has Slot of Court partnered by no one, Alice knows Carol, Carol is a participant of Club,'),
     ('AppStore', 'logic-pragmas.txt', 'Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave.',
      'Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave and Carol knows Bob.'),
+    # The Calculus, Section 2.1: a condition that no name is in a place is written `not ... any' (Calculus T32, 2026-12-29)
+    ('Public Websites', 'logic-pragmas.txt', 'w is free with d: d holds w for no one.', 'w is free with d: d does not hold w for any.'),
+    ('Public Websites', 'logic-pragmas.txt', 'x has not adopted d: x has adopted d under no one.', 'x has not adopted d: x has not adopted d under any.'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one', 'Club does not have Slot of Court partnered by any'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'provided Club has Slot of Court booked by no one', 'provided Club does not have Slot of Court booked by any'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
