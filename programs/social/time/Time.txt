@@ -4,7 +4,7 @@
 % Extends: it is a subcontract of Identity.
 % Defines: time and current date, in the box after the first line.  Party is defined with Identity.
 % Last changed: 2026-12-29, GSA T15: first written here, the text of the spheres, GLP branch spheres at 5d31920cf, as Udi approved it, 2026-12-29 20:19 UTC (Calculus record item 349); its Implementation pragma is that of Digital Time there.
-% Schemas: Time.glp beside this file, the full schemas, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.  The algorithms of its computable phrases are algorithms.glp beside this file.
+% Schemas: Time.glp beside this file, the full schemas, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.  The algorithms of its computable phrases are programs/vglp/cva/algorithms/time.glp.
 Time
 Time is a subcontract of Identity.
 A *time* is a number of minutes, counted from one first minute, the same for all. The *current date* of a party is the date of the party's current time.
