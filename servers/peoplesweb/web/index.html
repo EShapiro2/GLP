@@ -1275,7 +1275,7 @@ function page(c, hood){
   if (fd) fd.addEventListener('toggle', async () => {
     fd.querySelector('summary').textContent = fd.open ? 'Hide the full contract' : 'Full contract';
     if (!fd.open || fd.dataset.done) return; fd.dataset.done = 1;
-    try { const r = await fetch(fd.dataset.full); if (!r.ok) throw 0; fd.querySelector('.txt').textContent = (await r.text()).split('\n').filter(l => !l.startsWith('%')).join('\n').trim(); }
+    try { const r = await fetch(fd.dataset.full, {cache: 'no-cache'}); if (!r.ok) throw 0; fd.querySelector('.txt').textContent = (await r.text()).split('\n').filter(l => !l.startsWith('%')).join('\n').trim(); }
     catch (e){ fd.querySelector('.txt').textContent = 'Not available.'; }
   });
   const pg = $('#prag');
@@ -1296,7 +1296,7 @@ function page(c, hood){
 // A contract's schemas and full contract, fetched when first asked for
 // (detail/<NAME>.json, tools/build.py).
 const DETAIL = {};
-const detail = c => DETAIL[c.id] || (DETAIL[c.id] = fetch(`detail/${encodeURIComponent(c.id)}.json`).then(r => r.json()).catch(() => ({schemas: [], fullc: null})));
+const detail = c => DETAIL[c.id] || (DETAIL[c.id] = fetch(`detail/${encodeURIComponent(c.id)}.json`, {cache: 'no-cache'}).then(r => r.json()).catch(() => ({schemas: [], fullc: null})));
 // A contract's text marks a term it defines with asterisks, *identity*: the
 // page shows the term emphasised and not the marks (Udi, 2026-11-16, to
 // Website #2): bold in the definitions, which are in italics, and in
@@ -1360,7 +1360,7 @@ function hoodHtml(c, schemas){
     if (!d.open || d.dataset.done) return; d.dataset.done = 1;
     const gh = `https://github.com/EShapiro2/GLP/blob/${D.glpCommit[0]}/${d.dataset.file.replace(/^stack\//, 'cascade/')}`;
     const box = d.querySelector('.code, .tex');
-    try { const r = await fetch(d.dataset.file); if (!r.ok) throw 0; const src = await r.text();
+    try { const r = await fetch(d.dataset.file, {cache: 'no-cache'}); if (!r.ok) throw 0; const src = await r.text();
       if (d.dataset.tex) await texShow(box, src, gh); else box.textContent = src; }
     catch (e){ box.innerHTML = `Not available here: <a href="${gh}" target="_blank" rel="noopener">open it on GitHub ↗</a>`; }
   }));
