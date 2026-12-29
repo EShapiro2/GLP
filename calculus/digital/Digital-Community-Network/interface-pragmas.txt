@@ -1,7 +1,7 @@
 Digital Community Network
 Interface pragmas.
 Look: 🕸️, network
-Found: Alice [Found] <organisation> <role>
+Found: Alice [Found] <organisation> <bylaws> <role>
 Set stake: Alice [Set stake] <act>
 Arbitration: Alice [Raise]
   Bob [Provider raise]
