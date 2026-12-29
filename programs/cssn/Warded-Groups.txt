@@ -1,6 +1,6 @@
 % Warded Groups --- the contract, the one copy, its owner's (claude.md, "Sessions").
 % Owner: CSSN (Udi, 2026-11-10, to GSC #14, reported by GSC, and to CSSN #14, the name): CSSN is its one user today, and GSC takes it over if a second contract comes to need it.  The paper, /Users/udi/Grassroots/CSSN/main_CSSN.tex, prints it in its box and cites a clause as Warded Groups:1 (calculus/NAMES.txt).
-% Paper: CSSN, Child-Safe Social Networking: From Social Contract to App, in preparation
+% Paper: CSSN, Child-Safe Social Networking: From Grassroots Contract to App, in preparation
 % Extends: Warded Groups extends, restricts and strengthens Groups and Guardians, both GSC's (programs/gsc), by the relations of the Calculus (GLP calculus/README.md, The relations): it restricts Groups' Message, Post, Create, Close and Join to persons; it strengthens Guardians' Guardian unfriend, Ward end, Unfriend, Ward unfriend and Retire, each ending also every membership between the two; and it extends them with fourteen acts for wards, Ward message, Ward post, Ward post own, Ward create, Ward close, Guardian close, Ward join, Wards join, Wards of one guardian join, Ward withdraw, Ward leave, Ward remove and Ward add.  Through them it has Friendship and Knowledge, GSC's.
 % Parameters: Guardians' decision rule and Groups' message; no app runs Warded Groups, and Children instantiates it.
 % Defines: nothing of its own; ward, guardian and relation are Guardians', group, leader, member and message Groups'.

@@ -28,12 +28,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/manifests/superapp_ui.dart';
 import 'package:glp_multiagent/superapp_host.dart';
 import 'package:glp_multiagent/ui_runtime/bridge.dart';
+import 'package:glp_multiagent/ui_runtime/runtime.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
+import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 
 import 'programs_dir.dart';
 
@@ -106,11 +108,9 @@ class _Launch {
   final List<(bool Function(), Completer<void>)> _waits = [];
 
   _Launch(this.host) {
-    host.ui.onChange = () => _waits.removeWhere((w) {
-          if (!w.$1()) return false;
-          w.$2.complete();
-          return true;
-        });
+    host.ui.onChange = _changed;
+    // A mini-app's screen changes apart from home's.
+    host.onAppsChange = _changed;
     host.onOutput = (line) {
       lines.add(line);
       if (line.startsWith('[ERROR]')) {
@@ -123,6 +123,12 @@ class _Launch {
     };
   }
 
+  void _changed() => _waits.removeWhere((w) {
+        if (!w.$1()) return false;
+        w.$2.complete();
+        return true;
+      });
+
   Future<void> until(bool Function() test) {
     if (test()) return Future.value();
     final c = Completer<void>();
@@ -132,8 +138,17 @@ class _Launch {
 
   /// What the person sees: each open construct, its identifier, the widget
   /// its last draw names and the view that draw carries.
-  Map<int, String> screen() => {
-        for (final c in host.ui.bridge.constructs)
+  Map<int, String> screen() => _drawn(host.ui);
+
+  /// The same on the screen of the mini-app [name], null where the person has
+  /// no such mini-app.
+  Map<int, String>? appScreen(String name) => switch (host.apps[name]) {
+        null => null,
+        final ui => _drawn(ui),
+      };
+
+  Map<int, String> _drawn(UiRuntime ui) => {
+        for (final c in ui.bridge.constructs)
           c.id: '${formatTerm(c.widget)} ${formatTerm(c.view)}',
       };
 
@@ -224,4 +239,69 @@ void main() {
     expect(second.errors, isEmpty);
     second.host.dispose();
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  /// The refresh is every construct's, a mini-app's among them (IGLP, the
+  /// paragraph after Definition "Restart": "on it the dispatcher has every
+  /// construct draw again what it last drew ..., so the screen is drawn from
+  /// the restored state").  Until 2026-12-29 it went to home alone, and an
+  /// installed mini-app was off the person's screen until it drew again (GLP
+  /// issues 217 and 232).
+  test(
+      'at a second start the person has each mini-app installed before it, '
+      'one never opened and one opened, whose screen is drawn as it was',
+      () async {
+    // The mini-app, as superapp_apps_test.dart has it.
+    final out = await Process.run(
+        'bash',
+        [
+          '-c',
+          "printf ':artefact ../programs/apps/gsg ../programs/social/graph/core\\n:quit\\n' | bin/glpc"
+        ],
+        workingDirectory: Directory('$programs/../glp_runtime').absolute.path);
+    expect('${out.stdout}${out.stderr}', contains('gsg.glpw'));
+    final compiler = Artefact.certifiedFromBytes(
+            File('$programs/social/graph/core/gsg.glpw').readAsBytesSync())!
+        .certificate
+        .compilerKey!
+        .hex;
+    final kp = generateKeyPair();
+    final path = '${dir.path}/agents/bob.state';
+    _Launch launch() => _Launch(SuperAppHost(
+          agentId: 'bob',
+          program: '$programs/social/graph/core',
+          rootSelfGlpPath: '$programs/self.glp',
+          network: _Alone(kp),
+          manifest: superappManifest,
+          stateStore: FileAgentStateStore(path),
+        ));
+
+    final first = launch();
+    await first.host.start();
+    await first.until(() => first.form() != null);
+    first.request(GStruct('trust', [GAtom(compiler)]));
+    first.request(const GStruct(
+        'install', [GAtom('friendship'), GString('gsg.glpw')]));
+    await first.host.idle;
+    expect(first.appScreen('friendship'), isEmpty, reason: 'not opened yet');
+    expect(await first.host.save(), isTrue);
+    first.host.dispose();
+
+    final second = launch();
+    await second.host.start();
+    await second.host.idle;
+    expect(second.appScreen('friendship'), isEmpty);
+    await second.host.activate('friendship');
+    await second.host.idle;
+    final seen = second.appScreen('friendship')!;
+    expect(seen, isNotEmpty);
+    expect(await second.host.save(), isTrue);
+    second.host.dispose();
+
+    final third = launch();
+    await third.host.start();
+    await third.host.idle;
+    expect(third.appScreen('friendship'), seen);
+    expect([...first.errors, ...second.errors, ...third.errors], isEmpty);
+    third.host.dispose();
+  }, timeout: const Timeout(Duration(minutes: 5)));
 }

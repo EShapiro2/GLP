@@ -24,14 +24,13 @@ class GlobalizeEntry {
   /// Agent who will send the callback
   final String remoteAgent;
 
-  /// The incarnation this end records of the agent at the other end, the holder:
-  /// "for an end at the anchor, the incarnation carried by the first request,
-  /// acknowledgement or value from the holder, and no incarnation until one
-  /// arrives" (IGLP cec4682, after Definition "madGLP Local State").  Null
-  /// until one arrives; an end with none is retired by no incarnation the agent
-  /// learns, and by the agent's own crash: "a holder that crashes before it
-  /// has sent on a link is not learnt of by the anchor from its incarnation, but
-  /// from the gone its next message on the link draws".
+  /// The incarnation this end records of the agent at the other end, the
+  /// holder: "An end at the anchor records the incarnation of the holder that
+  /// the anchor's message exporting the name was addressed to, if it was
+  /// addressed to one.  Otherwise it records the incarnation carried by the
+  /// first request, acknowledgement or value from the holder, and no
+  /// incarnation until one arrives" (IGLP 0e14c4a, after Definition "madGLP
+  /// Local State").
   int? holderIncarnation;
 
   GlobalizeEntry({
@@ -200,11 +199,13 @@ class GlobalWritersTable {
   /// - Replace Y with `_w(p, i)` in globalized term
   ///
   /// Returns the allocated index.
-  int addGlobalizeEntry(HeapCell writerAddr, String remoteAgent) {
+  int addGlobalizeEntry(HeapCell writerAddr, String remoteAgent,
+      {int? holderIncarnation}) {
     final index = _nextIndex++;
     _globalizeEntries[index] = GlobalizeEntry(
       writerAddr: writerAddr,
       remoteAgent: remoteAgent,
+      holderIncarnation: holderIncarnation,
     );
     return index;
   }
@@ -311,23 +312,6 @@ class GlobalWritersTable {
           e.remoteIncarnation == name.incarnation &&
           e.remoteIndex == name.index,
     );
-  }
-
-  /// Retire every entry but the serializer's, as a restart after a crash
-  /// does (IGLP db0a117, Definition "Restart after a Crash": "every link end
-  /// of p retired ... but the serializer entry"; Definition "Retire": "removing
-  /// from W_q the entry of the link").  Returns the entries retired, the
-  /// Globalize ones with their indices.
-  ({List<(int, GlobalizeEntry)> globalize, List<LocalizeEntry> localize})
-      retireAllButSerializer() {
-    final globalize = [
-      for (final MapEntry(key: i, value: e) in _globalizeEntries.entries)
-        (i, e)
-    ];
-    final localize = List<LocalizeEntry>.from(_localizeEntries);
-    _globalizeEntries.clear();
-    _localizeEntries.clear();
-    return (globalize: globalize, localize: localize);
   }
 
   /// Retire every entry whose other end is at [agent] and whose recorded

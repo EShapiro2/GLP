@@ -8,10 +8,9 @@
 library;
 
 import 'dart:collection';
-import 'dart:typed_data';
 
 import 'package:glp_runtime/runtime/saved_state.dart';
-import 'package:glp_runtime/wire/codec.dart' show messageWithSenderIncarnation;
+import 'package:glp_runtime/wire/codec.dart' show messageOfFormat4;
 
 import 'mad_helpers.dart' show GlobalName;
 
@@ -44,8 +43,8 @@ class OutboundMessage {
   final MessageType type;
 
   /// Serialized payload (opaque bytes), the message in its canonical encoding,
-  /// its sender's incarnation after its kind byte ([withSenderIncarnation]).
-  List<int> payload;
+  /// its sender's incarnation after its kind byte.
+  final List<int> payload;
 
   /// The link this message belongs to, by its global name, where it belongs
   /// to one: a value, a request or an acknowledgement on a link, and so a
@@ -70,15 +69,6 @@ class OutboundMessage {
     this.link,
     this.held = false,
   });
-
-  /// Rewrite the sender's incarnation this message carries to [incarnation]: a message
-  /// queued before a restart after a crash is sent in the incarnation the restart
-  /// opened, "the incarnation its sender is in when it sends it" (IGLP db0a117).
-  void withSenderIncarnation(int incarnation) {
-    payload = messageWithSenderIncarnation(
-        payload is Uint8List ? payload as Uint8List : Uint8List.fromList(payload),
-        incarnation);
-  }
 
   @override
   String toString() {
@@ -163,14 +153,6 @@ class MessageQueue {
     return n;
   }
 
-  /// Rewrite the sender's incarnation of every message to [incarnation]
-  /// ([OutboundMessage.withSenderIncarnation]).
-  void withSenderIncarnation(int incarnation) {
-    for (final m in all) {
-      m.withSenderIncarnation(incarnation);
-    }
-  }
-
   /// Remove [message] from M_p wherever it sits. Used when a link is refused.
   bool remove(OutboundMessage message) {
     for (final entry in _queuesByDestination.entries) {
@@ -253,7 +235,9 @@ class MessageQueue {
       final destination = r.str();
       for (var j = r.uint(); j > 0; j--) {
         final type = MessageType.values[r.u8()];
-        final payload = r.bytes();
+        // A state before version 11 holds messages of code-format version 4.
+        final saved = r.bytes();
+        final payload = r.version < 11 ? messageOfFormat4(saved) : saved;
         final link = r.boolean() ? GlobalName.restore(r) : null;
         add(OutboundMessage(
           destination: destination,

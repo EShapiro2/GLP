@@ -63,12 +63,12 @@ Artefact _sample({AgentSigner? signer}) => Artefact(
 
 void main() {
   group('artefact byte format', () {
-    test('header begins with magic GLPW and code-format version 4', () {
+    test('header begins with magic GLPW and code-format version 5', () {
       final b = _sample().toBytes();
       expect(b.sublist(0, 4), artefactMagic); // 'GLPW'
-      expect(b[4], wireFormatVersion); // 4 (the incarnation in a global name, the
-      // sender's incarnation in a message and the kind gone; IGLP db0a117)
-      expect(wireFormatVersion, 4);
+      expect(b[4], wireFormatVersion); // 5 (the receiver's incarnation in a
+      // message; IGLP 0e14c4a)
+      expect(wireFormatVersion, 5);
     });
 
     test('neither identity is in the header: the body is followed by the '
@@ -246,9 +246,27 @@ void main() {
     // byte, version 3 the serializer message's serial".  The artefact is a
     // version-2 one in every other respect sound: its body hashes to its
     // certificate's compiled identity and the certificate verifies.
+    test('loads a code-format version-4 artefact, of the layout of version 5',
+        () {
+      final body = Uint8List.fromList(_sample().bodyBytes());
+      body[4] = 4;
+      final w = WireWriter();
+      for (final b in body) {
+        w.u8(b);
+      }
+      Certificate.signed(
+              signer: _compiler,
+              hSrc: _hm(),
+              hBin: Artefact.compiledIdentityOfBody(body))
+          .write(w);
+      final v4 = w.toBytes();
+      expect(Artefact.certify(v4).refusal, isNull);
+      expect(CodeImage.fromArtefactBytes(v4).toString(), isNotEmpty);
+    });
+
     test('refuses a code-format version-2 artefact', () {
       final body = Uint8List.fromList(_sample().bodyBytes());
-      expect(body[4], 4);
+      expect(body[4], 5);
       body[4] = 2;
       final cert = Certificate.signed(
           signer: _compiler,

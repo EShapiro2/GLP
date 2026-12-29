@@ -8,14 +8,14 @@ import 'package:sodium/sodium_sumo.dart' as libsodium;
 import '../models/identity.dart';
 import '../models/packet.dart';
 import '../models/peer.dart';
-import '../protocol/protocol_handler.dart';
+import '../protocol/layer_versions.dart';
 
 const _xxProtocolName = 'Noise_XX_25519_ChaChaPoly_SHA256';
 const _ikProtocolName = 'Noise_IK_25519_ChaChaPoly_SHA256';
 
-/// The prologue both ends mix into the handshake hash: a label and the
-/// protocol version, so that two ends speaking different versions derive
-/// different keys even where an envelope's clear version field was altered.
+/// The prologue both ends mix into the handshake hash.  Each message's
+/// version declaration is mixed in before the message, so that two ends
+/// derive different keys where a declaration, which is in clear, was altered.
 const _prologueLabel = 'grassroots noise prologue';
 const _applicationPayloadVersion = 1;
 const _aeadMacLength = 16;
@@ -92,6 +92,13 @@ class NoiseHandshakeResult {
   /// when a new handshake with the peer completes").
   final bool replacedSession;
 
+  /// Whether this message established the session and proves that the peer
+  /// itself is at the other end.  An IK first message establishes the
+  /// responder's session and proves nothing: a recorded one can be replayed,
+  /// and only the first packet that opens in the session is the peer's.
+  bool get provesPeer =>
+      sessionEstablished && !(pattern == NoisePattern.ik && sentFinal);
+
   const NoiseHandshakeResult({
     required this.remotePubkey,
     required this.pattern,
@@ -116,9 +123,9 @@ class NoiseHandshakeResult {
 /// message, with the initiator's Ed25519 key as that message's encrypted
 /// payload, and checks that the one is the image of the other.
 ///
-/// Every handshake envelope opens with the protocol version (version 9, a
-/// peer on another version refused at the handshake), and both
-/// ends mix it into the handshake hash as the prologue.  The XX envelopes
+/// Every handshake envelope opens with its sender's version declaration (GNA
+/// §2.6, "Versions"), a peer whose versions do not agree with ours refused at
+/// the handshake, and both ends mix it into the handshake hash.  The XX envelopes
 /// carry the sender's identity claim in clear, message 1 signed over the
 /// claim and its ephemeral; the IK envelopes carry no identity, so the
 /// initiator's key is read only by the holder of the key it expects, and the
@@ -131,6 +138,10 @@ class NoiseSessionManager {
   final libsodium.SodiumSumo sodium;
 
   final Duration handshakeTimeout;
+
+  /// This layer's version declaration, which opens each of its handshake
+  /// messages.
+  final LayerVersions versions;
 
   final Map<_SessionKey, _SessionEntry> _entries = {};
 
@@ -156,14 +167,26 @@ class NoiseSessionManager {
   void Function(PeerTransport transport, Uint8List remotePubkey,
       String? peerId)? onSessionCompleted;
 
+  /// Called when [reset] or [resetTransport] has ended a session, whatever
+  /// the cause: the one place every session but a replaced one ends at.  Not
+  /// called for a handshake that had made none, nor by [dispose].
+  void Function(PeerTransport transport, Uint8List remotePubkey)?
+      onSessionEnded;
+
   NoiseSessionManager({
     required this.identity,
     required this.sodium,
     this.handshakeTimeout = const Duration(seconds: 5),
+    this.versions = LayerVersions.smartphone,
   });
 
-  /// The protocol version every handshake envelope opens with (GNA §2.6).
-  static int get protocolVersion => ProtocolHandler.protocolVersion;
+  /// The version declaration of the peer of the session with [remotePubkey]
+  /// on [transport], or null when there is none.
+  LayerVersions? peerVersions(
+          PeerTransport transport, Uint8List remotePubkey) =>
+      _entries[_SessionKey(transport, _hex(remotePubkey))]
+          ?.session
+          ?.peerVersions;
 
   bool hasSession(PeerTransport transport, Uint8List remotePubkey) {
     return _entries[_SessionKey(transport, _hex(remotePubkey))]?.session !=
@@ -245,6 +268,7 @@ class NoiseSessionManager {
               remotePubkey, 'remotePubkey', 'not an Ed25519 public key');
         }
         handshake = await _NoiseHandshakeState.create(
+          versions: versions,
           role: NoiseHandshakeRole.initiator,
           pattern: NoisePattern.ik,
           localStaticKeyPair: await _staticKeyPair(),
@@ -253,15 +277,17 @@ class NoiseSessionManager {
         // The payload is our Ed25519 identity, encrypted after the static:
         // the responder checks that the static is its image.
         final body = await handshake.writeIk1(identity.publicKey);
-        encoded = _encodeEnvelope(_Kind.ik1, body);
+        encoded = _encodeEnvelope(versions, _Kind.ik1, body);
       case NoisePattern.xx:
         handshake = await _NoiseHandshakeState.create(
+          versions: versions,
           role: NoiseHandshakeRole.initiator,
           pattern: NoisePattern.xx,
           localStaticKeyPair: await _staticKeyPair(),
         );
         final body = await handshake.writeXx1();
         encoded = _encodeEnvelope(
+          versions,
           _Kind.xx1,
           body,
           claim: identity.publicKey,
@@ -354,9 +380,8 @@ class NoiseSessionManager {
   /// or responder state exists; false refuses it, and [StateError] is
   /// thrown.
   ///
-  /// A handshake envelope on another protocol version is refused with a
-  /// [FormatException] (version 8; versions 7 and 6 refused at the
-  /// handshake).
+  /// A handshake message whose version declaration does not agree with ours
+  /// is refused with a [FormatException] (GNA §2.6, "Versions").
   ///
   /// When [sendResponse] is provided, the manager transmits any response
   /// payload through it BEFORE releasing [waitForSession] waiters, and
@@ -375,6 +400,7 @@ class NoiseSessionManager {
         sendResponse,
   }) async {
     final envelope = _decodeEnvelope(packet.payload);
+    versions.requireAgreement(envelope.versions);
 
     var result = switch (envelope.kind) {
       _Kind.xx1 => await _handleXx1(envelope, transport, acceptFirstMessage),
@@ -525,16 +551,23 @@ class NoiseSessionManager {
     _connectionPeers.removeWhere(
       (key, value) => key.transport == transport && _hex(value) == pubkeyHex,
     );
+    if (removed?.session != null) onSessionEnded?.call(transport, remotePubkey);
   }
 
   void resetTransport(PeerTransport transport) {
     final keys = _entries.keys
         .where((key) => key.transport == transport)
         .toList(growable: false);
+    final ended = <Uint8List>[];
     for (final key in keys) {
-      _entries.remove(key)?.complete(false);
+      final removed = _entries.remove(key);
+      removed?.complete(false);
+      if (removed?.session != null) ended.add(_bytes(key.pubkeyHex));
     }
     _connectionPeers.removeWhere((key, _) => key.transport == transport);
+    for (final remotePubkey in ended) {
+      onSessionEnded?.call(transport, remotePubkey);
+    }
   }
 
   void dispose() {
@@ -596,13 +629,15 @@ class NoiseSessionManager {
     }
 
     final handshake = await _NoiseHandshakeState.create(
+      versions: versions,
       role: NoiseHandshakeRole.responder,
       pattern: NoisePattern.xx,
       localStaticKeyPair: await _staticKeyPair(),
     );
-    await handshake.readXx1(body);
+    await handshake.readXx1(envelope.versions, body);
     final responseBody = await handshake.writeXx2();
     final encoded = _encodeEnvelope(
+      versions,
       _Kind.xx2,
       responseBody,
       claim: identity.publicKey,
@@ -671,7 +706,7 @@ class NoiseSessionManager {
     }
     entry.lastInboundBody = body;
 
-    await handshake.readXx2(body);
+    await handshake.readXx2(envelope.versions, body);
     if (!_verifyRemoteStatic(handshake, remotePubkey)) {
       _entries.remove(key);
       entry.complete(false);
@@ -681,6 +716,7 @@ class NoiseSessionManager {
     final responseBody = await handshake.writeXx3();
     final session = await handshake.splitForInitiator();
     final encoded = _encodeEnvelope(
+      versions,
       _Kind.xx3,
       responseBody,
       claim: identity.publicKey,
@@ -712,7 +748,7 @@ class NoiseSessionManager {
     final entry = _entries.putIfAbsent(key, _SessionEntry.new);
     final waiting = entry.pendingXx;
     if (entry.session != null && waiting != null) {
-      return _completeWaitingXx(entry, waiting, body,
+      return _completeWaitingXx(entry, waiting, envelope,
           transport: transport, remotePubkey: remotePubkey, peerId: peerId);
     }
     final handshake = entry.handshake;
@@ -725,7 +761,7 @@ class NoiseSessionManager {
           remotePubkey: remotePubkey, pattern: NoisePattern.xx);
     }
 
-    await handshake.readXx3(body);
+    await handshake.readXx3(envelope.versions, body);
     if (!_verifyRemoteStatic(handshake, remotePubkey)) {
       _entries.remove(key);
       entry.complete(false);
@@ -754,14 +790,14 @@ class NoiseSessionManager {
   Future<NoiseHandshakeResult> _completeWaitingXx(
     _SessionEntry entry,
     _PendingXx waiting,
-    Uint8List body, {
+    _Envelope envelope, {
     required PeerTransport transport,
     required Uint8List remotePubkey,
     String? peerId,
   }) async {
     final trial = waiting.handshake.copy();
     try {
-      await trial.readXx3(body);
+      await trial.readXx3(envelope.versions, envelope.body);
     } catch (_) {
       // A retransmitted message 3 of the standing session, or a forgery.
       return NoiseHandshakeResult(
@@ -802,13 +838,14 @@ class NoiseSessionManager {
     // Only the holder of the key the initiator expects can read the message,
     // and reading it is what names the initiator.
     final handshake = await _NoiseHandshakeState.create(
+      versions: versions,
       role: NoiseHandshakeRole.responder,
       pattern: NoisePattern.ik,
       localStaticKeyPair: await _staticKeyPair(),
     );
     final Uint8List remotePubkey;
     try {
-      remotePubkey = await handshake.readIk1(body);
+      remotePubkey = await handshake.readIk1(envelope.versions, body);
     } catch (e) {
       throw FormatException('Noise IK message 1 does not open: $e');
     }
@@ -856,7 +893,7 @@ class NoiseSessionManager {
 
     final responseBody = await handshake.writeIk2();
     final session = await handshake.splitForResponder();
-    final encoded = _encodeEnvelope(_Kind.ik2, responseBody);
+    final encoded = _encodeEnvelope(versions, _Kind.ik2, responseBody);
 
     // "A live session ends when a new handshake with the peer completes, or
     // by silence" (GNA §2.6), and "a recorded IK first message can be
@@ -989,7 +1026,7 @@ class NoiseSessionManager {
       if (entry == null || handshake == null) continue;
       final trial = handshake.copy();
       try {
-        await trial.readIk2(body);
+        await trial.readIk2(envelope.versions, body);
       } catch (_) {
         continue;
       }
@@ -1241,6 +1278,12 @@ class _NoiseHandshakeState {
   final NoisePattern pattern;
   final SimpleKeyPair localStaticKeyPair;
   final _NoiseSymmetricState symmetric;
+
+  /// This side's version declaration, and the peer's as its message read last
+  /// carried it.
+  final LayerVersions versions;
+  LayerVersions? _peerVersions;
+
   final X25519 _x25519 = X25519();
 
   SimpleKeyPair? _localEphemeralKeyPair;
@@ -1260,23 +1303,26 @@ class _NoiseHandshakeState {
     required this.pattern,
     required this.localStaticKeyPair,
     required this.symmetric,
+    required this.versions,
   });
 
   static Future<_NoiseHandshakeState> create({
     required NoiseHandshakeRole role,
     required NoisePattern pattern,
     required SimpleKeyPair localStaticKeyPair,
+    required LayerVersions versions,
     Uint8List? remoteStatic,
   }) async {
     final symmetric = await _NoiseSymmetricState.initialize(
       pattern == NoisePattern.ik ? _ikProtocolName : _xxProtocolName,
     );
-    await symmetric.mixHash(_prologue());
+    await symmetric.mixHash(utf8.encode(_prologueLabel));
     final state = _NoiseHandshakeState._(
       role: role,
       pattern: pattern,
       localStaticKeyPair: localStaticKeyPair,
       symmetric: symmetric,
+      versions: versions,
     );
     if (pattern == NoisePattern.ik) {
       // The pre-message `<- s`: the responder's static, known to both.
@@ -1305,33 +1351,39 @@ class _NoiseHandshakeState {
       pattern: pattern,
       localStaticKeyPair: localStaticKeyPair,
       symmetric: symmetric.copy(),
+      versions: versions,
     );
     copied._localEphemeralKeyPair = _localEphemeralKeyPair;
     copied._remoteEphemeralPublicKey = _remoteEphemeralPublicKey;
     copied._remoteStaticPublicKey = _remoteStaticPublicKey;
+    copied._peerVersions = _peerVersions;
     return copied;
   }
 
-  static Uint8List _prologue() {
-    final version = ByteData(2)
-      ..setUint16(0, NoiseSessionManager.protocolVersion, Endian.big);
-    return Uint8List.fromList(
-        [...utf8.encode(_prologueLabel), ...version.buffer.asUint8List()]);
+  /// The start of a message this side writes, and of one it reads: its
+  /// sender's version declaration.
+  Future<void> _mixOwnVersions() => symmetric.mixHash(versions.encode());
+
+  Future<void> _mixPeerVersions(LayerVersions peer) {
+    _peerVersions = peer;
+    return symmetric.mixHash(peer.encode());
   }
 
   // --- XX: -> e / <- e, ee, s, es / -> s, se ---
 
   Future<Uint8List> writeXx1() async {
+    await _mixOwnVersions();
     _localEphemeralKeyPair = await _x25519.newKeyPair();
     final ephemeral = await _localEphemeralKeyPair!.extractPublicKey();
     await symmetric.mixHash(ephemeral.bytes);
     return Uint8List.fromList(ephemeral.bytes);
   }
 
-  Future<void> readXx1(Uint8List body) async {
+  Future<void> readXx1(LayerVersions peer, Uint8List body) async {
     if (body.length != _keyLength) {
       throw const FormatException('Noise XX message 1 must be 32 bytes');
     }
+    await _mixPeerVersions(peer);
     _remoteEphemeralPublicKey = SimplePublicKey(
       Uint8List.fromList(body),
       type: KeyPairType.x25519,
@@ -1340,6 +1392,7 @@ class _NoiseHandshakeState {
   }
 
   Future<Uint8List> writeXx2() async {
+    await _mixOwnVersions();
     final remoteEphemeral = _requireRemoteEphemeral();
     _localEphemeralKeyPair = await _x25519.newKeyPair();
     final ephemeral = await _localEphemeralKeyPair!.extractPublicKey();
@@ -1353,10 +1406,11 @@ class _NoiseHandshakeState {
     return Uint8List.fromList([...ephemeral.bytes, ...encryptedStatic]);
   }
 
-  Future<void> readXx2(Uint8List body) async {
+  Future<void> readXx2(LayerVersions peer, Uint8List body) async {
     if (body.length != _keyLength + _keyLength + _aeadMacLength) {
       throw const FormatException('Noise XX message 2 must be 80 bytes');
     }
+    await _mixPeerVersions(peer);
     final localEphemeral = _requireLocalEphemeral();
     final remoteEphemeralBytes = body.sublist(0, _keyLength);
     _remoteEphemeralPublicKey = SimplePublicKey(
@@ -1378,6 +1432,7 @@ class _NoiseHandshakeState {
   }
 
   Future<Uint8List> writeXx3() async {
+    await _mixOwnVersions();
     final remoteEphemeral = _requireRemoteEphemeral();
     final staticPublic = await localStaticKeyPair.extractPublicKey();
     final encryptedStatic = await symmetric.encryptAndHash(staticPublic.bytes);
@@ -1385,10 +1440,11 @@ class _NoiseHandshakeState {
     return Uint8List.fromList(encryptedStatic);
   }
 
-  Future<void> readXx3(Uint8List body) async {
+  Future<void> readXx3(LayerVersions peer, Uint8List body) async {
     if (body.length != _keyLength + _aeadMacLength) {
       throw const FormatException('Noise XX message 3 must be 48 bytes');
     }
+    await _mixPeerVersions(peer);
     final localEphemeral = _requireLocalEphemeral();
     final remoteStaticBytes = await symmetric.decryptAndHash(body);
     _remoteStaticPublicKey = SimplePublicKey(
@@ -1402,6 +1458,7 @@ class _NoiseHandshakeState {
 
   /// Write IK message 1, carrying [payload] encrypted after the static.
   Future<Uint8List> writeIk1(Uint8List payload) async {
+    await _mixOwnVersions();
     final remoteStatic = _remoteStaticPublicKey!;
     _localEphemeralKeyPair = await _x25519.newKeyPair();
     final ephemeral = await _localEphemeralKeyPair!.extractPublicKey();
@@ -1416,11 +1473,12 @@ class _NoiseHandshakeState {
   }
 
   /// Read IK message 1 and answer its payload: the initiator's identity.
-  Future<Uint8List> readIk1(Uint8List body) async {
+  Future<Uint8List> readIk1(LayerVersions peer, Uint8List body) async {
     const length = _keyLength + (_keyLength + _aeadMacLength) * 2;
     if (body.length != length) {
       throw FormatException('Noise IK message 1 must be $length bytes');
     }
+    await _mixPeerVersions(peer);
     final remoteEphemeralBytes = body.sublist(0, _keyLength);
     _remoteEphemeralPublicKey = SimplePublicKey(
       Uint8List.fromList(remoteEphemeralBytes),
@@ -1441,6 +1499,7 @@ class _NoiseHandshakeState {
   }
 
   Future<Uint8List> writeIk2() async {
+    await _mixOwnVersions();
     final remoteEphemeral = _requireRemoteEphemeral();
     final remoteStatic = _remoteStaticPublicKey!;
     _localEphemeralKeyPair = await _x25519.newKeyPair();
@@ -1452,10 +1511,11 @@ class _NoiseHandshakeState {
     return Uint8List.fromList([...ephemeral.bytes, ...tag]);
   }
 
-  Future<void> readIk2(Uint8List body) async {
+  Future<void> readIk2(LayerVersions peer, Uint8List body) async {
     if (body.length != _keyLength + _aeadMacLength) {
       throw const FormatException('Noise IK message 2 must be 48 bytes');
     }
+    await _mixPeerVersions(peer);
     final localEphemeral = _requireLocalEphemeral();
     final remoteEphemeralBytes = body.sublist(0, _keyLength);
     _remoteEphemeralPublicKey = SimplePublicKey(
@@ -1471,11 +1531,13 @@ class _NoiseHandshakeState {
   }
 
   Future<_NoiseTransportSession> splitForInitiator() async {
-    return _initiatorSession ??= await symmetric.split(initiator: true);
+    return _initiatorSession ??= await symmetric.split(
+        initiator: true, peerVersions: _peerVersions!);
   }
 
   Future<_NoiseTransportSession> splitForResponder() async {
-    return _responderSession ??= await symmetric.split(initiator: false);
+    return _responderSession ??= await symmetric.split(
+        initiator: false, peerVersions: _peerVersions!);
   }
 
   SimpleKeyPair _requireLocalEphemeral() {
@@ -1596,12 +1658,16 @@ class _NoiseSymmetricState {
     return Uint8List.fromList(plaintext);
   }
 
-  Future<_NoiseTransportSession> split({required bool initiator}) async {
+  Future<_NoiseTransportSession> split({
+    required bool initiator,
+    required LayerVersions peerVersions,
+  }) async {
     final outputs = await _hkdf2(chainingKey, const []);
     return _NoiseTransportSession(
       sendKey: initiator ? outputs.$1 : outputs.$2,
       receiveKey: initiator ? outputs.$2 : outputs.$1,
       handshakeHash: Uint8List.fromList(handshakeHash),
+      peerVersions: peerVersions,
     );
   }
 }
@@ -1617,14 +1683,24 @@ class _NoiseTransportSession {
   /// Establishment).
   final Uint8List handshakeHash;
 
+  /// The peer's version declaration, from the handshake.
+  final LayerVersions peerVersions;
+
+  /// The window of the session's replay protection (GNA §2.6): the nonces a
+  /// packet may have beside the highest one accepted.  A nonce below it is
+  /// refused, so a nonce accepted once is never accepted again.
+  static const int _nonceWindow = 2048;
+
+  /// The nonces accepted that are in the window, and the highest of them.
   final Set<int> _receivedNonces = {};
-  final List<int> _receivedNonceOrder = [];
+  int _highestReceivedNonce = -1;
   int _sendNonce = 0;
 
   _NoiseTransportSession({
     required this.sendKey,
     required this.receiveKey,
     required this.handshakeHash,
+    required this.peerVersions,
   });
 
   Future<Uint8List> encryptPayload(GrassrootsPacket packet) async {
@@ -1657,9 +1733,7 @@ class _NoiseTransportSession {
     }
 
     final nonce = _nonceFromBytes(payload.sublist(1, 9));
-    if (_receivedNonces.contains(nonce)) {
-      throw StateError('Replay detected for secure payload nonce $nonce');
-    }
+    _refuseReplay(nonce);
 
     final ciphertext = payload.sublist(9);
     final secretBox = _secretBoxWithoutNonce(
@@ -1671,16 +1745,32 @@ class _NoiseTransportSession {
       secretKey: SecretKey(receiveKey),
       aad: _applicationAad(clearType),
     );
-    _rememberReceivedNonce(nonce);
+    // The same packet may have been decrypted meanwhile.
+    _refuseReplay(nonce);
+    _acceptNonce(nonce);
     return Uint8List.fromList(clear);
   }
 
-  void _rememberReceivedNonce(int nonce) {
+  void _refuseReplay(int nonce) {
+    if (nonce <= _highestReceivedNonce - _nonceWindow ||
+        _receivedNonces.contains(nonce)) {
+      throw StateError('Replay detected for secure payload nonce $nonce');
+    }
+  }
+
+  /// Only a packet that decrypted moves the window.
+  void _acceptNonce(int nonce) {
     _receivedNonces.add(nonce);
-    _receivedNonceOrder.add(nonce);
-    if (_receivedNonceOrder.length <= 2048) return;
-    final removed = _receivedNonceOrder.removeAt(0);
-    _receivedNonces.remove(removed);
+    if (nonce <= _highestReceivedNonce) return;
+    final lowest = nonce - _nonceWindow;
+    if (nonce - _highestReceivedNonce >= _nonceWindow) {
+      _receivedNonces.removeWhere((n) => n <= lowest);
+    } else {
+      for (var n = _highestReceivedNonce - _nonceWindow + 1; n <= lowest; n++) {
+        _receivedNonces.remove(n);
+      }
+    }
+    _highestReceivedNonce = nonce;
   }
 }
 
@@ -1718,23 +1808,26 @@ class _Envelope {
 
   final Uint8List body;
 
-  const _Envelope(this.kind, this.claim, this.signature, this.body);
+  /// The sender's version declaration.
+  final LayerVersions versions;
+
+  const _Envelope(
+      this.versions, this.kind, this.claim, this.signature, this.body);
 }
 
-/// The handshake envelope: the protocol version (2 bytes, big-endian), the
+/// The handshake envelope: the sender's version declaration (9 bytes), the
 /// message kind (1 byte), for XX the sender's identity claim (32 bytes) and,
 /// on message 1, its signature over the claim and the ephemeral (64 bytes),
 /// and the Noise message.
 Uint8List _encodeEnvelope(
+  LayerVersions versions,
   _Kind kind,
   Uint8List body, {
   Uint8List? claim,
   Uint8List? signature,
 }) {
-  final version = ByteData(2)
-    ..setUint16(0, NoiseSessionManager.protocolVersion, Endian.big);
   return Uint8List.fromList([
-    ...version.buffer.asUint8List(),
+    ...versions.encode(),
     kind.value,
     if (claim != null) ...claim,
     if (signature != null) ...signature,
@@ -1742,21 +1835,15 @@ Uint8List _encodeEnvelope(
   ]);
 }
 
-/// Decode a handshake envelope. A peer on another protocol version is
-/// refused here, at the handshake (GNA §2.6): its envelope is not read
-/// further.
+/// Decode a handshake envelope.  One of a layer that declares no versions,
+/// version 9 or before, is refused here.
 _Envelope _decodeEnvelope(Uint8List payload) {
-  if (payload.length < 3) {
+  final versions = LayerVersions.decode(payload);
+  if (payload.length < LayerVersions.length + 1) {
     throw const FormatException('Noise handshake payload is truncated');
   }
-  final version =
-      ByteData.sublistView(payload, 0, 2).getUint16(0, Endian.big);
-  if (version != NoiseSessionManager.protocolVersion) {
-    throw FormatException('Noise handshake protocol version $version != '
-        '${NoiseSessionManager.protocolVersion}; refused');
-  }
-  final kind = _Kind.fromValue(payload[2]);
-  var offset = 3;
+  final kind = _Kind.fromValue(payload[LayerVersions.length]);
+  var offset = LayerVersions.length + 1;
   Uint8List? claim;
   Uint8List? signature;
   if (kind.carriesClaim) {
@@ -1775,8 +1862,8 @@ _Envelope _decodeEnvelope(Uint8List payload) {
       offset += _signatureLength;
     }
   }
-  return _Envelope(
-      kind, claim, signature, Uint8List.fromList(payload.sublist(offset)));
+  return _Envelope(versions, kind, claim, signature,
+      Uint8List.fromList(payload.sublist(offset)));
 }
 
 SecretBox _secretBoxWithoutNonce(Uint8List data, {required Uint8List nonce}) {

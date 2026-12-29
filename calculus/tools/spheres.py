@@ -177,7 +177,7 @@ RULES = [
     ('Community Market', 'logic-pragmas.txt', 'After l of y goes to x in z, which requires', 'After y sends l to x in z, which requires'),
     ('Community Market', 'logic-pragmas.txt', ', Carol is a participant of Gov and Carol accepts a Mark-denominated Gov-coin in payment.', ' and Carol is a buyer of Orga.'),
     ('Community Market', 'logic-pragmas.txt', ' Mark a fiat currency,', ''),
-    ('Community Market', 'logic-pragmas.txt', 'the deposit at Total, Orga has the stake at the number S, Bob holds Held Gov-coins, Top is S plus Total and Held is at least Top.', 'the deposit at Total, Bob is a seller of Orga, Top is S plus Total and Bob holds Top Gov-coins.'),
+    ('Community Market', 'logic-pragmas.txt', 'the deposit at Total, Orga has the stake at the number S, Bob holds Held Gov-coins, Top is S plus Total and Held is at least Top.', 'the deposit at Total, Alice holds the stake of Orga at the number S, Bob is a seller of Orga, Top is S plus Total and Bob holds Top Gov-coins.'),
     ('Lodging', 'logic-pragmas.txt', 'Send listing: Listing of Bob goes to Alice in Orga, provided Bob has Listing posted in Orga, Bob points to Alice and Alice is a traveller of Orga.', 'Send listing: Bob may send Listing to Alice in Orga, provided Bob is a host of Orga, Bob has Listing posted in Orga, Bob points to Alice and Alice is a traveller of Orga.'),
     ('Lodging', 'logic-pragmas.txt', 'After l of y goes to x in z, which requires', 'After y sends l to x in z, which requires'),
     ('Lodging', 'logic-pragmas.txt', ', Carol is a participant of Gov and Carol accepts a Mark-denominated Gov-coin in payment.', ' and Carol is a traveller of Orga.'),
@@ -187,7 +187,7 @@ RULES = [
     ('Gigs', 'logic-pragmas.txt', 'After j of x goes to y in z, which requires', 'After x sends j to y in z, which requires'),
     ('Gigs', 'logic-pragmas.txt', ', Carol is a participant of Gov, Orga has the stake at the number S, Carol holds Kept Gov-coins and Kept is at least S.', ' and Carol is a worker of Orga.'),
     ('Gigs', 'logic-pragmas.txt', ' Kept, Sum,', ' Sum,'),
-    ('Gigs', 'logic-pragmas.txt', 'Top is S plus Total and Held is at least Top.', 'Top is S plus Total and Bob holds Top Gov-coins.'),
+    ('Gigs', 'logic-pragmas.txt', 'Top is S plus Total and Held is at least Top.', 'Alice holds the stake of Orga at the number S, Top is S plus Total and Bob holds Top Gov-coins.'),
     # GGGA T5, 16:03 UTC (GLP f1c6625, docs/spheres-review-2026-12-19/GGGA/item-4.md): each fact Distrust's acts end is required
     ('Distrust', 'logic-pragmas.txt', "After x declares distrust of x's friend y, which requires x has not declared distrust of y:", "After x declares distrust of x's friend y, which requires x has not declared distrust of y and x and y are friends:"),
     ('Distrust', 'logic-pragmas.txt', "After x withdraws x's declaration of distrust of y:", "After x withdraws x's declaration of distrust of y, which requires x has declared distrust of y:"),
@@ -453,9 +453,9 @@ RULES = [
     # GO T20, 2026-12-29: no contract fills the two parameters of Community Network, whose heirs add the states by their acts; the line goes with Section 6.3 of the Calculus (docs/fixes-18-2026-12-28.md of its repo, item 16)
     ('Community Network', 'logic-pragmas.txt', '\nParameters: x has n and m f-denominated c-coins locked in z on k as the customer of y; y has n and m f-denominated c-coins locked in z on k as the provider of x.', ''),
     # Ads pays coins: Post locks the budget, and View and Click pay from it, up to the cap of the ad (audit issue 223; Calculus T32, 2026-12-29); no clause changes
-    ('Ads', 'logic-pragmas.txt', 'Alice, Bob and Carol are persons, Orga a community, Ad an ad.', 'Alice, Bob and Carol are persons, Orga a community, Dollar a fiat currency, Ad an ad, Budget, Price, Cap, Earned and Now numbers.'),
+    ('Ads', 'logic-pragmas.txt', 'Alice, Bob and Carol are persons, Orga a community, Ad an ad.', 'Alice, Bob and Carol are persons, Orga a community, Dollar a fiat currency, Ad an ad, Budget, Price, Cap, Earned and Raised numbers.'),
     ('Ads', 'logic-pragmas.txt', '1. ■ Posting. Post: Bob may post Ad in Orga, provided Bob is an advertiser of Orga. Bob posts the ad to the members he points to, and its budget, which he holds, is then locked. Send ad: Ad of Bob goes to Alice in Orga, provided Bob has Ad posted in Orga, Bob points to Alice and Alice is a member of Orga. Pass: Alice may pass Ad of Bob to Carol in Orga, provided Alice is a member of Orga, Alice has received Ad of Bob in Orga, Alice points to Carol and Carol is a member of Orga.', '1. ■ Posting. Post: Bob may post Ad in Orga locking Budget Dollar-denominated Orga-coins, provided Bob is an advertiser of Orga, Bob reads in Ad the currency Dollar and Bob reads in Ad the budget Budget. Bob posts the ad to the members he points to, and its budget, which he holds, is then locked. Send ad: Ad of Bob goes to Alice in Orga, provided Bob has Ad posted in Orga, Bob points to Alice and Alice is a member of Orga. Pass: Alice may pass Ad of Bob to Carol in Orga, provided Alice is a member of Orga, Alice has received Ad of Bob in Orga, Alice points to Carol and Carol is a member of Orga.'),
-    ('Ads', 'logic-pragmas.txt', "3. ◆ Viewing and clicking. View: Alice may attest a view of Ad of Bob, provided Alice has been shown Ad of Bob in Orga. Click: Alice may attest a click of Ad of Bob, provided Alice has been shown Ad of Bob in Orga. The ad's budget then pays Alice its coins for the view or the click, up to the most one member may earn from it.", "3. ◆ Viewing and clicking. View: Alice may attest a view of Ad of Bob in Orga for Price Dollar-denominated Orga-coins, her earnings from Ad rising from Earned to Now, provided Alice has been shown Ad of Bob in Orga, Alice reads in Ad the currency Dollar, Alice reads in Ad the price Price of a view, Alice reads in Ad the cap Cap, Now is Earned plus Price and Now is at most Cap. Click: Alice may attest a click of Ad of Bob in Orga for Price Dollar-denominated Orga-coins, her earnings from Ad rising from Earned to Now, provided Alice has been shown Ad of Bob in Orga, Alice reads in Ad the currency Dollar, Alice reads in Ad the price Price of a click, Alice reads in Ad the cap Cap, Now is Earned plus Price and Now is at most Cap. The ad's budget then pays Alice its coins for the view or the click, up to the most one member may earn from it."),
+    ('Ads', 'logic-pragmas.txt', "3. ◆ Viewing and clicking. View: Alice may attest a view of Ad of Bob, provided Alice has been shown Ad of Bob in Orga. Click: Alice may attest a click of Ad of Bob, provided Alice has been shown Ad of Bob in Orga. The ad's budget then pays Alice its coins for the view or the click, up to the most one member may earn from it.", "3. ◆ Viewing and clicking. View: Alice may attest a view of Ad of Bob in Orga for Price Dollar-denominated Orga-coins, her earnings from Ad rising from Earned to Raised, provided Alice has been shown Ad of Bob in Orga, Alice reads in Ad the currency Dollar, Alice reads in Ad the price Price of a view, Alice reads in Ad the cap Cap, Raised is Earned plus Price and Raised is at most Cap. Click: Alice may attest a click of Ad of Bob in Orga for Price Dollar-denominated Orga-coins, her earnings from Ad rising from Earned to Raised, provided Alice has been shown Ad of Bob in Orga, Alice reads in Ad the currency Dollar, Alice reads in Ad the price Price of a click, Alice reads in Ad the cap Cap, Raised is Earned plus Price and Raised is at most Cap. The ad's budget then pays Alice its coins for the view or the click, up to the most one member may earn from it."),
     ('Ads', 'logic-pragmas.txt', 'Vocabulary: y has d posted in z = posted(y,d,z); y has the budget of d locked in z = budget_locked(y,d,z); x has received d of y in z = received(x,d,y,z); d is for the profile of x = for_profile(x,d); x has been shown d of y in z = ad_shown(x,d,y,z); x has attested a view of d of y = viewed(x,d,y); x has attested a click of d of y = clicked(x,d,y); y has sent d to x in z = sent(y,d,x,z).', 'Vocabulary: x reads in d the currency c = ad_currency(x,d,c); x reads in d the budget n = ad_budget(x,d,n); x reads in d the price n of a view = view_price(x,d,n); x reads in d the price n of a click = click_price(x,d,n); x reads in d the cap n = ad_cap(x,d,n); y has d posted in z = posted(y,d,z); y has n c-denominated z-coins locked for d = ad_coins(y,d,z,c,*n); x has earned n from d of y in z = ad_earned(x,d,y,z,n); x has received d of y in z = received(x,d,y,z); d is for the profile of x = for_profile(x,d); x has been shown d of y in z = ad_shown(x,d,y,z); x has attested a view of d of y = viewed(x,d,y); x has attested a click of d of y = clicked(x,d,y); y has sent d to x in z = sent(y,d,x,z).'),
     ('Ads', 'logic-pragmas.txt', 'After y posts d in z, which requires y does not have d posted in z: y has d posted in z and y has the budget of d locked in z.', 'After y posts d in z locking n c-denominated z-coins, which requires y does not have d posted in z: y has d posted in z, no longer y holds n c-denominated z-coins and y has n c-denominated z-coins locked for d.'),
     ('Ads', 'logic-pragmas.txt', 'After x is shown d of y in z, which requires x has not been shown d of y in z: x has been shown d of y in z.', 'After x is shown d of y in z, which requires x has not been shown d of y in z: x has been shown d of y in z and x has earned 0 from d of y in z.'),
@@ -910,9 +910,14 @@ IFP_NONE = {'Time', 'Place', 'Identity', 'AI Agents'}     # AI Agents: its acts 
 IFP_RULES = {
     'Auction': [('Bid: Bob [Bid]', 'Bid: Bob [Bid] <bid>')],     # no condition binds the bid (GRH T5, 2026-12-29)
         # an act renamed in a sphere (Maths #37's file 68, item 19)
-    'Agora': [('Withdraw: Carol [Withdraw]', 'Withdraw: Carol [Withdraw] [Withdraw wanted]'), ('  Alice [Withdraw own]', '  Alice [Withdraw own] [Withdraw own wanted]')],     # Currencies T29, 2026-12-29 20:07 UTC
+    'Agora': [('Withdraw: Carol [Withdraw]', 'Withdraw: Carol [Withdraw] [Withdraw wanted]'), ('  Alice [Withdraw own]', '  Alice [Withdraw own] [Withdraw own wanted]'),     # Currencies T29, 2026-12-29 20:07 UTC
+              ('Swap, Escrow: Alice [Swap item for coin] <issuer wanted> <amount wanted> [Swap item for bond] <issuer wanted> <maturity wanted> <amount wanted> [Swap items] <item wanted>',
+               'Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <maturity wanted> <amount wanted> [Swap items] <item wanted>')],     # the same, 20:43 UTC
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
-    'Warded Groups': [('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
+    'Encounters': [('Nearby: those nearby.', 'Encountered: those encountered.')],     # Alice has no fact of who is nearby (GSA T15, 2026-12-29 20:52 UTC)
+    'Warded Groups': [('  Wendy [Wards join] <guardian>', '  Alice [Wards join] <group>'), ('  Will: Wendy asks you to join the group.', "  Wendy: Alice asks that Will join your group.\n  Will: Alice asks you to join Wendy's group."),
+                      ('  Alice: Wendy asks that Will join the group.', None), ('  Bob: Wendy asks that your ward Will join the group.', "  Bob: Alice asks that your ward Will join Wendy's group."),     # the button is of an initiator (CSSN T24, 2026-12-29 20:53 UTC)
+                      ('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
                       ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None),
                       ('  Alice: Bob asks that your ward Wendy join the group.', '  Alice: Bob asks that your ward Wendy join the group.\n  Alice [Guardian join]')],     # CSSN T24, 2026-12-29 14:31 UTC; a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
     # Be a person, the act by which GLP gives a person identity, which toglp.py adds to the term: no clause of the spheres has it, so its button is in the first line of a clause (CSSN T23 and IVMAT T2, 2026-12-27)
@@ -1022,7 +1027,15 @@ IMP_RULES = {
                    (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
                     "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
-    'Digital Encounters': [(None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place.")],
+    # `x is nearby y' is no phrase of Encounters since Place: `nearby each other at p' is of the places of the two (Udi, 2026-12-29 20:19 UTC; vGLP T42, 20:41 UTC, item 6)
+    'Digital Encounters': [("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
+                           ("Found by the phone: x is nearby y.", None),
+                           (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."),
+                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.')],
+    # how a phone finds a place: vGLP T42, 2026-12-29 21:02 and 21:05 UTC, with GSA T15, GRH T5 and GO T20
+    'Digital Place': [(None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
+                      (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
+                      (None, 'Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.')],
 }
 
 
@@ -1047,15 +1060,17 @@ def implementations(digital):
     for n, rules in IMP_RULES.items():
         x = n[len('Digital '):] if n.startswith('Digital ') else n
         f = files.get(NM.file_of(x)) or files.get(NM.glp_name(x)) or files.get(x)
-        if not f:
+        if not f and any(old for old, _ in rules):      # a contract new in the spheres, as Place, has no owner's text on main yet
             raise SystemExit("spheres.py: no text of %s on GLP main for its Implementation pragmas" % n)
-        ls = implementation_of(f[2])
+        ls = implementation_of(f[2]) if f else []
         for old, new in rules:
             if old is None:
                 if new not in ls:      # the owner's text on main may have it already
                     ls.append(new)
             elif old not in ls:
                 raise SystemExit("spheres.py: the Implementation rule of %s does not apply: %r" % (n, old[:60]))
+            elif new is None:
+                ls.remove(old)
             else:
                 ls[ls.index(old)] = new
         digital[n][IMP] = '\n'.join([n, 'Implementation pragmas.'] + ls) + '\n'

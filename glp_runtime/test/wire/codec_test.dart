@@ -239,6 +239,58 @@ void main() {
     });
   });
 
+  // IGLP 0e14c4a, §cf-terms, Messages: "then the clen incarnation of the
+  // sender.  The clen incarnation of the receiver that the message is
+  // addressed to follows, 0 if it is addressed to none".
+  group('the receiver\'s incarnation in a message (code-format version 5)', () {
+    final p = Uint8List.fromList(utf8.encode('p'));
+    test('follows the sender\'s, in every kind of message', () {
+      final messages = <WireMessage>[
+        WireValueMessage(
+            WireAssignment(
+                gIsReader: true,
+                gAgent: p,
+                gIncarnation: 1,
+                gIndex: 4,
+                value: const WConst(WInt(1))),
+            senderIncarnation: 2,
+            receiverIncarnation: 3),
+        WireRequestMessage(
+            agent: p,
+            incarnation: 1,
+            index: 4,
+            senderIncarnation: 2,
+            receiverIncarnation: 3),
+        WireAckMessage(
+            agent: p,
+            incarnation: 1,
+            index: 4,
+            senderIncarnation: 2,
+            receiverIncarnation: 3),
+        WireGoneMessage(
+            isReader: true,
+            agent: p,
+            incarnation: 1,
+            index: 4,
+            senderIncarnation: 2,
+            receiverIncarnation: 3),
+      ];
+      for (final (kind, m) in messages.indexed) {
+        final bytes = encodeMessageToBytes(m);
+        // kind; sender 2; receiver 3; polarity 1; agent 'p'; incarnation 1;
+        // index 4.
+        expect(bytes.sublist(0, 8), [kind, 2, 3, 1, 1, 0x70, 1, 4]);
+        expect(decodeMessageFromBytes(bytes), m);
+        final toNone = messageWithIncarnations(bytes, receiver: 0);
+        expect(toNone.sublist(0, 3), [kind, 2, 0]);
+        expect(toNone.sublist(3), bytes.sublist(3));
+        // The same message of version 4 has no receiver's incarnation.
+        final v4 = Uint8List.fromList([...bytes.take(2), ...bytes.skip(3)]);
+        expect(messageOfFormat4(v4), toNone);
+      }
+    });
+  });
+
   group('rejection of malformed input', () {
     test('unknown term tag', () {
       expect(() => decodeTermFromBytes(Uint8List.fromList([0x09])),

@@ -50,17 +50,24 @@ import 'package:glp_runtime/wire/instruction_codec.dart';
 /// Magic `GLPW`.
 const List<int> artefactMagic = [0x47, 0x4C, 0x50, 0x57];
 
-/// Code-format version this implementation writes and accepts: 4 (IGLP
-/// db0a117, Code Format appendix, "Program Artefact": "u8 code-format version
-/// (this document: 4)").  "Version 2 added the message kind byte, version 3
+/// Code-format version this implementation writes: 5 (IGLP 0e14c4a, Code
+/// Format appendix, "Program Artefact": "u8 code-format version (this
+/// document: 5)").  "Version 2 added the message kind byte, version 3
 /// the serializer message's serial, version 4 the incarnation in a global name, the
-/// sender's incarnation in a message and the kind gone" ("Format Versioning"); the
+/// sender's incarnation in a message and the kind gone.  Version 5 added the
+/// receiver's incarnation in a message" ("Format Versioning"); the
 /// certified artefact layout above came with version 2.  The loader refuses a
 /// version it does not support, 3 among them: a version-3 runtime names no
 /// incarnation, so its messages and this runtime's are not one another's; and a
 /// version-2 runtime sends cold calls without a
 /// serial.
-const int wireFormatVersion = 4;
+const int wireFormatVersion = 5;
+
+/// The code-format versions this implementation loads an artefact of: 5, and
+/// 4, whose artefacts have the layout of 5, the two versions differing in the
+/// messages alone.  So the compiled program a store kept under version 4 is
+/// read, and the state saved with it is not lost.
+const Set<int> readableWireFormatVersions = {4, wireFormatVersion};
 
 /// The instruction-set version this implementation writes in an artefact's
 /// header (IGLP, Code Format appendix, "Format Versioning": new instructions
@@ -463,7 +470,7 @@ class Artefact {
       if (r.u8() != b) throw WireFormatException('bad magic (not GLPW)');
     }
     final ver = r.u8();
-    if (ver != wireFormatVersion) {
+    if (!readableWireFormatVersions.contains(ver)) {
       throw WireFormatException('unsupported code-format version: $ver');
     }
     r.string(); // isa version
@@ -554,7 +561,7 @@ class Artefact {
       if (r.u8() != b) throw WireFormatException('bad magic (not GLPW)');
     }
     final ver = r.u8();
-    if (ver != wireFormatVersion) {
+    if (!readableWireFormatVersions.contains(ver)) {
       throw WireFormatException('unsupported wire-format version: $ver');
     }
     final isaVersion = r.string();
