@@ -1,9 +1,13 @@
 % test_bob.glp - Stream processing with guards
 
-exported procedure(X) bob(Stream(X)?).
+Message ::= msg(Integer, String, Response).
+Response ::= response(Constant, Integer).
+
+exported procedure bob(Stream(Message)?).
 bob([msg(1, Greeting, response(bob, 42)) | Rest]) :-
     string(Greeting?) |
     bob_round2(Rest?).
+bob([_ | Rest]) :- otherwise | bob(Rest?).
 bob([]).
 
 exported procedure(X) bob_round2(Stream(X)?).

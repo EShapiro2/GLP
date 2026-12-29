@@ -20,3 +20,7 @@ Holed ::= f(Term?) ; f(Constant, Term?).
 exported procedure test_hole(Term?, Holed?, Constant).
 test_hole(X, Y, equal) :- X? =?= Y? | true.
 test_hole(_, _, not_equal) :- otherwise | true.
+
+exported procedure test_ab_hole(Holed?, Constant).
+test_ab_hole(X, equal) :- X? =?= f(a, b) | true.
+test_ab_hole(_, not_equal) :- otherwise | true.

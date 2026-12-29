@@ -1,8 +1,8 @@
 %% mad_load_module/self.glp — program interface for ../mad_load_module_boot.glp.
 
-imported procedure agents#alice_init(Term?, Term?).
+imported procedure(X) agents#alice_init(Constant?, Stream(NetMsg(X))?).
 
-exported procedure alice_init(Term?, Term?).
+exported procedure(X) alice_init(Constant?, Stream(NetMsg(X))?).
 alice_init(Id, In) :- agents # alice_init(Id?, In?).
 
 %% Every agent's initial goal, agent(ch(_?,_),ch(_?,_)), the person channel first and the network channel second (GLP-Spec maglp.tex, Definition "Multiagent GLP"), is answered by this program: "A boot defines no agent/2: the program it loads answers the initial goal, in a simulation as on a phone, and the person goal's first act names the entry the program starts" (IGLP 30c04c5, Implementation Notes, "Boot").  The person's first act, alice_init(Name), names the entry, with the agent's name.

@@ -601,6 +601,7 @@ kind_of(3.0, Rk2).
 half(4, Rh1).
 as_real(3, Ra1).
 in_f(f(W1), Rw1).
+held(W2, Rw2).
 real_or_other(Z1?, Rz1).
 real_or_other(Z2?, Rz2), Z2 = 1.5.
 twice(1.5, Rt1).
@@ -620,7 +621,10 @@ check "real/1 beside integer/1: 3 is an Integer" "Rk1 = integer" "$a12b"
 check "real/1 beside integer/1: 3.0 is a Real" "Rk2 = real" "$a12b"
 check "real/1: the quotient 4 / 2 is a Real" "Rh1 = real" "$a12b"
 check "real/1: '_real' gives a Real" "Ra1 = real" "$a12b"
-check "real/1: an unbound writer fails" "Rw1 = no" "$a12b"
+# Until 2026-12-29 in_f/2 was declared `_?`, which took the goal's writer W1
+# where a value is due (TGLP, Definition "Consistent Paths").
+check "real/1: a goal writer where a value is due is refused" "writer requires" "$(echo "$a12b" | grep -A1 'Path: (f/1\|Inconsistent path')"
+check "real/1: an unbound writer fails" "failed" "$(echo "$a12b" | grep -A1 'Rw2 = ')"
 check "real/1: an unbound reader suspends" "suspended" "$(echo "$a12b" | grep -A1 'Rz1 = ')"
 check "real/1: and resumes on a Real" "Rz2 = real" "$a12b"
 check "real/1 grounds its argument: X? twice after it" "Rt1 = p(1.5, 1.5)" "$a12b"
@@ -667,14 +671,14 @@ test(f(a, Ze2?), f(a, b), Re2).
 test_ab(f(a, b), Re3).
 test_ab(f(Ze4?, c), Re4).
 test_ab(f(Ze5?, b), Re5).
-test(f(We6), f(c), Re6).
-test_neq(f(Wq3), f(c), Rq12).
+test_hole(f(c), f(We6), Re6).
+neq_hole_l(f(Wq3), f(c), Rq12).
 test(f(Xe7?), g(Ye7?), Re7).
 test_neq(f(Xq4?), g(Yq4?), Rq13).
 test([a|Te8?], [], Re8).
 test_neq([a|Tq6?], [], Rq14).
 neq_only(f(Xq7?), f(Yq7?), Rq15).
-test_ab(f(a, We9), Re9).
+test_ab_hole(f(a, We9), Re9).
 :quit
 HEREDOC
 2>&1)
@@ -894,11 +898,11 @@ a20b=$("$REPL_RUN" <<HEREDOC
 $TYPED/test_no_readers.glp
 test_no_readers(42, Rnr1).
 test_no_readers(foo(1, bar(2)), Rnr2).
-test_no_readers(f(Wnr), Rnr3).
-test_no_readers([1,2|Tnr], Rnr4).
+test_no_readers_hole(f(Wnr), Rnr3).
+test_no_readers_hole([1,2|Tnr], Rnr4).
 test_no_readers(g(Ynr?), Rnr5).
-test_no_readers(f(_), Rnr8).
-test_no_readers(foo(1, bar(_)), Rnr9).
+test_no_readers_hole(f(_), Rnr8).
+test_no_readers_hole(foo(1, bar(_)), Rnr9).
 :quit
 HEREDOC
 2>&1)
@@ -925,7 +929,7 @@ bind_response(yes, RespYes, LocalYes).
 bind_response(no, RespNo, LocalNo).
 test_channel(ch(TchA?, TchB?), TchR1).
 test_channel(foo, TchR2).
-test_channel(p(TpaA, TpaB), TchR3).
+test_channel(p(TpaA?, TpaB?), TchR3).
 test_pair(p(TprA?, TprB?), TprR1).
 test_pair(foo, TprR2).
 test_wrapper(w(TwrX?), TwrR1).
@@ -8227,7 +8231,7 @@ relay_play(Out).
 HEREDOC
 2>&1)
 
-check "Y1 lookup finds value" "V = 2" "$y1"
+check "Y1 lookup finds value" "V = found(2)" "$y1"
 check "Y1 tag_stream tags" "Tagged = \[msg(alice, hi), msg(alice, bye)\]" "$y1"
 check "Y1 observe copies" "Copy = \[m(1, \[x\]), m(2, \[y\])\]" "$y1"
 check "Y1 observe logs" "Log = \[m(1, \[x\]), m(2, \[y\])\]" "$y1"
