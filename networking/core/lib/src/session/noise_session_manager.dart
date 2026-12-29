@@ -92,6 +92,13 @@ class NoiseHandshakeResult {
   /// when a new handshake with the peer completes").
   final bool replacedSession;
 
+  /// Whether this message established the session and proves that the peer
+  /// itself is at the other end.  An IK first message establishes the
+  /// responder's session and proves nothing: a recorded one can be replayed,
+  /// and only the first packet that opens in the session is the peer's.
+  bool get provesPeer =>
+      sessionEstablished && !(pattern == NoisePattern.ik && sentFinal);
+
   const NoiseHandshakeResult({
     required this.remotePubkey,
     required this.pattern,
@@ -155,6 +162,12 @@ class NoiseSessionManager {
   /// treats it as a session established in place of the one the pair held.
   void Function(PeerTransport transport, Uint8List remotePubkey,
       String? peerId)? onSessionCompleted;
+
+  /// Called when [reset] or [resetTransport] has ended a session, whatever
+  /// the cause: the one place every session but a replaced one ends at.  Not
+  /// called for a handshake that had made none, nor by [dispose].
+  void Function(PeerTransport transport, Uint8List remotePubkey)?
+      onSessionEnded;
 
   NoiseSessionManager({
     required this.identity,
@@ -525,16 +538,23 @@ class NoiseSessionManager {
     _connectionPeers.removeWhere(
       (key, value) => key.transport == transport && _hex(value) == pubkeyHex,
     );
+    if (removed?.session != null) onSessionEnded?.call(transport, remotePubkey);
   }
 
   void resetTransport(PeerTransport transport) {
     final keys = _entries.keys
         .where((key) => key.transport == transport)
         .toList(growable: false);
+    final ended = <Uint8List>[];
     for (final key in keys) {
-      _entries.remove(key)?.complete(false);
+      final removed = _entries.remove(key);
+      removed?.complete(false);
+      if (removed?.session != null) ended.add(_bytes(key.pubkeyHex));
     }
     _connectionPeers.removeWhere((key, _) => key.transport == transport);
+    for (final remotePubkey in ended) {
+      onSessionEnded?.call(transport, remotePubkey);
+    }
   }
 
   void dispose() {
@@ -1617,8 +1637,14 @@ class _NoiseTransportSession {
   /// Establishment).
   final Uint8List handshakeHash;
 
+  /// The window of the session's replay protection (GNA §2.6): the nonces a
+  /// packet may have beside the highest one accepted.  A nonce below it is
+  /// refused, so a nonce accepted once is never accepted again.
+  static const int _nonceWindow = 2048;
+
+  /// The nonces accepted that are in the window, and the highest of them.
   final Set<int> _receivedNonces = {};
-  final List<int> _receivedNonceOrder = [];
+  int _highestReceivedNonce = -1;
   int _sendNonce = 0;
 
   _NoiseTransportSession({
@@ -1657,9 +1683,7 @@ class _NoiseTransportSession {
     }
 
     final nonce = _nonceFromBytes(payload.sublist(1, 9));
-    if (_receivedNonces.contains(nonce)) {
-      throw StateError('Replay detected for secure payload nonce $nonce');
-    }
+    _refuseReplay(nonce);
 
     final ciphertext = payload.sublist(9);
     final secretBox = _secretBoxWithoutNonce(
@@ -1671,16 +1695,32 @@ class _NoiseTransportSession {
       secretKey: SecretKey(receiveKey),
       aad: _applicationAad(clearType),
     );
-    _rememberReceivedNonce(nonce);
+    // The same packet may have been decrypted meanwhile.
+    _refuseReplay(nonce);
+    _acceptNonce(nonce);
     return Uint8List.fromList(clear);
   }
 
-  void _rememberReceivedNonce(int nonce) {
+  void _refuseReplay(int nonce) {
+    if (nonce <= _highestReceivedNonce - _nonceWindow ||
+        _receivedNonces.contains(nonce)) {
+      throw StateError('Replay detected for secure payload nonce $nonce');
+    }
+  }
+
+  /// Only a packet that decrypted moves the window.
+  void _acceptNonce(int nonce) {
     _receivedNonces.add(nonce);
-    _receivedNonceOrder.add(nonce);
-    if (_receivedNonceOrder.length <= 2048) return;
-    final removed = _receivedNonceOrder.removeAt(0);
-    _receivedNonces.remove(removed);
+    if (nonce <= _highestReceivedNonce) return;
+    final lowest = nonce - _nonceWindow;
+    if (nonce - _highestReceivedNonce >= _nonceWindow) {
+      _receivedNonces.removeWhere((n) => n <= lowest);
+    } else {
+      for (var n = _highestReceivedNonce - _nonceWindow + 1; n <= lowest; n++) {
+        _receivedNonces.remove(n);
+      }
+    }
+    _highestReceivedNonce = nonce;
   }
 }
 
