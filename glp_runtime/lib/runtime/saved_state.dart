@@ -85,11 +85,18 @@ class SavedStateFormatException implements Exception {
 /// had fired and its firing was not yet applied, so that a restart sets the
 /// timer again (audit issue 287; [GlpRuntime.rearmRestoredWaits]); a state of
 /// version 8 or 9 is read, and each wait in it is due at the restart, since
-/// its deadline was not kept.  A state of an earlier version is
+/// its deadline was not kept.  Version 11 (2026-12-29) holds messages of
+/// code-format version 5, which name the incarnation of the receiver they are
+/// addressed to, and with each requester recorded for a link the incarnation
+/// its request carried (IGLP 0e14c4a, "madGLP Local States and Transitions"); a
+/// message of a state before it is read as addressed to none.  In a state of version 11
+/// the reachable stream was given `lost(K)` for each declared peer without a
+/// session; a restart from an earlier one gives it them
+/// ([MadContext.takeOffPresent]; audit issue 305).  A state of an earlier version is
 /// lost at the restart, and the agent starts afresh (IGLP db0a117,
 /// "Persistence", Failure; [SavedStateFormatException]).
 const List<int> savedStateMagic = [0x47, 0x4C, 0x50, 0x53];
-const int savedStateVersion = 10;
+const int savedStateVersion = 11;
 
 /// The earliest format version still read.
 const int earliestSavedStateVersion = 8;

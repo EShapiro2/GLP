@@ -52,6 +52,8 @@ import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
+import 'package:glp_runtime/runtime/body_kernels.dart' show reachableKey;
+import 'package:glp_runtime/runtime/saved_state.dart' show savedStateVersion;
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 
@@ -701,6 +703,49 @@ go :- declare(nearby(pan, S1)), watch(first, S1?), declare(nearby(pan, S2)),
   // supersedes the earlier one and closes its stream, and the removal ends the
   // declaration and closes its stream."  IGLP 07a2b00, Definition "Seam
   // Predicates".
+  group('reachable stream (Definition Seam Predicates)', () {
+    PubKey key(int seed) => PubKey.fromHex(_hex(seed));
+
+    // IGLP 7a3a34b, the paragraph after Definition "Seam Predicates": "It
+    // reports lost(K) for each peer K that the program has declared and not
+    // retired, and with which the layer has no session, once both the peer and
+    // the stream are declared"; IGLP, Implementation Notes, "Persistence",
+    // Restart: the runtime reports "each saved with the reachable declaration
+    // lost" (audit issues 305 and 339).
+    for (final (version, extra) in [
+      (savedStateVersion, <String>[]),
+      (10, ['lost(${_hex(2)})']),
+    ]) {
+      test('at a restart from a state of version $version each agent the '
+          'stream has is lost, once${extra.isEmpty ? '' : ', and a declared '
+              'peer it was never given is lost too'}', () {
+        final a = _agentContext();
+        a.rt.seamDeclarations
+          ..peer(_hex(1))
+          ..peer(_hex(2))
+          ..peer(_hex(3));
+        final (w, _) = a.rt.heap.allocateVariable();
+        // The stream as an earlier runtime left it: connected(1), and nothing
+        // for 2 and 3.
+        a.rt.reachableStreams.declare(reachableKey, w);
+        a.rt.reachableStreams.deliver(reachableKey,
+            StructTerm('connected', [ConstTerm(_hex(1))]));
+        // The new layer has reported a session with 3 already.
+        a.ctx.peerConnected(key(3), Underlay.lan, null);
+        a.rt.reachableStreams.deliver(
+            reachableKey, StructTerm('lost', [ConstTerm(_hex(3))]));
+
+        a.rt.restoredStateVersion = version;
+        a.ctx.takeOffPresent();
+        expect(_presences(a.rt, w).presences.skip(3), [
+          'lost(${_hex(1)})',
+          'connected(${_hex(3)})',
+          ...extra,
+        ]);
+      });
+    }
+  });
+
   group('public_address and network streams (the GLP paper f265fec)', () {
     test('public_address(S) begins with the present address, none where the '
         'layer knows none, then each change, none where it is lost', () {
@@ -1724,8 +1769,9 @@ go :- declare(rendezvous('${_hex(3)}', '198.51.100.9:7000')),
   });
 
   group(
-      'simulation realization: no peer address, hole punching or place '
-      '(Not provided), a trust level per underlay (Simulation realisation)',
+      'simulation realization: a peer address over the WAN relation, '
+      'hole punching doing nothing, no place (Not provided), a trust level '
+      'per underlay (Simulation realisation)',
       () {
     SimulationNetworkClient client() => SimulationNetworkClient(
           selfId: 'alice',
@@ -1734,11 +1780,58 @@ go :- declare(rendezvous('${_hex(3)}', '198.51.100.9:7000')),
           sendToRouter: (_, _, _) {},
         );
 
-    test('observedPeerAddress and punchUdp throw', () {
+    // IGLP, Implementation Notes, "Simulation realisation" (Udi, 2026-12-04
+    // 06:46 UTC): "peer_address(P, A) assigns A address(S), S the readable
+    // name standing for P, where the agent and P are a pair of the WAN
+    // relation, and none otherwise; punch_udp/1 does nothing".  Until
+    // 2026-12-05 both threw, the WAN underlay not provided.
+    test('observedPeerAddress answers none for a peer the agent is no WAN '
+        'pair with, and punchUdp does nothing', () {
       final c = client();
-      expect(() => c.observedPeerAddress(PubKey.fromHex(_hex(2))),
-          throwsUnsupportedError);
-      expect(() => c.punchUdp('203.0.113.7:41234'), throwsUnsupportedError);
+      expect(c.observedPeerAddress(PubKey.fromHex(_hex(2))), isNull);
+      expect(() => c.punchUdp('203.0.113.7:41234'), returnsNormally);
+    });
+
+    test('peer_address(P, A) assigns address(S), S the readable name standing '
+        'for P, where the agent and P are a pair of the WAN relation, and none '
+        'otherwise, P named by its readable name or its key', () async {
+      final directory = NetworkDirectory();
+      final bobPk = generateKeyPair().pub;
+      final carolPk = generateKeyPair().pub;
+      directory.register('bob', bobPk);
+      directory.register('carol', carolPk);
+      final network = SimulationNetworkClient(
+        selfId: 'alice',
+        directory: directory,
+        keyPair: generateKeyPair(),
+        sendToRouter: (_, _, _) {},
+      );
+      final source = '''
+procedure go.
+go :- peer_address(bob, B), peer_address('${bobPk.hex}', K),
+    peer_address(carol, C), punch_udp('203.0.113.7:41234'),
+    send_to_user([B?, K?, C?]).
+''';
+
+      final before = <String>[];
+      final engine = _engine(before, network)..loadSource(source);
+      expect((await engine.runGoal('go')).succeeded, isTrue);
+      expect(before, ['none', 'none', 'none'],
+          reason: 'the WAN relation is empty by default');
+
+      network.wanSession(bobPk, connected: true);
+      final during = <String>[];
+      final engine2 = _engine(during, network)..loadSource(source);
+      expect((await engine2.runGoal('go')).succeeded, isTrue);
+      expect(during, ['address(bob)', 'address(bob)', 'none'],
+          reason: 'alice and bob a pair of the WAN relation, carol not');
+
+      network.wanSession(bobPk, connected: false);
+      final after = <String>[];
+      final engine3 = _engine(after, network)..loadSource(source);
+      expect((await engine3.runGoal('go')).succeeded, isTrue);
+      expect(after, ['none', 'none', 'none'],
+          reason: 'the pair removed');
     });
 
     test('declarePlace and removePlace throw, and onPlaceEvent never fires', () {

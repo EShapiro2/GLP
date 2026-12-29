@@ -185,11 +185,16 @@ class GlpRuntime {
   /// whether a networking layer is bound or none is.
   late final PlaceStreams nearbyStreams = PlaceStreams(this);
 
+  /// The format version of the saved state this machine was restored from, and
+  /// the present version where it was restored from none.
+  int restoredStateVersion = savedStateVersion;
+
   /// The reachable declaration and its stream, under the one key `wan`: the
   /// runtime's bookkeeping behind declare(reachable(S)) and remove(reachable),
-  /// fed and closed as a place's stream (GLP-Spec cb9df43, appendix-guards,
-  /// "Networking seam"; IGLP 0c77e47, Definition "Seam Predicates" and the
-  /// paragraph after it), kept whether a networking layer is bound or none is.
+  /// fed and closed as a place's stream (IGLP 7a3a34b, Definition "Seam
+  /// Predicates" and the paragraph after it), kept whether a networking layer
+  /// is bound or none is.  The key is that of the saved states, from the time
+  /// when the stream had the sessions over the WAN alone.
   late final PlaceStreams reachableStreams = PlaceStreams(this);
 
   /// The public-address declaration and its stream, under the one key
@@ -861,6 +866,7 @@ class GlpRuntime {
   /// timer again from it ([rearmRestoredWaits]; GLP Task 5a, requirement 5,
   /// 2026-12-17).
   void restoreState(StateReader r) {
+    restoredStateVersion = r.version;
     if (gq.length != 0 || _goals.isNotEmpty || suspended.isNotEmpty) {
       throw StateError('an agent\'s state is restored into a runtime that '
           'already holds goals');

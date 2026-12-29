@@ -37,6 +37,7 @@ import 'package:glp_runtime/multiagent/glp_network.dart' show PubKey;
 import 'package:glp_runtime/multiagent/isolate_manager.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
+import 'package:glp_runtime/runtime/saved_state.dart' show savedStateVersion;
 import 'package:glp_runtime/runtime/terms.dart' show ConstTerm, Term;
 import 'package:test/test.dart';
 
@@ -280,7 +281,8 @@ waiter(T) :- wait_until(T?) | now(T2), send_to_user([fired(T2?)]).
         'is due at the restart', () async {
       // The version-9 bytes are the saved ones with the deadline taken out:
       // the byte that says there is one, and the deadline, the last of them
-      // in the state, where the waits are written.
+      // in the state, where the waits are written.  The agent has no message and
+      // no link, which later versions write otherwise.
       final store = MemoryAgentStateStore();
       final kp = generateKeyPair();
       final first = host(program(600000), store, kp);
@@ -307,7 +309,7 @@ waiter(T) :- wait_until(T?) | now(T2), send_to_user([fired(T2?)]).
       expect(at, greaterThan(0), reason: 'the state keeps the deadline');
       final older = Uint8List.fromList(
           [...saved.take(at), ...saved.skip(at + kept.length)]);
-      expect(older[4], 10);
+      expect(older[4], savedStateVersion);
       older[4] = 9;
       await store.save(older);
 

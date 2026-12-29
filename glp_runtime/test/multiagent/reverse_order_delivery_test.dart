@@ -42,7 +42,7 @@ import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
     router.routeSend('alice', destId, Uint8List.fromList(msg.payload), 'w');
   };
   router.onDeliver = (toId, fromPk, payload, messageId, senderMessageId, t) {
-    final (:name, :value, :serial, senderIncarnation: _) =
+    final (:name, :value, :serial, senderIncarnation: _, receiverIncarnation: _) =
         PayloadCodec.deserializeValuePayload(payload);
     ctxBob.handleMadAssignment(
       globalName: name,
