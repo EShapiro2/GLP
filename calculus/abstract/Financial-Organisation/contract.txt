@@ -1,0 +1,4 @@
+Financial Organisation
+Financial Organisation inherits from Organisation and Denominated Currencies.
+Orga is an organisation.
+1. ■ Acts of the organisation. An officer of Orga may take for Orga each act of Denominated Currencies, and of the contracts it inherits from, after it was decided according to the bylaws (Organisation:2).

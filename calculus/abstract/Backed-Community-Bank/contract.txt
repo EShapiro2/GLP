@@ -2,11 +2,11 @@ Backed Community Bank
 Backed Community Bank inherits from Community Bank.
 *f* is a fraction, 0 ≤ f < 1. Orga's *account* is a bank account in Dollars, held in Orga's name by its treasurers. Orga's *reserve* is the Dollars recorded in the account and the Dollar-denominated coins of its treasurers that Orga holds, less the coins of the fraction f of the treasurers of whom it holds the most. Orga is *backed* when the coins and bonds that it issued and does not hold are at most its reserve. A treasurer, Carol, is *insolvent* from when the other treasurers record her so until Orga holds no Carol-coin.
 Alice and Carol are persons, Orga a community.
-1. ○ Treasurers. Organisation:4 and Guardians:2, only if Orga stays backed. Leave, Expel: Organisation:3, only if Orga stays backed. Swap, Pay, Redeem, Escrow: Notes:2, Notes:3, Notes:4, Coins:1, Coins:2, Bonds:1 and Denominated Currencies:4, only if Orga stays backed, gives no Orga-coin or Orga-bond, and gives a treasurer's coin only to a treasurer, or for an Orga-coin or another treasurer's coin.
+1. ○ Treasurers. Organisation:4 and Guardians:2, only if Orga stays backed. Leave, Expel: Organisation:3, only if Orga stays backed. Swap, Pay, Redeem, Escrow: Financial Organisation:1, Coins:2 and Bonds:1, only if Orga stays backed, gives no Orga-coin or Orga-bond, and gives a treasurer's coin only to a treasurer, or for an Orga-coin or another treasurer's coin.
 2. ■ Draw: Community Bank:1, only if Orga stays backed and Alice is not insolvent.
 3. ◆ Record: The treasurers may jointly record Dollars as paid into the account, or as paid out of it.
 4. ○ Fiat redemption. Community Bank:2, from the account while it holds Dollars, and from a treasurer if it holds none.
 5. ◆ Insolvency: The other treasurers may jointly record Carol, a treasurer, as insolvent if she fails to redeem a Carol-coin Orga holds.
 6. ■ Decisions: An insolvent treasurer may not decide for Orga.
-7. ■ Issue: Denominated Coins:1 and Denominated Currencies:1, and Alice records how many she issued.
+7. ■ Issue: Financial Organisation:1, and Orga records how many it issued.
 8. ○ Guarantee. Orga will return to a treasurer what she paid it as a guarantee, in Dollars or in its treasurers' Dollar-denominated coins, if Orga stays backed.

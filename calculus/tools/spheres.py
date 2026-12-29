@@ -52,7 +52,8 @@ SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvo
 GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Backed Community Bank', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+#      # Time, Place: Calculus T32, docs/time-and-place-2026-12-29.md of the Calculus (Udi, 2026-12-29 20:19 UTC, record item 349); Auction, Rides: GRH T5, docs/auction-place-2026-12-29/ of its repo at 440a3f4; Lodging: GO T20, docs/place-2026-12-29/ of its repo
 #      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
@@ -262,6 +263,7 @@ RULES = [
     # a motion has a type of its own: Allow of Guardians:2 is of an act (vGLP T42, 2026-12-29 18:41 UTC)
     ('Charter', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     ('Foundation', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
+    ('Foundation', 'contract.txt', 'Motion an act of Orga', 'Motion a motion'),
     ('Partnership', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     ('Warnings', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     # Central Bank:2, file 82 item 14 (Udi 2026-12-21 14:05 UTC): the policy rate goes to each governor; GO T18's Logic pragmas, GLP afe1ea397, docs/spheres-review-2026-12-21/GO/Central-Bank-logic-pragmas.txt
@@ -475,6 +477,25 @@ RULES = [
     ('Mutual Credit', 'logic-pragmas.txt', 'Pay: Denominated Currencies:4, only if every member is then in the red by at most 1000 coins.', 'Pay accepted coins: Denominated Currencies:4 Pay accepted coins, only if every member is then in the red by at most 1000 coins. Pay own accepted coins: Denominated Currencies:4 Pay own accepted coins, only if every member is then in the red by at most 1000 coins. Pay accepted coins to the issuer: Denominated Currencies:4 Pay accepted coins to the issuer, only if every member is then in the red by at most 1000 coins.'),
     # The Calculus, Definition Full text, item 1: the vocabulary says the lift, so the line `Kind of note' goes (Calculus T32, 2026-12-29)
     ('Denominated Coins', 'logic-pragmas.txt', '\nKind of note: note, Dollar-denominated y-notes of type t for y-notes of type t.', ''),
+    # Time and Place (Udi, 2026-12-29 20:19 UTC; the Calculus's record, item 349): the first lines of the contracts that read the current date
+    ('Bonds', 'contract.txt', 'Bonds inherits from Coins.', 'Bonds inherits from Coins and Time.'),
+    ('Chat', 'contract.txt', 'Chat inherits from Groups.', 'Chat inherits from Groups and Time.'),
+    ('Chess', 'contract.txt', 'Chess is a subcontract of Friendship.', 'Chess is a subcontract of Friendship and Time.'),
+    ('Library', 'contract.txt', 'Library is a subcontract of Acquaintance.', 'Library is a subcontract of Acquaintance and Time.'),
+    ('Stays', 'contract.txt', 'Stays is a subcontract of Coins.', 'Stays is a subcontract of Coins and Time.'),
+    ('Warnings', 'contract.txt', 'Warnings inherits from Organisation.', 'Warnings inherits from Organisation and Time.'),
+    # Financial Organisation writes each act taken for an organisation (GO T20, 2026-12-29 17:53 UTC, items 8 and 9; Udi, 2026-12-29 20:19 UTC)
+    ('Bank', 'contract.txt', 'Bank inherits from Organisation and Denominated Currencies', 'Bank inherits from Financial Organisation'),
+    ('Bank', 'logic-pragmas.txt', 'Bank unites Organisation and Denominated Currencies, and extends the union', 'Bank inherits from Financial Organisation'),
+    ('Corporation', 'contract.txt', 'Corporation inherits from Organisation and Denominated Currencies', 'Corporation inherits from Financial Organisation'),
+    ('Corporation', 'logic-pragmas.txt', 'Corporation unites Organisation and Denominated Currencies, and extends the union', 'Corporation inherits from Financial Organisation'),
+    ('Cooperative', 'contract.txt', 'Cooperative inherits from Constitution and Denominated Currencies', 'Cooperative inherits from Constitution and Financial Organisation'),
+    ('Cooperative', 'logic-pragmas.txt', 'Cooperative unites Constitution and Denominated Currencies', 'Cooperative unites Constitution and Financial Organisation'),
+    ('Shares', 'contract.txt', 'Shares inherits from Organisation and Notes.', 'Shares inherits from Financial Organisation.'),
+    ('Shares', 'logic-pragmas.txt', 'Shares unites Organisation and Notes, and extends the union.', 'Shares inherits from Financial Organisation.'),
+    ('Shares', 'logic-pragmas.txt', 'x holds a share of z = note(x,z,share,*1); x holds n shares of z = note(x,z,share,*n); x holds exactly n shares of z = note(x,z,share,#n); z holds n shares of w in escrow from x for y on k = escrow_note(z,w,share,x,y,k,*n).', 'x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n); z holds n f-denominated shares of w in escrow from x for y on k = escrow_note(z,w,share,f,x,y,k,*n).'),
+    ('Shareholding Corporation', 'logic-pragmas.txt', '; x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n)', ''),
+    ('Shareholding Corporation', 'logic-pragmas.txt', 'Bob holds a share of Orga, Bob holds Held shares of Orga', 'Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -882,12 +903,14 @@ IFP_SENT = {
 for _f in ('interface-sent-gm.json', 'interface-sent-go.json', 'interface-sent-gce.json'):       # GCE T7, 2026-12-29 17:11 UTC (/mnt/project-files/gce/buttons-2026-12-29/): its 14 contracts; GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts; GO T19, 2026-12-26 22:30 UTC (GO repo 9e4342d, docs/organisation-friends-2026-12-26/): Organisation
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
 # The icon and the family (programs/apps/look.json) of a contract that has no file of an owner (Website T11, 2026-12-29 16:59 UTC)
-LOOK = {'Identity': '\U0001faaa, identity', 'Acquaintance': '\U0001f44b, social', 'Ward': '\U0001f9f8, care', 'Signing': '\u270d\ufe0f, identity',
+LOOK = {'Time': '\U0001f570\ufe0f, identity', 'Place': '\U0001f4cd, network', 'Identity': '\U0001faaa, identity', 'Acquaintance': '\U0001f44b, social', 'Ward': '\U0001f9f8, care', 'Signing': '\u270d\ufe0f, identity',
         'Warded Signing': '\U0001f58b\ufe0f, care', 'Basic Democratic Organ': '\U0001f5f3\ufe0f, governance',
         'AI Agents': '\U0001f916, care', 'Provenance Groups': '\U0001f50f, social'}     # the two contracts of GAI, which are digital (GAI T20, 2026-12-29)
-IFP_NONE = {'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
+IFP_NONE = {'Time', 'Place', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)
-IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+IFP_RULES = {
+    'Auction': [('Bid: Bob [Bid]', 'Bid: Bob [Bid] <bid>')],     # no condition binds the bid (GRH T5, 2026-12-29)
+        # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Agora': [('Withdraw: Carol [Withdraw]', 'Withdraw: Carol [Withdraw] [Withdraw wanted]'), ('  Alice [Withdraw own]', '  Alice [Withdraw own] [Withdraw own wanted]')],     # Currencies T29, 2026-12-29 20:07 UTC
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
     'Warded Groups': [('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
