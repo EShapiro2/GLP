@@ -1496,6 +1496,30 @@ for my $f (@order) {
         }
     }
 }
+# An environment predicate of the contract, one of environment([P, ...], Body) of its term, other than the day, that no line "Found by the phone" or "Given by the developer" of the implementation pragmas of the contract, or of one it extends, names, is refused, all of them in one line: "An implementation pragma says, of each environment predicate other than the day, whether the phone finds it, ... or the developer gives it" (vGLP, Section 5.4, "The contract\x27s words"; vGLP T42, IVMAT_inbox.md, 2026-12-29 18:03 UTC, on "Wendy sees that every guardian of Wendy other than Carol agreed ..." of Children, which the compiler took as given when the platform is deployed, with no error).
+if (defined $term && $term =~ /\benvironment\(\s*\[([^\]]*)\]/) {
+    my @env = grep { $_ ne "" && $_ ne "today" } map { s/^[\s\x27]+|[\s\x27]+$//gr } split /,/, $1;
+    my %said;
+    for my $f (@order) {
+        my $impl = 0;
+        for my $x (read_txt($f)) {
+            if (impl_head($x)) { $impl = 1; next }
+            if (iface_head($x)) { $impl = 0; next }
+            next unless $impl && $x =~ /^(Found by the phone|Given by the developer):\s*(.*?)\.?\s*$/;
+            my ($line, $phs) = ($1, $2);
+            for my $ph (map { phrase_of($_) } split /;\s*/, $phs) {
+                next if $ph eq "";
+                my $pd = $voc_pred{$ph};
+                # The line "Found by the phone" has refused such a phrase above.
+                unless (defined $pd) { push @faults, "pragmas.sh: $f: the line \"$line\" names \"$ph\", which no Vocabulary entry has\n" if $line ne "Found by the phone"; next }
+                $said{$pd} = 1;
+            }
+        }
+    }
+    my %phrase; $phrase{ $voc_pred{$_} } //= $_ for sort keys %voc_pred;
+    my @un = grep { !$said{$_} } @env;
+    push @faults, "pragmas.sh: $top: no implementation pragma says whether the phone finds or the developer gives " . join("; ", map { $_ . (defined $phrase{$_} ? ", \"$phrase{$_}\"" : "") } @un) . " (vGLP, Section 5.4, \"The contract\x27s words\": \"An implementation pragma says, of each environment predicate other than the day, whether the phone finds it ... or the developer gives it\")\n" if @un;
+}
 # The trust a standing request opens (vGLP, Section 5.4: "An implementation pragma may open a person\x27s phone to persons it does not know, over Bluetooth and the local network, from their standing request until they withdraw it, as Open place does"): an implementation line of the clause whose act makes a standing request, saying that the trust of Bluetooth and of the local network is open, as "Open place: while the place is open Alice\x27s app sets the trust of Bluetooth and of the local network open, and closed otherwise (GNA)."; trust(S) for each standing schema S whose standing request that act makes.
 for my $f (@order) {
     my $impl = 0;

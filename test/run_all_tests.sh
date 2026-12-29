@@ -4101,7 +4101,7 @@ CVA="$GLP_DIR/programs/vglp/cva"
 CVA_NAMES=$(mktemp)
 cat "$GLP_DIR/calculus/NAMES.txt" > "$CVA_NAMES"
 cva_cols=$(awk -F'|' '{ x = $1; gsub(/^[ \t]+|[ \t]+$/, "", x) } x == "name on main" { print NF; exit }' "$CVA_NAMES")
-for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZG XZL XZN XZS XZV; do
+for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZE XZF XZG XZL XZN XZO XZS XZV; do
     cva_a=$(printf '%s' "$cva_x" | tr 'A-Z-' 'a-z_')
     if [ "$cva_cols" = 5 ]; then printf '%s | %s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a" "$cva_a"; else printf '%s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a"; fi >> "$CVA_NAMES"
 done
@@ -4515,6 +4515,19 @@ rm -rf "$cva_pzs"
 check "CVA pragmas: what a functional computable atom of another role gives has no field, though that role records it (elsewhere)" "XZS: Stake: Alice \[Set stake\] <organisation> <act>: fields Orga Motion$" "$cva_pzs_f"
 check "CVA pragmas: ... and pragmas.sh exits 0 (elsewhere)" "^exit 0$" "$cva_pzs_f"
 check "CVA pragmas: ... and where the atom is not functional the value is a field, and the line is refused (elsewhere_not)" 'refused; the fields the rule gives name Orga S Motion, and Motion is unnamed' "$cva_pzs_n"
+# An environment predicate other than the day that no implementation pragma says how to find is refused (vGLP, Section 5.4, "The contract's words"; vGLP T42, IVMAT_inbox.md, 2026-12-29 18:03 UTC): XZE, whose phrase "x has the majority" no line names (nokind); XZO, the same with the line "Given by the developer", is read, the day needing no line (kind).
+cva_pze=$(mktemp -d)
+cva_pze_term="environment([today, majority], [schema(act, ['Alice'], [], [rs(guarded, [atom(done, [])], [], [atom(majority, []), atom(person, [])], [])])])"
+for cva_x in XZE XZO; do
+    { printf '%s\n' '% Extends: nothing.' "$cva_x" 'Alice is a person.' '1. ■ Act. Alice may act.' 'Logic pragmas' 'Vocabulary: x has the majority = majority(x); x is done = done(x).' 'Interface pragmas' 'Acts: the acts of Alice.' 'Act: Alice [Act]'
+      [ "$cva_x" = XZE ] || printf '%s\n' 'Implementation pragmas' 'Given by the developer: x has the majority.'; } > "$cva_pze/$cva_x.txt"
+done
+cva_pze_no=$(bash "$CVA/compiler/pragmas.sh" "$cva_pze/XZE.txt" "$cva_pze_term" 2>&1; echo "exit $?")
+cva_pze_ok=$(bash "$CVA/compiler/pragmas.sh" "$cva_pze/XZO.txt" "$cva_pze_term" 2>&1; echo "exit $?")
+rm -rf "$cva_pze"
+check "CVA pragmas: an environment predicate that no implementation pragma names is refused, with its phrase, and the day is not (nokind)" 'no implementation pragma says whether the phone finds or the developer gives majority, "x has the majority" (vGLP' "$cva_pze_no"
+check "CVA pragmas: ... and pragmas.sh exits 1 (nokind)" "^exit 1$" "$cva_pze_no"
+check "CVA pragmas: ... and with its line the contract is read (kind)" "^exit 0$" "$cva_pze_ok"
 # A field may bear the type of a variable that an atom deleted at another role names, by the names line of the Logic pragmas: XZG, Alice, a guardian of Wendy, closes a group of hers, <group>, "Grupo a group" (CSSN T24, IVMAT_inbox.md, 2026-12-29 17:04 UTC) (by_type).  Two such variables of the type, and the field names neither (two_of_a_type).
 cva_pzg=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XZG' 'Alice and Wendy are persons.' '1. ■ Close. Alice may close a group of Wendy.' 'Logic pragmas' 'Alice and Wendy are persons, Grupo a group, Banda a group.' '1. ■ Close. Alice may close a group of Wendy.' 'Interface pragmas' 'Groups: the groups of Alice.' 'Close: Alice [Close] <group>' > "$cva_pzg/XZG.txt"
