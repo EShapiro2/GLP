@@ -113,11 +113,6 @@ RULES = [
     ('Friendship', 'logic-pragmas.txt', '1. ○ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other. Alice and Bob will become friends only if they trust each other.',
      '1. ■ Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a person and Alice and Bob know each other.'),
     ('Separating Distrust', '*', '1. ○ Befriend: Friendship:1,', '1. ■ Befriend: Friendship:1,'),
-    # Pragmas, for Definition Syntax W7 (calculus/tools/syntax.py): GW T4, 2026-12-19, Bob reads a page with its visibility
-    ('Websites', 'logic-pragmas.txt', 'Read: Bob may read Page under Path from Alice', 'Read: Bob may read Page under Path as Vis from Alice'),
-    ('Websites', 'logic-pragmas.txt', 'y has received t under p from x = read_page(y,x,p,t)', 'y has received t under p as v from x = read_page(y,x,p,t,v)'),
-    ('Websites', 'logic-pragmas.txt', 'After y reads t under p from x, which requires y has not received t under p from x: y has received t under p from x.',
-     'After y reads t under p as v from x, which requires y has not received t under p as v from x: y has received t under p as v from x.'),
     # GFF T8, 2026-12-19: a pointer to someone, the anonymous variable
     ('Labelled Overlay', 'logic-pragmas.txt', 'Alice, Bob, Carol, Dave and Erin are persons, Erin is possibly any of the others; in clause 2 Carol is possibly Dave.',
      'Alice, Bob, Carol and Dave are persons; in clause 2 Carol is possibly Dave.'),
@@ -133,6 +128,13 @@ RULES = [
     ('Gossip', 'logic-pragmas.txt', 'the gossip protocol forwards p to y with m of n, for x = protocol(x,p,y,m,n)', 'the gossip protocol forwards p to y with m of the rest of n, for x = protocol(x,p,y,n,m)'),
     ('Gossip', 'logic-pragmas.txt', 'n covers the cost of a forward leaving m, for x; the gossip protocol forwards p to y with m of n, for x.',
      'n covers the cost of a forward, for x; the gossip protocol forwards p to y with m of the rest of n, for x.'),
+    # the coins of a post have their denomination: Keep took coins of any denomination, which no atom of its body named (GM T4, 2026-12-29)
+    ('Promoted Gossip', 'logic-pragmas.txt', 'Orga a community, Kept a number.', 'Orga a community, Dollar a fiat currency, Kept a number.'),
+    ('Promoted Gossip', 'logic-pragmas.txt', 'holds Budget Orga-coins', 'holds Budget Dollar-denominated Orga-coins'),
+    ('Promoted Gossip', 'logic-pragmas.txt', 'holds Part Orga-coins', 'holds Part Dollar-denominated Orga-coins'),
+    ('Promoted Gossip', 'logic-pragmas.txt', 'take Kept Orga-coins', 'take Kept Dollar-denominated Orga-coins'),
+    ('Promoted Gossip', 'logic-pragmas.txt', 'x holds n z-coins for p = post_coins(x,p,z,*n)', 'x holds n c-denominated z-coins for p = post_coins(x,p,z,c,*n)'),
+    ('Promoted Gossip', 'logic-pragmas.txt', 'After x takes n z-coins of p: no longer x has a part of p to take, no longer x holds n z-coins for p and x holds n z-coins.', 'After x takes n c-denominated z-coins of p: no longer x has a part of p to take, no longer x holds n c-denominated z-coins for p and x holds n c-denominated z-coins.'),
     # GO T18, 2026-12-19, for Definition Syntax (spheres/review-2026-12-19/GO/syntax/fix.md, Section 1; Backed Community Bank:1 is Currencies T27's, GO agreeing)
     ('Backed Community Bank', 'logic-pragmas.txt', 'every treasurer of Orga stays backed', 'every treasurer stays backed'),
     ('Backed Community Bank', 'logic-pragmas.txt', 'every treasurer of z stays backed, for x = all_stay_backed(x,z)', 'every treasurer stays backed, for x = all_stay_backed(x)'),
@@ -293,6 +295,8 @@ RULES = [
      'raising to Carol the dispute in Orga, provided Alice has Carol as an arbiter of Orga, Bob has attested'),
     ('Disputes', 'logic-pragmas.txt', 'Raise: Alice may raise Issue with Bob in Orga to Carol, provided Alice is a participant of Orga,',
      'Raise: Alice may raise Issue with Bob in Orga to Carol, provided Alice knows Bob, Alice knows Carol, Alice is a participant of Orga,'),
+    # a guardian who leads the group adds their ward (CSSN T24, 2026-12-29 14:31 UTC)
+    ('Warded Groups', 'logic-pragmas.txt', 'Wards join: Wendy may add Will to Grupo, with', 'Guardian join: Alice may add Wendy to Grupo, provided Alice is the leader of Grupo, Alice is a person, Alice and Wendy are friends, Wendy is not a person, Wendy has Alice as a guardian and Alice is a guardian of Wendy. Wards join: Wendy may add Will to Grupo, with'),
     ('Warded Groups', 'logic-pragmas.txt', "Ward withdraw: Alice may withdraw Wendy from Bob's Grupo, provided Wendy has Alice as a guardian",
      "Ward withdraw: Alice may withdraw Wendy from Bob's Grupo, provided Alice knows Bob, Wendy has Alice as a guardian"),
     ('Commercial Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a loan officer of Orga,',
@@ -363,6 +367,7 @@ RULES = [
     ('Trading Company', 'logic-pragmas.txt', 'provided Carol is a seller of Orga and Carol and Erin know each other', 'provided Carol is a seller of Orga, Carol knows Frank and Carol and Erin know each other'),
     # The same, IVMAT T3: the label of a pointer is a person, and the agent of no literal of Labelled Overlay
     ('Labelled Overlay', 'logic-pragmas.txt', 'provided Alice and Bob are friends and Bob has a Dave-pointer to someone', 'provided Alice knows Dave, Alice and Bob are friends and Bob has a Dave-pointer to someone'),
+    ('Labelled Overlay', 'logic-pragmas.txt', 'provided Alice knows Carol, Alice has a Dave-pointer to Bob and Bob', 'provided Alice knows Carol, Alice knows Dave, Alice has a Dave-pointer to Bob and Bob'),     # as its clause has it (GFF T11, 2026-12-29 14:16 UTC)
     ('Labelled Overlay', 'logic-pragmas.txt', 'provided Alice knows Carol, Alice and Bob are friends and Bob has a Dave-pointer to Carol', 'provided Alice knows Carol, Alice knows Dave, Alice and Bob are friends and Bob has a Dave-pointer to Carol'),
     # Distrust has no Propagate, and Alice takes sides once she knows Carol (Udi, 2026-12-28 19:13 UTC, record item 334)
     ('Distrust', '*', '\nAlice, Bob and Carol are persons.\n', '\nAlice and Carol are persons.\n'),
@@ -462,9 +467,10 @@ RULES_DIG = [
     ('Public Websites', 'contract.txt', "Adopt: Alice, who has opened her website, may adopt Mira, with the consent of Mira, under a web address that is free with Mira; Mira then holds a copy of her public pages.", "Adopt: Alice, who has opened her website and knows Mira, may adopt Mira, with the consent of Mira, under a web address that is free with Mira. Mira consents by its judgement, when allowed (Digital Guardians:2 Allow); Mira then holds a copy of her public pages."),     # item 16
     ('Public Websites', 'contract.txt', 'Abandon: Either Alice or Mira may end the adoption;', 'Abandon: Alice may end the adoption, and so may Mira, when allowed, by its judgement;'),
     # GW, its Logic pragmas of item 16 (GLP 23021d599, docs/spheres-review-2026-12-19/for-maths37/q6/GW-public-websites-2.md, items 2 to 4)
-    ('Public Websites', 'logic-pragmas.txt', 'Adopt: Alice may adopt Mira under Addr with Pages, with the consent of Mira, provided Alice is a person, Alice has opened her website and Mira is a mirroring server.', 'Adopt: Alice may adopt Mira under Addr with Pages, provided Alice is a person, Alice has opened her website, Alice knows Mira, Mira is a mirroring server, Mira is not retired, Mira is allowed the act Adopt and Mira judges by Adopt to adopt Alice under Addr.'),
+    ('Public Websites', 'logic-pragmas.txt', 'Adopt: Alice may adopt Mira under Addr with Pages, with the consent of Mira, provided Alice is a person, Alice has opened her website, Alice has Pages as public pages, Alice knows Mira and Mira is a mirroring server.', 'Adopt: Alice may adopt Mira under Addr with Pages, provided Alice is a person, Alice has opened her website, Alice has Pages as public pages, Alice knows Mira, Mira is a mirroring server, Mira is not retired, Mira is allowed the act Adopt and Mira judges by Adopt to adopt Alice under Addr.'),
     ('Public Websites', 'logic-pragmas.txt', 'Drop: Mira may drop Alice under Addr with Pages.', 'Drop: Mira drops Alice under Addr with Pages by judgement, provided Mira is not retired, Mira has Carol as a guardian, Mira is allowed the act Drop and Mira judges by Drop to drop Alice under Addr.'),
-    ('Public Websites', 'logic-pragmas.txt', 'd holds the copy s of x = mirror_copy(d,x,s).', 'd holds the copy s of x = mirror_copy(d,x,s); d judges by m to adopt x under w = judges_adopt(d,m,x,w); d judges by m to drop x under w = judges_drop(d,m,x,w).\nComputable: d judges by m to adopt x under w; d judges by m to drop x under w.'),
+    ('Public Websites', 'logic-pragmas.txt', '\nEnvironment: x has s as public pages.', ''),
+    ('Public Websites', 'logic-pragmas.txt', 'x has s as public pages = public_pages(x,s).', 'x has s as public pages = public_pages(x,s); d judges by m to adopt x under w = judges_adopt(d,m,x,w); d judges by m to drop x under w = judges_drop(d,m,x,w).\nComputable: x has s as public pages; d judges by m to adopt x under w; d judges by m to drop x under w.'),
     ('Public Websites', 'logic-pragmas.txt', 'After d drops x under w with s:', 'After d drops x under w with s by judgement:'),
     ('Provenance Groups', 'contract.txt', '1. ■ Agent message: An AI agent may send a message to a friend (Groups:1).', '1. ■ Agent message: An AI agent, when allowed (Guardians:2 Allow), sends a message to a friend (Groups:1), by its judgement.'),     # item 17
     ('Tennis Courts', 'contract.txt', '4. ■ Withdraw: Carol', '4. ■ Withdraw as partner: Carol'),     # item 20
@@ -542,10 +548,6 @@ RULES_DIG = [
      'Club has Slot of Court partnered by no one, Alice knows Carol, Carol is a participant of Club,'),
     ('AppStore', 'logic-pragmas.txt', 'Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave.',
      'Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave and Carol knows Bob.'),
-    ('Public Websites', 'logic-pragmas.txt', 'Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person.',
-     'Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person and Alice knows Mira.'),
-    ('Public Websites', 'logic-pragmas.txt', 'Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person.',
-     'Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person and Alice knows Mira.'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
@@ -755,9 +757,11 @@ for _f in ('interface-sent-gm.json', 'interface-sent-go.json'):       # GM T2, 2
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
+    'Stays': [('Cancel: Alice [Cancel] <bob>', 'Cancel: Alice [Cancel]')],     # Alice knows Bob (GCE T7, 2026-12-29 14:28 UTC)
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
     'Warded Groups': [('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
-                      ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None)],     # a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
+                      ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None),
+                      ('  Alice: Bob asks that your ward Wendy join the group.', '  Alice: Bob asks that your ward Wendy join the group.\n  Alice [Guardian join]')],     # CSSN T24, 2026-12-29 14:31 UTC; a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
     # Establish, the act by which GLP gives a person identity, which toglp.py adds to the term: no clause of the spheres has it, so its button is in the first line of a clause (CSSN T23 and IVMAT T2, 2026-12-27)
     'Acquaintance': [('Acquaint: Alice [Acquaint] <person>', 'Acquaint: Alice [Establish]\n  Alice [Acquaint] <person>')],
     # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
@@ -772,8 +776,7 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
                   ('  Wendy: Alice asks to be your guardian.', None),
                   ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
-    'Public Websites': [('Mirroring: Alice [Adopt] <mira> <addr> <pages>', 'Mirroring: Alice [Adopt] <addr> <pages>'), ('  Alice [Push] <mira> <pages> [Abandon] <mira>', '  Alice [Push] <pages> [Abandon]'),     # GW T7, 2026-12-28 19:03 UTC
-                        ('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
+    'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
     'Constitution': [('Join: Bob [Join] <organisation> <officer> <votes>', 'Join: Bob [Join] <votes>'), ('  Proposer [Proposal of Orga for Join] <person>', '  Proposer [Proposal of Orga for Join]'), ('Leave, Expel: Decider [Expel] <person> <votes>', 'Leave, Expel: Decider [Expel] <votes>'), ('  Proposer [Proposal of Orga for Expel] <person>', '  Proposer [Proposal of Orga for Expel]'), ('  Decider [Officer expel] <person> <votes>', '  Decider [Officer expel] <votes>'), ('  Proposer [Proposal of Orga for Officer expel] <person>', '  Proposer [Proposal of Orga for Officer expel]'), ('  Proposer [Proposal of Orga for Amend] <amender> <amendment>', '  Proposer [Proposal of Orga for Amend] <amendment>')],
     # a name that a condition binds has no field (GO T20's branch at de967a3e5, 2026-12-28 19:45 UTC; IVMAT T3, 19:48 UTC)
     'Trading Company': [('Buy: Alice [Buy] <issuer> <denomination> <amount> <good>', 'Buy: Alice [Buy] <denomination> <amount> <good>'), ('Sell: Carol [Sell] <issuer> <denomination> <amount> <good>', 'Sell: Carol [Sell] <denomination> <amount> <good>')],
