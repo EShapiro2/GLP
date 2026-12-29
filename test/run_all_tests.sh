@@ -10503,6 +10503,40 @@ check "APPS gb bonds: alice redeems the Bob-bond bb1 due day 5 once the current 
 check "APPS gb bonds: ... and bob holds the bond presented, bb1, and the Alice-coin a2" "view(bob, \[note(bob, bond(5), bb1), note(alice, coin, a2), knows(alice), note(bob, bond(5), bb4), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
 check "APPS gb bonds: carol answers yes to alice's deposit of the Alice-coins a3 and a4 for bob on the condition day 10, and holds them in escrow from alice for bob, each an escrow note (Coins, Deposit: escrow_note(Carol,Dave,Type,Alice,Bob,Cond,*SumSet))" "gave(deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice)), yes), view(carol, \[knows(alice), identity, person\], \[alice\], \[deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice))\]), view(carol, \[escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a3), escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a4), knows(alice), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
 
+# The app of Denominated Currencies, programs/apps/dgc: the same host on the platform of Currencies' contract programs/currencies/sovereign/Denominated-Currencies.txt, its wrapper the same file as GSG's, the agent reading the current date from the machine's clock by now/1, each person setting the clock to day 1; two executions over one conversation (play_denominated), in the denomination usd: each establishes their identity, alice meets bob, each issues two coins of their own, their first issue, and alice three bonds due day 10; alice swaps her coins for bob's; bob accepts one more Alice-coin in payment and pays alice her coin a1; and alice pays it back to him, nobody asked, which uses up his acceptance (Denominated Currencies:1 to :4) (Currencies T29).
+check "APPS dgc: platform.vglp is what vGLP's compiler prints from Denominated-Currencies.glp and .txt" "^dgc/platform.vglp: as printed$" "$apps_print"
+check "APPS dgc: the types written again hold the atoms of the platform, a note with its denomination, note(Peer, CValue, CValue, CValue), and the acceptances, accepts(Peer, CValue, CValue) (Denominated-Currencies.txt, Vocabulary)" "^Atom     ::= identity ; person ; knows(Peer) ; note(Peer, CValue, CValue, CValue) ; issued_in(CValue) ; escrow_note(Peer, CValue, CValue, Peer, Peer, Speech, CValue) ; escrow_denomination(Peer, Peer, Speech, CValue) ; issued_bond_in(CValue, Integer) ; accepts(Peer, CValue, CValue)\.$" "$(cat "$GLP_DIR/programs/apps/dgc/self.glp")"
+if cmp -s "$GLP_DIR/programs/apps/gsg/miniapp.glp" "$GLP_DIR/programs/apps/dgc/miniapp.glp"; then
+    _check_pass "APPS dgc: miniapp.glp is the same file as GSG's app's"
+else
+    _check_fail "APPS dgc: miniapp.glp is the same file as GSG's app's" "programs/apps/dgc/miniapp.glp differs from programs/apps/gsg/miniapp.glp"
+fi
+APPS_ART=$(mktemp -d)
+apps_dgc=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/dgc $APPS_ART
+$GLP_DIR/programs/apps/dgc
+:limit 60000000
+play_denominated(A, B).
+:quit
+HEREDOC
+2>&1)
+rm -rf "$APPS_ART"
+apps_dgc_flat=$(echo "$apps_dgc" | sed -e "s/, \[tab('Contacts', knows), tab('Notes', note)\])/)/g")
+check "APPS dgc: the mini-app's artefact is certified" "dgc.glpw --- certified under" "$apps_dgc"
+check "APPS dgc loads" "Loaded program: .*programs/apps/dgc$" "$apps_dgc"
+check_not "APPS dgc: no failed play" "→ failed" "$apps_dgc"
+check_not "APPS dgc: no error" "Error" "$apps_dgc"
+check "APPS dgc: the run suspends, no agent left with an own transaction or a trigger" "→ suspended" "$apps_dgc"
+check_not "APPS dgc: ... and is not stopped at the limit" "capped" "$apps_dgc"
+check_not "APPS dgc: no attempt refused" "refused(" "$apps_dgc"
+check "APPS dgc: alice's first issue, two usd-denominated Alice-coins, records the denomination, issued_in(usd) (Denominated Coins, First issue)" "\[first_issue(alice, usd, \[a1, a2\], 2)\]), view(alice, \[note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), knows(bob), identity, person\], \[bob\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice issues three usd-denominated Alice-bonds due day 10, on record, later than day 1, the current date (Denominated Currencies:1)" "\[issue_denominated_bond(alice, 10, usd, \[ab1, ab2, ab3\], 3)\]), view(alice, \[note(alice, bond(10), usd, ab1), note(alice, bond(10), usd, ab2), note(alice, bond(10), usd, ab3), issued_bond_in(usd, 10)," "$apps_dgc_flat"
+check "APPS dgc: bob answers yes to the swap of two Alice-coins for two Bob-coins, of the one denomination usd (Denominated Currencies:2, Swap)" "gave(swap(alice, bob, alice, bob, coin, usd, \[a1, a2\], 2, coin, 2), yes)" "$apps_dgc_flat"
+check "APPS dgc: bob, who holds an Alice-coin, accepts one more in payment, the acceptance l1 (Denominated Currencies:3, Accept)" "\[accept(bob, alice, usd, \[l1\], 1)\]), view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice pays bob the Alice-coin a1, which he accepts (Denominated Currencies:4, Pay own accepted coins)" "\[pay_own_accepted_coins(alice, bob, usd, \[a1\])\]), view(alice, \[knows(bob), note(bob, coin, usd, b1), note(bob, coin, usd, b2), note(alice, bond(10), usd, ab1)" "$apps_dgc_flat"
+check "APPS dgc: ... and bob holds it, his acceptance l1 used up" "view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\]), view(bob, \[note(alice, coin, usd, a1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check_not "APPS dgc: ... and nobody asks bob of the payment" "gave(pay_own_accepted_coins" "$apps_dgc_flat"
+
 # Each app on two smartphones: the super-app of programs/social/graph/core on two isolates, each person with its own key pair, hosting the app from its certified artefact, gsg.glpw or gsn.glpw, which :artefact writes beside the super-app and load_file/2 reads there (programs/apps/gsg_boot.glp, gsn_boot.glp).  The two persons' lines interleave as the isolates run; each person's lines, their prefix stripped, are held exactly, in order: what the super-app told the person, sg(...), and the mini-app's screen, the steps of play_friends and play_network.
 # A boot prints each line an agent sends its person in GLP syntax, as the REPL prints a binding, a quoted constant quoted, so that the line reads back as the term: utterance('Flood on Main Street') (GLP #9 Cowork, Code_inbox 2026-10-20 09:22 UTC, item 4.2).
 apps_person() { # apps_person <person> <output>: the person's lines in order, as a list
