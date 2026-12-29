@@ -13,7 +13,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Currencies | GC, Grassroots Currencies | GC-Grassroots-Currencies | main_Grassroots_Currencies.tex | shapiro2024gc | docs/decisions.md |
 | Currencies | SGC, Sovereign Grassroots Currencies | SGC-Sovereign-Grassroots-Currencies | main_SGC.tex | shapiro2026sgc | docs/decisions.md |
 | Currencies | GCC, Grassroots Community Currencies | GCC-Grassroots-Commmunity-Currencies | main_SGC.tex | | docs/decisions.md |
-| GSA | GSA, Grassroots Super-App and App Store | GSG-Grassroots-Social-Graph | main_SGSG.tex | shapiro2026gsg | docs/design-decisions.md |
+| GSA | GSA, Grassroots Super-App and App Store; it owns the contracts Time and Place, and it is frozen until everything else is finished (Udi, 2026-12-29 22:32 UTC, to the question whether GSA owns them: "yes, but GSA is frosen till we finish everything else; I suspect it will need a major revision", reported by Maths #53) | GSG-Grassroots-Social-Graph | main_SGSG.tex | shapiro2026gsg | docs/design-decisions.md |
 | GSA | GNA, GLP Networking API | GLP-Networking-API | main.tex | bachar2026networking | docs/decisions.md |
 | CSSN | CSSN | SGLP | main_CSSN.tex | shapiro2026cssn | docs/design-decisions.md |
 | GLP | GLP, the GLP paper (GLP-Spec) | GLP-ICLP-2026 | main-GLP-ICLP-2026.tex | shapiro2025glp | docs/decisions.md |
