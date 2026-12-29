@@ -4,6 +4,7 @@ import 'package:glp_runtime/bytecode/runner.dart' show CallEnv;
 
 import 'heap_fcp.dart' show HeapCell;
 import 'machine_state.dart';
+import 'suspension.dart' show SuspensionRecord;
 
 /// A goal and what the runtime holds for it: its argument registers, its
 /// program key and whether one was set, its module value and whether one was
@@ -40,6 +41,10 @@ class GoalRecord implements GoalRef {
   /// (Scheduler.drainWithStatus).
   int suspendedInDrain = 0;
   int suspendedSince = 0;
+
+  /// The suspension the goal is in, and null while it is in the queue or being
+  /// reduced.
+  SuspensionRecord? suspension;
 
   TailBudget? tail;
   GoalWait? wait;

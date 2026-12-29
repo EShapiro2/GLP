@@ -3,7 +3,6 @@ import 'dart:async' show Timer;
 import 'goal_record.dart';
 import 'machine_state.dart';
 import 'heap_fcp.dart';
-import 'suspend_ops.dart';
 import 'suspension.dart';
 import 'body_kernels.dart';
 import 'place_streams.dart';
@@ -142,18 +141,45 @@ class GlpRuntime {
   // is the goal's record's ([GoalRecord.wait]); when the goal resumes,
   // it checks whether that reader is bound (the timer fired).
 
-  // Suspension tracking: the goals blocked on each reader, the suspended set
-  // S by reader (IGLP dglp.tex, Definition "dGLP Transition System")
-  // Updated by suspendGoalFCP, cleared when goals reactivate
-  final Map<HeapCell, Set<GoalRef>> suspended = <HeapCell, Set<GoalRef>>{};
+  /// The goals suspended, S of the dGLP configuration, in the order they
+  /// suspended.  A goal's record has the suspension it is in
+  /// ([GoalRecord.suspension]), and that has the readers it waits on, its
+  /// suspension set W; the writers' suspension lists have the goals by
+  /// variable (IGLP dglp.tex, Definition "dGLP Transition System"; IGLP
+  /// app:in-heap, Suspension).  Until 2026-12-29 two maps of sets had S by
+  /// reader and by goal besides, written at each suspension and each waking.
+  List<GoalRecord> get _suspendedGoals => [
+        for (final g in _goals.goals)
+          if (g.suspension != null) g
+      ]..sort((a, b) => a.suspension!.seq.compareTo(b.suspension!.seq));
 
-  // The readers each goal in [suspended] waits on, its suspension set W: the
-  // index by which a goal reactivated leaves [suspended] at the cost of its
-  // own readers (dGLP Reduce, S' = S \ {(G, W) : G ∈ R}; IGLP dglp.tex,
-  // Definition "dGLP Transition System").  Until 2026-10-02 it left by a
-  // visit to every entry of [suspended], so a wakeup cost in the number of
-  // goals suspended.
-  final Map<GoalRef, Set<HeapCell>> _suspendedOn = <GoalRef, Set<HeapCell>>{};
+  /// The goals blocked on each reader, the suspended set S by reader: the
+  /// readers in the order they came to have a goal suspended on them, each
+  /// with its goals in the order they suspended.  Made when it is asked for.
+  Map<HeapCell, Set<GoalRef>> get suspended {
+    final waiting = _suspendedGoals;
+    final nodes = [
+      for (final g in waiting)
+        for (var n = g.suspension!.readers; n != null; n = n.sibling) n
+    ]..sort((a, b) => a.since.compareTo(b.since));
+    final byReader = <HeapCell, Set<GoalRef>>{
+      for (final n in nodes) n.reader!: <GoalRef>{}
+    };
+    for (final g in waiting) {
+      for (var n = g.suspension!.readers; n != null; n = n.sibling) {
+        byReader[n.reader!]!.add(g);
+      }
+    }
+    return byReader;
+  }
+
+  /// Whether some goal is suspended on the reader [cell].
+  bool isSuspendedOn(HeapCell cell) {
+    for (var n = heap.suspensionsOf(cell); n != null; n = n.next) {
+      if (n.armed && identical(n.reader, cell)) return true;
+    }
+    return false;
+  }
 
   // F — the failed goals of the dGLP and madGLP Reduce transactions. A reduction
   // has three outcomes; a goal that fails joins F and the agent goes on reducing
@@ -494,15 +520,15 @@ class GlpRuntime {
   /// and every cell they reach by an occurrence, a pairing being none
   /// ([StateWriter.scan]).  A variable sent to another agent occurs in the
   /// global_send goal, the record or the table entry of its link, until the
-  /// end is retired.  A reader some goal is suspended on occurs, every key of
-  /// [suspended] being a root of the scan, so the state is scanned only for a
+  /// end is retired.  A reader some goal is suspended on occurs, every reader
+  /// of [suspended] being a root of the scan, so the state is scanned only for a
   /// cell no goal is suspended on: as a rule a question's reader has the goal
   /// that waits for the answer.
   /// A cell the scan at quiescence found to occur nowhere, for which goal
   /// [exceptGoal] is re-tried, occurs nowhere still, and is not scanned for
   /// again ([_widowed]).
   bool cellOccurs(HeapCell cell, {int? exceptGoal}) =>
-      suspended.containsKey(cell) ||
+      isSuspendedOn(cell) ||
       (!identical(_widowed[exceptGoal], cell) &&
           _occurrences({cell}, exceptGoal: exceptGoal).isNotEmpty);
 
@@ -543,8 +569,8 @@ class GlpRuntime {
   /// goal went on by another of its readers has no goal suspended on its
   /// reader, and is dropped first.
   bool wakeWidowed() {
-    _widowWaits.removeWhere((_, w) => !suspended.containsKey(w.reader));
-    if (_widowWaits.values.every((w) => suspended.containsKey(w.watched))) {
+    _widowWaits.removeWhere((_, w) => !isSuspendedOn(w.reader));
+    if (_widowWaits.values.every((w) => isSuspendedOn(w.watched))) {
       return false;
     }
     final occurring =
@@ -613,19 +639,25 @@ class GlpRuntime {
     suspendGoal(_goal(goalId), kappa, readerVarIds);
   }
 
-  /// Suspend the goal [goalRef], to go on at [kappa], on [readerVarIds].
+  /// Suspend the goal [goal], to go on at [kappa], on [readerVarIds]: one
+  /// record, with a node for each reader, on the list of the writer of its
+  /// variable (IGLP app:in-heap, Suspension).
   void suspendGoal(
-      GoalRecord goalRef, int kappa, Set<HeapCell> readerVarIds) {
-    goalRef.pc = kappa;
-    // Track which readers have this goal suspended
-    for (final readerId in readerVarIds) {
-      suspended.putIfAbsent(readerId, () => <GoalRef>{}).add(goalRef);
+      GoalRecord goal, int kappa, Iterable<HeapCell> readerVarIds) {
+    goal.pc = kappa;
+    final record = SuspensionRecord.of(goal, ++_goalSeq);
+    SuspensionListNode? last;
+    for (final reader in readerVarIds) {
+      final node = SuspensionListNode(record, reader);
+      heap.suspendNode(node, ++_goalSeq);
+      if (last == null) {
+        record.readers = node;
+      } else {
+        last.sibling = node;
+      }
+      last = node;
     }
-    if (readerVarIds.isNotEmpty) {
-      _suspendedOn.putIfAbsent(goalRef, () => <HeapCell>{}).addAll(readerVarIds);
-    }
-
-    SuspendOps.suspend(heap, SuspensionRecord.of(goalRef), readerVarIds);
+    goal.suspension = record;
   }
 
   /// One tail reduction of goal [g] spends one of its tail budget: true at
@@ -711,8 +743,14 @@ class GlpRuntime {
   /// cycles (IGLP, "Persistence"), so the moment within a cycle at which the
   /// goal leaves [suspended] is not observed.
   void enqueueReactivatedGoal(GoalRef goal) {
+    // A suspension made with an id alone, by a test, names no record.
+    final record = goal is GoalRecord ? goal : goalRecordOf(goal.id);
+    final suspension = record?.suspension;
+    if (suspension != null) {
+      record!.suspension = null;
+      suspension.leaveReaders();
+    }
     gq.enqueue(goal);
-    _removeFromSuspended(goal);
   }
 
   // ===========================================================================
@@ -794,17 +832,22 @@ class GlpRuntime {
       w.uint(id);
       w.uint(tail.left);
     }
-    w.uint(suspended.length);
-    for (final MapEntry(key: reader, value: goals) in suspended.entries) {
+    final byReader = suspended;
+    w.uint(byReader.length);
+    for (final MapEntry(key: reader, value: goals) in byReader.entries) {
       w.cell(reader);
       w.uint(goals.length);
       for (final g in goals) {
         w.goalRef(g);
       }
     }
-    w.uint(_suspendedOn.length);
-    for (final MapEntry(key: goal, value: readers) in _suspendedOn.entries) {
-      w.goalRef(goal);
+    final waiting = _suspendedGoals;
+    w.uint(waiting.length);
+    for (final g in waiting) {
+      w.goalRef(g);
+      final readers = [
+        for (var n = g.suspension!.readers; n != null; n = n.sibling) n.reader!
+      ];
       w.uint(readers.length);
       for (final r in readers) {
         w.cell(r);
@@ -856,7 +899,7 @@ class GlpRuntime {
   /// 2026-12-17).
   void restoreState(StateReader r) {
     restoredStateVersion = r.version;
-    if (gq.length != 0 || _goals.isNotEmpty || suspended.isNotEmpty) {
+    if (gq.length != 0 || _goals.isNotEmpty) {
       throw StateError('an agent\'s state is restored into a runtime that '
           'already holds goals');
     }
@@ -898,15 +941,48 @@ class GlpRuntime {
     for (final g in queued) {
       gq.enqueue(held(g));
     }
+    // The suspended goals.  The writers' lists were read with the cells, each
+    // node with its record and no reader; here each node gets its reader and
+    // its record the goal's.
+    final nodes = <(GoalId, HeapCell), SuspensionListNode>{};
     for (var i = r.uint(); i > 0; i--) {
       final reader = r.cell();
-      suspended[reader] = {
-        for (var j = r.uint(); j > 0; j--) held(r.goalRef())
-      };
+      final since = ++_goalSeq;
+      final ids = {for (var j = r.uint(); j > 0; j--) r.goalRef().id};
+      for (var n = heap.suspensionsOf(reader);
+          n != null && ids.isNotEmpty;
+          n = n.next) {
+        final id = n.goalId;
+        if (id == null || n.reader != null || !ids.remove(id)) continue;
+        nodes[(id, reader)] = n
+          ..reader = reader
+          ..since = since;
+      }
     }
     for (var i = r.uint(); i > 0; i--) {
-      final waiting = held(r.goalRef());
-      _suspendedOn[waiting] = {for (var j = r.uint(); j > 0; j--) r.cell()};
+      final ref = r.goalRef();
+      final waiting = goal(ref.id)..pc = ref.pc;
+      final on = [for (var j = r.uint(); j > 0; j--) r.cell()];
+      SuspensionRecord? record;
+      for (final reader in on) {
+        record ??= nodes[(ref.id, reader)]?.record;
+      }
+      record ??= SuspensionRecord.of(waiting, 0);
+      record
+        ..goal = waiting
+        ..seq = ++_goalSeq;
+      SuspensionListNode? last;
+      for (final reader in on) {
+        final node = nodes[(ref.id, reader)] ??
+            SuspensionListNode(record, reader, ++_goalSeq);
+        if (last == null) {
+          record.readers = node;
+        } else {
+          last.sibling = node;
+        }
+        last = node;
+      }
+      waiting.suspension = record;
     }
     for (var i = r.uint(); i > 0; i--) {
       final id = r.uint();
@@ -944,25 +1020,7 @@ class GlpRuntime {
   /// the procedure it calls: the queue A and the suspended goals S, a goal
   /// waiting on a timer or on when_idle among them (IGLP, Definition "Restart"
   /// and Termination and Restart, "every procedure called by a goal of the
-  /// resolvent").  A goal may be listed more than once.
-  Iterable<GoalRef> get resolventGoals sync* {
-    yield* gq.items;
-    for (final goals in suspended.values) {
-      yield* goals;
-    }
-    yield* _suspendedOn.keys;
-  }
-
-  /// Remove a goal from every entry of [suspended] it is in: those of the
-  /// readers it waits on, which [_suspendedOn] holds.
-  void _removeFromSuspended(GoalRef goal) {
-    final readers = _suspendedOn.remove(goal);
-    if (readers == null) return;
-    for (final readerId in readers) {
-      final goals = suspended[readerId];
-      if (goals == null) continue;
-      goals.remove(goal);
-      if (goals.isEmpty) suspended.remove(readerId);
-    }
-  }
+  /// resolvent").
+  Iterable<GoalRef> get resolventGoals =>
+      gq.items.followedBy(_suspendedGoals);
 }

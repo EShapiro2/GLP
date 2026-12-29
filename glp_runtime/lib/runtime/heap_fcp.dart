@@ -558,10 +558,15 @@ class HeapFCP {
   /// [WriterContent] gets it there; one holding a [Pointer], unbound with no
   /// suspension yet, is given a [WriterContent] that preserves its reader
   /// pointer.  False, and nothing done, for a cell holding neither.
+  ///
+  /// The disarmed nodes at the head of the list, those of goals woken by
+  /// another of their readers since, go: they wake nothing.  A goal that waits
+  /// on two streams and is woken again and again by one of them would leave a
+  /// node on the other's writer each time.
   static bool _pushSuspension(HeapCell cell, SuspensionListNode node) {
     final c = cell.content;
     if (c is WriterContent) {
-      node.next = c.suspensions;
+      node.next = _armedFrom(c.suspensions);
       c.suspensions = node;
       return true;
     }
@@ -571,6 +576,53 @@ class HeapFCP {
     }
     return false;
   }
+
+  /// [list] from its first armed node on.
+  static SuspensionListNode? _armedFrom(SuspensionListNode? list) {
+    while (list != null && !list.armed) {
+      list = list.next;
+    }
+    return list;
+  }
+
+  /// The suspension list of the variable [cell] stands for, from its first
+  /// armed node on: that of the unbound writer its chain ends at, or null
+  /// where it ends at a value or no goal is suspended.
+  SuspensionListNode? suspensionsOf(HeapCell cell) {
+    final end = derefAddr(cell);
+    if (end is! VarRef) return null;
+    final content = end.addr.content;
+    return content is WriterContent ? _armedFrom(content.suspensions) : null;
+  }
+
+  /// Suspend by [node] on its reader: the node goes on the list of the
+  /// unbound writer the reader's chain ends at.  Nothing is done where the
+  /// chain ends at a value.  [SuspensionListNode.since] is that of a goal
+  /// already suspended on the same reader, or else [now].  Such a goal is
+  /// looked for among the [_sinceLooked] newest of the list: past them, where
+  /// that many goals wait on other readers of the one variable, the reader
+  /// counts as new, which shows in the order of a listing alone.
+  void suspendNode(SuspensionListNode node, int now) {
+    final reader = node.reader!;
+    node.since = now;
+    final end = derefAddr(reader);
+    if (end is! VarRef) return;
+    final writer = end.addr;
+    if (!_pushSuspension(writer, node)) {
+      throw StateError(
+          'suspendNode: unexpected content ${writer.content} at $writer');
+    }
+    var other = node.next;
+    for (var i = 0; other != null && i < _sinceLooked; i++) {
+      if (other.armed && identical(other.reader, reader)) {
+        node.since = other.since;
+        return;
+      }
+      other = other.next;
+    }
+  }
+
+  static const int _sinceLooked = 8;
 
   /// Add a suspension via a reader (finds writer and adds there)
   ///
@@ -596,7 +648,8 @@ class HeapFCP {
       if (current.armed) {
         // Create new node sharing the same record; a bound target takes
         // none ([_pushSuspension] false).
-        final newNode = SuspensionListNode(current.record);
+        final newNode = SuspensionListNode(
+            current.record, current.reader, current.since);
         _pushSuspension(targetWriterAddr, newNode);
       }
       current = current.next;

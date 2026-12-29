@@ -464,8 +464,7 @@ class Scheduler {
             _stripArity(_formatGoal(name, env))
         ];
 
-    // Collect blocking readers from runtime's suspended set
-    // rt.suspended maps reader addr -> Set<GoalRef> of goals blocked on that reader
+    // The readers some goal is suspended on
     final blockingReaders = status == ExecutionStatus.suspended
         ? rt.suspended.keys.toSet()
         : <HeapCell>{};
