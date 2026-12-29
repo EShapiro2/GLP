@@ -9173,6 +9173,7 @@ test41_used_dropped_through_agent(RD41, RK41).
 test42_redeem_not_signed_by_recipient(RI42, R421, R422).
 test43_redeemer_refused(R431, R432, R433, R434, R435, RI43, P43).
 reach13_reacher_refused(R131, R132, R133, R134, O13).
+test44_redeem_own_link(RI44, R441, R442, P44).
 :quit
 HEREDOC
 2>&1)
@@ -9427,7 +9428,7 @@ check "RV agent test43: another term is refused" "^R434 = rejected$" "$rv_43"
 check "RV agent test43: a redemption whose link is no signed term is refused" "^R435 = rejected$" "$rv_43"
 check "RV agent test43: the serial is left unused" "^P43 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_43"
 
-# rv_agent_test.glp reach13, posted last: admit_reacher refuses every Reach
+# rv_agent_test.glp reach13, posted after the redemptions: admit_reacher refuses every Reach
 # but one signed by the presenter it names.
 rv_r13=$(_rv_answer 45)
 check "RV agent reach13 succeeds" "^→ succeeds$" "$rv_r13"
@@ -9437,6 +9438,15 @@ check "RV agent reach13: a Reach naming another presenter is refused" "^R133 = r
 check "RV agent reach13: another term is refused" "^R134 = rejected$" "$rv_r13"
 check "RV agent reach13: nothing is sent" "^O13 = \[\]$" "$rv_r13"
 check "RV agent reach13: no Reach refused so reaches the layer" "^0$" "$(_rv_pa "$rv_r13")"
+
+# rv_agent_test.glp test44: a person's own link does not admit its maker, and
+# stays unused for another (Rendezvous:3, "an invitation link of Alice's").
+rv_44=$(_rv_answer 46)
+check "RV agent test44 succeeds" "^→ succeeds$" "$rv_44"
+check "RV agent test44: the maker of a link who redeems it is refused" "^R441 = rejected$" "$rv_44"
+check "RV agent test44: another then redeems it, and is given the maker's address" "^R442 = punch(alice, addr_a)$" "$rv_44"
+check "RV agent test44: and the maker is given the other's" "^RI44 = punch(bob, addr_b)$" "$rv_44"
+check "RV agent test44: the serial is used once" "^P44 = \[used(alice, 7, 1000)\]$" "$rv_44"
 
 # rv_server/3, the entry the rendezvous server boots the agent on
 # (networking/glue/bin/rendezvous_server.dart, which still calls rv_server/2,
