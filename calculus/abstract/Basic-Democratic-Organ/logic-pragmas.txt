@@ -1,7 +1,7 @@
 Basic Democratic Organ
 Basic Democratic Organ extends Guardians, and augments it.
 A *basic democratic organ* is a ward whose guardians are its *members*, each a person with one vote. It *decides* an act when more than half of its members have voted for a proposal of the act. It takes an act by one of its members, after it decided the act. A basic democratic organ is an example of an organ that the bylaws of an organisation may specify.
-Alice, Bob and Carol are persons, Demos a basic democratic organ, Wendy a ward, Motion an act of Demos.
+Alice, Bob and Carol are persons, Demos a basic democratic organ, Wendy a ward, Motion an act.
 1. ■ Create: Guardians:1 Create. Found: Guardians:1 Create, Demos in place of Wendy, and then Demos is a basic democratic organ and Alice is the first member of Demos.
 2. ■ Propose: Bob may propose Motion in Demos, provided Bob is a member of Demos.
 3. ■ Vote: Bob may vote for Motion in Demos, provided Bob is a member of Demos and Demos has the proposal Motion. Vote to admit: Carol may vote to admit Bob to Demos, provided Carol is a member of Demos and Carol knows Bob. Vote to remove: Carol may vote to remove Bob from Demos, provided Carol is a member of Demos, Carol knows Bob and Bob is a member of Demos.

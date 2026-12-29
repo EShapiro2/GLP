@@ -241,6 +241,9 @@ RULES = [
     # Stays:3 (file 77, item 14; Udi 2026-12-19 21:55 UTC): Cancel is Pay of Notes:3 in Coins, Bob a guard whom the interface does not ask (Maths #39, 22:23 UTC)
     ('Stays', 'contract.txt', 'paying Bob back its price in Alice-coins.', 'paying Bob back its price in Alice-coins, with the consent that Bob gave at Book.'),
     ('Stays', 'logic-pragmas.txt', '3. ■ Cancel: Alice may cancel Bob\'s stay at Place on Night for Sum Alice-coins, provided the current date', '3. ■ Cancel: Alice may cancel Bob\'s stay at Place on Night for Sum Alice-coins, with the consent of Bob, provided Alice knows Bob, the current date'),
+    # Close ends the membership of the leader, and each other membership ends by an act with no guard of the leader and the member (fixes, 14b; Calculus T32, 2026-12-29)
+    ('Groups', 'logic-pragmas.txt', 'Close: Alice may close Grupo by leaving it.', "Close: Alice may close Grupo by leaving it. Close member: Alice ends Bob's membership in the closed Grupo, provided Alice is not the leader of Grupo."),
+    ('Groups', 'logic-pragmas.txt', 'no longer x is the leader of g, x has no one as a member of the group g and no one is a member of the group g of x.', "no longer x is the leader of g, no longer x is a member of the group g of x and no longer x has x as a member of the group g.\nAfter x ends y's membership in the closed g: no longer y is a member of the group g of x and no longer x has y as a member of the group g."),
     # Groups: Bob and Carol possibly Alice (file 77); Groups inherits from Friendship and its Unfriend ends the memberships (file 82, item 15, Udi 2026-12-21 14:05 UTC)
     ('Groups', 'logic-pragmas.txt', 'Alice, Bob and Carol are persons, Grupo a group, Text a message, Bob and Carol possibly Alice or one person.', 'Alice, Bob and Carol are persons, Grupo a group, Text a message; in clauses 1, 2, 3 and 4 Bob and Carol are possibly Alice or one person.'),
     # Post and Deliver of Groups:4 have the friendship as a condition (record 215, Udi 2026-12-13 22:29 UTC; audit 332)
@@ -657,6 +660,8 @@ def apply(n, f, text, rules):
         else:
             if new and old not in text and new in text:      # the owner's text on main has it already
                 continue
+            if not new and old not in text:      # the rule deletes a text that the owner's file no longer has
+                continue
             if old not in text:
                 raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
             text = text.replace(old, new)
@@ -766,6 +771,13 @@ def plan():
         for p in parents(digital[n]['contract.txt'] or ''):
             if p not in digital:
                 raise SystemExit("spheres.py: %s of the digital sphere inherits from %s, which is not of it" % (n, p))
+    for sph in (abstract, digital):      # a type has no parameter (Definition Syntax, W6, "answer type"): 'an act', 'a condition' (IVMAT T3, 2026-12-29 14:47 UTC, item 3)
+        for fs in sph.values():
+            t = fs.get('logic-pragmas.txt')
+            if t:
+                fs['logic-pragmas.txt'] = '\n'.join(re.sub(r'\ban act of [A-Z]\w*', 'an act', re.sub(r'\ba condition (?:[A-Z]\w*, )*[A-Z]\w* and [A-Z]\w* agree\b', 'a condition', l))
+                                                    if i < 5 and re.match(r'[A-Z]\w*(?:,| and | is | are )', l) and not re.match(r'An? ', l) else l
+                                                    for i, l in enumerate(t.split('\n')))
     return abstract, digital, how
 
 
@@ -869,6 +881,8 @@ def interfaces(abstract, digital, dname):
                 keep.append(l)
         for old, new in IFP_RULES.get(n, []):
             if new and all(x in keep for x in new.split('\n')):      # the owner's text on main has the line already (GO T19, 2026-12-27 11:05 UTC)
+                continue
+            if new is None and old not in keep:      # the owner's text has no such line, and the rule deletes it (GGGA T6, 2026-12-29 14:11 UTC)
                 continue
             if old not in keep:
                 raise SystemExit("spheres.py: the Interface rule of %s does not apply: %r" % (n, old))
