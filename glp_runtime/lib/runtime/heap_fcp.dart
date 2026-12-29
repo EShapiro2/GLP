@@ -704,11 +704,15 @@ class HeapFCP {
   }
 
   /// Bind variable to structure.  [groundMark] is the ground mark of the
-  /// structure this one copies, where it copies one: the copy is the same term
-  /// (IGLP appendix-implementation-notes.tex, "Ground mark").
+  /// structure this one copies, where it copies one, and [groundWait] what a
+  /// ground test kept with it: the copy is the same term (IGLP appendix-implementation-notes.tex, "Ground mark").
   List<GoalRef> bindVariableStruct(HeapCell writerAddr, String functor, List<Term> args,
-      {bool groundMark = false}) {
-    return bindWriter(writerAddr, StructTerm(functor, args)..groundMark = groundMark);
+      {bool groundMark = false, GroundWait? groundWait}) {
+    return bindWriter(
+        writerAddr,
+        StructTerm(functor, args)
+          ..groundMark = groundMark
+          ..groundWait = groundWait);
   }
 
   /// Compatibility: isWriterBound
@@ -816,7 +820,8 @@ class HeapFCP {
         // The copy is the same term as its source, so it carries the source's
         // ground mark (IGLP appendix-implementation-notes.tex, "Ground mark").
         final cell = allocateValue(StructTerm(source.functor, heapArgs)
-          ..groundMark = source.groundMark);
+          ..groundMark = source.groundMark
+          ..groundWait = source.groundWait);
         if (frames.isEmpty) return cell;
         stored = cell;
         continue;

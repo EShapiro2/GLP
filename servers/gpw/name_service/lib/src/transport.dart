@@ -2,7 +2,7 @@
 /// mirror writer wired to GLP-Networking-API's headless server profile
 /// (`HeadlessGrassrootsNetwork`, package `grassroots_networking_core`).
 /// GPW consumes the public API only: construction with the service identity,
-/// Closed trust, `putKnownPeer`/`removeKnownPeer` driven by the bindings,
+/// `putKnownPeer`/`removeKnownPeer` driven by the bindings,
 /// `onMessageReceived` feeding the verified mirror write, `send` returning
 /// the gpw/push-ack/1.
 library;
@@ -31,7 +31,7 @@ class LayerRegistrar implements PushRegistrar {
       network.removeKnownPeer(unb64url(publicKeyB64));
 }
 
-/// The running push service: the layer under Closed trust, receiving pushes
+/// The running push service: the layer, receiving pushes
 /// into [writer] and acking each.
 class PushService {
   PushService._(this.network, this.writer);

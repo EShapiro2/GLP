@@ -79,6 +79,11 @@ stage social/graph/core/services.json
 for f in "$SRC"/gce/ui/pictures/*.glp; do
   [ -f "$f" ] && stage "${f#"$SRC"/}"
 done
+# The cards the mini-apps' screens are drawn by (lib/app_cards.dart): apps.json,
+# which names each app's, and every card.
+for f in "$SRC"/gce/ui/apps.json "$SRC"/gce/ui/*.ui.json; do
+  stage "${f#"$SRC"/}"
+done
 # The look of each app, read where the site's build reads it
 # (lib/ui_runtime/look.dart; GSA #2, 2026-11-09): each family's colours,
 # apps/look.json; each contract's NAME.txt, whose interface pragmas open with

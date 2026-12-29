@@ -1,4 +1,4 @@
-# systemd unit for the GPW name-server service (vps3492120).
+# systemd unit for the name service of GW, Grassroots and the Web, on the server of peoplesweb.org (162.35.126.126).
 # Deployed to /etc/systemd/system/gpw-name-service.service.
 # Runs as the system user `gpw` with supplementary group `knot` so knotc can
 # reach the Knot control socket; state (bindings, server key) in /var/lib/gpw.
@@ -11,7 +11,7 @@ Wants=knot.service
 User=gpw
 Group=gpw
 SupplementaryGroups=knot
-ExecStart=/usr/local/bin/gpw_name_service --state-dir /var/lib/gpw --zone peoplesweb.org --host 127.0.0.1 --port 8053 --knotc /usr/sbin/knotc --push-port 9517 --public-address 162.35.180.99:9517 --mirrors-dir /var/lib/gpw/mirrors
+ExecStart=/usr/local/bin/gpw_name_service --state-dir /var/lib/gpw --zone peoplesweb.org --host 127.0.0.1 --port 8053 --knotc /usr/sbin/knotc --push-port 9517 --public-address 162.35.126.126:9517 --mirrors-dir /var/lib/gpw/mirrors
 Restart=on-failure
 NoNewPrivileges=yes
 ProtectSystem=full

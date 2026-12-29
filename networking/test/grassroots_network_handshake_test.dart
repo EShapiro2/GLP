@@ -13,6 +13,7 @@ import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/packet.dart';
 import 'package:grassroots_networking_core/src/models/peer.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/protocol/layer_versions.dart';
 import 'package:grassroots_networking_core/src/protocol/protocol_handler.dart';
 import 'package:grassroots_networking_core/src/session/noise_session_manager.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
@@ -62,6 +63,10 @@ class _Relay {
   int get port => _socket.port;
   String get address => '127.0.0.1:$port';
 
+  /// Where a handshake envelope's kind stands in a packet: after the packet's
+  /// header and the sender's version declaration.
+  static const int _kindAt = GrassrootsPacket.headerSize + LayerVersions.length;
+
   void _relay(Datagram d) {
     final fromCallee = d.port == _calleePort &&
         d.address.address == InternetAddress.loopbackIPv4.address;
@@ -69,8 +74,8 @@ class _Relay {
     carried.add((
       fromCaller: !fromCallee,
       type: data.isEmpty ? -1 : data[0],
-      kind: data.length > 7 && data[0] == PacketType.noiseHandshake.value
-          ? data[7]
+      kind: data.length > _kindAt && data[0] == PacketType.noiseHandshake.value
+          ? data[_kindAt]
           : null,
     ));
     _carriedEvents.add(null);

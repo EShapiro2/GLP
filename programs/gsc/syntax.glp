@@ -2,7 +2,7 @@
 % The Calculus's Definition "Syntax" on the term of a contract.
 %
 % The specification is the Calculus, "Grassroots Contracts Calculus",
-% EShapiro2/GCC-Grassroots-Contracts-Calculus at 48c7f75,
+% EShapiro2/GCC-Grassroots-Contracts-Calculus at 4ffe763,
 % sections/01b-contract-object.tex, Definition Syntax; check.glp decides the
 % older definition, of the GSC paper, def:syntactically-grassroots.
 %
@@ -15,12 +15,16 @@
 %     reflexive predicates of W1 among them; the Calculus has no condition that
 %     a contract add what its acts require, so unsupplied is no fault here
 %   W1  the head has no computable and no derived atom: head_predicate
+%   W3  no two atoms of a counted predicate that the head adds at an agent, and no
+%       two that it deletes there, may be of one count: counted_twice.  A counted
+%       atom has a set of notes for its number, set(X), its last argument
 %   W4  no computable atom has an anonymous variable, computable_wildcard, and
 %       a derived atom has one only for a variable in a primitive atom of its
 %       clause, derived_wildcard; the clause of each derived predicate, clause_...
 %   W5  with no guard, each agent has a literal in the head, changes_nothing;
-%       and the head adds an atom that the body has not, or deletes one that it
-%       does not add, no_change
+%       and the head adds an atom that the body has not, or deletes one that the
+%       body has, the same with its anonymous variables, and that it does not
+%       add, no_change
 %   W7  an agent, a guard if there is one, is given each other variable:
 %       no_initiator(Schema, Misses), Misses the variables that each guard, or
 %       each agent where there is no guard, is not given
@@ -33,8 +37,9 @@
 %       no_introductory_act
 %
 % The term has no word for a functional or a persistent primitive predicate, for
-% a type but that of a value, or for an origin.  So W3, the persistent
-% predicates of W1, W6 and C1 to C4 are decided on the contract.
+% a type but that of a value, for an origin, or for names that are possibly one
+% beyond those of a schema's list.  So W3 of a functional predicate, the
+% persistent predicates of W1, W6 and C1 to C4 are decided on the contract.
 %
 % A contract of which these conditions hold and that has no introductory
 % implication, but has an introduction with wards (wards/), has the verdict
@@ -251,10 +256,17 @@ no_guard2(no, Nm, Rs, R?) :- ground(Nm?), ground(Rs?) | reads(Rs?, 1, Nm?, R).
 procedure reads(RoleSpecs?, Integer?, Constant?, Faults).
 reads([], _, _, []).
 reads([RS|Rs], J, Nm, R?) :- ground(RS?), ground(Rs?), integer(J?), ground(Nm?) |
-    reading_role(RS?, A),
+    no_literal(RS?, A),
     J1 := J? + 1,
     reads(Rs?, J1?, Nm?, T),
     reads1(A?, J?, Nm?, T?, R).
+
+% The role has no literal in the head: it adds no atom, and deletes none, with an
+% anonymous variable or without.
+procedure no_literal(RoleSpec?, Ans).
+no_literal(RS, R?) :- ground(RS?) |
+    rs_add(RS?, P), rs_marked_del(RS?, M),
+    atoms_none(P?, A), atoms_none(M?, B), both_yes(A?, B?, R).
 
 procedure reads1(Ans?, Integer?, Constant?, Faults?, Faults).
 reads1(no, _, _, T, T?).
@@ -792,15 +804,20 @@ candidates([Q|Qs], _, [Q?|Qs?], yes).
 % --- W5, the act with no guard changes a state --------------------------------------
 % An atom x:s of the head with not x:s' in the body, s an instance of s': s is s'
 % or is obtained from it by a term for each anonymous variable.  Or an atom that
-% the head deletes at x, and no atom that the head adds at x has a common
-% instance with it.
+% the head deletes at x and the body has at x, and no atom that the head adds at x
+% has a common instance with it.  An atom deleted with no anonymous variable is in
+% the body by W2; one with an anonymous variable is where the body has it so.
 procedure some_change(RoleSpecs?, Ans).
 some_change([], no).
 some_change([RS|Rs], R?) :- ground(RS?) |
     rs_add(RS?, P),
     rs_del(RS?, M),
+    rs_clear(RS?, C),
+    rs_keep(RS?, K),
+    atoms_in(C?, K?, C1),
+    atoms_app(M?, C1?, M1),
     rs_forb(RS?, N),
-    some_change1(P?, M?, N?, A),
+    some_change1(P?, M1?, N?, A),
     some_change(Rs?, B),
     or_yes(A?, B?, R).
 
@@ -809,6 +826,19 @@ some_change1(P, M, N, R?) :- ground(P?) |
     some_new(P?, N?, A),
     some_gone(M?, P?, B),
     or_yes(A?, B?, R).
+
+% The atoms of the first list that are in the second.
+procedure atoms_in(Atoms?, Atoms?, Atoms).
+atoms_in([], _, []).
+atoms_in([A|As], K, R?) :- ground(A?), ground(K?) |
+    atom_in(K?, A?, M),
+    atoms_in(As?, K?, R1),
+    atom_if(M?, yes, A?, R1?, R).
+
+procedure atom_in(Atoms?, Atom?, Ans).
+atom_in([], _, no).
+atom_in([X|_], A, yes) :- X? =?= A? | true.
+atom_in([_|Xs], A, R?) :- otherwise | atom_in(Xs?, A?, R).
 
 procedure some_new(Atoms?, Atoms?, Ans).
 some_new([], _, no).
@@ -838,19 +868,98 @@ procedure const_eq(Constant?, Constant?, Ans).
 const_eq(P, Q, yes) :- P? =?= Q? | true.
 const_eq(_, _, no) :- otherwise | true.
 
-procedure args_common(Args?, Args?, Ans).
-args_common([], [], yes).
-args_common([A|As], [B|Bs], R?) :- arg_common(A?, B?, X), args_common(As?, Bs?, Y), both_yes(X?, Y?, R).
-args_common(_, _, no) :- otherwise | true.
+% The arguments As and Bs have a common instance, the variables of the two taken
+% apart: a most general unifier is found.  sd(1, A) is an argument of As and
+% sd(2, B) one of Bs; the wildcard is a new variable at each occurrence, bound by
+% nothing; bd(V, T) binds the variable V to T.
+Sided  ::= sd(Integer, Arg).
+Bind   ::= bd(Sided, Sided).
+Binds  ::= [] ; [Bind | Binds].
+Unified ::= unified(Binds) ; apart.
 
-% Two arguments have no common instance where both are values and differ, or are
-% compound values of two functors or with two such arguments, or one is each.
-procedure arg_common(Arg?, Arg?, Ans).
-arg_common(A, B, yes) :- A? =?= B? | true.
-arg_common(cmp(F, As), cmp(G, Bs), R?) :- otherwise |
-    const_eq(F?, G?, X), args_common(As?, Bs?, Y), both_yes(X?, Y?, R).
-arg_common(A, B, R?) :- otherwise |
-    is_value(A?, X), is_value(B?, Y), both_yes(X?, Y?, Z), flip(Z?, R).
+procedure args_common(Args?, Args?, Ans).
+args_common(As, Bs, R?) :- args_unify(As?, 1, Bs?, 2, unified([]), U), is_unified(U?, R).
+
+procedure is_unified(Unified?, Ans).
+is_unified(unified(_), yes).
+is_unified(apart, no).
+
+procedure args_unify(Args?, Integer?, Args?, Integer?, Unified?, Unified).
+args_unify([], _, [], _, U, U?).
+args_unify([A|As], I, [B|Bs], J, unified(E), U?) :- integer(I?), integer(J?) |
+    arg_unify(sd(I?, A?), sd(J?, B?), E?, U1),
+    args_unify(As?, I?, Bs?, J?, U1?, U).
+args_unify(_, _, _, _, _, apart) :- otherwise | true.
+
+procedure arg_unify(Sided?, Sided?, Binds?, Unified).
+arg_unify(X, Y, E, U?) :- ground(E?) |
+    walk(X?, E?, E?, X1),
+    walk(Y?, E?, E?, Y1),
+    walked_unify(X1?, Y1?, E?, U).
+
+% What a variable is bound to, or the argument.
+procedure walk(Sided?, Binds?, Binds?, Sided).
+walk(X, [], _, X?).
+walk(X, [bd(V, T)|_], E, Y?) :- X? =?= V?, ground(E?) | walk(T?, E?, E?, Y).
+walk(X, [_|Bs], E, Y?) :- otherwise | walk(X?, Bs?, E?, Y).
+
+procedure walked_unify(Sided?, Sided?, Binds?, Unified).
+walked_unify(X, Y, E, U?) :- ground(X?), ground(Y?) |
+    sided_kind(X?, K),
+    sided_kind(Y?, L),
+    kinds_unify(K?, L?, X?, Y?, E?, U).
+
+Kind ::= k_any ; k_var ; k_value.
+procedure sided_kind(Sided?, Kind).
+sided_kind(sd(_, any), k_any).
+sided_kind(sd(_, A), K?) :- otherwise | is_value(A?, V), kind_of(V?, K).
+
+procedure kind_of(Ans?, Kind).
+kind_of(yes, k_value).
+kind_of(no, k_var).
+
+procedure kinds_unify(Kind?, Kind?, Sided?, Sided?, Binds?, Unified).
+kinds_unify(k_any, _, _, _, E, unified(E?)).
+kinds_unify(k_var, k_any, _, _, E, unified(E?)).
+kinds_unify(k_value, k_any, _, _, E, unified(E?)).
+kinds_unify(k_var, k_var, X, Y, E, U?) :- bind_var(X?, Y?, E?, U).
+kinds_unify(k_var, k_value, X, Y, E, U?) :- bind_var(X?, Y?, E?, U).
+kinds_unify(k_value, k_var, X, Y, E, U?) :- bind_var(Y?, X?, E?, U).
+kinds_unify(k_value, k_value, X, Y, E, U?) :- values_unify(X?, Y?, E?, U).
+
+procedure bind_var(Sided?, Sided?, Binds?, Unified).
+bind_var(V, T, E, U?) :- ground(V?), ground(T?), ground(E?) |
+    occurs(T?, V?, E?, O),
+    bind_unless(O?, V?, T?, E?, U).
+
+% Occ: the two are one variable, the second is in the first, or neither.
+Occ ::= o_same ; o_inside ; o_none.
+procedure bind_unless(Occ?, Sided?, Sided?, Binds?, Unified).
+bind_unless(o_same, _, _, E, unified(E?)).
+bind_unless(o_inside, _, _, _, apart).
+bind_unless(o_none, V, T, E, unified([bd(V?, T?)|E?])).
+
+procedure occurs(Sided?, Sided?, Binds?, Occ).
+occurs(X, V, _, o_same) :- X? =?= V? | true.
+occurs(sd(I, cmp(_, As)), V, E, O?) :- otherwise | occurs_args(As?, I?, V?, E?, O).
+occurs(_, _, _, o_none) :- otherwise | true.
+
+procedure occurs_args(Args?, Integer?, Sided?, Binds?, Occ).
+occurs_args([], _, _, _, o_none).
+occurs_args([A|As], I, V, E, O?) :- integer(I?), ground(V?), ground(E?) |
+    walk(sd(I?, A?), E?, E?, X),
+    occurs(X?, V?, E?, O1),
+    occurs_args1(O1?, As?, I?, V?, E?, O).
+
+procedure occurs_args1(Occ?, Args?, Integer?, Sided?, Binds?, Occ).
+occurs_args1(o_none, As, I, V, E, O?) :- occurs_args(As?, I?, V?, E?, O).
+occurs_args1(_, _, _, _, _, o_inside) :- otherwise | true.
+
+procedure values_unify(Sided?, Sided?, Binds?, Unified).
+values_unify(sd(I, cmp(F, As)), sd(J, cmp(G, Bs)), E, U?) :- F? =?= G? |
+    args_unify(As?, I?, Bs?, J?, unified(E?), U).
+values_unify(sd(_, A), sd(_, B), E, unified(E?)) :- otherwise, A? =?= B? | true.
+values_unify(_, _, _, apart) :- otherwise | true.
 
 procedure is_value(Arg?, Ans).
 is_value(val(_), yes).
@@ -866,6 +975,56 @@ change_faults(no, Nm, Rs, R?) :- some_change(Rs?, A), change_faults1(A?, Nm?, R)
 procedure change_faults1(Ans?, Constant?, Faults).
 change_faults1(yes, _, []).
 change_faults1(no, Nm, [no_change(Nm?)]).
+
+% --- W3, two atoms of a counted predicate ---------------------------------------------
+% A counted atom of the paper, note(y, coin, n), has a set of notes in the term,
+% its last argument, a variable that the schema lists as set(X) and an atom has
+% as num(X).  Two that the head adds at one agent, or two that it deletes there,
+% have no common instance but for that argument.
+procedure set_vars(Args?, Args).
+set_vars([], []).
+set_vars([set(X)|As], [num(X?)|R?]) :- set_vars(As?, R).
+set_vars([_|As], R?) :- otherwise | set_vars(As?, R).
+
+procedure counted_faults(RoleSpecs?, Integer?, Constant?, Args?, Faults).
+counted_faults([], _, _, _, []).
+counted_faults([RS|Rs], J, Nm, Ss, R?) :- ground(RS?), integer(J?), ground(Nm?), ground(Ss?) |
+    J1 := J? + 1,
+    counted_faults(Rs?, J1?, Nm?, Ss?, T),
+    rs_marked_del(RS?, M),
+    twice_faults(M?, J?, Nm?, Ss?, T?, T1),
+    rs_add(RS?, P),
+    twice_faults(P?, J?, Nm?, Ss?, T1?, R).
+
+procedure twice_faults(Atoms?, Integer?, Constant?, Args?, Faults?, Faults).
+twice_faults([], _, _, _, T, T?).
+twice_faults([A|As], J, Nm, Ss, T, R?) :- ground(A?), ground(As?), integer(J?), ground(Nm?), ground(Ss?) |
+    twice_faults(As?, J?, Nm?, Ss?, T?, T1),
+    kind_counted(A?, Ss?, K),
+    counted_kinds(As?, Ss?, Ks),
+    twice(K?, Ks?, B),
+    fault_if(B?, counted_twice(Nm?, J?, A?), T1?, R).
+
+% The atom of a counted predicate with no number, in a list of one; no other atom.
+procedure kind_counted(Atom?, Args?, Atoms).
+kind_counted(atom(P, As), Ss, R?) :- ground(Ss?) |
+    but_last(As?, Bs, L),
+    args_member(Ss?, L?, M),
+    atom_if(M?, yes, atom(P?, Bs?), [], R).
+
+procedure but_last(Args?, Args, Arg).
+but_last([], [], any).
+but_last([L], [], L?).
+but_last([A, B|As], [A?|R?], L?) :- but_last([B?|As?], R, L).
+
+procedure counted_kinds(Atoms?, Args?, Atoms).
+counted_kinds([], _, []).
+counted_kinds([A|As], Ss, R?) :- ground(Ss?) |
+    kind_counted(A?, Ss?, K), counted_kinds(As?, Ss?, Ks), atoms_app(K?, Ks?, R).
+
+procedure twice(Atoms?, Atoms?, Ans).
+twice([], _, no).
+twice([A|_], Ks, R?) :- some_common(Ks?, A?, R).
 
 % --- W1 and W4, the computable atoms --------------------------------------------------
 % The head has no computable atom, and no computable atom has an anonymous
@@ -958,13 +1117,19 @@ procedure formed(NSchema?, Schema?, Decls?, Faults).
 formed(NS, S, Ev, R?) :- ground(NS?), ground(S?), ground(Ev?) |
     sch_name(S?, Nm),
     sch_roles(S?, Rs),
+    sch_roles(S?, Rs1),
     sch_bound(S?, Bd),
     head_added(S?, Pa),
     head_deleted(S?, Da),
     nsch_constraint(NS?, Cn),
     context(Cn?, S?, Ev?, Cx),
     nsch_vars(NS?, Vs0),
-    formed1(Nm?, Rs?, Bd?, Pa?, Da?, Vs0?, Cx?, R).
+    formed1(Nm?, Rs?, Bd?, Pa?, Da?, Vs0?, Cx?, F1),
+    nsch_vars(NS?, Vs1),
+    set_vars(Vs1?, Ss),
+    sch_name(S?, Nm1),
+    counted_faults(Rs1?, 1, Nm1?, Ss?, F2),
+    faults_app(F2?, F1?, R).
 
 % de(Ev, Fn, Der): the predicates that are not primitive, computable and
 % derived, the functional ones, and the clauses of the derived ones.

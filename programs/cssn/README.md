@@ -23,7 +23,7 @@ The platform carries the two widget declarations the compiler prints, `Approval 
 | `platform.vglp` | the canonical CVA platform of Children, as printed |
 | `compile.sh` | prints `platform.vglp` from the contract, or checks it |
 | `miniapp.glp` | `miniapp/3`, the same file as `../apps/gsg/miniapp.glp` |
-| `person.glp` | the scripted person, by role, with the keys the person knows, by which its script names its peers: the village's seven, and `fig_alice` to `fig_dave` of the app's scenario; `village_person/6`, a parent looking also at their children's phones |
+| `person.glp` | the scripted person, by role, with the keys the person knows, by which its script names its peers: the village's seven, and `fig_alice` to `fig_dave` of the app's scenario, `greeter` and `onlooker` of the super-app's plays (`programs/social/cssn_boot.glp`, `both_boot.glp`); `village_person/6`, a parent looking also at their children's phones |
 | `plays.glp` | `play_village/7`, the village of Section 4.6.3, and `play_figure/4`, the app's scenario with all four persons scripted, each with no super-app |
 | `self.glp` | the platform's types written again, the router's types, and the exports |
 | `../sglp/cssn/` | CSSN's simulation under sGLP, CSSN's files under `programs/sglp`, where a simulation of another project's platform lives (sGLP #11, Code_inbox 2026-11-07 21:21 UTC, Udi approving): `CSSN_sglp.glp`, the profiles in sGLP's term form, and `sim/`, the measures of a run's log and the figure of its edges |

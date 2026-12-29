@@ -2196,8 +2196,8 @@ pp_wp(F, As, K, Nm, All, Tys, Tl, Ls?) :- ground(As?), ground(Nm?), integer(K?) 
     w_answer_clauses(WVs?, F?, Nm?, All?, Tl?, Ls2).
 %% discard_clause(Nm?, N?, Tail?, Ls): the first clause of the answer procedure
 %% Nm of N arguments, the program's writer its third from last: where the
-%% reader of that writer occurs nowhere, the program having withdrawn the
-%% question, the answer procedure ends, handing the program no answer and
+%% reader of that writer is reachable from no goal, the program having withdrawn
+%% the question, the answer procedure ends, handing the program no answer and
 %% logging none (Section 3, Definition "Relay"; the GLP paper,
 %% appendix-guards.tex, the guard widowed_writer/1).
 %% answer_decl(Nm?, Ts?, Tail?, Ls): the declaration of the answer procedure Nm

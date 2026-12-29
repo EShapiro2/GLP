@@ -78,6 +78,13 @@ class _Launched implements AgentStateStore {
   Future<void> saveProgram(Uint8List program) =>
       _write(() => store.saveProgram(program));
   @override
+  Future<void> discard() => _write(store.discard);
+  @override
+  Future<int?> loadIncarnation() => store.loadIncarnation();
+  @override
+  Future<void> saveIncarnation(int incarnation) =>
+      _write(() => store.saveIncarnation(incarnation));
+  @override
   Future<bool> loadRunning() => store.loadRunning();
   @override
   Future<void> saveRunning(bool running) =>
