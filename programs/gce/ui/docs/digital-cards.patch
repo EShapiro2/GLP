@@ -1,15 +1,17 @@
 --- a/programs/gce/ui/App.ui
 +++ b/programs/gce/ui/App.ui
-@@ -7,7 +7,7 @@
+@@ -7,46 +7,57 @@
      LIST Apps: "Alice has App of Carol installed" STARTS App OPENS App
  
  SCREEN People ABOUT Alice:
--    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, permission, permission_received, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed OPENS Person
-+    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, permission, permission_received, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed, encountered, link_received, lookup_shown, lookup_unshown, program_request, serial_reserved, supplied OPENS Person
-     Make friends: Acquaint AND Befriend, Bob FROM nearby
+-    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, permission, permission_received, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving OPENS Person
+-    Make friends: Acquaint AND Befriend, Bob FROM nearby
++    LIST People: PERSONS WITH knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, permission, permission_received, registered, spent, lists_shown, lists_unshown, lists_program, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving, encountered, link_received, lookup_shown, lookup_unshown, program_request, serial_reserved, supplied OPENS Person
++    Make friends: Acquaint AND Befriend, Bob TYPED
      Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
-     Encounter: Bob TYPED
-@@ -15,37 +15,44 @@
+-    Encounter: Bob TYPED
++    Encounter: Alice and Bob may jointly meet at an open place, Bob TYPED, Spot FROM is_at, SpotTwo TYPED
+ 
  SCREEN Store ABOUT Alice:
      LIST Available apps: "Alice holds Prog of Carol" OPENS Program
      LIST Stores: FROM trusts_store OPENS Shop
@@ -20,7 +22,9 @@
  SCREEN Settings ABOUT Alice:
      SHOW Alice: identity, person, open_place, ward, retired, store, rendezvous_server, directory
 -    Establish: Alice may establish an identity
-+    Establish:
++    Be a person:
++    Appear: Alice may appear at the place There at Now, There TYPED, Now FROM time
++    Go: Alice may go from the place Here to the place There at Now, Here FROM is_at, There TYPED, Now FROM time
      Open place: Alice may declare her place open
      Close place: Alice may close her place
      Sign link: Alice may sign Link as an invitation link that names Dave, Dave FROM knows, Link TYPED
@@ -42,6 +46,9 @@
      Delist me unshown: Alice may delist from Dora by Mail under Name off its page, Dora TYPED, Mail TYPED, Name TYPED
      Sign: Alice may create Item by signing it, Item TYPED
      LIST Items: "Alice holds the item Item"
++    LIST Clock: "Alice has the current time Now"
++    LIST Places: "Alice is at the place Here since Now"
+     LIST Signatures: "Alice holds the item Item with the signatures Seals"
 -    Enter: Alice may create Wendy, and Wendy must consent, Wendy TYPED
 -    Make guardian: Those who decide for Wendy may make Alice a guardian of Wendy, Wendy TYPED, Decider FROM friend, Codecider TYPED
 -    End guardian: Those who decide for Wendy, other than Bob, may end Bob's guardianship of Wendy, Bob TYPED, Wendy FROM guardian, Codecider TYPED
@@ -68,16 +75,16 @@
      Delist: Alice may delist from Dave Prog of Bob, Dave FROM guardian, Bob TYPED, Prog TYPED
  
  SCREEN App ABOUT "Alice has App of Carol installed":
-@@ -63,7 +70,7 @@
+@@ -64,7 +75,7 @@
  
  SCREEN Person ABOUT Bob:
      QUESTIONS
--    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant
-+    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant, encountered, link_received, lookup_shown, lookup_unshown, program_request, serial_reserved, supplied
+-    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving
++    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving, encountered, link_received, lookup_shown, lookup_unshown, program_request, serial_reserved, supplied
      Befriend: Alice and Bob may jointly become friends
      Trust: Alice may declare trust in Bob as a developer, Bob FROM knows
      Untrust: Alice may withdraw her declaration of trust in Bob as a developer, Bob FROM trusts_developer
-@@ -71,15 +78,14 @@
+@@ -72,15 +83,14 @@
      Introduce: Alice may introduce Bob to Carol, Carol FROM knows
      Trust store: Alice may declare trust in Bob, Carol FROM knows
      Permit: Alice may give Bob Perm that names Dave, Dave FROM knows, Perm TYPED
@@ -96,16 +103,39 @@
      Open store: Alice may make Bob a store
      Open server: Alice may make Bob a rendezvous server
      Open directory: Alice may make Bob a directory
-@@ -88,5 +94,5 @@
+@@ -88,6 +98,6 @@
+ 
  SCREEN Shop ABOUT Dave:
      QUESTIONS
-     SHOW Dave: store, lists_program, listing_signed
+-    SHOW Dave: store, lists_program, listing_signed
 -    Install from store: Alice may install from a store Prog of Bob, Bob TYPED, Prog TYPED
++    SHOW Dave: store, lists_program
 +    Install from store: Alice may ask the store Dave for Prog, Prog TYPED
      Untrust store: Alice may withdraw her declaration of trust in Dave
 --- a/programs/gce/ui/App.style
 +++ b/programs/gce/ui/App.style
-@@ -76,11 +76,23 @@
+@@ -35,10 +35,18 @@
+ Install IS PRIMARY.
+ Install IS IMPORTANT.
+ 
+-Establish IS CALLED "Set up my identity".
+-Establish IS UNDER "You".
++Be a person IS CALLED "Set up my identity".
++Be a person IS UNDER "You".
+ Acquaint IS CALLED "Add someone by their code".
+ Encounter IS CALLED "Meet someone in person".
++Appear IS CALLED "Say where I am".
++Appear IS UNDER "Being found".
++Go IS CALLED "Say where I went".
++Go IS UNDER "Being found".
++There IS CALLED "The place".
++SpotTwo IS CALLED "The place where you both are".
++Clock IS EMPTY AS "Not known yet.".
++Places ARE EMPTY AS "Not said yet.".
+ Open place IS CALLED "Let people nearby see me".
+ Open place IS UNDER "Being found".
+ Close place IS CALLED "Stop letting people nearby see me".
+@@ -77,11 +85,23 @@
  Delist me IS UNDER "Directories".
  Delist me unshown IS CALLED "Remove my hidden listing".
  Delist me unshown IS UNDER "Directories".
@@ -132,7 +162,7 @@
  Make guardian IS UNDER "Wards".
  End guardian IS CALLED "End a guardian's role".
  End guardian IS UNDER "Wards".
-@@ -110,8 +122,6 @@
+@@ -111,8 +131,6 @@
  Forward IS CALLED "Send an item".
  Ward befriend IS CALLED "Befriend for my ward".
  Ward befriend IS UNDER "Wards".
@@ -141,7 +171,7 @@
  Unfriend IS CALLED "End friendship".
  Guardian unfriend IS CALLED "End friendship with my ward".
  Guardian unfriend IS UNDER "Wards".
-@@ -127,3 +137,4 @@
+@@ -128,3 +146,4 @@
  Open directory IS UNDER "More".
  List IS CALLED "List an app in their store".
  List IS UNDER "Stores".
@@ -153,10 +183,19 @@
      SHOW Alice: identity, person
      LIST Contacts: PERSONS WITH knows, friend OPENS Person
 -    Establish: Alice may establish an identity
-+    Establish:
++    Be a person:
      Make friends: Acquaint AND Befriend, Bob TYPED
      Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
      Befriend: Alice and Bob may jointly become friends, Bob FROM knows
+--- a/programs/gce/ui/Friendship.style
++++ b/programs/gce/ui/Friendship.style
+@@ -4,5 +4,5 @@
+ Make friends IS PRIMARY.
+ Unfriend IS IN THE MENU.
+ Acquaint IS CALLED "Add someone".
+-Establish IS CALLED "Set up my identity".
++Be a person IS CALLED "Set up my identity".
+ Make friends IS IMPORTANT.
 --- a/programs/gce/ui/Groups.ui
 +++ b/programs/gce/ui/Groups.ui
 @@ -5,7 +5,7 @@
@@ -164,18 +203,46 @@
      LIST Groups: "Alice is a member of the group Hikers of Bob" OPENS Group
      LIST Contacts: PERSONS WITH knows, friend OPENS Chat
 -    Establish: Alice may establish an identity
-+    Establish:
++    Be a person:
      Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
      Create: Alice may create Hikers, Hikers TYPED, THEN IT
      Close: Alice may close Hikers by leaving it, Hikers FROM leader
+--- a/programs/gce/ui/Groups.style
++++ b/programs/gce/ui/Groups.style
+@@ -4,7 +4,7 @@
+ Text IS LONG.
+ Groups ARE A GRID.
+ Join IS IN THE BAR.
+-Establish IS CALLED "Set up my identity".
++Be a person IS CALLED "Set up my identity".
+ Acquaint IS CALLED "Add a contact".
+ Create IS CALLED "New group".
+ Hikers IS NEW AS Group1.
 --- a/programs/gce/ui/Chess.ui
 +++ b/programs/gce/ui/Chess.ui
-@@ -5,7 +5,7 @@
+@@ -5,7 +5,8 @@
      SHOW Alice: identity, person
      LIST Games: "Alice plays Game against Bob at Board since Day" OPENS Game
      LIST Friends: PERSONS WITH knows, friend, won, drawn OPENS Person
 -    Establish: Alice may establish an identity
-+    Establish:
++    LIST Clock: "Alice has the current time Now"
++    Be a person:
      Make friends: Acquaint AND Befriend, Bob FROM PERSONS
      Start: Alice and Bob may jointly start Game at Board on Day with Limit days a move, Bob FROM friend, Game TYPED, Limit TYPED, THEN IT
      Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
+--- a/programs/gce/ui/Chess.style
++++ b/programs/gce/ui/Chess.style
+@@ -8,7 +8,7 @@
+ Start IS CALLED "New game".
+ Start IS PRIMARY.
+ Start as black IS CALLED "New game, I play black".
+-Establish IS CALLED "Set up my identity".
++Be a person IS CALLED "Set up my identity".
+ Acquaint IS CALLED "Add a contact (no friendship)".
+ Acquaint IS IN THE MENU.
+ Unfriend IS CALLED "End friendship".
+@@ -27,3 +27,4 @@
+ Draw IS IN THE MENU.
+ Resign IS IN THE MENU.
+ Win IS IN THE MENU.
++Clock IS EMPTY AS "Not known yet.".

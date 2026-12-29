@@ -19,15 +19,6 @@ for d in "$TMP"/calc/contracts/*/; do
   [ -f "$d/logic-pragmas.txt" ] && cp "$d/logic-pragmas.txt" "$TMP/calc/gr/$n.txt"
   [ -f "$d/contract.txt" ] && cp "$d/contract.txt" "$TMP/calc/rev/$n.txt"
 done
-# GCE's own contracts are read from their files under programs/gce (NAME.txt: the contract, then its Logic pragmas,
-# then its Interface pragmas), which the app's platforms were printed from, not from the Calculus's copies.
-for f in "$GLP"/programs/gce/*/*.txt; do
-  n=$(basename "$f" .txt)
-  grep -q '^% Owner: GCE' "$f" && grep -qx 'Logic pragmas' "$f" || continue
-  awk '!/^%/ && /^Logic pragmas$/ {exit} !/^%/' "$f" > "$TMP/calc/rev/$n.txt"
-  { echo "$n"; awk 'f && /^Interface pragmas$/ {exit} f {print} /^Logic pragmas$/ {f=1}' "$f"; } > "$TMP/calc/gr/$n.txt"
-  grep -q "| $n |" "$TMP/calc/NAMES.txt" || echo "GCE | $n | $n | $(echo "$n" | tr 'A-Z' 'a-z') | $(echo "$n" | tr 'A-Z' 'a-z')" >> "$TMP/calc/NAMES.txt"
-done
 rc=0
 for n in App Friendship Groups Chess; do
   # the schemas of the contract and of each of its supercontracts, whose acts the app has too

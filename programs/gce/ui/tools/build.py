@@ -272,10 +272,10 @@ def vocab(gr):
     return v
 
 
-def functional(gr, voc):
-    """The predicates of the phrases of a line 'Functional: x sees that the first position is b; ...'."""
-    said = {re.sub(r', for \w+$', '', f.strip()) for l in gr if l.startswith('Functional: ')
-            for f in l[len('Functional: '):].rstrip('.').split('; ')}
+def declared(gr, voc, kind):
+    """The predicates of the phrases of a line 'Functional: x sees that the first position is b; ...', or 'Computable: ...'."""
+    said = {re.sub(r', for \w+$', '', f.strip()) for l in gr if l.startswith(kind + ': ')
+            for f in l[len(kind) + 2:].rstrip('.').split('; ')}
     return {k for k, x in voc.items() if x['phrase'] in said}
 
 
@@ -346,14 +346,15 @@ def main():
     changed = [a.split('=', 1)[1] for a in sys.argv if a.startswith('--changed=')]
     names = names_of(calc)
     order = chain(calc, name, names)
-    voc, sent, texts, iface, tabs, fun = {}, {}, [], {}, {}, set()
+    voc, sent, texts, iface, tabs, fun, computed = {}, {}, [], {}, {}, set(), set()
     for n in order:
         gr = open(os.path.join(calc, 'gr', n + '.txt')).read().split('\n')
         rev = open(os.path.join(calc, 'rev', n + '.txt')).read().rstrip('\n').split('\n')
         # a predicate's first phrase in the chain is its most general; a later contract may phrase a special case
         for k, x in vocab(gr).items():
             voc.setdefault(k, x)
-        fun |= functional(gr, vocab(gr))
+        fun |= declared(gr, vocab(gr), 'Functional')
+        computed |= declared(gr, vocab(gr), 'Computable')
         for t, s in clauses(gr).items():
             m = re.match(r'^(\w[\w ]*):(\d+)', s)
             s = re.split(r', (?:provided|only if|with the consent of)', s)[0].rstrip('.')
@@ -378,6 +379,9 @@ def main():
                 raise SystemExit('%s and a supercontract of it each have an act named %s, and the acts differ' % (name, x['name']))
             if not twin:
                 ss.append(x)
+    # a computable predicate is no fact of a person's state (the Calculus, sections/01b-contract-object.tex, the paragraph "Truth"), so no screen shows it; the
+    # term of the schemas names the ones that its schemas use, and the contract declares the others
+    envs += sorted(p for p in computed if p not in envs)
     for s in ss:
         title = s['name'].replace('_', ' ').capitalize()
         s['button'] = title

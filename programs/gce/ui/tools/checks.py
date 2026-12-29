@@ -21,9 +21,9 @@ CONTRACTS = {
     "Base": ("Base", ["1. ■ Join: Alice may join.", "2. ■ Meet: Alice and Bob may jointly meet.",
                       "Logic pragmas.", "Vocabulary: x is a person = person(x); x knows y = knows(x,y)."], TERM % ("", ", ".join([JOIN, MEET]))),
     "Play": ("Play is a subcontract of Base.", ["1. ■ Move: Alice may move against Bob from Board to Next.", "Logic pragmas.",
-             "Vocabulary: x plays y at b = at(x,y,b); x has the colour s = colour(x,s); x sees that the side to move of b is s = side(x,b,s); x sees that c is legal after b = follows(x,c,b).",
+             "Vocabulary: x plays y at b = at(x,y,b); x has the colour s = colour(x,s); x sees that the side to move of b is s = side(x,b,s); x sees that c is legal after b = follows(x,c,b); x sees that b is lost = lost(x,b).",
              "Functional: x sees that the side to move of b is s.",
-             "Computable: x sees that the side to move of b is s; x sees that c is legal after b."], TERM % (", side, follows", MOVE)),
+             "Computable: x sees that the side to move of b is s; x sees that c is legal after b; x sees that b is lost."], TERM % (", side, follows", MOVE)),
     "Heir": ("Heir inherits from Play.", ["Logic pragmas."], TERM % (", side, follows", MOVE)),
     "Last": ("Last is a subcontract of Heir.", ["Logic pragmas."], TERM % ("", "")),
     "Two Base": ("Two Base is a subcontract of Base.", ["Logic pragmas."], TERM % ("", "")),
@@ -79,6 +79,8 @@ def main():
         check("a subcontract has the acts of its supercontract", list(acts) == ["join", "meet", "move"], e or list(acts))
         d = acts.get("move", {}).get("derived")
         check("a functional phrase gives its last value, and a legal move is the person's to give", d is not None and set(d) == {"Side", "SideTwo"}, d)
+        env = json.load(open(sim))["env"] if c == 0 else []
+        check("a computable phrase that no act uses is no fact to show", set(env) == {"today", "side", "follows", "lost"}, e or env)
         c, o, e = run(sys.executable, BUILD, t, "Clash", os.path.join(t, "Clash.json"), t)
         check("two different acts of one name are refused", c != 0 and "each have an act named join" in e, e or o)
 
