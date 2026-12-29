@@ -535,11 +535,11 @@ play_reconnect_answered :-
 %% then two addresses: each address is passed to the reconnection,
 %% address(A), and none is not.  The agent's stream ends once the two have
 %% come.
-imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
+imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, Stream(Key)?, NetInStream, NetOutStream, Stream(RcEvent)).
 exported procedure play_address_passed(Stream(RcEvent)).
 play_address_passed(Es?) :-
     self_key(K),
-    channels # channels(K?, 1, [], Os?, [], [none, address("1.1.1.1:1"), address("2.2.2.2:2")], _, _, Es0),
+    channels # channels(K?, 1, [], Os?, [], [none, address("1.1.1.1:1"), address("2.2.2.2:2")], [], _, _, Es0),
     first_two(Es0?, Es, Os).
 
 %% first_two(Es0, Es, Os): the first two events of Es0, and then the end of the agent's stream Os.
