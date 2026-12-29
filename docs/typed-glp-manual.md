@@ -900,6 +900,18 @@ Section 9.4 notes that `_` and `_?` in type definitions are type symbols (meanin
 
 The checker compares a writer and its reader only when both occur in one program. When a channel crosses a boundary the checker does not span — two modules typed against different message definitions, or two agents — each side is checked against its own definition and the two are never compared. If the producer's slot carries no `?` (it forwards a reader) while the consumer's slot carries `?` (it expects to write), both sides type-check yet the channel stalls: a reader meets a reader and never commits. Make the slot polarity identical on both sides. This is the runtime boundary of the Moded-Types paper, §Type-Compatible Attestation Between Agents.
 
+### 16.5 No Value Where the Other Party Gives It
+
+On a path of a clause head or a body goal that ends at a functor or a constant, mode inversions occur at most once (TGLP, `sections/well-typing.tex`, `def:well-typed-clause`, condition 4).  So a clause writes a variable, never a value, at a `?` slot of a term it gives.
+
+```prolog
+procedure consumer(Channel(Stream(Item), Closed)?).
+boot :- produce(S), consumer(ch(S?, closed)).    %% refused: consumer gives the Out of its channel
+boot :- produce(S), consumer(ch(S?, _)).         %% accepted
+```
+
+A difference list is the same: a caller of `dl_to_list` writes `[1, 2, 3 | T?] \ T`, and `[1, 2, 3] \ []` is refused.
+
 ---
 
 ## 17. Parameterized Types
