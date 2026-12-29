@@ -169,8 +169,11 @@ def main():
                 print(f'papers: {d} built at {head[:8]}')
             st.update(head=head, changed=changed, recipe=recipe)
             st.pop('error', None)
+            st.pop('failing', None)
         except Exception as e:
             st['error'] = str(e)[:500]
+            # Since when the PDF served is older than its source: papers/state.json of the site has it (tools/build.py).
+            st.setdefault('failing', dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'))
             print(f'papers: {d}: {e}')
         a = arxiv_of(d)
         if a:
