@@ -1,4 +1,4 @@
-# Code T50's handover, 2026-12-29 23:20 UTC
+# Code T50's handover, 2026-12-29 23:42 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
@@ -24,15 +24,15 @@ Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres 
 
 - `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the printed Logic pragmas of `spheres` where they are behind (Calculus T32, 17:30 UTC).
 - GO `claude/project-thread-1qhwaq` 71930c40e, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m`.
-- GCE `claude/project-thread-1gjma6` 3489232f2 or later; GUI `claude/project-thread-m9hj8o` ae58e8df2, the four cards.
-- GW `claude/gw-t7-w7-conditions`.  GW, GFF and GSA will bring their files to `spheres`.
+- GCE `claude/project-thread-1gjma6` 550f8856e; GUI `claude/project-thread-m9hj8o` ae58e8df2, the four cards.
+- GW `claude/gw-t7-w7-conditions` 0adc48319; GFF `claude/project-thread-cayr2n` 69b2a1ecc.
 - GM `claude/project-thread-qlnybi` cb2e5a9f9, its `Matching.txt` on the conflict; write "meeting key" in `Anonymous-Rendezvous.txt`.
-- GRH `GRH`; GSA 2ea580dec.
+- GRH `GRH`; GSA acdaff571.
 - GGGA `claude/ggga-t6-distrust`; the rule of Distrust in `IFP_RULES` goes.
 - `IVMAT-buttons`, `IVMAT-cvgi`, CSSN `claude/cssn-children-app-1798350706`, `Website-site`.
 - `IVMAT-envkinds` only after the owners have written the pragmas of the phrases from outside their contracts.
 
-Merge `spheres` only with the owners' branches and with a reader of the buttons that takes the labels in the order of the text (vGLP T42, 22:51 UTC; IVMAT T3 writes it).  Then print all 96 records.  Until then compile no app from `spheres`.
+Proposed to Udi: `spheres`, the owners' branches and IVMAT T3's compiler go to `main` in one step, after the comparison; I make the branch `new-cascade`.  At the join add to each owner's file `% Sphere: digital.` or `% Sphere: abstract.`.  Until then compile no app from `spheres`.
 
 Print no platform of a contract that counts votes, and none of a subcontract, until the new compiler takes them; `main` keeps the apps that it has.
 
@@ -41,11 +41,11 @@ Print no platform of a contract that counts votes, and none of a subcontract, un
 - Udi, 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses."
 - Code puts no question to Udi, but to the coordinator, its sources in the project files first.
 
-## The two scheduled tasks
+## Scheduled
 
 Hourly sweep at minute 3, daily print 21:47 UTC.
 
 ## This machine
 
 - In `/home/user`: `glp` (main), `grassroots-mail`, `integration`, `gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
-- Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as the user `fl`, PATH in `/tmp/fl.env`; the suite needs `xxd`.
+- Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as `fl`, PATH in `/tmp/fl.env`; the suite needs `xxd`.
