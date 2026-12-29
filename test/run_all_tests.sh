@@ -4101,7 +4101,7 @@ CVA="$GLP_DIR/programs/vglp/cva"
 CVA_NAMES=$(mktemp)
 cat "$GLP_DIR/calculus/NAMES.txt" > "$CVA_NAMES"
 cva_cols=$(awk -F'|' '{ x = $1; gsub(/^[ \t]+|[ \t]+$/, "", x) } x == "name on main" { print NF; exit }' "$CVA_NAMES")
-for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZV; do
+for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZL XZV; do
     cva_a=$(printf '%s' "$cva_x" | tr 'A-Z-' 'a-z_')
     if [ "$cva_cols" = 5 ]; then printf '%s | %s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a" "$cva_a"; else printf '%s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a"; fi >> "$CVA_NAMES"
 done
@@ -4495,6 +4495,12 @@ check "CVA pragmas: ... and pragmas.sh exits 0 (computable)" "^exit 0$" "$cva_pz
 check "CVA pragmas: a computable atom that is not functional gives no value, which a field is to name, the functional one's not (notfunctional)" "XZF: Posting: Bob \[Post\] <ad>: refused; the fields the rule gives name Budget Ad, and Ad is unnamed" "$cva_pz_f"
 check "CVA pragmas: ... and pragmas.sh exits 1 (notfunctional)" "^exit 1$" "$cva_pz_f"
 check "CVA pragmas: a computable phrase that no Vocabulary entry has, refused (novocabulary)" 'the line "Computable" names "x reads in d the price n", which no Vocabulary entry has' "$cva_pz_v"
+# A variable that only a computable atom names at a role is not local to it, unless the atom is functional: XZL, Orga pays Bob the sum that a majority voted, which Alice names, <amount>, with the fee, which a functional atom gives at Orga, in no field (majority).
+cva_pzl=$(mktemp -d)
+printf '%s\n' '% Extends: nothing.' 'XZL' 'Orga, Bob and Alice are persons.' '1. ■ Pay. Alice may pay Bob for Orga.' 'Logic pragmas' 'Vocabulary: a majority of x voted to pay y n = majority(x,y,n); x has the fee f for y = fee(x,y,f).' 'Functional: x has the fee f for y.' 'Computable: a majority of x voted to pay y n; x has the fee f for y.' 'Interface pragmas' 'Payments: the payments of Alice.' 'Pay: Alice [Pay] <organisation> <person> <amount>' > "$cva_pzl/XZL.txt"
+cva_pzl_out=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzl/XZL.txt" "[schema(pay, ['Orga', 'Bob', 'Alice'], [num('Sum'), num('Fee')], [rs(unguarded, [], [atom(vote, [any, role(2), num('Sum')])], [atom(majority, [role(2), num('Sum')]), atom(fee, [role(2), num('Fee')])], []), rs(unguarded, [atom(paid, [])], [], [], []), rs(guarded, [], [], [atom(person, [])], [])])]" 2>&1; echo "exit $?")
+rm -rf "$cva_pzl"
+check "CVA pragmas: a variable that only a computable atom names at another role is a field, and what a functional one gives there is none (majority)" "XZL: Pay: Alice \[Pay\] <organisation> <person> <amount>: fields Orga Bob Sum$" "$cva_pzl_out"
 # A cleared atom, its wildcard among its arguments, requires nothing, so names no variable local to a role: Commercial Bank's Loan deletes every vote_lend(_, Bob, Sum, Day) at Orga's role, and Sum and Day are fields of Alice's line (GSC, Definition "Speech-act schema"; Calculus #11, vGLP_inbox.md, 2026-11-24 18:42 UTC) (cleared).
 cva_pcl=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XL' 'Orga, Bob and Alice are persons.' '1. ■ Loan. Alice may lend Bob for Orga.' 'Pragmas' 'Loans: the loans of Alice.' 'Loan: Alice [Loan] <organisation> <customer> <amount> <day>' '  Bob: Alice asks to lend you.' > "$cva_pcl/XL.txt"

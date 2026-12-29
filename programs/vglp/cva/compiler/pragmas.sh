@@ -288,8 +288,10 @@ sub find_schemas {
 if (defined $term && $term ne "") { $tsrc = $term; find_schemas(tparse()) }
 # A variable the constraint determines from the variables local to one role and those the schema-binding binds, that only that role’s atoms name, is local to that role, and is no place of the request: "so is a variable the constraint determines from the variables local to that role and the variables the schema-binding binds, as the count i_1 a treasurer’s state holds after minting k coins with i held before, i_1 = i + k" (vGLP 9ee6f87, Section 5.4, "Speech-act schemas as local specifications"), as local.glp’s det_locals decides it: an equality conjunct of the constraint whose one variable not local, of a coefficient not 0, is of the head.
 sub con_conjs { my ($c) = @_; return () if !ref $c || @$c == 1; return (con_conjs($c->[1][0]), con_conjs($c->[1][1])) if $c->[0] eq "and"; return ($c) }
-for my $n (keys %cons) {
-    next unless $roles{$n};
+local_by_constraint($_) for keys %cons;
+sub local_by_constraint {
+    my ($n) = @_;
+    return unless $roles{$n};
     my (%role_of, %named_at);
     my $r = 0;
     for my $rs (@{ $roles{$n} }) {
@@ -716,6 +718,55 @@ read_bindings($top);
 my @own = read_txt($top);
 unless (grep { iface_head($_) } @own) { print "no_pragmas\n"; exit 0 }
 visit($top);
+# The predicate of each phrase of the Vocabulary of the contract and of every contract it extends, %voc_pred, by the phrase; and the predicates of the line "Computable:" of their Logic pragmas, %computable, and of the line "Functional:", %functional.  A phrase of the two lines is the phrase of a Vocabulary entry, its variables perhaps of other letters, and one that is of no entry is refused.
+my (%voc_pred, %voc_canon, %computable, %functional);
+sub phrase_of { my ($ph) = @_; $ph =~ s/\s+/ /g; $ph =~ s/^\s+|\s+$//g; $ph =~ s/\.$//; return $ph }
+sub phrase_canon { my ($ph) = @_; my (%n, $k); $k = 0; $ph =~ s/(?<![\w\x27*-])\*?([b-z])(?!\w)/$n{$1} \/\/= "V" . $k++/ge; return $ph }
+for my $f (@order) {
+    for my $x (read_txt($f)) {
+        next unless $x =~ /^Vocabulary:\s*(.*)$/;
+        for my $e (split /;\s*/, $1) {
+            next unless $e =~ /^\s*(.*?)\s*=\s*([a-z_][A-Za-z0-9_]*)\s*\(/;
+            my ($ph, $pd) = (phrase_of($1), $2);
+            $voc_pred{$ph} //= $pd;
+            $voc_canon{ phrase_canon($ph) } //= $pd;
+        }
+    }
+}
+for my $f (@order) {
+    for my $x (read_txt($f)) {
+        next unless $x =~ /^(Computable|Functional):\s*(.*)$/;
+        my ($line, $to) = ($1, $1 eq "Computable" ? \%computable : \%functional);
+        for my $ph (map { phrase_of($_) } split /;\s*/, $2) {
+            next if $ph eq "";
+            my $pd = $voc_pred{$ph} // $voc_canon{ phrase_canon($ph) };
+            unless (defined $pd) { push @faults, "pragmas.sh: $f: the line \"$line\" names \"$ph\", which no Vocabulary entry has\n"; next }
+            $to->{$pd} = 1;
+        }
+    }
+}
+# The predicate of an atom, atom(P, [args]).
+sub atom_pred { my ($t) = @_; return "" unless $t->[0] eq "atom" && @$t == 2; (my $p = $t->[1][0][0]) =~ s/^\x27|\x27$//g; return $p }
+# A variable local to a role that only computable atoms name there, none of them functional, is in no state and is computed from none, so it is no local variable: the request names it, as Sum of Workers\x27 Cooperative\x27s Pay for work, whose majority Orga computes (the Calculus, W7; GO T20, IVMAT_inbox.md, 2026-12-29 16:18 UTC).
+for my $S (sort keys %roles) {
+    my @back;
+    for my $v (sort keys %{ $locals{$S} || {} }) {
+        my ($computed, $held) = (0, 0);
+        for my $rs (@{ $roles{$S} }) {
+            for my $k (1, 2) {
+                for my $a (@{ $rs->{atoms}[$k] }) {
+                    next if cleared($a) || !grep { $_ eq "v$v" } atom_keys($a);
+                    if ($computable{ atom_pred($a) } && !$functional{ atom_pred($a) }) { $computed = 1 } else { $held = 1 }
+                }
+            }
+        }
+        push @back, $v if $computed && !$held;
+    }
+    next unless @back;
+    delete $locals{$S}{$_} for @back;
+    $svars{$S} = [ grep { !$locals{$S}{$_} } @{ $hvars{$S} } ];
+    local_by_constraint($S) if $cons{$S};
+}
 {
     (my $g = $top) =~ s/\.txt$/.glp/;
     if (-f $g && open(my $h, "<", $g)) {
@@ -1143,35 +1194,6 @@ sub field_slots {
     }
     return @sl;
 }
-# The predicate of each phrase of the Vocabulary of the contract and of every contract it extends, %voc_pred, by the phrase; and the predicates of the line "Computable:" of their Logic pragmas, %computable, and of the line "Functional:", %functional.  A phrase of the two lines is the phrase of a Vocabulary entry, its variables perhaps of other letters, and one that is of no entry is refused.
-my (%voc_pred, %voc_canon, %computable, %functional);
-sub phrase_of { my ($ph) = @_; $ph =~ s/\s+/ /g; $ph =~ s/^\s+|\s+$//g; $ph =~ s/\.$//; return $ph }
-sub phrase_canon { my ($ph) = @_; my (%n, $k); $k = 0; $ph =~ s/(?<![\w\x27*-])\*?([b-z])(?!\w)/$n{$1} \/\/= "V" . $k++/ge; return $ph }
-for my $f (@order) {
-    for my $x (read_txt($f)) {
-        next unless $x =~ /^Vocabulary:\s*(.*)$/;
-        for my $e (split /;\s*/, $1) {
-            next unless $e =~ /^\s*(.*?)\s*=\s*([a-z_][A-Za-z0-9_]*)\s*\(/;
-            my ($ph, $pd) = (phrase_of($1), $2);
-            $voc_pred{$ph} //= $pd;
-            $voc_canon{ phrase_canon($ph) } //= $pd;
-        }
-    }
-}
-for my $f (@order) {
-    for my $x (read_txt($f)) {
-        next unless $x =~ /^(Computable|Functional):\s*(.*)$/;
-        my ($line, $to) = ($1, $1 eq "Computable" ? \%computable : \%functional);
-        for my $ph (map { phrase_of($_) } split /;\s*/, $2) {
-            next if $ph eq "";
-            my $pd = $voc_pred{$ph} // $voc_canon{ phrase_canon($ph) };
-            unless (defined $pd) { push @faults, "pragmas.sh: $f: the line \"$line\" names \"$ph\", which no Vocabulary entry has\n"; next }
-            $to->{$pd} = 1;
-        }
-    }
-}
-# The predicate of an atom, atom(P, [args]).
-sub atom_pred { my ($t) = @_; return "" unless $t->[0] eq "atom" && @$t == 2; (my $p = $t->[1][0][0]) =~ s/^\x27|\x27$//g; return $p }
 # The variables an atom names: a role by role(k), or by own(k) in a name term, as "rK"; an agent, speech-act or numeric variable by its name, as "vX", the speech acts of a name term among them, <u>.y naming u and y (GSC, Section 3.1: "a name term naming its base and the speech-act variables in it").
 sub atom_keys {
     my ($t) = @_;
