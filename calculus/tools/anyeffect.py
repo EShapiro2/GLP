@@ -5,7 +5,7 @@ It rewrites the effects of 'After f: E.' and of a phrase of effects 's: S.'.  Th
 'Bob is a member of no group of Alice'.  It goes when the owners' files have the form (Calculus T32, 2026-12-29)."""
 import re
 
-NO = re.compile(r"(?<![A-Za-z])no (?=one(?:'s)?(?![A-Za-z])|(?:number|role|group)(?![A-Za-z]))")
+NO = re.compile(r"(?<![A-Za-z])no (?=one(?:'s)?(?![A-Za-z])|(?:number|role|group|bylaws)(?![A-Za-z]))")
 LINE = re.compile(r"^(After .+?|(?:[a-z]|the earlier) [^:=]*?): (.+)\.$")
 PARTS = re.compile(r"(, | and )(?=(?:no longer |not )?[a-z] )")
 
