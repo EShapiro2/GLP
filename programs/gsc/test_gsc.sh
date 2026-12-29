@@ -2984,5 +2984,38 @@ check "syntax: a derived atom is no primitive atom (W7, W9)" "U3 = not_grassroot
 check "syntax: the conditions of a clause" "U4 = not_grassroots([clause_repeated(beyond, 'X'), clause_agent(beyond, atom(further, ['Y', 'X', '_'])), clause_wildcard(beyond, atom(further, ['Y', 'X', '_'])), clause_unbound(beyond, 'Y')])" "$out"
 check "syntax: the anonymous variable for one in a primitive atom of the clause (W4)" "U5 = syntactically_grassroots" "$out"
 
+# W3 of a counted predicate, and W5 with an anonymous variable in the head, at 4ffe763
+SYN="atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol'])"
+SYZ="and(eq(size(s), num(n)), eq(size(t), num(m)))"
+SYN1="sas(two_effects, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', 'Carol', const(k), set(s)]), atom(coin, ['Bob', 'Carol', const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN2="sas(two_kinds, ['Alice', 'Bob', 'Carol'], [s, n, t, m], [atom(coin, ['Bob', 'Carol', val(dollar), set(s)]), atom(coin, ['Bob', 'Carol', val(euro), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN3="sas(two_agents, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', 'Alice', const(k), set(s)]), atom(coin, ['Carol', 'Alice', const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN4="sas(two_issuers, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [not(atom(coin, ['Alice', 'Bob', const(k), set(s)])), not(atom(coin, ['Alice', 'Carol', const(k), set(t)]))], [$SYN, atom(coin, ['Alice', 'Bob', const(k), set(s)]), atom(coin, ['Alice', 'Carol', const(k), set(t)])], $SYZ, ['Alice'])"
+SYN5="sas(change, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [not(atom(coin, ['Alice', 'Bob', const(k), set(s)])), atom(coin, ['Alice', 'Bob', const(k), set(t)])], [$SYN, atom(coin, ['Alice', 'Bob', const(k), set(s)])], $SYZ, ['Alice'])"
+SYN6="sas(two_terms, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', val(pair, [val(a), const(k)]), const(k), set(s)]), atom(coin, ['Bob', val(pair, [val(b), const(k)]), const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN7="sas(two_places, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', const(k), const(k), set(s)]), atom(coin, ['Bob', val(a), val(b), set(t)])], [$SYN], $SYZ, ['Alice'])"
+out=$(run "syntax([$SYEA, $SYN1], [], N1)." "syntax([$SYEA, $SYN2], [], N2)." "syntax([$SYEA, $SYN3], [], N3)." "syntax([$SYEA, $SYN4], [], N4)." \
+          "syntax([$SYEA, $SYN5], [], N5)." "syntax([$SYEA, $SYN6], [], N6)." "syntax([$SYEA, $SYN7], [], N7).")
+check "syntax: an act pays an agent the coins of one kind in one effect (W3)" "N1 = not_grassroots([counted_twice(two_effects, 2, atom(coin, [role(3), num(k), num(s)]))])" "$out"
+check "syntax: coins of two kinds are of two counts (W3)" "N2 = syntactically_grassroots" "$out"
+check "syntax: so are those of two agents (W3)" "N3 = syntactically_grassroots" "$out"
+check "syntax: two issuers may be one, so two ends of coins may be of one count (W3)" "N4 = not_grassroots([counted_twice(two_issuers, 1, atom(coin, [role(2), num(k), num(s)]))])" "$out"
+check "syntax: an effect that ends coins and one that adds coins are no two of one sort (W3)" "N5 = syntactically_grassroots" "$out"
+check "syntax: compound values with two different arguments have no common instance (W3)" "N6 = syntactically_grassroots" "$out"
+check "syntax: one variable in two places has no common instance with two values (W3)" "N7 = syntactically_grassroots" "$out"
+SYO1="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', '_'])), atom(met, ['Bob', val(a)])], [$SYB], true, [])"
+SYO2="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', '_'])), atom(met, ['Bob', val(a)])], [$SYB, atom(met, ['Alice', '_'])], true, [])"
+SYO3="sas(close, ['Alice', 'Bob'], [d], [not(atom(met, ['Alice', '_'])), atom(met, ['Alice', num(d)]), atom(met, ['Bob', val(a)])], [$SYB, atom(met, ['Alice', '_']), atom(next, ['Alice', num(d)])], true, [])"
+SYO4="sas(close, ['Alice', 'Bob'], [d], [not(atom(met, ['Alice', '_'])), atom(met, ['Bob', val(a)])], [$SYB, atom(met, ['Alice', num(d)])], true, [])"
+SYO5="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', '_'])), atom(seen, ['Alice'])], [$SYB], true, ['Alice'])"
+SYO6="sas(forget, ['Alice'], [], [not(atom(met, ['Alice', '_']))], [$SYT], true, ['Alice'])"
+out=$(run "syntax([$SYEA, $SYO1], [], O1)." "syntax([$SYEA, $SYO2], [], O2)." "syntax([$SYEA, $SYO3], [], O3)." "syntax([$SYEA, $SYO4], [], O4)." "syntax([$SYEA, $SYO5], [], O5)." "syntax([$SYEA, $SYO6], [], O6).")
+check "syntax: an effect that ends any fact of a kind is no change where the body has none (W5)" "O1 = not_grassroots([no_change(close)])" "$out"
+check "syntax: it is one where the body has the same atom (W5)" "O2 = syntactically_grassroots" "$out"
+check "syntax: and none where the head adds an atom of that kind (W5)" "O3 = not_grassroots([no_change(close)])" "$out"
+check "syntax: the atom of the body is the same, and no instance of it (W5)" "O4 = not_grassroots([no_change(close)])" "$out"
+check "syntax: with a guard, the body need not have what an effect with any ends (W2)" "O5 = syntactically_grassroots" "$out"
+check "syntax: an effect with any is a literal of the head, so a head may have it and no other" "O6 = syntactically_grassroots" "$out"
+
 echo "=== $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ]
