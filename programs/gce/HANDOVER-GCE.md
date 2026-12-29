@@ -23,6 +23,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 9f1
 1. Read the answers to my mails of 2026-12-29 14:28 UTC (Audit, Calculus, Code, IVMAT, vGLP, GO, GSC) and act on them.
 2. When spheres has GO's and Currencies' branches, print Foundation, Nonprofit and Partnership again (`calculus/tools/adopt.py`), and run `cascade.sh` on the three.
 3. When the Calculus says yes, write the first line "is a subcontract of" in Library, Recommendations, DAO, Chess and Stays.
+4. When Calculus T32 and IVMAT T3 agree on the form (GCE_inbox.md, 2026-12-29 15:31 UTC), write the algorithm of Charter's phrase, all_voted(z,m), as a typed GLP procedure of the local state, beside Charter.txt.  Charter 9f1b88aa5 is on spheres at 2012a3220; if Udi says no to change 4, the Calculus takes it back.
 
 ## Open
 
