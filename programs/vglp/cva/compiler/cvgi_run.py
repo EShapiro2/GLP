@@ -224,11 +224,10 @@ class World:
         d = self.con.decl.get(pred)
         if d and d['kind'] == 'derived':
             # true if some values of the other variables of the clause make its head an instance of the atom and its body true
-            assert neg, 'the printed contract has no derived atom but in a negative literal'
             envs = [{x[1]: ground(a, env) for x, a in zip(d['head'][3], ts) if a != ('_',)}]
             for b in sorted(d['body'], key=lambda b: not self.con.prim(b)):
                 envs = [e2 for e in envs for e2 in self.holds(b, e)]
-            if not envs:
+            if bool(envs) != neg:
                 yield env
             return
         if not self.con.prim(l):

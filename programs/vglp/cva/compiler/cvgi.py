@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at d97bbbb, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at e9dcccd, Section 2 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -24,7 +24,7 @@ An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program a
     "Contracts, Acts, Volitions"), each a set, so that the two orders of two friends are one volition; a negative
     literal of the head is not(s);
   - waiting(r',r) and pending(k,r), the two derived predicates by which r is first at x ("Notation", item 8), each declared
-    with its clause;
+    with its clause; a derived predicate of a contract is declared with its clause too ("The mapping", after the four kinds);
   - older(r,r'), a computable atom: r is older than r' (the same Definition), and sum(n,m,k), n is m plus k.
 
 Before the implications it prints the declarations of the printed contract, and for each implication that it maps a line
@@ -79,11 +79,17 @@ def load(tree):
                         grew = True
         return out
 
+    def clauses(der):
+        """Each derived predicate with its clause, as an implication has literals: a variable of a clause of the tree is one
+        letter, lower case, and here upper case."""
+        up = lambda a: re.sub(r"(?<![A-Za-z0-9_'])[a-z](?![A-Za-z0-9_'(])", lambda m: m.group(0).upper(), VAR.sub(lambda m: "'%s'" % m.group(0), a))
+        return {p: ((False, p, tuple(up(a) for a in args)), [(l[0], l[1], tuple(up(a) for a in l[2])) for l in body]) for p, (args, body) in der.items()}
+
     def record(L):
         agents, Q = L['agents'], L['Q']
         return dict(contract=L['n'], label=L['e']['label'], name=L['e']['name'], H=list(L['H']), B=list(L['B']), Q=list(Q),
                     roles=[g for g in L['e']['guards'] if '(' in g], agents=set(agents), created=set(L['created']),
-                    comp=set(L['comp']), func=set(L['func']) - set(L['comp']), pers=set(L['pers']), fcomp=set(L['fcomp']), fnc=set(L['fnc']), refl=set(L['refl']),
+                    comp=set(L['comp']), func=set(L['func']) - set(L['comp']), pers=set(L['pers']), fcomp=set(L['fcomp']), fnc=set(L['fnc']), refl=set(L['refl']), der=clauses(L['der']),
                     consts=set(L['consts']), kinds=dict(L['kinds']), agentnames=set(L['agentnames']) | set(L['ag']), own=set(L['own']),
                     inits=[x for x in (Q or sorted(agents)) if set(L['allvars']) - {x} <= given(L, x)],
                     value=L['value'], fixed={})
@@ -149,7 +155,7 @@ class Mapping:
             H = [L(False, 'undertake', 'Alice', self.text[c])]
             B = [L(False, 'person', 'Alice')] + [L(False, 'undertake', 'Alice', self.text[s]) for s in self.supers[c]]
             self.acts.append(dict(contract=c, label=c, name='Undertake ' + c, N='%s_0' % self.text[c], H=H, B=B, Q=['Alice'], roles=[],
-                                  agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fcomp=set(), fnc=set(), refl=set(), consts=set(),
+                                  agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fcomp=set(), fnc=set(), refl=set(), der={}, consts=set(),
                                   kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, fixed={}))
         self.recipients = {}
         for r in recipients:
@@ -187,6 +193,7 @@ class Mapping:
         d['H'], d['B'] = apart(d['H']), apart(d['B'])
         for k in ('comp', 'func', 'pers', 'fnc', 'refl'):
             d[k] = d[k] | {'of_contracts_' + x for x in d[k] if x in PREDS}
+        d['der'] = {h[0][1]: (h[0], apart(b)) for h, b in ((apart([h]), b) for h, b in d['der'].values())}
         # the head of the implication of G in the set: an agent that it creates undertakes G and its supercontracts
         H = list(d['H'])
         for z in sorted(d['created']):
@@ -222,7 +229,7 @@ class Mapping:
         return (l[0], 'undertook', l[2]) if l[1] == 'undertake' else l
 
     def prim(self, d, l):
-        return l[1] not in d['comp']
+        return l[1] not in d['comp'] and l[1] not in d['der']
 
     def at(self, d, l, x, p):
         """The literal is at x: x is its agent, or it is a computation with no agent, which is of the proposer."""
@@ -537,13 +544,18 @@ class Mapping:
         out = ['Contract %s: volition-guarded two-phase commit of %s.' % (TP, ', '.join(self.contracts))]
         out += ['Declaration: primitive predicate %s.' % x.replace('persistent ', '') if not x.startswith('persistent') else
                 'Declaration: persistent primitive predicate %s.' % x.replace('persistent ', '') for x in self.PROTOCOL]
-        preds = {}
+        preds, derived, dplaces = {}, {}, {}
         for d in self.acts:
-            for l in d['H'] + d['B']:
+            derived.update(d['der'])
+            ofclause = [(l, {h[2][0]}) for h, b in d['der'].values() for l in b]
+            for l, agents in [(l, d['agents']) for l in d['H'] + d['B']] + ofclause:
                 l = self.own(l)
-                if l[1] in ('person', 'undertook'):
+                if l[1] in d['der']:
+                    e = dplaces.setdefault(l[1], [False] * (len(l[2]) - 1))
+                    dplaces[l[1]] = [x or a in d['agentnames'] for x, a in zip(e, l[2][1:])]
+                if l[1] in ('person', 'undertook') or l[1] in d['der']:
                     continue
-                agentless = l[1] in d['comp'] and not (l[2] and l[2][0] in d['agents'])
+                agentless = l[1] in d['comp'] and not (l[2] and l[2][0] in agents)
                 args = l[2] if agentless else l[2][1:]
                 first = l[1] in d['comp'] and l[1] in d['fnc'] and not (l[1] == 'today' or l[1] in d['fcomp'])
                 kind = ('computable' if l[1] in d['comp'] else 'primitive', l[1] in d['fnc'] if l[1] in d['comp'] else l[1] in d['func'], l[1] in d['refl'], l[1] in d['pers'], agentless, first)
@@ -558,6 +570,9 @@ class Mapping:
             out.append('Declaration: %s%s predicate %s(%s)%s%s.' % (''.join(w + ' ' for w, on in (('functional', fun), ('reflexive', refl), ('persistent', pers)) if on), kind,
                                                                  name, ','.join('Agent' if a else 'Any' for a in places), ', with no agent' if agentless else '',
                                                                  ', its value first' if first else ''))
+        for name in sorted(derived):
+            h, b = derived[name]
+            out.append('Declaration: derived predicate %s(%s) with %s <- %s.' % (name, ','.join('Agent' if a else 'Any' for a in dplaces.get(name, [False] * (len(h[2]) - 1))), show(h), ', '.join(show(self.own(l)) for l in b)))
         out.append('Declaration: computable predicate older(Attempt,Attempt), with no agent.')
         out.append('Declaration: derived predicate waiting(Attempt,Attempt) with waiting(Alice,Rq,Ro) <- rec(Alice,att(Rq,_,_)), older(Rq,Ro).')
         out.append('Declaration: derived predicate pending(Number,Attempt) with pending(Alice,Kq,Ro) <- prop(Alice,Kq,_,_,_), older(r(Alice,Kq,1),Ro).')

@@ -176,7 +176,7 @@ vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
 
 ## The mapping to communicating implications
 
-`cvgi.py`, `cvgi_check.py` and `cvgi_run.py` are of the mapping of IVMAT d97bbbb, Section 2, from volition-guarded implications to communicating ones.  The compiler above does not use them: the paper has no mapping yet from communicating implications to vGLP.
+`cvgi.py`, `cvgi_check.py` and `cvgi_run.py` are of the mapping of IVMAT e9dcccd, Section 2, from volition-guarded implications to communicating ones.  The compiler above does not use them: the paper has no mapping yet from communicating implications to vGLP.
 
 - **`cvgi.py TREE NAME ...`** prints the contract of the protocol for each contract NAME with its supercontracts, one implication a line.  TREE is `digital` of the directory that `calculus/tools/spheres.py --tree` writes, on the branch `spheres`, after `tools/gcsas.py` ran in it.  Every agent of an implication is a voter, but one that `--recipient 'introduce:Carol'` names.  `--report` lists the implications that it does not map and those with a guard and no first proposer, each with its guards that are initiators.  An implication has the name `TEXT_K`, for the canonical text of its contract and its place K in that text; the place is that of `tools/syntax.py` of the tree.  An implication that undertakes a contract given by a variable, as Undertake of Digital Ward:3, is mapped once for each contract of the set.
 - **`cvgi_check.py FILE`** tests each printed implication: Definition "Syntax" of the Calculus but for W6, with W7 as item 1 of `docs/marked-changes-99-2026-12-28.md` of the Calculus repo has it, and with the clauses of the derived predicates; and that it is local, a communication or a meeting.
