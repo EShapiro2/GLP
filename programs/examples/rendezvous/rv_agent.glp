@@ -218,24 +218,24 @@ exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(R
 agent(ch(_, []), ch(N, Out?)) :- self_key(K), rv_server(K?, N?, Out).
 
 procedure rv_unwrap(RvNetIn?, SignalIn).
-rv_unwrap([msg(_, M) | Ms], In?) :-
+rv_unwrap([M | Ms], In?) :-
     whole_request(M?, In1),
     rv_unwrap(Ms?, In2),
     merge(In1?, In2?, In).
 rv_unwrap([], []).
 
-%% whole_request(M, In): In is the request M once the key and the signed term
-%% it carries have arrived, and is empty where M is no request of this
-%% agent's.  Any agent may send this one a cold call, an older or a newer
+%% whole_request(M, In): M an element of the network input.  In is the request
+%% that M carries, once the request's key and signed term have arrived, and is
+%% empty where M carries no request of this agent's.  Any agent may send this one a cold call, an older or a newer
 %% version of the Grassroots App among them, whose requests may differ, so
 %% the agent does not rest on the sender's program: a request that is not
 %% whole waits here, and one that is not this agent's ends here, and the
 %% agent goes on to the requests of others.
-exported procedure whole_request(SignalMsg?, SignalIn).
-whole_request(reach(A, S, R?), [reach(A?, S?, R)]) :- string(A?), ground(S?) | true.
-whole_request(withdraw(B, S, R?), [withdraw(B?, S?, R)]) :- string(B?), ground(S?) | true.
-whole_request(register(I, S, R?), [register(I?, S?, R)]) :- string(I?), ground(S?) | true.
-whole_request(redeem(R, S, Reply?), [redeem(R?, S?, Reply)]) :- string(R?), ground(S?) | true.
+exported procedure whole_request(RvNetMsg?, SignalIn).
+whole_request(msg(_, reach(A, S, R?)), [reach(A?, S?, R)]) :- string(A?), ground(S?) | true.
+whole_request(msg(_, withdraw(B, S, R?)), [withdraw(B?, S?, R)]) :- string(B?), ground(S?) | true.
+whole_request(msg(_, register(I, S, R?)), [register(I?, S?, R)]) :- string(I?), ground(S?) | true.
+whole_request(msg(_, redeem(R, S, Reply?)), [redeem(R?, S?, Reply)]) :- string(R?), ground(S?) | true.
 whole_request(_, []) :- otherwise | true.
 
 %% =============================================================================
