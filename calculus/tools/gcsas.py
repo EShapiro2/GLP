@@ -439,36 +439,33 @@ class Lex:
 def declared(n, own, pls):
     """The contracts that declare each predicate of n, by its name and number of places: those of the contracts of its
     first line that have it, or n if none has it.  A union is defined if it has one declaration of each predicate
-    (Definition Operations, Union): a predicate two contracts of the first line have, each from a declaration of its
-    own, as member/3 of Groups' 'x is a member of the group g of y' and Agora's 'x is a member of the market m of y',
-    makes n undefined (Audit PR 127)."""
-    out = {}
+    name, with one origin (the Calculus, Definition Operations on well-formed contracts, item 5).  A predicate name
+    that two contracts of the first line have, each from a declaration of its own, makes n undefined: member of Groups'
+    'x is a member of the group g of y' and of Agora's 'x is a member of the market m of y' (Audit PR 127), also where
+    the two phrases are alike (Maths #53, 2026-12-29 20:49 UTC) or have different numbers of places.  A predicate that a
+    contract lifts, as note of Denominated Coins, keeps its declaration in the contract lifted.  The facts of numbers
+    with no agent (ARITH) are of no contract."""
+    out, names, numbers = {}, {}, {(q, len(a)) for _, q, a in arith().basic}
     for p, pl in pls:
-        have = {}
+        have, mine = {}, {}
         for t, q, a in pl.basic + pl.roles:
-            have.setdefault((q, len(a)), set()).add((t, tuple(a)))
+            have.setdefault((q, len(a)), set()).add(t)
         for k, ts in have.items():
             o = pl.__dict__.get("origin", {}).get(k, {p})
-            if k in out and not (out[k][0] & o) and not alike(out[k][1], ts):      # one declaration written alike in each, as GO's derived votes, is one
-                raise Err("%s: the union is undefined: %s/%d is declared by %s ('%s') and by %s ('%s'); rename one of them first"
-                          % (n, k[0], k[1], " and ".join(sorted(out[k][0])), "', '".join(sorted(t for t, _ in out[k][1])), " and ".join(sorted(o)), "', '".join(sorted(t for t, _ in ts))))
-            out[k] = (out[k][0] | o if k in out and alike(out[k][1], ts) and not (out[k][0] & o) else out[k][0] & o if k in out else set(o), out[k][1] if k in out else ts)
-    res = {k: v[0] for k, v in out.items()}
+            out[k] = out[k] & o or out[k] | o if k in out else set(o)
+            if k in numbers:
+                continue
+            m = mine.setdefault(k[0], (set(), set()))
+            m[0].update(o)
+            m[1].update(ts)
+        for q, (o, ts) in mine.items():
+            if q in names and not (names[q][0] & o):
+                raise Err("%s: the union is undefined: %s is declared by %s ('%s') and by %s ('%s'); rename one of them first"
+                          % (n, q, " and ".join(sorted(names[q][0])), "', '".join(sorted(names[q][1])), " and ".join(sorted(o)), "', '".join(sorted(ts))))
+            names[q] = (names[q][0] | o, names[q][1] | ts) if q in names else (o, ts)
     for t, q, a in own.basic + own.roles:
-        res.setdefault((q, len(a)), {n})
-    return res
-
-
-def alike(s1, s2):
-    """Two sets of templates of one predicate are one declaration: each template of either is one of the other up to the
-    names of its places, its arguments renamed alike (Community Market's 'y has l posted in z' and Gigs' 'x has j posted
-    in z', Villagers, 2026-11-25)."""
-    def sub(a, b):
-        for t1, a1 in a:
-            if not any((mp := same_phrase(t2, t1)) is not None and tuple(mp.get(x, x) for x in a1) == a2 for t2, a2 in b):
-                return False
-        return True
-    return sub(s1, s2) and sub(s2, s1)
+        out.setdefault((q, len(a)), {n})
+    return out
 
 
 def arith():
