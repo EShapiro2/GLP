@@ -646,7 +646,9 @@ When an agent isolate loads a program whose scope is incompletely supplied, `bui
 
 ## Issue 20: a parameter-inspecting procedure that nothing instantiates is checked by nothing
 
-**Status**: Half fixed (2026-08-03).  The silence is fixed — a program load now names every such procedure.  What the measurement then showed is open: 45 procedures across five programs are checked by nothing, and each is a place a type error can sit undetected.
+**Status**: Fixed (2026-09-18, commit `18edde330`): a procedure that inspects a type parameter and that no call in the program instantiates rejects the program (`glp_runtime/lib/compiler/program_linker.dart`; `programs/tests/param_unchecked/` is the test).  So no program on `main` has an unchecked procedure, and the rest of this entry is as it was before.
+
+**Status until then**: Half fixed (2026-08-03).  The silence is fixed — a program load now names every such procedure.  What the measurement then showed is open: 45 procedures across five programs are checked by nothing, and each is a place a type error can sit undetected.
 **Layer**: type checker (`lib/analysis/type_checker/type_checker.dart`), surfaced by the program linker (`lib/compiler/program_linker.dart`).
 
 A parameterised procedure that inspects a type parameter has no well-typing of its own and acquires one only per instantiation (`parameterized-types.tex` sec:programs-and-modules).  Loaded standalone it is rejected; inside a program, one that no call instantiates goes **unchecked**, which the paper licenses — "a procedure with no caller in its program goes unchecked" (sec:abstract-parameters).  Until 2026-08-03 the checker said nothing at all about it, so a program containing wholly unchecked clauses printed a clean verdict, indistinguishable from one whose clauses had all been verified.

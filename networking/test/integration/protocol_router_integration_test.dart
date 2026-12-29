@@ -6,6 +6,7 @@ import 'package:sodium_libs/sodium_libs.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/packet.dart';
 import 'package:grassroots_networking_core/src/models/peer.dart';
+import 'package:grassroots_networking_core/src/protocol/layer_versions.dart';
 import 'package:grassroots_networking_core/src/protocol/protocol_handler.dart';
 import 'package:grassroots_networking_core/src/protocol/fragment_handler.dart';
 import 'package:grassroots_networking_core/src/routing/message_router.dart';
@@ -133,8 +134,8 @@ void main() {
       expect(receivedAnnounce, isNotNull);
       expect(receivedAnnounce!.publicKey, equals(aliceIdentity.publicKey));
       expect(
-        receivedAnnounce!.protocolVersion,
-        equals(ProtocolHandler.protocolVersion),
+        receivedAnnounce!.versions.version,
+        equals(LayerVersions.smartphone.version),
       );
       expect(receivedTransport, equals(PeerTransport.bleDirect));
 
@@ -260,8 +261,8 @@ void main() {
       expect(receivedAnnounce, isNotNull);
       expect(receivedAnnounce!.publicKey, equals(aliceIdentity.publicKey));
       expect(
-        receivedAnnounce!.protocolVersion,
-        equals(ProtocolHandler.protocolVersion),
+        receivedAnnounce!.versions.version,
+        equals(LayerVersions.smartphone.version),
       );
       expect(receivedTransport, equals(PeerTransport.wan));
 

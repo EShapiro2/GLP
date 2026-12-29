@@ -39,7 +39,7 @@ class PayloadCodec {
   /// incarnation of the sender, the global name G (polarity, agent, incarnation, index),
   /// then the encoding of T.
   static List<int> createGlobalSendPayload(GlobalName globalName, Term value,
-      {required int senderIncarnation}) {
+      {required int senderIncarnation, int receiverIncarnation = 0}) {
     return encodeMessageToBytes(WireValueMessage(
         WireAssignment(
           gIsReader: globalName.isReader,
@@ -48,7 +48,8 @@ class PayloadCodec {
           gIndex: globalName.index,
           value: termToWire(value),
         ),
-        senderIncarnation: senderIncarnation));
+        senderIncarnation: senderIncarnation,
+        receiverIncarnation: receiverIncarnation));
   }
 
   /// Encode a serializer (cold-call) message to agent q: the value message
@@ -59,7 +60,9 @@ class PayloadCodec {
   /// the encoded variable `_w(q,0,0)`.
   static List<int> createSerializerPayload(
       GlobalName serializerName, Term content,
-      {required int serial, required int senderIncarnation}) {
+      {required int serial,
+      required int senderIncarnation,
+      int receiverIncarnation = 0}) {
     assert(serializerName.isSerializer,
         'Serializer payload requires _w(agent, 0, 0) global name');
     return encodeMessageToBytes(WireValueMessage(
@@ -68,31 +71,34 @@ class PayloadCodec {
           head: termToWire(content),
           serial: serial,
         ),
-        senderIncarnation: senderIncarnation));
+        senderIncarnation: senderIncarnation,
+        receiverIncarnation: receiverIncarnation));
   }
 
   /// Encode a request `req(_r(p,e,i))` (kind 1): u8 kind, clen sender incarnation,
   /// polarity (1), agent, clen incarnation, clen index — no term.
   static List<int> createRequestPayload(GlobalName globalName,
-      {required int senderIncarnation}) {
+      {required int senderIncarnation, int receiverIncarnation = 0}) {
     assert(globalName.isReader, 'a request carries a reader name');
     return encodeMessageToBytes(WireRequestMessage.symbolic(
         agent: globalName.agent,
         incarnation: globalName.incarnation,
         index: globalName.index,
-        senderIncarnation: senderIncarnation));
+        senderIncarnation: senderIncarnation,
+        receiverIncarnation: receiverIncarnation));
   }
 
   /// Encode an acknowledgement `ack(_r(p,e,i))` (kind 2): u8 kind, clen
   /// sender incarnation, polarity (1), agent, clen incarnation, clen index — no term.
   static List<int> createAckPayload(GlobalName globalName,
-      {required int senderIncarnation}) {
+      {required int senderIncarnation, int receiverIncarnation = 0}) {
     assert(globalName.isReader, 'an acknowledgement carries a reader name');
     return encodeMessageToBytes(WireAckMessage.symbolic(
         agent: globalName.agent,
         incarnation: globalName.incarnation,
         index: globalName.index,
-        senderIncarnation: senderIncarnation));
+        senderIncarnation: senderIncarnation,
+        receiverIncarnation: receiverIncarnation));
   }
 
   /// Encode a `gone(G)` (kind 3), which answers traffic for the end G its
@@ -100,21 +106,26 @@ class PayloadCodec {
   /// clen sender incarnation, polarity of G, agent, clen incarnation, clen index — no
   /// term.
   static List<int> createGonePayload(GlobalName globalName,
-      {required int senderIncarnation}) {
+      {required int senderIncarnation, int receiverIncarnation = 0}) {
     return encodeMessageToBytes(WireGoneMessage.symbolic(
         isReader: globalName.isReader,
         agent: globalName.agent,
         incarnation: globalName.incarnation,
         index: globalName.index,
-        senderIncarnation: senderIncarnation));
+        senderIncarnation: senderIncarnation,
+        receiverIncarnation: receiverIncarnation));
   }
 
   /// Decode a request, acknowledgement or gone payload (kind 1, 2 or 3) to
   /// its kind, the global name it carries and its sender's incarnation. Throws on a
   /// value message or malformed bytes, and [GlobalNameRefusal] where the
   /// name's agent is not an atom.
-  static ({int kind, GlobalName name, int senderIncarnation}) decodeLinkPayload(
-      List<int> payload) {
+  static ({
+    int kind,
+    GlobalName name,
+    int senderIncarnation,
+    int receiverIncarnation
+  }) decodeLinkPayload(List<int> payload) {
     final m = decodeMessageFromBytes(_asUint8(payload));
     if (m is! WireLinkMessage) {
       throw WireFormatException(
@@ -127,6 +138,7 @@ class PayloadCodec {
           ? GlobalName.reader(agent, m.index, incarnation: m.incarnation)
           : GlobalName.writer(agent, m.index, incarnation: m.incarnation),
       senderIncarnation: m.senderIncarnation,
+      receiverIncarnation: m.receiverIncarnation,
     );
   }
 
@@ -138,10 +150,27 @@ class PayloadCodec {
     return r.clen();
   }
 
+  /// The incarnation of its receiver that a message [payload] is addressed to,
+  /// 0 where it is addressed to none, whatever its kind.
+  static int receiverIncarnationOf(List<int> payload) {
+    final r = WireReader(_asUint8(payload));
+    r.u8();
+    r.clen();
+    return r.clen();
+  }
+
   /// [payload] with its sender's incarnation rewritten to [senderIncarnation]
-  /// ([messageWithSenderIncarnation]).
-  static Uint8List withSenderIncarnation(List<int> payload, int senderIncarnation) =>
-      messageWithSenderIncarnation(_asUint8(payload), senderIncarnation);
+  /// ([messageWithIncarnations]).
+  static Uint8List withSenderIncarnation(
+          List<int> payload, int senderIncarnation) =>
+      messageWithIncarnations(_asUint8(payload), sender: senderIncarnation);
+
+  /// [payload] addressed to [receiverIncarnation], or to none where null
+  /// ([messageWithIncarnations]).
+  static Uint8List withReceiverIncarnation(
+          List<int> payload, int? receiverIncarnation) =>
+      messageWithIncarnations(_asUint8(payload),
+          receiver: receiverIncarnation ?? 0);
 
   /// Decode a global-send (value) payload to (GlobalName, Term). Embedded
   /// variables return as [GlobalNameTerm]s for the localize machinery, and
@@ -167,7 +196,7 @@ class PayloadCodec {
   /// A serializer message's serial is not returned; the Receive transaction
   /// takes it from [deserializeValuePayload].
   static (GlobalName, Term) deserializeGlobalSendPayload(List<int> payload) {
-    final (:name, :value, serial: _, senderIncarnation: _) =
+    final (:name, :value, serial: _, senderIncarnation: _, receiverIncarnation: _) =
         deserializeValuePayload(payload);
     return (name, value);
   }
@@ -177,8 +206,13 @@ class PayloadCodec {
   /// which with the sender and its incarnation names the cold call for the whole
   /// run (§cf-terms, Messages); [serial] is null for every other value
   /// message.
-  static ({GlobalName name, Term value, int? serial, int senderIncarnation})
-      deserializeValuePayload(List<int> payload) {
+  static ({
+    GlobalName name,
+    Term value,
+    int? serial,
+    int senderIncarnation,
+    int receiverIncarnation
+  }) deserializeValuePayload(List<int> payload) {
     final m = decodeMessageFromBytes(_asUint8(payload));
     if (m is! WireValueMessage) {
       throw WireFormatException('expected value message (kind 0)');
@@ -193,6 +227,7 @@ class PayloadCodec {
       value: _wireToTerm(a.value, receipt: true),
       serial: a.serial,
       senderIncarnation: m.senderIncarnation,
+      receiverIncarnation: m.receiverIncarnation,
     );
   }
 

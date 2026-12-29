@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:redux/redux.dart';
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
+import 'package:grassroots_networking_core/src/protocol/layer_versions.dart';
 import 'package:grassroots_networking/src/grassroots_network.dart';
 import 'package:grassroots_networking_core/src/headless/headless_grassroots_network.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
@@ -425,8 +426,8 @@ void main() {
         }
         received.add(packet.type);
         if (packet.type == PacketType.noiseHandshake &&
-            packet.payload.length > 2) {
-          kinds.add(packet.payload[2]);
+            packet.payload.length > LayerVersions.length) {
+          kinds.add(packet.payload[LayerVersions.length]);
         }
       }
     });

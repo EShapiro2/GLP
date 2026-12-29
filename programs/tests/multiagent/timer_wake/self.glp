@@ -1,0 +1,14 @@
+%% timer_wake/self.glp --- the agents' program of ../timer_wake_boot.glp: an
+%% agent alone arms a timer at its start and tells its person when it fires.
+%% See ../timer_wake_boot.glp for what it exercises.
+
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(_, []), ch(_, [])) :- now(T), arm(T?).
+
+%% arm(T): the timer set for T + 500 ms, and armed(T) told to the person.
+procedure arm(Integer?).
+arm(T) :- integer(T?) | T1 := T? + 500, send_to_user([armed(T?)]), waiter(T1?).
+
+%% waiter(T): at the time T, fired(T2) told to the person, T2 the time it runs.
+procedure waiter(Integer?).
+waiter(T) :- wait_until(T?) | now(T2), send_to_user([fired(T2?)]).

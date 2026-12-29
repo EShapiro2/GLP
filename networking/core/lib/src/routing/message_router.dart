@@ -562,7 +562,7 @@ class MessageRouter {
 
     store.dispatch(PeerAnnounceReceivedAction(
       publicKey: pubkey,
-      protocolVersion: data.protocolVersion,
+      protocolVersion: data.versions.version,
       underSession: inSession,
       rssi: effectiveRssi,
       transport: transport,
