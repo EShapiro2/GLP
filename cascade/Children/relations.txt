@@ -1,3 +1,1 @@
-Children instantiates Warded Groups: holds
-Children extends it (Warded Groups): holds
-Children restricts it (Warded Groups): holds
+Children inherits from Warded Groups: FAILS: (strengthens) Warded Groups:3+Children:3 Child add: an effect of the base act is gone: listed(Wendy,Bob,Grupo), member(Bob,Grupo,Wendy); (restricts) Warded Groups:3+Children:3 Child add: a condition of the base act is gone: friend(Alice,Bob), friend(Bob,Alice), friend(Bob,Wendy), friend(Wendy,Bob), ~member(Bob,Grupo,Wendy)
