@@ -39,7 +39,9 @@
 		<string>_grassroots._udp</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Recognise the places you declare, so this app can tell when you enter or leave one. Your location is used on this device only and is never sent anywhere; while-in-use only, never in the background.</string>
+	<string>Recognise the places you declare, so this app can tell when you enter or leave one. With “Always” it can tell in the background too. Your location is used on this device only and is never sent anywhere.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Recognise when you enter or leave a place you declared, also while this app is in the background. Your location is used on this device only and is never sent anywhere.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos to send to peers</string>
 	<key>NSPhotoLibraryUsageDescription</key>

@@ -655,3 +655,13 @@ int _hashStringKeyedMap<T>(Map<String, T> map) {
   );
 }
 
+/// Whether a session whose staleness clock last ran at [lastSeen] is live at
+/// [now]: it has seen authenticated traffic within [staleThreshold], two
+/// heartbeat intervals (GNA §2.5, Heartbeat: "A peer silent for two
+/// consecutive intervals is stale on that underlay"; Role per underlay: "The
+/// staleness clock, one per peer, counts any traffic authenticated under the
+/// session").  A clock with nothing on record is not live.
+bool isSessionClockLive(DateTime? lastSeen, Duration staleThreshold,
+        {DateTime? now}) =>
+    lastSeen != null &&
+    (now ?? DateTime.now()).difference(lastSeen) <= staleThreshold;
