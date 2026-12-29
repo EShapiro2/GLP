@@ -2,8 +2,7 @@ Community Network
 Interface pragmas.
 Look: 🕸️, network
 Found: Alice [Found] <organisation> <role>
-Set stake: Decider [Set stake] <stake>
-  Codecider: Decider asks to set the stake of Orga.
+Set stake: Alice [Set stake] <act>
 Arbitration: Alice [Raise]
   Bob [Provider raise]
   Carol [Arbitrate] <denomination> <to customer> [Arbitrate for the customer] <denomination> [Arbitrate for the provider] <denomination> [Arbitrate without fee] <denomination> <to customer> [Arbitrate for the customer without fee] <denomination> [Arbitrate for the provider without fee] <denomination> [Arbitrate for the fee] <denomination>
