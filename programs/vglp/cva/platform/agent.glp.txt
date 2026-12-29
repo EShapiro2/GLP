@@ -3,18 +3,18 @@
 %% ============================================================================
 
 %% --- Terms ------------------------------------------------------------------
-%% An agent, a value of an argument, and the arguments of an atom.  A pattern is a value, the anonymous variable, or a variable whose value is found in the agent state.
+%% An agent, a value of an argument, and the arguments of an atom.  A pattern is a value, the anonymous variable, a variable whose value is found in the agent state, or a compound term of patterns.
 Agent  ::= Constant.
 Values ::= [] ; [Value | Values].
-Pat    ::= v(Value) ; any ; x(Integer).
+Pat    ::= v(Value) ; any ; x(Integer) ; t(Constant, Pats).
 Pats   ::= [] ; [Pat | Pats].
 YesNo  ::= yes ; no.
 
-%% A literal of an agent on its agent state: of a primitive predicate, of a reflexive one, of a counted one with its number, and of person.
+%% A literal of an agent on its agent state: of a primitive predicate, of a reflexive one, of a counted one with its number, and of person; and that two agents of an act are not one.
 Lit    ::= has(Constant, Pats) ; lacks(Constant, Pats)
          ; self(Constant, Pat) ; notself(Constant, Pat)
          ; num(Constant, Pats, Pat) ; notnum(Constant, Pats, Pat)
-         ; person ; notperson.
+         ; person ; notperson ; apart(Pat, Pat).
 Lits   ::= [] ; [Lit | Lits].
 %% A change of the head of an act at an agent.
 Chg    ::= del(Constant, Pats) ; take(Constant, Pats, Pat) ; add(Constant, Values) ; put(Constant, Values, Integer).
@@ -135,7 +135,14 @@ fits([], [], E, fit(E?)).
 fits([v(U)|Ps], [V|Vs], E, F?) :- U? =?= V? | fits(Ps?, Vs?, E?, F).
 fits([any|Ps], [_|Vs], E, F?) :- fits(Ps?, Vs?, E?, F).
 fits([x(K)|Ps], [V|Vs], E, F?) :- ground(K?), ground(E?) | value_of(K?, E?, B), fits_x(B?, K?, V?, Ps?, Vs?, E?, F).
+fits([t(F, Qs)|Ps], [V|Vs], E, R?) :- parts_of(V?, G, Us), fits_t(F?, G?, Qs?, Us?, Ps?, Vs?, E?, R).
 fits(_, _, _, no_fit) :- otherwise | true.
+procedure fits_t(Constant?, Constant?, Pats?, Values?, Pats?, Values?, Env?, Fit).
+fits_t(F, G, Qs, Us, Ps, Vs, E, R?) :- F? =?= G? | fits(Qs?, Us?, E?, E1), fits_more(E1?, Ps?, Vs?, R).
+fits_t(_, _, _, _, _, _, _, no_fit) :- otherwise | true.
+procedure fits_more(Fit?, Pats?, Values?, Fit).
+fits_more(no_fit, _, _, no_fit).
+fits_more(fit(E), Ps, Vs, R?) :- fits(Ps?, Vs?, E?, R).
 procedure fits_x(Bound?, Integer?, Value?, Pats?, Values?, Env?, Fit).
 fits_x(unbound, K, V, Ps, Vs, E, F?) :- fits(Ps?, Vs?, [b(K?, V?)|E?], F).
 fits_x(bound(U), _, V, Ps, Vs, E, F?) :- U? =?= V? | fits(Ps?, Vs?, E?, F).
@@ -164,7 +171,32 @@ solve_1(num(P, Ps, N), _, _, St, Es, Fs?) :- rows(P?, St?, Rs), each_num(Es?, Rs
 solve_1(notnum(P, Ps, N), _, _, St, Es, Fs?) :- rows(P?, St?, Rs), each_notnum(Es?, Rs?, Ps?, N?, Fs).
 solve_1(person, _, is_person, _, Es, Es?).
 solve_1(notperson, _, K, _, Es, Es?) :- K? =?\= is_person | true.
+solve_1(apart(A, B), _, _, _, Es, Fs?) :- each_apart(Es?, A?, B?, Fs).
 solve_1(_, _, _, _, _, []) :- otherwise | true.
+procedure each_apart(Envs?, Pat?, Pat?, Envs).
+each_apart([], _, _, []).
+each_apart([E|Es], A, B, Fs?) :- ground(E?), ground(A?), ground(B?) | value_at(A?, E?, V), value_at(B?, E?, W), apart_1(V?, W?, E?, F1?, Fs), each_apart(Es?, A?, B?, F1).
+procedure apart_1(Value?, Value?, Env?, Envs?, Envs).
+apart_1(V, W, _, Es, Es?) :- V? =?= W? | true.
+apart_1(_, _, E, Es, [E?|Es?]) :- otherwise | true.
+
+%% The value of a pattern, by an environment that has each variable of it; and an agent so.
+procedure value_at(Pat?, Env?, Value).
+value_at(v(V), _, V?).
+value_at(any, _, none).
+value_at(x(K), E, V?) :- value_of(K?, E?, B), bound_value(B?, V).
+value_at(t(F, Ps), E, V?) :- values_at(Ps?, E?, Vs), made(F?, Vs?, V).
+procedure bound_value(Bound?, Value).
+bound_value(unbound, none).
+bound_value(bound(V), V?).
+procedure values_at(Pats?, Env?, Values).
+values_at([], _, []).
+values_at([P|Ps], E, [V?|Vs?]) :- ground(E?) | value_at(P?, E?, V), values_at(Ps?, E?, Vs).
+procedure agent_at(Pat?, Env?, Agent).
+agent_at(P, E, A?) :- value_at(P?, E?, V), as_agent(V?, A).
+procedure as_agent(Value?, Agent).
+as_agent(V, V?) :- constant(V?) | true.
+as_agent(_, none) :- otherwise | true.
 
 procedure each_has(Envs?, Rows?, Pats?, Envs).
 each_has([], _, _, []).
@@ -186,21 +218,22 @@ each_notnum([E|Es], Rs, Ps, N, Fs?) :- ground(Rs?), ground(Ps?), ground(N?), gro
 procedure rows_num(Rows?, Pats?, Pat?, Env?, Envs?, Envs).
 rows_num([], _, _, _, Es, Es?).
 rows_num([R|Rs], Ps, N, E, E0, Es?) :- ground(Ps?), ground(N?), ground(E?) |
-    last(R?, Vs, M), fits(Ps?, Vs?, E?, F), num_fit(F?, N?, M?, G), rows_add(G?, E1?, Es), rows_num(Rs?, Ps?, N?, E?, E0?, E1).
+    last(R?, Vs, M), fits(Ps?, Vs?, E?, F), num_fits(F?, N?, M?, E1?, Es), rows_num(Rs?, Ps?, N?, E?, E0?, E1).
 procedure last(Values?, Values, Integer).
 last([], [], 0).
 last([M], [], M?) :- integer(M?) | true.
 last([V|Vs], [V?|Us?], M?) :- otherwise | last(Vs?, Us, M).
-procedure num_fit(Fit?, Pat?, Integer?, Fit).
-num_fit(no_fit, _, _, no_fit).
-num_fit(fit(E), any, _, fit(E?)).
-num_fit(fit(E), v(N), M, fit(E?)) :- integer(N?), N? =< M? | true.
-num_fit(fit(E), x(K), M, F?) :- ground(K?), ground(E?) | value_of(K?, E?, B), num_fit_x(B?, K?, M?, E?, F).
-num_fit(_, _, _, no_fit) :- otherwise | true.
-procedure num_fit_x(Bound?, Integer?, Integer?, Env?, Fit).
-num_fit_x(unbound, K, M, E, fit([b(K?, M?)|E?])).
-num_fit_x(bound(N), _, M, E, fit(E?)) :- integer(N?), N? =< M? | true.
-num_fit_x(bound(_), _, _, _, no_fit) :- otherwise | true.
+%% A variable with no value yet may be each number up to that of the atom.
+procedure num_fits(Fit?, Pat?, Integer?, Envs?, Envs).
+num_fits(no_fit, _, _, Es, Es?).
+num_fits(fit(E), any, _, Es, [E?|Es?]).
+num_fits(fit(E), v(N), M, Es, [E?|Es?]) :- integer(N?), N? =< M? | true.
+num_fits(fit(E), x(K), M, E0, Es?) :- ground(K?), ground(E?) | value_of(K?, E?, B), num_fits_x(B?, K?, M?, E?, E0?, Es).
+num_fits(_, _, _, Es, Es?) :- otherwise | true.
+procedure num_fits_x(Bound?, Integer?, Integer?, Env?, Envs?, Envs).
+num_fits_x(unbound, K, M, E, E0, [[b(K?, M?)|E?]|Es?]) :- ground(K?), ground(E?), M? > 0 | M1 := M? - 1, num_fits_x(unbound, K?, M1?, E?, E0?, Es).
+num_fits_x(bound(N), _, M, E, Es, [E?|Es?]) :- integer(N?), N? =< M? | true.
+num_fits_x(_, _, _, _, Es, Es?) :- otherwise | true.
 
 procedure holds(Lits?, State?, YesNo).
 holds(Ls, st(who(Me, K, _), St, _, _, _), R?) :- solve(Ls?, Me?, K?, St?, [[]], Es), some_env(Es?, R).

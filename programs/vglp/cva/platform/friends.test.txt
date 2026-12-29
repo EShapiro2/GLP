@@ -4,7 +4,7 @@
 %% ============================================================================
 %% What a person requests first, and then: with each other person, and with one of them for another.
 procedure first(Agent?, Agents?, Requests).
-first(A, Bs, [undertake, request(v_identity_0(A?)), request(v_acquaintance_0(A?))|Rs?]) :- ground(A?) | meets_all(Bs?, [request(v_friendship_0(A?))], Rs).
+first(A, Bs, [undertake, request(v_digital_friendship_0(A?, digital_identity)), request(v_digital_friendship_0(A?, digital_acquaintance))|Rs?]) :- ground(A?) | meets_all(Bs?, [request(v_digital_friendship_0(A?, digital_friendship))], Rs).
 procedure meets_all(Agents?, Requests?, Requests).
 meets_all([], Rs, Rs?).
 meets_all([B|Bs], Rs, [meet(B?)|Ss?]) :- meets_all(Bs?, Rs?, Ss).
@@ -13,14 +13,14 @@ menu(A, Bs, Rs?) :- ground(A?), ground(Bs?) | menu_each(Bs?, Bs?, A?, [], Rs).
 procedure menu_each(Agents?, Agents?, Agent?, Requests?, Requests).
 menu_each([], _, _, Rs, Rs?).
 menu_each([B|Bs], Cs, A, R0, Rs?) :- ground(A?), ground(B?), ground(Cs?) |
-    vol_of(acquaintance_1(A?, B?), I1), vol_of(friendship_1(A?, B?), I2), vol_of(friendship_2(A?, B?), I3), requests(I1?, I2?, I3?, R0?, R1), menu_intro(Cs?, B?, A?, R1?, R2), menu_each(Bs?, Cs?, A?, R2?, Rs).
+    vol_of(digital_acquaintance_1(A?, B?), I1), vol_of(digital_friendship_1(A?, B?), I2), vol_of(digital_friendship_2(B?, A?), I3), requests(I1?, I2?, I3?, R0?, R1), menu_intro(Cs?, B?, A?, R1?, R2), menu_each(Bs?, Cs?, A?, R2?, Rs).
 procedure requests(Vol?, Vol?, Vol?, Requests?, Requests).
 requests(I1, I2, I3, Rs, [request(I1?), request(I2?), request(I2?), request(I3?), cancel(I1?), cancel(I2?), cancel(I3?)|Rs?]) :- ground(I1?), ground(I2?), ground(I3?) | true.
 %% A introduces C to B, or is introduced to C by B.
 procedure menu_intro(Agents?, Agent?, Agent?, Requests?, Requests).
 menu_intro([], _, _, Rs, Rs?).
 menu_intro([C|Cs], B, A, R0, Rs?) :- C? =?= B? | menu_intro(Cs?, B?, A?, R0?, Rs).
-menu_intro([C|Cs], B, A, R0, [request(v_acquaintance_2(A?, B?, C?)), request(v_acquaintance_2(B?, A?, C?))|Rs?]) :- otherwise, ground(A?), ground(B?), ground(C?) | menu_intro(Cs?, B?, A?, R0?, Rs).
+menu_intro([C|Cs], B, A, R0, [request(I?), request(J?)|Rs?]) :- otherwise, ground(A?), ground(B?), ground(C?) | vol_of(digital_acquaintance_2(A?, C?, B?), I), vol_of(digital_acquaintance_2(B?, C?, A?), J), menu_intro(Cs?, B?, A?, R0?, Rs).
 
 %% The persons of a run, each with its agent.
 procedure persons(Agents?, Agents?, Integer?, Integer?, Sents, Shows, Ports, Abs, Done).
