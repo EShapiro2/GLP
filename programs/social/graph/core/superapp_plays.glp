@@ -29,7 +29,7 @@ imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened), Stream(Ask(Question))).
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
-imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, NetInStream, NetOutStream, Stream(RcEvent)).
+imported procedure channels#channels(Key?, Integer?, List(Key)?, OsStream?, NetInStream?, Stream(PeerAddress)?, Stream(Key)?, NetInStream, NetOutStream, Stream(RcEvent)).
 
 %% The network between the two agents of a play, A and B: their network
 %% outputs merged, and each message delivered to the agent its destination
@@ -911,7 +911,7 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %%   activate_alice, activate_bob: play_activate's, the currency activated alone.
 sg_init(Me, attest, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
-    channels # channels(Me?, 1, [Q?], Os?, NetIn?, [], ToAgent, Net, Sigs),
+    channels # channels(Me?, 1, [Q?], Os?, NetIn?, [], [], ToAgent, Net, Sigs),
     send_to_net(Net?),
     friend_on_known(Q?, ToAgent?, Os),
     attest_shown(Sigs?, Shown),
