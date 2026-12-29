@@ -100,7 +100,7 @@ tried(offer(_, Ss, S, Ls), pl(Me, Kd, St, Ws, As, Nw, Fs, Sd), P?, F?) :- ground
 procedure tried_1(Envs?, Slots?, Shape?, Lits?, Player?, Player, Found).
 tried_1([], _, _, _, P, P?, nothing).
 tried_1([E|_], Ss, S, L2, pl(Me, Kd, St, Ws, As, Nw, Fs, Sd), pl(Me?, Kd?, St?, Ws?, As?, Nw?, Fs?, S1?), F?) :- ground(Me?), ground(Kd?), ground(St?), ground(As?), ground(Nw?) |
-    store_values(St?, V1), constants(V2), vs_app(V2?, [1, 2, 3|V1?], Vs), filling(Ss?, As?, Nw?, Vs?, Sd?, E?, E1, S1, B), solve(L2?, Me?, Kd?, St?, E1?, E2), tried_2(E2?, S?, B?, Me?, Kd?, St?, F).
+    store_values(St?, V1), constants(V2), vs_app(V2?, [1, 1, 1, 1, 1, 1, 2, 2, 3|V1?], Vs), filling(Ss?, As?, Nw?, Vs?, Sd?, E?, E1, S1, B), solve(L2?, Me?, Kd?, St?, E1?, E2), tried_2(E2?, S?, B?, Me?, Kd?, St?, F).
 procedure tried_2(Envs?, Shape?, YesNo?, Agent?, Kind?, Store?, Found).
 tried_2([], _, _, _, _, _, nothing).
 tried_2([E|_], S, B, Me, Kd, St, F?) :- ground(Me?) | filled(S?, E?, G), tried_3(G?, B?, Me?, Kd?, St?, F).
@@ -120,6 +120,7 @@ lits_apart([L|Ls], Ms?, [L?|Ns?]) :- otherwise | lits_apart(Ls?, Ms, Ns).
 procedure one_env(Envs?, Integer?, Envs, Integer).
 one_env([], Sd, [], Sd?).
 one_env([E|Es], Sd, [F?], S1?) :- ground(E?), ground(Es?) | len([E?|Es?], 0, L), random(Sd?, L?, J, S1), nth_of(J?, [E?|Es?], [], F).
+%% A value is most often 1, so that two persons often name the same thing, as if they agreed on it before.
 %% The variables that have no value yet: agents and values are drawn, and a new agent has the next name; no environment if a name is missing, and yes if a name is used.
 procedure filling(Slots?, Agents?, Agents?, Values?, Integer?, Env?, Envs, Integer, YesNo).
 filling([], _, _, _, Sd, E, [E?], Sd?, no).

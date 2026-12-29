@@ -1,0 +1,43 @@
+
+%% ============================================================================
+%% A test by a script: each line is what one agent has on its input, and is read once nothing else is left to do.
+%% ============================================================================
+%% A line: the agent, and a request of its person, or a report of its machine.
+Line   ::= by(Agent, Input).
+Script ::= [] ; [Line | Script].
+%% The inputs of the agents.
+Hand   ::= hand(Agent, Inputs?).
+Hands  ::= [] ; [Hand | Hands].
+%% The next line is read when nothing else is left to do; the end closes each input.
+procedure reads(Script?, Hands?, Done).
+reads([], Hs, done) :- when_idle | close_hands(Hs?).
+reads([by(A, I)|Ls], Hs, D?) :- when_idle | handed(Hs?, A?, I?, Hs1), reads(Ls?, Hs1?, D).
+procedure close_hands(Hands?).
+close_hands([]).
+close_hands([hand(_, [])|Hs]) :- close_hands(Hs?).
+procedure handed(Hands?, Agent?, Input?, Hands).
+handed([], _, _, []).
+handed([hand(X, [I?|In?])|Hs], A, I, [hand(X?, In)|Hs?]) :- X? =?= A? | true.
+handed([hand(X, In?)|Hs], A, I, [hand(X?, In)|Js?]) :- otherwise | handed(Hs?, A?, I?, Js).
+%% The agents, each a person, with a seed.
+procedure scripted_agents(Agents?, Integer?, Hands, Sents, Shows, Ports, Abs).
+scripted_agents([], _, [], [], [], [], []).
+scripted_agents([A|As], Sd, [hand(A?, Rq)|Hs?], Ss?, Sh?, [port(A?, In)|Ps?], [ab(A?, is_person, [], [], [], [])|Cs?]) :- ground(A?) |
+    split_random_seed(Sd?, S1, S2), agent_of(A?, is_person, S1?, Rq?, In?, Out, Sa), tagged(Out?, A?, T),
+    scripted_agents(As?, S2?, Hs, T1, Sb, Ps, Cs), merge(T?, T1?, Ss), merge(Sa?, Sb?, Sh).
+%% A run by the script: each act that is committed and each answer on an attempt, of a person or by the consent at an earlier act, in their order, and then the number of the acts and the faults.
+exported procedure script(Agents?, Script?, Integer?).
+script(As, Ls, Sd) :- scripted_agents(As?, Sd?, Hs, Ss, Sh, Ps, Cs), reads(Ls?, Hs?, D), switch(Ss?, Ps?), two_shows(Sh?, Sh1, Sh2),
+    check(Sh1?, D?, ck(Cs?, [], 0, []), C), happened(Sh2?), ended(C?).
+procedure two_shows(Shows?, Shows, Shows).
+two_shows([], [], []).
+two_shows([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | two_shows(Xs?, Ys, Zs).
+procedure happened(Shows?).
+happened([]).
+happened([took(_, commits(_, G))|Xs]) :- send_to_user([G?]), happened(Xs?).
+happened([read(A, approval(attempt(_, G), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
+happened([_|Xs]) :- otherwise | happened(Xs?).
+%% What a person answered, and what the run ends with.
+Event  ::= answered(Agent, YesNo, Act) ; ended(Integer, Faults).
+procedure ended(Check?).
+ended(ck(_, _, N, Fs)) :- send_to_user([ended(N?, Fs?)]).
