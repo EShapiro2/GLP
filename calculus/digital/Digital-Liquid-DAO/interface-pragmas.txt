@@ -1,5 +1,6 @@
 Digital Liquid DAO
 Interface pragmas.
+Look: 💧, governance
 Delegating: whether Alice is delegating in each DAO.
 Delegations: the delegations Alice records.
 Delegate: Carol [Delegate]

@@ -337,15 +337,6 @@ RULES = [
      "Revoke: Carol may revoke her delegation to Dave in Alice's Delos, provided Carol is a member of Alice's Delos and Carol knows Dave."),
     ('Notes', 'logic-pragmas.txt', 'for Total Dave-notes of type Other, provided Alice and Bob know each other.',
      'for Total Dave-notes of type Other, provided Alice and Bob know each other and Alice knows Dave.'),
-    ('Warnings', 'logic-pragmas.txt', 'provided Alice is an officer of Orga, Orga has Bob as a participant and the current date is Day.',
-     'provided Alice is an officer of Orga, Alice knows Bob, Orga has Bob as a participant and the current date is Day.'),
-    ('Warnings', 'logic-pragmas.txt', 'with Text, provided Bob is a person.',
-     "with Text, provided Bob is a person and Bob has Alice's warning in Orga of Case."),     # GCE T7, 2026-12-28 19:08 UTC
-    ('Warnings', 'logic-pragmas.txt', "Vocabulary: z holds x's warning to y = warning(z,x,y);", "Vocabulary: y has x's warning in z of k = warned(y,x,z,k); z holds x's warning to y = warning(z,x,y);"),
-    ('Warnings', 'logic-pragmas.txt', "z holds x's warning to y of k and z holds x's warning to y on d.\nAfter y answers", "z holds x's warning to y of k, z holds x's warning to y on d and y has x's warning in z of k.\nAfter y answers"),
-    ('Warnings', 'logic-pragmas.txt', "no longer z holds x's warning to y of k and no longer z holds x's warning to y on d.", "no longer z holds x's warning to y of k, no longer z holds x's warning to y on d and no longer y has x's warning in z of k."),
-    ('Warnings', 'logic-pragmas.txt', 'of Case on Day, provided Alice is a person.',
-     'of Case on Day, provided Alice is a person, Alice knows Bob and Alice knows Orga.'),
     ("Workers' Cooperative", 'logic-pragmas.txt', "for Bob's work, provided Carol is a member of Orga and Orga has Bob",
      "for Bob's work, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob"),
     ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Carol is a member of Orga and Orga has Bob',
@@ -830,16 +821,14 @@ IFP_SENT = {
     'Warded Signing': ['Forward to a ward: Alice [Forward to a ward] <item> <ward>'],
     'Relay': ['Look: \U0001f4e8, network', 'Relays: those Alice relays for.', 'Messages: the relayed messages Alice received.', 'Relaying: Carol [Offer] [Withdraw]', 'Relayed messages: Alice [Send] <text>'],     # GSA T15, 2026-12-29 17:07 UTC
 }
-for _f in ('interface-sent-gm.json', 'interface-sent-go.json'):       # GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts; GO T19, 2026-12-26 22:30 UTC (GO repo 9e4342d, docs/organisation-friends-2026-12-26/): Organisation
+for _f in ('interface-sent-gm.json', 'interface-sent-go.json', 'interface-sent-gce.json'):       # GCE T7, 2026-12-29 17:11 UTC (/mnt/project-files/gce/buttons-2026-12-29/): its 14 contracts; GM T2, 2026-12-19 10:48 UTC (spheres/review-2026-12-19/GM/interface-pragmas.md): its 20 contracts; GO T19, 2026-12-26 22:30 UTC (GO repo 9e4342d, docs/organisation-friends-2026-12-26/): Organisation
     IFP_SENT.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), _f), encoding='utf-8')))
 # The icon and the family (programs/apps/look.json) of a contract that has no file of an owner (Website T11, 2026-12-29 16:59 UTC)
 LOOK = {'Identity': '\U0001faaa, identity', 'Acquaintance': '\U0001f44b, social', 'Ward': '\U0001f9f8, care', 'Signing': '\u270d\ufe0f, identity',
-        'Warded Signing': '\U0001f58b\ufe0f, care', 'Chat': '\U0001f4ac, social', 'Charter': '\U0001f4dc, governance',
-        'Basic Democratic Organ': '\U0001f5f3\ufe0f, governance', 'Consensus DAO': '\U0001f91d, governance'}
+        'Warded Signing': '\U0001f58b\ufe0f, care', 'Basic Democratic Organ': '\U0001f5f3\ufe0f, governance'}
 IFP_NONE = {'Separating Distrust', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)     # no Interface pragmas: GGGA T5 withdrew its lines, 2026-12-19 10:45 UTC, as main has none
 IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
-    'Stays': [('Cancel: Alice [Cancel] <bob>', 'Cancel: Alice [Cancel]')],     # Alice knows Bob (GCE T7, 2026-12-29 14:28 UTC)
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
     'Warded Groups': [('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
                       ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None),
@@ -849,12 +838,7 @@ IFP_RULES = {     # an act renamed in a sphere (Maths #37's file 68, item 19)
     # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
     'Mutual Credit': [('Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>', 'Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]')],
     'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
-    'Warnings': [('Expel: Decider [Expel] <bob> <enough>', 'Expel: Decider [Expel] <bob>'), ('  Decider [Officer expel] <bob> <enough>', '  Decider [Officer expel] <bob>'),     # GCE T6, 2026-12-23
-                 ('Warn: Alice [Warn] <bob> <case>', 'Warn: Alice [Warn] <case>'), ('Answer: Bob [Answer] <orga> <alice> <case> <text>', 'Answer: Bob [Answer] <text>'), ('Withdrawal: Alice [Withdraw] <orga>', 'Withdrawal: Alice [Withdraw] <case>')],     # GCE T7, 2026-12-28 19:08 UTC
     'Distrust': [('Propagate: Alice [Propagate] <person>', None)],     # record item 334
-    'Disputes': [('Raise: Alice [Raise] <organisation> <arbiter> <issue> <with>', 'Raise: Alice [Raise] <issue>')],
-    'Funded DAO': [('Grant: Alice [Grant] <carol> <sum>', 'Grant: Alice [Grant] <sum>')],
-    'Liquid DAO': [('Revoke: Carol [Revoke] <alice>', 'Revoke: Carol [Revoke]')],
     'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
                   ('  Wendy: Alice asks to be your guardian.', None),
                   ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)

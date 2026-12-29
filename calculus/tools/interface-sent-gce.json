@@ -1,0 +1,117 @@
+{
+ "DAO": [
+  "Look: 🗳️, governance",
+  "DAOs: the DAOs Alice is a member of.",
+  "Proposals: the proposals Alice sees.",
+  "For: each vote for a proposal Alice has seen.",
+  "Against: each vote against a proposal Alice has seen.",
+  "Passed: what Alice holds as passed.",
+  "Found: Alice [Found] <delos>",
+  "Join: Alice [Join]",
+  "  Bob: Alice invites you to their DAO.",
+  "Proposing: Carol [Propose] <prop>",
+  "  Alice [Propose own] <prop>",
+  "Voting: Carol [Vote for] [Vote against]",
+  "  Alice [Vote own for] [Vote own against]",
+  "Deciding: Alice [Pass] <votes> [Reject] <votes>"
+ ],
+ "Disputes": [
+  "Look: ⚖️, governance",
+  "Raise: Alice [Raise] <issue>",
+  "Decide: Carol [Decide] <ruling>"
+ ],
+ "Foundation": [
+  "Look: 🎗️, care",
+  "Join: Bob [Join] <trustee>",
+  "  Alice: Bob asks to become a participant of Orga.",
+  "  Decider: Bob asks to become a trustee of Orga.",
+  "  Codecider: Bob asks to become a trustee of Orga."
+ ],
+ "Funded DAO": [
+  "Look: 💰, governance",
+  "Treasury: the dao coins Alice keeps.",
+  "Grants: the granted ones Alice paid.",
+  "Fund: Carol [Fund] <sum>",
+  "Grant: Alice [Grant] <sum>"
+ ],
+ "Joint Accounts": [
+  "Look: 💳, money",
+  "Joint: the joint money Alice shares.",
+  "Accounts: the accounts Alice shares.",
+  "Open account: Alice [Open account] <acct>",
+  "  Bob: Alice asks to open a joint account with you.",
+  "Account deposit: Alice [Account deposit] <sum>",
+  "  Bob [Partner deposit] <sum>",
+  "Withdraw: Alice [Withdraw] <sum> [Partner withdraw] <sum>",
+  "  Bob: Alice asks to withdraw from your joint account.",
+  "Escrow: Alice [Deposit] <amount> <condition>",
+  "  Carol: Alice asks to deposit coins with you."
+ ],
+ "Liquid DAO": [
+  "Look: 💧, governance",
+  "Delegating: whether Alice is delegating in each DAO.",
+  "Delegations: the delegations Alice records.",
+  "Delegate: Carol [Delegate]",
+  "  Alice [Delegate own]",
+  "  Carol [Delegate to the steward]",
+  "Revoke: Carol [Revoke]",
+  "  Alice [Revoke own]"
+ ],
+ "Partnership": [
+  "Look: 🖇️, money",
+  "Join: Bob [Join] <partner>",
+  "  Alice: Bob asks to become a participant of Orga.",
+  "  Decider: Bob asks to become a partner of Orga.",
+  "  Codecider: Bob asks to become a partner of Orga."
+ ],
+ "Recommendations": [
+  "Look: ⭐, social",
+  "Given: the recommended people Alice vouches for.",
+  "Received: the recommendations Alice holds.",
+  "Seen: what Alice sees.",
+  "Recommend: Alice [Recommend] <skill>",
+  "Show: Bob [Show]",
+  "Withdraw: Alice [Withdraw]"
+ ],
+ "Stays": [
+  "Look: 🛏️, sharing",
+  "Places: the places Alice hosts.",
+  "Stays: the stays Alice has.",
+  "Guests: the guests Alice hosts.",
+  "Reviews: the reviews Alice received.",
+  "List place: Alice [List place] <place>",
+  "Book: Bob [Book] <place> <night> <sum>",
+  "  Alice: Bob asks to stay at your place.",
+  "Cancel: Alice [Cancel]",
+  "Review: Bob [Review]"
+ ],
+ "Warnings": [
+  "Look: ⚠️, governance",
+  "Warn: Alice [Warn] <case>",
+  "Answer: Bob [Answer] <text>",
+  "Withdrawal: Alice [Withdraw] <case>",
+  "  Carol [Annul] <motion> <case> <day>",
+  "Expel: Alice [Expel]",
+  "  Carol [Officer expel]"
+ ],
+ "Charter": [
+  "Look: 📜, governance",
+  "Amend: Alice [Amend] <motion>"
+ ],
+ "Chat": [
+  "Look: 💬, social",
+  "Messages: the received messages of Alice.",
+  "Sent: the sent messages of Alice.",
+  "Message: Alice [Message] <text>"
+ ],
+ "Consensus DAO": [
+  "Look: 🙌, governance",
+  "Rule: whether Alice holds a DAO as deciding by consensus.",
+  "Majority: Alice [Pass] <votes> [Reject] <votes>",
+  "Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]",
+  "Amending: Alice [Decide by consensus] [Decide by a majority]"
+ ],
+ "Nonprofit": [
+  "Look: 💝, care"
+ ]
+}

@@ -1,3 +1,6 @@
 Digital Chat
 Interface pragmas.
 Look: 💬, social
+Messages: the received messages of Alice.
+Sent: the sent messages of Alice.
+Message: Alice [Message] <text>
