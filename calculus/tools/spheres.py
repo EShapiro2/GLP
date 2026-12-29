@@ -831,7 +831,7 @@ def plan():
         for fs in sph.values():
             t = fs.get('logic-pragmas.txt')
             if t:
-                fs['logic-pragmas.txt'] = '\n'.join(re.sub(r'\ban act of [A-Z]\w*', 'an act', re.sub(r'\ba condition (?:[A-Z]\w*, )*[A-Z]\w* and [A-Z]\w* agree\b', 'a condition', l))
+                fs['logic-pragmas.txt'] = '\n'.join(re.sub(r'\b(an act|a motion) of [A-Z]\w*', r'\1', re.sub(r'\ba condition (?:[A-Z]\w*, )*[A-Z]\w* and [A-Z]\w* agree\b', 'a condition', l))
                                                     if i < 5 and re.match(r'[A-Z]\w*(?:,| and | is | are )', l) and not re.match(r'An? ', l) else l
                                                     for i, l in enumerate(t.split('\n')))
     # The first line of a contract says `inherits from' or `is a subcontract of', in its Logic pragmas too (the Calculus, Section 2.2; Calculus T32, 2026-12-29)
