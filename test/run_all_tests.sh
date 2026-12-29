@@ -11536,7 +11536,11 @@ fi  # Section SGLP
 # each section's head.  Until 2026-11-03 every run wrote the same files in
 # tmp/, so two runs at once in two worktrees each wrote the other's lines into
 # its file, and the json reader of one could count the other's tests.
-SUITE_RUN_DIR="/Users/udi/Grassroots/tmp/suite-$(git -C "$GLP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')-$$"
+# On Udi's Mac the directory is Grassroots/tmp, beside the clone; elsewhere tmp/ of
+# the checkout, which git ignores (Code T50, 2026-12-29: in a container the Mac's
+# path cannot be made, and Section NET ran no test there).
+SUITE_TMP=/Users/udi/Grassroots/tmp; [ -d "$SUITE_TMP" ] && [ -w "$SUITE_TMP" ] || SUITE_TMP="$GLP_DIR/tmp"
+SUITE_RUN_DIR="$SUITE_TMP/suite-$(git -C "$GLP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')-$$"
 
 # The watchdog (Code #22's authorisation, 2026-11-03; IGLP-coop), Section Q's
 # and Section NET's.  A test's verdict does not depend on how loaded the
