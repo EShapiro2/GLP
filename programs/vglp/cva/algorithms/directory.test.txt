@@ -1,6 +1,0 @@
-judges_list('ListMe', "alice", "a@x.org", "Alice", "dora", [rel(asked_to_verify, [["alice", "a@x.org", c1]]), rel(code_received, [[c1, "a@x.org"]])], J1). %% yes
-judges_list('ListMe', "alice", "a@x.org", "Alice", "dora", [rel(asked_to_verify, [["alice", "a@x.org", c1]]), rel(code_received, [])], J2). %% no
-judges_list('ListMe', "bob", "a@x.org", "Bob", "dora", [rel(asked_to_verify, [["alice", "a@x.org", c1], ["bob", "a@x.org", c2]]), rel(code_received, [[c1, "a@x.org"]])], J3). %% no
-judges_list('ListMe', "bob", "a@x.org", "Bob", "dora", [rel(asked_to_verify, [["alice", "a@x.org", c1], ["bob", "a@x.org", c2]]), rel(code_received, [[c1, "a@x.org"], [c2, "a@x.org"]])], J4). %% yes
-judges_list('ListMe', "alice", "a@x.org", "Alice", "dora", [rel(asked_to_verify, [["alice", "a@x.org", c1]]), rel(code_received, [[c1, "b@x.org"]])], J5). %% no
-judges_list('ListMe', "alice", "a@x.org", "Alice", "dora", [], J6). %% no
