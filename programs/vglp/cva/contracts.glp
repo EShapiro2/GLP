@@ -254,15 +254,15 @@
 %%   release(q, r, p?, r[parent(*)]?) :  at q  -parenting(r)
 %%                         at r  parent(p), -parent(q)
 %%                         at p and at r[parent(*)]  parenting(r)
-%%   resign(q?, r, p?)  :  at q  -parenting(r)
+%%   resign(q?, r, p?)  :  at q  knows(p), -parenting(r)
 %%                         at r  parent(p), -parent(q)
-%%                         at p  parenting(r)
+%%                         at p  knows(q), parenting(r)
 %%   allow(r, p? ; a)   :  at r  parent(p), not allowed(a), +allowed(a)
 %%                         at p  parenting(r)
 %%   disallow(r, p? ; a):  at r  parent(p), -allowed(a)
 %%                         at p  parenting(r)
 %%
-%% enter creates the agent r, which does not guard it and knows nobody before it; by present it knows q.  release and resign have one volition: r opens release, whose list of parents it has, and q or p proposes resign.  a of disallow is only in the state of r, and p's request names it (compiler/README.md, 53 to 55).  minors/self.glp plays it.
+%% enter creates the agent r, which does not guard it and knows nobody before it; by present it knows q.  release and resign have one volition: r opens release, whose list of parents it has, and q or p proposes resign, each knowing the other, as W7 asks of an initiator (GCC-Grassroots-Contracts-Calculus 48c7f75, sections/01b-contract-object.tex).  a of disallow is only in the state of r, and p's request names it (compiler/README.md, 53 to 55).  minors/self.glp plays it.
 %%
 %% days is a contract that requires the day, so that a contract compiled here has an agent that reads the date from its phone whenever it reads a trigger, and holds today(d), d that date, beside its app state, which no schema adds or deletes and which a schema requires and constrains a numeric variable by (vGLP, Section 5.4, "Speech-act schemas as local specifications": "we assume that every phone has the correct date, the date in UTC, and the compiled agent reads it from its phone whenever it computes a condition"; "while the day does not allow it the machine refuses it as unable"):
 %%
@@ -976,9 +976,9 @@ minors([schema(establish, [],
            rs(guarded, [], [], [atom(parenting, [role(2)])], []),
            crs(listed(2, parent, []), guarded, [], [], [atom(parenting, [role(2)])], [])]),
         schema(resign, [],
-          [rs(guarded, [], [atom(parenting, [role(2)])], [], []),
+          [rs(guarded, [], [atom(parenting, [role(2)])], [atom(knows, [role(3)])], []),
            rs(unguarded, [], [atom(parent, [role(1)])], [atom(parent, [role(3)])], []),
-           rs(guarded, [], [], [atom(parenting, [role(2)])], [])]),
+           rs(guarded, [], [], [atom(parenting, [role(2)]), atom(knows, [role(1)])], [])]),
         schema(allow, [const(a)],
           [rs(unguarded, [atom(allowed, [const(a)])], [], [atom(parent, [role(2)])], [atom(allowed, [const(a)])]),
            rs(guarded, [], [], [atom(parenting, [role(1)])], [])]),
