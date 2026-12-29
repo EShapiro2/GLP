@@ -386,14 +386,21 @@ sub button_label {
     substr($q, -1, 0) = " " x $k;
     return $q;
 }
+# A line of a contract that is inherited names acts of that contract, and of those it inherits from: an act that the contract at hand puts in place of an inherited one, under its name, is another act, and the inherited button is gone, as [Point] of Overlay in Labelled Overlay, whose Point friend has no guard ("an inherited button ... stands while the contract has an act it names", vGLP, Section 5.4, "The contract\x27s words"; IVMAT T3, 2026-12-29).
 sub realising {
-    my ($act) = @_;
+    my ($act, $f) = @_;
     return ($act) if !@snames;
     # Where the acts have their origins, the acts of the name are those of the origin of $act, and an act whose name has a suffix after it is of the button too; where two origins have an act of the name, each has the ones of its own origin.
     my %own = map { $_ => 1 } exists $origin{$act} ? same_origin($act) : ($act);
     my $b = exists $origin{$act} ? base_name($act) : $act;
     my $two = exists $origin{$act} && grep { exists $origin{$_} && base_name($_) eq $b && !$own{$_} } @snames;
     my @r = grep { my $s = $_; $own{$s} || (index($s, "${b}_") == 0 && !$named_by_button{$s} && !(exists $origin{$s} && base_name($s) eq $b) && !($two && exists $origin{$s} && $origin{$s}[0] ne $origin{$act}[0])) } @snames;
+    if (defined $f) {
+        my $x = shown_name($f);
+        my %a = map { shown_name($_) => 1 } $f, keys %{ $anc{$f} // {} };
+        my @of = grep { my $s = $_; !exists $origin{$s} || $a{ $origin{$s}[0] } || grep { $_ eq $x } @{ $origin{$s} } } @r;
+        return @of ? @of : ("$act, an act of no contract that $x is or inherits from");
+    }
     return @r ? @r : ($act);
 }
 # The places of a schema’s persons, in the order of its variables, its roles then its head: its roles that are not listed roles, then its agent variables (cvac.glp, person_places).
@@ -1091,7 +1098,7 @@ for my $f (@order) {
                     }
                     # An inherited button stands while the contract has an act it names, and goes with its fields and its questions where it has none (vGLP 40f8444, Section 5.4, "The contract’s words", its last sentence: "an inherited button, with its fields and its questions, stands while the contract has an act it names, an act the contract replaces being gone and its button with it"), as GC’s [Mint] in DGC, whose term has no mint; a button of the contract itself that names no act is a fault (below).
                     if ($f ne $top && @snames) {
-                        my @gone = grep { my $a = act_at($f, $_); !grep { exists $roles{$_} } realising($a) } @buttons;
+                        my @gone = grep { my $a = act_at($f, $_); !grep { exists $roles{$_} } realising($a, $f) } @buttons;
                         if (@gone) {
                             push @lines_out, "$name: $title: $pr->{name} " . join("", map { "[$_]" } @gone) . ": gone, the contract having no act it names";
                             my %g = map { $_ => 1 } @gone;
@@ -1102,7 +1109,7 @@ for my $f (@order) {
                     my (%said, %by, %plof, %fit, %err, %reals);
                     for my $button (@buttons) {
                         my $a = act_at($f, $button);
-                        my @real = realising($a);
+                        my @real = realising($a, $f ne $top ? $f : undef);
                         $reals{$button} = [@real];
                         $covered{$_} = $button for @real;
                         # A button that covers several schemas realises, on this line, those the line fits: its proposer in a guarding role, each person asked in a guarding role, every other guarding role asked, each name of its questions a role or the agent variable (vGLP 516a0a2, Section 5.4; Section 6.2: "A button that covers several schemas is drawn once"); a schema of the button that no line fits is a fault, below.
