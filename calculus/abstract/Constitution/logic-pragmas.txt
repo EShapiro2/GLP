@@ -2,8 +2,8 @@ Constitution
 Constitution inherits from Organisation.
 A *constitutional democratic community* is an organisation whose bylaws name one role, *member*, held by every participant, and are *egalitarian*: the rule by which the members decide an act names no member and no other role.
 Alice, Bob and Carol are persons, Orga a constitutional democratic community, Motion a motion.
-1. ■ Join: Organisation:3 Join, only if Orga does not have Motion taken, Orga sees that more than half of the members of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga has Motion taken.
-2. ■ Expel: Organisation:3 Expel, only if Orga does not have Motion taken, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga has Motion taken. Officer expel: Organisation:3 Officer expel, only if Orga does not have Motion taken, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga has Motion taken.
+1. ■ Join: Organisation:3 Join, only if Orga has Motion proposed, Orga sees that more than half of the members of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga is done with Motion.
+2. ■ Expel: Organisation:3 Expel, only if Orga has Motion proposed, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga is done with Motion. Officer expel: Organisation:3 Officer expel, only if Orga has Motion proposed, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga is done with Motion.
 3. ■ Amend: Organisation:5 Amend, only if Orga sees that Motion keeps the bylaws of Orga egalitarian and Orga sees that more than half of the members of Orga voted for Motion.
 Logic pragmas.
 x is a member of z: x is a participant of z.
