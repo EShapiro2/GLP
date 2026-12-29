@@ -23,7 +23,7 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres` go then these branches, each at its head; the owners' last mails to Code name them:
 
 - `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the printed Logic pragmas of `spheres` where they are behind (Calculus T32, 17:30 UTC).
-- GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m`; then print Foundation, Nonprofit and Partnership.
+- GO `claude/project-thread-1qhwaq` 48833d1b2, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m`; then print Foundation, Nonprofit and Partnership.
 - GCE `claude/project-thread-1gjma6` a17153291; GUI `claude/project-thread-m9hj8o`, the four cards.
 - GW `claude/gw-t7-w7-conditions`; print Websites and Public Websites.
 - GM `claude/project-thread-qlnybi`, its `Matching.txt` on the conflict; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
