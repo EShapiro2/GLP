@@ -174,9 +174,9 @@ def tok_rx(tok, seen, fixed=None, subj=None, poss=False, article=False):
 
 
 def wild(s, neg):
-    """A phrase with the wildcard, in words: someone, or anyone where the state must not hold or ends."""
+    """A phrase with the anonymous variable, which is written 'any'."""
     s = re.sub(r"(?<![A-Za-z_<>=])(<=|>=|<|>)(\w+)", lambda m: "%s %s persons" % (SIGNS[m.group(1)], m.group(2)), s)
-    return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", "anyone" if neg else "someone", s)
+    return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", "any", s)
 
 
 def tpl_rx(t, fixed=None, subj=None, first_any_case=True):
@@ -493,7 +493,8 @@ def none_text(s):
 
 
 def nouns_out(s):
-    return re.sub(r"\bthe (%s) (no one|someone|anyone)\b" % "|".join(sorted(NOUNS)), lambda m: {"no one": "no ", "someone": "some ", "anyone": "any "}[m.group(2)] + m.group(1), s) if NOUNS else s
+    """'any role' for 'the role any', and 'no role' for 'the role no one'."""
+    return re.sub(r"\bthe (%s) (no one|anyone|any)\b" % "|".join(sorted(NOUNS)), lambda m: ("no " if m.group(2) == "no one" else "any ") + m.group(1), s) if NOUNS else s
 
 
 def parse_list(text, tpls, what="states"):
@@ -891,7 +892,7 @@ def extras(new):
 
 def say(neg, phrase, effect):
     if re.search(r"(?<![A-Za-z_])_(?![A-Za-z_])", phrase):
-        return unwild(phrase, "no one" if neg else "someone")
+        return unwild(phrase, "no one") if neg and effect else ("not " if neg else "") + unwild(phrase, "any")
     return (("no longer " if effect else "not ") if neg else "") + phrase
 
 
@@ -3551,11 +3552,11 @@ def sub_phrases(items, rules, lex, head=False):
                 ph = fill(new, m.groupdict())
                 if n and (not head or any(v in WILDW for v in m.groupdict().values())):
                     for x in extras(new):
-                        ph = re.sub(r"(?<![A-Za-z])%s(?![A-Za-z])" % x, "anyone", ph)
+                        ph = re.sub(r"(?<![A-Za-z])%s(?![A-Za-z])" % x, "any", ph)
                 for nn, np in phrases_of(ph, lex):
                     if n and nn:
                         raise Err("a negated state instantiated by a negated state")
-                    r = (n or nn, np.replace("someone", "anyone") if n else np)
+                    r = (n or nn, np)
                     if not head and (r in items or r in made):
                         continue        # as sub_atoms: a condition the act already has, once
                     made.append(r)
@@ -3584,7 +3585,7 @@ def instantiate_text(w, entries, items, p, n):
                                 continue
                             xr = r"(?<![A-Za-z])%s(?![A-Za-z])" % x
                             if not any(re.search(xr, ph) for _, ph in e["effects"]):
-                                e["conds"] = [(c, re.sub(xr, "anyone" if c else "someone", ph)) for c, ph in e["conds"]]
+                                e["conds"] = [(c, re.sub(xr, "any", ph)) for c, ph in e["conds"]]
                     elif role_cases(new):          # a role put by cases: one act for each case, the case's states its conditions
                         split = lambda x: re.fullmatch(r"(.*?)((?:, other than %s,)*)" % NAME, x)      # a role and those other than whom
                         hit = [rx.fullmatch(split(x).group(1)) for x in e["persons"] + e.get("must", [])]
@@ -3827,7 +3828,10 @@ def arg_bind(a, v, b):
 
 def phrase_of(l, ib):
     t, b = tb_of(l, ib)
-    return wild(fill(t, b).replace("_-denominated ", ""), l[0])       # of any denomination: the words name none (refine_lit)
+    p = fill(t, b)
+    if l[2][-1:] == ("#0",):       # none of any denomination: the words name none (refine_lit)
+        p = p.replace("_-denominated ", "")
+    return wild(p, l[0])
 
 
 def guard_text(g, ir):
@@ -3928,8 +3932,9 @@ def fold_states(lits, lex, actor=None):
         t, b = tb_of(l, ib)
         if actor and t in lex.short and b.get(lex.short[t][1]) == actor:
             t = lex.short[t][0]
-        if WILD in l[2]:
-            return nouns_out(unwild(fill(t, b), "no one" if l[0] else "someone"))
+        if WILD in l[2]:       # a condition with 'any' (the Calculus, Section 2.1)
+            b = {k: "any" if v == WILD else v for k, v in b.items()}
+            return nouns_out(not_text(t, b) if l[0] else fill(t, b))
         return not_text(t, b) if l[0] else wild(fill(t, b), False)
     items = [[l, None] for l in lits]
     defs = []
@@ -3976,7 +3981,7 @@ def effects_text(lits, lex):
     for l in lits:
         t, b = tb_of(l, ib)
         if WILD in l[2]:
-            out.append(nouns_out(none_text(fill(t, b)) if l[0] else unwild(fill(t, b), "someone")))
+            out.append(nouns_out(none_text(fill(t, b)) if l[0] else unwild(fill(t, b), "any")))
         else:
             out.append(("no longer " if l[0] else "") + fill(t, b))
     return join(out)
