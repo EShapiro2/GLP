@@ -357,7 +357,7 @@
     for (const d of Object.values(ui.containers)) for (const x of d.components) if (x.kind === 'action' && !x.step && !(x.id in comps)) comps[x.id] = {ok: false, why: ['no list opens this screen']};
     const preds = new Set(Object.keys(spec.vocab).filter(p => !(spec.env || []).includes(p)));
     for (const a of spec.acts) for (const [p] of a.req.concat(a.forb)) preds.add(p);
-    /* Proposition 2: a predicate with arguments is shown by a list of its atoms on the start screen or, if
+    /* prop:visible of the paper: a predicate with arguments is shown by a list of its atoms on the start screen or, if
        its atoms each name a person, next to everyone there or by the details of a person whose screen that
        list opens; one without arguments, by the person's details on the start screen */
     const st = [ui.start, ...(ui.landmarks || [])].flatMap(c => ui.containers[c].components), shown = new Set(), arity = p => spec.vocab[p] ? spec.vocab[p].vars.length - 1 : (spec.acts.flatMap(a => a.req.concat(a.forb)).find(([q]) => q === p) || [null, []])[1].length;
@@ -368,7 +368,7 @@
         : st.some(x => x.kind === 'list' && !x.hidden && x.items.atoms === p) || (spec.personal || []).includes(p) && (everyone.some(x => (x.shows || []).includes(p)) || [...opened].some(c => ui.containers[c].components.some(x => (x.kind === 'thread' || x.kind === 'details' && x.about !== 'me' && !x.pos) && x.shows.includes(p))));
       if (ok) shown.add(p);
     }
-    /* Proposition 1: the start screen holds the inbox */
+    /* prop:cover of the paper: the start screen holds the inbox */
     const inbox = ui.containers[ui.start].components.some(x => x.kind === 'inbox');
     const hidden = [...preds].filter(p => !shown.has(p)).sort(), somewhere = new Set();
     for (const c of reach) for (const x of ui.containers[c].components) {
@@ -376,7 +376,7 @@
       if (x.kind === 'list' && !x.hidden && x.items.atoms) somewhere.add(x.items.atoms);
     }
     /* inner: shown, but only on screens reached through other facts; that each of them is found there
-       depends on what else the person holds, which Proposition 2 does not check */
+       depends on what else the person holds, which prop:visible does not check */
     /* an act about one other person belongs beside her: an action on a screen of the person's own that picks a
        person from a list, while a screen about a person, opened from a list of persons, does not offer that act */
     const roots = [ui.start, ...(ui.landmarks || [])];

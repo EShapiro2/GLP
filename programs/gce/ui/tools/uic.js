@@ -4,9 +4,9 @@
  *
  * Given the platform the contract compiles to, it numbers each place as the platform's request does and takes
  * the proposer's place from the platform's request widget (platform.js); otherwise from the contract's schemas.
- * Given a UI style, it refuses one its checker refuses (Proposition 3: no UI style loses an option) and writes
+ * Given a UI style, it refuses one its checker refuses (the paper's prop:look: no UI style loses an option) and writes
  * the look of each typed place, each list and each action beside it, and the look of the whole app.
- * It refuses a description with errors, and one that is not complete (Proposition 1).  What it writes names
+ * It refuses a description with errors, and one that is not complete (prop:cover).  What it writes names
  * each act by its schema and each place by its number in the act's request, the I-th argument of the
  * request being the I-th of the act's places; the app finds the rest in the contract its platform declares.
  */
