@@ -1,0 +1,16 @@
+%% The algorithms of the computable phrases of Ads (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  An ad is a value with the parts message, a text; profile, the profile it is for; currency, the denomination of the community coins; budget; view and click, the coins for a view and for a click; and cap, the most that one member may earn from it.
+%% The phrase "x sees that d is for the profile of x" has none yet, since no atom of x has the profile of x (GO-Grassroots-Organisations, docs/open-faults-2026-12-29.md).
+imported procedure atoms#part(Constant?, Value?, Bound).
+imported procedure atoms#number_part(Constant?, Value?, Integer?, Bound).
+
+%% "x reads in d the currency c", "the budget n", "the price n of a view", "the price n of a click" and "the cap n".
+exported procedure ad_currency(Value?, Bound).
+ad_currency(D, C?) :- atoms # part(currency, D?, C).
+exported procedure ad_budget(Value?, Bound).
+ad_budget(D, N?) :- atoms # number_part(budget, D?, 1, N).
+exported procedure view_price(Value?, Bound).
+view_price(D, N?) :- atoms # number_part(view, D?, 1, N).
+exported procedure click_price(Value?, Bound).
+click_price(D, N?) :- atoms # number_part(click, D?, 1, N).
+exported procedure ad_cap(Value?, Bound).
+ad_cap(D, N?) :- atoms # number_part(cap, D?, 1, N).

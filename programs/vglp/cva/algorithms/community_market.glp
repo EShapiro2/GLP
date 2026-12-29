@@ -1,0 +1,16 @@
+%% The algorithms of the computable phrases of Community Market (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  A listing is a value with the parts good, a text; delivery, a text; and the terms of a deal, price, deposit, fee and cancellation (community_network.glp).
+imported procedure community_network#price(Value?, Bound).
+imported procedure community_network#deposit(Value?, Bound).
+imported procedure community_network#to_customer(Bound?, Value?, Bound).
+imported procedure community_network#to_provider(Bound?, Value?, Bound).
+
+%% "x sees that the terms of the listing l set the payment at n", and "the deposit at m".
+exported procedure listing_payment(Value?, Bound).
+listing_payment(L, N?) :- community_network # price(L?, N).
+exported procedure listing_deposit(Value?, Bound).
+listing_deposit(L, M?) :- community_network # deposit(L?, M).
+%% "x sees that the customer's release of the listing l on cancellation is p", and "the provider's release ... is q".
+exported procedure listing_cancel_customer(Value?, Bound).
+listing_cancel_customer(L, P?) :- ground(L?) | listing_payment(L?, N), community_network # to_customer(N?, L?, P).
+exported procedure listing_cancel_provider(Value?, Bound).
+listing_cancel_provider(L, Q?) :- ground(L?) | listing_payment(L?, N), community_network # to_provider(N?, L?, Q).
