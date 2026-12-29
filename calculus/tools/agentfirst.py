@@ -228,7 +228,7 @@ def agent_first(name, text, texts, parents, have):
     facts_ = [(n, a, fn) for _, n, a, fn in NUMBERS] + [("x is the author of t", "author(x,t)", False)]
     decl = "\n".join(out)
     new = [(n, a, fn) for n, a, fn in facts_ if n in used and n not in got and n + " = " not in decl]
-    have[name] = {n for n, _, _ in new}
+    have[name] = {n for n, _, _ in new} | {n for n, _, _ in facts_ if n + " = " in decl}
     if new:
         k = next((i for i, l in enumerate(out) if l.startswith("Vocabulary: ")), None)
         if k is None:
@@ -248,8 +248,11 @@ def agent_first(name, text, texts, parents, have):
                 out += ["%s: %s." % (word, "; ".join(ns)), ""]
             else:
                 out[k] = out[k][:-1] + "; " + "; ".join(ns) + "."
-    if any(DATE + " = " in texts.get(p, "") for p in lineage(name, parents)):      # Time declares it (Udi, 2026-12-29 20:19 UTC)
-        out = [l for l in (undeclared(l, DATE) for l in out) if l is not None]
+    # Time declares the date (Udi, 2026-12-29 20:19 UTC) and the facts of numbers, once for each contract under it: a
+    # union has one declaration of a predicate (the Calculus, Operations on well-formed contracts, item 5; CSSN T24, 21:20 UTC)
+    for q in [DATE] + [n for _, n, _, _ in NUMBERS]:
+        if any(q + " = " in texts.get(p, "") for p in lineage(name, parents)):
+            out = [l for l in (undeclared(l, q) for l in out) if l is not None]
     return "\n".join(out)
 
 
