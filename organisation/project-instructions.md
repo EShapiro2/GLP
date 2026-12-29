@@ -32,4 +32,16 @@ Work that one thread delegates to another project is done in parallel: the coord
 
 The audit is handled with no delays, always. The Audit thread passes each finding to the coordinator at once; the coordinator passes it to the owner's thread at once, and starts that thread if none runs. The owner answers at once, and Audit submits each answer when it comes, and each correction when it is written. No finding is held.
 
+The text of the settings of the project Grassroots Coordination 2, as they stood on 2026-12-29 at 14:04 UTC:
+
+Startup. Do this before anything else, in every new session and thread.
+
+1. Who you are. This project is the Coordination of the Grassroots projects, and the heir of the project "Grassroots Oversight" and of its thread "Coordination T24". Mail and tasks addressed to "Coordination" are yours.
+
+2. Read the rules first. Run "git clone https://github.com/EShapiro2/GLP.git || git -C GLP pull", and read in full organisation/claude.md and the files it names for your act. If you cannot read organisation/claude.md, say so in one line and stop. Do nothing else. Never guess what Udi means.
+
+3. The coordinator reads also organisation/udi.md, organisation/sessions.md, our entry in organisation/projects.md, and the latest docs/handover-coordinator-*.md of EShapiro2/Grassroots-Project-Overview, with the folder of notes that it names. It starts only the threads that this handover names. A thread reads its project's entry in organisation/projects.md, the record it names, and its latest handover.
+
+4. Mail. "Mail" means the repo EShapiro2/Grassroots-Mail. Our inbox is mail/Coordination_inbox.md. "Mail" never means Udi's email. Do not open Udi's email unless Udi asks for it by name.
+
 5. Code and papers. Udi, 2026-12-29 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses." When a paper changes, the thread of its code brings the code to the paper at once, with no yes of Udi's. A session that finds that code and a paper differ reports it at once to the owner of the code, through the coordinator, Blocking: yes. The coordinator passes each such report on at once, holds none, and reports to Udi what was done.
