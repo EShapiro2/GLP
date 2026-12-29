@@ -1,6 +1,8 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
+  // No font of Google: where it answers slowly, a page is not idle for 30 s (2026-12-29); no text or count here depends on it.
+  await p.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, r => r.abort());
   p.on('pageerror', e => errs.push(p.url() + ' ' + e.message));
   const base = process.argv[2];
   // A change of the hash stays in one page, for which Playwright's networkidle sometimes never comes: wait for the content.
