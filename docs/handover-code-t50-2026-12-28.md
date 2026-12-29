@@ -1,4 +1,4 @@
-# Code T50's handover, 2026-12-29 20:15 UTC
+# Code T50's handover, 2026-12-29 20:50 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
@@ -6,7 +6,7 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 
 1. **`main`** has everything that owners released on 29 December until 18:00 UTC, 52b8c808e.  All tests passed but four networking tests that need IPv6 and the four records of `simulation/CSSN/2026-10-25`, which wait for CSSN's new runs.
 2. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, its sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`. Propose the IPv6 addresses that it prints for `services.json` to GSA T15 (issue 227).
-3. **The checker**: `code/checker-107` d73d90016 has the Calculus at 4ffe763 (files 107 and 109).  When Section GSC and the run on both spheres (`/home/user/tmp/w8/new`) pass, merge it, and tell Calculus T32 and the coordinator.  Calculus T32 has a mail of 20:13 UTC on a fault in `match()` of its `syntax.py`.
+3. **The checker** on `main` has the Calculus with files 107 and 109 to 111; its verdicts on the 185 contracts of `spheres` 426cc3432 are those of the Calculus's `syntax.py`.
 4. **Code's two rule files**, proposed without the helpers that no longer run: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  The coordinator asks Udi.  At his yes, merge both.
 5. The daily print, 21:47 UTC.
 6. Udi, 20:01 UTC: IVMAT is finished and implemented fully before anything else.  A request of IVMAT T3 comes first.
