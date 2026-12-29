@@ -90,6 +90,82 @@ from papers import BRANCH_ONLY, cite_of, foundational, key_of, load_state, paper
 import directories  # noqa: E402
 import certify  # noqa: E402
 
+# The home of the test site is the abstract sphere, with four little spheres,
+# Abstract, Digital, Childhood and Villagers, each of which opens its sphere
+# (Udi, 2026-12-29 22:40 UTC: "on /next put a homepage with little spheres for
+# alternatives, the initial one is abstract, but you have an option to switch to
+# digital, childhood, villagers"; his "yes" of 22:44 UTC to the coordinator's
+# points: the old contracts stay on the live site until the move, Childhood is
+# built over the abstract sphere of the test site and is not shown where a
+# contract that they share differs, and Villagers is in revision until its
+# sphere is built).  Each sphere is built by this file, into BUILD/sphere-<path>:
+# the abstract one is /next itself and /next/abstract, the others are below it.
+# CHILDREN_REPO is a clone of EShapiro2/Children, on the server the one that
+# deploy/subsite.sh keeps for the live /childhood, with its paper's PDF.
+CHILDREN_REPO = os.environ.get('CHILDREN_REPO') or '/var/lib/glp/childhood/src/git/Children'
+LITTLE = [('Abstract', 'abstract'), ('Digital', 'digital'), ('Childhood', 'childhood'), ('Villagers', 'villagers')]
+
+
+def _git(*a):
+    return subprocess.run(['git', '-C', GLP, *a], capture_output=True, text=True, errors='replace')
+
+
+def childhood_fault():
+    """Why Childhood is not built over this tree's abstract sphere, or ''.  contracts/MASTER.txt of its repository names the commit of
+    the spheres that its contracts are printed on; each contract that the two spheres share is to be the same there and here."""
+    cs = os.path.join(CHILDREN_REPO, 'contracts')
+    if not os.path.exists(os.path.join(cs, 'MASTER.txt')):
+        return 'there is no clone of its repository at ' + CHILDREN_REPO
+    m = re.search(r'calculus/abstract at ([0-9a-f]{40})', read(os.path.join(cs, 'MASTER.txt')))
+    if not m:
+        return 'contracts/MASTER.txt names no commit of calculus/abstract'
+    if _git('cat-file', '-e', m.group(1) + '^{commit}').returncode and _git('fetch', '-q', '--depth', '1', 'https://github.com/EShapiro2/GLP.git', m.group(1)).returncode:
+        return 'the commit of contracts/MASTER.txt, ' + m.group(1)[:9] + ', is not to be had'
+    own = {n for n in os.listdir(cs) if os.path.isdir(os.path.join(cs, n))}
+    both = sorted(own & set(os.listdir(os.path.join(GLP, 'calculus', 'abstract'))))
+    if both:
+        return 'it has a copy of its own of ' + ', '.join(both)
+    env = {e: v for e, v in os.environ.items() if e not in [x['env'] for x in SUBSITES.values()]}
+    env.update({'CHILDREN_DIR': cs, 'SHARED_ONLY': '1'})
+    r = subprocess.run([sys.executable, '-I', os.path.abspath(__file__)], env={**env, 'GLP_ROOT': GLP, 'BUILD_DIR': os.path.join(BUILD, 'shared')}, capture_output=True, text=True)
+    if r.returncode:
+        return 'its contracts are not read: ' + (r.stderr.strip().splitlines() or ['?'])[-1]
+    differ = [n for n in r.stdout.split() if _git('diff', '--quiet', m.group(1), 'HEAD', '--', 'calculus/abstract/' + n).returncode]
+    return f"{', '.join(differ)} changed since {m.group(1)[:9]}, on which its contracts are printed" if differ else ''
+
+
+def spheres_home():
+    """Builds the test site whose home is the abstract sphere."""
+    shutil.rmtree(BUILD, ignore_errors=True)
+    fault = childhood_fault()
+    state = {'childhood': 'in revision' if fault else '', 'villagers': 'in revision'}
+    little = json.dumps([{'name': n, 'path': p, 'state': state.get(p, '')} for n, p in LITTLE])
+
+    def one(k, **more):
+        env = {e: v for e, v in os.environ.items() if e not in [x['env'] for x in SUBSITES.values()] + ['PAPERS_DIR']}
+        out = os.path.join(BUILD, 'sphere-' + SUBSITES[k]['path'])
+        env.update({'BUILD_DIR': out, 'CERTIFY': '0', 'GLP_ROOT': GLP, 'LITTLE_SPHERES': little, **more})
+        subprocess.run([sys.executable, '-I', os.path.abspath(__file__)], env=env, check=True)
+        return os.path.join(out, 'www')
+    here = {'PAPERS_DIR': os.environ['PAPERS_DIR']} if os.environ.get('PAPERS_DIR') else {}
+    www = os.path.join(BUILD, 'www')
+    home = one('Abstract', ABSTRACT_DIR=os.path.join(GLP, 'calculus', 'abstract'), SITE_LISTS='1', **here)
+    shutil.copytree(home, www)
+    # The same pages at /next/abstract, where they were until 2026-12-29, for the links to them; the PDFs once.
+    shutil.copytree(home, os.path.join(www, 'abstract'), ignore=shutil.ignore_patterns('papers'))
+    p = os.path.join(www, 'abstract', 'data.js')
+    t = read(p).replace('"papers/', '"../papers/')
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(t)
+    shutil.copytree(one('Digital', DIGITAL_DIR=os.path.join(GLP, 'calculus', 'digital')), os.path.join(www, 'digital'))
+    if fault:
+        print('childhood: not shown, in revision: ' + fault)
+        return
+    pp = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(CHILDREN_REPO))), 'papers')
+    shutil.copytree(one('Children', CHILDREN_DIR=os.path.join(CHILDREN_REPO, 'contracts'), **({'PAPERS_DIR': pp} if os.path.exists(os.path.join(pp, 'Children.pdf')) else {})),
+                    os.path.join(www, 'childhood'))
+
+
 LAYERS = [('schemas', 'schemas.txt'), ('verdict', 'verdict.txt'), ('vmat', 'vmat.tex'),
           ('platform', 'platform.vglp'), ('glp', 'platform.glp')]
 
@@ -97,6 +173,11 @@ LAYERS = [('schemas', 'schemas.txt'), ('verdict', 'verdict.txt'), ('vmat', 'vmat
 def read(p):
     with open(p, encoding='utf-8') as f:
         return f.read()
+
+
+if TEST and not SUB and os.path.isdir(os.path.join(GLP, 'calculus', 'abstract')):
+    spheres_home()
+    sys.exit()
 
 
 def split_top(s):
@@ -548,6 +629,11 @@ if TEST:
     WORLDS = os.environ.get('LIVE_WORLDS') or WORLDS
     compiled = [n for n in compiled if os.path.exists(os.path.join(WORLDS, f'live_{n.lower()}', 'platform.vglp'))]
 
+# The contracts of the abstract sphere that Childhood shows (childhood_fault, above).
+if os.environ.get('SHARED_ONLY'):
+    print(*sorted(BASES & KEEP))
+    sys.exit()
+
 shutil.rmtree(BUILD, ignore_errors=True)
 os.makedirs(os.path.join(WWW, 'specs'))
 if not TEST:
@@ -953,6 +1039,14 @@ PKEY = SUBSITES[SUB].get('paper', SUB) if SUB else ''
 # entry on the site, private until Udi says (directories.py, PROJECTS).
 projects, code, faults = ([{'id': 'Calculus', 'name': next((n for i, n, _ in directories.PROJECTS if i == 'Calculus'), 'Calculus'), 'dirs': ['calculus/' + SUBSITES[SUB]['path']], 'papers': []}], [], []) if ALONE else ([{'id': SUB, 'name': (cite_of(PKEY, served, paper_state) or {}).get('title', SUB), 'dirs': [],
                              'papers': [{'key': PKEY, 'dirs': [], 'contracts': [{'id': c['id'], 'items': []} for c in contracts if c['id'] in VILL]}]}], [], []) if VILLAGERS else directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), c.pop('paperKey')) for c in contracts if c['id'] in texts])
+# The home of the test site, the abstract sphere, has the lists of the whole site, every paper and every project
+# (spheres_home): a contract is its paper's whose owner has the contract of its name on main, else the Calculus's.
+LISTS = os.environ.get('SITE_LISTS') == '1'
+if LISTS:
+    projects, code, faults = directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), key_of(next((l for l in read(MAIN_TEXTS[c['id']]).split('\n') if l.startswith('% Owner:')), '')) if c['id'] in MAIN_TEXTS else None) for c in contracts])
+    for x in [q for p in projects for q in p['papers'] + p['dirs']] + code:
+        for c in x.get('contracts', []):
+            c['items'] = [i for i in c['items'] if i['k'] in ('directory', 'text')]
 for p in projects:
     for q in p['papers']:
         q['cite'] = cite_of(q['key'], served, paper_state) or {}
@@ -983,8 +1077,8 @@ for c in contracts:
     c['acts'] = [len(sch), sum(1 for s in sch if s.get('from') == c['id'])]
 with open(os.path.join(WWW, 'data.js'), 'w', encoding='utf-8') as f:
     data = {'contracts': contracts, 'families': look['families'], 'glpCommit': commit, 'projects': projects, 'code': code,
-            'noPaper': [] if VILLAGERS else [{'id': i, 'name': n, 'repo': r} for i, n, r in directories.NO_PAPER],
-            'otherPapers': [] if VILLAGERS else foundational(served, paper_state, but={k for _, _, ks in directories.PROJECTS for k in ks}),
+            'noPaper': [] if VILLAGERS and not LISTS else [{'id': i, 'name': n, 'repo': r} for i, n, r in directories.NO_PAPER],
+            'otherPapers': [] if VILLAGERS and not LISTS else foundational(served, paper_state, but={k for _, _, ks in directories.PROJECTS for k in ks}),
             'unaccounted': lost, 'faults': faults, 'operations': OPERATIONS}
     if TEST:
         # The test site's pages are one level below the site's root, and the
@@ -995,6 +1089,9 @@ with open(os.path.join(WWW, 'data.js'), 'w', encoding='utf-8') as f:
         # south pole (web/index.html, D.flip).
         data['south'], data['site'] = ('' if ALONE else SOUTH), SUBSITES[SUB]['path']
         data['villagersCommit'] = subprocess.run(['git', '-C', os.path.dirname(VILLAGERS.rstrip('/')), 'log', '-1', '--format=%H %cs'], capture_output=True, text=True).stdout.split()
+    if os.environ.get('LITTLE_SPHERES'):
+        # The little spheres of the home page (web/index.html), and the one that this is.
+        data['spheres'], data['here'] = json.loads(os.environ['LITTLE_SPHERES']), SUBSITES[SUB]['path']
     f.write('window.DATA = ' + json.dumps(data, ensure_ascii=False) + ';\n')
 # Each page names data.js and nav.js by their content, data.js?v=<hash>, so that a page never runs with a copy of an earlier build that the browser kept.
 _v = {}
@@ -1009,15 +1106,3 @@ for f in os.listdir(WWW):
         with open(os.path.join(WWW, f), 'w', encoding='utf-8') as g:
             g.write(t)
 print(len(contracts), 'contracts:', ' '.join(c['id'] for c in contracts))
-# The test site, built from a tree that has the two spheres (the branch
-# spheres, merged into Website-site), has each below it, /next/abstract and
-# /next/digital, built by this file over the sphere's directory.
-if TEST and not SUB:
-    for k in ('Abstract', 'Digital'):
-        src = os.path.join(GLP, 'calculus', SUBSITES[k]['path'])
-        if not os.path.isdir(src):
-            continue
-        env = {e: v for e, v in os.environ.items() if e not in [x['env'] for x in SUBSITES.values()]}
-        env.update({SUBSITES[k]['env']: src, 'BUILD_DIR': os.path.join(BUILD, 'sphere-' + SUBSITES[k]['path']), 'CERTIFY': '0', 'GLP_ROOT': GLP})
-        subprocess.run([sys.executable, '-I', os.path.abspath(__file__)], env=env, check=True)
-        shutil.copytree(os.path.join(BUILD, 'sphere-' + SUBSITES[k]['path'], 'www'), os.path.join(WWW, SUBSITES[k]['path']))

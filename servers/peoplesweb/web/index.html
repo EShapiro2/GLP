@@ -37,6 +37,15 @@ main{max-width:1120px;margin:0 auto;padding:28px 24px 80px}
 .sh span{color:var(--mute);font-size:14px}
 .sh .hq{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:max-content;margin-left:auto}.sh .hq img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
 @media (max-width:640px){.sh .hq{align-items:flex-end}.sh .hq img{width:84px}}
+/* the little spheres of the home page, one for each sphere of the site */
+#little:empty{display:none}
+#little{display:flex;gap:22px;margin:0 0 26px}
+#little>*{display:flex;flex-direction:column;align-items:center;width:104px;color:var(--mute);font-size:15px;font-weight:500;line-height:1.3;text-align:center;text-decoration:none}
+#little svg{width:88px;height:88px;border-radius:50%;margin-bottom:8px;transition:transform .15s}
+#little a:hover svg{transform:scale(1.06)}#little a:hover{color:var(--ink)}
+#little .on{color:var(--ink);font-weight:700}#little .on svg{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
+#little .off svg{opacity:.38}#little small{font-size:12.5px;font-weight:400;color:var(--mute)}
+@media (max-width:640px){.sh>div:has(#little){flex:1 0 100%}#little{gap:6px;justify-content:space-between}#little>*{width:auto;flex:1 1 0;min-width:0;font-size:13.5px}#little svg{width:60px;height:60px}#little small{font-size:11.5px}}
 .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow)}
 #mapcard{position:relative;overflow:hidden;padding:6px}
 #graph{display:block;width:100%;height:auto;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -248,7 +257,7 @@ table.roles td.r{font-family:var(--mono);white-space:nowrap}
       <h1>Social contracts that run.</h1>
       <p>Apps owned and run by the people who use them, on their own phones: no company, server or blockchain in the middle. Each app starts as a contract, a few rules in plain English saying who may do what, with whose agreement. Any group can start an app on its own, and separate groups can later join into one. Programs turn the contract into the app, and a theorem guarantees that every app built this way can grow like that, from the bottom up.</p>
     </div>
-    <div class="sh"><h2 id="sphere">Grassroots Sphere</h2><span class="hq"><a href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="84" height="84"></a><span id="hint">drag to turn the sphere, scroll to zoom</span></span></div>
+    <div class="sh"><div><nav id="little" aria-label="Spheres"></nav><h2 id="sphere">Grassroots Sphere</h2></div><span class="hq"><a href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="84" height="84"></a><span id="hint">drag to turn the sphere, scroll to zoom</span></span></div>
     <div class="card" id="mapcard"><svg id="graph"></svg><div id="zoom"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="zout" aria-label="Zoom out" title="Zoom out">−</button></div><div id="tip" data-notr></div></div>
     <p class="small" style="text-align:center;margin-top:28px">The content of this site is derived from the GLP repository, <a href="https://github.com/EShapiro2/GLP" target="_blank" rel="noopener">https://github.com/EShapiro2/GLP</a>.</p>
   </section>
@@ -273,6 +282,22 @@ table.roles td.r{font-family:var(--mono);white-space:nowrap}
 <script>
 const D = window.DATA, C = {};
 D.contracts.forEach(c => C[c.id] = c);
+// The little spheres (tools/build.py, spheres_home; Udi, 2026-12-29): a tap on
+// one opens its sphere, the one shown is marked, and one in revision says so
+// and opens nothing.  A page below the site's own directory, as digital/, has
+// the others beside it.
+if (D.spheres){
+  const up = new RegExp('/(' + D.spheres.map(s => s.path).join('|') + ')/[^/]*$').test(location.pathname) ? '../' : './';
+  const HUE = {abstract: '#4f7bd9', digital: '#2bb3a0', childhood: '#f0a030', villagers: '#9b7bd4'};
+  const ball = (p, h) => `<svg viewBox="0 0 88 88" aria-hidden="true"><defs><radialGradient id="lg-${p}" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${h}" stop-opacity=".55"/><stop offset="1" stop-color="${h}"/></radialGradient></defs>
+    <circle cx="44" cy="44" r="43" fill="url(#lg-${p})"/><g fill="none" stroke="#fff" stroke-opacity=".6"><ellipse cx="44" cy="19" rx="34" ry="7"/><ellipse cx="44" cy="44" rx="43" ry="10"/><ellipse cx="44" cy="69" rx="34" ry="7"/></g>
+    <g stroke="#1d1d1f" stroke-opacity=".5" fill="none"><path d="M44 12Q30 20 24 34M44 12Q60 20 64 38M24 34Q24 50 38 60M64 38Q60 52 38 60"/></g><g fill="#fff" stroke="#1d1d1f" stroke-opacity=".55"><ellipse cx="44" cy="12" rx="8" ry="3.4"/><ellipse cx="24" cy="34" rx="7" ry="3.6"/><ellipse cx="64" cy="38" rx="7" ry="3.6"/><ellipse cx="38" cy="60" rx="8" ry="4"/></g></svg>`;
+  document.getElementById('little').innerHTML = D.spheres.map((s, i) => {
+    const t = ball(s.path, HUE[s.path]) + `<span>${s.name}</span>`;
+    return s.state ? `<span class="off" data-s="${s.path}">${t}<small>${s.state}</small></span>`
+      : `<a href="${up}${i ? s.path + '/' : ''}" data-s="${s.path}"${s.path === D.here ? ' class="on" aria-current="page"' : ''}>${t}</a>`;
+  }).join('');
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 // The families' colours and names, from programs/apps/look.json, as the build
