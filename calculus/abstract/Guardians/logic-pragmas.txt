@@ -1,5 +1,5 @@
 Guardians
-Guardians extends Ward and Friendship, and augments it.
+Guardians inherits from Ward and Friendship.
 Bob *trusts* Wendy, a ward of Alice, when he trusts Alice. A ward takes an act by a guardian, or by its *judgement* if a guardian lets it take that act. A guardian that is a ward takes its acts by its guardians in turn. A ward is not a guardian of itself, directly or through other wards. The judgement of a ward follows from its facts by a rule.
 Alice, Bob and Carol are persons, Wendy and Will wards, Dave a party, Act an act; in clause 2 Carol is possibly Alice, and in clause 4 Alice and Bob are possibly one person.
 1. ■ Create: Ward:1 Create, and then Alice is the creator of Wendy, Alice and Wendy know each other and Alice and Wendy are friends.

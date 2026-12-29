@@ -1,5 +1,5 @@
 Warded Signing
-Warded Signing extends Guardians and Signing.
+Warded Signing inherits from Guardians and Signing.
 Alice and Bob are persons, Wendy a ward, Item and Source items.
 1. ■ Ward sign: Wendy signs Item by judgement, provided Wendy is a ward, Wendy is not retired, Wendy has Alice as a guardian, Wendy is allowed the act WardSign, Wendy holds the item Source and Wendy judges to answer Source with Item.
 2. ■ Ward forward: Wendy forwards Item to Bob by judgement, provided Wendy is a ward, Wendy is not retired, Wendy has Alice as a guardian, Wendy is allowed the act WardForward, Wendy holds the item Item, Wendy and Bob are friends and Wendy judges to forward Item to Bob.

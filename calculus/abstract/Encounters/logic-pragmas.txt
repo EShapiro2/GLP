@@ -1,5 +1,5 @@
 Encounters
-Encounters extends Acquaintance.
+Encounters inherits from Acquaintance.
 A person is *nearby* Alice when the two are in one place; a *place* is where Alice is.
 Alice and Bob are persons.
 1. ■ Open place: Alice may declare her place open. Close place: Alice may close her place.

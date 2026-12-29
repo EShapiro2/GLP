@@ -636,7 +636,7 @@ def read_gr(name, d="gr"):
             c.clauses.append((int(m.group(1)), m.group(2), params_in(m.group(3), c.params)))
         elif l == PRAGMAS:
             continue
-        elif i == 0 and re.match(re.escape(name) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", l):
+        elif i == 0 and re.match(re.escape(name) + r" (inherits from|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", l):
             c.first = l
         elif KINDR.match(l):
             m = KINDR.match(l)
@@ -1994,7 +1994,7 @@ def map_guard(g, mp):
 def read_sas(w, n):
     """sas/n: title, first line with its substitutions as predicates, entries."""
     lines = get("sas", n)
-    first = lines[1] if len(lines) > 1 and re.match(re.escape(n) + r" (extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", lines[1]) else None
+    first = lines[1] if len(lines) > 1 and re.match(re.escape(n) + r" (inherits from|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites|is a subcontract of)\b", lines[1]) else None
     c = Contract()
     c.name, c.first = n, first
     c.ren = {m.group(1): m.group(2) for m in (REN.match(l) for l in lines) if m}
@@ -2706,11 +2706,9 @@ def kinds_of(w, n):
 
 def lift_names(w, n, c, parents):
     """The lift that the vocabulary of n says (the Calculus, Definition Full text, item 1): n has, for a phrase of a contract
-    it lifts, the phrase with one more place, 'x holds n f-denominated y-notes of type t' = note(x,y,t,f,*n) for 'x holds n
+    it inherits from, the phrase with one more place, 'x holds n f-denominated y-notes of type t' = note(x,y,t,f,*n) for 'x holds n
     y-notes of type t' = note(x,y,t,*n).  [(the predicate, the name in the new place)], the name being the first of the names
     line of a type that no name of those contracts has."""
-    if not re.search(r" lifts ", c.first or ""):
-        return []
     old = [b for p in parents for b in w.lexicon(p).basic]
     words = []
     for t2, p2, a2 in c.own.basic:
@@ -2719,10 +2717,12 @@ def lift_names(w, n, c, parents):
                 continue
             if any(same_phrase(t, re.sub(r"\b%s-[a-z]+ " % f, "", t2)) is not None for f in tvars(t2)):
                 words.append(p2)
+    if not words:
+        return []
     types = {k for p in parents for ks in kinds_from(w, p).values() for k in ks}
     new = [x for x, ks in kinds_line(c).items() if not ks & types]
-    if not words or not new:
-        raise Err("%s lifts a contract, and its vocabulary has no phrase of it with one more place, or its names line no name for the place" % n)
+    if not new:
+        raise Err("%s has a phrase of a contract it inherits from with one more place, and its names line no name for the place" % n)
     return [(x, new[0]) for x in words]
 
 
