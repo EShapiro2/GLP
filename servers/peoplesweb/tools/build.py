@@ -568,12 +568,18 @@ if ALONE or BASES:
             cat[n]['logic'] = ['Logic pragmas'] + ls[1:]
         # and its Interface and Implementation pragmas in files of their own,
         # each with its title line and its heading line first (audit 334).
-        cat[n]['pragmas'] = []
+        # A repository's contract may have some in its contract.txt too, as
+        # its Look line: those stay, first.
+        cat[n]['pragmas'] = list(cat[n].get('pragmas') or []) if n in VILL else []
         for f, h in (('interface-pragmas.txt', 'Interface pragmas'), ('implementation-pragmas.txt', 'Implementation pragmas')):
             fp = os.path.join(os.path.dirname(texts[n]), f)
             if os.path.exists(fp):
                 ls = [l for l in read(fp).split('\n') if l.strip() and not l.startswith('%')]
-                cat[n]['pragmas'] += [h] + [l for l in ls[1:] if l.strip().rstrip('.') != h]
+                had = cat[n]['pragmas']
+                new = [l for l in ls[1:] if l.strip().rstrip('.') != h and l not in had]
+                at = had.index(h) + 1 if h in had else 0
+                end = next((i for i in range(at, len(had)) if had[i] in ('Interface pragmas', 'Implementation pragmas')), len(had)) if at else len(had)
+                cat[n]['pragmas'] = had[:end] + ([] if at else [h]) + new + had[end:]
 # A Digital X of the digital sphere shows its first line, 'Digital X
 # inherits X, and is a subcontract of Digital P.', and its own clauses only,
 # as its contract.txt in calculus/digital has them, with X's name linked to

@@ -23,7 +23,8 @@ for c in "${!pid[@]}"; do
 done
 # Each contract of the spheres by the hash of what its page shows, so that a changed text prints.
 python3 -I - > $new <<'PY' || bad=1
-import hashlib, json, os
+import hashlib, json, os, re, sys
+wrong = []
 for s in ('abstract', 'digital', 'childhood', 'villagers'):
     w = os.path.join('build/www', s)
     if not os.path.isdir(w):
@@ -32,6 +33,14 @@ for s in ('abstract', 'digital', 'childhood', 'villagers'):
     for c in json.JSONDecoder().raw_decode(t[t.index('{'):])[0]['contracts']:
         d = open(os.path.join(w, 'detail', c['id'] + '.json'), encoding='utf-8').read()
         print('text', s + '/' + c['id'], hashlib.sha256((json.dumps(c, sort_keys=True) + d).encode()).hexdigest()[:10])
+        # A contract of Childhood has the icon and the family of the Look line of its own text.
+        p = os.path.join(os.environ['CHILDREN_REPO'], 'contracts', c['id'], 'contract.txt')
+        m = s == 'childhood' and os.path.exists(p) and re.search(r'^Look:\s*(.+?),\s*([\w-]+)\s*$', open(p, encoding='utf-8').read(), re.M)
+        if m and (c['icon'], c['family']) != m.groups():
+            wrong.append(c['id'])
+if wrong:
+    print('childhood: the Look line is not shown:', ', '.join(wrong), file=sys.stderr)
+    sys.exit(1)
 PY
 [ ! -f $old ] || { diff $old $new && echo "texts: no change"; }
 mv $new $old
