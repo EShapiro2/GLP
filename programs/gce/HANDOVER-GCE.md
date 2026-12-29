@@ -4,7 +4,7 @@ GCE is Nimrod Talmon's contracts, `programs/gce` of EShapiro2/GLP.  It has no pa
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at d60d50610.  It is for main only together with the branch `spheres` or after it.  It has:
+One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 36e6ebbdd.  It is for main only together with the branch `spheres` or after it.  It has:
 
 1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
@@ -22,7 +22,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at d60
 
 1. When Udi has released the compiler of contracts and it reads the line, add "Bob consented at [Book]" to Stays, under the button Cancel (vGLP T42, GCE_inbox.md, 2026-12-29 16:18 UTC).
 2. When spheres has GO's and Currencies' branches, print Foundation, Nonprofit and Partnership again (`calculus/tools/adopt.py`), and run `cascade.sh` on the three.
-3. No app of a subcontract (Library, Recommendations, DAO and its heirs, Chess, Stays) is printed until the compiler takes the supercontracts too, as Establish of Acquaintance (Calculus T32, 2026-12-29 16:10 UTC).
+3. No app of a subcontract (Library, Recommendations, DAO and its heirs, Chess, Stays) is printed at the merge until the compiler takes the supercontracts too, as Establish of Acquaintance (Calculus T32, 2026-12-29 16:10 UTC).
 4. When Udi approves change 4 of file 105 of the Calculus, write the algorithm of Charter's phrase, all_voted(z,m), as a typed GLP procedure beside Charter.txt.  Its argument is a list of a type with the atoms that it reads and no other, `Counted ::= vote(...) ; has_officer(...)` (Calculus T32 and IVMAT T3, GCE_inbox.md, 2026-12-29 15:31 and 15:34 UTC).  Charter 9f1b88aa5 is on spheres at 2012a3220; if Udi says no, the Calculus takes it back.
 
 ## Open
