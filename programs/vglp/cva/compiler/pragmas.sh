@@ -20,6 +20,9 @@ PROGRAMS="$(cd "$(dirname "$0")/../../.." && pwd)"
 exec perl -CSD -Mutf8 -e '
 use strict; use warnings; use Cwd ();
 my ($top, $programs, $term, $from) = @ARGV;
+# One file has one path, so that a contract named by its file and found by its name is one contract (GO T19, IVMAT_inbox.md, 2026-12-27 10:34 UTC): the whole path of its directory, and its name.
+$programs = Cwd::abs_path($programs);
+if (-e $top) { my ($d, $n) = $top =~ m{^(.*/)?([^/]*)$}; $top = Cwd::abs_path($d // ".") . "/$n" }
 # The names of the contracts, read from the table of calculus/NAMES.txt, "name on main | name | file name | row and atom", or "name on main | name | file name | row and atom | row and atom on main", its fifth column "the row and atom on main today, before the renaming" (calculus/NAMES.txt, Calculus-3 d15a5308), a line of four columns or five read alike, the one source of the names: "How a reader knows a name: a name is one of the names of this table and nothing else.  Match the known names longest first, so that \"Community Bank restricts Bank and extends Coins.\" names Community Bank, Bank and Coins, and \"Trading Company and Bank\" two contracts" (calculus/NAMES.txt).  A name of the first column, the name a contract has on main, is the name of its file, as Friendship.txt; a name of the second column is the name of the file of its third, "the name with a hyphen for each space and no apostrophe", as Community-Bank.txt (ibid.).  $file_of{N} is the file name of the contract named N, $name_of_file{F} the name of the contract whose file name is F, and $known every name, the longest first.  The table is calculus/NAMES.txt beside programs/, or the file CONTRACT_NAMES names, a table of the same form, as the suite gives its fixtures theirs.
 my (%file_of, %name_of_file);
 {
@@ -143,6 +146,19 @@ sub field_named {
     delete $locals{$S}{$_} for @v;
     $named_del{$S}{$_} = 1 for @v;
     $svars{$S} = [ grep { !$locals{$S}{$_} } @{ $hvars{$S} } ];
+}
+# The same of a field that bears the type that the names line of the contract, or of one it is written from, gives the variable, where one such variable of the act has that type and the line\x27s fields name no other variable of it (CSSN T24 and vGLP T42, IVMAT_inbox.md, 2026-12-29 17:02 and 17:04 UTC).
+sub field_typed {
+    my ($f, $S, $has, @fs) = @_;
+    my %kind; $kind{ $_->[0] } //= lc $_->[1] for typed_names($f);
+    my $did = 0;
+    for my $x (map { lc } @fs) {
+        my @v = grep { $locals{$S}{$_} && defined $kind{$_} && $kind{$_} eq $x } sort keys %{ $delbase{$S} || {} };
+        next unless @v == 1;
+        next if grep { defined $kind{$_} && $kind{$_} eq $x } map { s/^@//r } keys %$has;
+        field_named($S, $v[0]); $did = 1;
+    }
+    return $did;
 }
 $preds{$1} = 1 while defined $term && $term =~ /\batom\((\w+),/g;
 if (defined $term && $term ne "") {
@@ -285,8 +301,10 @@ sub find_schemas {
 if (defined $term && $term ne "") { $tsrc = $term; find_schemas(tparse()) }
 # A variable the constraint determines from the variables local to one role and those the schema-binding binds, that only that role’s atoms name, is local to that role, and is no place of the request: "so is a variable the constraint determines from the variables local to that role and the variables the schema-binding binds, as the count i_1 a treasurer’s state holds after minting k coins with i held before, i_1 = i + k" (vGLP 9ee6f87, Section 5.4, "Speech-act schemas as local specifications"), as local.glp’s det_locals decides it: an equality conjunct of the constraint whose one variable not local, of a coefficient not 0, is of the head.
 sub con_conjs { my ($c) = @_; return () if !ref $c || @$c == 1; return (con_conjs($c->[1][0]), con_conjs($c->[1][1])) if $c->[0] eq "and"; return ($c) }
-for my $n (keys %cons) {
-    next unless $roles{$n};
+local_by_constraint($_) for keys %cons;
+sub local_by_constraint {
+    my ($n) = @_;
+    return unless $roles{$n};
     my (%role_of, %named_at);
     my $r = 0;
     for my $rs (@{ $roles{$n} }) {
@@ -371,8 +389,11 @@ sub button_label {
 sub realising {
     my ($act) = @_;
     return ($act) if !@snames;
-    return same_origin($act) if exists $origin{$act};
-    my @r = grep { $_ eq $act || (index($_, "${act}_") == 0 && !$named_by_button{$_} && !exists $origin{$_}) } @snames;
+    # Where the acts have their origins, the acts of the name are those of the origin of $act, and an act whose name has a suffix after it is of the button too; where two origins have an act of the name, each has the ones of its own origin.
+    my %own = map { $_ => 1 } exists $origin{$act} ? same_origin($act) : ($act);
+    my $b = exists $origin{$act} ? base_name($act) : $act;
+    my $two = exists $origin{$act} && grep { exists $origin{$_} && base_name($_) eq $b && !$own{$_} } @snames;
+    my @r = grep { my $s = $_; $own{$s} || (index($s, "${b}_") == 0 && !$named_by_button{$s} && !(exists $origin{$s} && base_name($s) eq $b) && !($two && exists $origin{$s} && $origin{$s}[0] ne $origin{$act}[0])) } @snames;
     return @r ? @r : ($act);
 }
 # The places of a schema’s persons, in the order of its variables, its roles then its head: its roles that are not listed roles, then its agent variables (cvac.glp, person_places).
@@ -454,10 +475,22 @@ sub read_base_names {
 my %decl_kinds;
 sub decl_kinds {
     my ($f) = @_;
-    return $decl_kinds{$f} if exists $decl_kinds{$f};
+    return $decl_kinds{$f} //= [ kinds_in(read_txt($f)) ];
+}
+# The same of the names line of the Logic pragmas of a contract, which names each variable of its acts, as "Dave a party, Grupo a group" of Children: the lines after the heading "Logic pragmas", to the first clause.
+my %logic_kinds;
+sub logic_kinds {
+    my ($f) = @_;
+    return $logic_kinds{$f} if $logic_kinds{$f};
+    my @l = read_txt($f);
+    shift @l while @l && !logic_head($l[0]);
+    shift @l;
+    return $logic_kinds{$f} = [ kinds_in(@l) ];
+}
+sub kinds_in {
     my @out;
     my $N = qr/[A-Z][A-Za-z]*/;
-    for my $x (read_txt($f)) {
+    for my $x (@_) {
         next if $x =~ /^%/;
         last if $x =~ /^\d+\./ || contract_end($x);
         for my $l (split /\.\s{2,}/, $x) {
@@ -473,7 +506,7 @@ sub decl_kinds {
         }
         last if @out;
     }
-    return $decl_kinds{$f} = \@out;
+    return @out;
 }
 # The kinds of the names of a contract and of every contract it is written from, its own first, in order.
 sub kinds_from {
@@ -481,6 +514,13 @@ sub kinds_from {
     $seen //= {};
     return () if $seen->{$f}++;
     return (@{ decl_kinds($f) }, map { kinds_from($_, $seen) } @{ $extends{$f} // [] });
+}
+# The same with the names lines of the Logic pragmas, those of a contract before its own names declaration.
+sub typed_names {
+    my ($f, $seen) = @_;
+    $seen //= {};
+    return () if $seen->{$f}++;
+    return (@{ logic_kinds($f) }, @{ decl_kinds($f) }, map { typed_names($_, $seen) } @{ $extends{$f} // [] });
 }
 # The names a contract puts for the names of a contract it instantiates, its own: where it instantiates it with a kind for a kind, "an organisation for a ward", the first name the instantiated contract and those it is written from give the kind replaced, Guardians\x27 Wendy, is the last name the contract\x27s own declaration gives the kind put that they do not give, Organisation\x27s Orga: "Its conditions, persons and effects are written with the names of its own contract: Organisation:4 writes Orga, the organisation, where Guardians:2 writes Wendy, the ward" (the Calculus, Section 1, citations; calculus/tools/gcsas.py, own_for; Udi, 2026-11-17, to Calculus #8).
 sub own_for {
@@ -621,8 +661,8 @@ sub relation_names {
     # relaxes, the sixth relation of the Calculus (calculus/PARTS.txt, 2: "a relaxing citation ... adds the relaxed act and keeps the act cited"), as "GC relaxes and extends GN." (Code #33, vGLP_inbox.md, 2026-11-16 16:50 UTC).
     # weakens, a relation of the Calculus (calculus/tools/adopt.py, written_from), as "Feeds extends Labelled Overlay, and weakens it." (Code #37, 2026-11-24).
     # renames, lifts and unites, relations of the Calculus, read as instantiates, extends and extends (calculus/tools/relations.py, new_verbs: "weakens as restricts, amends as restricts and strengthens, unites and lifts as extends, and renames as instantiates with the words of gr/n\x27s pragma \x27Renaming of B: an organisation for a ward.\x27"), as "Children renames Warded Groups, and extends and weakens it." and "App unites Encounters, AppStore and Directory."; "the union" what the line has named before; and a contract named as "a weakening of", "a strengthening of", "an amendment of", "a renaming of" or "a lift of" it, the contract itself, as "Provenance Groups unites Groups and a strengthening of AI Agents" (calculus/tools/relations.py: "\x27a weakening of a lift of Bonds\x27: Bonds"; Code #37, 2026-11-24).  augments, read as restricts and strengthens (relations.py, new_verbs: "augments as restricts and strengthens"), and a contract named as "an augmentation of" it, as "Rides unites Community Network and Second-Score Auction, and extends and augments the union" (Calculus 1724963; CSSN #19 and Code #37, 2026-11-24).
-    # inherits from, the Calculus\x27s one first line, "NAME inherits from A, B and C.", the contracts after it read as those of extends, the words of a renaming from its pragma "Renaming of B: ..." (Calculus calc11-no-parameters fe486d2, record item 71; Code #38, 2026-11-25).  is a subcontract of, read as inherits from, as "Friendship is a subcontract of Acquaintance." (calculus/abstract; CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).
-    my $rel = qr/(?:amends|extends|instantiates|implements|restricts|strengthens|relaxes|weakens|composes|renames|lifts|unites|augments|inherits\s+from|is\s+a\s+subcontract\s+of)\b/;
+    # inherits from, the Calculus\x27s one first line, "NAME inherits from A, B and C.", the contracts after it read as those of extends, the words of a renaming from its pragma "Renaming of B: ..." (Calculus calc11-no-parameters fe486d2, record item 71; Code #38, 2026-11-25).  is a subcontract of, read as inherits from, as "Friendship is a subcontract of Acquaintance." (calculus/abstract; CSSN T23, IVMAT_inbox.md, 2026-12-27 06:20 UTC).  inherits, with no from, read as inherits from, as "Digital Coins inherits Coins, and inherits from Digital Notes." (Digital Grassroots Contracts, Section 2; Currencies T29, IVMAT_inbox.md, 2026-12-28 20:09 UTC).
+    my $rel = qr/(?:amends|extends|instantiates|implements|restricts|strengthens|relaxes|weakens|composes|renames|lifts|unites|augments|inherits(?:\s+from)?|is\s+a\s+subcontract\s+of)\b/;
     my $back = qr/(?:it|them|the instance|the composition|the union)/;
     my $of = qr/(?:an?\s+(?:weakening|strengthening|amendment|renaming|lift|augmentation)\s+of\s+)*/;
     # The words of a renaming, the contract\x27s pragma "Renaming of B: a child for a ward and a parent for a guardian.", as an instantiation\x27s.
@@ -710,13 +750,62 @@ read_bindings($top);
 my @own = read_txt($top);
 unless (grep { iface_head($_) } @own) { print "no_pragmas\n"; exit 0 }
 visit($top);
+# The predicate of each phrase of the Vocabulary of the contract and of every contract it extends, %voc_pred, by the phrase; and the predicates of the line "Computable:" of their Logic pragmas, %computable, and of the line "Functional:", %functional.  A phrase of the two lines is the phrase of a Vocabulary entry, its variables perhaps of other letters, and one that is of no entry is refused.
+my (%voc_pred, %voc_canon, %computable, %functional);
+sub phrase_of { my ($ph) = @_; $ph =~ s/\s+/ /g; $ph =~ s/^\s+|\s+$//g; $ph =~ s/\.$//; return $ph }
+sub phrase_canon { my ($ph) = @_; my (%n, $k); $k = 0; $ph =~ s/(?<![\w\x27*-])\*?([b-z])(?!\w)/$n{$1} \/\/= "V" . $k++/ge; return $ph }
+for my $f (@order) {
+    for my $x (read_txt($f)) {
+        next unless $x =~ /^Vocabulary:\s*(.*)$/;
+        for my $e (split /;\s*/, $1) {
+            next unless $e =~ /^\s*(.*?)\s*=\s*([a-z_][A-Za-z0-9_]*)\s*\(/;
+            my ($ph, $pd) = (phrase_of($1), $2);
+            $voc_pred{$ph} //= $pd;
+            $voc_canon{ phrase_canon($ph) } //= $pd;
+        }
+    }
+}
+for my $f (@order) {
+    for my $x (read_txt($f)) {
+        next unless $x =~ /^(Computable|Functional):\s*(.*)$/;
+        my ($line, $to) = ($1, $1 eq "Computable" ? \%computable : \%functional);
+        for my $ph (map { phrase_of($_) } split /;\s*/, $2) {
+            next if $ph eq "";
+            my $pd = $voc_pred{$ph} // $voc_canon{ phrase_canon($ph) };
+            unless (defined $pd) { push @faults, "pragmas.sh: $f: the line \"$line\" names \"$ph\", which no Vocabulary entry has\n"; next }
+            $to->{$pd} = 1;
+        }
+    }
+}
+# The predicate of an atom, atom(P, [args]).
+sub atom_pred { my ($t) = @_; return "" unless $t->[0] eq "atom" && @$t == 2; (my $p = $t->[1][0][0]) =~ s/^\x27|\x27$//g; return $p }
+# A variable local to a role that only computable atoms name there, none of them functional, is in no state and is computed from none, so it is no local variable: the request names it, as Sum of Workers\x27 Cooperative\x27s Pay for work, whose majority Orga computes (the Calculus, W7; GO T20, IVMAT_inbox.md, 2026-12-29 16:18 UTC).
+for my $S (sort keys %roles) {
+    my @back;
+    for my $v (sort keys %{ $locals{$S} || {} }) {
+        my ($computed, $held) = (0, 0);
+        for my $rs (@{ $roles{$S} }) {
+            for my $k (1, 2) {
+                for my $a (@{ $rs->{atoms}[$k] }) {
+                    next if cleared($a) || !grep { $_ eq "v$v" } atom_keys($a);
+                    if ($computable{ atom_pred($a) } && !$functional{ atom_pred($a) }) { $computed = 1 } else { $held = 1 }
+                }
+            }
+        }
+        push @back, $v if $computed && !$held;
+    }
+    next unless @back;
+    delete $locals{$S}{$_} for @back;
+    $svars{$S} = [ grep { !$locals{$S}{$_} } @{ $hvars{$S} } ];
+    local_by_constraint($S) if $cons{$S};
+}
 {
     (my $g = $top) =~ s/\.txt$/.glp/;
     if (-f $g && open(my $h, "<", $g)) {
         my $t = do { local $/; <$h> };
         close $h;
         $t =~ s/^\s*%.*$//mg;
-        while ($t =~ /\borigin\(\s*(?:\x27)?([\w-]+)(?:\x27)?\s*,\s*\[([^\]]*)\]\s*\)/g) { my ($n, $cs) = ($1, $2); $origin{$n} = [ $cs =~ /\x27([^\x27]*)\x27/g ] }
+        while ($t =~ /\borigin\(\s*(?:\x27)?([\w-]+)(?:\x27)?\s*,\s*\[([^\]]*)\]\s*\)/g) { my ($n, $cs) = ($1, $2); $origin{$n} = [ map { s/\x27\x27/\x27/gr } $cs =~ /\x27((?:[^\x27]|\x27\x27)*)\x27/g ] }   # an apostrophe in a name is written twice
     }
 }
 my (@tabs, @lists, @acts);
@@ -1150,13 +1239,42 @@ sub atom_keys {
 }
 # Whether an atom is cleared, the wildcard among its arguments or as the speech act of a name term: it requires nothing (GSC, Definition "Speech-act schema"; vGLP 40f8444, Section 5.4, "Act schemas as local specifications": "the act deletes every atom of the state that it matches, and requires none").
 sub cleared { my ($t) = @_; return 0 if !ref $t; return 1 if @$t == 1 && ($t->[0] eq "any"); return 1 if $t->[0] eq "ext_any"; return 0 if @$t == 1; return scalar grep { cleared($_) } @{ $t->[1] } }
-# The variables the atoms the schema S requires at its role pl bind, a multiplicity not among them (vGLP 40f8444, Section 5.4, "The contract’s words": "The proposer’s machine finds in its own state every way to satisfy an act at the proposer’s role: every binding of the variables of the atoms the schema requires there under which the state holds those atoms and lacks the atoms the schema forbids there that the binding determines"): the atoms it keeps there and those it deletes, a deleted atom being required (GSC, Definition "Speech-act schema": "-(i) is a subset of =(i)"), but for a cleared one; and the proposer pl itself.
+# The variables the atoms the schema S requires at its role pl bind, a multiplicity not among them (vGLP 40f8444, Section 5.4, "The contract’s words": "The proposer’s machine finds in its own state every way to satisfy an act at the proposer’s role: every binding of the variables of the atoms the schema requires there under which the state holds those atoms and lacks the atoms the schema forbids there that the binding determines"): the atoms it keeps there and those it deletes, a deleted atom being required (GSC, Definition "Speech-act schema": "-(i) is a subset of =(i)"), but for a cleared one; and the proposer pl itself.  A computable atom is in no state, so it binds none, but where its predicate is functional its last argument is computed once the others are bound (the Calculus, W7: "The last argument of a functional computable body atom of x is also given by x if it has no agent variable and each variable of the other arguments of that atom is given by x"), as the budget of an ad by the ad (computed_from) (GO T20, IVMAT_inbox.md, 2026-12-29 16:18 UTC).
 sub bound_keys {
     my ($S, $pl) = @_;
     my $rs = $roles{$S}[$pl - 1];
     my %b = ("r$pl" => 1);
-    for my $a (@{ $rs->{atoms}[2] }, grep { !cleared($_) } @{ $rs->{atoms}[1] }) { $b{$_} = 1 for atom_keys($a) }
+    for my $a (@{ $rs->{atoms}[2] }, grep { !cleared($_) } @{ $rs->{atoms}[1] }) { next if $computable{ atom_pred($a) }; $b{$_} = 1 for atom_keys($a) }
+    $b{$_} = 1 for computed_from($S, $pl, \%b);
     return %b;
+}
+# The functional computable atoms the schema S requires at its role pl, each [the keys of its last argument, the keys of the others]; one whose last argument names an agent gives nothing (the Calculus, W7: "if it has no agent variable").
+sub names_agent { my ($t) = @_; return 0 if @$t == 1; return 1 if $t->[0] =~ /^(role|own|pvar|own_var)$/; return scalar grep { names_agent($_) } @{ $t->[1] } }
+sub functions_at {
+    my ($S, $pl) = @_;
+    my @fn;
+    for my $a (@{ $roles{$S}[$pl - 1]{atoms}[2] }) {
+        my $p = atom_pred($a);
+        next unless $computable{$p} && $functional{$p};
+        my @as = @{ $a->[1][1][1] };
+        next unless @as;
+        my $last = pop @as;
+        next if names_agent($last);
+        push @fn, [ [ atom_keys($last) ], [ map { atom_keys($_) } @as ] ];
+    }
+    return @fn;
+}
+# The variables that they give, taken again with each one given, once those of %$known are.
+sub computed_from {
+    my ($S, $pl, $known) = @_;
+    my %k = %$known; my %d;
+    my @fn = functions_at($S, $pl);
+    while (1) {
+        my @n = grep { !$k{$_} } map { @{ $_->[0] } } grep { !grep { !$k{$_} } @{ $_->[1] } } @fn;
+        last unless @n;
+        $k{$_} = $d{$_} = 1 for @n;
+    }
+    return keys %d;
 }
 # The variables of the act S proposed at its role pl that a field names: "A field is for a variable of the schema that those atoms do not bind --- a text, a number, a new name, a person the proposer’s state does not name --- and the fields of a line name these variables, of the acts its button names together, in the schemas’ order" (vGLP 40f8444, Section 5.4, "The contract’s words"): the places of its request a field may name (field_slots) that the atoms it requires at pl do not bind, a variable local to a role being bound by that role and named by no request (vGLP 8a3ae79, Section 5.4, "Speech-act schemas as local specifications": "Every other variable is bound by the schema-binding, and a request names it").
 # A variable the constraint determines from those the atoms bind and the other fields is no field: "A field is for a variable of the schema that those atoms do not bind and the constraint does not determine from the variables they bind and the other fields" (vGLP bcb2726, Section 5.4, "The contract’s words"), as GCC’s cmint’s i1, which i, bound by the issued count the treasurer holds, and the field k give; the slots are taken in the order of the request, a variable being determined from the bound ones and the fields before it.
@@ -1164,6 +1282,20 @@ sub field_keys3 {
     my ($S, $pl) = @_;
     my %b = bound_keys($S, $pl);
     my %fills = map { $_ => 1 } @{ $svars{$S} };
+    # The variables that functional computable atoms give, once the state or the fields give the others, are no fields, whatever their order in the request: Bob names the ad, and its currency and its budget are read in it.  One that is still not given, as where two give each other, is a field.
+    my %given = map { $_ => 1 } grep { !$b{$_} } map { @{ $_->[0] } } functions_at($S, $pl);
+    while (1) {
+        my @out = field_keys4($S, \%b, \%given, \%fills);
+        my %known = (%b, map { ($_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]") => 1 } @out);
+        my %c = map { $_ => 1 } computed_from($S, $pl, \%known);
+        my ($not) = grep { $given{$_} && !$c{$_} } map { $_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]" } field_slots($S);
+        return @out unless defined $not;
+        delete $given{$not};
+    }
+}
+sub field_keys4 {
+    my ($S, $bound, $given, $fills) = @_;
+    my %b = (%$bound, %$given); my %fills = %$fills;
     my @out;
     for (field_slots($S)) {
         my $k = $_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]";
@@ -1248,6 +1380,8 @@ for my $i (0 .. $#pending) {
     field_named($_, @fields) for @real;
     # The variables the line’s fields must name: those of its button’s acts that the atoms each requires at its proposer’s role do not bind, of the acts together, in the schemas’ order, each schema in the order of its request, a variable merged in after the one before it (GSC, Code_inbox.md, 2026-10-24 08:06 UTC: "the fields the union of their variables in head order").
     my (@u, %uname);
+    my $name_fields = sub {
+    @u = (); %uname = ();
     for my $S (@real) {
         my $at = -1;
         for my $sl (field_keys3($S, $pd->{pl}{$S})) {
@@ -1258,6 +1392,10 @@ for my $i (0 .. $#pending) {
             splice(@u, $at + 1, 0, $k); $at++;
         }
     }
+    };
+    $name_fields->();
+    # A line with more fields than these may name, by its type, a variable that an act deletes at another role, as <group> of "Alice [Guardian close] <group>" where the names line has "Grupo a group" (field_typed).
+    if (@fields > @u) { my %has = map { $_ => 1 } @u; $name_fields->() if grep { $_ } map { field_typed($f, $_, \%has, @fields) } @real }
     my $rule = join(" ", map { $uname{$_} } @u);
     # "the compiler refuses a line whose fields are not these" (vGLP 40f8444, Section 5.4, "The contract’s words").
     if (@fields < @u) {
@@ -1331,18 +1469,7 @@ for my $f (@order) {
     }
 }
 # The environment predicates the phone finds, from the implementation pragmas of the contract and of every contract it extends (vGLP, Section 5.4, "Speech-act schemas as local specifications": "An implementation pragma says, of each environment predicate other than the day, whether the phone finds it, as \x60Found by the phone: x is nearby y.\x27"), each phrase read by the Vocabulary of the Logic pragmas, as envkinds.sh reads it.  The phone finds a predicate only by a declaration of GLP\x27s networking seam (GLP, appendix-guards, "Networking seam": declare(nearby(U, S))), so a found predicate other than nearby is refused, named, a gap for GLP.
-my (%voc_pred, @found, %found_seen);
-for my $f (@order) {
-    for my $x (read_txt($f)) {
-        next unless $x =~ /^Vocabulary:\s*(.*)$/;
-        for my $e (split /;\s*/, $1) {
-            next unless $e =~ /^\s*(.*?)\s*=\s*([a-z_][A-Za-z0-9_]*)\s*\(/;
-            my ($ph, $pd) = ($1, $2);
-            $ph =~ s/\s+/ /g; $ph =~ s/\.$//;
-            $voc_pred{$ph} //= $pd;
-        }
-    }
-}
+my (@found, %found_seen);
 for my $f (@order) {
     my $impl = 0;
     for my $x (read_txt($f)) {

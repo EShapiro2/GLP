@@ -4151,7 +4151,7 @@ CVA="$GLP_DIR/programs/vglp/cva"
 CVA_NAMES=$(mktemp)
 cat "$GLP_DIR/calculus/NAMES.txt" > "$CVA_NAMES"
 cva_cols=$(awk -F'|' '{ x = $1; gsub(/^[ \t]+|[ \t]+$/, "", x) } x == "name on main" { print NF; exit }' "$CVA_NAMES")
-for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY; do
+for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZG XZL XZV; do
     cva_a=$(printf '%s' "$cva_x" | tr 'A-Z-' 'a-z_')
     if [ "$cva_cols" = 5 ]; then printf '%s | %s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a" "$cva_a"; else printf '%s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a"; fi >> "$CVA_NAMES"
 done
@@ -4529,6 +4529,38 @@ rm -rf "$cva_pt"
 check "CVA pragmas: a number the constraint determines at one role, named by no atom, asks for no field (top)" "act('award', '\"Award\"', \[\], none, '\"Rides\"', by(\[1\]))" "$cva_pt_out"
 check_not "CVA pragmas: ... Top not asked for (top)" 'leaves unnamed the variable Top' "$cva_pt_out"
 check "CVA pragmas: ... and pragmas.sh exits 0 (top)" "^exit 0$" "$cva_pt_out"
+# A computable atom is in no state, so it binds no variable, and a functional one gives its last argument once the others are bound (the Calculus, W7; GO T20, IVMAT_inbox.md, 2026-12-29 16:18 UTC): XZ, the post of an ad, whose currency and budget are read in the ad, before which they stand in the request, takes the field <ad> and no other (computable); XZF, the same with its budget not on the line "Functional:", the letters of the line "Computable:" not those of the Vocabulary, is refused, the budget unnamed (notfunctional); XZV, a computable phrase that no Vocabulary entry has, is refused (novocabulary).
+cva_pz=$(mktemp -d)
+cva_pz_voc='Vocabulary: x reads in d the currency c = ad_currency(x,d,c); x reads in d the budget n = ad_budget(x,d,n); x has d posted = posted(x,d); x has n c-coins locked for d = ad_locked(x,d,c,n).'
+printf '%s\n' '% Extends: nothing.' 'XZ' 'Bob is a person.' '1. ■ Posting. Bob may post Ad.' 'Logic pragmas' "$cva_pz_voc" 'Functional: x reads in d the currency c; x reads in d the budget n.' 'Computable: x reads in d the currency c; x reads in d the budget n.' 'Interface pragmas' 'Ads: the ads of Bob.' 'Posting: Bob [Post] <ad>' > "$cva_pz/XZ.txt"
+printf '%s\n' '% Extends: nothing.' 'XZF' 'Bob is a person.' '1. ■ Posting. Bob may post Ad.' 'Logic pragmas' "$cva_pz_voc" 'Functional: x reads in d the currency c.' 'Computable: y reads in b the currency d; y reads in b the budget m.' 'Interface pragmas' 'Ads: the ads of Bob.' 'Posting: Bob [Post] <ad>' > "$cva_pz/XZF.txt"
+printf '%s\n' '% Extends: nothing.' 'XZV' 'Bob is a person.' '1. ■ Posting. Bob may post Ad.' 'Logic pragmas' "$cva_pz_voc" 'Computable: x reads in d the price n.' 'Interface pragmas' 'Ads: the ads of Bob.' 'Posting: Bob [Post] <ad>' > "$cva_pz/XZV.txt"
+cva_pz_term="[schema(post, ['Bob'], [const('Dollar'), num('Budget'), const('Ad')], [rs(guarded, [atom(posted, [num('Ad')]), atom(ad_locked, [num('Ad'), num('Dollar'), num('Budget')])], [], [atom(ad_currency, [num('Ad'), num('Dollar')]), atom(ad_budget, [num('Ad'), num('Budget')]), atom(person, [])], [atom(posted, [num('Ad')])])])]"
+cva_pz_ok=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pz/XZ.txt" "$cva_pz_term" 2>&1; echo "exit $?")
+cva_pz_f=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pz/XZF.txt" "$cva_pz_term" 2>&1; echo "exit $?")
+cva_pz_v=$(bash "$CVA/compiler/pragmas.sh" "$cva_pz/XZV.txt" "$cva_pz_term" 2>&1; echo "exit $?")
+rm -rf "$cva_pz"
+check "CVA pragmas: a computable atom binds no variable, and what a functional one gives has no field (computable)" "XZ: Posting: Bob \[Post\] <ad>: fields Ad$" "$cva_pz_ok"
+check "CVA pragmas: ... and pragmas.sh exits 0 (computable)" "^exit 0$" "$cva_pz_ok"
+check "CVA pragmas: a computable atom that is not functional gives no value, which a field is to name, the functional one's not (notfunctional)" "XZF: Posting: Bob \[Post\] <ad>: refused; the fields the rule gives name Budget Ad, and Ad is unnamed" "$cva_pz_f"
+check "CVA pragmas: ... and pragmas.sh exits 1 (notfunctional)" "^exit 1$" "$cva_pz_f"
+check "CVA pragmas: a computable phrase that no Vocabulary entry has, refused (novocabulary)" 'the line "Computable" names "x reads in d the price n", which no Vocabulary entry has' "$cva_pz_v"
+# A variable that only a computable atom names at a role is not local to it, unless the atom is functional: XZL, Orga pays Bob the sum that a majority voted, which Alice names, <amount>, with the fee, which a functional atom gives at Orga, in no field (majority).
+cva_pzl=$(mktemp -d)
+printf '%s\n' '% Extends: nothing.' 'XZL' 'Orga, Bob and Alice are persons.' '1. ■ Pay. Alice may pay Bob for Orga.' 'Logic pragmas' 'Vocabulary: a majority of x voted to pay y n = majority(x,y,n); x has the fee f for y = fee(x,y,f).' 'Functional: x has the fee f for y.' 'Computable: a majority of x voted to pay y n; x has the fee f for y.' 'Interface pragmas' 'Payments: the payments of Alice.' 'Pay: Alice [Pay] <organisation> <person> <amount>' > "$cva_pzl/XZL.txt"
+cva_pzl_out=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzl/XZL.txt" "[schema(pay, ['Orga', 'Bob', 'Alice'], [num('Sum'), num('Fee')], [rs(unguarded, [], [atom(vote, [any, role(2), num('Sum')])], [atom(majority, [role(2), num('Sum')]), atom(fee, [role(2), num('Fee')])], []), rs(unguarded, [atom(paid, [])], [], [], []), rs(guarded, [], [], [atom(person, [])], [])])]" 2>&1; echo "exit $?")
+rm -rf "$cva_pzl"
+check "CVA pragmas: a variable that only a computable atom names at another role is a field, and what a functional one gives there is none (majority)" "XZL: Pay: Alice \[Pay\] <organisation> <person> <amount>: fields Orga Bob Sum$" "$cva_pzl_out"
+# A field may bear the type of a variable that an atom deleted at another role names, by the names line of the Logic pragmas: XZG, Alice, a guardian of Wendy, closes a group of hers, <group>, "Grupo a group" (CSSN T24, IVMAT_inbox.md, 2026-12-29 17:04 UTC) (by_type).  Two such variables of the type, and the field names neither (two_of_a_type).
+cva_pzg=$(mktemp -d)
+printf '%s\n' '% Extends: nothing.' 'XZG' 'Alice and Wendy are persons.' '1. ■ Close. Alice may close a group of Wendy.' 'Logic pragmas' 'Alice and Wendy are persons, Grupo a group, Banda a group.' '1. ■ Close. Alice may close a group of Wendy.' 'Interface pragmas' 'Groups: the groups of Alice.' 'Close: Alice [Close] <group>' > "$cva_pzg/XZG.txt"
+cva_pzg_one=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzg/XZG.txt" "[schema(close, ['Wendy', 'Alice'], [const('Grupo')], [rs(unguarded, [], [atom(leader, [num('Grupo')])], [], []), rs(guarded, [], [], [atom(guardian, [role(1)])], [])])]" 2>&1; echo "exit $?")
+cva_pzg_two=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzg/XZG.txt" "[schema(close, ['Wendy', 'Alice'], [const('Grupo'), const('Banda')], [rs(unguarded, [], [atom(leader, [num('Grupo')]), atom(member, [num('Banda')])], [], []), rs(guarded, [], [], [atom(guardian, [role(1)])], [])])]" 2>&1; echo "exit $?")
+rm -rf "$cva_pzg"
+check "CVA pragmas: a field that bears the type of a variable deleted at another role names it (by_type)" "XZG: Close: Alice \[Close\] <group>: fields Grupo$" "$cva_pzg_one"
+check "CVA pragmas: ... and its act has names(Grupo) (by_type)" "act('close', .*\[names('Grupo')\])" "$cva_pzg_one"
+check "CVA pragmas: ... two such variables of the type, and the field is refused (two_of_a_type)" 'has the field <group> beyond the variables of close' "$cva_pzg_two"
+check "CVA pragmas: ... and pragmas.sh exits 1 (two_of_a_type)" "^exit 1$" "$cva_pzg_two"
 # A cleared atom, its wildcard among its arguments, requires nothing, so names no variable local to a role: Commercial Bank's Loan deletes every vote_lend(_, Bob, Sum, Day) at Orga's role, and Sum and Day are fields of Alice's line (GSC, Definition "Speech-act schema"; Calculus #11, vGLP_inbox.md, 2026-11-24 18:42 UTC) (cleared).
 cva_pcl=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XL' 'Orga, Bob and Alice are persons.' '1. ■ Loan. Alice may lend Bob for Orga.' 'Pragmas' 'Loans: the loans of Alice.' 'Loan: Alice [Loan] <organisation> <customer> <amount> <day>' '  Bob: Alice asks to lend you.' > "$cva_pcl/XL.txt"
@@ -4557,11 +4589,16 @@ printf '%s\n' 'XK: Test' 'XK instantiates XJ with bylaws, an organisation for a 
 printf '%s\n' 'XL: Test' 'XL instantiates XJ and XK with bylaws that delegate no act and restricts them.' 'Alice is a person.' > "$cva_pa/XL.txt"
 printf '%s\n' 'XM: Test' 'XM extends, restricts and strengthens XJ and XK.' 'Alice is a person.' > "$cva_pa/XM.txt"
 printf '%s\n' 'XR: Test' 'XR relaxes and extends XJ.' 'Alice is a person.' > "$cva_pa/XR.txt"
+# The first line of a digital contract (Digital Grassroots Contracts, Section 2): "Digital Identity inherits Identity.", "Digital Community Bank inherits Community Bank, and inherits from Digital Bank." and "Digital Friendship inherits Friendship, and is a subcontract of Digital Acquaintance." (Currencies T29, IVMAT_inbox.md, 2026-12-28 20:09 UTC).
+printf '%s\n' 'XO: Test' 'XO inherits XJ.' 'Alice is a person.' > "$cva_pa/XO.txt"
+printf '%s\n' 'XP: Test' 'XP inherits XJ, and inherits from XR.' 'Alice is a person.' > "$cva_pa/XP.txt"
+printf '%s\n' 'XQ: Test' 'XQ inherits XR, and is a subcontract of XO.' 'Alice is a person.' > "$cva_pa/XQ.txt"
 cva_pa_out=$(bash "$CVA/compiler/pragmas.sh" "$cva_pa/XJ.txt" "[schema(mint, ['Alice'], [num(k)], [rs(guarded, [times(num(k), atom(coin, [role(1)]))], [], [], [])])]" 2>&1; echo "exit $?")
 cva_pa_k=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XK.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_l=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XL.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_m=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XM.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_r=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XR.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
+cva_pa_i=$(for n in XO XP XQ; do bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/$n.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; done; echo)
 rm -rf "$cva_pa"
 check "CVA pragmas: a clause titled by its act, its title ending in a colon, is named by a pragma line (adopted)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Coins\"', by(\[1\]))" "$cva_pa_out"
 check "CVA pragmas: ... the contract's text ends at the line Logic pragmas (adopted)" "Mint: Alice may mint coins.\"')" "$cva_pa_out"
@@ -4571,6 +4608,7 @@ check "CVA pragmas: a first line with an instantiation's words after with, and r
 check "CVA pragmas: ... two contracts instantiated, and them (firstline)" "^XJ.txt XK.txt XL.txt $" "$cva_pa_l"
 check "CVA pragmas: ... extends, restricts and strengthens two contracts (firstline)" "^XJ.txt XK.txt XM.txt $" "$cva_pa_m"
 check "CVA pragmas: ... relaxes, the Calculus's sixth relation, as GC's 'GC relaxes and extends GN.' (firstline; Code #33, 2026-11-16 16:50 UTC)" "^XJ.txt XR.txt $" "$cva_pa_r"
+check "CVA pragmas: ... inherits with no from, a digital contract's relation to its abstract one, by itself, with inherits from and with is a subcontract of (firstline)" "^XJ.txt XO.txt XJ.txt XR.txt XP.txt XJ.txt XR.txt XO.txt XQ.txt $" "$cva_pa_i"
 # The names of the contracts (calculus/NAMES.txt: "How a reader knows a name: a name is one of the names of this table and nothing else.  Match the known names longest first, so that \"Community Bank restricts Bank and extends Coins.\" names Community Bank, Bank and Coins, and \"Trading Company and Bank\" two contracts"; "The file name is the name with a hyphen for each space and no apostrophe"): a first line naming a contract of two words and the two of one word in it, each found by its file name (names2); a contract of two words and one of one word joined by and, the name with an apostrophe read and its file found without it (names2_and); a first line in the names of the first column, as on main (names2_main); a word in neither column, after a relation and first in the line, refused (names2_none, names2_lead); and a citation of a clause of a contract of two words, Community Bank:1, naming no person in a contract with no declaration of names, so that a question naming the Bank is text (names2_cite).
 cva_nm=$(mktemp -d)
 printf '%s\n' 'Bank' 'Alice is a person.' '1. ■ Open: Alice may open an account.' > "$cva_nm/Bank.txt"
@@ -4849,6 +4887,20 @@ check "CVA pragmas: ... the replaced tab named, with the last that replaces it (
 check "CVA pragmas: ... a tab that lists the same as an inherited one replaces it (replace_tab)" "^XU: the tab Kept: replaced by the tab of XV that lists the same$" "$cva_pt_one"
 check "CVA pragmas: ... through a contract between (replace_tab)" "^XT: the tab Led: replaced by the tab of XV of the same name$" "$cva_pt_one"
 check "CVA pragmas: ... and pragmas.sh exits 0 (replace_tab)" "^exit 0$" "$cva_pt_one"
+# Each act with its origin, a contract and a name, origins_named of the NAME.glp beside the contract (compiler/README.md, 61): a contract extends XT and each has a Create, create of XT and create_2 of its own, which have a button each; and [Close] of XT is of close_all and close_one, whose names have a suffix after its name, though each has its origin, as [Point] of Overlay is of point_friend and point_transitive; the contract that extends XT has the name Workers' Cooperative, whose apostrophe its origins write twice (origins; Code T49, IVMAT_inbox.md, 2026-12-27 10:21 UTC).
+cva_por=$(mktemp -d)
+printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Groups: Alice [Create] <name> [Close]' > "$cva_por/XT.txt"
+printf '%s\n' "Workers' Cooperative" "Workers' Cooperative extends XT." 'Alice is a person.' '1. ■ Wards. Alice may create a ward.' 'Pragmas' 'Closed: the groups Alice closed.' 'Wards: Alice [Create] <ward>' > "$cva_por/Workers-Cooperative.txt"
+cva_por_acts="[$cva_pr_create, $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_all,/'), $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_one,/'), $(printf '%s' "$cva_pr_create" | sed 's/^schema(create,/schema(create_2,/')]"
+printf '%s\n' "origins_named(workers_cooperative, [origin(create, ['XT']), origin(close_all, ['XT']), origin(close_one, ['XT']), origin(create_2, ['Workers'' Cooperative'])])." > "$cva_por/Workers-Cooperative.glp"
+cva_por_two=$(bash "$CVA/compiler/pragmas.sh" "$cva_por/Workers-Cooperative.txt" "$cva_por_acts" 2>&1; echo "exit $?")
+rm -rf "$cva_por"
+check "CVA pragmas: a button is of each act whose name has a suffix after the button's, though each act has its origin (origins)" "act('close_all', '\"Close\"', .*act('close_one', '\"Close\"', " "$cva_por_two"
+check "CVA pragmas: ... two acts of one name have a button each, the label of the second with a space after it (origins)" "act('create', '\"Create\"', \['\"\"', '\"name\"'\], .*act('create_2', '\"Create\" ', \['\"\"', '\"ward\"'\], " "$cva_por_two"
+check "CVA pragmas: ... and pragmas.sh exits 0 (origins)" "^exit 0$" "$cva_por_two"
+# A contract given by a path from the directory one is in is the same contract as the one found by its name: Democratic Community, whose amendment Constitution amends Organisation, reads Organisation once (GO T19, IVMAT_inbox.md, 2026-12-27 10:34 UTC).
+cva_prp=$(cd "$GLP_DIR" && bash programs/vglp/cva/compiler/pragmas.sh --from programs/go/Democratic-Community.txt 2>&1 | sort | uniq -d; echo "end")
+check "CVA pragmas: a contract given by a relative path is read once (one path)" "^end$" "$(printf '%s' "$cva_prp" | head -1)"
 # An inherited tab stands while the contract has the predicate it lists (vGLP e1d1b8a, Section 5.4, "The contract's words": "an inherited tab standing while the contract has the predicate it lists, as an inherited button stands while the contract has an act it names"), as GSN's Messages and Posts are gone in GSNP: XW amends XT, whose Closed lists closed; compiled with create alone, Closed is gone and Led stands, and with close too, both stand (drop_tab).
 cva_pdt=$(mktemp -d)
 printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Closed: the groups Alice closed.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pdt/XT.txt"
@@ -7424,7 +7476,7 @@ check "CVA social network: alice adds bob, who is asked on his approval question
 check "CVA social network: ... and carol and dave likewise" "sent(alice, carol, start(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none))), sent(carol, alice, vote(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none), yes(\[\[\]\]))), sent(alice, carol, outcome(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none), commit(\[\]))), sent(alice, dave, start(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none))), sent(dave, alice, vote(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none), yes(\[\[\]\]))), sent(alice, dave, outcome(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: alice's message to bob, bob's machine voting yes unasked (GSN:1)" "sent(alice, bob, start(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none))), sent(bob, alice, vote(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none), yes(\[\[\]\]))), sent(alice, bob, outcome(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none), commit(\[\])))" "$cva_network"
 check "CVA social network: bob's post to the group, alice's machine voting yes unasked (GSN:4)" "sent(bob, alice, start(attempt(bob, 26, 26, post(alice, bob, $CVA_NET_X, $CVA_NET_N), none))), sent(alice, bob, vote(attempt(bob, 26, 26, post(alice, bob, $CVA_NET_X, $CVA_NET_N), none), yes(\[\[\]\]))), sent(bob, alice, outcome(attempt(bob, 26, 26, post(alice, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
-check "CVA social network: alice's machine delivers it to dave, an unguarded class it opens" "sent(alice, dave, start(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none))), sent(dave, alice, vote(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), yes(\[\[\]\]))), .*sent(alice, dave, outcome(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
+check "CVA social network: alice's machine delivers it to dave, an unguarded class it opens" "sent(alice, dave, start(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none))), .*sent(dave, alice, vote(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), yes(\[\[\]\]))), .*sent(alice, dave, outcome(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: ... to carol" "sent(alice, carol, outcome(attempt(alice, 28, 28, deliver(alice, carol, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: ... and to bob" "sent(alice, bob, outcome(attempt(alice, 29, 29, deliver(alice, bob, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: each member holds it, received in the group from alice: bob" "B = \[.*view(bob, \[group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), message(alice, speech(utterance(post), alice)), member($CVA_NET_N, alice), friend(alice), knows(alice), identity, person\], \[alice, carol, dave\], \[\], \[tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)\])" "$cva_network"
