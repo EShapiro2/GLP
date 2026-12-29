@@ -414,6 +414,13 @@ RULES = [
     ('Commercial Bank', 'logic-pragmas.txt', 'Dollar a fiat currency, Day a maturity date, Sum, Total', 'Dollar a fiat currency, Day a maturity date, Motion an act, Sum, Total'),
     ('Commercial Bank', 'logic-pragmas.txt', '\nRoles: the directors of z = directors(z), listed by z has y in the role Director and y holds the role Director in z; those who decide the loan for z = loan_deciders(z).', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', '\nRoles: the directors of z = directors(z); the first officer of z = first_officers(z), listed by z has y as its first officer.', ''),
+    # the treasurers record by a motion that each of them voted for (GO T20, 2026-12-29 17:53 UTC, item 12)
+    ('Backed Community Bank', 'logic-pragmas.txt', 'Record: The treasurers of Orga may record a Dollar as paid into the account of Orga by Alice, with the consent of Alice, provided Orga is an organisation and Alice is a treasurer of Orga.', 'Record: Alice may record her Dollar as paid into the account of Orga by Motion, provided Orga is an organisation, Alice is a treasurer of Orga, Orga does not have Motion taken, Orga sees that every treasurer of Orga voted for Motion and Orga is to record a Dollar as paid in by Alice by Motion.'),
+    ('Backed Community Bank', 'logic-pragmas.txt', 'Alice is a person, Orga a community.\n1.', 'Alice is a person, Orga a community, Motion an act.\n1.'),
+    ('Backed Community Bank', 'logic-pragmas.txt', '\nRoles: the treasurers of z = treasurers(z), listed by z has y in the role Treasurer and y holds the role Treasurer in z.', ''),
+    ('Backed Community Bank', 'logic-pragmas.txt', 'z has a Dollar recorded as paid in by x = paid_in(z,x).', 'z has a Dollar recorded as paid in by x = paid_in(z,x); z sees that every treasurer of z voted for m = all_treasurers(z,m); z is to record a Dollar as paid in by x by m = to_record(z,m,x).'),
+    ('Backed Community Bank', 'logic-pragmas.txt', "After g records a Dollar as paid into the account of z by x: z has", "After x records x's Dollar as paid into the account of z by m: z has m taken and z has"),
+    ('Backed Community Bank', 'logic-pragmas.txt', '\nEnvironment: every treasurer stays backed, for x', '\nEnvironment: z sees that every treasurer of z voted for m; z is to record a Dollar as paid in by x by m; every treasurer stays backed, for x'),
     # GO T20, 2026-12-29: the stake and the fee are set by a motion, in place of "those who decide for Orga", which no guard is (Calculus T32, 16:48 UTC)
     ('Community Network', 'logic-pragmas.txt', 'Set stake: Those who decide for Orga may set the stake of Orga at S, provided Orga is an organisation.', 'Set stake: Alice may set the stake of Orga by Motion, provided Orga is an organisation, Alice is entitled to take Motion for Orga, the votes decide Motion according to the bylaws of Orga, Orga does not have Motion taken and Orga is to set the stake at S by Motion.'),
     ('Community Network', 'logic-pragmas.txt', 'Deal an agreement, S, Held', 'Deal an agreement, Motion an act, S, Held'),
@@ -841,6 +848,7 @@ SHORT = 'first-line'     # the contract.txt of Digital X as the sphere writes it
 IFP_SENT = {
     # GSA T13, 2026-12-19 10:39 UTC (/mnt/project-files/gsa/t13-2026-12-17/maths37/anonymous-rendezvous-interface-pragmas.txt); Match, Dave's, has no line
     # GFF T8, 2026-12-19 10:40 UTC (spheres/review-2026-12-19/GFF/interface-pragmas.md): no person wills Shorten, Redundant point or Back forward; the heading alone
+    'Backed Community Bank': ['Look: \U0001fa99, money', 'Record: Alice [Record] <act>'],     # Record by a motion, 2026-12-29
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
     'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Present: Alice [Present]'],
     # GAI T18, 18:55 UTC (/mnt/project-files/spheres/review-2026-12-19/GAI/confirm-4cc849173/): Create in place of Enter, no line for acts by judgement
