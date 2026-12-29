@@ -1,5 +1,6 @@
 % GPD: Grassroots Programs Dissemination --- the contract, the one copy, its owner's (Coordination Appendix C; claude.md, "Sessions").
 % Owner: GSA (Udi, 2026-11-07).  The paper, /Users/udi/Grassroots/GSA/main_SGSG.tex, prints it in its box and cites a clause as GPD:1.
+% Sphere: abstract.
 % Paper: GSA, The Grassroots Super-App and App Store, in preparation
 % Extends: it is a subcontract of Signing, which was GFP, Grassroots Forwarding with Provenance, GSC's, factored out of GSNP with GAI (Udi, 2026-11-07, approving GSA #1's proposal; proposed to GSC and GAI the same day), and through it GSG and GKK.  It cites their clauses whole and restates none.
 % Defines: program and developer, defined in the box after the declaration, a contract being self-contained; a program is an item of GFP's, compiled code signed by its compiler that gives its contract, its developer its author (Udi, 2026-11-07).  Person, knowing a person, friend and item are defined with GKK, GSG and GFP; Alice, Bob and Carol are variables naming distinct persons.

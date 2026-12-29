@@ -1,5 +1,6 @@
 % GPE: Grassroots Physical Encounters --- the contract, the one copy, its owner's (Coordination Appendix C; claude.md, "Sessions").
 % Owner: GSA (Udi, 2026-11-07).  The paper, /Users/udi/Grassroots/GSA/main_SGSG.tex, Section 5.2, prints it in its box and cites a clause as GPE:1.
+% Sphere: abstract.
 % Paper: GSA, The Grassroots Super-App and App Store, in preparation
 % Extends: Acquaintance, GSC's, and Place, GSA's (programs/social/place), and through it Time (programs/social/time).  It cites their clauses whole and restates none.
 % Defines: nearby, defined in the box after the declaration, a contract being self-contained.  Party, person and knowing a person are defined with Acquaintance and Identity, and place with Place; Alice and Bob are variables naming distinct persons.

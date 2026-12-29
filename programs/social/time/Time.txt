@@ -1,5 +1,6 @@
 % Time --- the contract, the one copy, its owner's (organisation/claude.md, "Sessions").
 % Owner: GSA (Udi, 2026-12-29 22:32 UTC, "yes", to the question whether GSA owns Time and Place, reported by Maths #53).
+% Sphere: abstract.
 % Paper: Grassroots Contracts Calculus, whose record has its text, docs/time-and-place-2026-12-29.md; no paper prints its box yet.
 % Extends: it is a subcontract of Identity.
 % Defines: time and current date, in the box after the first line.  Party is defined with Identity.
