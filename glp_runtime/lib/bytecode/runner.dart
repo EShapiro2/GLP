@@ -1713,10 +1713,11 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
 
     case 'widowed_writer':
     case 'widowed_reader':
-      // The GLP paper 07835e1, appendix-guards.tex, the guard table:
+      // The GLP paper 6596c6b, appendix-guards.tex, the guard table:
       // widowed_writer(X), "the reader paired to the writer the argument
-      // stands for occurs in no goal of the agent and in no link end the
-      // agent holds, the goal being reduced not counted"; widowed_reader(X?),
+      // stands for is reachable from no goal of the agent, the goal being
+      // reduced not counted, and occurs in no link end the agent holds";
+      // widowed_reader(X?),
       // "the writer paired to the reader the argument stands for" likewise;
       // each declared in its one mode, `procedure widowed_writer(_).` and
       // `procedure widowed_reader(_?).`.  The head's binding makes the
@@ -1724,15 +1725,15 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
       // the guard, its pair in the head, neither elsewhere): a head reader X?
       // against the goal's unbound writer W makes X stand for W
       // ([execHeadVariable]), and a head writer X against the goal's reader
-      // R? makes X? stand for R?.  The occurrences asked of are the agent's
+      // R? makes X? stand for R?.  The variables reachable are those of the agent's
       // state as the store saves it, the goal being reduced left out
       // ([GlpRuntime.cellOccurs]); a variable sent to another agent occurs in
       // its link end, until the end is retired (IGLP cec4682, Definition
       // "Retire").  An argument that is not an unassigned variable of the
       // guard's mode --- a value, a reader whose writer is assigned, or a
       // variable of the other mode --- is never widowed, and the guard fails.
-      // While the paired variable occurs the goal suspends on a reader the
-      // scheduler assigns at quiescence once it occurs nowhere
+      // While the paired variable is reachable the goal suspends on a reader the
+      // scheduler assigns at quiescence once it is reachable from nowhere
       // ([GlpRuntime.wakeWidowed]): the guard is monotonic.
       if (args.isEmpty) return GuardResult.failure;
       final heap = cx.rt.heap;
