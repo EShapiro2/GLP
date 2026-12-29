@@ -96,6 +96,12 @@ void main() {
   // Addr, punch and report inviter_punched(K, Addr); rejected, report
   // redeem_rejected.
   //
+  //   older(Rv, F, Perm)      send Rv present(Me, F, Perm, Reply), a request
+  //                           the server's agent does not have, as an older
+  //                           version of the app sends
+  //   unfinished(Rv)          send Rv a reach whose signed term is given only
+  //                           after its reply, so that it never comes
+  //
   // On the server's reply to a reach: punch(K, Addr), K being F, the friend
   // named, declare Addr as F's address, punch toward it and report
   // punched(F, Addr) (GNA Section 6: "relays to each the key and the address
@@ -107,6 +113,8 @@ void main() {
 FriendAct ::= permit(Key, Key, String, Integer)
             ; reach(Key, Key, SignedTerm)
             ; withdraw(Key, Key, SignedTerm)
+            ; older(Key, Key, SignedTerm)
+            ; unfinished(Key)
             ; invite(Key, String, Integer, Integer)
             ; register_again(Key, SignedTerm)
             ; redeem_link(Key, SignedTerm).
@@ -138,6 +146,14 @@ acts(Me, [withdraw(Rv, F, Perm) | In]) :- ground(Me?) |
     sign(withdraw(Me?, Perm?), Me?, S),
     send_to_net([msg(Rv?, withdraw(Me?, S?, Reply))]),
     on_withdrawn(F?, Reply?),
+    acts(Me?, In?).
+acts(Me, [older(Rv, F, Perm) | In]) :- ground(Me?) |
+    send_to_net([msg(Rv?, present(Me?, F?, Perm?, Reply))]),
+    on_reply(Me?, Reply?),
+    acts(Me?, In?).
+acts(Me, [unfinished(Rv) | In]) :- ground(Me?) |
+    send_to_net([msg(Rv?, reach(Me?, S?, Reply))]),
+    after(Reply?, S),
     acts(Me?, In?).
 acts(Me, [invite(Rv, RvAddr, Serial, Expiry) | In]) :- ground(Me?) |
     sign(invitation(Me?, Rv?, RvAddr?, Serial?, Expiry?), Me?, L),
@@ -178,6 +194,10 @@ on_redeemed(rejected) :- send_to_user([redeem_rejected]).
 procedure on_withdrawn(Key?, WithdrawReply?).
 on_withdrawn(F, withdrawn) :- send_to_user([withdrawn(F?)]).
 on_withdrawn(F, rejected) :- send_to_user([withdrawal_rejected(F?)]).
+
+procedure after(SignalReply?, SignedTerm).
+after(punch(_, _), 'none').
+after(rejected, 'none').
 
 procedure report(Key?, SignedTerm?).
 report(F, Sig) :- ground(Sig?) |
@@ -685,6 +705,38 @@ friend_version(2).
     expect(b.said.whereType<rt.StructTerm>().map((t) => t.functor),
         isNot(contains('rejected')));
   }, timeout: Timeout.none);
+
+  // Any agent may send the server a cold call (GNA Section 6; rv_agent.glp,
+  // whole_request/2), so a request that is none of the server's, and one that
+  // is never whole, hold up nobody: after both, the server serves A's reach
+  // and B's withdrawal.
+  test(
+      'after a request that the rendezvous agent does not have, and one whose '
+      'signed term never comes, the server serves the requests of others',
+      () async {
+    if (sodiumUnavailable != null) {
+      markTestSkipped(sodiumUnavailable!);
+      return;
+    }
+    final (:rvKey, :a, :b, permA: _, :permB, serverLines: _) =
+        await standUp(0x77, 0x33, 0x44);
+
+    await b.agent.injectUserInput(
+        _struct('older', [_const(rvKey.hex), _const(a.key.hex), permB]));
+    await b.agent.injectUserInput(_struct('unfinished', [_const(rvKey.hex)]));
+    // B's own permission, refused: the server has B's two requests before it.
+    await b.agent.injectUserInput(
+        _struct('reach', [_const(rvKey.hex), _const(a.key.hex), permB]));
+    await b.saidOne('rejected');
+
+    await a.agent.injectUserInput(
+        _struct('reach', [_const(rvKey.hex), _const(b.key.hex), permB]));
+    expect(_value((await a.saidOne('punched')).args[0]), b.key.hex);
+    expect(_value((await b.saidOne('punched')).args[0]), a.key.hex);
+    await b.agent.injectUserInput(
+        _struct('withdraw', [_const(rvKey.hex), _const(a.key.hex), permB]));
+    expect(_value((await b.saidOne('withdrawn')).args[0]), a.key.hex);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   // GRV:2 and GRV:3 over the WAN on today's core (GNA Section 6, "Invitation
   // links"; GSA paper, Section 4.2, "Legacy online connections", and Appendix
