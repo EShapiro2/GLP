@@ -25,7 +25,7 @@ import '../runtime/module_hierarchy.dart' show discoverSelfChain, hasSelfGlp;
 import 'canonical.dart';
 import 'dispatcher.dart' show DispatcherSource;
 
-export 'canonical.dart' show compiledHeader;
+export 'canonical.dart' show compiledHeader, isCompiledText;
 
 /// Compile the text of a `.vglp` source to the text of its GLP module.
 ///
@@ -103,7 +103,7 @@ Map<String, String>? _reachingBeside(String importer, String module) {
   if (!vglp.existsSync()) return null;
   final glp = File('$dir$sep$module.glp');
   if (glp.existsSync() &&
-      !glp.readAsStringSync().startsWith(compiledHeader)) {
+      !isCompiledText(glp.readAsStringSync())) {
     return null;
   }
   return reachingSignatures(vglp.readAsStringSync());
@@ -158,7 +158,7 @@ List<String> emitCompiledVglp(String rootDir,
     final target = '${file.path.substring(0, file.path.length - 5)}.glp';
     final existing = File(target);
     if (existing.existsSync() &&
-        !existing.readAsStringSync().startsWith(compiledHeader)) {
+        !isCompiledText(existing.readAsStringSync())) {
       onSkip?.call('$target is hand-written; not overwritten');
       continue;
     }
@@ -374,7 +374,7 @@ class VglpProgram {
         final f = File(ppath.join(dir, 'self.glp'));
         if (!f.existsSync()) return const {};
         final text = f.readAsStringSync();
-        if (text.startsWith(compiledHeader)) return const {};
+        if (isCompiledText(text)) return const {};
         final m = Parser(Lexer(text).tokenize()).parseModule();
         return {
           for (final d in m.procDeclarations)

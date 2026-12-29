@@ -1,0 +1,3 @@
+# A program has the same bytes on every machine: Git for Windows checks out with CR LF otherwise (GLP issue 182).
+*.glp text eol=lf
+*.vglp text eol=lf

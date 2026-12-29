@@ -367,9 +367,9 @@ Three concurrent processes: escrow, inject, and the next agent iteration.
 ## 11. Before Writing Code
 
 1. Read `docs/typed-glp-manual.md` completely
-2. Study the existing `bond_agent.glp` — every pattern you need is already there
+2. Study a program near to yours under `programs/`, as `programs/currencies/bonds/` for a program of currencies
 3. For each new procedure, find the closest existing analogue and follow its pattern exactly
-4. Type-check after every change: `dart run bin/glp_repl.dart` with `load bond_agent.glp`
+4. Type-check after every change: `bin/glpc`, from `glp_runtime/`, with `load ../programs/<your directory>`
 
 ## 12. Modules
 
@@ -456,23 +456,14 @@ GsgCargo ::= friend_request(Epoch)
 
 `stream_update(Agent, Epoch)` reads much better than `stream_update(Constant, Integer)`.  Structural identity (§13) makes the alias interoperable with the underlying primitive.
 
-**Caveat — SRSW relaxation does NOT transfer through the alias.**  The §3.3-style relaxation that permits multiple readers of `Constant`/`Integer`/etc. does not auto-apply to `Agent` or `Epoch`.  If you forward an aliased variable to two places, the type checker reports:
-
-> Reader variable X? occurs 2 times without ground guard or constant type
-
-Workaround: explicit `ground/1` guard.
-
-```prolog
-broadcast(Agent, ...) :-
-    ground(Agent?) | use(Agent?), use_again(Agent?).
-```
+An alias is its type, so a variable of type `Agent` or `Epoch` may have several readers, as one of type `Constant` or `Integer` may (`docs/typed-glp-manual.md`, §3.5).
 
 ## 15. Troubleshooting Common Type-Checker Errors
 
 | Error | Likely cause | Fix |
 |---|---|---|
 | `Variable mode mismatch: reader requires ↓, got ↑` | Symmetric ↑/↑ args trying to pair writer + reader | Declare one arg with `?` so it's at ↓; pair across asymmetric modes (see §3e) |
-| `Reader variable X? occurs 2 times without ground guard or constant type` | Multi-reader without relaxation; type-alias caveat (§14) | Add `ground(X?)` guard |
+| `Reader variable X? occurs 2 times without ground guard or constant type` | Multi-reader without relaxation | Add `ground(X?)` guard |
 | `Cannot resolve type expression: foo(...)` | Compound list element used inline | Extract as named typedef: `FooEntry ::= foo(...).` then `List ::= [] ; [FooEntry \| List].` |
 | `SRSW violation: Reader variable X? occurs N times` | Variable used in multiple non-guard occurrences without relaxation | Add `ground(X?)` if appropriate, or restructure to single-walk |
 | `Unknown guard predicate: foo` (refused at load) | `foo` is no guard predicate: it has a body (only a unit clause defines one, GLP-Spec), or, beyond the spec, several unit clauses (§8) | Move the test to the clause body via a dispatch helper (multi-clause with `otherwise` fallthrough), or restate the precondition as one unit clause |

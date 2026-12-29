@@ -32,6 +32,7 @@ import 'app_identity.dart' show installedApp;
 import 'debuglog/app_reporting.dart';
 import 'glp_sources.dart';
 import 'phone_network.dart';
+import 'save_on_back.dart';
 import 'saved_identity.dart';
 import 'scripted_person.dart' show scriptedKnown;
 import 'superapp_host.dart';
@@ -201,7 +202,9 @@ class _TesterScreenState extends State<TesterScreen> {
     ];
     Widget button(String label, rt.Term Function() make) => OutlinedButton(
         onPressed: _host == null ? null : () => _act(make), child: Text(label));
-    return Scaffold(
+    return SaveOnBack(
+      save: _host?.save,
+      child: Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(8),
@@ -269,6 +272,7 @@ class _TesterScreenState extends State<TesterScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
