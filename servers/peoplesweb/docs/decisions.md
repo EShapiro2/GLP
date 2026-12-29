@@ -1,10 +1,10 @@
 # Website: record
 
-The branch Website-site has the latest of this record, the handovers and the checks, in this directory.  The record of the project Website, named in GLP `organisation/projects.md` (Coordination #17, 2026-11-20).  A thread reads, at its start and after a compaction, the three rules files of `organisation/`, this file, `README.md` here and the latest `docs/handover-<date>.md`.
+The branch Website-site has the latest of this record, the handovers and the checks, in this directory.  The record of the project Website, named in GLP `organisation/projects.md` (Coordination #17, 2026-11-20).  A thread reads, at its start and after a compaction, what `organisation/claude.md` names, this file, `README.md` here and the latest `docs/handover-<date>.md`.
 
 ## Identity
 
-Project Website: the site peoplesweb.org, this directory, `servers/peoplesweb` of `EShapiro2/GLP`, split from GSA on 2026-11-12 (reported by Coordination #15, 2026-11-12).  It has no paper.  Its threads sign `Website #N`.  The live site is built from GLP main; the test site, peoplesweb.org/next, from the branch Website-site, the one `deploy/test.sh` names.
+Project Website: the site peoplesweb.org, this directory, `servers/peoplesweb` of `EShapiro2/GLP`, split from GSA on 2026-11-12 (reported by Coordination #15, 2026-11-12).  It has no paper.  Its threads sign `Website TN`.  The live site is built from GLP main; the test site, peoplesweb.org/next, from the branch Website-site, the one `deploy/test.sh` names.
 
 ## Moved from CLAUDE.md, 2026-11-20
 
