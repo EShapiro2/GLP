@@ -1,2 +1,2 @@
 Digital Bank
-Digital Bank inherits Bank, and inherits from Digital Organisation and Digital Denominated Currencies.
+Digital Bank inherits Bank, and inherits from Digital Financial Organisation.

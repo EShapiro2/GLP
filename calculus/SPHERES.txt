@@ -7,7 +7,7 @@ Agora | abstract | main
 Appointments | abstract | main
 Auction | abstract | main
 Backchannel Feeds | abstract | main
-Backed Community Bank | abstract | main
+Backed Community Bank | abstract | held
 Bank | abstract | main
 Basic Democratic Organ | abstract | held
 Bonds | abstract | main
@@ -35,6 +35,7 @@ Disputes | abstract | main
 Distrust | abstract | main
 Encounters | abstract | held
 Feeds | abstract | main
+Financial Organisation | abstract | held
 Foundation | abstract | main
 Friendship | abstract | main
 Funded DAO | abstract | main
@@ -52,8 +53,8 @@ Local Overlay | abstract | main
 Lodging | abstract | main
 Matching | abstract | main
 Meeting Rooms | abstract | main
-Mutual Credit | abstract | main
-Nonprofit | abstract | main
+Mutual Credit | abstract | held
+Nonprofit | abstract | held
 Notes | abstract | main
 Organisation | abstract | held
 Overlay | abstract | main
@@ -120,6 +121,7 @@ Digital Disputes | digital | digital of Disputes
 Digital Distrust | digital | digital of Distrust
 Digital Encounters | digital | digital of Encounters
 Digital Feeds | digital | digital of Feeds
+Digital Financial Organisation | digital | digital of Financial Organisation
 Digital Foundation | digital | digital of Foundation
 Digital Friendship | digital | digital of Friendship
 Digital Funded DAO | digital | digital of Funded DAO
