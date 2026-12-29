@@ -1354,25 +1354,13 @@ GuardResult _waitOnTimer(RunnerContext cx, int deadline) {
   // Store wait state for this goal
   cx.rt.setWaitReader(cx.goalId, readerAddr);
 
-  // Track pending timer
-  cx.rt.incrementPendingTimers();
-
-  // Start timer that binds writer when it fires.  The goal's record keeps
-  // it while it has not fired, so that a goal reduced with another clause,
-  // or ended, cancels it ([Runtime.releaseWait]).
-  final rt = cx.rt;
-  final goalId = cx.goalId;
-  rt.startWaitTimer(goalId, deadline, () {
-    rt.waitTimerFired(goalId);
-    // Bind writer to 0 (any value works)
-    final reactivated = rt.heap.bindVariableConst(writerAddr, 0);
-    // Enqueue reactivated goals and clean up suspended map
-    for (final goalRef in reactivated) {
-      rt.enqueueReactivatedGoal(goalRef);
-    }
-    // Decrement pending timer count
-    rt.decrementPendingTimers();
-  });
+  // Arm the timer that binds the writer when it fires, and count it pending
+  // until its firing is applied ([GlpRuntime.armWait], where the firing's
+  // comments are).  Until 2026-12-17 the timer was armed here, in the code
+  // GlpRuntime.armWait now holds, which a restart shares to re-arm a
+  // restored wait ([GlpRuntime.rearmRestoredWaits]; GLP Task 5a,
+  // requirement 5).
+  cx.rt.armWait(cx.goalId, deadline, writerAddr, readerAddr);
 
   // Suspend on the timer's reader, which the runtime binds: it is no
   // reader of the guard's argument ([_guardUndecided] decides those).
