@@ -191,7 +191,7 @@ def compose(pct, rev, gr, iface):
     return '\n'.join(out) + '\n'
 
 
-def calculus_text(name):
+def calculus_text(name, stop=True):
     """The Calculus's contract.txt and logic-pragmas.txt of NAME: from rev/ and gr/ beside the tools, on the branch
     code; from calculus/NAME/ or calculus/contracts/NAME/ in the checkout of GLP; or else from calculus/NAME/ of GLP's branch Calculus, by git."""
     for c, g in ((os.path.join(ROOT, 'rev', NM.file_of(name) + '.txt'), os.path.join(ROOT, 'gr', NM.file_of(name) + '.txt')),
@@ -202,10 +202,14 @@ def calculus_text(name):
         if os.path.exists(c) and os.path.exists(g):
             return read(c), read(g)
     ref = calc_ref()
+    if not stop and not ref:
+        return None
     for d in ((NM.file_of(name), GLP_NAME(name)) if ref else ()):
         c, g = git('show', '%s:calculus/%s/contract.txt' % (ref, d)), git('show', '%s:calculus/%s/logic-pragmas.txt' % (ref, d))
         if c.returncode == 0 and g.returncode == 0:
             return c.stdout.decode('utf-8'), g.stdout.decode('utf-8')
+    if not stop:
+        return None
     if ref:
         die('no text of %s: not adopted in %s, and not in calculus/%s/ of the checkout or of %s' % (name, GLP, name, ref))
     die('no text of %s: not adopted in %s, and no calculus/%s/ in the checkout; fetch the branch Calculus: git -C %s fetch origin Calculus' % (name, GLP, name, GLP))
@@ -544,7 +548,11 @@ def main():
             if not f.endswith('.txt'):
                 continue
             k += 1
-            rev, gr = calculus_text(n)
+            t = calculus_text(n, stop=False)
+            if t is None:
+                bad.append('%s: no text of the Calculus' % path.strip())
+                continue
+            rev, gr = t
             _, arev, agr, _ = split(read(f))
             d = [(w, first(x, y)) for w, x, y in (('contract', arev, rev), ('Logic pragmas', agr, gr)) if x != y]
             if d:

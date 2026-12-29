@@ -660,6 +660,8 @@ def apply(n, f, text, rules):
         else:
             if new and old not in text and new in text:      # the owner's text on main has it already
                 continue
+            if not new and old not in text:      # the rule deletes a text that the owner's file no longer has
+                continue
             if old not in text:
                 raise SystemExit("spheres.py: the rule of %s, %s, does not apply: %r" % (n, f, old[:60]))
             text = text.replace(old, new)
@@ -872,6 +874,8 @@ def interfaces(abstract, digital, dname):
                 keep.append(l)
         for old, new in IFP_RULES.get(n, []):
             if new and all(x in keep for x in new.split('\n')):      # the owner's text on main has the line already (GO T19, 2026-12-27 11:05 UTC)
+                continue
+            if new is None and old not in keep:      # the owner's text has no such line, and the rule deletes it (GGGA T6, 2026-12-29 14:11 UTC)
                 continue
             if old not in keep:
                 raise SystemExit("spheres.py: the Interface rule of %s does not apply: %r" % (n, old))
