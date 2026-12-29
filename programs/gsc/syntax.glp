@@ -2,27 +2,41 @@
 % The Calculus's Definition "Syntax" on the term of a contract.
 %
 % The specification is the Calculus, "Grassroots Contracts Calculus",
-% EShapiro2/GCC-Grassroots-Contracts-Calculus at 319a897,
+% EShapiro2/GCC-Grassroots-Contracts-Calculus at 48c7f75,
 % sections/01b-contract-object.tex, Definition Syntax; check.glp decides the
 % older definition, of the GSC paper, def:syntactically-grassroots.
 %
 % A well-formed contract is syntactically grassroots if it or one of its
 % supercontracts has an introductory implication.  calculus/tools/syntax.py
 % decides well-formedness on the contract, with its vocabulary, its types and
-% its origins, which a term has not.  This file decides what the term has:
+% its origins.  This file decides what the term of a contract has:
 %
-%   its form, the conditions of check.glp on a schema (malformed); the
-%     Calculus has no condition that a contract add what its acts require,
-%     so unsupplied is no fault here
-%   W5  with no guard, each agent has a literal in the head: a role that
-%       reads in a schema with no guard is a fault changes_nothing
+%   its form, the conditions of check.glp on a schema (malformed), W2 and the
+%     reflexive predicates of W1 among them; the Calculus has no condition that
+%     a contract add what its acts require, so unsupplied is no fault here
+%   W1  the head has no computable and no derived atom: head_predicate
+%   W4  no computable atom has an anonymous variable, computable_wildcard, and
+%       a derived atom has one only for a variable in a primitive atom of its
+%       clause, derived_wildcard; the clause of each derived predicate, clause_...
+%   W5  with no guard, each agent has a literal in the head, changes_nothing;
+%       and the head adds an atom that the body has not, or deletes one that it
+%       does not add, no_change
+%   W7  an agent, a guard if there is one, is given each other variable:
+%       no_initiator(Schema, Misses), Misses the variables that each guard, or
+%       each agent where there is no guard, is not given
+%   W8  an agent variable of a head atom that is no agent of the schema is in a
+%       primitive body atom: no_provenance
 %   W9  the graph of the agents is connected, or each of its connected
 %       components has a guard or an agent that the implication creates:
 %       volition(Schema, 1, Role), Role the first one role 1 is not joined to
 %   an introductory implication, of the contract or of a supercontract:
 %       no_introductory_act
 %
-% A contract of which the first three hold and that has no introductory
+% The term has no word for a functional or a persistent primitive predicate, for
+% a type but that of a value, or for an origin.  So W3, the persistent
+% predicates of W1, W6 and C1 to C4 are decided on the contract.
+%
+% A contract of which these conditions hold and that has no introductory
 % implication, but has an introduction with wards (wards/), has the verdict
 % with the wards, as check gives it: the contracts written before the
 % Calculus are so.
@@ -246,31 +260,897 @@ procedure reads1(Ans?, Integer?, Constant?, Faults?, Faults).
 reads1(no, _, _, T, T?).
 reads1(yes, J, Nm, T, [changes_nothing(Nm?, J?)|T?]).
 
-% --- The verdict --------------------------------------------------------------
-% syntax(D, Ds, Ev, V): V the verdict on the contract D, Ds its supercontracts
-% and Ev its environment predicates, the computable ones.
-exported procedure syntax(NDeclared?, NDeclareds?, Preds?, Verdict).
-syntax(D, Ds, Ev, V?) :- ground(D?), ground(Ds?), ground(Ev?) |
-    check # form_faults(D?, M),
-    syntax1(M?, D?, Ds?, Ev?, V).
+% --- The variables of an argument ---------------------------------------------
+% A value variable is num(X) here, of whichever type the head lists it; a
+% number, a constant value and the wildcard have none.
+procedure arg_vars(Arg?, Args?, Args).
+arg_vars(role(I), T, [role(I?)|T?]).
+arg_vars(pvar(X), T, [pvar(X?)|T?]).
+arg_vars(svar(X), T, [svar(X?)|T?]).
+arg_vars(num(X), T, T?) :- number(X?) | true.
+arg_vars(num(X), T, [num(X?)|T?]) :- otherwise | true.
+arg_vars(real(X), T, T?) :- number(X?) | true.
+arg_vars(real(X), T, [num(X?)|T?]) :- otherwise | true.
+arg_vars(const(X), T, [num(X?)|T?]).
+arg_vars(set(X), T, [num(X?)|T?]).
+arg_vars(sgn(Y, J), T, [svar(Y?), role(J?)|T?]).
+arg_vars(item_of(A), T, R?) :- arg_vars(A?, T?, R).
+arg_vars(cmp(_, As), T, R?) :- args_vars(As?, T?, R).
+arg_vars(nterm(S), T, R?) :- ground(S?) |
+    nt_base(S?, B),
+    nt_svars(S?, Ys),
+    args_app(Ys?, T?, T1),
+    base_var(B?, T1?, R).
+arg_vars(any, T, T?).
+arg_vars(val(_), T, T?).
 
-procedure syntax1(Faults?, NDeclared?, NDeclareds?, Preds?, Verdict).
-syntax1([F|Fs], _, _, _, malformed([F?|Fs?])).
-syntax1([], D, Ds, Ev, V?) :- ground(D?), ground(Ds?), ground(Ev?) |
+procedure base_var(Base?, Args?, Args).
+base_var(b_role(I), T, [role(I?)|T?]).
+base_var(b_pvar(X), T, [pvar(X?)|T?]).
+base_var(_, T, T?) :- otherwise | true.
+
+procedure args_vars(Args?, Args?, Args).
+args_vars([], T, T?).
+args_vars([A|As], T, R?) :- args_vars(As?, T?, R1), arg_vars(A?, R1?, R).
+
+procedure atoms_vars(Atoms?, Args?, Args).
+atoms_vars([], T, T?).
+atoms_vars([atom(_, As)|Xs], T, R?) :- atoms_vars(Xs?, T?, R1), args_vars(As?, R1?, R).
+
+% The variables that a quantifier of the schema binds, dropped.
+procedure args_drop(Args?, Args?, Args).
+args_drop([], _, []).
+args_drop([A|As], Bd, R?) :- ground(A?), ground(As?), ground(Bd?) |
+    args_member(Bd?, A?, M),
+    args_drop(As?, Bd?, R1),
+    arg_unless(M?, A?, R1?, R).
+
+procedure arg_unless(Ans?, Arg?, Args?, Args).
+arg_unless(yes, _, T, T?).
+arg_unless(no, A, T, [A?|T?]).
+
+% The atoms whose predicate is among Ev (yes) or not among them (no).
+procedure atoms_env(Atoms?, Preds?, Ans?, Atoms).
+atoms_env([], _, _, []).
+atoms_env([atom(P, As)|Xs], Ev, W, R?) :- ground(P?), ground(Ev?), ground(W?) |
+    pred_member(P?, Ev?, M),
+    atoms_env(Xs?, Ev?, W?, R1),
+    atom_if(M?, W?, atom(P?, As?), R1?, R).
+
+procedure atom_if(Ans?, Ans?, Atom?, Atoms?, Atoms).
+atom_if(M, W, A, T, [A?|T?]) :- M? =?= W? | true.
+atom_if(_, _, _, T, T?) :- otherwise | true.
+
+% --- The atoms of the safe formulas of a body ----------------------------------
+% held(Fs, J, As): the atoms that the role J holds by each formula of Fs: those
+% of a conjunction and of an existential quantifier; a negation, a disjunction
+% and a universal quantifier have none.
+procedure held(Forms?, Integer?, Atoms).
+held([], _, []).
+held([F|Fs], J, R?) :- integer(J?) |
+    held1(F?, J?, A),
+    held(Fs?, J?, R1),
+    atoms_app(A?, R1?, R).
+
+procedure held1(Form?, Integer?, Atoms).
+held1(fa(role(I), M), J, [A?]) :- I? =:= J? | plain_mult(M?, A).
+held1(fand(X, Y), J, R?) :- integer(J?) |
+    held1(X?, J?, A),
+    held1(Y?, J?, B),
+    atoms_app(A?, B?, R).
+held1(fexists(_, role(I), A, F), J, [A?|R?]) :- I? =:= J?, integer(J?) | held1(F?, J?, R).
+held1(fexists(_, _, _, F), J, R?) :- otherwise, integer(J?) | held1(F?, J?, R).
+held1(_, _, []) :- otherwise | true.
+
+% The primitive body atoms of the role J.
+procedure prim_of(Schema?, Integer?, Preds?, Atoms).
+prim_of(S, J, Ev, R?) :- ground(S?), integer(J?), ground(Ev?) |
+    sch_roles(S?, Rs),
+    sch_forms(S?, Fs),
+    nth_rs(Rs?, J?, RS),
+    party_req(RS?, Q),
+    held(Fs?, J?, H),
+    atoms_app(Q?, H?, B),
+    atoms_env(B?, Ev?, no, R).
+
+procedure party_req(RoleSpec?, Atoms).
+party_req(rs(G, P, M, K, N), R?) :- rs_req(rs(G?, P?, M?, K?, N?), R).
+party_req(crs(_, _, _, _, _, _), []).
+
+procedure prims(Schema?, Ints?, Preds?, Atoms).
+prims(_, [], _, []).
+prims(S, [J|Js], Ev, R?) :- ground(S?), ground(Ev?) |
+    prim_of(S?, J?, Ev?, A),
+    prims(S?, Js?, Ev?, R1),
+    atoms_app(A?, R1?, R).
+
+% --- A count of the atoms of a role ------------------------------------------------
+% The paper form of an act writes a count in the place of the argument counted,
+% as Orga:vote(>=Votes, Sum), a primitive atom of Orga that has Votes and Sum;
+% its term compares a cardinality with Votes in the constraint.  counted(J, A):
+% such an atom of the role J, the variables it is compared with last.
+Count  ::= counted(Integer, Atom).
+Counts ::= [] ; [Count | Counts].
+
+procedure cons_counts(Constraint?, Preds?, Counts?, Counts).
+cons_counts(and(X, Y), Ev, T, R?) :- ground(Ev?) |
+    cons_counts(Y?, Ev?, T?, R1), cons_counts(X?, Ev?, R1?, R).
+cons_counts(eq(X, Y), Ev, T, R?) :- count_of(X?, Y?, Ev?, T?, R).
+cons_counts(le(X, Y), Ev, T, R?) :- count_of(X?, Y?, Ev?, T?, R).
+cons_counts(lt(X, Y), Ev, T, R?) :- count_of(X?, Y?, Ev?, T?, R).
+cons_counts(ge(X, Y), Ev, T, R?) :- count_of(X?, Y?, Ev?, T?, R).
+cons_counts(gt(X, Y), Ev, T, R?) :- count_of(X?, Y?, Ev?, T?, R).
+cons_counts(_, _, T, T?) :- otherwise | true.
+
+procedure count_of(Expr?, Expr?, Preds?, Counts?, Counts).
+count_of(cardinality(_, role(I), atom(P, As), _), Y, Ev, T, R?) :- ground(P?) |
+    pred_member(P?, Ev?, M),
+    one_var(Y?, Y1),
+    args_app(As?, [Y1?], Bs),
+    count_unless(M?, counted(I?, atom(P?, Bs?)), T?, R).
+count_of(_, _, _, T, T?) :- otherwise | true.
+
+procedure count_unless(Ans?, Count?, Counts?, Counts).
+count_unless(yes, _, T, T?).
+count_unless(no, C, T, [C?|T?]).
+
+procedure counts_at(Counts?, Integer?, Atoms).
+counts_at([], _, []).
+counts_at([counted(I, A)|Cs], J, [A?|R?]) :- I? =:= J?, integer(J?) | counts_at(Cs?, J?, R).
+counts_at([counted(I, _)|Cs], J, R?) :- I? =\= J?, integer(J?) | counts_at(Cs?, J?, R).
+
+procedure counts_atoms(Counts?, Atoms).
+counts_atoms([], []).
+counts_atoms([counted(_, A)|Cs], [A?|R?]) :- counts_atoms(Cs?, R).
+
+% --- The head ------------------------------------------------------------------
+% The atoms that the head adds, and those that it deletes.
+procedure hm_atoms(HMults?, Atoms).
+hm_atoms([], []).
+hm_atoms([hm(_, M)|Ms], [A?|R?]) :- plain_mult(M?, A), hm_atoms(Ms?, R).
+
+procedure conj_added(Conjuncts?, Atoms).
+conj_added([], []).
+conj_added([conjunct(_, _, _, _, P, _, _)|Cs], R?) :-
+    hm_atoms(P?, A), conj_added(Cs?, R1), atoms_app(A?, R1?, R).
+
+procedure conj_deleted(Conjuncts?, Atoms).
+conj_deleted([], []).
+conj_deleted([conjunct(_, _, _, _, _, M, _)|Cs], R?) :-
+    hm_atoms(M?, A), conj_deleted(Cs?, R1), atoms_app(A?, R1?, R).
+
+procedure roles_added(RoleSpecs?, Atoms).
+roles_added([], []).
+roles_added([RS|Rs], R?) :- rs_add(RS?, A), roles_added(Rs?, R1), atoms_app(A?, R1?, R).
+
+procedure roles_deleted(RoleSpecs?, Atoms).
+roles_deleted([], []).
+roles_deleted([RS|Rs], R?) :- rs_marked_del(RS?, A), roles_deleted(Rs?, R1), atoms_app(A?, R1?, R).
+
+procedure head_added(Schema?, Atoms).
+head_added(S, R?) :- ground(S?) |
+    sch_roles(S?, Rs), sch_conjs(S?, Cj),
+    roles_added(Rs?, A), conj_added(Cj?, B),
+    atoms_app(A?, B?, R).
+
+procedure head_deleted(Schema?, Atoms).
+head_deleted(S, R?) :- ground(S?) |
+    sch_roles(S?, Rs), sch_conjs(S?, Cj),
+    roles_deleted(Rs?, A), conj_deleted(Cj?, B),
+    atoms_app(A?, B?, R).
+
+procedure sch_bound(Schema?, Args).
+sch_bound(schema(_, _, _), []).
+sch_bound(cschema(_, _, _, _), []).
+sch_bound(qschema(_, _, Bd, _, _, _, _), R?) :- args_vars(Bd?, [], R).
+
+% --- The agents and the guards ---------------------------------------------------
+procedure agents_ix(RoleSpecs?, Integer?, Ints).
+agents_ix([], _, []).
+agents_ix([rs(_, _, _, _, _)|Rs], J, [J?|R?]) :- integer(J?) |
+    J1 := J? + 1, agents_ix(Rs?, J1?, R).
+agents_ix([crs(_, _, _, _, _, _)|Rs], J, R?) :-
+    J1 := J? + 1, agents_ix(Rs?, J1?, R).
+
+% A guarding listed role guards for the agent that holds its condition.
+procedure guards_ix(RoleSpecs?, Integer?, Ints).
+guards_ix([], _, []).
+guards_ix([RS|Rs], J, R?) :- ground(RS?), integer(J?) |
+    is_guarding(RS?, G),
+    role_base(RS?, J?, B),
+    J1 := J? + 1,
+    guards_ix(Rs?, J1?, R1),
+    guard_ix(G?, B?, R1?, R).
+
+procedure guard_ix(Ans?, Base?, Ints?, Ints).
+guard_ix(yes, b_role(I), T, [I?|T?]).
+guard_ix(_, _, T, T?) :- otherwise | true.
+
+% A guarding listed role stands for the guards that its condition names, as
+% treasurers(Orga), every treasurer of Orga.  Beside it the term has an agent
+% role for one of them, Decider, a guard, with Orga:has_role(Decider,
+% Treasurer) in the body.  That role is no variable of the paper form of the
+% act, whose guard is the role of Orga: members(Rs) are such agent roles.
+procedure members(RoleSpecs?, RoleSpecs?, Ints).
+members([], _, []).
+members([RS|Rs], All, R?) :- ground(All?) |
+    members_of(RS?, All?, A), members(Rs?, All?, B), ints_app(A?, B?, R).
+
+procedure ints_app(Ints?, Ints?, Ints).
+ints_app([], T, T?).
+ints_app([I|Is], T, [I?|R?]) :- ints_app(Is?, T?, R).
+
+procedure members_of(RoleSpec?, RoleSpecs?, Ints).
+members_of(crs(listed(I, P, As), guarded, _, _, _, _), Rs, R?) :- ground(Rs?) |
+    nth_rs(Rs?, I?, RI), party_req(RI?, Q),
+    guard_members(Rs?, 1, P?, [any|As?], [], Q?, R).
+members_of(crs(qlisted(I, P, As, Xs), guarded, _, _, _, _), Rs, R?) :- ground(Rs?) |
+    nth_rs(Rs?, I?, RI), party_req(RI?, Q),
+    guard_members(Rs?, 1, P?, As?, Xs?, Q?, R).
+members_of(_, _, []) :- otherwise | true.
+
+procedure guard_members(RoleSpecs?, Integer?, Constant?, Args?, Args?, Atoms?, Ints).
+guard_members([], _, _, _, _, _, []).
+guard_members([rs(guarded, _, _, _, _)|Rs], J, P, As, Xs, Q, R?) :-
+    integer(J?), ground(P?), ground(As?), ground(Xs?), ground(Q?) |
+    J1 := J? + 1,
+    some_member(Q?, J?, P?, As?, Xs?, A),
+    guard_members(Rs?, J1?, P?, As?, Xs?, Q?, T),
+    int_if(A?, J?, T?, R).
+guard_members([_|Rs], J, P, As, Xs, Q, R?) :- otherwise |
+    J1 := J? + 1, guard_members(Rs?, J1?, P?, As?, Xs?, Q?, R).
+
+procedure int_if(Ans?, Integer?, Ints?, Ints).
+int_if(yes, J, T, [J?|T?]).
+int_if(no, _, T, T?).
+
+procedure some_member(Atoms?, Integer?, Constant?, Args?, Args?, Ans).
+some_member([], _, _, _, _, no).
+some_member([atom(P1, Bs)|Qs], J, P, As, Xs, R?) :-
+    integer(J?), ground(P?), ground(As?), ground(Xs?), ground(Bs?) |
+    const_eq(P1?, P?, A),
+    args_fit(As?, Bs?, Xs?, B),
+    args_member(Bs?, role(J?), C),
+    both_yes(A?, B?, AB),
+    both_yes(AB?, C?, X),
+    some_member(Qs?, J?, P?, As?, Xs?, Y),
+    or_yes(X?, Y?, R).
+
+% The arguments Bs are those of the condition As with some argument in place of
+% each of its bound variables Xs.
+procedure args_fit(Args?, Args?, Args?, Ans).
+args_fit([], [], _, yes).
+args_fit([any|As], [_|Bs], Xs, R?) :- args_fit(As?, Bs?, Xs?, R).
+args_fit([A|As], [B|Bs], Xs, R?) :- A? =?= B? | args_fit(As?, Bs?, Xs?, R).
+args_fit([A|As], [_|Bs], Xs, R?) :- otherwise, ground(Xs?) |
+    args_member(Xs?, A?, X), args_fit(As?, Bs?, Xs?, Y), both_yes(X?, Y?, R).
+args_fit(_, _, _, no) :- otherwise | true.
+
+procedure ints_drop(Ints?, Ints?, Ints).
+ints_drop([], _, []).
+ints_drop([I|Is], Ms, R?) :- integer(I?), ground(Ms?) |
+    ints_member(Ms?, I?, A),
+    flip(A?, B),
+    ints_drop(Is?, Ms?, T),
+    int_if(B?, I?, T?, R).
+
+procedure ix_args(Ints?, Args?, Args).
+ix_args([], T, T?).
+ix_args([I|Is], T, [role(I?)|R?]) :- ix_args(Is?, T?, R).
+
+% --- W7, the initiator -----------------------------------------------------------
+% give(Xs, Y): Y is the last argument of a functional computable body atom, and
+% Xs are the variables of its other arguments.  A sum, a difference, a product
+% and a function of the contract are functional, and an equation of the
+% constraint writes one with its value on the left.  The size of a set of notes
+% is a number of the paper, whose atom has the number where the term has the
+% set; so each of the two gives the other.  A cardinality is no computable atom
+% of the paper, and gives nothing.  toglp.py writes a variable that occurs at two
+% roles as two variables and their equality; so each of two equal variables gives
+% the other.  today is functional, its day last, and so is each predicate that
+% functional([P, ...], C) names.
+Give  ::= give(Args, Arg).
+Gives ::= [] ; [Give | Gives].
+
+procedure cons_gives(Constraint?, Gives?, Gives).
+cons_gives(and(X, Y), T, R?) :- cons_gives(Y?, T?, R1), cons_gives(X?, R1?, R).
+cons_gives(eq(fn(size, [S]), E), T, [give(Es?, S1?), give(Ss?, E1?)|T?]) :- ground(S?), ground(E?) |
+    value_arg(S?, S1),
+    expr_vars(S?, Ss),
+    expr_vars(E?, Es),
+    value_arg(E?, E1).
+cons_gives(eq(X, E), T, R?) :- otherwise, ground(E?) |
+    computed(E?, C),
+    cons_give(C?, X?, E?, T?, R).
+cons_gives(_, T, T?) :- otherwise | true.
+
+procedure cons_give(Ans?, Expr?, Expr?, Gives?, Gives).
+cons_give(yes, X, E, T, [give(Es?, X1?)|T?]) :- ground(X?) |
+    value_arg(X?, X1),
+    expr_vars(E?, Es).
+cons_give(no, X, E, T, R?) :-
+    one_var(X?, X1),
+    one_var(E?, E1),
+    same_give(X1?, E1?, T?, R).
+
+procedure same_give(Arg?, Arg?, Gives?, Gives).
+same_give(X, Y, T, [give([X?], Y?), give([Y?], X?)|T?]) :- ground(X?), ground(Y?) | true.
+
+% A variable, and any other expression as the wildcard.
+procedure one_var(Expr?, Arg).
+one_var(role(I), role(I?)).
+one_var(pvar(X), pvar(X?)).
+one_var(svar(X), svar(X?)).
+one_var(E, A?) :- otherwise | value_arg(E?, A).
+
+% A value variable as num(X), and any other expression as the wildcard, no variable.
+procedure value_arg(Expr?, Arg).
+value_arg(num(X), any) :- number(X?) | true.
+value_arg(num(X), num(X?)) :- otherwise | true.
+value_arg(real(X), any) :- number(X?) | true.
+value_arg(real(X), num(X?)) :- otherwise | true.
+value_arg(const(X), num(X?)).
+value_arg(set(X), num(X?)).
+value_arg(_, any) :- otherwise | true.
+
+procedure computed(Expr?, Ans).
+computed(plus(X, Y), R?) :- operand(X?, A), operand(Y?, B), both_yes(A?, B?, R).
+computed(minus(X, Y), R?) :- operand(X?, A), operand(Y?, B), both_yes(A?, B?, R).
+computed(mul(X, Y), R?) :- operand(X?, A), operand(Y?, B), both_yes(A?, B?, R).
+computed(fn(_, Xs), R?) :- operands(Xs?, R).
+computed(_, no) :- otherwise | true.
+
+procedure operand(Expr?, Ans).
+operand(cardinality(_, _, _, _), no).
+operand(sum(_, _, _, _, _), no).
+operand(plus(X, Y), R?) :- computed(plus(X?, Y?), R).
+operand(minus(X, Y), R?) :- computed(minus(X?, Y?), R).
+operand(mul(X, Y), R?) :- computed(mul(X?, Y?), R).
+operand(fn(_, Xs), R?) :- operands(Xs?, R).
+operand(_, yes) :- otherwise | true.
+
+procedure operands(Exprs?, Ans).
+operands([], yes).
+operands([X|Xs], R?) :- operand(X?, A), operands(Xs?, B), both_yes(A?, B?, R).
+
+procedure expr_vars(Expr?, Args).
+expr_vars(E, R?) :- expr_args(E?, [], As), args_vars(As?, [], R).
+
+% The atoms of the functional predicates Fn among those of a role.
+procedure atoms_gives(Atoms?, Preds?, Gives?, Gives).
+atoms_gives([], _, T, T?).
+atoms_gives([atom(P, As)|Xs], Fn, T, R?) :- ground(Fn?) |
+    pred_member(P?, Fn?, M),
+    atoms_gives(Xs?, Fn?, T?, R1),
+    atom_give(M?, As?, R1?, R).
+
+procedure atom_give(Ans?, Args?, Gives?, Gives).
+atom_give(yes, As, T, R?) :- last_give(As?, [], T?, R).
+atom_give(no, _, T, T?).
+
+procedure last_give(Args?, Args?, Gives?, Gives).
+last_give([], _, T, T?).
+last_give([V], Xs, T, [give(Xs?, V1?)|T?]) :- arg_vars(V?, [], Vs), one_value(Vs?, V1).
+last_give([X, Y|As], Xs, T, R?) :- arg_vars(X?, Xs?, Xs1), last_give([Y?|As?], Xs1?, T?, R).
+
+procedure one_value(Args?, Arg).
+one_value([num(X)], num(X?)).
+one_value([svar(X)], svar(X?)).
+one_value(_, any) :- otherwise | true.
+
+% The variables given, from those of G, by the gives of Es, N times over.
+procedure close_given(Gives?, Gives?, Args?, Args).
+close_given([], _, G, G?).
+close_given([_|N], Es, G, R?) :- ground(Es?) |
+    close_once(Es?, G?, G1),
+    close_given(N?, Es?, G1?, R).
+
+procedure close_once(Gives?, Args?, Args).
+close_once([], G, G?).
+close_once([give(Xs, Y)|Es], G, R?) :- ground(G?) |
+    args_within(Xs?, G?, A),
+    add_given(A?, Y?, G?, G1),
+    close_once(Es?, G1?, R).
+
+procedure add_given(Ans?, Arg?, Args?, Args).
+add_given(yes, any, G, G?).
+add_given(yes, Y, G, [Y?|G?]) :- otherwise | true.
+add_given(no, _, G, G?).
+
+procedure args_within(Args?, Args?, Ans).
+args_within([], _, yes).
+args_within([X|Xs], G, R?) :- ground(G?) |
+    args_member(G?, X?, A),
+    args_within1(A?, Xs?, G?, R).
+
+procedure args_within1(Ans?, Args?, Args?, Ans).
+args_within1(no, _, _, no).
+args_within1(yes, Xs, G, R?) :- args_within(Xs?, G?, R).
+
+% The agents that the guard I is given from the head: those that the schema
+% creates, and those of an introductory implication that the schema is or
+% augments: a guard J, with person in the body at I and at J, where a head atom
+% of I has J or a head atom of J has I.
+procedure met(RoleSpecs?, RoleSpecs?, Integer?, Integer?, Args).
+met([], _, _, _, []).
+met([RS|Rs], All, I, J, R?) :- ground(RS?), ground(All?), integer(I?), integer(J?) |
+    J1 := J? + 1,
+    met(Rs?, All?, I?, J1?, R1),
+    created_in(RS?, J?, All?, C),
+    nth_rs(All?, I?, RI),
+    meets(RI?, I?, RS?, J?, M),
+    or_yes(C?, M?, A),
+    flip(A?, B),
+    arg_unless(B?, role(J?), R1?, R).
+
+procedure created_in(RoleSpec?, Integer?, RoleSpecs?, Ans).
+created_in(RS, J, All, R?) :- ground(RS?), ground(All?) |
+    is_guarding(RS?, G),
+    created(RS?, J?, All?, C),
+    flip(G?, NG),
+    both_yes(NG?, C?, R).
+
+procedure meets(RoleSpec?, Integer?, RoleSpec?, Integer?, Ans).
+meets(rs(guarded, P, M, K, _), I, rs(guarded, P2, M2, K2, _), J, R?) :- I? =\= J?, integer(I?), integer(J?) |
+    atoms_app(M?, K?, Q),
+    atoms_app(M2?, K2?, Q2),
+    has_person(Q?, A1),
+    has_person(Q2?, A2),
+    both_yes(A1?, A2?, A),
+    atoms_name(P?, J?, B1),
+    atoms_name(P2?, I?, B2),
+    or_yes(B1?, B2?, B),
+    both_yes(A?, B?, R).
+meets(_, _, _, _, no) :- otherwise | true.
+
+procedure has_person(Atoms?, Ans).
+has_person([], no).
+has_person([atom(person, [])|_], yes).
+has_person([_|As], R?) :- otherwise | has_person(As?, R).
+
+% The variables of the head that a guard is given: each that is no agent
+% variable, and each agent of Ms.
+procedure head_given(Args?, Args?, Args).
+head_given([], _, []).
+head_given([role(J)|As], Ms, R?) :- integer(J?), ground(Ms?) |
+    args_member(Ms?, role(J?), M),
+    head_given(As?, Ms?, R1),
+    flip(M?, N),
+    arg_unless(N?, role(J?), R1?, R).
+head_given([pvar(_)|As], Ms, R?) :- head_given(As?, Ms?, R).
+head_given([A|As], Ms, [A?|R?]) :- otherwise | head_given(As?, Ms?, R).
+
+procedure missing_vars(Args?, Args?, Args).
+missing_vars([], _, []).
+missing_vars([X|Xs], G, R?) :- ground(X?), ground(G?) |
+    args_member(G?, X?, M),
+    missing_vars(Xs?, G?, R1),
+    arg_unless(M?, X?, R1?, R).
+
+% ii(S, Ev, Fn, Q, Hv, Vs, Es, Cn): what each candidate reads: the schema, the
+% predicates that are not primitive, the functional ones among them, whether it has a guard, the variables of its head, all
+% its variables, and the gives and the counts of its constraint.
+Init ::= ii(Schema, Preds, Preds, Ans, Args, Args, Gives, Counts).
+
+procedure not_given(Init?, Integer?, Args).
+not_given(ii(S, Ev, Fn, Q, Hv, Vs, Es, Cn), I, R?) :- ground(S?), ground(Ev?), integer(I?) |
+    prim_of(S?, I?, Ev?, Ps),
+    counts_at(Cn?, I?, Ks),
+    atoms_app(Ks?, Ps?, Ps1),
+    atoms_vars(Ps1?, [role(I?)], G0),
+    head_part(Q?, S?, I?, Hv?, H),
+    args_app(H?, G0?, G1),
+    sch_roles(S?, Rs),
+    nth_rs(Rs?, I?, RS),
+    party_req(RS?, B),
+    atoms_env(B?, Ev?, yes, Cs),
+    atoms_gives(Cs?, Fn?, Es?, Es1),
+    not_given1(Es1?, G1?, Vs?, R).
+
+procedure not_given1(Gives?, Args?, Args?, Args).
+not_given1(Es, G, Vs, R?) :- ground(Es?) |
+    close_given(Es?, Es?, G?, G1),
+    missing_vars(Vs?, G1?, R).
+
+procedure head_part(Ans?, Schema?, Integer?, Args?, Args).
+head_part(no, _, _, _, []).
+head_part(yes, S, I, Hv, R?) :-
+    sch_roles(S?, Rs),
+    head_part1(Rs?, I?, Hv?, R).
+
+procedure head_part1(RoleSpecs?, Integer?, Args?, Args).
+head_part1(Rs, I, Hv, R?) :- ground(Rs?) |
+    met(Rs?, Rs?, I?, 1, Ms),
+    head_given(Hv?, Ms?, R).
+
+% The candidates, the guards or, with none, every agent: no fault where one is
+% missing nothing, and otherwise what each is missing.
+procedure initiators(Ints?, Init?, Misses).
+initiators([], _, []).
+initiators([I|Is], S, [missing(I?, V?)|R?]) :- ground(S?), integer(I?) |
+    not_given(S?, I?, V),
+    initiators(Is?, S?, R).
+
+procedure some_initiator(Misses?, Ans).
+some_initiator([], no).
+some_initiator([missing(_, [])|_], yes).
+some_initiator([missing(_, [_|_])|Ms], R?) :- some_initiator(Ms?, R).
+
+procedure initiator_faults(Constant?, Misses?, Faults).
+initiator_faults(Nm, Ms, R?) :- ground(Ms?) |
+    some_initiator(Ms?, A),
+    initiator_faults1(A?, Nm?, Ms?, R).
+
+procedure initiator_faults1(Ans?, Constant?, Misses?, Faults).
+initiator_faults1(yes, _, _, []).
+initiator_faults1(no, Nm, Ms, [no_initiator(Nm?, Ms?)]).
+
+procedure candidates(Ints?, Ints?, Ints, Ans).
+candidates([], As, As?, no).
+candidates([Q|Qs], _, [Q?|Qs?], yes).
+
+% --- W5, the act with no guard changes a state --------------------------------------
+% An atom x:s of the head with not x:s' in the body, s an instance of s': s is s'
+% or is obtained from it by a term for each anonymous variable.  Or an atom that
+% the head deletes at x, and no atom that the head adds at x has a common
+% instance with it.
+procedure some_change(RoleSpecs?, Ans).
+some_change([], no).
+some_change([RS|Rs], R?) :- ground(RS?) |
+    rs_add(RS?, P),
+    rs_del(RS?, M),
+    rs_forb(RS?, N),
+    some_change1(P?, M?, N?, A),
+    some_change(Rs?, B),
+    or_yes(A?, B?, R).
+
+procedure some_change1(Atoms?, Atoms?, Atoms?, Ans).
+some_change1(P, M, N, R?) :- ground(P?) |
+    some_new(P?, N?, A),
+    some_gone(M?, P?, B),
+    or_yes(A?, B?, R).
+
+procedure some_new(Atoms?, Atoms?, Ans).
+some_new([], _, no).
+some_new([A|As], N, R?) :- ground(N?) |
+    matches_some_cleared(A?, N?, X),
+    some_new(As?, N?, Y),
+    or_yes(X?, Y?, R).
+
+procedure some_gone(Atoms?, Atoms?, Ans).
+some_gone([], _, no).
+some_gone([A|As], P, R?) :- ground(P?) |
+    some_common(P?, A?, X),
+    flip(X?, X1),
+    some_gone(As?, P?, Y),
+    or_yes(X1?, Y?, R).
+
+procedure some_common(Atoms?, Atom?, Ans).
+some_common([], _, no).
+some_common([atom(P, As)|Xs], atom(Q, Bs), R?) :- ground(Q?), ground(Bs?) |
+    const_eq(P?, Q?, A),
+    args_common(As?, Bs?, B),
+    both_yes(A?, B?, X),
+    some_common(Xs?, atom(Q?, Bs?), Y),
+    or_yes(X?, Y?, R).
+
+procedure const_eq(Constant?, Constant?, Ans).
+const_eq(P, Q, yes) :- P? =?= Q? | true.
+const_eq(_, _, no) :- otherwise | true.
+
+procedure args_common(Args?, Args?, Ans).
+args_common([], [], yes).
+args_common([A|As], [B|Bs], R?) :- arg_common(A?, B?, X), args_common(As?, Bs?, Y), both_yes(X?, Y?, R).
+args_common(_, _, no) :- otherwise | true.
+
+% Two arguments have no common instance where both are values and differ, or are
+% compound values of two functors or with two such arguments, or one is each.
+procedure arg_common(Arg?, Arg?, Ans).
+arg_common(A, B, yes) :- A? =?= B? | true.
+arg_common(cmp(F, As), cmp(G, Bs), R?) :- otherwise |
+    const_eq(F?, G?, X), args_common(As?, Bs?, Y), both_yes(X?, Y?, R).
+arg_common(A, B, R?) :- otherwise |
+    is_value(A?, X), is_value(B?, Y), both_yes(X?, Y?, Z), flip(Z?, R).
+
+procedure is_value(Arg?, Ans).
+is_value(val(_), yes).
+is_value(cmp(_, _), yes).
+is_value(num(X), yes) :- number(X?) | true.
+is_value(real(X), yes) :- number(X?) | true.
+is_value(_, no) :- otherwise | true.
+
+procedure change_faults(Ans?, Constant?, RoleSpecs?, Faults).
+change_faults(yes, _, _, []).
+change_faults(no, Nm, Rs, R?) :- some_change(Rs?, A), change_faults1(A?, Nm?, R).
+
+procedure change_faults1(Ans?, Constant?, Faults).
+change_faults1(yes, _, []).
+change_faults1(no, Nm, [no_change(Nm?)]).
+
+% --- W1 and W4, the computable atoms --------------------------------------------------
+% The head has no computable atom, and no computable atom has an anonymous
+% variable.  C4, that no head has person, is decided on the contract: toglp.py
+% writes in the term of a contract an act that establishes a person.
+procedure atom_faults(RoleSpecs?, Integer?, Constant?, Preds?, DClauses?, Faults).
+atom_faults([], _, _, _, _, []).
+atom_faults([RS|Rs], J, Nm, Ev, Der, R?) :- ground(RS?), integer(J?), ground(Nm?), ground(Ev?), ground(Der?) |
+    rs_add(RS?, P),
+    rs_marked_del(RS?, M),
+    rs_keep(RS?, K),
+    rs_forb(RS?, N),
+    atoms_app(P?, M?, H),
+    atoms_app(K?, N?, B),
+    atoms_env(H?, Ev?, yes, H1),
+    atoms_env(B?, Ev?, yes, B1),
+    atoms_cleared(B1?, yes, B2),
+    J1 := J? + 1,
+    atom_faults(Rs?, J1?, Nm?, Ev?, Der?, T),
+    wild_faults(B2?, J?, Nm?, Ev?, Der?, T?, T1),
+    head_faults(H1?, J?, Nm?, T1?, R).
+
+% A derived atom may have the anonymous variable in the place of a variable
+% that is in a primitive atom of its clause; no other computable or derived
+% atom may.
+procedure wild_faults(Atoms?, Integer?, Constant?, Preds?, DClauses?, Faults?, Faults).
+wild_faults([], _, _, _, _, T, T?).
+wild_faults([A|As], J, Nm, Ev, Der, T, R?) :- ground(A?), ground(Nm?), integer(J?), ground(Ev?), ground(Der?) |
+    wild_faults(As?, J?, Nm?, Ev?, Der?, T?, T1),
+    wild_of(Der?, A?, Ev?, W),
+    wild_fault(W?, A?, J?, Nm?, T1?, R).
+
+Wild ::= w_computable ; w_bound ; w_free.
+procedure wild_of(DClauses?, Atom?, Preds?, Wild).
+wild_of([], _, _, w_computable).
+wild_of([clause(P, [_|Xs], Bs)|_], atom(Q, As), Ev, W?) :- P? =?= Q? |
+    prim_vars(Bs?, Ev?, Vs),
+    wild_bound(As?, Xs?, Vs?, A),
+    wild_word(A?, W).
+wild_of([_|Cs], A, Ev, W?) :- otherwise | wild_of(Cs?, A?, Ev?, W).
+
+procedure wild_word(Ans?, Wild).
+wild_word(yes, w_bound).
+wild_word(no, w_free).
+
+procedure wild_bound(Args?, PNames?, Preds?, Ans).
+wild_bound([A|As], [X|Xs], Vs, R?) :- ground(Vs?) |
+    arg_wild(A?, W),
+    flip(W?, NW),
+    pred_member(X?, Vs?, M),
+    or_yes(NW?, M?, B),
+    wild_bound(As?, Xs?, Vs?, C),
+    both_yes(B?, C?, R).
+wild_bound(_, _, _, yes) :- otherwise | true.
+
+procedure wild_fault(Wild?, Atom?, Integer?, Constant?, Faults?, Faults).
+wild_fault(w_bound, _, _, _, T, T?).
+wild_fault(w_computable, A, J, Nm, T, [computable_wildcard(Nm?, J?, A?)|T?]).
+wild_fault(w_free, A, J, Nm, T, [derived_wildcard(Nm?, J?, A?)|T?]).
+
+procedure head_faults(Atoms?, Integer?, Constant?, Faults?, Faults).
+head_faults([], _, _, T, T?).
+head_faults([A|As], J, Nm, T, [head_predicate(Nm?, J?, A?)|R?]) :- ground(Nm?), integer(J?) |
+    head_faults(As?, J?, Nm?, T?, R).
+
+% --- W8, agent provenance ------------------------------------------------------------------
+% Each agent variable of a head atom that is no agent of the schema occurs in a
+% primitive body atom.
+procedure provenance_faults(Args?, Args?, Constant?, Faults).
+provenance_faults([], _, _, []).
+provenance_faults([pvar(X)|As], G, Nm, R?) :- ground(X?), ground(G?), ground(Nm?) |
+    args_member(G?, pvar(X?), M),
+    provenance_faults(As?, G?, Nm?, T),
+    provenance_fault(M?, X?, Nm?, T?, R).
+provenance_faults([_|As], G, Nm, R?) :- otherwise | provenance_faults(As?, G?, Nm?, R).
+
+procedure provenance_fault(Ans?, Constant?, Constant?, Faults?, Faults).
+provenance_fault(yes, _, _, T, T?).
+provenance_fault(no, X, Nm, T, [no_provenance(Nm?, X?)|T?]).
+
+% --- The conditions of one schema -------------------------------------------------------------
+procedure formed_faults(NContract?, Contract?, Decls?, Faults).
+formed_faults([NS|NSs], [S|Ss], Ev, R?) :- ground(Ev?) |
+    formed(NS?, S?, Ev?, F1),
+    formed_faults(NSs?, Ss?, Ev?, F2),
+    faults_app(F1?, F2?, R).
+formed_faults([], [], _, []).
+
+procedure formed(NSchema?, Schema?, Decls?, Faults).
+formed(NS, S, Ev, R?) :- ground(NS?), ground(S?), ground(Ev?) |
+    sch_name(S?, Nm),
+    sch_roles(S?, Rs),
+    sch_bound(S?, Bd),
+    head_added(S?, Pa),
+    head_deleted(S?, Da),
+    nsch_constraint(NS?, Cn),
+    context(Cn?, S?, Ev?, Cx),
+    nsch_vars(NS?, Vs0),
+    formed1(Nm?, Rs?, Bd?, Pa?, Da?, Vs0?, Cx?, R).
+
+% de(Ev, Fn, Der): the predicates that are not primitive, computable and
+% derived, the functional ones, and the clauses of the derived ones.
+% cx(S, De, Es, Cs): the schema, de(Ev, Fn, Der), and the gives and the counts
+% of the constraint of the schema.
+Decls ::= de(Preds, Preds, DClauses).
+Ctx ::= cx(Schema, Decls, Gives, Counts).
+procedure context(Constraint?, Schema?, Decls?, Ctx).
+context(Cn, S, de(Ev, Fn, Der), cx(S?, de(Ev?, Fn?, Der?), Es?, Cs?)) :- ground(Cn?), ground(Ev?) |
+    cons_gives(Cn?, [], Es),
+    cons_counts(Cn?, Ev?, [], Cs).
+
+procedure formed1(Constant?, RoleSpecs?, Args?, Atoms?, Atoms?, Args?, Ctx?, Faults).
+formed1(Nm, Rs, Bd, Pa, Da, Vs0, Cx, R?) :- ground(Rs?), ground(Bd?) |
+    atoms_vars(Pa?, [], Pv0),
+    args_drop(Pv0?, Bd?, Pv1),
+    args_dedup(Pv1?, Pv),
+    atoms_vars(Da?, [], Dv0),
+    args_drop(Dv0?, Bd?, Dv),
+    agents_ix(Rs?, 1, Js),
+    guards_ix(Rs?, 1, Gs),
+    members(Rs?, Rs?, Ms),
+    args_vars(Vs0?, [], Vs1),
+    args_drop(Vs1?, Bd?, Vs2),
+    formed2(Nm?, Rs?, Pv?, Dv?, Js?, Gs?, Ms?, Vs2?, Cx?, R).
+
+procedure formed2(Constant?, RoleSpecs?, Args?, Args?, Ints?, Ints?, Ints?, Args?, Ctx?, Faults).
+formed2(Nm, Rs, Pv, Dv, Js, Gs, Ms, Vs2, Cx, R?) :- ground(Js?), ground(Ms?) |
+    ints_drop(Gs?, Ms?, Gs1),
+    ints_drop(Js?, Ms?, Js1),
+    ix_args(Js1?, Vs2?, Vs),
+    candidates(Gs1?, Js?, Is, Q),
+    formed3(Q?, Nm?, Rs?, Pv?, Dv?, Js?, Is?, Vs?, Cx?, R).
+
+procedure formed3(Ans?, Constant?, RoleSpecs?, Args?, Args?, Ints?, Ints?, Args?, Ctx?, Faults).
+formed3(Q, Nm, Rs, Pv, Dv, Js, Is, Vs, cx(S, de(Ev, Fn, Der), Es, Cs), R?) :-
+    ground(Q?), ground(Nm?), ground(S?), ground(Rs?), ground(Pv?), ground(Ev?), ground(Cs?) |
+    atom_faults(Rs?, 1, Nm?, Ev?, Der?, F1),
+    change_faults(Q?, Nm?, Rs?, F2),
+    args_app(Pv?, Dv?, Hv),
+    initiators(Is?, ii(S?, Ev?, Fn?, Q?, Hv?, Vs?, Es?, Cs?), Ms),
+    initiator_faults(Nm?, Ms?, F3),
+    prims(S?, Js?, Ev?, Ps),
+    counts_atoms(Cs?, Ks),
+    atoms_app(Ks?, Ps?, Ps1),
+    atoms_vars(Ps1?, [], Bv),
+    provenance_faults(Pv?, Bv?, Nm?, F4),
+    faults_app(F3?, F4?, F34),
+    faults_app(F2?, F34?, F234),
+    faults_app(F1?, F234?, R).
+
+% --- The clause of a derived predicate -----------------------------------------------------------
+% clause(P, [X1, ..., Xk], Atoms): X1, ..., Xk are different; each atom is of
+% X1 and of a primitive or a computable predicate, a computable one with no
+% anonymous variable; and each variable that is none of X1, ..., Xk is in a
+% primitive atom.  A constant of the clause is a variable, but the wildcard;
+% a value is val(C) or a number.
+procedure sarg_vars(SArg?, Preds?, Preds).
+sarg_vars(num(X), T, T?) :- number(X?) | true.
+sarg_vars(num(X), T, [X?|T?]) :- otherwise | true.
+sarg_vars(real(X), T, T?) :- number(X?) | true.
+sarg_vars(real(X), T, [X?|T?]) :- otherwise | true.
+sarg_vars(const(X), T, [X?|T?]).
+sarg_vars(set(X), T, [X?|T?]).
+sarg_vars(typed(_, X), T, [X?|T?]).
+sarg_vars(item_of(X), T, [X?|T?]).
+sarg_vars(sgn(X, Y), T, [X?, Y?|T?]).
+sarg_vars(own(X), T, [X?|T?]).
+sarg_vars(ext(_, X), T, [X?|T?]).
+sarg_vars(val(_), T, T?).
+sarg_vars(val(_, As), T, R?) :- sargs_names(As?, T?, R).
+sarg_vars(X, T, T?) :- X? =?= '_' | true.
+sarg_vars(X, T, [X?|T?]) :- otherwise, constant(X?) | true.
+
+procedure sargs_names(SArgs?, Preds?, Preds).
+sargs_names([], T, T?).
+sargs_names([A|As], T, R?) :- sargs_names(As?, T?, R1), sarg_vars(A?, R1?, R).
+% The variables of the atoms of a clause whose predicate is not among Ev, the
+% predicates that are not primitive.
+procedure prim_vars(SAtoms?, Preds?, Preds).
+prim_vars([], _, []).
+prim_vars([atom(P, As)|Bs], Ev, R?) :- ground(Ev?) |
+    pred_member(P?, Ev?, M),
+    prim_vars(Bs?, Ev?, T),
+    prim_vars1(M?, As?, T?, R).
+
+procedure prim_vars1(Ans?, SArgs?, Preds?, Preds).
+prim_vars1(yes, _, T, T?).
+prim_vars1(no, As, T, R?) :- sargs_names(As?, T?, R).
+
+procedure clause_names(DClauses?, Preds?, Preds).
+clause_names([], T, T?).
+clause_names([clause(P, _, _)|Cs], T, [P?|R?]) :- clause_names(Cs?, T?, R).
+
+% Der the derived predicates and Ev they with the computable ones.
+procedure clause_faults(DClauses?, Preds?, Preds?, Faults).
+clause_faults([], _, _, []).
+clause_faults([clause(P, Xs, Bs)|Cs], Der, Ev, R?) :-
+    ground(P?), ground(Xs?), ground(Bs?), ground(Der?), ground(Ev?) |
+    clause_faults(Cs?, Der?, Ev?, T),
+    prim_vars(Bs?, Ev?, Pv),
+    prim_vars(Bs?, [], Av),
+    preds_app(Pv?, Xs?, Ok),
+    unbound_faults(Av?, Ok?, P?, T?, T1),
+    clause_atoms(Bs?, Xs?, P?, Der?, Ev?, T1?, T2),
+    repeated_faults(Xs?, P?, T2?, R).
+
+procedure repeated_faults(PNames?, Constant?, Faults?, Faults).
+repeated_faults([], _, T, T?).
+repeated_faults([X|Xs], P, T, R?) :- ground(X?), ground(Xs?), ground(P?) |
+    pred_member(X?, Xs?, M),
+    repeated_faults(Xs?, P?, T?, T1),
+    fault_if(M?, clause_repeated(P?, X?), T1?, R).
+
+procedure unbound_faults(Preds?, Preds?, Constant?, Faults?, Faults).
+unbound_faults([], _, _, T, T?).
+unbound_faults([X|Xs], Ok, P, T, R?) :- ground(X?), ground(Ok?), ground(P?) |
+    pred_member(X?, Ok?, M),
+    flip(M?, N),
+    unbound_faults(Xs?, [X?|Ok?], P?, T?, T1),
+    fault_if(N?, clause_unbound(P?, X?), T1?, R).
+
+procedure fault_if(Ans?, Fault?, Faults?, Faults).
+fault_if(yes, F, T, [F?|T?]).
+fault_if(no, _, T, T?).
+
+procedure clause_atoms(SAtoms?, PNames?, Constant?, Preds?, Preds?, Faults?, Faults).
+clause_atoms([], _, _, _, _, T, T?).
+clause_atoms([atom(Q, As)|Bs], Xs, P, Der, Ev, T, R?) :-
+    ground(Q?), ground(As?), ground(Xs?), ground(P?), ground(Der?), ground(Ev?) |
+    clause_atoms(Bs?, Xs?, P?, Der?, Ev?, T?, T1),
+    pred_member(Q?, Der?, D),
+    pred_member(Q?, Ev?, E),
+    sargs_wild(As?, W),
+    both_yes(E?, W?, EW),
+    of_agent(As?, Xs?, A),
+    flip(A?, NA),
+    fault_if(D?, clause_derived(P?, atom(Q?, As?)), T1?, T2),
+    fault_if(EW?, clause_wildcard(P?, atom(Q?, As?)), T2?, T3),
+    fault_if(NA?, clause_agent(P?, atom(Q?, As?)), T3?, R).
+
+procedure sargs_wild(SArgs?, Ans).
+sargs_wild([], no).
+sargs_wild([A|_], yes) :- A? =?= '_' | true.
+sargs_wild([_|As], R?) :- otherwise | sargs_wild(As?, R).
+
+procedure of_agent(SArgs?, PNames?, Ans).
+of_agent([A|_], [X|_], yes) :- A? =?= X? | true.
+of_agent(_, _, no) :- otherwise | true.
+% --- The verdict --------------------------------------------------------------
+% syntax(D, Ds, Ev, Fn, Der, V): V the verdict on the contract D, Ds its
+% supercontracts, Ev its environment predicates, the computable ones, Fn those
+% of them that are functional, and Der the clauses of its derived predicates.
+exported procedure syntax(NDeclared?, NDeclareds?, Preds?, Preds?, DClauses?, Verdict).
+syntax(D, Ds, Ev, Fn, Der, V?) :- ground(D?), ground(Ev?), ground(Der?) |
+    check # form_faults(D?, M),
+    clause_names(Der?, [], Dn),
+    syntax0(M?, D?, Ds?, Ev?, Fn?, Der?, Dn?, V).
+
+procedure syntax0(Faults?, NDeclared?, NDeclareds?, Preds?, Preds?, DClauses?, Preds?, Verdict).
+syntax0([F|Fs], _, _, _, _, _, _, malformed([F?|Fs?])).
+syntax0([], D, Ds, Ev, Fn, Der, Dn, V?) :- ground(Dn?), ground(Der?), ground(D?) |
+    preds_app(Dn?, Ev?, Np),
     ndecl_schemas(D?, NC),
     ndecl_reflexive(D?, Rf),
-    plain_contract(NC?, C),
     some_intro([D?|Ds?], I),
-    syntax2(C?, I?, Rf?, Ev?, V).
+    syntax1(NC?, I?, Rf?, Np?, Fn?, Der?, Dn?, V).
 
-procedure syntax2(Contract?, Ans?, Preds?, Preds?, Verdict).
-syntax2(C, I, Rf, Ev, V?) :- ground(C?), ground(I?), ground(Rf?), ground(Ev?) |
+procedure syntax1(NContract?, Ans?, Preds?, Preds?, Preds?, DClauses?, Preds?, Verdict).
+syntax1(NC, I, Rf, Np, Fn, Der, Dn, V?) :- ground(NC?), ground(Np?), ground(Der?) |
+    plain_contract(NC?, C),
+    clause_faults(Der?, Dn?, Np?, F0),
+    syntax2(NC?, C?, F0?, I?, Rf?, de(Np?, [today|Fn?], Der?), Np?, V).
+
+% Np the predicates that are not primitive.
+procedure syntax2(NContract?, Contract?, Faults?, Ans?, Preds?, Decls?, Preds?, Verdict).
+syntax2(NC, C, F0, I, Rf, De, Np, V?) :- ground(C?), ground(Np?) |
     prov # all_preds(C?, Ps),
-    preds_diff(Ps?, Ev?, E),
+    preds_diff(Ps?, Np?, E),
     marked(C?, CM),
     volition # graph_faults(CM?, E?, F1),
     no_guard_faults(C?, F2),
-    faults_app(F1?, F2?, F),
+    formed_faults(NC?, C?, De?, F3),
+    faults_app(F2?, F3?, F23),
+    faults_app(F1?, F23?, F123),
+    faults_app(F0?, F123?, F),
     syntax3(I?, F?, C?, Rf?, V).
 
 procedure syntax3(Ans?, Faults?, Contract?, Preds?, Verdict).
