@@ -1143,6 +1143,35 @@ sub field_slots {
     }
     return @sl;
 }
+# The predicate of each phrase of the Vocabulary of the contract and of every contract it extends, %voc_pred, by the phrase; and the predicates of the line "Computable:" of their Logic pragmas, %computable, and of the line "Functional:", %functional.  A phrase of the two lines is the phrase of a Vocabulary entry, its variables perhaps of other letters, and one that is of no entry is refused.
+my (%voc_pred, %voc_canon, %computable, %functional);
+sub phrase_of { my ($ph) = @_; $ph =~ s/\s+/ /g; $ph =~ s/^\s+|\s+$//g; $ph =~ s/\.$//; return $ph }
+sub phrase_canon { my ($ph) = @_; my (%n, $k); $k = 0; $ph =~ s/(?<![\w\x27*-])\*?([b-z])(?!\w)/$n{$1} \/\/= "V" . $k++/ge; return $ph }
+for my $f (@order) {
+    for my $x (read_txt($f)) {
+        next unless $x =~ /^Vocabulary:\s*(.*)$/;
+        for my $e (split /;\s*/, $1) {
+            next unless $e =~ /^\s*(.*?)\s*=\s*([a-z_][A-Za-z0-9_]*)\s*\(/;
+            my ($ph, $pd) = (phrase_of($1), $2);
+            $voc_pred{$ph} //= $pd;
+            $voc_canon{ phrase_canon($ph) } //= $pd;
+        }
+    }
+}
+for my $f (@order) {
+    for my $x (read_txt($f)) {
+        next unless $x =~ /^(Computable|Functional):\s*(.*)$/;
+        my ($line, $to) = ($1, $1 eq "Computable" ? \%computable : \%functional);
+        for my $ph (map { phrase_of($_) } split /;\s*/, $2) {
+            next if $ph eq "";
+            my $pd = $voc_pred{$ph} // $voc_canon{ phrase_canon($ph) };
+            unless (defined $pd) { push @faults, "pragmas.sh: $f: the line \"$line\" names \"$ph\", which no Vocabulary entry has\n"; next }
+            $to->{$pd} = 1;
+        }
+    }
+}
+# The predicate of an atom, atom(P, [args]).
+sub atom_pred { my ($t) = @_; return "" unless $t->[0] eq "atom" && @$t == 2; (my $p = $t->[1][0][0]) =~ s/^\x27|\x27$//g; return $p }
 # The variables an atom names: a role by role(k), or by own(k) in a name term, as "rK"; an agent, speech-act or numeric variable by its name, as "vX", the speech acts of a name term among them, <u>.y naming u and y (GSC, Section 3.1: "a name term naming its base and the speech-act variables in it").
 sub atom_keys {
     my ($t) = @_;
@@ -1156,13 +1185,42 @@ sub atom_keys {
 }
 # Whether an atom is cleared, the wildcard among its arguments or as the speech act of a name term: it requires nothing (GSC, Definition "Speech-act schema"; vGLP 40f8444, Section 5.4, "Act schemas as local specifications": "the act deletes every atom of the state that it matches, and requires none").
 sub cleared { my ($t) = @_; return 0 if !ref $t; return 1 if @$t == 1 && ($t->[0] eq "any"); return 1 if $t->[0] eq "ext_any"; return 0 if @$t == 1; return scalar grep { cleared($_) } @{ $t->[1] } }
-# The variables the atoms the schema S requires at its role pl bind, a multiplicity not among them (vGLP 40f8444, Section 5.4, "The contract’s words": "The proposer’s machine finds in its own state every way to satisfy an act at the proposer’s role: every binding of the variables of the atoms the schema requires there under which the state holds those atoms and lacks the atoms the schema forbids there that the binding determines"): the atoms it keeps there and those it deletes, a deleted atom being required (GSC, Definition "Speech-act schema": "-(i) is a subset of =(i)"), but for a cleared one; and the proposer pl itself.
+# The variables the atoms the schema S requires at its role pl bind, a multiplicity not among them (vGLP 40f8444, Section 5.4, "The contract’s words": "The proposer’s machine finds in its own state every way to satisfy an act at the proposer’s role: every binding of the variables of the atoms the schema requires there under which the state holds those atoms and lacks the atoms the schema forbids there that the binding determines"): the atoms it keeps there and those it deletes, a deleted atom being required (GSC, Definition "Speech-act schema": "-(i) is a subset of =(i)"), but for a cleared one; and the proposer pl itself.  A computable atom is in no state, so it binds none, but where its predicate is functional its last argument is computed once the others are bound (the Calculus, W7: "The last argument of a functional computable body atom of x is also given by x if it has no agent variable and each variable of the other arguments of that atom is given by x"), as the budget of an ad by the ad (computed_from) (GO T20, IVMAT_inbox.md, 2026-12-29 16:18 UTC).
 sub bound_keys {
     my ($S, $pl) = @_;
     my $rs = $roles{$S}[$pl - 1];
     my %b = ("r$pl" => 1);
-    for my $a (@{ $rs->{atoms}[2] }, grep { !cleared($_) } @{ $rs->{atoms}[1] }) { $b{$_} = 1 for atom_keys($a) }
+    for my $a (@{ $rs->{atoms}[2] }, grep { !cleared($_) } @{ $rs->{atoms}[1] }) { next if $computable{ atom_pred($a) }; $b{$_} = 1 for atom_keys($a) }
+    $b{$_} = 1 for computed_from($S, $pl, \%b);
     return %b;
+}
+# The functional computable atoms the schema S requires at its role pl, each [the keys of its last argument, the keys of the others]; one whose last argument names an agent gives nothing (the Calculus, W7: "if it has no agent variable").
+sub names_agent { my ($t) = @_; return 0 if @$t == 1; return 1 if $t->[0] =~ /^(role|own|pvar|own_var)$/; return scalar grep { names_agent($_) } @{ $t->[1] } }
+sub functions_at {
+    my ($S, $pl) = @_;
+    my @fn;
+    for my $a (@{ $roles{$S}[$pl - 1]{atoms}[2] }) {
+        my $p = atom_pred($a);
+        next unless $computable{$p} && $functional{$p};
+        my @as = @{ $a->[1][1][1] };
+        next unless @as;
+        my $last = pop @as;
+        next if names_agent($last);
+        push @fn, [ [ atom_keys($last) ], [ map { atom_keys($_) } @as ] ];
+    }
+    return @fn;
+}
+# The variables that they give, taken again with each one given, once those of %$known are.
+sub computed_from {
+    my ($S, $pl, $known) = @_;
+    my %k = %$known; my %d;
+    my @fn = functions_at($S, $pl);
+    while (1) {
+        my @n = grep { !$k{$_} } map { @{ $_->[0] } } grep { !grep { !$k{$_} } @{ $_->[1] } } @fn;
+        last unless @n;
+        $k{$_} = $d{$_} = 1 for @n;
+    }
+    return keys %d;
 }
 # The variables of the act S proposed at its role pl that a field names: "A field is for a variable of the schema that those atoms do not bind --- a text, a number, a new name, a person the proposer’s state does not name --- and the fields of a line name these variables, of the acts its button names together, in the schemas’ order" (vGLP 40f8444, Section 5.4, "The contract’s words"): the places of its request a field may name (field_slots) that the atoms it requires at pl do not bind, a variable local to a role being bound by that role and named by no request (vGLP 8a3ae79, Section 5.4, "Speech-act schemas as local specifications": "Every other variable is bound by the schema-binding, and a request names it").
 # A variable the constraint determines from those the atoms bind and the other fields is no field: "A field is for a variable of the schema that those atoms do not bind and the constraint does not determine from the variables they bind and the other fields" (vGLP bcb2726, Section 5.4, "The contract’s words"), as GCC’s cmint’s i1, which i, bound by the issued count the treasurer holds, and the field k give; the slots are taken in the order of the request, a variable being determined from the bound ones and the fields before it.
@@ -1170,6 +1228,20 @@ sub field_keys3 {
     my ($S, $pl) = @_;
     my %b = bound_keys($S, $pl);
     my %fills = map { $_ => 1 } @{ $svars{$S} };
+    # The variables that functional computable atoms give, once the state or the fields give the others, are no fields, whatever their order in the request: Bob names the ad, and its currency and its budget are read in it.  One that is still not given, as where two give each other, is a field.
+    my %given = map { $_ => 1 } grep { !$b{$_} } map { @{ $_->[0] } } functions_at($S, $pl);
+    while (1) {
+        my @out = field_keys4($S, \%b, \%given, \%fills);
+        my %known = (%b, map { ($_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]") => 1 } @out);
+        my %c = map { $_ => 1 } computed_from($S, $pl, \%known);
+        my ($not) = grep { $given{$_} && !$c{$_} } map { $_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]" } field_slots($S);
+        return @out unless defined $not;
+        delete $given{$not};
+    }
+}
+sub field_keys4 {
+    my ($S, $bound, $given, $fills) = @_;
+    my %b = (%$bound, %$given); my %fills = %$fills;
     my @out;
     for (field_slots($S)) {
         my $k = $_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]";
@@ -1337,18 +1409,7 @@ for my $f (@order) {
     }
 }
 # The environment predicates the phone finds, from the implementation pragmas of the contract and of every contract it extends (vGLP, Section 5.4, "Speech-act schemas as local specifications": "An implementation pragma says, of each environment predicate other than the day, whether the phone finds it, as \x60Found by the phone: x is nearby y.\x27"), each phrase read by the Vocabulary of the Logic pragmas, as envkinds.sh reads it.  The phone finds a predicate only by a declaration of GLP\x27s networking seam (GLP, appendix-guards, "Networking seam": declare(nearby(U, S))), so a found predicate other than nearby is refused, named, a gap for GLP.
-my (%voc_pred, @found, %found_seen);
-for my $f (@order) {
-    for my $x (read_txt($f)) {
-        next unless $x =~ /^Vocabulary:\s*(.*)$/;
-        for my $e (split /;\s*/, $1) {
-            next unless $e =~ /^\s*(.*?)\s*=\s*([a-z_][A-Za-z0-9_]*)\s*\(/;
-            my ($ph, $pd) = ($1, $2);
-            $ph =~ s/\s+/ /g; $ph =~ s/\.$//;
-            $voc_pred{$ph} //= $pd;
-        }
-    }
-}
+my (@found, %found_seen);
 for my $f (@order) {
     my $impl = 0;
     for my $x (read_txt($f)) {
