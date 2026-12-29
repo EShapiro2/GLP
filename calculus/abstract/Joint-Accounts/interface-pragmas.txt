@@ -1,5 +1,6 @@
 Joint Accounts
 Interface pragmas.
+Look: 💳, money
 Joint: the joint money Alice shares.
 Accounts: the accounts Alice shares.
 Open account: Alice [Open account] <acct>

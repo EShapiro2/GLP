@@ -1,7 +1,7 @@
 Digital Partnership
 Interface pragmas.
-Join: Bob [Join] <organisation> <officer> <partner>
-  Decider: Bob asks to become a participant of Orga.
-  Codecider: Bob asks to become a participant of Orga.
-  DeciderB: Bob asks to become a partner of Orga.
-  CodeciderB: Bob asks to become a partner of Orga.
+Look: 🖇️, money
+Join: Bob [Join] <partner>
+  Alice: Bob asks to become a participant of Orga.
+  Decider: Bob asks to become a partner of Orga.
+  Codecider: Bob asks to become a partner of Orga.

@@ -1,5 +1,6 @@
 Stays
 Interface pragmas.
+Look: 🛏️, sharing
 Places: the places Alice hosts.
 Stays: the stays Alice has.
 Guests: the guests Alice hosts.

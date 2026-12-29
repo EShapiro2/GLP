@@ -1,3 +1,4 @@
 Digital Charter
 Interface pragmas.
 Look: 📜, governance
+Amend: Alice [Amend] <motion>
