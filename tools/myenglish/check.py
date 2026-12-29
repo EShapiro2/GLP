@@ -381,6 +381,11 @@ AGENTIVE = (r'(?:decides?|answers?|asks?|tells?|reveals?|captures?|wants?|knows?
 PERSONS = (r"(?:persons?|people|part(?:y|ies)|agents?|members?|guardians?|wards?|threads?|sessions?|coordinator|owners?|issuers?|"
            r"holders?|parents?|child|children|authors?|readers?|writers?|participants?|friends?|Udi|Code|Coordination|Audit)")
 SYNTAX = [
+    # Udi, 2026-12-29 13:46 UTC, to Maths #50 (claudese.md, 44): "NEVER say  A and B when A implies B !!!".
+    ('two counts of one thing, "has one X and one Y"', r'\b(?:has|have|with)\s+(?:exactly\s+|only\s+)?(one|a single)\s+[\w-]+\s+and\s+(?:exactly\s+|only\s+)?\1\s+[\w-]+',
+     'if the first implies the second, say the first; else two sentences (claudese.md, 44)'),
+    ('a consequence said beside its cause', r',?\s\b(?:and|but)\s+(?:so|hence|thus|therefore|consequently|accordingly|as a result|as a consequence|it follows that)\b(?!\s+(?:on|forth|far|long|much|many)\b)',
+     'say the one thing, and show it by an example (claudese.md, 44)'),
     ('a mathematical object, a text or a tool as the actor',
      r'\b(?:(?:the|a|an|this|that|its|each|every)\s+(?:[\w-]+\s+){0,2})?' + INANIMATE + r'\s+(?:does not\s+|cannot\s+|can\s+|will\s+|must\s+)?' + AGENTIVE + r'\b',
      'name who does what, with the plain verb (claudese.md, constructions 1 and 31)'),
@@ -457,7 +462,7 @@ SYNTAX = [
     ('"move" for a step', r'\b(?:one|two|three|a|single|each|this|that) moves?\b', 'name the construct, the component or the step (claudese.md)'),
     ('"X is its Y"', r'\b(?:is|are) (?:its|their) (?:\w+ )?(?:life|soul|heart|essence|core|story|nature|point)\b', 'state the fact (claudese.md)'),
     ('an adjective of a relation before a plural', r'\b(?:pairwise\s+)?disjoint\s+(?!from\b|union\b|sets?\b|and\b)[a-z]\w*', '"the closures of the two transactions are disjoint" (claudese.md, construction 18)'),
-    ('"extends with changes"', r'\bextends? with changes\b|\breplaces\b(?= [A-Z])', 'the Calculus\'s relation: "Bonds extends Coins" (style guide, 36)'),
+    ('"extends with changes"', r'\bextends? with changes\b|\breplaces\b(?= (?-i:[A-Z]))', 'the Calculus\'s relation: "Bonds extends Coins" (style guide, 36)'),
     ('"of its own" as emphasis', r'\bof\s+(?:its|their)\s+own\b(?!\s+[a-z])', '"a literature", "a separate program"; "its own coins" stands (claudese.md)'),
     ('an undertaking not written with "will"', r'\b(?:[Uu]ndertakes? to|shall)\b', '"will" (the Calculus\'s revision rules)'),
     ('emphasis', r'\b(?:at any time|at face value|the sole|whether or not)\b', 'delete it (style guide, 17)'),
@@ -927,6 +932,10 @@ INSERTED = '\u0332'
 DELETED = re.compile(r'(?<![\w~])~~(?=[^\s~])(?:(?!~~).)*?(?<=[^\s~])~~(?![\w~])')
 
 
+# A clause of a contract in a text for Udi: its number, if it has one, and its legal modality (GGGA T6, 2026-12-29 14:11 UTC).
+CLAUSE = re.compile(r'^\s*(?:\d+[.)]\s+)?[■◆○]\s')
+
+
 def is_marked(line):
     return INSERTED in line or DELETED.search(line) is not None
 
@@ -982,11 +991,12 @@ def check(text, mode, fails, checks):
     lines = unfenced(text).split('\n')
     qcount = 0
     msg_mode = mode
-    unmarked = '\n'.join(strip_code(l) for l in lines if not is_marked(l))
+    unmarked = '\n'.join(strip_code(l) for l in lines if not (is_marked(l) or CLAUSE.match(l)))
     for no, raw in enumerate(lines, 1):
-        # A marked item is the paper's or the contract's text: it is tested as it will stand, and in --udi as a clause.
-        item = is_marked(raw)
-        if item:
+        # A marked item is the paper's or the contract's text: it is tested as it will stand, and in --udi as a clause.  So is a
+        # line that begins as a clause does, with a legal modality.
+        item = is_marked(raw) or CLAUSE.match(raw) is not None
+        if is_marked(raw):
             for m in re.finditer(r'</?\s*(?:ins|del|u|s|strike|b|i|em|strong|span|mark)\b[^>]*>', raw, re.I):
                 out_fail.append((no, 'HTML tag in the chat', m.group(0),
                                  'deleted: ~~text~~; inserted: U+0332 after every character; no tag (claude.md, Papers)'))
@@ -1008,6 +1018,8 @@ def check(text, mode, fails, checks):
         for n, found, a in syntax(line, mode):
             out_fail.append((no, 'usage: ' + n, found, a))
         for h in HEDGES:
+            if h == 'possibly' and mode == 'clause':     # "Carol possibly Alice or Bob": the approved line of the persons of a contract (GFF T11, 2026-12-29)
+                continue
             for m in phrase_regex(h).finditer(line):
                 out_fail.append((no, 'hedge or apology', m.group(0), 'state what is (style guide, 8 and 17)'))
         for w, alt in WORDS.items():
@@ -1074,7 +1086,7 @@ def check(text, mode, fails, checks):
                 out_check.append((no, 'question', line.strip()[:80], 'a question for Udi is one line, ending "Q: Do you approve?"'))
     mode = msg_mode
     if mode == 'udi':
-        total = [s for l in lines if not is_marked(l) for s in sentences(re.sub(r'^\s*(\d+[.)]|[-*])\s+', '', strip_code(l)))
+        total = [s for l in lines if not (is_marked(l) or CLAUSE.match(l)) for s in sentences(re.sub(r'^\s*(\d+[.)]|[-*])\s+', '', strip_code(l)))
                  if not s.strip().startswith(('Q:', 'Request:'))]
         if len(total) > 4:
             out_fail.append((0, 'too many sentences', '%d sentences' % len(total),

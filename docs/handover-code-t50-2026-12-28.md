@@ -1,32 +1,35 @@
-# Code T50's handover, 2026-12-29 14:50 UTC
+# Code T50's handover, 2026-12-29 15:56 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
 ## Now
 
-1. **The checker** `programs/gsc/syntax.glp` is brought to the Calculus paper at 48c7f75 on branch `code/checker-w7`, fb854cba0, worktree `/home/user/wt-w7`.  Its verdicts on the 177 contracts of `spheres` come in `/home/user/tmp/w7/glp-*.out`; run those with `functional` again by `run.sh`; compare with `syntax.out` there.  Then Section GSC, Calculus T32's yes, `main`, and the report to the coordinator with sources in `/mnt/project-files/code/`.
-2. **Two joins** to test and merge, then answer each owner by mail: `code/join-29` (`/home/user/wt-j`, tests in `/home/user/tmp/join/`) and on it `code/join-30`, 01df2e672 (`/home/user/wt-main`, `/home/user/tmp/join30/`).  The merge commits name the owners.  Then close pull request 271, whose commits are in GSA T15's 7d8c39335.
-3. The list of the known faults that nobody fixes, to the coordinator, with sources.
-4. Code's own: `docs/glp-cheat-sheet.md` (IVMAT T3, 14:08 UTC), `docs/known-issues.md` 10 and 15, `check.py` (Coordination T25, 14:13; GGGA T6, 14:11; GFF T11, 14:16), and `adopt.py`'s stop at Relay.
+1. **The checker** has the Calculus's new W5 and W7 since `main` 8c7f28e81.  Udi's yes to W5's new words is asked by Maths #51; when Calculus T32 tells it, compare `programs/gsc/syntax.glp` with them at once.
+2. **`code/join-32`**, e6f3ec510, `/home/user/wt-32`, not pushed: all that owners released on 29 December.  The Dart and app tests pass.  Sections run in `/home/user/tmp/j33/{a,b,c}.txt` (copies `wt-32b`, `wt-32c`).  It waits on Currencies T29: an open type, `programs/apps/dgc/miniapp.glp` line 23.  Then merge, mail each owner its commit (the merge commits name them), close pull request 271 with a word to Dan.
+3. **The two servers** run a4f690de8, protocol version 9; the join has version 10.  Both take their saved state under the join (tested).  After the merge the text for Udi goes to the coordinator, without `--new-state` and without `--move-queues` (GSA T15).
+4. After the merges: the whole suite on one commit of `main`; the daily print.
+5. The marked change of `CLAUDE.md` here and in Integration that removes helpers, nightly runs and Clouds that no longer exist: to Coordination T25, for Udi's yes.
 
 ## Open
 
-1. **The servers** run a4f690de8 (Udi's run, 29 December, 13:55 UTC).  The unit `directory` was "failed" before that run; the cause is not known.  In the next command for Udi add `systemctl is-active gpw-name-service` and the names in its state folder (GW T7).
+1. The unit `directory` was "failed" before the run of 29 December, 13:55 UTC; the cause is not known.
 2. A phone with a saved agent needs a fresh install at its next build (GSA T15).
-3. **Pull request 269** (Yuval), 305226028, has GFF T11's wording.  It waits on Udi's yes, which GFF T11 asks through the coordinator.  Then merge it, and 270 after it.  Texts on 237, 245 and 262 are with Audit.
-4. GLP T24 prepares one commit of `code/iglp-sim-wan`, 4bcdc9c08 and 915805313; do not merge these singly.
+3. **Pull requests 269, 270** (Yuval) wait on his answer to GFF T11's findings, and on Udi's yes.  Texts on 230, 237, 245 and 246 are with Audit.
+4. The known faults, with sources: `/mnt/project-files/code/known-faults-2026-12-29.md`.
 
 ## Held
 
 Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres`, at its head, go then:
 
-- GO `claude/project-thread-1qhwaq` 272596de7, with `docs/w7-2026-12-28/contracts.patch` of its paper repo at 8588c10, and Currencies `claude/project-thread-bus81m` 942db9cfd; then print Foundation, Nonprofit and Partnership.
-- GCE `claude/project-thread-1gjma6` e85c70aed; print Disputes, Funded DAO, Liquid DAO and Warnings.
+- `code/cascade-syntax` 4854083ca: the records' verdict by the Calculus's definition.
+- GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m` 942db9cfd; then print Foundation, Nonprofit and Partnership.
+- GCE `claude/project-thread-1gjma6` ffa7d8139; print no app of Charter.
 - GW `claude/gw-t7-w7-conditions` 422e3b819; print Websites and Public Websites.
 - GM `claude/project-thread-qlnybi` 05d1e03c7; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
 - GGGA `claude/ggga-t6-distrust` 97ae6d2fd; print; the rule of Distrust in `IFP_RULES` goes.
-- `IVMAT-buttons` e5e4cadee, `IVMAT-cvgi` at its head, CSSN 7f06d259a, `Website-site`.
-- **Relay** gets its text of the Calculus then.
+- `IVMAT-buttons` e5e4cadee, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`, Relay.
+
+Print no platform of a contract that counts votes until the compiler counts them.
 
 ## Rules that came
 
@@ -39,6 +42,6 @@ The hourly sweep at minute 3, the daily print at 21:47 UTC.
 
 ## This machine
 
-- Clones: `/home/user/glp` (main), `/home/user/grassroots-mail`, `/home/user/integration`, `/home/user/gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
-- Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as the user `fl`: `su fl -c 'bash <script>'`, PATH in `/tmp/fl.env`.
-- No IPv6 here: four tests of networking fail, on `main` too.
+- Clones in `/home/user`: `glp` (main), `grassroots-mail`, `integration`, `gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
+- Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as the user `fl`, PATH in `/tmp/fl.env`; the suite needs `xxd`.
+- No IPv6: four tests of networking fail, on `main` too.
