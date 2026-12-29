@@ -26,7 +26,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/ui_runtime/agent_surface.dart';
 import 'package:glp_multiagent/ui_runtime/look.dart';
@@ -36,19 +35,7 @@ import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'helpers/air.dart';
 import 'helpers/superapp_phone.dart';
 import 'programs_dir.dart';
-
-Future<void> _loadFonts() async {
-  Future<void> add(FontLoader l, String p) async =>
-      l.addFont(Future.value(ByteData.view(File(p).readAsBytesSync().buffer)));
-  final f = FontLoader('AppFont');
-  await add(f, '/System/Library/Fonts/Supplemental/Arial.ttf');
-  await add(f, '/System/Library/Fonts/Supplemental/Arial Bold.ttf');
-  await f.load();
-  final mi = FontLoader('MaterialIcons');
-  await add(mi,
-      '/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-  await mi.load();
-}
+import 'sdk_fonts.dart';
 
 Widget _phoneApp(Widget surface) => Directionality(
       textDirection: TextDirection.ltr,
@@ -94,7 +81,7 @@ Future<void> _shot(WidgetTester tester, String path) async {
 
 void main() {
   testWidgets('the super-app: trust, install, befriend in Nearby, invite', (tester) async {
-    await _loadFonts();
+    await loadSdkFonts();
     tester.view.physicalSize = const Size(420, 860);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -240,19 +227,19 @@ void main() {
       expect(inForm(find.widgetWithText(ChoiceChip, label)), findsOneWidget);
     }
     expect(inForm(find.byType(ChoiceChip)), findsNWidgets(11));
-    await _shot(tester, '/private/tmp/superapp-forms.png');
+    await _shot(tester, '$shotsDir/superapp-forms.png');
 
     // --- Trust the compiler that certified the mini-app: its key, a Key and
     // so a peer field. ---------------------------------------------------------
     await request('trust', {
       [1]: ('peer', key!)
-    }, formShot: '/private/tmp/superapp-trust-form.png');
+    }, formShot: '$shotsDir/superapp-trust-form.png');
 
     // --- Install it: the name it takes, and the file load_file/2 reads. -----
     await request('install', {
       [1]: ('text', 'currency'),
       [2]: ('text', 'currency.glpw'),
-    }, formShot: '/private/tmp/superapp-install-form.png');
+    }, formShot: '$shotsDir/superapp-install-form.png');
     expect(alice.host.apps.keys, ['currency']);
 
     // --- Open the place, as bob does on his phone; they meet, and home draws
@@ -284,7 +271,7 @@ void main() {
           () => bob.notices().contains('connected(${alice.key})'));
     });
     expect(r.store.lists, isEmpty);
-    await _shot(tester, '/private/tmp/superapp-connected.png');
+    await _shot(tester, '$shotsDir/superapp-connected.png');
 
     // --- Invite him to the mini-app now that they are friends. -------------
     await request('invite', {
@@ -299,7 +286,7 @@ void main() {
         find.descendant(
             of: find.byKey(constructKey(0)), matching: find.text('Constant')),
         findsWidgets);
-    await _shot(tester, '/private/tmp/superapp-invited.png');
+    await _shot(tester, '$shotsDir/superapp-invited.png');
 
     // The question stands: a stream question takes one element per
     // submission and stays open while its stream does (vGLP, Remark
