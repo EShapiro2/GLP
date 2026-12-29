@@ -24,7 +24,7 @@ Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres 
 
 - `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the printed Logic pragmas of `spheres` where they are behind (Calculus T32, 17:30 UTC).
 - GO `claude/project-thread-1qhwaq` 71930c40e, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m`.
-- GCE `claude/project-thread-1gjma6` 550f8856e; GUI `claude/project-thread-m9hj8o` ae58e8df2, the four cards.
+- GCE `claude/project-thread-1gjma6` 550f8856e; GUI `claude/project-thread-m9hj8o` ae58e8df2, four cards.
 - GW `claude/gw-t7-w7-conditions` 0adc48319; GFF `claude/project-thread-cayr2n` 69b2a1ecc.
 - GM `claude/project-thread-qlnybi` cb2e5a9f9, its `Matching.txt` on the conflict; write "meeting key" in `Anonymous-Rendezvous.txt`.
 - GRH `GRH`; GSA acdaff571.
@@ -39,7 +39,7 @@ Print no platform of a contract that counts votes, and none of a subcontract, un
 ## Rules that came
 
 - Udi, 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses."
-- Code puts no question to Udi, but to the coordinator, its sources in the project files first.
+- Code puts no question to Udi, but to the coordinator, sources in the project files first.
 
 ## Scheduled
 
