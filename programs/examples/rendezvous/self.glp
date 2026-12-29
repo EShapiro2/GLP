@@ -199,6 +199,10 @@ imported procedure rv_agent_test#test43_redeemer_refused(SignalReply, SignalRepl
 exported procedure test43_redeemer_refused(SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, SignalReply, PendingList).
 test43_redeemer_refused(X1?, X2?, X3?, X4?, X5?, X6?, X7?) :-
     rv_agent_test # test43_redeemer_refused(X1, X2, X3, X4, X5, X6, X7).
+imported procedure rv_agent_test#test44_redeem_own_link(SignalReply, SignalReply, SignalReply, PendingList).
+exported procedure test44_redeem_own_link(SignalReply, SignalReply, SignalReply, PendingList).
+test44_redeem_own_link(X1?, X2?, X3?, X4?) :-
+    rv_agent_test # test44_redeem_own_link(X1, X2, X3, X4).
 
 %% =============================================================================
 %% ENTRY POINTS — rv_client_test
