@@ -5,10 +5,10 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 ## Now
 
 1. **`main`** has everything that owners released on 29 December until 18:00 UTC, 52b8c808e.  All tests passed but four networking tests that need IPv6 and the four records of `simulation/CSSN/2026-10-25`, which wait for CSSN's new runs.
-2. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, its sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`. At its run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`. Propose the IPv6 addresses that it prints for `services.json` to GSA T15 (issue 227).
+2. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, its sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`. Propose the IPv6 addresses that it prints for `services.json` to GSA T15 (issue 227).
 3. **The checker** on `main` has the Calculus with files 107 and 109 to 111; its verdicts on the 185 contracts of `spheres` 5334ec1ce are those of the Calculus's `syntax.py`.
-4. **Code's two rule files**, proposed without the helpers that no longer run: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  The coordinator asks Udi.  At his yes, merge both.
-5. The daily print, 21:47 UTC.  I proposed 52b8c808e to Coordination T25 as the previous cascade, for Udi's plan; at his yes, tag it `previous-cascade`.
+4. **Code's two rule files**, proposed without the helpers that no longer run: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  At Udi's yes, merge both.
+5. The daily print, 21:47 UTC.  I proposed 52b8c808e to Coordination T25 as the previous cascade; at Udi's yes to the plan, tag it `previous-cascade`.
 6. Udi, 20:01 UTC: IVMAT is finished and implemented fully before anything else.  A request of IVMAT T3 comes first.
 
 ## Open
