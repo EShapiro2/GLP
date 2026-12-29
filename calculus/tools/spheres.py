@@ -423,6 +423,7 @@ RULES = [
     ('Commercial Bank', 'logic-pragmas.txt', '\nRoles: the directors of z = directors(z), listed by z has y in the role Director and y holds the role Director in z; those who decide the loan for z = loan_deciders(z).', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', '\nRoles: the directors of z = directors(z); the first officer of z = first_officers(z), listed by z has y as its first officer.', ''),
     # the issuer of a coin takes no part in its payment: whoever holds a Dollar-denominated Carol-coin has it from an act by which Carol issued coins of the denomination (IVMAT T3, 2026-12-29 19:46 UTC; GO T20)
+    ('Denominated Currencies', 'logic-pragmas.txt', 'provided Alice knows Bob and Carol has issued coins of the denomination Dollar. Pay own accepted coins', 'provided Alice knows Bob. Pay own accepted coins'),     # Currencies T29, 2026-12-29 20:06 UTC
     ('Shareholding Corporation', 'logic-pragmas.txt', 'Total is Held times Div, Carol has issued coins of the denomination Dollar and Bob accepts', 'Total is Held times Div and Bob accepts'),
     ('Commercial Bank', 'logic-pragmas.txt', 'provided Bob is a customer of Orga and Dave has issued coins of the denomination Dollar.', 'provided Bob is a customer of Orga.'),
     # who gets a coin knows its issuer, as in Notes:2 and Notes:3 (GO T20, 2026-12-29)
