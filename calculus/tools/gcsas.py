@@ -2704,6 +2704,28 @@ def kinds_of(w, n):
     return memo[n]
 
 
+def lift_names(w, n, c, parents):
+    """The lift that the vocabulary of n says (the Calculus, Definition Full text, item 1): n has, for a phrase of a contract
+    it lifts, the phrase with one more place, 'x holds n f-denominated y-notes of type t' = note(x,y,t,f,*n) for 'x holds n
+    y-notes of type t' = note(x,y,t,*n).  [(the predicate, the name in the new place)], the name being the first of the names
+    line of a type that no name of those contracts has."""
+    if not re.search(r" lifts ", c.first or ""):
+        return []
+    old = [b for p in parents for b in w.lexicon(p).basic]
+    words = []
+    for t2, p2, a2 in c.own.basic:
+        for t, p, a in old:
+            if p != p2 or len(a2) != len(a) + 1 or p2.startswith("escrow_") or p2 in words:
+                continue
+            if any(same_phrase(t, re.sub(r"\b%s-[a-z]+ " % f, "", t2)) is not None for f in tvars(t2)):
+                words.append(p2)
+    types = {k for p in parents for ks in kinds_from(w, p).values() for k in ks}
+    new = [x for x, ks in kinds_line(c).items() if not ks & types]
+    if not words or not new:
+        raise Err("%s lifts a contract, and its vocabulary has no phrase of it with one more place, or its names line no name for the place" % n)
+    return [(x, new[0]) for x in words]
+
+
 def refines_of(w, n):
     """The kinds of note n's chain gives one more place, their denomination (Udi's and Calculus #8's, 2026-11-17: the
     coin carries its denomination as it carries its issuer's key): {word: the name of the denomination}."""
@@ -2715,7 +2737,7 @@ def refines_of(w, n):
         for p in parents:
             for k, v in refines_of(w, p).items():
                 out.setdefault(k, v)
-        for word, name in getattr(c, "refines", []):
+        for word, name in getattr(c, "refines", []) or lift_names(w, n, c, parents):
             ks = kinds_line(c)
             if next((x for x in ks if ks[x] == ks.get(name)), None) != name:      # Definition Full text, item 1: the first name of the names line of the type of the new place, new to the act (Calculus 1e119ff)
                 raise Err("%s: %s, in the new place of the kind %s, is not the first name of its type in the names line" % (n, name, word))
