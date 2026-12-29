@@ -110,5 +110,8 @@ sleep 20
 systemctl is-active rendezvous directory || true
 journalctl -u rendezvous --no-pager -n 8 --since -2min | cut -c1-200
 journalctl -u directory --no-pager -n 8 --since -2min | cut -c1-200
+for u in rendezvous directory; do
+  if journalctl -u $u --no-pager --since -2min | grep "the new program is refused"; then say "NOT UPDATED: the agent of $u runs its old program; report this line to Code"; fi
+done
 say "done: the servers run $HEAD"
 REMOTE
