@@ -5,6 +5,7 @@ import 'package:redux/redux.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:sodium_libs/sodium_libs.dart';
 import 'package:grassroots_networking_core/src/routing/message_router.dart';
+import 'package:grassroots_networking_core/src/protocol/layer_versions.dart';
 import 'package:grassroots_networking_core/src/protocol/protocol_handler.dart';
 import 'package:grassroots_networking_core/src/protocol/fragment_handler.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
@@ -15,7 +16,7 @@ import 'package:grassroots_networking_core/src/store/store.dart';
 import '../helpers/sodium_test_bootstrap.dart';
 
 /// Helper to create a self-signed ANNOUNCE payload:
-/// [pubkey(32) + version(2) + signature(64)]
+/// [pubkey(32) + versions(9) + signature(64)]
 ///
 /// The trailing Ed25519 signature covers every preceding byte and must be
 /// produced by [signer], whose identity key matches [pubkey] — this is what
@@ -28,9 +29,7 @@ Uint8List buildAnnouncePayload({
 
   buffer.add(pubkey);
 
-  final versionBytes = ByteData(2);
-  versionBytes.setUint16(0, ProtocolHandler.protocolVersion, Endian.big);
-  buffer.add(versionBytes.buffer.asUint8List());
+  buffer.add(LayerVersions.smartphone.encode());
 
   final record = buffer.toBytes();
   buffer.add(signer.signBytes(record));
@@ -201,7 +200,7 @@ void main() {
                 announced = true;
 
         final payload = otherAnnouncePayload();
-        // Flip a version byte (offset 33 = inside pubkey 32 + version 2).
+        // Flip a version byte (offset 33 = inside pubkey 32 + versions 9).
         // The record stays well-formed but its self-signature no longer
         // verifies.
         payload[33] ^= 0xFF;
@@ -538,7 +537,7 @@ void main() {
         store.dispatch(PeerAnnounceReceivedAction(
           underSession: true,
           publicKey: otherPubkey,
-          protocolVersion: ProtocolHandler.protocolVersion,
+          protocolVersion: LayerVersions.smartphone.version,
           rssi: -44,
           bleCentralDeviceId: 'central:peer-1',
         ));
