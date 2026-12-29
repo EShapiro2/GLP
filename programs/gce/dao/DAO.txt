@@ -36,6 +36,7 @@ After x rejects p of d, which requires x has not decided p of d: x has decided p
 After x delivers to y the decision that p of d is passed, which requires x has not delivered the decision on p of d to y and y does not hold p of x's d as passed: x has delivered the decision on p of d to y and y holds p of x's d as passed.
 After x delivers to y the decision that p of d is rejected, which requires x has not delivered the decision on p of d to y and y does not hold p of x's d as rejected: x has delivered the decision on p of d to y and y holds p of x's d as rejected.
 Interface pragmas
+Look: 🗳️, governance
 DAOs: the DAOs Alice is a member of.
 Proposals: the proposals Alice sees.
 For: each vote for a proposal Alice has seen.

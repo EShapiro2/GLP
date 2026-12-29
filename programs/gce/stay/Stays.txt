@@ -25,6 +25,7 @@ After x cancels y's stay at p on e for n x-coins: no longer y has a stay at x's 
 After y reviews y's stay at x's p on e, which requires x does not keep y's review of p on e: x keeps y's review of p on e.
 Environment: x can host guests.
 Interface pragmas
+Look: 🛏️, sharing
 Places: the places Alice hosts.
 Stays: the stays Alice has.
 Guests: the guests Alice hosts.

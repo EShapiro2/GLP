@@ -18,4 +18,5 @@ Logic pragmas.
 Vocabulary: at least as many persons voted on m in z as z has officers = all_voted(z,m).
 Computable: at least as many persons voted on m in z as z has officers.
 Interface pragmas
+Look: 📜, governance
 Amend: Alice [Amend]

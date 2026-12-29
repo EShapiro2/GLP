@@ -24,6 +24,7 @@ After y moves m z-coins into the joint account n of x and y: no longer y holds m
 After x and y move m z-coins from the joint account n to x: no longer x keeps m z-coins in n with y and x holds m z-coins.
 After x and y move m z-coins from the joint account n to y: no longer x keeps m z-coins in n with y and y holds m z-coins.
 Interface pragmas
+Look: 💳, money
 Joint: the joint money Alice shares.
 Accounts: the accounts Alice shares.
 Open account: Alice [Open account] <acct>

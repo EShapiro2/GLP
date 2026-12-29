@@ -22,6 +22,7 @@ After y shows z x's recommendation for s, which requires y has not shown z x's r
 After x withdraws x's recommendation of y for s, which requires x has recommended y for s: no longer y holds x's recommendation for s.
 After y ends z's sight of x's withdrawn recommendation for s: no longer y has shown z x's recommendation for s and no longer z sees x's recommendation of y for s.
 Interface pragmas
+Look: ⭐, social
 Given: the recommended people Alice vouches for.
 Received: the recommendations Alice holds.
 Seen: what Alice sees.

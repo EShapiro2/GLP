@@ -21,6 +21,7 @@ After y revokes y's delegation to z in x's d: no longer y has a delegate in d an
 After x counts y as voting for p of d, which requires y has not voted on p of x's d and x does not hold y's vote for p of x's d: y has voted on p of x's d and x holds y's vote for p of x's d.
 After x counts y as voting against p of d, which requires y has not voted on p of x's d and x does not hold y's vote against p of x's d: y has voted on p of x's d and x holds y's vote against p of x's d.
 Interface pragmas
+Look: 💧, governance
 Delegating: whether Alice is delegating in each DAO.
 Delegations: the delegations Alice records.
 Delegate: Carol [Delegate]

@@ -30,6 +30,7 @@ After x withdraws x's warning to y in z of k on d: no longer z holds x's warning
 After g annuls for z by m x's warning to y of k on d, which requires that g is to take m for z, g knows x, g knows y and z is to annul x's warning to y of k on d by m: z has m taken, no longer z holds x's warning to y, no longer z holds x's warning to y of k, no longer z holds x's warning to y on d and no longer y has x's warning in z of k.
 Computable: z is to annul x's warning to y of k on d by m.
 Interface pragmas
+Look: ⚠️, governance
 Warn: Alice [Warn] <case>
 Answer: Bob [Answer] <text>
 Withdrawal: Alice [Withdraw] <case>
