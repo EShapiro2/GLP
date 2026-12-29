@@ -1,6 +1,6 @@
 # GCE handover (GCE T7, 2026-12-29 17:20 UTC)
 
-GCE is Nimrod Talmon's contracts, `programs/gce` of EShapiro2/GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md` of EShapiro2/Grassroots-Mail.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
+GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
 
 ## Where the work is
 
