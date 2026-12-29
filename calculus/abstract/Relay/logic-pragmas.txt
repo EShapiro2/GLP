@@ -1,5 +1,5 @@
 Relay
-Relay extends Friendship.
+Relay inherits from Friendship.
 A *message* is what a person sends. Alice *reaches* Bob when she can send to him directly. Carol *relays* a message when she passes it on from the friend who sent it to the friend it was sent to.
 Alice, Bob and Carol are persons, Text a message.
 1. ■ Relaying. Offer: Carol may offer to relay for Alice, provided Alice and Carol are friends. Withdraw: Carol may withdraw her offer to relay for Alice.

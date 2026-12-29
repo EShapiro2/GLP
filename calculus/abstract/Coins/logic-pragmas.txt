@@ -1,5 +1,5 @@
 Coins
-Coins extends Notes.
+Coins inherits from Notes.
 A *coin* is a note that is a unit of its issuer's debt. An *Alice-coin* is a coin issued by Alice.
 Alice, Bob and Carol are parties, Sum a number, Carol possibly Alice or Bob.
 1. ■ Pay issuer: Alice may pay the issuer Bob Sum Bob-coins, provided Alice knows Bob.

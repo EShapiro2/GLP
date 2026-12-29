@@ -1,5 +1,5 @@
 Digital Promoted Gossip
-Digital Promoted Gossip unites Digital Gossip and Digital Community Bank, and extends and augments the union.
+Digital Promoted Gossip inherits from Digital Gossip and Digital Community Bank.
 The budget of a post is Orga-coins, and the cost of a forward is a number of them. The gossip protocol also says what part of the budget is the holder's.
 Alice and Bob are persons, Orga a community, Dollar a fiat currency, Kept a number.
 1. ■ Post: Digital Gossip:1, and then no longer Alice holds Budget Dollar-denominated Orga-coins, Alice holds Budget Dollar-denominated Orga-coins for Post and Alice has a part of Post to take.

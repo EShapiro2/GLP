@@ -1,5 +1,5 @@
 Consensus DAO
-Consensus DAO restricts DAO and extends it.
+Consensus DAO inherits from DAO.
 A DAO's *decision rule* is a majority or *consensus*; it is a majority until a passed proposal asks for consensus, and then consensus until a passed proposal asks for a majority again.
 Alice is a person, Delos a DAO and Prop a proposal, Votes a number.
 1. ■ Majority. Pass: DAO:5 Pass, only if Alice does not hold Delos as deciding by consensus. Reject: DAO:5 Reject, only if Alice does not hold Delos as deciding by consensus.

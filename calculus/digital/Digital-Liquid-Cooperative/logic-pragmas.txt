@@ -1,5 +1,5 @@
 Digital Liquid Cooperative
-Digital Liquid Cooperative extends Digital Cooperative DAO.
+Digital Liquid Cooperative inherits from Digital Cooperative DAO.
 A member's *delegate* is another member whose vote counts for theirs.
 Bob and Carol are persons.
 1. ■ Delegating. Delegate: Bob may make Carol his delegate in Orga, provided Bob is a member of Orga, Carol is a member of Orga and Bob knows Carol. Revoke: Bob may revoke his delegation to Carol in Orga, provided Bob knows Carol.

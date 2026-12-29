@@ -1,5 +1,5 @@
 Anonymous Matching
-Anonymous Matching unites Digital Matching and Anonymous Rendezvous, and weakens the union.
+Anonymous Matching inherits from Digital Matching and Anonymous Rendezvous.
 Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
 Alice and Carol are persons, Dave a service, Post and Reply posts, Key and Pair meeting keys.
 1. ■ Meet. Present: Anonymous Rendezvous:1 Present, only if Alice has made the post Post, Alice holds the post Reply, Post carries the public key of Key, Reply carries the public key of Pair and Dave is named by the one of Post and Reply whose public key has the smaller hash. Meet: Digital Matching:2, only if Post carries the public key of Key, Reply carries the public key of Pair, Alice has the address of Carol by Key and Pair from Dave, Carol has the address of Alice by Pair and Key from Dave and Dave is named by the one of Post and Reply whose public key has the smaller hash.

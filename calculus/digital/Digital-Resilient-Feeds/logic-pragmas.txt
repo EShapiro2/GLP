@@ -1,5 +1,5 @@
 Digital Resilient Feeds
-Digital Resilient Feeds extends Digital Feeds.
+Digital Resilient Feeds inherits from Digital Feeds.
 d > 1 is an integer.
 Alice, Bob and Carol are persons.
 1. ■ Redundant point: Alice adds a redundant Carol-pointer to Bob, provided Alice has a Carol-pointer to someone, Alice has a Carol-pointer to fewer than d persons, Alice and Bob are friends and Bob has a Carol-pointer to someone.
