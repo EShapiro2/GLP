@@ -1,81 +1,30 @@
 % Shares --- the contract, the one copy, its owner's (claude.md, "Sessions").
 % Owner: GO (Udi, 2026-11-16, to Calculus #7, reported by Calculus #7; named Shares by Udi, 2026-11-16, to Calculus #8, reported by Calculus #8).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 6.3, Shareholding corporation, and cites a clause as Shares:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
-% Extends: Organisation and Notes, restricting them.
-% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
+% Extends: Financial Organisation.
+% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Shares at GLP spheres 0903aec46, with initiator-spheres.patch of GO.
 % Schemas: Shares.glp beside this file.
 Shares
-Shares inherits from Organisation and Notes.
+Shares inherits from Financial Organisation.
 A *share* of Orga is an Orga-note that gives its holder a vote in Orga and a part of its dividends.
 Orga is an organisation.
 Logic pragmas
-Shares inherits from Organisation and Notes.
+Shares inherits from Financial Organisation.
 A *share* of Orga is an Orga-note that gives its holder a vote in Orga and a part of its dividends.
 Alice is a party, Orga an organisation.
 Logic pragmas.
-Vocabulary: x holds a share of z = note(x,z,share,*1); x holds n shares of z = note(x,z,share,*n); x holds exactly n shares of z = note(x,z,share,#n); z holds n shares of w in escrow from x for y on k = escrow_note(z,w,share,x,y,k,*n).
+Vocabulary: x holds n f-denominated shares of z = note(x,z,share,f,n); z holds n f-denominated shares of w in escrow from x for y on k = escrow_note(z,w,share,f,x,y,k,n).
+x holds an f-denominated share of z: x holds 1 f-denominated shares of z.
+Counted: x holds n f-denominated shares of z; z holds n f-denominated shares of w in escrow from x for y on k.
 Interface pragmas
 Look: 📈, money
-Issue: AliceOfficer [Issue for Alice] <type>
-  Proposer [Proposal of Alice for Issue] <amount> <type>
-  Voter [Vote of Alice for Issue]
 Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>
-  Bob: Alice asks to swap shares with you.
-  AliceOfficer [Swap for Alice] <type given> <type wanted>
-  Bob: AliceOfficer asks to swap shares of the organisation Alice with you.
-  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>
-  Voter [Vote of Alice for Swap]
-  Alice [Swap for Bob] <officer of the other party> <type wanted>
-  BobOfficer: Alice asks to swap shares with your organisation Bob.
-  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>
-  Voter [Vote of Bob for Swap]
-  AliceOfficer [Swap for Alice and Bob] <type given> <amount given> <type wanted> <amount wanted>
-  BobOfficer: AliceOfficer asks to swap shares of the organisation Alice with your organisation Bob.
+  Bob: Alice asks to swap coins, bonds or shares with you.
 Pay: Alice [Pay] <amount>
-  Bob: Alice asks to pay shares to you.
-  AliceOfficer [Pay for Alice] <type>
-  Bob: AliceOfficer asks to pay shares of the organisation Alice to you.
-  Proposer [Proposal of Alice for Pay] <amount> <type>
-  Voter [Vote of Alice for Pay]
-  Alice [Pay for Bob] <officer of the other party>
-  BobOfficer: Alice asks to pay shares to your organisation Bob.
-  Proposer [Proposal of Bob for Pay] <amount> <type>
-  Voter [Vote of Bob for Pay]
-  AliceOfficer [Pay for Alice and Bob] <type> <amount>
-  BobOfficer: AliceOfficer asks to pay shares of the organisation Alice to your organisation Bob.
+  Bob: Alice asks to pay you coins, bonds or shares.
 Escrow: Alice [Deposit] <amount> <condition>
-  Carol: Alice asks to deposit shares with you.
-  AliceOfficer [Deposit for Alice] <type> <condition>
-  Carol: AliceOfficer asks to deposit shares of the organisation Alice with you.
-  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>
-  Voter [Vote of Alice for Deposit]
-  Alice [Deposit for Carol] <officer of the other party> <condition>
-  CarolOfficer: Alice asks to deposit shares with your organisation Carol.
-  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>
-  Voter [Vote of Carol for Deposit]
-  AliceOfficer [Deposit for Alice and Carol] <type> <amount> <condition>
-  CarolOfficer: AliceOfficer asks to deposit shares of the organisation Alice with your organisation Carol.
+  Carol: Alice asks to deposit coins, bonds or shares with you.
   Carol [Release] <amount>
-  Bob: Carol asks to release shares to you.
-  CarolOfficer [Release for Carol] <type>
-  Bob: CarolOfficer asks to release shares held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Release] <amount> <type> <condition>
-  Voter [Vote of Carol for Release]
-  Carol [Release for Bob] <officer of the other party>
-  BobOfficer: Carol asks to release shares to your organisation Bob.
-  Proposer [Proposal of Bob for Release] <amount> <type> <condition>
-  Voter [Vote of Bob for Release]
-  CarolOfficer [Release for Carol and Bob] <type> <condition> <amount>
-  BobOfficer: CarolOfficer asks to release shares held by the organisation Carol to your organisation Bob.
+  Bob: Carol asks to release coins, bonds or shares to you.
   Carol [Return] <amount>
-  Alice: Carol asks to return shares to you.
-  CarolOfficer [Return for Carol] <type>
-  Alice: CarolOfficer asks to return shares held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Return] <amount> <type> <condition>
-  Voter [Vote of Carol for Return]
-  Carol [Return for Alice] <officer of the other party>
-  AliceOfficer: Carol asks to return shares to your organisation Alice.
-  Proposer [Proposal of Alice for Return] <amount> <type> <condition>
-  Voter [Vote of Alice for Return]
-  CarolOfficer [Return for Carol and Alice] <type> <condition> <amount>
-  AliceOfficer: CarolOfficer asks to return shares held by the organisation Carol to your organisation Alice.
+  Alice: Carol asks to return coins, bonds or shares to you.

@@ -1,8 +1,8 @@
 % Workers' Cooperative --- the contract, the one copy, its owner's (claude.md, "Sessions").
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 7.1 and cites a clause as Workers' Cooperative:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
-% Extends: Cooperative, instantiating its bylaws and restricting it.
-% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
+% Extends: Cooperative.
+% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Workers-Cooperative at GLP spheres 0903aec46, with initiator-spheres.patch of GO.
 % Schemas: Workers-Cooperative.glp beside this file.
 Workers' Cooperative
 Workers' Cooperative inherits from Cooperative.
@@ -19,9 +19,9 @@ Alice, Bob and Carol are persons, Orga a workers' cooperative, Iris a party, Dol
 Logic pragmas.
 Vocabulary: more than half of the members of z voted to pay y n w-coins = majority_pay(z,y,w,n); more than half of the members of z voted to distribute a w-coin to y = majority_distribute(z,y,w); z holds v's vote to pay y n w-coins = vote_pay(z,v,y,w,n); z holds v's vote to distribute a w-coin to y = vote_distribute(z,v,y,w); z has distributed a coin to y = distributed(z,y); z has distributed no more coins to y than to any other member = least_share(z,y).
 After v votes to pay y n w-coins of z for y's work, which requires that z does not hold v's vote to pay y n w-coins: z holds v's vote to pay y n w-coins.
-After x pays y n w-coins of z for y's work: no longer z holds n w-coins, y holds n w-coins and z holds no one's vote to pay y n w-coins.
+After x pays y n w-coins of z for y's work: no longer z holds n w-coins, y holds n w-coins and no longer z holds any's vote to pay y n w-coins.
 After v votes to distribute a w-coin of z to y, which requires that z does not hold v's vote to distribute a w-coin to y: z holds v's vote to distribute a w-coin to y.
-After x distributes a w-coin of z to y: no longer z holds a w-coin, y holds a w-coin, z has distributed a coin to y and z holds no one's vote to distribute a w-coin to y.
+After x distributes a w-coin of z to y: no longer z holds a w-coin, y holds a w-coin, z has distributed a coin to y and no longer z holds any's vote to distribute a w-coin to y.
 Computable: more than half of the members of z voted to pay y n w-coins; more than half of the members of z voted to distribute a w-coin to y; z has distributed no more coins to y than to any other member.
 Interface pragmas
 Look: 🛠️, sharing

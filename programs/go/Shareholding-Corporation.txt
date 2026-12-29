@@ -1,8 +1,8 @@
 % Shareholding Corporation --- the contract, the one copy, its owner's (claude.md, "Sessions").
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 6.3 and cites a clause as Shareholding Corporation:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
-% Extends: Corporation, instantiating its bylaws and restricting it.
-% Last changed: 2026-12-28, by GO T20: the conditions of W7 of the Calculus (its record item 331), and the button lines without a field for an agent that the act requires its proposer to know.
+% Extends: Corporation and Shares.
+% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Shareholding-Corporation at GLP spheres 0903aec46, with initiator-spheres.patch of GO.
 % Schemas: Shareholding-Corporation.glp beside this file.
 Shareholding Corporation
 Shareholding Corporation inherits from Corporation and Shares.
@@ -14,21 +14,21 @@ Logic pragmas
 Shareholding Corporation inherits from Corporation and Shares.
 A *shareholding corporation* is a corporation governed by its shareholders, one share one vote, whose bylaws name two roles, *shareholder*, held by every person who holds a share of Orga, and *director*, held at first by its first officer.
 Alice, Bob, Carol and Erin are persons, Orga a shareholding corporation, Dollar a fiat currency, Div a dividend, a number of Dollars a share, Held and Total numbers, Motion a motion, Role a role, Will a ward; Carol is possibly Alice, Bob or Orga.
-1. ■ Dividend. Set dividend: Alice may set Div as a dividend of Orga, provided Alice is a director of Orga and more than half of the directors of Orga voted to set Div as a dividend. Vote on dividend: Erin may vote to set Div as a dividend of Orga, provided Erin is a director of Orga. Claim: Bob may claim Total Dollar-denominated Carol-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Bob sees that Held times Div is Total, Carol has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Carol-coin in payment. Claim own coins: Bob may claim Total Dollar-denominated Bob-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Bob sees that Held times Div is Total, Bob has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Bob-coin in payment. Claim coins of the corporation: Bob may claim Total Dollar-denominated Orga-coins from Orga as the dividend Div, provided Bob holds a share of Orga, Bob holds exactly Held shares of Orga, Orga has Div as a dividend, Bob sees that Held times Div is Total, Orga has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Orga-coin in payment.
+1. ■ Dividend. Set dividend: Alice may set Div as a dividend of Orga, provided Alice is a director of Orga and more than half of the directors of Orga voted to set Div as a dividend. Vote on dividend: Erin may vote to set Div as a dividend of Orga, provided Erin is a director of Orga. Claim: Bob may claim Total Dollar-denominated Carol-coins from Orga as the dividend Div, provided Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga, Orga has Div as a dividend, Bob sees that Held times Div is Total and Bob accepts a Dollar-denominated Carol-coin in payment. Claim own coins: Bob may claim Total Dollar-denominated Bob-coins from Orga as the dividend Div, provided Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga, Orga has Div as a dividend, Bob sees that Held times Div is Total, Bob has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Bob-coin in payment. Claim coins of the corporation: Bob may claim Total Dollar-denominated Orga-coins from Orga as the dividend Div, provided Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga, Orga has Div as a dividend, Bob sees that Held times Div is Total, Orga has issued coins of the denomination Dollar and Bob accepts a Dollar-denominated Orga-coin in payment.
 2. ■ Governance. Appoint: Organisation:4 Appoint, only if Orga does not have Motion taken, Orga sees that the holders of a majority of the shares of Orga voted for Motion and Orga is to appoint Bob in the role Role by Motion, and then Orga has Motion taken. Establish: Organisation:4 Establish, only if Orga does not have Motion taken, Orga sees that the holders of a majority of the shares of Orga voted for Motion and Orga is to make Will an organ by Motion, and then Orga has Motion taken. End officer: Organisation:4 End officer, only if Orga does not have Motion taken, Orga sees that the holders of a majority of the shares of Orga voted for Motion and Orga is to end the office of Bob by Motion, and then Orga has Motion taken. Officer expel: Organisation:3 Officer expel, only if Orga does not have Motion taken, Orga sees that the holders of a majority of the shares of Orga voted for Motion and Orga is to end the office of Bob by Motion, and then Orga has Motion taken. Retire: Organisation:4 Retire, only if Orga does not have Motion taken, Orga sees that the holders of a majority of the shares of Orga voted for Motion and Orga is to retire by Motion, and then Orga has Motion taken. Amend: Organisation:5 Amend, only if Orga sees that the holders of a majority of the shares of Orga voted for Motion. Resign, Officer leave and Officer unfriend end an office by the director's own act, with no vote.
 Logic pragmas.
-Vocabulary: more than half of the directors of z voted to set u as a dividend = majority_dividend(z,u); z has v as a dividend = dividend(z,v); z has paid y the dividend v in the denomination f = paid_dividend(z,y,v,f); z holds v's vote to set u as a dividend = vote_dividend(z,v,u); x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n); x sees that m times k is n = product(x,m,k,n).
+Vocabulary: more than half of the directors of z voted to set u as a dividend = majority_dividend(z,u); z has v as a dividend = dividend(z,v); z has paid y the dividend v in the denomination f = paid_dividend(z,y,v,f); z holds v's vote to set u as a dividend = vote_dividend(z,v,u); x sees that m times k is n = product(x,m,k,n).
 Vocabulary: z sees that the holders of a majority of the shares of z voted for m = shares_voted(z,m); z is to appoint y in the role r by m = to_appoint(z,m,y,r); z is to make w an organ by m = to_make_organ(z,m,w); z is to end the office of y by m = to_end_office(z,m,y); z is to retire by m = to_retire(z,m).
 x is a director of z: x holds the role Director in z.
 After w votes to set u as a dividend of z, which requires that z does not hold w's vote to set u as a dividend: z holds w's vote to set u as a dividend.
-After x sets v as a dividend of z, which requires that z does not have v as a dividend: z has v as a dividend and z holds no one's vote to set v as a dividend.
+After x sets v as a dividend of z, which requires that z does not have v as a dividend: z has v as a dividend and no longer z holds any's vote to set v as a dividend.
 After y claims n f-denominated w-coins from z as the dividend v, which requires that z has not paid y the dividend v in the denomination f: no longer z holds n f-denominated w-coins, y holds n f-denominated w-coins and z has paid y the dividend v in the denomination f.
 Computable: more than half of the directors of z voted to set u as a dividend; z sees that the holders of a majority of the shares of z voted for m; z is to appoint y in the role r by m; z is to make w an organ by m; z is to end the office of y by m; z is to retire by m; x sees that m times k is n.
 Functional: x sees that m times k is n.
 Interface pragmas
 Look: 📈, money
 Shareholdings: the notes Alice holds.
-Officers and organs: Carol [Appoint] <person> <role> <act>
+Officers and organs: Carol [Appoint] <role> <act>
   Bob: Carol asks you to be an officer of the organisation Orga.
   Alice [Establish] <act>
   Bob: Alice asks that your ward Will be an organ of her organisation Orga.
@@ -36,69 +36,6 @@ Officers and organs: Carol [Appoint] <person> <role> <act>
   Carol [Officer expel] <act>
   Alice [Retire] <act>
   Bob [Resign] [Officer unfriend]
-Issue: AliceOfficer [Issue for Alice] <type> <denomination>
-  Proposer [Proposal of Alice for Issue] <amount> <type>
-  Voter [Vote of Alice for Issue]
-Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>
-  Bob: Alice asks to swap coins with you.
-  AliceOfficer [Swap for Alice] <type given> <denomination> <type wanted>
-  Bob: AliceOfficer asks to swap coins of the organisation Alice with you.
-  Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>
-  Voter [Vote of Alice for Swap]
-  Alice [Swap for Bob] <officer of the other party> <type wanted>
-  BobOfficer: Alice asks to swap coins with your organisation Bob.
-  Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>
-  Voter [Vote of Bob for Swap]
-  AliceOfficer [Swap for Alice and Bob] <type given> <denomination> <amount given> <type wanted> <amount wanted>
-  BobOfficer: AliceOfficer asks to swap coins of the organisation Alice with your organisation Bob.
-  Alice [Deposit] <amount> <condition>
-  Carol: Alice asks to deposit coins with you.
-  AliceOfficer [Deposit for Alice] <type> <denomination> <condition>
-  Carol: AliceOfficer asks to deposit coins of the organisation Alice with you.
-  Proposer [Proposal of Alice for Deposit] <amount> <type> <condition>
-  Voter [Vote of Alice for Deposit]
-  Alice [Deposit for Carol] <officer of the other party> <condition>
-  CarolOfficer: Alice asks to deposit coins with your organisation Carol.
-  Proposer [Proposal of Carol for Deposit] <amount> <type> <condition>
-  Voter [Vote of Carol for Deposit]
-  AliceOfficer [Deposit for Alice and Carol] <type> <denomination> <amount> <condition>
-  CarolOfficer: AliceOfficer asks to deposit coins of the organisation Alice with your organisation Carol.
-Pay: Alice [Pay] <amount>
-  Bob: Alice asks to pay you coins or bonds.
-  AliceOfficer [Pay for Alice] <type> <denomination>
-  Bob: AliceOfficer asks to pay coins of the organisation Alice to you.
-  Proposer [Proposal of Alice for Pay] <amount> <type>
-  Voter [Vote of Alice for Pay]
-  Alice [Pay for Bob] <officer of the other party>
-  BobOfficer: Alice asks to pay coins to your organisation Bob.
-  Proposer [Proposal of Bob for Pay] <amount> <type>
-  Voter [Vote of Bob for Pay]
-  AliceOfficer [Pay for Alice and Bob] <type> <denomination> <amount>
-  BobOfficer: AliceOfficer asks to pay coins of the organisation Alice to your organisation Bob.
-Escrow: Carol [Release] <amount>
-  Bob: Carol asks to release coins or bonds to you.
-  CarolOfficer [Release for Carol] <type> <denomination>
-  Bob: CarolOfficer asks to release coins held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Release] <amount> <type> <condition>
-  Voter [Vote of Carol for Release]
-  Carol [Release for Bob] <officer of the other party>
-  BobOfficer: Carol asks to release coins to your organisation Bob.
-  Proposer [Proposal of Bob for Release] <amount> <type> <condition>
-  Voter [Vote of Bob for Release]
-  CarolOfficer [Release for Carol and Bob] <type> <denomination> <condition> <amount>
-  BobOfficer: CarolOfficer asks to release coins held by the organisation Carol to your organisation Bob.
-  Carol [Return] <amount>
-  Alice: Carol asks to return coins or bonds to you.
-  CarolOfficer [Return for Carol] <type> <denomination>
-  Alice: CarolOfficer asks to return coins held by the organisation Carol to you.
-  Proposer [Proposal of Carol for Return] <amount> <type> <condition>
-  Voter [Vote of Carol for Return]
-  Carol [Return for Alice] <officer of the other party>
-  AliceOfficer: Carol asks to return coins to your organisation Alice.
-  Proposer [Proposal of Alice for Return] <amount> <type> <condition>
-  Voter [Vote of Alice for Return]
-  CarolOfficer [Return for Carol and Alice] <type> <denomination> <condition> <amount>
-  AliceOfficer: CarolOfficer asks to return coins held by the organisation Carol to your organisation Alice.
 Dividend: Alice [Set dividend] <dividend>
   Erin [Vote on dividend] <dividend>
-  Bob [Claim] <total> <dividend> [Claim own coins] <total> <dividend> [Claim coins of the corporation] <total> <dividend>
+  Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>
