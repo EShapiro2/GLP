@@ -147,6 +147,19 @@ sub field_named {
     $named_del{$S}{$_} = 1 for @v;
     $svars{$S} = [ grep { !$locals{$S}{$_} } @{ $hvars{$S} } ];
 }
+# The same of a field that bears the type that the names line of the contract, or of one it is written from, gives the variable, where one such variable of the act has that type and the line\x27s fields name no other variable of it (CSSN T24 and vGLP T42, IVMAT_inbox.md, 2026-12-29 17:02 and 17:04 UTC).
+sub field_typed {
+    my ($f, $S, $has, @fs) = @_;
+    my %kind; $kind{ $_->[0] } //= lc $_->[1] for typed_names($f);
+    my $did = 0;
+    for my $x (map { lc } @fs) {
+        my @v = grep { $locals{$S}{$_} && defined $kind{$_} && $kind{$_} eq $x } sort keys %{ $delbase{$S} || {} };
+        next unless @v == 1;
+        next if grep { defined $kind{$_} && $kind{$_} eq $x } map { s/^@//r } keys %$has;
+        field_named($S, $v[0]); $did = 1;
+    }
+    return $did;
+}
 $preds{$1} = 1 while defined $term && $term =~ /\batom\((\w+),/g;
 if (defined $term && $term ne "") {
     while ($term =~ /\b([ncq]?schema)\(/g) {
@@ -462,10 +475,22 @@ sub read_base_names {
 my %decl_kinds;
 sub decl_kinds {
     my ($f) = @_;
-    return $decl_kinds{$f} if exists $decl_kinds{$f};
+    return $decl_kinds{$f} //= [ kinds_in(read_txt($f)) ];
+}
+# The same of the names line of the Logic pragmas of a contract, which names each variable of its acts, as "Dave a party, Grupo a group" of Children: the lines after the heading "Logic pragmas", to the first clause.
+my %logic_kinds;
+sub logic_kinds {
+    my ($f) = @_;
+    return $logic_kinds{$f} if $logic_kinds{$f};
+    my @l = read_txt($f);
+    shift @l while @l && !logic_head($l[0]);
+    shift @l;
+    return $logic_kinds{$f} = [ kinds_in(@l) ];
+}
+sub kinds_in {
     my @out;
     my $N = qr/[A-Z][A-Za-z]*/;
-    for my $x (read_txt($f)) {
+    for my $x (@_) {
         next if $x =~ /^%/;
         last if $x =~ /^\d+\./ || contract_end($x);
         for my $l (split /\.\s{2,}/, $x) {
@@ -481,7 +506,7 @@ sub decl_kinds {
         }
         last if @out;
     }
-    return $decl_kinds{$f} = \@out;
+    return @out;
 }
 # The kinds of the names of a contract and of every contract it is written from, its own first, in order.
 sub kinds_from {
@@ -489,6 +514,13 @@ sub kinds_from {
     $seen //= {};
     return () if $seen->{$f}++;
     return (@{ decl_kinds($f) }, map { kinds_from($_, $seen) } @{ $extends{$f} // [] });
+}
+# The same with the names lines of the Logic pragmas, those of a contract before its own names declaration.
+sub typed_names {
+    my ($f, $seen) = @_;
+    $seen //= {};
+    return () if $seen->{$f}++;
+    return (@{ logic_kinds($f) }, @{ decl_kinds($f) }, map { typed_names($_, $seen) } @{ $extends{$f} // [] });
 }
 # The names a contract puts for the names of a contract it instantiates, its own: where it instantiates it with a kind for a kind, "an organisation for a ward", the first name the instantiated contract and those it is written from give the kind replaced, Guardians\x27 Wendy, is the last name the contract\x27s own declaration gives the kind put that they do not give, Organisation\x27s Orga: "Its conditions, persons and effects are written with the names of its own contract: Organisation:4 writes Orga, the organisation, where Guardians:2 writes Wendy, the ward" (the Calculus, Section 1, citations; calculus/tools/gcsas.py, own_for; Udi, 2026-11-17, to Calculus #8).
 sub own_for {
@@ -1348,6 +1380,8 @@ for my $i (0 .. $#pending) {
     field_named($_, @fields) for @real;
     # The variables the line’s fields must name: those of its button’s acts that the atoms each requires at its proposer’s role do not bind, of the acts together, in the schemas’ order, each schema in the order of its request, a variable merged in after the one before it (GSC, Code_inbox.md, 2026-10-24 08:06 UTC: "the fields the union of their variables in head order").
     my (@u, %uname);
+    my $name_fields = sub {
+    @u = (); %uname = ();
     for my $S (@real) {
         my $at = -1;
         for my $sl (field_keys3($S, $pd->{pl}{$S})) {
@@ -1358,6 +1392,10 @@ for my $i (0 .. $#pending) {
             splice(@u, $at + 1, 0, $k); $at++;
         }
     }
+    };
+    $name_fields->();
+    # A line with more fields than these may name, by its type, a variable that an act deletes at another role, as <group> of "Alice [Guardian close] <group>" where the names line has "Grupo a group" (field_typed).
+    if (@fields > @u) { my %has = map { $_ => 1 } @u; $name_fields->() if grep { $_ } map { field_typed($f, $_, \%has, @fields) } @real }
     my $rule = join(" ", map { $uname{$_} } @u);
     # "the compiler refuses a line whose fields are not these" (vGLP 40f8444, Section 5.4, "The contract’s words").
     if (@fields < @u) {

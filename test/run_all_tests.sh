@@ -4101,7 +4101,7 @@ CVA="$GLP_DIR/programs/vglp/cva"
 CVA_NAMES=$(mktemp)
 cat "$GLP_DIR/calculus/NAMES.txt" > "$CVA_NAMES"
 cva_cols=$(awk -F'|' '{ x = $1; gsub(/^[ \t]+|[ \t]+$/, "", x) } x == "name on main" { print NF; exit }' "$CVA_NAMES")
-for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZL XZV; do
+for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZG XZL XZV; do
     cva_a=$(printf '%s' "$cva_x" | tr 'A-Z-' 'a-z_')
     if [ "$cva_cols" = 5 ]; then printf '%s | %s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a" "$cva_a"; else printf '%s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a"; fi >> "$CVA_NAMES"
 done
@@ -4501,6 +4501,16 @@ printf '%s\n' '% Extends: nothing.' 'XZL' 'Orga, Bob and Alice are persons.' '1.
 cva_pzl_out=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzl/XZL.txt" "[schema(pay, ['Orga', 'Bob', 'Alice'], [num('Sum'), num('Fee')], [rs(unguarded, [], [atom(vote, [any, role(2), num('Sum')])], [atom(majority, [role(2), num('Sum')]), atom(fee, [role(2), num('Fee')])], []), rs(unguarded, [atom(paid, [])], [], [], []), rs(guarded, [], [], [atom(person, [])], [])])]" 2>&1; echo "exit $?")
 rm -rf "$cva_pzl"
 check "CVA pragmas: a variable that only a computable atom names at another role is a field, and what a functional one gives there is none (majority)" "XZL: Pay: Alice \[Pay\] <organisation> <person> <amount>: fields Orga Bob Sum$" "$cva_pzl_out"
+# A field may bear the type of a variable that an atom deleted at another role names, by the names line of the Logic pragmas: XZG, Alice, a guardian of Wendy, closes a group of hers, <group>, "Grupo a group" (CSSN T24, IVMAT_inbox.md, 2026-12-29 17:04 UTC) (by_type).  Two such variables of the type, and the field names neither (two_of_a_type).
+cva_pzg=$(mktemp -d)
+printf '%s\n' '% Extends: nothing.' 'XZG' 'Alice and Wendy are persons.' '1. ■ Close. Alice may close a group of Wendy.' 'Logic pragmas' 'Alice and Wendy are persons, Grupo a group, Banda a group.' '1. ■ Close. Alice may close a group of Wendy.' 'Interface pragmas' 'Groups: the groups of Alice.' 'Close: Alice [Close] <group>' > "$cva_pzg/XZG.txt"
+cva_pzg_one=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzg/XZG.txt" "[schema(close, ['Wendy', 'Alice'], [const('Grupo')], [rs(unguarded, [], [atom(leader, [num('Grupo')])], [], []), rs(guarded, [], [], [atom(guardian, [role(1)])], [])])]" 2>&1; echo "exit $?")
+cva_pzg_two=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzg/XZG.txt" "[schema(close, ['Wendy', 'Alice'], [const('Grupo'), const('Banda')], [rs(unguarded, [], [atom(leader, [num('Grupo')]), atom(member, [num('Banda')])], [], []), rs(guarded, [], [], [atom(guardian, [role(1)])], [])])]" 2>&1; echo "exit $?")
+rm -rf "$cva_pzg"
+check "CVA pragmas: a field that bears the type of a variable deleted at another role names it (by_type)" "XZG: Close: Alice \[Close\] <group>: fields Grupo$" "$cva_pzg_one"
+check "CVA pragmas: ... and its act has names(Grupo) (by_type)" "act('close', .*\[names('Grupo')\])" "$cva_pzg_one"
+check "CVA pragmas: ... two such variables of the type, and the field is refused (two_of_a_type)" 'has the field <group> beyond the variables of close' "$cva_pzg_two"
+check "CVA pragmas: ... and pragmas.sh exits 1 (two_of_a_type)" "^exit 1$" "$cva_pzg_two"
 # A cleared atom, its wildcard among its arguments, requires nothing, so names no variable local to a role: Commercial Bank's Loan deletes every vote_lend(_, Bob, Sum, Day) at Orga's role, and Sum and Day are fields of Alice's line (GSC, Definition "Speech-act schema"; Calculus #11, vGLP_inbox.md, 2026-11-24 18:42 UTC) (cleared).
 cva_pcl=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XL' 'Orga, Bob and Alice are persons.' '1. ■ Loan. Alice may lend Bob for Orga.' 'Pragmas' 'Loans: the loans of Alice.' 'Loan: Alice [Loan] <organisation> <customer> <amount> <day>' '  Bob: Alice asks to lend you.' > "$cva_pcl/XL.txt"
