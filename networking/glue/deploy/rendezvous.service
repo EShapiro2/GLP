@@ -4,8 +4,8 @@
 # `glp` from the clone at /srv/glp, with the Flutter SDK's Dart, which the glue
 # package needs.  The server's key, its layer's fair-delivery queue and its
 # agent's local state are in /var/lib/glp, outside the clone, so a sweep leaves
-# them be; the state file keeps the agent's registrations and the requests
-# awaiting their match across a restart (IGLP, Definition "Restart").  The
+# them be; the state file keeps the agent's registrations and the
+# permissions withdrawn across a restart (IGLP, Definition "Restart").  The
 # firewall lets UDP port 9516 in.
 [Unit]
 Description=The rendezvous server (GNA Section 6) at 162.35.126.126:9516

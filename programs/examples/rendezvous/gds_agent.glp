@@ -136,8 +136,24 @@ tag_host([C | Cs], [host(C?) | Es?]) :- tag_host(Cs?, Es).
 tag_host([], []).
 
 procedure tag_net(DirNetIn?, Stream(DirEvent)).
-tag_net([msg(_, M) | Ms], [net(M?) | Es?]) :- tag_net(Ms?, Es).
+tag_net([msg(_, M) | Ms], Es?) :-
+    whole_message(M?, Es1),
+    tag_net(Ms?, Es2),
+    merge(Es1?, Es2?, Es).
 tag_net([], []).
+
+%% whole_message(M, Es): Es is the event net(M) once the key and the signed
+%% terms it carries have arrived, and is empty where M is no message of this
+%% agent's.  Any agent may send this one a cold call, an older or a newer
+%% version of the Grassroots App among them, whose messages may differ, so
+%% the agent does not rest on the sender's program: a message that is not
+%% whole waits here, and one that is not this agent's ends here, and the
+%% agent goes on to the messages of others.
+exported procedure whole_message(DirMsg?, Stream(DirEvent)).
+whole_message(list(A, S, Supply?, R?), [net(list(A?, S?, Supply, R))]) :- string(A?), ground(S?) | true.
+whole_message(supply(A, Ls), [net(supply(A?, Ls?))]) :- string(A?), ground(Ls?) | true.
+whole_message(unlist(A, S, R?), [net(unlist(A?, S?, R))]) :- string(A?), ground(S?) | true.
+whole_message(_, []) :- otherwise | true.
 
 %% =============================================================================
 %% MAIN LOOP

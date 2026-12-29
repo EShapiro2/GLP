@@ -12,11 +12,13 @@
 %% against the paper.
 %%
 %% Acts (the test injects each as the person's act):
-%%   attest(F)                          sign attest(PkA, PkB), the smaller key
-%%                                      first, and report attestation(F, Sig)
-%%   present(Tag, Rv, F, Sig)           send Rv present(Me, F, Sig, Reply),
-%%                                      Sig F's signature over the pair
-%%                                      (Rendezvous:4, Present)
+%%   permit(F, Rv, RvAddr, Serial)      sign permission(Me, F, Rv, RvAddr,
+%%                                      Serial) and report permission(F, Perm)
+%%                                      (Rendezvous:4, Permit)
+%%   reach(Tag, Rv, Perm)               sign reach(Me, Perm) and send Rv
+%%                                      reach(Me, Signed, Reply) (Reach)
+%%   withdraw(Tag, Rv, Perm)            sign withdraw(Me, Perm) and send Rv
+%%                                      withdraw(Me, Signed, Reply) (Withdraw)
 %%   make_link(Tag, Rv, RvAddr, Serial, Offset)
 %%                                      sign invitation(Me, Rv, RvAddr,
 %%                                      Serial, now + Offset) and report
@@ -33,34 +35,47 @@
 %%                                      send Rv redeem(R, Signed, Reply)
 %%
 %% Replies: punch(Key, Address), the other's key and the address the server
-%% observes (GNA, Section "Rendezvous Server"), or rejected, as
+%% observes (GNA, Section "Rendezvous Server"), withdrawn, or rejected, as
 %% programs/examples/rendezvous/rv_agent.glp answers.  Each is reported as
 %% reply(Tag, Reply).
+%%
+%% The server gives the friend a permission names the address of the one who
+%% presents it over the friend's own session with it, the cold call punch(K,
+%% Addr).  The agent declares and punches as on a reply, and reports
+%% told(K, Addr).
 
 %% =============================================================================
 %% TYPE DEFINITIONS
 %% =============================================================================
 
-SignalReply ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
-SignalMsg ::= present(Key, Key, SignedTerm, SignalReply?)
+SignalMsg ::= reach(Key, SignedTerm, SignalReply?)
+            ; withdraw(Key, SignedTerm, SignalReply?)
             ; register(Key, SignedTerm, SignalReply?)
             ; redeem(Key, SignedTerm, SignalReply?).
 
-LiveAct ::= attest(Key)
-          ; present(Integer, Key, Key, SignedTerm)
+%% What the server sends unasked, over this agent's session.
+RvNotice ::= punch(Key, String).
+
+LiveAct ::= permit(Key, Key, String, Integer)
+          ; reach(Integer, Key, SignedTerm)
+          ; withdraw(Integer, Key, SignedTerm)
           ; make_link(Integer, Key, String, Integer, Integer)
           ; forge_link(Integer, Key, Key, String, Integer, Integer)
           ; register(Integer, Key, SignedTerm)
           ; redeem(Integer, Key, Key, SignedTerm)
           ; redeem_as(Integer, Key, Key, SignedTerm).
 
-LiveOut ::= attestation(Key, SignedTerm)
+LiveOut ::= permission(Key, SignedTerm)
+          ; told(Key, String)
           ; link(Integer, SignedTerm)
           ; reply(Integer, SignalReply).
 
 %% The terms this agent signs.
-Attest ::= attest(Key, Key).
+Permission ::= permission(Key, Key, Key, String, Integer).
+Reach ::= reach(Key, SignedTerm).
+Withdraw ::= withdraw(Key, SignedTerm).
 Invitation ::= invitation(Key, Key, String, Integer, Integer).
 Redeem ::= redeem(Key, SignedTerm).
 
@@ -69,15 +84,31 @@ Redeem ::= redeem(Key, SignedTerm).
 %% =============================================================================
 
 exported procedure agent(Channel(Stream(LiveAct), Stream(LiveOut))?,
-                         Channel(Stream(NetMsg(SignalMsg)), Stream(NetMsg(SignalMsg)))?).
-agent(ch(In, []), ch(_, [])) :- self_key(Me), acts(Me?, In?).
+                         Channel(Stream(NetMsg(RvNotice)), Stream(NetMsg(SignalMsg)))?).
+agent(ch(In, []), ch(NetIn, [])) :- self_key(Me), acts(Me?, In?), notices(NetIn?).
+
+%% notices(NetIn): the server's cold calls, punch(K, Addr).
+procedure notices(Stream(NetMsg(RvNotice))?).
+notices([msg(_, punch(K, Addr)) | Ms]) :- ground(K?), ground(Addr?) |
+    declare(address(K?, Addr?)),
+    punch_udp(Addr?),
+    send_to_user([told(K?, Addr?)]),
+    notices(Ms?).
+notices([]).
 
 procedure acts(Key?, Stream(LiveAct)?).
-acts(Me, [attest(F) | In]) :- ground(Me?), ground(F?) |
-    attest_pair(Me?, F?),
+acts(Me, [permit(F, Rv, RvAddr, Serial) | In]) :- ground(Me?), ground(F?) |
+    sign(permission(Me?, F?, Rv?, RvAddr?, Serial?), Me?, Perm),
+    report_permission(F?, Perm?),
     acts(Me?, In?).
-acts(Me, [present(Tag, Rv, F, Sig) | In]) :- ground(Me?), ground(F?) |
-    send_to_net([msg(Rv?, present(Me?, F?, Sig?, Reply))]),
+acts(Me, [reach(Tag, Rv, Perm) | In]) :- ground(Me?) |
+    sign(reach(Me?, Perm?), Me?, Signed),
+    send_to_net([msg(Rv?, reach(Me?, Signed?, Reply))]),
+    on_reply(Tag?, Reply?),
+    acts(Me?, In?).
+acts(Me, [withdraw(Tag, Rv, Perm) | In]) :- ground(Me?) |
+    sign(withdraw(Me?, Perm?), Me?, Signed),
+    send_to_net([msg(Rv?, withdraw(Me?, Signed?, Reply))]),
     on_reply(Tag?, Reply?),
     acts(Me?, In?).
 acts(Me, [make_link(Tag, Rv, RvAddr, Serial, Offset) | In]) :- ground(Me?) |
@@ -102,18 +133,9 @@ acts(Me, [redeem_as(Tag, Rv, R, Link) | In]) :- ground(Me?), ground(R?), ground(
     acts(Me?, In?).
 acts(_, []).
 
-%% attest_pair(Me, F): the one pair, the smaller key first, signed by Me.
-procedure attest_pair(Key?, Key?).
-attest_pair(K, F) :- ground(K?), ground(F?), K? @< F? |
-    sign(attest(K?, F?), K?, Sig),
-    report_attestation(F?, Sig?).
-attest_pair(K, F) :- ground(K?), ground(F?), F? @< K? |
-    sign(attest(F?, K?), K?, Sig),
-    report_attestation(F?, Sig?).
-
-procedure report_attestation(Key?, SignedTerm?).
-report_attestation(F, Sig) :- ground(Sig?) |
-    send_to_user([attestation(F?, Sig?)]).
+procedure report_permission(Key?, SignedTerm?).
+report_permission(F, Perm) :- ground(Perm?) |
+    send_to_user([permission(F?, Perm?)]).
 
 %% sign_link(Tag, Signer, I, Rv, RvAddr, Serial, Offset): the link naming I
 %% as the inviter, expiring Offset milliseconds from now, signed by Signer.
@@ -140,5 +162,7 @@ on_reply(Tag, punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(address(K?, Addr?)),
     punch_udp(Addr?),
     send_to_user([reply(Tag?, punch(K?, Addr?))]).
+on_reply(Tag, withdrawn) :-
+    send_to_user([reply(Tag?, withdrawn)]).
 on_reply(Tag, rejected) :-
     send_to_user([reply(Tag?, rejected)]).
