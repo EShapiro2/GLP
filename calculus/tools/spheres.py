@@ -259,6 +259,7 @@ RULES = [
     # a motion has a type of its own: Allow of Guardians:2 is of an act (vGLP T42, 2026-12-29 18:41 UTC)
     ('Charter', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     ('Foundation', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
+    ('Foundation', 'contract.txt', 'Motion an act of Orga', 'Motion a motion of Orga'),
     ('Partnership', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     ('Warnings', 'logic-pragmas.txt', 'Motion an act', 'Motion a motion'),
     # Central Bank:2, file 82 item 14 (Udi 2026-12-21 14:05 UTC): the policy rate goes to each governor; GO T18's Logic pragmas, GLP afe1ea397, docs/spheres-review-2026-12-21/GO/Central-Bank-logic-pragmas.txt
