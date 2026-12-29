@@ -1,0 +1,2 @@
+all_voted(m, o, [rel(has_officer,[[a],[b]]), rel(vote,[[a,m],[c,m],[b,n]])], R1). %% yes
+all_voted(m, o, [rel(has_officer,[[a],[b]]), rel(vote,[[a,m],[b,n]])], R2). %% no

@@ -1,0 +1,7 @@
+empty_path("", E1). %% yes
+empty_path("notes", E2). %% no
+empty_path(" ", E3). %% no
+empty_path("/", E4). %% no
+empty_path(7, E5). %% no
+first_homepage("Alice", [], F1). %% bound('Alice\'s homepage')
+first_homepage(7, [], F2). %% unbound

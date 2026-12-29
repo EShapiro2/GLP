@@ -10,7 +10,7 @@ for f in "$D"/*.glp; do
     for (i = 1; i <= k; i++) { c = i < k ? ", " : ""; if (a[i] ~ /\?$/) { h = h "X" i c; b = b "X" i "?" c } else { h = h "X" i "?" c; b = b "X" i c } }
     print "imported procedure " m "#" $0 "."; print "exported procedure " m "__" $0 "."; print m "__" p "(" h ") :- " m " # " p "(" b ")." }'
 done >> "$W/m/self.glp"
-{ echo "../${W#"$R/"}/m/"
+{ echo ":limit 100000000"; echo "../${W#"$R/"}/m/"
   for n; do sed -n "s/^\([a-z].*)\.\) %% .*/${n}__\1/p" "$D/$n.test.txt"; done; echo ':quit'; } | (cd "$R/glp_runtime" && ${REPL_RUN:-bin/glpc}) > "$W/out" 2>&1
 grep -q 'Loaded program' "$W/out" || { cat "$W/out"; exit 1; }
 sed 's/^GLP> //' "$W/out" | grep '^[A-Z][A-Za-z0-9_]* = \|failed$\|suspended' > "$W/got"
