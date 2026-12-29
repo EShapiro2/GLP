@@ -4,7 +4,7 @@ GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this fil
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a3695c20a.  It is for main only together with the branch `spheres` or after it.  It has:
+One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 216d2196b.  It is for main only together with the branch `spheres` or after it.  It has:
 
 1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
@@ -14,7 +14,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a36
 
 ## State, checked 2026-12-29
 
-- The texts are those of `calculus/abstract` at spheres 5d31920cf, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
+- The texts are those of `calculus/abstract` at spheres f3a7e8404, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
 - All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
 - The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107 since 49a7dc962.  `algorithms/` here has what IVMAT T3 is to take after GO's shared.patch and organisation.glp: foundation, with keeps_purpose, and dao, shorter.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
 - `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
@@ -23,10 +23,10 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at a36
 ## Next step
 
 1. When IVMAT T3 has taken `algorithms/`, delete it here.  When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-2. When GO's organisation.glp is there, run `test.sh foundation dao` with it: I tested with a stand-in, 8 of 8 and 4 of 4 goals.
+2. foundation and dao pass with GO's organisation.glp (GO T20, 285 of 285 goals, 2026-12-29 23:40 UTC).
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
-5. A motion ends when it is taken: GO's motions-end.patch changes the Logic pragmas of Organisation, Foundation, Partnership and Warnings.  When spheres has it, bring the three texts to it, print, commit.
+5. GO T20 writes proposer(z,x) and voter(z,x,m) in Organisation next: print Charter, Disputes, Foundation, Nonprofit, Partnership and Warnings when spheres has it.
 
 ## Open
 
