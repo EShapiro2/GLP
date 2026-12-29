@@ -433,3 +433,23 @@ Wrong: A name in an act or in a citation of T has the type that the names line o
 Right: A name w in T has the type that the names line of T declares for w, or else the type of w in the first of T_1, ..., T_k that has w. A name in an act of T_i keeps its type in the full text of T.
 Why: a thing named again and again in a sentence has a variable.
 Source: Udi, 2026-12-26 15:52 UTC, to Maths #46: "this does not fit human consumption, maybe use variables names for the names, rather than saying name 20 times in a sentence"; reported by Maths #46, mail of 2026-12-26 15:57 UTC.
+
+Wrong: No agent of B is given to y only by a functional computable atom.
+Right: Each agent that the conditions of an act name is a participant of the act, or is named by a condition on the guard.
+Why: what is excluded in place of what holds; letters, B and y, for things that have plain names, the conditions of the act and the guard; and "is given to", with no one named who gives.
+Source: Udi, 2026-12-28 18:11, 18:12 and 18:15 UTC, to Distributed #16: "why? issue and proposed solution?"; "OK, try to state it positivelyt"; "finally!"; reported by Distributed #16, mail of 2026-12-28 18:16 UTC.
+
+Wrong: Each agent of an atom of B that is not an agent of C occurs in a primitive atom of B_y.
+Right: Each agent that the conditions of an act name is a participant of the act, or is named by a condition on the guard.
+Why: letters, B, C and B_y, for things that have plain names; and an exception inside the subject, "that is not an agent of C", where the two cases stand side by side.
+Source: Udi, 2026-12-28 18:14 and 18:15 UTC, to Distributed #16: "does this say:  if a guard  gets an agent value of its act from a computable atom, as a sum or a day, then the agent is named in the body ?  or what?"; "finally!"; reported by Distributed #16, mail of 2026-12-28 18:16 UTC.
+
+Wrong: An agent that a condition of the act names, and that is not a participant of the act, is named by a fact of the guard, which the act requires.  So the guard takes each such agent from a fact of its own, and never from a computable atom.
+Right: Each agent that the conditions of an act name is a participant of the act, or is named by a condition on the guard.
+Why: a trailing clause, "which the act requires"; a new term, "a fact of the guard", for a thing that has a name, a condition on the guard; and a negative tail, "and never from a computable atom".
+Source: Udi, 2026-12-28 18:14 and 18:15 UTC, to Distributed #16: "which the act requires. - huh?"; "finally!"; reported by Distributed #16, mail of 2026-12-28 18:16 UTC.
+
+Wrong: Each act then has one implication and one volition.
+Right: Each act then has one implication.
+Why: one implication has one head, and so one volition, and the second half says nothing.
+Source: Udi, 2026-12-29 13:45 and 13:46 UTC, to Maths #50: "wtf, so one implication implies one volition. so why say it? this is Claudese!!!"; "NEVER say  A and B when A implies B !!!"; reported by Maths #50, mails of 2026-12-29 13:46 and 13:47 UTC.

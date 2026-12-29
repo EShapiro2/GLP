@@ -42,6 +42,12 @@ import 'package:test/test.dart';
 //   supply(D, Rv, Serial, Expiry)    sign invitation(Me, Rv, Addr, Serial,
 //                                    Expiry) and supply it to D
 //   give(D, Link)                    supply D a link made elsewhere
+//   odd(D)                           send D three messages that its program
+//                                    does not have: a term that is no message,
+//                                    a supply whose links are no list, and an
+//                                    unlist whose signed term never comes
+//   odd_supply(D, Rv, Serial, Expiry) as supply, the link after a term that is
+//                                    no signed term
 //   mint(Rv, Serial, Expiry)         sign an invitation and tell the test
 //   unlist(D)                        sign unlist(Me) and unlist
 //   unlist_as(D, Other)              sign unlist(Other), and unlist
@@ -57,6 +63,8 @@ AppAct ::= list_named(Key, String, String, AppVis)
          ; list_as(Key, Key, String)
          ; supply(Key, Key, Integer, Integer)
          ; give(Key, SignedTerm)
+         ; odd(Key)
+         ; odd_supply(Key, Key, Integer, Integer)
          ; mint(Key, Integer, Integer)
          ; unlist(Key)
          ; unlist_as(Key, Key).
@@ -99,6 +107,14 @@ acts(Me, [supply(D, Rv, Serial, Expiry) | In]) :- ground(Me?) |
 acts(Me, [give(D, L) | In]) :- ground(Me?) |
     send_to_net([msg(D?, supply(Me?, [L?]))]),
     acts(Me?, In?).
+acts(Me, [odd(D) | In]) :- ground(Me?), ground(D?) |
+    send_to_net([msg(D?, hello(Me?)), msg(D?, supply(Me?, foo)), msg(D?, unlist(Me?, S?, Reply))]),
+    after(Reply?, S),
+    acts(Me?, In?).
+acts(Me, [odd_supply(D, Rv, Serial, Expiry) | In]) :- ground(Me?) |
+    sign(invitation(Me?, Rv?, '127.0.0.1:9', Serial?, Expiry?), Me?, L),
+    send_to_net([msg(D?, supply(Me?, [7, L?]))]),
+    acts(Me?, In?).
 acts(Me, [mint(Rv, Serial, Expiry) | In]) :- ground(Me?) |
     sign(invitation(Me?, Rv?, '127.0.0.1:9', Serial?, Expiry?), Me?, L),
     send_to_user([minted(L?)]),
@@ -114,6 +130,10 @@ acts(Me, [unlist_as(D, Other) | In]) :- ground(Me?) |
     on_unlist(Reply?),
     acts(Me?, In?).
 acts(_, []).
+
+procedure after(AppUnlistReply?, SignedTerm).
+after(unlisted, 'none').
+after(rejected, 'none').
 
 procedure on_reply(AppListReply?).
 on_reply(verify) :- send_to_user([replied(verify)]).
@@ -390,6 +410,24 @@ void main() {
     expect(d.store.listed(), isEmpty);
     expect(await get('${d.base}/directory'), contains('Nobody is listed yet'));
   }, timeout: Timeout.none);
+
+  // Any agent may send the directory a cold call (gds_agent.glp,
+  // whole_message/2 and check_links/3).
+  test('after messages that its program does not have, the directory serves the next', () async {
+    if (sodiumUnavailable != null) return markTestSkipped(sodiumUnavailable!);
+    final tmp = Directory.systemTemp.createTempSync('gds_store_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final d = await directory(0x71, File('${tmp.path}/d.json'));
+    final a = await app(0x72, d);
+    final b = await app(0x73, d);
+    await b.act('odd', [d.agent.key.hex]);
+    await listAndVerify(d, a);
+    await b.act('odd', [d.agent.key.hex]);
+    await a.act('odd_supply', [d.agent.key.hex, 'rv', 1, now() + day]);
+    await _until(() => d.store.byKey(a.key.hex)!.links.length == 1);
+    await a.act('unlist', [d.agent.key.hex]);
+    expect(_arg(await a.next('unlist_replied')), 'unlisted');
+  }, timeout: const Timeout(Duration(minutes: 1)));
 
   test('the server, built to an executable and run as a process of its own, lists an app by its mailed link and asks it for links', () async {
     if (sodiumUnavailable != null) return markTestSkipped(sodiumUnavailable!);

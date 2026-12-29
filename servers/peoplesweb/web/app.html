@@ -450,7 +450,7 @@ if (META){
   $('#ticon').style.background = `linear-gradient(160deg, ${FAM[famOf(META)][0]}, ${FAM[famOf(META)][1]})`;
   $('#about').href = './#' + META.id;
 }
-fetch(`specs/${C}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(s => {
+fetch(`specs/${C}.json`, {cache: 'no-cache'}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(s => {
   SPEC = s;
   const m = META || s.meta;
   if (m && m.icon){

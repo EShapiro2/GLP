@@ -129,6 +129,48 @@ class SuperAppPhone {
     ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('yes'));
   }
 
+  /// The construct open whose widget is written `form([name],`, with a
+  /// question.
+  OpenConstruct? _form(String name) {
+    for (final c in ui.bridge.constructs) {
+      if (c.id != 0 &&
+          formatTerm(c.widget).contains('form($name,') &&
+          _questionIn(c.view) != null) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// The card home draws of two friends of the person, with the button
+  /// introduce (home.vglp, introduce_card/4), where one is open.
+  OpenConstruct? introductionCard() => _form('introduction');
+
+  /// Introduce on that card.
+  void introduce() {
+    final c = introductionCard()!;
+    ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('introduce'));
+  }
+
+  /// The card of an introduction to the person, with the buttons yes and no
+  /// (home.vglp, respond_intro/4), where one is open.
+  OpenConstruct? introCard() {
+    for (final c in ui.bridge.constructs) {
+      if (c.id != 0 &&
+          formatTerm(c.widget).contains('approval') &&
+          formatTerm(c.widget).contains('IntroParties')) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// Yes on that card.
+  void yesIntro() {
+    final c = introCard()!;
+    ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('yes'));
+  }
+
   /// The card home draws of a person nearby whom the person knows, the
   /// person of key [key], where one is open: `form(nearby, ...)`, the person
   /// and the button befriend (home.vglp, befriend_card/4).

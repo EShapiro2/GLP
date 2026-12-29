@@ -97,8 +97,8 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    // Crossings are observable only while the application holds the
-    // foreground — the layer asks for no background location — so the plugin
+    // Where the person has not allowed location all the time, crossings are
+    // observable only while the application holds the foreground, so the plugin
     // is told, and it tells the layer.
     override fun onResume() {
         super.onResume()
