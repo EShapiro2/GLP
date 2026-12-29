@@ -68,7 +68,7 @@ MODED="$GLP_DIR/programs/tests/moded_types"
 # red nor a rot, and Section Q's rot guard reads only the KNOWN_RED entries of
 # the half that ran.  Every section stands alone: the REPL build below is made
 # for every run, and the asset step is QF's own.
-ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR"
+ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR LOAD"
 FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE OR"
 GLP_SECTIONS="${GLP_SECTIONS:-all}"
 RUN_FAST=0
@@ -12384,6 +12384,58 @@ or_contracts=$(cd "$GLP_DIR" && python3 -I tools/myenglish/contracts_check.py 2>
 check "OR: no contract has more failures of the text check than contracts-known.tsv gives it" "^exit 0$" "$or_contracts"
 echo ""
 fi  # Section OR
+
+if _section LOAD; then
+# =============================================================================
+# Section LOAD: every program directory of programs/ loads, and the corrected programs of P99 answer
+# =============================================================================
+#
+# No test loaded programs/p99 until 2026-12-29: seven of its programs named a
+# variable that they did not use, or read one twice with no guard that grounds
+# it, and did not load since the check of SRSW ran on each linked program
+# (36974729f, 2026-09-18).  So each directory under programs/ whose self.glp
+# exports a procedure is loaded here, four at a time.  Left out: programs/tests,
+# whose directories have their own sections and some of which are to be refused,
+# and the platforms and plays of programs/social/spm, which are parts of the
+# program programs/social/spm and call its modules.
+echo "=== Section LOAD: every program directory loads ==="
+echo ""
+load_dirs=$(cd "$GLP_DIR" && git ls-files programs | grep '/self\.glp$' | grep -v -e '^programs/self\.glp$' -e '^programs/tests/' -e '^programs/social/spm/gsg/' -e '^programs/social/spm/secure_gsg/' | while IFS= read -r f; do grep -q '^exported procedure' "$f" && dirname "$f"; done)
+load_out=$(printf '%s\n' "$load_dirs" | xargs -P 4 -I DIR sh -c 'o=$(printf "%s\n:quit\n" "$1/DIR" | "$2" 2>&1); case $o in *"Loaded program"*) echo "loaded DIR" ;; *) echo "refused DIR" ;; esac' sh "$GLP_DIR" "$REPL_RUN")
+for d in $load_dirs; do check "LOAD $d loads" "^loaded $d\$" "$load_out"; done
+
+load_misc=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/misc
+knights_tour(5, 1, 1, R).
+von_koch([a, b, c], [e(a, b), e(b, c)], N).
+:limit 20000000
+sudoku([5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9], S).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P91, a knight's tour of 25 squares" "R = found(\[k(1, 1), k(2, 3)\(, k([1-5], [1-5])\)\{23\}\])" "$load_misc"
+check "LOAD P92, the graceful numbers of a path of three" "N = found(\[nn(a, 2), nn(b, 1), nn(c, 3)\])" "$load_misc"
+check "LOAD P97, a sudoku" "S = found(\[5, 3, 4, 6, 7, 8, 9, 1, 2, 6, 7, 2, 1, 9, 5, 3, 4, 8, 1, 9, 8, 3, 4, 2, 5, 6, 7, 8, 5, 9, 7, 6, 1, 4, 2, 3, 4, 2, 6, 8, 5, 3, 7, 9, 1, 7, 1, 3, 9, 2, 4, 8, 5, 6, 9, 6, 1, 5, 3, 7, 2, 8, 4, 2, 8, 7, 4, 1, 9, 6, 3, 5, 3, 4, 5, 2, 8, 6, 1, 7, 9\])" "$load_misc"
+load_graphs=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/graphs
+paths(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), a, c, P).
+spanning_trees(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), S).
+mst(wgraph([a, b, c], [we(a, b, 3), we(b, c, 1), we(a, c, 2)]), T).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P81, the two paths of a triangle" "P = \[\[a, c\], \[a, b, c\]\]" "$load_graphs"
+check "LOAD P83, the three spanning trees of a triangle" "S = \[\[e(a, b), e(b, c)\], \[e(a, b), e(a, c)\], \[e(a, c), e(b, c)\]\]" "$load_graphs"
+check "LOAD P84, the lightest spanning tree" "T = \[we(b, c, 1), we(a, c, 2)\]" "$load_graphs"
+load_btrees=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/btrees
+hbal_tree_nodes(4, H).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P60, the four height-balanced trees of four nodes" "H = \[t(x, t(x, t(x, nil, nil), nil), t(x, nil, nil)), t(x, t(x, nil, t(x, nil, nil)), t(x, nil, nil)), t(x, t(x, nil, nil), t(x, t(x, nil, nil), nil)), t(x, t(x, nil, nil), t(x, nil, t(x, nil, nil)))\]" "$load_btrees"
+echo ""
+fi  # Section LOAD
 
 # =============================================================================
 # SUMMARY

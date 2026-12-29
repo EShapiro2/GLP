@@ -115,7 +115,7 @@ ce3(no, D, Es, Node, V, Asg, Acc, Acc2?, Ok?) :-
 procedure getnum(NumList?, Constant?, Maybe(Integer)).
 getnum([], _, none).
 getnum([nn(K,Vn)|_], W, found(Vn?)) :- K? =?= W? | true.
-getnum([nn(K,_)|Rest], W, R?) :- otherwise, ground(W?) | getnum(Rest?, W?, R).
+getnum([nn(_,_)|Rest], W, R?) :- otherwise, ground(W?) | getnum(Rest?, W?, R).
 
 procedure absdiff(Integer?, Integer?, Integer).
 absdiff(A, B, D?) :- A? >= B? | D := A? - B?.
