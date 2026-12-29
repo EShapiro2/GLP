@@ -313,7 +313,9 @@ sub local_by_constraint {
         # The variable of a multiplicity is named at its role, as k of cmint (local.glp, det_pick).
         for my $m (@{ $rs->{mults} || [] }) { $named_at{$_}{$r} = 1 for atom_keys($m) }
     }
-    for my $x (keys %{ $locals{$n} || {} }) { my @rr = keys %{ $named_at{"v$x"} || {} }; $role_of{"v$x"} = $rr[0] if @rr == 1 }
+    # A set variable determines no number: "An atom phi(t_1, ..., t_k, n) of a counted predicate, with n an integer, is true in a model that has an instance of phi(t_1, ..., t_k, _) with the last argument n or more" (the Calculus, fd1baec8, Section 3.2, "Truth"), so a role that holds 7 shares holds each number of them up to 7, and the person gives the number, as Held of "Bob [Claim] <dividend> <shares>" (GO T20, IVMAT_inbox.md, 2026-12-29 19:46 UTC).
+    my %sets = map { (my $x = $_->[1][0][0] // "") =~ s/^\x27|\x27$//g; ($x => 1) } grep { $_->[0] eq "set" } @{ $head{$n} || [] };
+    for my $x (grep { !$sets{$_} } keys %{ $locals{$n} || {} }) { my @rr = keys %{ $named_at{"v$x"} || {} }; $role_of{"v$x"} = $rr[0] if @rr == 1 }
     # The variables of the atoms the schema deletes, at any role, which the constraint never determines (local.glp, dels_name; Grassroots-Audit, cvac.glp.md, Finding 2).
     my %deleted;
     for my $rs (@{ $roles{$n} }) { for my $a (@{ $rs->{atoms}[1] }) { next if cleared($a); $deleted{$_} = 1 for atom_keys($a) } }
@@ -1327,6 +1329,16 @@ sub field_keys4 {
             next if $d{$k};
         }
         push @out, $_;
+    }
+    # A field that the constraint determines from the bound variables and the other fields, those after it too, is no field ("the constraint does not determine from the variables they bind and the other fields", vGLP bcb2726, Section 5.4, "The contract’s words"), as Total of Total = Held * Div, before Div and Held in the request, which determine it, and which it and one of them do not (GO T20, IVMAT_inbox.md, 2026-12-29 19:46 UTC).
+    if ($cons{$S}) {
+        my %set = map { $_->[0] eq "set" ? do { (my $x = $_->[1][0][0] // "") =~ s/^\x27|\x27$//g; ("v$x" => 1) } : () } @{ $head{$S} };
+        for my $o (my @first = @out) {
+            next unless $o->[0] eq "num" || $o->[0] eq "const";
+            my %known = map { $_ => 1 } grep { !$set{$_} } keys %b, map { ($_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]") } grep { $_ != $o } @out;
+            my $k = "v$o->[2]";
+            @out = grep { $_ != $o } @out if grep { $_ eq $k } det_closure($cons{$S}, \%known);
+        }
     }
     return @out;
 }

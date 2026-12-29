@@ -4882,6 +4882,17 @@ check "CVA pragmas: an inherited button is gone where the acts whose names have 
 check "CVA pragmas: ... the other button of the line stands (replaced_act)" "act('create', '\"Create\"', " "$cva_por_rep"
 check_not "CVA pragmas: ... and neither act has the button (replaced_act)" "act('close_" "$cva_por_rep"
 check "CVA pragmas: ... and pragmas.sh exits 0 (replaced_act)" "^exit 0$" "$cva_por_rep"
+# The number of a counted phrase that an act requires and does not end is the person's to give, in a field, since a role that holds 7 shares holds each number of them up to 7 (the Calculus, fd1baec8, Section 3.2, "Truth"), and the sum, their product with the dividend, is determined from the two fields after it: Held and Total of Claim of Shareholding Corporation (counted_field; GO T20, IVMAT_inbox.md, 2026-12-29 19:46 UTC).
+cva_pcf=$(mktemp -d)
+printf '%s\n' 'XT' 'Orga is an organisation.' '1. ■ Dividend. Bob may claim from Orga a dividend of his shares.' 'Pragmas' 'Paid: the sums Bob claimed.' 'Dividend: Bob [Claim] <dividend> <shares>' > "$cva_pcf/XT.txt"
+printf '%s\n' 'XU' 'Orga is an organisation.' '1. ■ Dividend. Bob may claim from Orga a dividend of his shares.' 'Pragmas' 'Paid: the sums Bob claimed.' 'Dividend: Bob [Claim] <dividend>' > "$cva_pcf/XU.txt"
+cva_pcf_act="[nschema(claim, ['Bob', 'Orga'], [num('Total'), num('Div'), set('HeldSet'), num('Held')], and(eq(num('Total'), mul(num('Held'), num('Div'))), eq(fn(size, [num('HeldSet')]), num('Held'))), [rs(guarded, [atom(claimed, [num('Div')])], [], [atom(share, [role(2), num('HeldSet')])], [atom(claimed, [num('Div')])]), rs(unguarded, [atom(paid, [role(1), num('Total')])], [], [atom(dividend, [num('Div')])], [])])]"
+cva_pcf_two=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pcf/XT.txt" "$cva_pcf_act" 2>&1; echo "exit $?")
+cva_pcf_one=$(bash "$CVA/compiler/pragmas.sh" "$cva_pcf/XU.txt" "$cva_pcf_act" 2>&1; echo "exit $?")
+rm -rf "$cva_pcf"
+check "CVA pragmas: the number of a counted phrase that an act requires and does not end is a field (counted_field)" "^XT: Dividend: Bob \[Claim\] <dividend> <shares>: fields Div Held$" "$cva_pcf_two"
+check "CVA pragmas: ... and pragmas.sh exits 0 (counted_field)" "^exit 0$" "$cva_pcf_two"
+check "CVA pragmas: ... a line without that field is refused, the variable named (counted_field)" "leaves unnamed the variable Held of claim" "$cva_pcf_one"
 # A contract given by a path from the directory one is in is the same contract as the one found by its name: Democratic Community, whose amendment Constitution amends Organisation, reads Organisation once (GO T19, IVMAT_inbox.md, 2026-12-27 10:34 UTC).
 cva_prp=$(cd "$GLP_DIR" && bash programs/vglp/cva/compiler/pragmas.sh --from programs/go/Democratic-Community.txt 2>&1 | sort | uniq -d; echo "end")
 check "CVA pragmas: a contract given by a relative path is read once (one path)" "^end$" "$(printf '%s' "$cva_prp" | head -1)"
