@@ -172,14 +172,14 @@ def num_places(acts, values):
     return frozenset(places)
 
 
-BARE = ('condition', 'message', 'item', 'utterance', 'proposal', 'attestation', 'act')     # the kinds of what persons say, agree, propose or attest (an act of Orga, which an officer proposes): a value of one is a speech act, written bare (Calculus #8, 2026-11-17 16:42 UTC)
+BARE = ('condition', 'message', 'item', 'utterance', 'proposal', 'attestation', 'act', 'motion')     # the kinds of what persons say, agree, propose or attest (a motion, which an officer proposes): a value of one is a speech act, written bare (Calculus #8, 2026-11-17 16:42 UTC)
 
 
 def value_kinds(acts, agents, kinds, values, places, consts):
     """The values of the names lines, written by their kind (GSC #19, Calculus_inbox.md, 2026-11-17 15:09 UTC; GLP
     programs/gsc/README.md, 'Writing a contract', on value types): a value the contract counts or computes with is a
     number, num(X), a date among them (schema_nums); a value of a kind persons say or agree, a condition, a message,
-    an item or an utterance, a proposal, an attestation or an act, or a value a schema signs or authors, is a speech
+    an item or an utterance, a proposal, an attestation, an act or a motion, or a value a schema signs or authors, is a speech
     act, bare; every other value is a constant, const(X).  Returns (const, bare)."""
     vals = {x for x in kinds if x not in agents and x not in consts}
     nums = set()
@@ -703,19 +703,17 @@ def origin_order(o):
     return ORDERS[o]
 
 
-ESTABLISH = 'Identity:0 ○ Establish: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.'
+ESTABLISH = 'Identity:0 ○ Be a person: identity(Alice), person(Alice) <- ~identity(Alice) guarded by Alice.'
 
 
 def with_identity(acts):
     """The acts of a contract whose persons are given, as GLP runs them (Calculus, Definition Syntax: Identity declares
     person, and by C4 no act gives it).  GLP gives each agent its identity by an act: a person establishes their own
-    when they start, and an act that creates an agent (one in its head, no guard and in no body literal) gives it one,
+    when they start, by Be a person, one name in every contract, whose button Acquaintance has (IVMAT T3, 2026-12-29 18:39 UTC), and an act that creates an agent (one in its head, no guard and in no body literal) gives it one,
     as Enter did on main.  A contract with an act that gives person has both already."""
     if any(l[1] == 'person' and not l[0] for e in acts for l in e['head']) or not any(l[1] == 'person' for e in acts for l in e['body']):
         return acts
     est = gcsas.read_schema_line(ESTABLISH)
-    if any(re.match(r'establish(_|$)', ident(e['name'])) for e in acts):       # as Establish of Organisation:4: its button [Establish] would cover this act too (GM T4, 2026-12-29 14:28 UTC)
-        est['name'] = 'Be a person'
     out = [est]
     hold = agents_of(acts)
     for e in acts:
