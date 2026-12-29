@@ -34,4 +34,4 @@ Open mirror: Carol [Open mirror]
 Mirroring: Alice [Adopt] <addr>
   Alice [Push] [Abandon]
 Implementation pragmas
-Mirroring: a computable predicate, public_pages(Alice, Pages): Pages is one text, the public pages of Alice's website, each with its path, the homepage with the empty path, which Alice's app keeps current.
+Mirroring: a computable predicate, public_pages(Alice, Pages): Pages is one text, the public pages of Alice's website, each with its path, in the order of their paths, the homepage first, with the empty path, which Alice's app keeps current.  Its algorithm is public_pages of programs/vglp/cva/algorithms/public_websites.glp.
