@@ -2426,6 +2426,7 @@ Fault ::= no_introductory_act
         ; unsupplied(Constant, Constant)
         ; no_initiator(Constant, Misses)
         ; no_change(Constant)
+        ; counted_twice(Constant, Integer, Atom)
         ; head_predicate(Constant, Integer, Atom)
         ; computable_wildcard(Constant, Integer, Atom)
         ; no_provenance(Constant, Constant)
