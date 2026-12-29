@@ -7,5 +7,5 @@
 exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).
 agent(ch(_, []), ch(N, [])) :- agent_init(alice, N?).
 
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Term?, Stream(NetMsg(X))?).
 agent_init(Id, _) :- send_to_user([hello(Id?), again(Id?)]).

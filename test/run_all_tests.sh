@@ -219,7 +219,10 @@ if _section TY; then
 # declaration in its module, and every `_` or `_?` in a type definition or a
 # procedure declaration, over every .glp and .vglp file git tracks, hand-written
 # and printed alike, the root self.glp's clause-less declarations (the guard
-# predicates and body kernels the runtime implements) excepted.  test/OPEN_TYPES
+# predicates and body kernels the runtime implements) excepted, and its catalogue
+# signatures that take any term.  The type checker refuses an open type in a
+# program since 2026-12-29 (TGLP typed-glp.tex, "Type Declarations"); this section
+# also reads the files that no test loads.  test/OPEN_TYPES
 # lists those there on 2026-10-30.  A finding not on the list is a failure; so is
 # an entry no longer found (the rot guard, as KNOWN_RED's): the list only
 # shrinks, and an entry is deleted in the commit that types it.
@@ -990,18 +993,18 @@ $TYPED/test_nested_suspend.glp
 $TYPED/test_guard_suspend.glp
 bob(Xbob?).
 level1(Xlv1?).
-level2([Xlv2?|Rlv2]).
-level3([wrapper(Xlv3?)|Rlv3]).
+level2([msg(Xlv2?, a)|Rlv2?]).
+level3([wrapper(inner(Xlv3?))|Rlv3?]).
 wait_ground(Xwg?).
 :quit
 HEREDOC
 2>&1)
 
-check "bob suspend" "suspended" "$a24"
-check "level1 suspend" "suspended" "$a24"
-check "level2 suspend" "suspended" "$a24"
-check "level3 suspend" "suspended" "$a24"
-check "guard ground suspend" "suspended" "$a24"
+# Each goal suspends.  Until 2026-12-29 the five checks looked for one
+# "suspended", so the first goal passed them all: test_nested_suspend.glp did not
+# load.
+check_not "suspension tests: each file loads" "Error loading" "$a24"
+check "suspension tests: bob, level1, level2, level3 and wait_ground suspend, each" "^5$" "$(printf '%s\n' "$a24" | grep -c "suspended")"
 
 # --- A25: Quoted functor and body ---
 # quoted_functor_test.glp declared and defined '_test_kernel' in a non-system

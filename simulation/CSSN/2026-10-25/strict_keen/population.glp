@@ -782,11 +782,11 @@ Integer?
 Stream(Key)
 ?
 ,
-Stream(Term)
+Stream(_)
 )
 .
 cva_draw(B, Ks, D?) :- persons(B?, Ks?, _, Ps, B1), drawn(1, Ps?, B1?, D).
-procedure drawn(Integer?, List(Person)?, Integer?, Stream(Term)).
+procedure drawn(Integer?, List(Person)?, Integer?, Stream(_)).
 drawn(_, [], _, []).
 drawn(A, [H | Hs], B, [agent(A?, P?) | D?])
 :-

@@ -1297,7 +1297,7 @@ procedure (Card)*see(Offer?, YesNo).
           'Procedure, Interactive Type")';
       // A field of a form the person writes.
       const field = '''
-Note ::= note(String, _).
+Note ::= note(String, Term).
 procedure (Note?)*note(Note).
 (N)*note(N?).
 ''';
@@ -1306,8 +1306,8 @@ procedure (Note?)*note(Note).
           refusedAt('The interactive type Note? $why', l1, c1));
       // A question inside a structure the program writes.
       const inside = '''
-Card ::= card(Integer, _?).
-procedure (Card)*see(_).
+Card ::= card(Integer, Term?).
+procedure (Card)*see(Term).
 (card(1, X))*see(X?).
 ''';
       final (l2, c2) = at(inside, 'procedure');
@@ -1315,7 +1315,7 @@ procedure (Card)*see(_).
           refusedAt('The interactive type Card $why', l2, c2));
       // The element of a stream the person writes.
       const stream = '''
-procedure (Stream(_)?)*any(Stream(_)).
+procedure (Stream(Term)?)*any(Stream(Term)).
 (Xs)*any(Xs?).
 ''';
       expect(() => compile(stream),
@@ -1334,7 +1334,7 @@ procedure (Stream(_)?)*any(Stream(_)).
       // Beside a question, in a structure the program writes.
       const beside = '''
 YesNo ::= yes ; no.
-Card ::= card(_, YesNo?).
+Card ::= card(Term, YesNo?).
 procedure (Card)*see(YesNo).
 (card(1, A))*see(A?).
 ''';
@@ -1343,7 +1343,7 @@ procedure (Card)*see(YesNo).
           refusedAt('The interactive type Card $why', l1, c1));
       // In a structure the program writes that holds no question.
       const note = '''
-Note ::= note(_).
+Note ::= note(Term).
 procedure (Note)*tell(Integer?).
 (note(N?))*tell(N).
 ''';
@@ -1352,7 +1352,7 @@ procedure (Note)*tell(Integer?).
           refusedAt('The interactive type Note $why', l2, c2));
       // The element of a list the program writes.
       const thread = '''
-procedure (List(_))*tell(List(_)?).
+procedure (List(Term))*tell(List(Term)?).
 (Xs?)*tell(Xs).
 ''';
       expect(() => compile(thread),

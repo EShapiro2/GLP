@@ -89,7 +89,7 @@ void main() {
 
     test('at _? against a concrete export type', () {
       _refused('import_agreement/wildcard_neg', [
-        'imported procedure lib#pick(_?, Colour).',
+        'imported procedure lib#pick(Term?, Colour).',
         'argument 1: the import has _? where the export has Colour?',
       ]);
     });

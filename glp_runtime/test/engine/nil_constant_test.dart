@@ -21,27 +21,27 @@ import 'package:test/test.dart';
 final _root = File('../programs/self.glp').absolute.path;
 
 const _source = r'''
-exported procedure eq(_?, _?, Constant).
+exported procedure eq(Term?, Term?, Constant).
 eq(X, Y, yes) :- X? =?= Y? | true.
 eq(_, _, no) :- otherwise | true.
 
-exported procedure is_empty(_?, Constant).
+exported procedure is_empty(Term?, Constant).
 is_empty([], yes).
 is_empty(_, no) :- otherwise | true.
 
-exported procedure is_nil(_?, Constant).
+exported procedure is_nil(Term?, Constant).
 is_nil(nil, yes).
 is_nil(_, no) :- otherwise | true.
 
-exported procedure lst(_?, Constant).
+exported procedure lst(Term?, Constant).
 lst(X, yes) :- list(X?) | true.
 lst(_, no) :- otherwise | true.
 
-exported procedure str(_?, Constant).
+exported procedure str(Term?, Constant).
 str(X, yes) :- string(X?) | true.
 str(_, no) :- otherwise | true.
 
-exported procedure cst(_?, Constant).
+exported procedure cst(Term?, Constant).
 cst(X, yes) :- constant(X?) | true.
 cst(_, no) :- otherwise | true.
 ''';

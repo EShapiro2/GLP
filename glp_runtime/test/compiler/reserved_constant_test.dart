@@ -31,7 +31,7 @@ void main() {
   group('Underscore-prefixed constants as data', () {
     test('accepts a constant naming a kernel, in user mode (default)', () {
       const source = '''
-        procedure foo(_).
+        procedure foo(Term).
         foo('_output').
       ''';
       expect(() => compile(source), returnsNormally);
@@ -39,7 +39,7 @@ void main() {
 
     test('accepts one inside a structure, in user mode', () {
       const source = '''
-        procedure foo(_).
+        procedure foo(Term).
         foo(msg('_send', alice, connect(bob))).
       ''';
       expect(() => compile(source), returnsNormally);
@@ -49,7 +49,7 @@ void main() {
       const source = '''
         -mode(system).
 
-        procedure foo(_).
+        procedure foo(Term).
         foo('_output').
       ''';
       expect(() => compile(source), returnsNormally);
@@ -59,7 +59,7 @@ void main() {
       const source = '''
         -mode(system).
 
-        procedure foo(_).
+        procedure foo(Term).
         foo(msg('_send', alice, connect(bob))).
       ''';
       expect(() => compile(source), returnsNormally);
@@ -69,7 +69,7 @@ void main() {
       // The case that forced the narrowing: '_user' and '_net' are ordinary
       // message tags in sixty-one application modules.
       const source = '''
-        procedure foo(_).
+        procedure foo(Term).
         foo(msg('_user', alice, connect(bob))).
       ''';
       expect(() => compile(source), returnsNormally);
@@ -77,7 +77,7 @@ void main() {
 
     test('accepts regular atoms in user mode', () {
       const source = '''
-        procedure foo(_).
+        procedure foo(Term).
         foo(bar).
       ''';
       expect(() => compile(source), returnsNormally);
@@ -85,7 +85,7 @@ void main() {
 
     test('accepts regular quoted atoms in user mode', () {
       const source = '''
-        procedure foo(_).
+        procedure foo(Term).
         foo('hello world').
       ''';
       expect(() => compile(source), returnsNormally);
@@ -93,7 +93,7 @@ void main() {
 
     test('user mode accepts a kernel-naming constant as data', () {
       const source = '''
-        procedure foo(_).
+        procedure foo(Term).
         foo('_sign').
       ''';
       expect(() => compile(source), returnsNormally);
@@ -105,7 +105,7 @@ void main() {
       const source = '''
         -mode(invalid).
 
-        procedure foo(_).
+        procedure foo(Term).
         foo(bar).
       ''';
       expect(
@@ -125,7 +125,7 @@ void main() {
       const source = '''
         -mode(user).
 
-        procedure foo(_).
+        procedure foo(Term).
         foo(bar).
       ''';
       expect(

@@ -6,9 +6,10 @@ the repository tracks (Code #17's subagent, 2026-10-30; Coordination #9's task
 The rule (claude.md, "Code", Udi, 2026-10-24): NO NEW GLP CODE IS WRITTEN
 UNTYPED, OR WITH OPEN TYPES.  A procedure is untyped when it has no
 declaration; an open type is `_` or `_?` in a type definition or a procedure
-declaration; the one exception is a system builtin in `self.glp`, which the
-runtime implements.  It is docs/typed-glp-manual.md section 18 without 18.3's
-exception for meta-interpreters.
+declaration; the exceptions are a system builtin in `self.glp`, which the
+runtime implements, and a catalogue signature that takes any term.  It is
+docs/typed-glp-manual.md section 18, and TGLP's rule (typed-glp.tex, "Type
+Declarations"), which the type checker enforces for the open types.
 
 What is read, and from which paper:
   - A procedure's declaration is in its own module: TGLP Definition "Typed
@@ -25,8 +26,10 @@ What is read, and from which paper:
     implements (TGLP Definition "Typed GLP Program", item 2, and Appendix
     "GLP Language Primitives"; GLP-Spec glp.tex, "System predicates and body
     kernels": a system predicate is defined by GLP clauses, a body kernel is
-    runtime-implemented).  A kernel or seam predicate of the root self.glp,
-    defined there by clauses, is not excepted.
+    runtime-implemented); and a declaration there of a predicate defined by
+    clauses whose catalogue signature takes any term.  The type checker has the
+    list, `catalogueAnyTerm` and `rootHelpersAnyTerm` of root_scope.dart, and
+    this script reads it there.
 
 Output: one line per finding, sorted, tab-separated:
     <file>\t<kind>\t<name>
@@ -41,6 +44,7 @@ Usage: check_typing.py [<repo root>]   (default: this script's ../)
 Exit 0 having printed the findings; exit 2 on a file it cannot read, naming it.
 """
 import os
+import re
 import subprocess
 import sys
 
@@ -235,7 +239,23 @@ def is_open(t):
     return t[0] == "var" and t[1] == "_"
 
 
-def scan_file(path, rel, root_self):
+def any_term_signatures(root):
+    """The procedures of the root self.glp, defined by clauses, that the type
+    checker lets have a wildcard in their declarations."""
+    path = os.path.join(root, "glp_runtime", "lib", "analysis", "type_checker",
+                        "root_scope.dart")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    names = set()
+    for const in ("catalogueAnyTerm", "rootHelpersAnyTerm"):
+        m = re.search(r"const Set<String> %s = \{([^}]*)\}" % const, text)
+        if not m:
+            raise LexError("no %s in %s" % (const, path))
+        names |= set(re.findall(r"'([^']+/\d+)'", m.group(1)))
+    return names
+
+
+def scan_file(path, rel, root_self, any_term=frozenset()):
     with open(path, encoding="utf-8") as f:
         text = f.read()
     toks = tokenize(text)
@@ -292,9 +312,11 @@ def scan_file(path, rel, root_self):
             findings.add((rel, "untyped", key))
     if root_self:
         # The root self.glp's clause-less declarations are the runtime's guard
-        # predicates and body kernels: excepted from open-decl.
+        # predicates and body kernels: excepted from open-decl, and so are the
+        # signatures of [any_term].
         findings = {f for f in findings
-                    if not (f[1] == "open-decl" and f[2] not in defined)}
+                    if not (f[1] == "open-decl"
+                            and (f[2] not in defined or f[2] in any_term))}
     return findings
 
 
@@ -304,13 +326,14 @@ def main():
     files = subprocess.run(["git", "-C", root, "ls-files", "-z", "--", "*.glp", "*.vglp"],
                            check=True, capture_output=True).stdout.decode().split("\0")
     findings = set()
+    any_term = any_term_signatures(root)
     bad = []
     for rel in sorted(f for f in files if f):
         path = os.path.join(root, rel)
         if not os.path.isfile(path):
             continue      # deleted in the working tree
         try:
-            findings |= scan_file(path, rel, rel == "programs/self.glp")
+            findings |= scan_file(path, rel, rel == "programs/self.glp", any_term)
         except (LexError, UnicodeDecodeError) as e:
             bad.append("%s: %s" % (rel, e))
     for f in sorted(findings):

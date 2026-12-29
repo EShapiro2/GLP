@@ -12,3 +12,11 @@ test(_, _, not_equal) :- otherwise | true.
 exported procedure test_ab(Term?, Constant).
 test_ab(X, equal) :- X? =?= f(a, b) | true.
 test_ab(_, not_equal) :- otherwise | true.
+
+% A term with a place that its reader gives a value to: a goal may have a writer
+% there, which no Term? position may hold.
+Holed ::= f(Term?) ; f(Constant, Term?).
+
+exported procedure test_hole(Term?, Holed?, Constant).
+test_hole(X, Y, equal) :- X? =?= Y? | true.
+test_hole(_, _, not_equal) :- otherwise | true.

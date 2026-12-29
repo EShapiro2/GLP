@@ -32,7 +32,7 @@ exported procedure key_lt(Key?, Key?, Constant).
 key_lt(X, Y, yes) :- X? @< Y? | true.
 key_lt(_, _, no) :- otherwise | true.
 
-exported procedure any_lt(_?, _?, Constant).
+exported procedure any_lt(Term?, Term?, Constant).
 any_lt(X, Y, yes) :- X? @< Y? | true.
 any_lt(_, _, no) :- otherwise | true.
 ''';

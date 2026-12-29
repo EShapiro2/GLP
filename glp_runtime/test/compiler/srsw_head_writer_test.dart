@@ -274,7 +274,7 @@ h1(same(To), To) :- true.
     late GlpEngine two;
     setUpAll(() {
       two = _engineWith('''
-procedure two(_?, _?).
+procedure two(Term?, Term?).
 two(R, R) :- ground(R?) | true.
 ''', 'two.glp');
     });
@@ -329,9 +329,9 @@ h1(same(To), To) :- ground(To?) | true.
 
     test('nested twice, and in a list', () async {
       final e = _engineWith('''
-procedure p(_?, _?).
+procedure p(Term?, Term?).
 p(f(X), g(X)) :- integer(X?) | true.
-procedure q(_?).
+procedure q(Term?).
 q([X, X]) :- X? > 0 | true.
 ''', 'nested.glp');
       expect((await e.runGoal('p(f(1), g(1))')).status,
@@ -349,9 +349,9 @@ q([X, X]) :- X? > 0 | true.
     late GlpEngine e;
     setUpAll(() {
       e = _engineWith('''
-procedure dups(_?, _, _).
+procedure dups(Term?, Term, Term).
 dups(X, Y?, Z?) :- ground(X?) | Y = s(X), Z = s(X).
-procedure dupt(_?, _, _).
+procedure dupt(Term?, Term, Term).
 dupt(X, Y?, Z?) :- ground(X?) | Y = X, Z = X.
 ''', 'dup.glp');
     });

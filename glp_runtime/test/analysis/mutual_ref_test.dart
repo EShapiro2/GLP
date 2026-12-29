@@ -171,9 +171,9 @@ twice(R) :- take(R?), take(R?).
 
     test('the same clause at `_?` is refused: the licence is the type', () {
       expect(refusal('''
-procedure take(_?).
+procedure take(Term?).
 take(_).
-procedure twice(_?).
+procedure twice(Term?).
 twice(R) :- take(R?), take(R?).
 '''), contains('Reader variable "R?" occurs 2 times'));
     });
@@ -188,9 +188,9 @@ twice(R) :- take(R?), take(R?).
       // no file behind it may not (GLP's round six, item 4), and it did until
       // 2026-10-04 for nothing it called.
       expect(refusal('''
-procedure take(_?).
+procedure take(Term?).
 take(_).
-procedure twice(_?).
+procedure twice(Term?).
 twice(R) :- is_mutual_ref(R?) | take(R?), take(R?).
 '''), isEmpty);
     });
@@ -207,16 +207,16 @@ twice(R) :- is_mutual_ref(R?) | take(R?), take(R?).
       // ground/1.  From 2026-10-02 (b4cd4191, 905a9ed8, on GLP-Spec bbff21d,
       // undone by 831f315) it was refused under both.
       expect(refusal('''
-procedure sink_w(_).
+procedure sink_w(Term).
 sink_w(X?) :- X = done.
 procedure two(MutualRef?).
 two(R) :- is_mutual_ref(R?) | sink_w(R).
 '''), contains(
           'Writer variable "R" occurs 2 times without a groundness-implying guard'));
       expect(refusal('''
-procedure sink_w(_).
+procedure sink_w(Term).
 sink_w(X?) :- X = done.
-procedure two(_?).
+procedure two(Term?).
 two(R) :- ground(R?) | sink_w(R).
 '''), isEmpty);
       expect(refusal('''
@@ -224,7 +224,7 @@ procedure two(MutualRef?, MutualRef?).
 two(R, R) :- is_mutual_ref(R?) | true.
 '''), contains('Writer variable "R" occurs 2 times in the head'));
       expect(refusal('''
-procedure two(_?, _?).
+procedure two(Term?, Term?).
 two(R, R) :- ground(R?) | true.
 '''), isEmpty);
     });

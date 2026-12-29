@@ -540,7 +540,7 @@ setup(Ch1?, Ch2?) :- new_channel(Ch1, Ch2).
 **Pure pattern guards** (for type testing) use anonymous variables:
 
 ```prolog
-procedure channel(_?).
+procedure channel(Term?).
 channel(ch(_, _)).
 
 %% Usage:

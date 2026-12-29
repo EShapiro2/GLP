@@ -26,7 +26,10 @@ exported procedure(X, Y) relay_recv(Stream(X), Channel(Stream(X), Y)?, Channel(S
 relay_recv([X?|Out1?], Ch, Ch2?) :- receive(X, Ch?, Ch1) | relay_recv(Out1, Ch1?, Ch2).
 relay_recv([], Ch, Ch?).
 
-exported procedure bind_response(String?, Term, Term).
+Answer(X, Y) ::= accept(Channel(X, Y)) ; no.
+Opened(X, Y) ::= ch(X, Y?) ; none.
+
+exported procedure(X, Y) bind_response(String?, Answer(Y, X), Opened(X, Y)).
 bind_response(yes, accept(RemoteCh?), LocalCh?) :- new_channel(LocalCh, RemoteCh) | true.
 bind_response(no, no, none).
 
