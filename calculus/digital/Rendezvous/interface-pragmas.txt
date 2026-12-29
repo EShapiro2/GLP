@@ -3,7 +3,7 @@ Interface pragmas.
 Look: 🛰️, network
 Open server: Carol [Open server]
 Invite by link: Alice [Sign link] <link> [Invite by link]
-Use link: Bob [Use link] <alice> <link>
-Reconnection: Bob [Permit] <alice> <perm>
-  Alice [Reach]
+Use link: Bob [Use link] <link>
+Reconnection: Bob [Permit] <perm>
+  Alice [Reach] <request>
   Bob [Withdraw] <perm>
