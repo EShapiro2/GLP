@@ -71,6 +71,6 @@ Escrow: Carol [Release] <amount>
   Voter [Vote of Alice for Return]
   CarolOfficer [Return for Carol and Alice] <denomination>
   AliceOfficer: CarolOfficer asks to return coins held by the organisation Carol to your organisation Alice.
-Dividend: Alice [Set dividend] <dividend> <votes>
+Dividend: Alice [Set dividend] <dividend>
   Erin [Vote on dividend] <dividend>
   Bob [Claim] <total> <dividend> [Claim own coins] <total> <dividend> [Claim coins of the corporation] <total> <dividend>

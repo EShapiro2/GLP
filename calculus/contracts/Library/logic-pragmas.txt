@@ -1,5 +1,5 @@
 Library
-Library extends Knowledge.
+Library is a subcontract of Knowledge.
 Alice and Bob are parties, Tome a thing, Day a day and Today a date.
 1. ◆ Shelve: Alice may put Tome on her shelf under a new name of hers. Tome is a thing of Alice's own.
 2. ■ Lend: Alice may lend Bob Tome from her shelf until Day, with the consent of Bob, provided Alice and Bob know each other, Alice and Bob have the date Today and Day is more than Today.

@@ -20,8 +20,8 @@ Leave, Expel: Bob [Leave] <director>
 Bank deposit: Bob [Bank deposit] <amount>
 Loan: Alice [Loan] <denomination> <amount> <maturity> <total>
   Bob: Alice offers you coins of Orga for your bonds.
-  Alice [Loan by the directors] <denomination> <amount> <maturity> <total> <votes>
+  Alice [Loan by the directors] <denomination> <amount> <maturity> <total>
   Bob: Alice offers you coins of Orga for your bonds.
   Erin [Vote to lend] <amount> <maturity>
-Set lending limit: Alice [Set lending limit] <limit> <votes>
+Set lending limit: Alice [Set lending limit] <limit>
   Erin [Vote on lending limit] <limit>

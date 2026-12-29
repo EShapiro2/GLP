@@ -2,5 +2,5 @@ Public Websites
 Interface pragmas.
 Look: 🌍, network
 Open mirror: Carol [Open mirror]
-Mirroring: Alice [Adopt] <addr> <pages>
-  Alice [Push] <pages> [Abandon]
+Mirroring: Alice [Adopt] <addr>
+  Alice [Push] [Abandon]

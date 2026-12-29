@@ -39,6 +39,7 @@ import 'glp_sources.dart';
 import 'invitation_link.dart';
 import 'manifests/superapp_ui.dart';
 import 'phone_network.dart';
+import 'saved_identity.dart';
 import 'scripted_person.dart';
 import 'superapp_apps.dart';
 import 'superapp_host.dart';
@@ -184,6 +185,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       final reporter = debugLogOn ? _reporter : null;
       final net = await PhoneNetwork.open(
           persona: _persona,
+          askNewIdentity: _askNewIdentity,
           middleware: debugLogOn && reporter != null
               ? [layerActions(reporter)]
               : const []);
@@ -196,7 +198,8 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       // keeps its agent's state apart, one store for each scripted person.
       final support = await getApplicationSupportDirectory();
       final kept = script == null ? _persona : '$_persona-${script.mode}';
-      final store = FileAgentStateStore('${support.path}/agents/$kept.state');
+      final store = FileAgentStateStore(
+          '${agentsDirectory(support).path}/$kept.state');
       // The app installed, as the platform names it, which the runtime keeps
       // with the program and self_app/2 assigns (app_identity.dart).  On a
       // phone an app always names its identity: where the platform names
@@ -268,11 +271,19 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       }
       if (mounted) setState(() {});
       _screenChanged();
+    } on SavedIdentityRefused catch (e, stack) {
+      _caught(e, stack);
+      if (mounted) setState(() => _setStatus('$e'));
     } catch (e, stack) {
       _caught(e, stack);
       if (mounted) setState(() => _setStatus('Error: $e'));
     }
   }
+
+  /// The person's answer where the app refuses the saved identity
+  /// (saved_identity.dart); false where the screen is gone.
+  Future<bool> _askNewIdentity() async =>
+      mounted && await askNewIdentity(context);
 
   @override
   Widget build(BuildContext context) {
