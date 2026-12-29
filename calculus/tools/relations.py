@@ -633,6 +633,7 @@ def puts(base, n):
         cites.add(mm.group(2))
         if mm.group(3):
             put[mm.group(1)] = (mm.group(4), mm.group(3))
+            put.setdefault(re.sub(r'^.+?:\d+ ', '', mm.group(2)), (mm.group(4), mm.group(3)))      # the act under the name that its contract gives it, no renaming having renamed it (CSSN T24, 2026-12-29)
     if not put:
         return base
     out = []
