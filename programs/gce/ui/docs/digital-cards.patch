@@ -1,6 +1,6 @@
 --- a/programs/gce/ui/App.ui
 +++ b/programs/gce/ui/App.ui
-@@ -7,46 +7,57 @@
+@@ -7,51 +7,62 @@
      LIST Apps: "Alice has App of Carol installed" STARTS App OPENS App
  
  SCREEN People ABOUT Alice:
@@ -75,12 +75,18 @@
      Delist: Alice may delist from Dave Prog of Bob, Dave FROM guardian, Bob TYPED, Prog TYPED
  
  SCREEN App ABOUT "Alice has App of Carol installed":
+     QUESTIONS
+-    SHOW: participant
++    SHOW: program_participant
+     Invite: Alice may invite Bob to join in App of Carol, Bob FROM friend
+     Offer: Alice may offer App of Carol to Bob, Bob FROM friend
+     Leave: Alice may leave App of Carol
 @@ -64,7 +75,7 @@
  
  SCREEN Person ABOUT Bob:
      QUESTIONS
 -    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving
-+    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving, encountered, link_received, lookup_shown, lookup_unshown, program_request, serial_reserved, supplied
++    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, program_participant, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving, encountered, link_received, lookup_shown, lookup_unshown, program_request, serial_reserved, supplied
      Befriend: Alice and Bob may jointly become friends
      Trust: Alice may declare trust in Bob as a developer, Bob FROM knows
      Untrust: Alice may withdraw her declaration of trust in Bob as a developer, Bob FROM trusts_developer
