@@ -1,7 +1,7 @@
 % Gossip: the contract, the one copy, its owner's.
 % Owner: GM (Udi, 2026-11-19, approving the text, reported by the coordinator; Udi, 2026-11-20, "yes" to writing it, in the thread Grassroots Matching).
 % Paper: GM, Anonymous Grassroots Matching, in preparation (EShapiro2/GM-Grassroots-Matching), which prints it in its box.
-% Last changed: 2026-12-29, GM T4: the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: the Logic pragmas have the rest of the budget with no name of its own, as on GLP branch spheres at 8c39dbf40; before, 2026-11-20, first written, the text as Udi approved it; the Logic pragmas are the Calculus's, written by adopt.py on 2026-11-21; no Interface pragmas yet.
+% Last changed: 2026-12-29, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: the Logic pragmas have the rest of the budget with no name of its own, as on GLP branch spheres at 8c39dbf40; before, 2026-11-20, first written, the text as Udi approved it; the Logic pragmas are the Calculus's, written by adopt.py on 2026-11-21; no Interface pragmas yet.
 Gossip
 Gossip inherits from Friendship.
 *Posts* have a *budget*: what a post has when made, and the *cost* of a forward. Gossip has a *gossip protocol*: to which of their friends a holder may forward a post, and with what part of the rest of the budget. A person *holds* any post they made or forwarded to them.
@@ -20,3 +20,8 @@ After x makes p with the budget n, which requires that x has not made the post p
 After x forwards p to y with the budget n: y holds the post p from x, y holds the post p and y has the budget n for p.
 Computable: x sees that n is a budget of a new post; x sees that n covers the cost of a forward; x sees that the gossip protocol forwards p to y from the rest of n with m.
 Functional: x sees that the gossip protocol forwards p to y from the rest of n with m.
+Interface pragmas
+Look: 💬, social
+Posts: the posts Alice holds.
+Post: Alice [Post] <post> <budget>
+Tell: Alice [Tell]
