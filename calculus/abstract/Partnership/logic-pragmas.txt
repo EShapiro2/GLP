@@ -2,7 +2,7 @@ Partnership
 Partnership inherits from Corporation.
 A *partnership* is a corporation whose bylaws name one role, *partner*, held by every officer; a person joins only with the consent of every partner.
 Bob is a person, Orga a partnership, Motion a motion.
-1. ■ Join: Organisation:3 Join, only if Orga does not have Motion taken, Orga sees that every partner of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga has Motion taken.
+1. ■ Join: Organisation:3 Join, only if Orga has Motion proposed, Orga sees that every partner of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga is done with Motion.
 2. ○ Partners' liability. Every partner will be accountable at law for the undertakings of Orga, with Orga.
 Logic pragmas.
 Vocabulary: z sees that every partner of z voted for m = all_partners(z,m).
