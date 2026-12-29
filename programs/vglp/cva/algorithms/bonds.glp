@@ -1,0 +1,13 @@
+%% bonds.glp --- the algorithm of the computable phrase of Bonds, "x sees that e has come" (IVMAT, Appendix B, "Computable phrases", kind 2).  The form is in ../compiler/README.md.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure time#date_of(Integer?, Integer).
+
+%% The date of the current time of x is e or later.
+exported procedure has_come(Value?, Agent?, Store?, YesNo).
+has_come(E, _, St, B?) :- atoms # rows(time, St?, Rs), time_reached(Rs?, E?, B).
+procedure time_reached(Rows?, Value?, YesNo).
+time_reached([[T]|_], E, B?) :- integer(T?) | time # date_of(T?, D), date_reached(D?, E?, B).
+time_reached(_, _, no) :- otherwise | true.
+procedure date_reached(Integer?, Value?, YesNo).
+date_reached(D, E, yes) :- integer(E?), E? =< D? | true.
+date_reached(_, _, no) :- otherwise | true.
