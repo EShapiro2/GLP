@@ -4,13 +4,13 @@ Look: 📈, money
 Issue: AliceOfficer [Issue for Alice]
   Proposer [Proposal of Alice for Issue] <amount> <type>
   Voter [Vote of Alice for Issue]
-Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>
+Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>
   Bob: Alice asks to swap shares with you.
   AliceOfficer [Swap for Alice]
   Bob: AliceOfficer asks to swap shares of the organisation Alice with you.
   Proposer [Proposal of Alice for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Alice for Swap]
-  Alice [Swap for Bob] <officer of the other party> <amount given> <issuer wanted> <amount wanted> <votes of the other party>
+  Alice [Swap for Bob] <officer of the other party> <amount given> <amount wanted> <votes of the other party>
   BobOfficer: Alice asks to swap shares with your organisation Bob.
   Proposer [Proposal of Bob for Swap] <amount given> <type given> <amount wanted> <type wanted>
   Voter [Vote of Bob for Swap]
