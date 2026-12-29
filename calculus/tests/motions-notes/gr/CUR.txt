@@ -1,0 +1,9 @@
+CUR: A Currency
+A *party* to a contract is whoever has an identity.
+Alice and Bob are parties, Sum and Days numbers.
+1. ■ Pay: Alice may pay Bob Sum Alice-coins, provided Alice knows Bob.
+2. ■ Pay late: Alice may pay Bob Sum Alice-coins at Days days of delay, provided Alice knows Bob and Bob allows Alice Days days.
+Logic pragmas.
+Vocabulary: x knows y = knows(x,y); x holds n y-coins = coin(x,y,*n); x allows y d days = allows(x,y,d).
+After x pays y n x-coins: no longer x holds n x-coins and y holds n x-coins.
+After x pays y n x-coins at d days of delay: no longer x holds n x-coins and y holds n x-coins.

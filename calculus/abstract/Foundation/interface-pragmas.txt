@@ -1,7 +1,3 @@
 Foundation
 Interface pragmas.
 Look: 🎗️, care
-Join: Bob [Join] <trustee>
-  Alice: Bob asks to become a participant of Orga.
-  Decider: Bob asks to become a trustee of Orga.
-  Codecider: Bob asks to become a trustee of Orga.

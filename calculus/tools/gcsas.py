@@ -1160,6 +1160,10 @@ class World:
             out.append((sp["vkey"], fams))
         return out
 
+    def is_of(self, n, base):
+        """n is base, or inherits from it."""
+        return n == base or n in self.known and any(self.is_of(p, base) for p in first_line(self.contract(n), self.known)[0])
+
     def party_specs(self, n, lex, parents, subs):
         """The ward's forms of the acts of parties, which a contract with wards (its lexicon has GnW's role 'those who
         decide for z') derives of the acts it has whose guards include names that the act's own contract declares
@@ -1194,6 +1198,10 @@ class World:
             kinds = kinds_line(self.contract(origin)) if origin in self.known else {}
             rs = [g for g in e["guards"] if "(" not in g and "party" in kinds.get(g, ())]
             if not rs:
+                continue
+            # an officer takes for an organisation the acts of notes, which Financial Organisation is to write; another act
+            # taken for an organisation or for a ward is written in the contract that has it (Calculus T32, 2026-12-29)
+            if not any(self.is_of(origin, b) for b in NOTES):
                 continue
             agents = {x for x, ks in kinds.items() if ks & {"person", "party", "organisation", "ward"}}
             kn = [p for t, p, a in lex.basic if t == KNOWS]
@@ -1772,7 +1780,7 @@ def kinds_line(c):
             if k.startswith("possibly"):
                 continue
             if len(names) > 1:
-                k = "child" if k == "children" else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
+                k = "child" if k == "children" else "list" + k[5:] if k.startswith("lists of ") else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
             for x in names:
                 out.setdefault(x, set()).add(k)
     return out
@@ -2540,6 +2548,7 @@ def refl_phrase(lex):
 
 
 WRITTEN = "Acts of the organisation."
+NOTES = ("Notes",)      # the contracts whose acts, with those of each contract that inherits from one, have derived acts, taken for an organisation or a ward
 NO_WARD = {}        # contract -> the forms of kinds of note first met in it, which binds GO's states of a motion, and so have no ward's form (party_specs)
 
 

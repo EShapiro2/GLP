@@ -1,0 +1,13 @@
+S          commute yes; return equivalent; recover equivalent
+names: 0 names of two kinds neither of which is under the other
+1 contracts, 0 with a fault
+--- sasx/S.txt
+S: Seals (expanded schemas)
+S:0 - | Alice and Bob are persons, Item an item, Seals and Chain lists of signatures.
+S:0 - | Computable: x signs t after s with r.
+S:0 - | Functional: x signs t after s with r.
+S:1 ■ Forward: holds(Bob,Item,Seals) <- knows(Alice,Bob), holds(Alice,Item,Seals) guarded by Alice.
+S:2 ■ Ask: request(Bob,Alice,Item) <- knows(Alice,Bob), ~request(Bob,Alice,Item) guarded by Alice.
+S:3 ■ Carry: ~request(Alice,Bob,Item), holds(Bob,Item,Chain) <- knows(Alice,Bob), request(Alice,Bob,Item), holds(Alice,Item,Seals), signs(Alice,Item,Seals,Chain).
+--- syntax S
+S:1 Forward: W6, a guard, and Seals of the head is a list of signatures, a recursive type

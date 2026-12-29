@@ -1,0 +1,36 @@
+CLB        commute yes; return yes; recover same
+CUR        commute yes; return yes; recover equivalent
+ORG        commute yes; return yes; recover same
+OCUR       commute yes; return yes; recover same
+names: 0 names of two kinds neither of which is under the other
+4 contracts, 0 with a fault
+--- sasx/CLB.txt
+CLB: A Club Fund (expanded schemas)
+CLB:0 - | Alice is a party, Sum a number.
+CLB:1 ■ Pay: fund(Alice,Sum) <- guarded by Alice.
+--- sasx/CUR.txt
+CUR: A Currency (expanded schemas)
+CUR:0 - | A *party* to a contract is whoever has an identity.
+CUR:0 - | Alice and Bob are parties, Sum and Days numbers.
+CUR:1 ■ Pay: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum) <- knows(Alice,Bob), coin(Alice,Alice,*Sum) guarded by Alice.
+CUR:2 ■ Pay late: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum) <- knows(Alice,Bob), allows(Bob,Alice,Days), coin(Alice,Alice,*Sum) guarded by Alice.
+--- sasx/OCUR.txt
+OCUR: Organisations in a Currency and a Club (expanded schemas)
+OCUR:0 - | Bob is a person, Orga an organisation, Motion an act of Orga, Alice a party, Sum and Days numbers.
+ORG:0 - | Parameters: x is entitled to vote on m in z; the votes decide m according to the bylaws of z; x is entitled to take m for z.
+ORG:1 ■ Vote: vote(Orga,Bob,Motion) <- voter(Bob,Orga,Motion), ~vote(Orga,Bob,Motion) guarded by Bob.
+ORG:2 ■ Retire: retired(Orga) <- ~retired(Orga) guarded by deciders(Orga).
+CUR:0 - | A *party* to a contract is whoever has an identity.
+CUR:1 ■ Pay: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum) <- knows(Alice,Bob), coin(Alice,Alice,*Sum) guarded by Alice.
+CUR:1 ■ Pay for Alice: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum), ~vote_pay_alice(Alice,_,Bob,Sum) <- knows(Alice,Bob), coin(Alice,Alice,*Sum), knows(AliceOfficer,Alice), knows(AliceOfficer,Bob), taker_pay_alice(AliceOfficer,Alice,Bob,Sum), decided_pay_alice(Alice,Bob,Sum) guarded by AliceOfficer taken for Alice by AliceOfficer.
+CUR:1 ■ Vote of Alice for Pay: vote_pay_alice(Alice,Voter,Bob,Sum) <- voter_pay_alice(Voter,Alice,Bob,Sum), knows(Alice,Bob), knows(Voter,Bob), ~vote_pay_alice(Alice,Voter,Bob,Sum) guarded by Voter.
+CUR:2 ■ Pay late: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum) <- knows(Alice,Bob), allows(Bob,Alice,Days), coin(Alice,Alice,*Sum) guarded by Alice.
+CUR:2 ■ Pay late for Alice: ~coin(Alice,Alice,*Sum), coin(Bob,Alice,*Sum), ~vote_pay_late_alice(Alice,_,Bob,Sum,Days) <- knows(Alice,Bob), allows(Bob,Alice,Days), coin(Alice,Alice,*Sum), knows(AliceOfficer,Alice), knows(AliceOfficer,Bob), taker_pay_late_alice(AliceOfficer,Alice,Bob,Sum,Days), decided_pay_late_alice(Alice,Bob,Sum,Days) guarded by AliceOfficer taken for Alice by AliceOfficer.
+CUR:2 ■ Vote of Alice for Pay late: vote_pay_late_alice(Alice,Voter,Bob,Sum,Days) <- voter_pay_late_alice(Voter,Alice,Bob,Sum,Days), knows(Alice,Bob), knows(Voter,Bob), ~vote_pay_late_alice(Alice,Voter,Bob,Sum,Days) guarded by Voter.
+CLB:1 ■ Pay: fund(Alice,Sum) <- guarded by Alice.
+--- sasx/ORG.txt
+ORG: An Organisation (expanded schemas)
+ORG:0 - | Bob is a person, Orga an organisation, Motion an act of Orga.
+ORG:0 - | Parameters: x is entitled to vote on m in z; the votes decide m according to the bylaws of z; x is entitled to take m for z.
+ORG:1 ■ Vote: vote(Orga,Bob,Motion) <- voter(Bob,Orga,Motion), ~vote(Orga,Bob,Motion) guarded by Bob.
+ORG:2 ■ Retire: retired(Orga) <- ~retired(Orga) guarded by deciders(Orga).

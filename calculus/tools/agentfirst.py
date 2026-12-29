@@ -35,6 +35,7 @@ NEW = {
     "n is a budget of a new post, for x": [("x sees that n is a budget of a new post", None, False)],
     "the gossip protocol forwards p to y with m of the rest of n, for x": [("x sees that the gossip protocol forwards p to y from the rest of n with m", None, True)],
     "the gossip protocol leaves x n of p": [("x sees that the gossip protocol leaves of p the budget n", None, True)],
+    "x has s as public pages": [("x has as public pages s", None, True)],
     "x has t as a first homepage": [("x has as a first homepage t", None, True)],
     "p carries the public key of k, for x": [("x sees that p carries the public key of k", None, True)],
     "d is named by the one of p and q whose public key has the smaller hash, for x": [("x sees that the one of p and q whose public key has the smaller hash names d", None, True)],

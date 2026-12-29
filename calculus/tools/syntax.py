@@ -20,6 +20,7 @@ origin, the label before its name.  The checks, by the names of the paper:
     W5 No guard    with no guard, each agent has a literal in the head, and the act changes a local state: the head has an
                    atom x:s with not x:s' in the body, s an instance of s', or it has no longer x:s with x:s in the body
                    and no atom at x that has a common instance with s (the Calculus at 48c7f75; Udi, 2026-12-29 13:53 UTC)
+    W6 Guard       with a guard, no variable of the head is of a recursive type, as 'Seals a list of signatures' of the names line
     W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
                    x, given defined inductively: a variable of a primitive body atom of x; x in Q, a variable of the head
                    that is not an agent variable, or that the implication creates, or that is an agent of an introductory
@@ -44,11 +45,9 @@ contract it inherits from (Definition Full text, item 5).
 
 Read as the paper's Section 5.3 has the implemented language: a role in place of a guard, 'deciders(Wendy)', guards for
 the agent it names; a guard that is a ward is a guard; 'no one' in a place of an effect, an argument '_' of a head
-literal, ends a fact for every agent, and W2 and W8 are not read of it.  W6 (each variable of the head of an answer
-type) holds of every contract here, whose types have no recursion and no parameters.  The computable predicates
-are those of numbers and constraints and those the 'Environment:' pragma names; of them today, sum, product and
-difference and those the 'Functions:' pragma names are functional, the value first as the tools write the atom (the paper's last argument), and last in today(x,t), the paper having no declaration of a functional
-computable predicate yet (record item 278 (e)).  A primitive body atom of x is a body atom x:s, and x occurs in it.  The agent variables of an
+literal, ends a fact for every agent, and W2 and W8 are not read of it.  The computable predicates are those of numbers
+and those that 'Computable:' names; of them sum, product and those that 'Functional:' names are functional, the value
+last.  A text of the owners of today may have a fact of numbers with no agent and its value first.  A primitive body atom of x is a body atom x:s, and x occurs in it.  The agent variables of an
 implication are its agents, the names that are the agent of a literal of some implication of the contract, and the
 names of a kind of agent in the names line.
 """
@@ -175,6 +174,11 @@ def check(n, w):
                     faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
             if not changes(H, B, prim, lambda x: is_var(x) and x not in consts):
                 faults.append('%s: W5, no guard, and the act may change no local state' % lab)
+        # W6
+        if Q:
+            for x in sorted({x for l in H for x in vs(l)}):
+                for k in sorted(k for k in kinds.get(x, ()) if k.startswith('list of ')):     # each other type of the contracts has neither recursion nor parameters, an answer type
+                    faults.append('%s: W6, a guard, and %s of the head is a %s, a recursive type' % (lab, x, k))
         # W7
         def given(x):
             return given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agents | agentnames, created)
