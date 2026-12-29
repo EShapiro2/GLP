@@ -14,7 +14,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 9f1
 
 ## State, checked 2026-12-29 at spheres 8c39dbf40
 
-- All sixteen pass gcsas.  All pass syntax.py, Charter since 9f1b88aa5, at spheres b3a91f935: its count is a computable phrase.  Its app no longer counts the votes, until the pragma defines the count and the compiler computes it (my mail to Calculus, IVMAT and GO, 2026-12-29, Blocking: yes).
+- All sixteen pass gcsas.  All pass syntax.py, Charter since 9f1b88aa5, at spheres b3a91f935: its count is a computable phrase.  Its app no longer counts the votes, until the pragma defines the count and the compiler computes it (IVMAT's item 27, GCE_inbox.md, 2026-12-29 15:25 UTC).  The phrase is computable only with change 4 of file 105 of the Calculus, which waits for Udi.  No app of Charter is printed from it until then.
 - `cascade.sh` exits 0 on twelve.  Foundation, Nonprofit and Partnership wait for GO's branch 272596de7 and Currencies' 942db9cfd.  Stays waits for `pragmas.sh`, line 992, IVMAT's, which Udi holds until that paper is done.
 - The list of faults, each with its owner, is `/mnt/project-files/gce/faults-2026-12-29/faults.md` of the project.
 
