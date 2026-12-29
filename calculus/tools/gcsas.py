@@ -85,6 +85,7 @@ ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform g
 KNDL = "Kind of note: "   # 'Kind of note: bond, y-bonds due Day for y-notes.': a kind of Notes's notes (Udi, 2026-11-16: special cases, not instances); see kind_forms
 KINDL = re.compile(r"^Kind of note: ([a-z]+), (.+?) for ([b-z])-notes(; its acts keep their names)?\.$")
 KINDR = re.compile(r"^Kind of note: ([a-z]+), ([A-Z][a-z]*)-denominated ([b-z])-([a-z]+)s(.*?) for ([b-z])-\4s\5\.$")      # 'Kind of note: coin, Dollar-denominated y-coins for y-coins.': the kind with one more place, its denomination
+CNTL = "Counted: "   # 'Counted: x holds n y-coins.': the last argument of the atom is a number of units (the Calculus, Section 2.2); read as *n in the atom
 REFL = "Reflexive: "   # 'Reflexive: x knows y.': every agent holding the state's atoms holds x knows x; no act adds or ends it
 ARITH = "Vocabulary: n is at most m = le(n,m); n is at least m = ge(n,m); n is more than m = gt(n,m); n is less than m = lt(n,m); n is m plus k = sum(n,m,k); n is m times k = product(n,m,k); n is the difference from m to k = difference(n,m,k); x is the author of t = author(x,t); x has undertaken c = undertake(x,c)."   # of every contract; 'x has undertaken c' of every vocabulary (the Calculus, item 283, R5); the author of an item is its first signer (GFP), read by toglp.py as eq(author_of(t), x)
 ACTOR = "Actor"   # in a citation: the first of those who take the act cited
@@ -482,16 +483,6 @@ def unwild(s, word="_"):
     return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", word, s)
 
 
-def none_text(s):
-    """A state of no one: its first unnamed place is 'no one', the others 'anyone'."""
-    k = [0]
-
-    def f(m):
-        k[0] += 1
-        return "no one" if k[0] == 1 else "anyone"
-    return re.sub(r"(?<![A-Za-z_])_(?![A-Za-z_])", f, s)
-
-
 def nouns_out(s):
     """'any role' for 'the role any', and 'no role' for 'the role no one'."""
     return re.sub(r"\bthe (%s) (no one|anyone|any)\b" % "|".join(sorted(NOUNS)), lambda m: ("no " if m.group(2) == "no one" else "any ") + m.group(1), s) if NOUNS else s
@@ -653,6 +644,7 @@ def read_gr(name, d="gr"):
     c.clauses = []     # (number, mark, text)
     c.kinds = []       # the kinds of note it declares: (word, noun, slot place, whether its acts keep their names)
     c.refines = []     # the kinds it gives one more place, their denomination: (word, the name of the denomination)
+    cnt = []           # the phrases of the 'Counted: ' lines, marked in the vocabulary once it is read
     dfl = []           # the 'Default: ' lines, read once every 'Parameters: ' line is
     for i, l in enumerate(lines[1:]):
         m = CLAUSE.match(l)
@@ -682,6 +674,9 @@ def read_gr(name, d="gr"):
             m = DERL.match(params_in(l, c.params))
             c.own.der[m.group(1)] = m.group(2)
             c.header.append(("prose", l))      # a kept declaration, as 'Computable:'
+        elif l.startswith(CNTL):
+            cnt.extend(params_in(l[len(CNTL):], c.params).rstrip(".").split("; "))
+            c.header.append(("prose", l))      # a kept declaration, as 'Reflexive:'
         elif l.startswith(OPL):
             c.own.op.extend(t for t in l[len(OPL):].rstrip(".").split("; ") if t not in c.own.op)
             c.header.append(("prose", l))      # a kept declaration, as 'Reflexive:'
@@ -739,6 +734,12 @@ def read_gr(name, d="gr"):
             c.header.append(("lex", l))
         else:
             c.header.append(("prose", l))
+    for t in cnt:
+        at = [i for i, e in enumerate(c.own.basic) if e[0] == t]
+        if not at:
+            raise Err("%s: '%s%s.' names no phrase of the vocabulary" % (name, CNTL, t))
+        s, p, a = c.own.basic[at[0]]
+        c.own.basic[at[0]] = (s, p, tuple(a[:-1]) + ("*" + a[-1],))
     c.dfl_later = []   # defaults of parameters a contract it is written from declares (CDC's of GO's), read with its lexicon
     for d in dfl:
         old = [t for t in c.own.par + [r[0] for r in c.own.roles] if d.endswith(" for " + t)]      # the parameter ends the line, which may itself say 'for' (take m for z); a role, as GnW's decision rule, is a parameter
@@ -892,7 +893,7 @@ def extras(new):
 
 def say(neg, phrase, effect):
     if re.search(r"(?<![A-Za-z_])_(?![A-Za-z_])", phrase):
-        return unwild(phrase, "no one") if neg and effect else ("not " if neg else "") + unwild(phrase, "any")
+        phrase = unwild(phrase, "any")      # 'any' in a condition and in an effect that ends (file 106 of Maths #51, change 1)
     return (("no longer " if effect else "not ") if neg else "") + phrase
 
 
@@ -3975,15 +3976,14 @@ def fold_states(lits, lex, actor=None):
 
 
 def effects_text(lits, lex):
-    """Effects, as basic states: a state, 'no longer' a state, or a state of no one."""
+    """Effects, as basic states: a state, or 'no longer' a state, in which a place may have 'any'."""
     ib, _ = inv_basic(lex)
     out = []
     for l in lits:
         t, b = tb_of(l, ib)
-        if WILD in l[2]:
-            out.append(nouns_out(none_text(fill(t, b)) if l[0] else unwild(fill(t, b), "any")))
-        else:
-            out.append(("no longer " if l[0] else "") + fill(t, b))
+        b = {k: "any" if v == WILD else v for k, v in b.items()}
+        s = fill(t, b)
+        out.append(("no longer " if l[0] else "") + (nouns_out(s) if WILD in l[2] else s))
     return join(out)
 
 
@@ -4046,6 +4046,9 @@ def best_phrase(e, lex, acts, gts, prefer=None, given=None):
             for full in subject_bindings(sv, b, gts):
                 if given and t == prefer:
                     full = dict(given, **full)
+                if t in lex.req and any(v not in full for v in tvars(t)):      # a place that only the conditions of the phrase name, as t of 'no longer x has the current time any'
+                    found = match_some(pattern(lex.req[t], lex), conditions(e), full)
+                    full = found[0][0] if found else full
                 if any(v not in full for v in tvars(t)) or (gts and not rest):
                     continue
                 conds = conditions(e)
@@ -4279,7 +4282,7 @@ def decompile(w, n):
     body, by = [], {}
     for e in entries:
         if e["label"].endswith(":0"):
-            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or DERL.match(e["text"]) or e["text"].startswith(CMPL) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
+            if e["label"] == n + ":0" and (e["text"].startswith(REFL) or e["text"].startswith(KNDL) or e["text"].startswith(ENVL) or DERL.match(e["text"]) or e["text"].startswith((CMPL, CNTL, "Functional: ", "Persistent: ")) or e["text"].startswith(PARL) or e["text"].startswith(DFLL)):
                 head_lines.append(e["text"])      # a declaration of the Logic pragmas, after the lexicon lines
             else:
                 head_lines.append(("prose", e["text"]))

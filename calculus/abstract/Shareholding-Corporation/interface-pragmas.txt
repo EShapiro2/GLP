@@ -2,11 +2,13 @@ Shareholding Corporation
 Interface pragmas.
 Look: 📈, money
 Shareholdings: the notes Alice holds.
-Officers and organs: Carol [Appoint] <person> <role>
+Officers and organs: Carol [Appoint] <person> <role> <act>
   Bob: Carol asks you to be an officer of the organisation Orga.
-  Alice [Establish]
+  Alice [Establish] <act>
   Bob: Alice asks that your ward Will be an organ of her organisation Orga.
-  Carol [End officer]
+  Carol [End officer] <act>
+  Carol [Officer expel] <act>
+  Alice [Retire] <act>
   Bob [Resign] [Officer unfriend]
 Issue: AliceOfficer [Issue for Alice] <type> <denomination>
   Proposer [Proposal of Alice for Issue] <amount> <type>
@@ -73,4 +75,4 @@ Escrow: Carol [Release] <amount>
   AliceOfficer: CarolOfficer asks to return coins held by the organisation Carol to your organisation Alice.
 Dividend: Alice [Set dividend] <dividend>
   Erin [Vote on dividend] <dividend>
-  Bob [Claim] <total> <dividend> [Claim own coins] <total> <dividend> [Claim coins of the corporation] <total> <dividend>
+  Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>
