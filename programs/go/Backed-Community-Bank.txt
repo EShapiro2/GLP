@@ -15,18 +15,15 @@ Alice is a person, Orga a community.
 Logic pragmas
 Backed Community Bank inherits from Community Bank.
 *f* is a fraction, 0 ≤ f < 1. Orga's *account* is a bank account in Dollars, held in Orga's name by its treasurers. A treasurer, Alice, is *backed* when the Alice-coins Orga holds are at most the Dollars Alice paid into the account and the coins Alice holds of the other treasurers, leaving out the fraction f of them of whom she holds the most.
-Alice is a person, Orga a community.
+Alice is a person, Orga a community, Motion an act.
 1. ○ Treasurers. Appoint: Organisation:4 Appoint, only if Carol sees that every treasurer stays backed. Resign: Organisation:4 Resign, only if Bob sees that every treasurer stays backed. End officer: Organisation:4 End officer, only if Carol sees that every treasurer stays backed. Officer unfriend: Organisation:4 Officer unfriend, only if Bob sees that every treasurer stays backed. Leave: Organisation:3 Leave, only if Bob sees that every treasurer stays backed. Officer leave: Organisation:3 Officer leave, only if Bob sees that every treasurer stays backed. Expel: Organisation:3 Expel, only if Alice sees that every treasurer stays backed. Officer expel: Organisation:3 Officer expel, only if Carol sees that every treasurer stays backed. Swap: Notes:2, only if Alice sees that every treasurer stays backed. Pay: Notes:3, only if Alice sees that every treasurer stays backed. Deposit: Notes:4 Deposit, only if Alice sees that every treasurer stays backed. Release: Notes:4 Release, only if Carol sees that every treasurer stays backed. Return: Notes:4 Return, only if Carol sees that every treasurer stays backed. Pay issuer: Coins:1, only if Alice sees that every treasurer stays backed. Redeem: Bonds:1, only if Alice sees that every treasurer stays backed. Deposit own coins: Denominated Currencies:2 Deposit own coins, only if Alice sees that every treasurer stays backed. Deposit with the issuer: Denominated Currencies:2 Deposit with the issuer, only if Alice sees that every treasurer stays backed. Deposit own bonds: Denominated Currencies:2 Deposit own bonds, only if Alice sees that every treasurer stays backed. Deposit bond with the issuer: Denominated Currencies:2 Deposit bond with the issuer, only if Alice sees that every treasurer stays backed. Pay: Denominated Currencies:4, only if Alice sees that every treasurer stays backed.
 2. ■ Draw: Community Bank:1, only if Orga sees that Alice stays backed.
-3. ◆ Record: The treasurers of Orga may record a Dollar as paid into the account of Orga by Alice, with the consent of Alice, provided Orga is an organisation and Alice is a treasurer of Orga. Alice, a treasurer, may pay Dollars into the account, and the treasurers may then jointly record them as paid in by Alice.
+3. ◆ Record: Alice may record her Dollar as paid into the account of Orga by Motion, provided Orga is an organisation, Alice is a treasurer of Orga, Orga does not have Motion taken, Orga sees that every treasurer of Orga voted for Motion and Orga is to record a Dollar as paid in by Alice by Motion. Alice, a treasurer, may pay Dollars into the account, and the treasurers may then jointly record them as paid in by Alice.
 4. ○ Fiat redemption. Community Bank:2, from the account while it holds Dollars, and from a treasurer if it holds none.
 Logic pragmas.
-Vocabulary: x sees that every treasurer stays backed = all_stay_backed(x); z sees that x stays backed = stays_backed(z,x); z has a Dollar recorded as paid in by x = paid_in(z,x).
-Roles: the treasurers of z = treasurers(z), listed by z has y in the role Treasurer and y holds the role Treasurer in z.
-After g records a Dollar as paid into the account of z by x: z has a Dollar recorded as paid in by x.
-Computable: x sees that every treasurer stays backed; z sees that x stays backed.
+Vocabulary: x sees that every treasurer stays backed = all_stay_backed(x); z sees that x stays backed = stays_backed(z,x); z has a Dollar recorded as paid in by x = paid_in(z,x); z sees that every treasurer of z voted for m = all_treasurers(z,m); z is to record a Dollar as paid in by x by m = to_record(z,m,x).
+After x records x's Dollar as paid into the account of z by m: z has m taken and z has a Dollar recorded as paid in by x.
+Computable: z sees that every treasurer of z voted for m; z is to record a Dollar as paid in by x by m; x sees that every treasurer stays backed; z sees that x stays backed.
 Interface pragmas
 Look: 🪙, money
-Record: Alice [Record] <treasurer>
-  Decider: Alice asks you to record the Dollars she paid into the account of Orga.
-  Codecider: Alice asks you to record the Dollars she paid into the account of Orga.
+Record: Alice [Record] <act>
