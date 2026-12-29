@@ -1373,6 +1373,30 @@ check "set_clock ends a wait_until whose time has come" "W = passed" "$a33d"
 check "set_clock ends a wait whose duration has passed" "U = passed" "$a33d"
 check_not "set_clock no abort" "ABORT" "$a33d"
 
+# --- A33e: The measures of the running machine (info/2) ---
+# info(M, N) assigns N the reading of the measure M: cpu_time, memory, peak_memory, reductions or heap.  The processor time and the heap grow over a computation; the reductions of a computation are the same in each run, here 4 and 2 for each integer counted; a goal whose measure is not yet known waits for it; and the checker refuses a constant that is no measure.
+a33e=$("$REPL_RUN" <<HEREDOC
+$TYPED/info_test.glp
+:limit 100000000
+grows(cpu_time, 200000, C).
+grows(heap, 1000, H).
+reductions_of(1000, R1).
+reductions_of(1000, R2).
+reductions_of(2000, R3).
+late_measure(L).
+info(speed, S).
+:quit
+HEREDOC
+2>&1)
+check "info cpu_time grows over a computation" "C = less" "$a33e"
+check "info heap grows over a computation" "H = less" "$a33e"
+check "info reductions of a computation" "R1 = 2004" "$a33e"
+check "info reductions are the same in the next run" "R2 = 2004" "$a33e"
+check "info reductions of twice the computation" "R3 = 4004" "$a33e"
+check "info waits for its measure" "L = more" "$a33e"
+check "info refuses a constant that is no measure" "No alternative of Measure? matches the constant speed" "$a33e"
+check_not "info no abort" "ABORT" "$a33e"
+
 # --- A34: Ackermann on Peano numerals (book/recursive/arithmetic_trees) ---
 # Clause 3's guard was compound(M?), ground(M?): compound refused M = 0, so
 # ackermann(s(0), s(0), A) failed, and every goal that reaches it with it.

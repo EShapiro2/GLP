@@ -1,0 +1,49 @@
+% info/2: the measures of the running machine.  A reading is taken before a computation and one after it, ordered by when_idle: the machine then has no other goal to reduce.
+
+Pair ::= pair(Integer, Integer).
+Order ::= less ; equal ; more.
+
+% The two readings of a measure, one before and one after the integers from N down to 1 are counted.
+procedure around(Measure?, Integer?, Pair).
+around(M, N, pair(A?, B?)) :-
+  constant(M?) |
+  first(M?, A), count_after(A?, N?, D), second(D?, M?, B).
+
+procedure first(Measure?, Integer).
+first(M, A?) :- when_idle | info(M?, A).
+
+procedure count_after(Integer?, Integer?, Integer).
+count_after(A, N, D?) :- integer(A?) | count(N?, D).
+
+procedure count(Integer?, Integer).
+count(0, 0).
+count(N, D?) :- N? > 0 | N1 := N? - 1, count(N1?, D).
+
+procedure second(Integer?, Measure?, Integer).
+second(D, M, B?) :- integer(D?), when_idle | info(M?, B).
+
+procedure order(Pair?, Order).
+order(pair(A, B), less) :- A? < B? | true.
+order(pair(A, B), equal) :- A? =:= B? | true.
+order(pair(A, B), more) :- A? > B? | true.
+
+% The processor time and the heap grow over a computation, and the peak of the memory does not fall.
+procedure grows(Measure?, Integer?, Order).
+grows(M, N, O?) :- around(M?, N?, P), order(P?, O).
+
+% The reductions between the two readings: the same in every run.
+procedure reductions_of(Integer?, Integer).
+reductions_of(N, R?) :- around(reductions, N?, P), difference(P?, R).
+
+procedure difference(Pair?, Integer).
+difference(pair(A, B), D?) :- D := B? - A?.
+
+% A goal waits until its measure is known.
+procedure late_measure(Order).
+late_measure(O?) :- info(M?, N), measure(M), positive(N?, O).
+
+procedure measure(Measure).
+measure(memory) :- when_idle | true.
+
+procedure positive(Integer?, Order).
+positive(N, more) :- N? > 0 | true.

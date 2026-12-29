@@ -76,6 +76,7 @@ Body kernels are the mechanism by which GLP system-mode code (in `programs/self.
 
 | Kernel | Arity | Description |
 |--------|-------|-------------|
+| `_info` | 2 | `_info(M, N)` — N = the reading of the measure M: `cpu_time` (microseconds), `memory` and `peak_memory` (bytes), `reductions`, `heap` (cells) |
 | `_now` | 1 | `_now(T)` — T = current time in milliseconds since epoch |
 
 ### Mutual Reference (O(1) Stream Append)

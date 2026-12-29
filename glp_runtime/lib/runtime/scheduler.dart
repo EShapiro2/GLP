@@ -344,12 +344,15 @@ class Scheduler {
         termFormatter: _termFormatter,
         onReduction: onReduction,
       );
+      rt.runUnderWay = cx;
       final result = runner.runWithStatus(cx);
+      rt.runUnderWay = null;
 
       // Track if reduction occurred; a goal that reduced leaves the suspended
       // list.
       final hadReduction = cx.reduced;
       reductions += cx.reductions;
+      rt.reductionsOfEndedRuns += cx.reductions;
       _returnContext(cx);
       if (hadReduction) suspendedGoals.remove(act.id);
 

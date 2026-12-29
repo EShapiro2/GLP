@@ -205,6 +205,7 @@ redeem(T, Result?) :- wait_until(T?) | Result = done.
 
 *Time:*
 - `'_now'(T)` - Bind T to current Unix milliseconds since epoch
+- `'_info'(M, N)` - Bind N to the reading of the measure M of the running machine
 
 *Mutual references (O(1) stream append):*
 - `'_allocate_mutual_reference'(InitialTail, Ref)` - Create mutual reference
@@ -253,6 +254,7 @@ Result? := X + Y :-
 - `:=/2` - Arithmetic evaluation and assignment (recursive GLP clauses calling arithmetic body kernels)
 - `=../2` - Term composition (list to term, using the `'_list_to_tuple'` body kernel); `..=/2` - Term decomposition (term to list, using `'_tuple_to_list'`)
 - `now/1` - Clock access (calls `'_now'` body kernel)
+- `info/2` - Processor time, memory, reductions and heap (calls `'_info'` body kernel)
 
 **Safety Guarantee**: System predicates' own clauses contain guards that ensure body kernels are called safely.
 

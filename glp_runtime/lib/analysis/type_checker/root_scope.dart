@@ -144,6 +144,7 @@ const Set<String> builtinProcedures = {
   // Time and random
   '_now/1',
   '_set_clock/1',
+  '_info/2',
   '_random/4',
   '_split_random_seed/3',
   // Simulated time

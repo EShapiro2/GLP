@@ -1,0 +1,27 @@
+% What a computation uses, measured in GLP by info/2 and now/1.  At the prompt, with a program's file loaded beside this one:
+%   start(23, N, S), fib(N?, F), stop(S?, U).
+% start/3 waits until its input is ground and the machine has nothing else to do, takes the first reading, and then hands the input on, so the making of the input is not measured.  stop/2 takes the second reading once the machine has nothing left to do, and U is the difference.
+
+% The readings, in this order: the clock in milliseconds, the processor time in microseconds, the reductions, the cells of the heap, and the memory in bytes.
+Sample ::= sample(Integer, Integer, Integer, Integer, Integer).
+
+% What was used: the elapsed milliseconds, the microseconds of processor time, the reductions, the cells of the heap, the bytes by which the memory grew, and the peak of the memory in bytes.
+Used ::= elapsed(Integer) ; cpu_time(Integer) ; reductions(Integer) ; heap(Integer) ; memory(Integer) ; peak_memory(Integer).
+
+exported procedure(X) start(X?, X, Sample).
+start(X, Y?, S1?) :- ground(X?), when_idle | sample(S), release(S?, X?, Y, S1).
+
+procedure(X) release(Sample?, X?, X, Sample).
+release(S, X, X?, S?) :- ground(S?) | true.
+
+exported procedure stop(Sample?, List(Used)).
+stop(S, U?) :- ground(S?), when_idle | sample(S1), info(peak_memory, P), used(S?, S1?, P?, U).
+
+procedure sample(Sample).
+sample(sample(T?, C?, R?, H?, M?)) :-
+  now(T), info(cpu_time, C), info(reductions, R), info(heap, H), info(memory, M).
+
+procedure used(Sample?, Sample?, Integer?, List(Used)).
+used(sample(T, C, R, H, M), sample(T1, C1, R1, H1, M1), P,
+     [elapsed(DT?), cpu_time(DC?), reductions(DR?), heap(DH?), memory(DM?), peak_memory(P?)]) :-
+  DT := T1? - T?, DC := C1? - C?, DR := R1? - R?, DH := H1? - H?, DM := M1? - M?.

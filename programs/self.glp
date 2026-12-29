@@ -116,6 +116,10 @@ Content ::= String ; Module.
 Token ::= go(Number) ; stop.
 ClockStep ::= released(Number) ; stopped(Number).
 
+% A measure of the running machine, which info/2 reads: cpu_time in
+% microseconds, memory and peak_memory in bytes, reductions, and heap in cells.
+Measure ::= cpu_time ; memory ; peak_memory ; reductions ; heap.
+
 % Arithmetic expressions: the union of Number with the arithmetic operators and
 % functions of the catalogue, each over Exp (TGLP appendix-root-self.tex) --- the
 % binary +, -, *, /, //, mod and pow, and the unary abs, sqrt, sin, cos, tan,
@@ -507,6 +511,7 @@ procedure(X) '_string_to_term'(String?, X).
 % Time and random
 procedure '_now'(Integer).
 procedure '_set_clock'(Integer?).
+procedure '_info'(Measure?, Integer).
 procedure '_random'(Integer?, Integer?, Integer, Integer).
 procedure '_split_random_seed'(Integer?, Integer, Integer).
 
@@ -902,6 +907,12 @@ procedure set_clock(Integer?).
 set_clock(T) :-
   integer(T?) |
   '_set_clock'(T?).
+
+% info(M, N): N is the reading of the measure M of the running machine, after FCP's guard info/2.  A program takes the difference of two readings, one before a computation and one after it, and orders them by the data and by when_idle.
+procedure info(Measure?, Integer).
+info(M, N?) :-
+  constant(M?) |
+  '_info'(M?, N).
 
 % =============================================================================
 % SEEDED RANDOM (random/4)
