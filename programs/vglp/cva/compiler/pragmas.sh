@@ -1264,11 +1264,22 @@ sub functions_at {
     }
     return @fn;
 }
-# The variables that they give, taken again with each one given, once those of %$known are.
+# The same at each role but pl, the variables local to that role not among the others, since its agent finds them in its own state (the Calculus, W7: "The last argument of a functional computable body atom of x is also given by x", of each agent x of the act), as the stake S of Orga by the motion, "Orga is to set the stake at S by Motion" (GO T20, IVMAT_inbox.md, 2026-12-29 17:42 UTC).
+sub functions_elsewhere {
+    my ($S, $pl) = @_;
+    my @fn;
+    for my $q (grep { $_ != $pl } 1 .. scalar @{ $roles{$S} }) {
+        my %own;
+        for my $a (@{ $roles{$S}[$q - 1]{atoms}[2] }, grep { !cleared($_) } @{ $roles{$S}[$q - 1]{atoms}[1] }) { next if $computable{ atom_pred($a) }; $own{$_} = 1 for grep { /^v(.*)$/s && $locals{$S}{$1} } atom_keys($a) }
+        push @fn, map { [ $_->[0], [ grep { !$own{$_} } @{ $_->[1] } ] ] } functions_at($S, $q);
+    }
+    return @fn;
+}
+# The variables that they give, taken again with each one given, once those of %$known are; with $all, those that the atoms of the other roles give too.
 sub computed_from {
-    my ($S, $pl, $known) = @_;
+    my ($S, $pl, $known, $all) = @_;
     my %k = %$known; my %d;
-    my @fn = functions_at($S, $pl);
+    my @fn = (functions_at($S, $pl), $all ? functions_elsewhere($S, $pl) : ());
     while (1) {
         my @n = grep { !$k{$_} } map { @{ $_->[0] } } grep { !grep { !$k{$_} } @{ $_->[1] } } @fn;
         last unless @n;
@@ -1283,11 +1294,11 @@ sub field_keys3 {
     my %b = bound_keys($S, $pl);
     my %fills = map { $_ => 1 } @{ $svars{$S} };
     # The variables that functional computable atoms give, once the state or the fields give the others, are no fields, whatever their order in the request: Bob names the ad, and its currency and its budget are read in it.  One that is still not given, as where two give each other, is a field.
-    my %given = map { $_ => 1 } grep { !$b{$_} } map { @{ $_->[0] } } functions_at($S, $pl);
+    my %given = map { $_ => 1 } grep { !$b{$_} } map { @{ $_->[0] } } functions_at($S, $pl), functions_elsewhere($S, $pl);
     while (1) {
         my @out = field_keys4($S, \%b, \%given, \%fills);
         my %known = (%b, map { ($_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]") => 1 } @out);
-        my %c = map { $_ => 1 } computed_from($S, $pl, \%known);
+        my %c = map { $_ => 1 } computed_from($S, $pl, \%known, 1);
         my ($not) = grep { $given{$_} && !$c{$_} } map { $_->[0] eq "role" ? "r$_->[3]" : "v$_->[2]" } field_slots($S);
         return @out unless defined $not;
         delete $given{$not};

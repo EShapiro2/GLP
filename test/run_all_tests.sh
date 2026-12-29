@@ -4101,7 +4101,7 @@ CVA="$GLP_DIR/programs/vglp/cva"
 CVA_NAMES=$(mktemp)
 cat "$GLP_DIR/calculus/NAMES.txt" > "$CVA_NAMES"
 cva_cols=$(awk -F'|' '{ x = $1; gsub(/^[ \t]+|[ \t]+$/, "", x) } x == "name on main" { print NF; exit }' "$CVA_NAMES")
-for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZG XZL XZV; do
+for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZG XZL XZN XZS XZV; do
     cva_a=$(printf '%s' "$cva_x" | tr 'A-Z-' 'a-z_')
     if [ "$cva_cols" = 5 ]; then printf '%s | %s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a" "$cva_a"; else printf '%s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a"; fi >> "$CVA_NAMES"
 done
@@ -4501,6 +4501,20 @@ printf '%s\n' '% Extends: nothing.' 'XZL' 'Orga, Bob and Alice are persons.' '1.
 cva_pzl_out=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzl/XZL.txt" "[schema(pay, ['Orga', 'Bob', 'Alice'], [num('Sum'), num('Fee')], [rs(unguarded, [], [atom(vote, [any, role(2), num('Sum')])], [atom(majority, [role(2), num('Sum')]), atom(fee, [role(2), num('Fee')])], []), rs(unguarded, [atom(paid, [])], [], [], []), rs(guarded, [], [], [atom(person, [])], [])])]" 2>&1; echo "exit $?")
 rm -rf "$cva_pzl"
 check "CVA pragmas: a variable that only a computable atom names at another role is a field, and what a functional one gives there is none (majority)" "XZL: Pay: Alice \[Pay\] <organisation> <person> <amount>: fields Orga Bob Sum$" "$cva_pzl_out"
+# A functional computable atom at another role gives its value too, though that role records it: XZS, Alice sets the stake S of Orga by Motion, and Orga reads S in the motion, so <act> is the one field (GO T20, IVMAT_inbox.md, 2026-12-29 17:42 UTC) (elsewhere).  With the phrase not functional, S has no field, and the line is refused (elsewhere_not).
+cva_pzs=$(mktemp -d)
+cva_pzs_term="[schema(set_stake, ['Orga', 'Alice'], [num('S'), const('Motion')], [rs(unguarded, [atom(taken, [num('Motion')]), atom(stake, [num('S')])], [atom(stake, [any])], [atom(to_set_stake, [num('Motion'), num('S')])], [atom(taken, [num('Motion')])]), rs(guarded, [], [], [atom(person, []), atom(entitled, [role(1), num('Motion')])], [])])]"
+for cva_x in XZS XZN; do
+    { printf '%s\n' '% Extends: nothing.' "$cva_x" 'Orga and Alice are persons.' '1. ■ Stake. Alice may set the stake of Orga by Motion.' 'Logic pragmas' 'Vocabulary: z is to set the stake at n by m = to_set_stake(z,m,n); z has the stake at the number n = stake(z,n); z has m taken = taken(z,m); x is entitled to take m for z = entitled(x,z,m).' 'Computable: z is to set the stake at n by m; x is entitled to take m for z.'
+      [ "$cva_x" = XZN ] || printf '%s\n' 'Functional: z is to set the stake at n by m.'
+      printf '%s\n' 'Interface pragmas' 'Stakes: the stakes of Alice.' 'Stake: Alice [Set stake] <organisation> <act>'; } > "$cva_pzs/$cva_x.txt"
+done
+cva_pzs_f=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzs/XZS.txt" "$cva_pzs_term" 2>&1; echo "exit $?")
+cva_pzs_n=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzs/XZN.txt" "$cva_pzs_term" 2>&1; echo "exit $?")
+rm -rf "$cva_pzs"
+check "CVA pragmas: what a functional computable atom of another role gives has no field, though that role records it (elsewhere)" "XZS: Stake: Alice \[Set stake\] <organisation> <act>: fields Orga Motion$" "$cva_pzs_f"
+check "CVA pragmas: ... and pragmas.sh exits 0 (elsewhere)" "^exit 0$" "$cva_pzs_f"
+check "CVA pragmas: ... and where the atom is not functional the value is a field, and the line is refused (elsewhere_not)" 'refused; the fields the rule gives name Orga S Motion, and Motion is unnamed' "$cva_pzs_n"
 # A field may bear the type of a variable that an atom deleted at another role names, by the names line of the Logic pragmas: XZG, Alice, a guardian of Wendy, closes a group of hers, <group>, "Grupo a group" (CSSN T24, IVMAT_inbox.md, 2026-12-29 17:04 UTC) (by_type).  Two such variables of the type, and the field names neither (two_of_a_type).
 cva_pzg=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XZG' 'Alice and Wendy are persons.' '1. ■ Close. Alice may close a group of Wendy.' 'Logic pragmas' 'Alice and Wendy are persons, Grupo a group, Banda a group.' '1. ■ Close. Alice may close a group of Wendy.' 'Interface pragmas' 'Groups: the groups of Alice.' 'Close: Alice [Close] <group>' > "$cva_pzg/XZG.txt"
