@@ -17,7 +17,7 @@ import 'package:grassroots_networking_core/grassroots_networking_core.dart';
 /// the peers exchange ANNOUNCE first and run Noise XX"; "The responder
 /// enforces the trust level"; the final message "(message 2 of IK, message 3
 /// of XX)" retransmitted "until the other side's attestation message
-/// arrives"; protocol version 9, versions 8, 7 and 6 refused at the
+/// arrives"; layers whose versions do not agree refused at the
 /// handshake.
 ///
 /// GATT is a connection id per leg, `central:` or `peripheral:`, as the BLE
@@ -49,8 +49,9 @@ void main() {
             .newKeyPairFromSeed(Uint8List.fromList(List.filled(32, fill))),
       );
 
-  NoiseSessionManager manager(GrassrootsIdentity id) =>
-      NoiseSessionManager(identity: id, sodium: sodium!);
+  NoiseSessionManager manager(GrassrootsIdentity id,
+          {LayerVersions versions = LayerVersions.smartphone}) =>
+      NoiseSessionManager(identity: id, sodium: sodium!, versions: versions);
 
   GrassrootsPacket handshake(Uint8List payload) =>
       GrassrootsPacket(type: PacketType.noiseHandshake, payload: payload);
@@ -62,9 +63,12 @@ void main() {
   bool contains(Uint8List haystack, Uint8List needle) =>
       hexOf(haystack).contains(hexOf(needle));
 
-  /// The protocol version and the message kind an envelope opens with.
+  /// The sender's version and the message kind an envelope opens with.
   (int, int) envelopeHead(Uint8List payload) =>
-      (ByteData.sublistView(payload, 0, 2).getUint16(0), payload[2]);
+      (
+        LayerVersions.decode(payload).version,
+        payload[LayerVersions.length]
+      );
 
   bool Function(NoisePattern, Uint8List) knownOnly(Uint8List known) =>
       (pattern, key) =>
@@ -90,7 +94,7 @@ void main() {
         pattern: NoisePattern.ik,
         peerId: initiatorLeg,
       ))!;
-      expect(envelopeHead(m1), (9, 0x11));
+      expect(envelopeHead(m1), (10, 0x11));
       expect(contains(m1, alice.publicKey), isFalse,
           reason: 'the initiator\'s key travels encrypted to the expected one');
       expect(aliceSessions.handshakeRetransmitPayload(transport, bob.publicKey),
@@ -116,7 +120,7 @@ void main() {
       expect(atBob.provesPeer, isFalse,
           reason: 'message 1 may be a recorded one');
       final m2 = atBob.responsePayload!;
-      expect(envelopeHead(m2), (9, 0x12));
+      expect(envelopeHead(m2), (10, 0x12));
       expect(contains(m2, bob.publicKey), isFalse,
           reason: 'the responder never transmits its static key');
       expect(bobSessions.finalHandshakePayload(transport, alice.publicKey), m2,
@@ -185,7 +189,7 @@ void main() {
     // handshake completes: the pair's PAN session is live.
     store.dispatch(PeerAnnounceReceivedAction(
       publicKey: bob.publicKey,
-      protocolVersion: ProtocolHandler.protocolVersion,
+      protocolVersion: LayerVersions.smartphone.version,
       underSession: true,
       bleCentralDeviceId: 'central:bob-adv',
     ));
@@ -265,7 +269,7 @@ void main() {
     // handshake completes: the pair's PAN session is live.
     store.dispatch(PeerAnnounceReceivedAction(
       publicKey: bob.publicKey,
-      protocolVersion: ProtocolHandler.protocolVersion,
+      protocolVersion: LayerVersions.smartphone.version,
       underSession: true,
       bleCentralDeviceId: 'central:bob-adv',
     ));
@@ -419,14 +423,14 @@ void main() {
 
     final m1 = (await aliceSessions.startHandshake(transport, bob.publicKey,
         pattern: NoisePattern.xx, peerId: hexOf(bob.publicKey)))!;
-    expect(envelopeHead(m1), (9, 0x01));
+    expect(envelopeHead(m1), (10, 0x01));
     final atBob = await bobSessions.handleHandshakePacket(handshake(m1),
         transport: transport,
         peerId: hexOf(alice.publicKey),
         acceptFirstMessage: openFor);
     expect(atBob.sessionEstablished, isFalse);
     final m2 = atBob.responsePayload!;
-    expect(envelopeHead(m2), (9, 0x02));
+    expect(envelopeHead(m2), (10, 0x02));
     expect(bobSessions.handshakeRetransmitPayload(transport, alice.publicKey),
         m2);
 
@@ -438,7 +442,7 @@ void main() {
     expect(atAlice.sentFinal, isTrue);
     expect(atAlice.provesPeer, isTrue);
     final m3 = atAlice.responsePayload!;
-    expect(envelopeHead(m3), (9, 0x03));
+    expect(envelopeHead(m3), (10, 0x03));
     expect(aliceSessions.finalHandshakePayload(transport, bob.publicKey), m3);
 
     final done = await bobSessions.handleHandshakePacket(handshake(m3),
@@ -478,9 +482,10 @@ void main() {
         handshake(m1),
         transport: transport,
         acceptFirstMessage: (_, __) => true);
-    // The claim (after version and kind) is rewritten to Bob's.
+    // The claim (after the versions and the kind) is rewritten to Bob's.
     final tampered = Uint8List.fromList(atMallory.responsePayload!)
-      ..setRange(3, 35, bob.publicKey);
+      ..setRange(LayerVersions.length + 1, LayerVersions.length + 33,
+          bob.publicKey);
     final result = await aliceSessions.handleHandshakePacket(
         handshake(tampered),
         transport: transport,
@@ -1044,11 +1049,90 @@ void main() {
 
     // And a version-6 ANNOUNCE.
     final handler = ProtocolHandler(identity: alice, sodium: sodium!);
-    final record = handler.createAnnouncePayload();
-    record.setRange(32, 34, [0, 6]);
-    final resigned = Uint8List.fromList(
-        [...record.sublist(0, 34), ...handler.signBytes(record.sublist(0, 34))]);
+    final record = Uint8List.fromList([...alice.publicKey, 0, 6]);
+    final resigned =
+        Uint8List.fromList([...record, ...handler.signBytes(record)]);
     expect(() => handler.decodeAnnounce(resigned), throwsFormatException);
+  });
+
+  test(
+      'a server ahead of a smartphone, and compatible back to the version the '
+      'smartphone works with, makes a session with it by IK and by XX, and '
+      'each knows the versions of the other (GNA §2.6, "Versions")', () async {
+    if (skipped()) return;
+    const transport = PeerTransport.lan;
+    const ahead = LayerVersions(
+        kind: LayerKind.server,
+        version: 13,
+        earliest: 10,
+        withSmartphone: 10,
+        withServer: 13);
+    for (final pattern in NoisePattern.values) {
+      final phoneId = await identityFromSeed(0x45);
+      final serverId = await identityFromSeed(0x46);
+      final phone = manager(phoneId);
+      final server = manager(serverId, versions: ahead);
+      var from = phone;
+      var to = server;
+      Uint8List? message = await phone.startHandshake(
+          transport, serverId.publicKey,
+          pattern: pattern);
+      while (message != null) {
+        final result = await to.handleHandshakePacket(handshake(message),
+            transport: transport, acceptFirstMessage: (_, __) => true);
+        message = result.responsePayload;
+        (from, to) = (to, from);
+      }
+      expect(phone.peerVersions(transport, serverId.publicKey)!.version, 13);
+      final atServer = server.peerVersions(transport, phoneId.publicKey)!;
+      expect(atServer.kind, LayerKind.smartphone);
+      expect(ahead.talksAs(atServer), 10);
+    }
+  });
+
+  test(
+      'a peer whose versions do not agree with ours is refused at its first '
+      'message, before the trust check, and answered nothing', () async {
+    if (skipped()) return;
+    const transport = PeerTransport.wan;
+    final phoneId = await identityFromSeed(0x47);
+    final serverId = await identityFromSeed(0x48);
+    final server = manager(serverId, versions: LayerVersions.server);
+    // It works with a version of a server's layer that this server has not.
+    final phone = manager(phoneId,
+        versions: const LayerVersions(
+            kind: LayerKind.smartphone,
+            version: 11,
+            earliest: 10,
+            withSmartphone: 10,
+            withServer: 11));
+    final m1 = (await phone.startHandshake(transport, serverId.publicKey,
+        pattern: NoisePattern.ik))!;
+    var asked = false;
+    await expectLater(
+        server.handleHandshakePacket(handshake(m1),
+            transport: transport,
+            acceptFirstMessage: (_, __) => asked = true),
+        throwsFormatException);
+    expect(asked, isFalse);
+    expect(server.hasSession(transport, phoneId.publicKey), isFalse);
+  });
+
+  test('a version declaration altered on the way makes no session', () async {
+    if (skipped()) return;
+    const transport = PeerTransport.wan;
+    final alice = await identityFromSeed(0x49);
+    final bob = await identityFromSeed(0x4a);
+    final m1 = (await manager(alice).startHandshake(transport, bob.publicKey,
+        pattern: NoisePattern.ik))!;
+    // Version 11, still compatible back to 10: the two would agree.
+    final altered = Uint8List.fromList(m1)..setRange(0, 2, [0, 11]);
+    final bobSessions = manager(bob);
+    await expectLater(
+        bobSessions.handleHandshakePacket(handshake(altered),
+            transport: transport, acceptFirstMessage: (_, __) => true),
+        throwsFormatException);
+    expect(bobSessions.hasSession(transport, alice.publicKey), isFalse);
   });
 
   test(

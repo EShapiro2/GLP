@@ -18,6 +18,7 @@ import '../platform/compat.dart';
 import '../protocol/fragment_handler.dart';
 import '../protocol/message_transport.dart';
 import '../protocol/outbound_queue_store.dart';
+import '../protocol/layer_versions.dart';
 import '../protocol/protocol_handler.dart';
 import '../routing/message_router.dart';
 import '../session/application.dart';
@@ -138,9 +139,11 @@ class HeadlessGrassrootsNetwork {
           'a rendezvous server has a server address, and none was given');
     }
     store = Store<AppState>(appReducer, initialState: const AppState());
-    _protocolHandler = ProtocolHandler(identity: _identity, sodium: sodium);
+    _protocolHandler = ProtocolHandler(
+        identity: _identity, sodium: sodium, versions: LayerVersions.server);
     _fragmentHandler = FragmentHandler();
-    _noiseSessions = NoiseSessionManager(identity: _identity, sodium: sodium);
+    _noiseSessions = NoiseSessionManager(
+        identity: _identity, sodium: sodium, versions: LayerVersions.server);
     _messageRouter = MessageRouter(
       store: store,
       protocolHandler: _protocolHandler,

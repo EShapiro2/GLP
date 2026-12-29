@@ -683,8 +683,9 @@ class GrassrootsNetwork {
       final payload =
           _noiseSessions.handshakeRetransmitPayload(transport, pubkey);
       if (!identical(payload, message)) return;
-      // GNA Implementation Notes: message 1 "retransmitted at 0.8, 1.2, 2.4
-      // and 4.8 s, up to five attempts": the first send and four resends.
+      // GNA, Implementation Notes, "The handshake": message 1 again 0.8, 2.0
+      // and 4.4 s after it was first sent, a dial with no answer ending at
+      // 5 s; XX message 2 also at 9.2 s, until message 3 arrives.
       if (payload == null || attempt >= 4) return;
       attempt++;
       debugPrint('[noise] Retransmitting handshake to '
@@ -3666,7 +3667,8 @@ class GrassrootsNetwork {
     }
     store.dispatch(PeerAnnounceReceivedAction(
       publicKey: pubkey,
-      protocolVersion: ProtocolHandler.protocolVersion,
+      protocolVersion:
+          _noiseSessions.peerVersions(transport, pubkey)!.version,
       underSession: true,
       transport: transport,
       bleCentralDeviceId: centralId,
