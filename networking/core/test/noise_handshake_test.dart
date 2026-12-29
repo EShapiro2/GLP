@@ -1050,4 +1050,58 @@ void main() {
         [...record.sublist(0, 34), ...handler.signBytes(record.sublist(0, 34))]);
     expect(() => handler.decodeAnnounce(resigned), throwsFormatException);
   });
+
+  test(
+      'a packet accepted once is refused for the rest of its session, however '
+      'many newer ones came between (GLP issue 254)', () async {
+    if (skipped()) return;
+    const transport = PeerTransport.wan;
+    final alice = await identityFromSeed(0x31);
+    final bob = await identityFromSeed(0x32);
+    final aliceSessions = manager(alice);
+    final bobSessions = manager(bob);
+    final m1 = (await aliceSessions.startHandshake(transport, bob.publicKey,
+        pattern: NoisePattern.ik, peerId: 'bob-hex'))!;
+    final atBob = await bobSessions.handleHandshakePacket(handshake(m1),
+        transport: transport,
+        peerId: '127.0.0.1:9601',
+        acceptFirstMessage: knownOnly(alice.publicKey));
+    await aliceSessions.handleHandshakePacket(handshake(atBob.responsePayload!),
+        transport: transport,
+        peerId: 'bob-hex',
+        acceptFirstMessage: (_, __) => false);
+
+    Future<GrassrootsPacket> packet(int n) => aliceSessions.encryptPacket(
+        GrassrootsPacket(
+            type: PacketType.announce, payload: Uint8List.fromList([n & 0xff])),
+        transport: transport,
+        remotePubkey: bob.publicKey);
+    Future<int> open(GrassrootsPacket p) async => (await bobSessions
+            .decryptPacket(p,
+                transport: transport, remotePubkey: alice.publicKey))
+        .$1
+        .payload
+        .single;
+
+    final packets = [for (var n = 0; n < 2100; n++) await packet(n)];
+    expect(await open(packets[0]), 0);
+    expect(await open(packets[2]), 2, reason: 'one is late');
+    expect(await open(packets[1]), 1, reason: 'a late one is accepted once');
+    await expectLater(open(packets[1]), throwsStateError);
+    for (var n = 3; n < 2090; n++) {
+      await open(packets[n]);
+    }
+    for (final n in [0, 1, 2, 41, 42, 2089]) {
+      await expectLater(open(packets[n]), throwsStateError,
+          reason: 'packet $n was accepted before');
+    }
+
+    // A jump over more than the window: what was accepted stays refused, and
+    // one in the window that is late is accepted once.
+    final later = [for (var n = 0; n < 2200; n++) await packet(n)];
+    expect(await open(later.last), 2199 & 0xff);
+    await expectLater(open(packets[2089]), throwsStateError);
+    expect(await open(later[2198]), 2198 & 0xff);
+    await expectLater(open(later[2198]), throwsStateError);
+  });
 }

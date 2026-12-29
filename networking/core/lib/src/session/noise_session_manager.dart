@@ -1637,8 +1637,14 @@ class _NoiseTransportSession {
   /// Establishment).
   final Uint8List handshakeHash;
 
+  /// The window of the session's replay protection (GNA §2.6): the nonces a
+  /// packet may have beside the highest one accepted.  A nonce below it is
+  /// refused, so a nonce accepted once is never accepted again.
+  static const int _nonceWindow = 2048;
+
+  /// The nonces accepted that are in the window, and the highest of them.
   final Set<int> _receivedNonces = {};
-  final List<int> _receivedNonceOrder = [];
+  int _highestReceivedNonce = -1;
   int _sendNonce = 0;
 
   _NoiseTransportSession({
@@ -1677,9 +1683,7 @@ class _NoiseTransportSession {
     }
 
     final nonce = _nonceFromBytes(payload.sublist(1, 9));
-    if (_receivedNonces.contains(nonce)) {
-      throw StateError('Replay detected for secure payload nonce $nonce');
-    }
+    _refuseReplay(nonce);
 
     final ciphertext = payload.sublist(9);
     final secretBox = _secretBoxWithoutNonce(
@@ -1691,16 +1695,32 @@ class _NoiseTransportSession {
       secretKey: SecretKey(receiveKey),
       aad: _applicationAad(clearType),
     );
-    _rememberReceivedNonce(nonce);
+    // The same packet may have been decrypted meanwhile.
+    _refuseReplay(nonce);
+    _acceptNonce(nonce);
     return Uint8List.fromList(clear);
   }
 
-  void _rememberReceivedNonce(int nonce) {
+  void _refuseReplay(int nonce) {
+    if (nonce <= _highestReceivedNonce - _nonceWindow ||
+        _receivedNonces.contains(nonce)) {
+      throw StateError('Replay detected for secure payload nonce $nonce');
+    }
+  }
+
+  /// Only a packet that decrypted moves the window.
+  void _acceptNonce(int nonce) {
     _receivedNonces.add(nonce);
-    _receivedNonceOrder.add(nonce);
-    if (_receivedNonceOrder.length <= 2048) return;
-    final removed = _receivedNonceOrder.removeAt(0);
-    _receivedNonces.remove(removed);
+    if (nonce <= _highestReceivedNonce) return;
+    final lowest = nonce - _nonceWindow;
+    if (nonce - _highestReceivedNonce >= _nonceWindow) {
+      _receivedNonces.removeWhere((n) => n <= lowest);
+    } else {
+      for (var n = _highestReceivedNonce - _nonceWindow + 1; n <= lowest; n++) {
+        _receivedNonces.remove(n);
+      }
+    }
+    _highestReceivedNonce = nonce;
   }
 }
 
