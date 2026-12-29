@@ -3,10 +3,10 @@ Tennis Courts unites Digital Booking and Partners, and extends and augments the 
 The activity is tennis, the place is a *club*, an organisation that has a fixed number of courts, and the time is a slot.
 A booking is of the one who books and of a *partner*, and counts among the outstanding bookings of each.
 Alice and Carol are persons, Club an organisation, Court a court, Slot a slot.
-1. ■ Book: Digital Booking:1, only if Alice knows Carol, Carol is a participant of Club, Club has Carol as a participant, Carol has fewer outstanding bookings in Club than the bound and Club has Slot of Court partnered by no one, with the consent of Carol, and then Club has Slot of Court partnered by Carol and Carol has a booking of Slot of Court in Club.
-2. ■ Cancel: Digital Booking:2. Cancel partner: Carol withdraws from Slot of Court in Club, provided Club has Slot of Court booked by no one.
+1. ■ Book: Digital Booking:1, only if Alice knows Carol, Carol is a participant of Club, Club has Carol as a participant, Carol has fewer outstanding bookings in Club than the bound and Club does not have Slot of Court partnered by any, with the consent of Carol, and then Club has Slot of Court partnered by Carol and Carol has a booking of Slot of Court in Club.
+2. ■ Cancel: Digital Booking:2. Cancel partner: Carol withdraws from Slot of Court in Club, provided Club does not have Slot of Court booked by any.
 3. ■ Withdraw as partner: Carol may withdraw from Slot of Court in Club.
-4. ■ Partner: Alice and Carol may jointly partner Slot of Court in Club, provided Alice has a booking of Slot of Court in Club, Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one, Alice knows Carol, Carol is a participant of Club, Club has Carol as a participant and Carol has fewer outstanding bookings in Club than the bound.
+4. ■ Partner: Alice and Carol may jointly partner Slot of Court in Club, provided Alice has a booking of Slot of Court in Club, Club has Slot of Court booked by Alice, Club does not have Slot of Court partnered by any, Alice knows Carol, Carol is a participant of Club, Club has Carol as a participant and Carol has fewer outstanding bookings in Club than the bound.
 Logic pragmas.
 Renaming of Digital Booking: a court for a resource.
 Vocabulary: z has s of r partnered by x = partnered(z,r,s,x).
