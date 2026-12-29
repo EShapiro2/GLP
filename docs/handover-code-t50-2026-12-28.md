@@ -1,10 +1,10 @@
-# Code T50's handover, 2026-12-29 17:45 UTC
+# Code T50's handover, 2026-12-29 18:49 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
 ## Now
 
-1. **`main`** has everything that owners released on 29 December until 17:07 UTC.  Tests: glp_runtime 3036, glp_multiagent 337, and the suite's sections, all passed but four networking tests that need IPv6 and the four records of `simulation/CSSN/2026-10-25`, which wait for CSSN's new runs.
+1. **`main`** has everything that owners released on 29 December until 18:00 UTC, 52b8c808e.  Tests: glp_runtime 3036, glp_multiagent 341, and the suite's sections, all passed but four networking tests that need IPv6 and the four records of `simulation/CSSN/2026-10-25`, which wait for CSSN's new runs.
 2. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, its sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`.  It prints the servers' IPv6 addresses too (GLP issue 227): propose them for `services.json` to GSA T15.
 3. **The checker** has the Calculus's new W5 and W7.  When Calculus T32 tells Udi's yes to W5's new words, compare `programs/gsc/syntax.glp` with them at once.
 4. **Code's two rule files**, proposed without the helpers that no longer run: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  The coordinator asks Udi.  At his yes, merge both.
@@ -19,16 +19,17 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 
 ## Held
 
-Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres`, at its head, go then these branches, each at its head:
+Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres` go then these branches, each at its head; the owners' last mails to Code name them:
 
-- `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the first line and the other changes of the Logic pragmas from `spheres` (Calculus T32, 17:10 UTC).
-- GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m` 942db9cfd; then print Foundation, Nonprofit and Partnership.
-- GCE `claude/project-thread-1gjma6` f0d1ce0cc; GUI `claude/project-thread-m9hj8o` 1973d307b, the four cards.
-- GW `claude/gw-t7-w7-conditions` 291580bb2; print Websites and Public Websites.
-- GM `claude/project-thread-qlnybi` 5b9c30e24, its `Matching.txt` on the conflict; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
-- GRH, branch `GRH`, 4b5ad1420, four contracts.
-- GGGA `claude/ggga-t6-distrust` 97ae6d2fd; print; the rule of Distrust in `IFP_RULES` goes.
-- `IVMAT-buttons` cb61159c4, `IVMAT-cvgi` at its head, CSSN `claude/cssn-children-app-1798350706` 965d8104d, `Website-site`.
+- `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the printed Logic pragmas of `spheres` where they are behind (Calculus T32, 17:30 UTC).
+- GO `claude/project-thread-1qhwaq`, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m`; then print Foundation, Nonprofit and Partnership.
+- GCE `claude/project-thread-1gjma6`; GUI `claude/project-thread-m9hj8o`, the four cards.
+- GW `claude/gw-t7-w7-conditions`; print Websites and Public Websites.
+- GM `claude/project-thread-qlnybi`, its `Matching.txt` on the conflict; print its `.glp`; write "meeting key" in `Anonymous-Rendezvous.txt`.
+- GRH `GRH`.
+- GGGA `claude/ggga-t6-distrust`; print; the rule of Distrust in `IFP_RULES` goes.
+- `IVMAT-buttons`, `IVMAT-cvgi`, CSSN `claude/cssn-children-app-1798350706`, `Website-site`.
+- `IVMAT-envkinds` only after the owners have written the pragmas of the phrases from outside their contracts.
 
 Print no platform of a contract that counts votes, and none of a subcontract, until the new compiler takes them; `main` keeps the apps that it has.
 
