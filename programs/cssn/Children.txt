@@ -1,4 +1,4 @@
-% Children --- the contract, of the Childhood sphere; its text and Logic pragmas are EShapiro2/Children's, contracts/Children, branch print-c7c650cff, d7a67e6.
+% Children --- the contract, of the Childhood sphere; its text and Logic pragmas are EShapiro2/Children's, contracts/Children, main, 029363c.
 % Owner: CSSN.
 % Sphere: abstract.
 % Paper: Childhood: A Grassroots Sphere for Children's Digital Life, in preparation; CSSN, Child-Safe Social Networking, has its app.
@@ -10,23 +10,25 @@ Children inherits from Warded Groups.
 A *child* is a ward that a minor operates, and takes an act by the will of the minor.
 Alice and Bob are persons, Wendy and Will children.
 1. ◆ Enter: Guardians:1, only if Alice is a legal parent of the minor who operates Wendy.
-2. ■ A child's acquaintances and friends. Child acquaint: Guardians:3, only if Alice knows Bob, and with the consent of Alice and Wendy. Children acquaint: Guardians:4, only if Alice knows Will and Bob knows Wendy, and with the consent of Alice and Bob, who know each other, Alice and Bob possibly one person, and of Wendy and Will. Child befriend: Guardians:3, with the consent of Wendy. Children befriend: Guardians:4, with the consent of Wendy and Will. Child end: Wendy may end her friendship with a friend who is not her guardian.
-3. ■ A child's groups. Child create: Warded Groups:2, only with the consent of Alice, a guardian of Wendy. Child join: Warded Groups:3, with the consent of Wendy. Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
+2. ■ A child's acquaintances and friends. Child acquaint: Guardians:3, only if Alice knows Bob, and with the consent of Alice and Wendy. Children acquaint: Guardians:4, only if Alice knows Will and Bob knows Wendy, and with the consent of Alice and Bob, who know each other, Alice and Bob possibly one person, and of Wendy and Will. Child befriend: Guardians:3, with the consent of Wendy. Children befriend: Guardians:4, with the consent of Wendy and Will. Child end: Wendy may end her friendship with a friend who is not her guardian. Introduce friend: Wendy introduces each friend of hers to each guardian of hers.
+3. ■ A child's groups. Child create: Warded Groups:2, only with the consent of Alice, a guardian of Wendy. Child join: Warded Groups:3, with the consent of Wendy. Only a child, Will, may join the group, with the consent of Bob, a guardian of Will. Introduce leader: Wendy introduces the leader of each group of which she is a member to each guardian of hers.
 4. ○ Of age: Warded Groups:3 Retire. A guardian of Wendy will do so if the minor who operates Wendy comes of age, and not before.
 5. ○ A minor who is not a ward. Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
 6. ■ A child's guardians. Make guardian: Guardians:2, only with the consent of every guardian of Wendy. End guardian: Guardians:2, only with the consent of every guardian of Wendy other than Bob, whose guardianship ends. Resign, Guardian unfriend: Guardians:2, only with the consent of another guardian of Wendy. Only a person may be a guardian of a child.
 Logic pragmas
 Children renames Warded Groups, and extends and weakens it.
 A *child* is a ward that a minor operates, and takes an act by the will of the minor.
-Alice, Bob and Carol are persons, Wendy and Will children, Dave a party; in clause 2 Alice and Bob are possibly one person.
+Alice, Bob and Carol are persons, Wendy and Will children, Dave a party, Grupo a group; in clause 2 Alice and Bob are possibly one person.
 1. ◆ Enter: Guardians:1. Alice is a legal parent of the minor who operates Wendy.
-2. ■ A child's acquaintances and friends. Child acquaint: Guardians:3 Ward acquaint, only if Alice knows Bob and Alice is a guardian of Wendy, with the consent of Alice and Wendy. Children acquaint: Guardians:4 Wards acquaint, only if Alice knows Will, Bob knows Wendy, Alice and Bob know each other, Alice is a guardian of Wendy and Bob is a guardian of Will, with the consent of Alice, Bob, Wendy and Will. Child befriend: Guardians:3 Ward befriend, with the consent of Wendy. Children befriend: Guardians:4 Wards befriend, with the consent of Wendy and Will. Children of one guardian befriend: Guardians:4 Wards of one guardian befriend, with the consent of Wendy and Will. Judged end: Guardians:3 Ward end. Child end: Wendy may leave her friend Dave, provided Wendy is a child, Wendy is not retired, Wendy does not have Dave as a guardian and Dave is not a guardian of Wendy.
-3. ■ A child's groups. Child create: Warded Groups:2 Ward create, only if Wendy has Alice as a guardian and Alice is a guardian of Wendy, with the consent of Alice. Child join: Warded Groups:3 Ward join, with the consent of Wendy. Join: Groups:3 Join, only if Alice is a person. Child add: Warded Groups:3 Ward add, Will in place of Bob, only if Will is a child, Will has Bob as a guardian and Bob is a guardian of Will, with the consent of Bob. Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
+2. ■ A child's acquaintances and friends. Child acquaint: Guardians:3 Ward acquaint, only if Alice knows Bob and Alice is a guardian of Wendy, with the consent of Alice and Wendy. Children acquaint: Guardians:4 Wards acquaint, only if Alice knows Will, Bob knows Wendy, Alice and Bob know each other, Alice is a guardian of Wendy and Bob is a guardian of Will, with the consent of Alice, Bob, Wendy and Will. Child befriend: Guardians:3 Ward befriend, with the consent of Wendy. Children befriend: Guardians:4 Wards befriend, with the consent of Wendy and Will. Children of one guardian befriend: Guardians:4 Wards of one guardian befriend, with the consent of Wendy and Will. Judged end: Guardians:3 Ward end. Child end: Wendy may leave her friend Dave, provided Wendy is a child, Wendy is not retired, Wendy does not have Dave as a guardian and Dave is not a guardian of Wendy. Introduce friend: Wendy makes Dave known to Alice, provided Wendy is a child, Wendy has Alice as a guardian and Wendy counts Dave as a friend.
+3. ■ A child's groups. Child create: Warded Groups:2 Ward create, only if Wendy has Alice as a guardian and Alice is a guardian of Wendy, with the consent of Alice. Child join: Warded Groups:3 Ward join, with the consent of Wendy. Join: Groups:3 Join, only if Alice is a person. Child add: Warded Groups:3 Ward add, Will in place of Bob, only if Will is a child, Will has Bob as a guardian and Bob is a guardian of Will, with the consent of Bob. Only a child, Will, may join the group, with the consent of Bob, a guardian of Will. Introduce leader: Wendy makes Dave known to Alice, provided Wendy is a child, Wendy has Alice as a guardian and Wendy is a member of the group Grupo of Dave.
 4. ○ Of age: Warded Groups:3 Retire. A guardian of Wendy will do so if the minor who operates Wendy comes of age, and not before.
 5. ○ A minor who is not a ward. Alice, aware that someone is a minor though not a ward, will neither befriend the minor nor let her child befriend the minor, and will report it to the minor's legal parents if she knows who they are.
-6. ■ A child's guardians. Make guardian: Guardians:2 Make guardian, with the consent of those who decide for Wendy. End guardian: Guardians:2 End guardian, with the consent of those who decide for Wendy, other than Bob. Resign: Guardians:2 Resign, only if Carol is a guardian of Wendy and Wendy has Carol as a guardian, with the consent of Carol. Guardian unfriend: Guardians:2 Guardian unfriend, only if Carol is a guardian of Wendy and Wendy has Carol as a guardian, with the consent of Carol. Make child guardian: Guardians:2 Make ward guardian, only if Will is a person. Only a person may be a guardian of a child.
+6. ■ A child's guardians. Make guardian: Guardians:2 Make guardian, with the consent of those who decide for Wendy. End guardian: Guardians:2 End guardian, with the consent of those who decide for Wendy, other than Bob. Resign: Guardians:2 Resign, only if Bob knows Carol, Carol is a guardian of Wendy and Wendy has Carol as a guardian, with the consent of Carol. Guardian unfriend: Guardians:2 Guardian unfriend, only if Bob knows Carol, Carol is a guardian of Wendy and Wendy has Carol as a guardian, with the consent of Carol. Make child guardian: Guardians:2 Make ward guardian, only if Will is a person. Only a person may be a guardian of a child.
 Logic pragmas.
 Renaming of Warded Groups: a child for a ward.
+Vocabulary: z has made y known to x = made_known(z,y,x).
+After z makes y known to x, which requires that z has not made y known to x: x knows y and z has made y known to x.
 After x leaves x's friend y, which requires that x and y are friends: x and y are no longer friends, x is a member of no group of y, y is a member of no group of x, x has y as a member of no group and y has x as a member of no group.
 Operated: z is a child.
 Interface pragmas
@@ -35,9 +37,9 @@ Enter: Alice [Enter] <name>
 Guardian decisions: Carol [Make guardian] <person>
   Bob: Carol asks you to be a guardian of the child Wendy.
   Codecider: Carol asks that Bob be a guardian of your child Wendy.
-  Carol [End guardian] <person>
+  Carol [End guardian]
   Codecider: Carol asks to end Bob's guardianship of your child Wendy.
-  Bob [Resign] <guardian> [Guardian unfriend] <guardian>
+  Bob [Resign] [Guardian unfriend]
   Carol: Bob asks to end Bob's guardianship of your child Wendy.
   Alice [Allow] <act> [Disallow] <act>
 A child's acquaintances and friends: Alice [Child acquaint]
@@ -51,14 +53,14 @@ A child's acquaintances and friends: Alice [Child acquaint]
 Ward and person: Alice [Child befriend] <child>
   Wendy: Alice asks that you and Bob befriend.
   Bob: Alice asks that you and Wendy, Alice's child, befriend.
-  Alice [Child unfriend] <person>
+  Alice [Child unfriend]
   Bob [Unfriend]
   Alice [Person unfriend]
-Wards: Alice [Children befriend] <child>
+Wards: Alice [Children befriend]
   Wendy: Alice asks that you and Will befriend.
   Will: Alice asks that you and Wendy befriend.
   Bob: Alice asks that Wendy and your child Will befriend.
-  Alice [Children of one guardian befriend] <other child>
+  Alice [Children of one guardian befriend]
   Wendy: Alice asks that you and Will befriend.
   Will: Alice asks that you and Wendy befriend.
 A ward's messages: Wendy [Child message] <text>
@@ -82,7 +84,7 @@ A child's groups: Bob [Child join]
   Wendy [Children of one guardian join]
   Will: Wendy asks you to join the group.
   Alice: Wendy asks that Will join the group.
-  Alice [Child withdraw] <leader> <group>
+  Alice [Child withdraw] <group>
   Wendy [Child leave]
   Wendy [Child remove]
 Of age: Alice [Of age]

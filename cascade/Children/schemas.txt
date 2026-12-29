@@ -1,9 +1,11 @@
 Children
 Children renames Warded Groups, and extends and weakens it.
 Renaming of Warded Groups: a child for a ward.
+Vocabulary: z has made y known to x = made_known(z,y,x).
+After z makes y known to x, which requires that z has not made y known to x: x knows y and z has made y known to x.
 After x leaves x's friend y, which requires that x and y are friends: x and y are no longer friends, x is a member of no group of y, y is a member of no group of x, x has y as a member of no group and y has x as a member of no group.
 Children:0 - | A *child* is a ward that a minor operates, and takes an act by the will of the minor.
-Children:0 - | Alice, Bob and Carol are persons, Wendy and Will children, Dave a party; in clause 2 Alice and Bob are possibly one person.
+Children:0 - | Alice, Bob and Carol are persons, Wendy and Will children, Dave a party, Grupo a group; in clause 2 Alice and Bob are possibly one person.
 Children:0 - | Operated: z is a child.
 Children:1 ◆ Enter: Guardians:1 <-.
 Children:1 ◆ | Alice is a legal parent of the minor who operates Wendy.
@@ -15,12 +17,14 @@ Children:2 ■ Children befriend: Guardians:4 Wards befriend <- guarded by Wendy
 Children:2 ■ Children of one guardian befriend: Guardians:4 Wards of one guardian befriend <- guarded by Wendy, Will.
 Children:2 ■ Judged end: Guardians:3 Ward end <-.
 Children:2 ■ Child end: ~friend(Wendy,Dave), ~friend(Dave,Wendy), ~member(Wendy,_,Dave), ~member(Dave,_,Wendy), ~listed(Wendy,Dave,_), ~listed(Dave,Wendy,_) <- child(Wendy), ~retired(Wendy), ~has_guardian(Wendy,Dave), ~guardian(Dave,Wendy), friend(Wendy,Dave), friend(Dave,Wendy) guarded by Wendy.
+Children:2 ■ Introduce friend: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), friend(Wendy,Dave), ~made_known(Wendy,Dave,Alice).
 Children:3 ■ | A child's groups.
 Children:3 ■ Child create: Warded Groups:2 Ward create <- has_guardian(Wendy,Alice), guardian(Alice,Wendy) guarded by Alice.
 Children:3 ■ Child join: Warded Groups:3 Ward join <- guarded by Wendy.
 Children:3 ■ Join: Groups:3 Join <- person(Alice).
 Children:3 ■ Child add: Warded Groups:3 Ward add, Will in place of Bob <- child(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Bob.
 Children:3 ■ | Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
+Children:3 ■ Introduce leader: knows(Alice,Dave), made_known(Wendy,Dave,Alice) <- child(Wendy), has_guardian(Wendy,Alice), member(Wendy,Grupo,Dave), ~made_known(Wendy,Dave,Alice).
 Children:4 ○ Of age: Warded Groups:3 Retire <-.
 Children:4 ○ | A guardian of Wendy will do so if the minor who operates Wendy comes of age, and not before.
 Children:5 ○ | A minor who is not a ward.
@@ -28,7 +32,7 @@ Children:5 ○ | Alice, aware that someone is a minor though not a ward, will ne
 Children:6 ■ | A child's guardians.
 Children:6 ■ Make guardian: Guardians:2 Make guardian <- guarded by deciders(Wendy).
 Children:6 ■ End guardian: Guardians:2 End guardian <- guarded by deciders(Wendy,-Bob).
-Children:6 ■ Resign: Guardians:2 Resign <- guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
-Children:6 ■ Guardian unfriend: Guardians:2 Guardian unfriend <- guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
+Children:6 ■ Resign: Guardians:2 Resign <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
+Children:6 ■ Guardian unfriend: Guardians:2 Guardian unfriend <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
 Children:6 ■ Make child guardian: Guardians:2 Make ward guardian <- person(Will).
 Children:6 ■ | Only a person may be a guardian of a child.
