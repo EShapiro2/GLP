@@ -1,0 +1,15 @@
+Coins
+Coins inherits from Knowledge.
+Alice, Bob and Carol are persons, Sum a number, Day a date, Carol possibly Alice or Bob.
+1. ■ Pay: Alice may pay Bob Sum Carol-coins, provided Alice knows Bob.
+2. ■ Redeem: Alice may redeem a Bob-coin against a Bob-bond due Day, provided Alice knows Bob and Alice holds a Bob-bond of any date.
+3. ■ Leave: Alice may leave Bob, provided Alice knows Bob and Alice does not hold a Bob-coin.
+Logic pragmas.
+Vocabulary: x holds n y-coins = note(x,y,coin,n); x holds n y-bonds due e = note(x,y,bond(e),n); x has left y = left(x,y).
+x holds a y-coin: x holds 1 y-coins.
+x holds a y-bond due e: x holds 1 y-bonds due e.
+x holds a y-bond of any date: x holds 1 y-bonds due any.
+After x pays y n z-coins: no longer x holds n z-coins, y holds n z-coins and y knows z.
+After x redeems a y-coin against a y-bond due e: no longer x holds a y-coin, y holds a y-coin, no longer y holds a y-bond due e and x holds a y-bond due e.
+After x leaves y, which requires that x has not left y: x has left y.
+Counted: x holds n y-coins; x holds n y-bonds due e.

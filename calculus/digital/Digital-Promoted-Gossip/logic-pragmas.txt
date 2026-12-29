@@ -6,7 +6,8 @@ Alice and Bob are persons, Orga a community, Dollar a fiat currency, Kept a numb
 2. ■ Tell: Digital Gossip:2, and then no longer Alice holds Part Dollar-denominated Orga-coins for Post, Bob holds Part Dollar-denominated Orga-coins for Post and Bob has a part of Post to take.
 3. ■ Keep: Alice may take Kept Dollar-denominated Orga-coins of Post, provided Alice holds the post Post and Alice sees that the gossip protocol leaves of Post the budget Kept.
 Logic pragmas.
-Vocabulary: x holds n c-denominated z-coins for p = post_coins(x,p,z,c,*n); x has a part of p to take = part_due(x,p); x sees that the gossip protocol leaves of p the budget n = leaves(x,p,n).
+Vocabulary: x holds n c-denominated z-coins for p = post_coins(x,p,z,c,n); x has a part of p to take = part_due(x,p); x sees that the gossip protocol leaves of p the budget n = leaves(x,p,n).
 After x takes n c-denominated z-coins of p: no longer x has a part of p to take, no longer x holds n c-denominated z-coins for p and x holds n c-denominated z-coins.
 Computable: x sees that the gossip protocol leaves of p the budget n.
 Functional: x sees that the gossip protocol leaves of p the budget n.
+Counted: x holds n c-denominated z-coins for p.

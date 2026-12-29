@@ -3,8 +3,8 @@
   "Look: 🏛️, governance",
   "Organisations: those Alice is a participant of.",
   "Create: Alice [Create] <name>",
-  "Found: Alice [Found] <organisation> <role>",
-  "  Alice [Found by an organisation] <organisation> <founder> <officer> <role>",
+  "Found: Alice [Found] <organisation> <bylaws> <role>",
+  "  Alice [Found by an organisation] <organisation> <founder> <officer> <bylaws> <role>",
   "  Carol: Alice asks for the consent of your organisation Gov to found the organisation Orga.",
   "Acts of the organisation: Bob [Propose] <act> [Vote] <act>",
   "  Alice [Act] <act>",
@@ -203,7 +203,7 @@
  ],
  "Community Network": [
   "Look: 🕸️, network",
-  "Found: Alice [Found] <organisation> <role>",
+  "Found: Alice [Found] <organisation> <bylaws> <role>",
   "Set stake: Alice [Set stake] <act>",
   "Arbitration: Alice [Raise]",
   "  Bob [Provider raise]",
@@ -485,11 +485,13 @@
  "Shareholding Corporation": [
   "Look: 📈, money",
   "Shareholdings: the notes Alice holds.",
-  "Officers and organs: Carol [Appoint] <person> <role>",
+  "Officers and organs: Carol [Appoint] <person> <role> <act>",
   "  Bob: Carol asks you to be an officer of the organisation Orga.",
-  "  Alice [Establish]",
+  "  Alice [Establish] <act>",
   "  Bob: Alice asks that your ward Will be an organ of her organisation Orga.",
-  "  Carol [End officer]",
+  "  Carol [End officer] <act>",
+  "  Carol [Officer expel] <act>",
+  "  Alice [Retire] <act>",
   "  Bob [Resign] [Officer unfriend]",
   "Issue: AliceOfficer [Issue for Alice] <type> <denomination>",
   "  Proposer [Proposal of Alice for Issue] <amount> <type>",
@@ -556,7 +558,7 @@
   "  AliceOfficer: CarolOfficer asks to return coins held by the organisation Carol to your organisation Alice.",
   "Dividend: Alice [Set dividend] <dividend>",
   "  Erin [Vote on dividend] <dividend>",
-  "  Bob [Claim] <total> <dividend> [Claim own coins] <total> <dividend> [Claim coins of the corporation] <total> <dividend>"
+  "  Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>"
  ],
  "Shares": [
   "Look: 📈, money",
@@ -623,5 +625,16 @@
   "  Voter [Vote of Alice for Return]",
   "  CarolOfficer [Return for Carol and Alice] <type> <condition> <amount>",
   "  AliceOfficer: CarolOfficer asks to return shares held by the organisation Carol to your organisation Alice."
+ ],
+ "Basic Democratic Organ": [
+  "Look: 🗳️, governance",
+  "Create: Alice [Create] <name>",
+  "  Alice [Found] <name>",
+  "Propose: Bob [Propose] <act>",
+  "Vote: Bob [Vote] <act>",
+  "Act: Bob [Act] <act>",
+  "Members: Carol [Admit] <person> <act>",
+  "  Bob: Carol asks you to be a member of the organ Demos.",
+  "  Carol [Remove] <act>"
  ]
 }
