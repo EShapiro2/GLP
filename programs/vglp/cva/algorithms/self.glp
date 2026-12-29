@@ -1,7 +1,10 @@
 %% The algorithms of the computable phrases of the contracts (IVMAT, Appendix B, "Computable phrases"): a module for each contract that declares such a phrase, written by the owner of the contract.  The form is in ../compiler/README.md, "The algorithms of the computable phrases".
 %% The types here are those of a compiled program.  The compiler copies the modules that a program needs beside it, and their types are then those of the program, whose Value has the terms of its contracts.
 %% A value: a constant, or a term of the contracts.  A signed term is a constant, the string of type SignedTerm that sign/3 gives, and so are a key and a hash.
-Value  ::= Constant ; bond(Value).
+%% A value with parts, as the bylaws of an organisation or a listing, is parts(Ps): each part has its name, as price, and its value.  A part is found by its name, so an heir may add parts.
+Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws(Value) ; to_admit(Value) ; to_expel(Value) ; to_set_stake(Value).
+Part   ::= part(Constant, Value).
+Parts  ::= [] ; [Part | Parts].
 Values ::= [] ; [Value | Values].
 %% An agent is its public key, a constant.
 Agent  ::= Constant.

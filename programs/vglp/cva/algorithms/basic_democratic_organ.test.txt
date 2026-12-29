@@ -1,0 +1,3 @@
+organ_majority(m, demos, [rel(has_guardian,[[a],[b],[c]]), rel(organ_vote,[[a,m],[c,m],[b,n]])], R1). %% yes
+organ_majority(m, demos, [rel(has_guardian,[[a],[b]]), rel(organ_vote,[[a,m]])], R2). %% no
+organ_majority(m, demos, [], R3). %% no

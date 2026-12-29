@@ -1,0 +1,22 @@
+%% The algorithms of the computable phrases of Constitution (GO; IVMAT, Appendix B, "Computable phrases", kind 2).  Its motion phrases, to_admit and to_expel, have none.
+imported procedure atoms#part(Constant?, Value?, Bound).
+imported procedure organisation#most_participants(Constant?, Values?, Store?, YesNo).
+imported procedure organisation#amendment(Value?, Bound).
+
+%% "z sees that more than half of the members of z voted for m": each participant is a member.
+exported procedure majority(Value?, Agent?, Store?, YesNo).
+majority(M, _, St, B?) :- organisation # most_participants(vote, [M?], St?, B).
+
+%% "z sees that m keeps the bylaws of z egalitarian": "the rule by which the members decide an act names no member and no other role".  So in the bylaws of m each part that is a rule, with a part who, names the participants; and at least one part is a rule.
+exported procedure egalitarian(Value?, Agent?, Store?, YesNo).
+egalitarian(M, _, _, B?) :- organisation # amendment(M?, T), equal_bylaws(T?, B).
+procedure equal_bylaws(Bound?, YesNo).
+equal_bylaws(bound(parts(Ps)), B?) :- equal_rules(Ps?, no, B).
+equal_bylaws(_, no) :- otherwise | true.
+procedure equal_rules(Parts?, YesNo?, YesNo).
+equal_rules([], B, B?).
+equal_rules([part(_, V)|Ps], A, B?) :- atoms # part(who, V?, W), equal_rule(W?, A?, Ps?, B).
+procedure equal_rule(Bound?, YesNo?, Parts?, YesNo).
+equal_rule(unbound, A, Ps, B?) :- equal_rules(Ps?, A?, B).
+equal_rule(bound(participant), _, Ps, B?) :- equal_rules(Ps?, yes, B).
+equal_rule(_, _, _, no) :- otherwise | true.

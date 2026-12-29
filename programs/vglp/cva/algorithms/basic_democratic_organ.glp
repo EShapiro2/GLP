@@ -1,0 +1,9 @@
+%% The algorithm of the computable phrase of Basic Democratic Organ that is not a motion phrase (GO; IVMAT, Appendix B, "Computable phrases", kind 2).
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#more_than_half(Values?, Values?, YesNo).
+
+%% "z sees that more than half of the members of the organ z voted for m": its members are its guardians.
+exported procedure organ_majority(Value?, Agent?, Store?, YesNo).
+organ_majority(M, _, St, B?) :- ground(St?) |
+    atoms # rows(has_guardian, St?, Gs), atoms # firsts(Gs?, [], Ys), atoms # rows(organ_vote, St?, Vs), atoms # firsts(Vs?, [M?], Xs), atoms # more_than_half(Ys?, Xs?, B).

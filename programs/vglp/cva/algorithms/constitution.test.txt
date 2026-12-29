@@ -1,0 +1,8 @@
+majority(m, orga, [rel(has_participant,[[a],[b],[c]]), rel(vote,[[a,m],[b,m]])], R1). %% yes
+majority(m, orga, [rel(has_participant,[[a],[b],[c],[d]]), rel(vote,[[a,m],[b,m],[c,n]])], R2). %% no
+majority(m, orga, [rel(has_participant,[[a],[b],[c]]), rel(vote,[[a,m],[x,m],[y,m]])], R3). %% no
+egalitarian(to_have_bylaws(parts([part(purpose,"to share"), part(other,parts([part(who,participant),part(votes,majority)]))])), orga, [], R4). %% yes
+egalitarian(to_have_bylaws(parts([part(other,parts([part(who,participant),part(votes,majority)])), part(to_admit,parts([part(who,'Chair'),part(votes,any)]))])), orga, [], R5). %% no
+egalitarian(to_have_bylaws(parts([part(other,parts([part(who,bob),part(votes,any)]))])), orga, [], R6). %% no
+egalitarian(to_have_bylaws(parts([part(purpose,"to share")])), orga, [], R7). %% no
+egalitarian(to_do(x), orga, [], R8). %% no

@@ -1,0 +1,6 @@
+all_governors(m, orga, [rel(has_role,[[a,'Governor'],[b,'Governor'],[c,'Committee']]), rel(vote,[[a,m],[b,m]])], R1). %% yes
+all_governors(m, orga, [rel(has_role,[[a,'Governor'],[b,'Governor'],[c,'Committee']]), rel(vote,[[a,m],[c,m]])], R2). %% no
+majority_rate(400, 3, orga, [rel(has_role,[[a,'Governor'],[b,'Committee'],[c,'Committee'],[d,'Committee']]), rel(vote_rate,[[b,400,3],[c,400,3],[d,400,4]])], R3). %% yes
+majority_rate(400, 3, orga, [rel(has_role,[[a,'Governor'],[b,'Committee'],[c,'Committee'],[d,'Committee']]), rel(vote_rate,[[a,400,3],[b,400,3],[c,401,3]])], R4). %% no
+governors_lend(bob, 50, 400, orga, [rel(has_role,[[a,'Governor'],[b,'Governor'],[c,'Governor']]), rel(governor_vote_lend,[[a,bob,50,400],[c,bob,50,400]])], R5). %% yes
+governors_lend(bob, 50, 400, orga, [rel(has_role,[[a,'Governor'],[b,'Governor']]), rel(governor_vote_lend,[[a,bob,50,400],[b,bob,60,400]])], R6). %% no

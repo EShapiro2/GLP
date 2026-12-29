@@ -1,0 +1,11 @@
+slot(room, 1920, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]])], R1). %% yes
+slot(room, 1950, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]])], R2). %% no
+slot(room, 2400, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]])], R3). %% yes
+slot(room, 2460, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]])], R4). %% no
+slot(roof, 1920, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]])], R5). %% no
+slot(room, 1920, orga, [], R6). %% no
+under_bound(ann, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]]), rel(slot_booked,[[room,1920,ann],[room,1980,ben]])], R7). %% yes
+under_bound(ann, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]]), rel(slot_booked,[[room,1920,ann],[room,1980,ann]])], R8). %% no
+under_bound(ann, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]]), rel(time,[[1979]]), rel(slot_booked,[[room,1920,ann],[room,1980,ann]])], R9). %% no
+under_bound(ann, orga, [rel(bylaws,[[parts([part(bound,2), part(resources,parts([part(room,parts([part(from,480), part(length,60), part(slots,9)]))]))])]]), rel(time,[[1980]]), rel(slot_booked,[[room,1920,ann],[room,1980,ann]])], R10). %% yes
+under_bound(ann, orga, [], R11). %% no

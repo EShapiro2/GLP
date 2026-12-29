@@ -35,3 +35,24 @@ count_next(no, M, M?).
 exported procedure count(Values?, Integer).
 count([], 0).
 count([_|Xs], N?) :- count(Xs?, M), count_next(yes, M?, N).
+
+%% More than half of the values of the first list are in the second: of the members, those who voted.
+exported procedure more_than_half(Values?, Values?, YesNo).
+more_than_half(Ys, Xs, B?) :- ground(Ys?) | count_among(Ys?, Xs?, N), count(Ys?, K), over_half(N?, K?, B).
+procedure over_half(Integer?, Integer?, YesNo).
+over_half(N, K, yes) :- N? * 2 > K? | true.
+over_half(_, _, no) :- otherwise | true.
+
+%% The value of the part of a name, and a part that is a whole number of at least M.
+exported procedure part(Constant?, Value?, Bound).
+part(L, parts(Ps), V?) :- part_in(L?, Ps?, V).
+part(_, _, unbound) :- otherwise | true.
+procedure part_in(Constant?, Parts?, Bound).
+part_in(_, [], unbound).
+part_in(L, [part(K, V)|_], bound(V?)) :- L? =?= K? | true.
+part_in(L, [_|Ps], V?) :- otherwise | part_in(L?, Ps?, V).
+exported procedure number_part(Constant?, Value?, Integer?, Bound).
+number_part(L, V, M, N?) :- part(L?, V?, P), at_least(P?, M?, N).
+procedure at_least(Bound?, Integer?, Bound).
+at_least(bound(N), M, bound(N?)) :- integer(N?), N? >= M? | true.
+at_least(_, _, unbound) :- otherwise | true.

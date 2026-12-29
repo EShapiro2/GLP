@@ -1,0 +1,30 @@
+%% The algorithms of the computable phrases of Lodging (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  A listing is a value with the parts place, a place; first and last, the dates of the first and the last night; and the terms of a deal, price, that of a night, deposit, fee and cancellation (community_network.glp).
+imported procedure atoms#part(Constant?, Value?, Bound).
+imported procedure atoms#number_part(Constant?, Value?, Integer?, Bound).
+imported procedure community_network#price(Value?, Bound).
+imported procedure community_network#deposit(Value?, Bound).
+imported procedure community_network#to_customer(Bound?, Value?, Bound).
+imported procedure community_network#to_provider(Bound?, Value?, Bound).
+
+%% "x sees that the place of l is p", "the first night of l is e" and "the last night of l is e".
+exported procedure place_of(Value?, Bound).
+place_of(L, P?) :- atoms # part(place, L?, P).
+exported procedure first_night(Value?, Bound).
+first_night(L, E?) :- atoms # number_part(first, L?, 0, E).
+exported procedure last_night(Value?, Bound).
+last_night(L, E?) :- atoms # number_part(last, L?, 0, E).
+
+%% "x sees that the terms of the lodging l set the payment at n", and "the deposit at m".
+exported procedure lodging_payment(Value?, Bound).
+lodging_payment(L, N?) :- ground(L?) | community_network # price(L?, A), first_night(L?, F), last_night(L?, T), for_nights(A?, F?, T?, N).
+%% The payment is the price of a night times the number of the nights.
+procedure for_nights(Bound?, Bound?, Bound?, Bound).
+for_nights(bound(A), bound(F), bound(T), bound(N?)) :- integer(A?), integer(F?), integer(T?), F? =< T? | N := A? * (T? - F? + 1).
+for_nights(_, _, _, unbound) :- otherwise | true.
+exported procedure lodging_deposit(Value?, Bound).
+lodging_deposit(L, M?) :- community_network # deposit(L?, M).
+%% "x sees that the customer's release of the lodging l on cancellation is p", and "the provider's release ... is q".
+exported procedure lodging_cancel_customer(Value?, Bound).
+lodging_cancel_customer(L, P?) :- ground(L?) | lodging_payment(L?, N), community_network # to_customer(N?, L?, P).
+exported procedure lodging_cancel_provider(Value?, Bound).
+lodging_cancel_provider(L, Q?) :- ground(L?) | lodging_payment(L?, N), community_network # to_provider(N?, L?, Q).
