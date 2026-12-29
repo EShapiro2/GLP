@@ -7,7 +7,7 @@ Agora | abstract | main
 Appointments | abstract | main
 Auction | abstract | main
 Backchannel Feeds | abstract | main
-Backed Community Bank | abstract | main
+Backed Community Bank | abstract | held
 Bank | abstract | main
 Basic Democratic Organ | abstract | held
 Bonds | abstract | main
