@@ -544,6 +544,10 @@ RULES_DIG = [
     ('Tennis Courts', '*', '\n4. ■ Withdraw as partner: ', '\n3. ■ Withdraw as partner: '),
     ('Tennis Courts', '*', '\n5. ■ Partner: ', '\n4. ■ Partner: '),
     ('Tennis Courts', 'logic-pragmas.txt', 'with the consent of Carol, and then Club has Slot of Court partnered by Carol.', 'with the consent of Carol, and then Club has Slot of Court partnered by Carol and Carol has a booking of Slot of Court in Club.'),
+    # "Renaming of" is not in the Calculus: a court is a resource, so that the court partnered is the resource booked (GM T4, 2026-12-29)
+    ('Tennis Courts', 'logic-pragmas.txt', '\nRenaming of Booking: a court for a resource.', ''),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club an organisation, Court a court, Slot a slot.', 'Club an organisation, Court a resource, Slot a slot.'),
+    ('Rehearsal Rooms', 'logic-pragmas.txt', '\nLogic pragmas.\nRenaming of Booking: a room for a resource.', ''),
     # Cancel ends the booking of the one who booked, and the partner's booking ends by an act with no guard of the club and the partner (GM T4, 2026-12-29)
     ('Tennis Courts', 'logic-pragmas.txt', '2. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one.', '2. ■ Cancel: Booking:2. Cancel partner: Carol withdraws from Slot of Court in Club, provided Club has Slot of Court booked by no one.'),
     ('Tennis Courts', 'logic-pragmas.txt', 'in Club, provided Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one,', 'in Club, provided Alice has a booking of Slot of Court in Club, Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one,'),
