@@ -50,9 +50,7 @@
   "Look: 🏡, sharing"
  ],
  "Promoted Matching": [
-  "Look: 🏷️, social",
-  "Organisation and ward: Orga [Organisation ward acquaint] <ward>",
-  "  Wendy: Orga wishes that you know each other."
+  "Look: 🏷️, social"
  ],
  "Promoted Community Market": [
   "Look: 🛍️, network",
@@ -62,17 +60,13 @@
   "Look: 🎾, sharing",
   "Book: Alice [Book] <court> <slot>",
   "  Carol: Alice asks you to partner her booking.",
-  "Organisation and ward: Club [Organisation ward acquaint] <ward>",
-  "  Wendy: Club wishes that you know each other.",
   "Cancel: Alice [Cancel]",
   "Withdraw as partner: Carol [Withdraw as partner]",
   "Partner: Alice [Partner]",
   "  Carol: Alice asks you to partner her booking."
  ],
  "Rehearsal Rooms": [
-  "Look: 🎸, sharing",
-  "Organisation and ward: Orga [Organisation ward acquaint] <ward>",
-  "  Wendy: Orga wishes that you know each other."
+  "Look: 🎸, sharing"
  ],
  "Digital Gossip": [
   "Look: 💬, social",

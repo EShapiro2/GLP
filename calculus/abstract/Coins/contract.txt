@@ -5,3 +5,4 @@ Alice and Bob are parties.
 1. ■ Pay issuer: Alice may pay Bob-coins she holds to Bob, whom she knows.
 2. ■ Redeem: Alice may redeem a Bob-coin she holds against any coin held by Bob, whom she knows.
 3. ○ Pricing. Alice will price her offerings in Alice-coins and accept them in payment at those prices.
+4. ■ Ask: Alice may ask Bob, whom she knows, who issued the coins he holds, and while she holds a Bob-coin, Bob names each issuer to her.
