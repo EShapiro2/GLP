@@ -409,6 +409,10 @@ RULES = [
     ("Workers' Cooperative", 'logic-pragmas.txt', '\nEnvironment: z has distributed no more coins to y than to any other member.', '\nEnvironment: more than half of the members of z voted to pay y n w-coins; more than half of the members of z voted to distribute a w-coin to y; z has distributed no more coins to y than to any other member.'),
     # GO T20, 2026-12-29: no contract fills the two parameters of Community Network, whose heirs add the states by their acts; the line goes with Section 6.3 of the Calculus (docs/fixes-18-2026-12-28.md of its repo, item 16)
     ('Community Network', 'logic-pragmas.txt', '\nParameters: x has n and m f-denominated c-coins locked in z on k as the customer of y; y has n and m f-denominated c-coins locked in z on k as the provider of x.', ''),
+    # GCE T7, 2026-12-29 15:23 UTC, at GLP 9f1b88aa5: the condition of Charter's Amend is a phrase, as a majority of votes is, so that the act has an initiator (Definition Syntax, W7)
+    ('Charter', 'logic-pragmas.txt', 'Motion an act of Orga, All a number.', 'Motion an act of Orga.'),
+    ('Charter', 'logic-pragmas.txt', 'only if Orga holds the votes of at least All persons on Motion and Orga has at most All persons as an officer.', 'only if at least as many persons voted on Motion in Orga as Orga has officers.'),
+    ('Charter', 'logic-pragmas.txt', '\nLogic pragmas.', '\nLogic pragmas.\nVocabulary: at least as many persons voted on m in z as z has officers = all_voted(z,m).\nComputable: at least as many persons voted on m in z as z has officers.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
