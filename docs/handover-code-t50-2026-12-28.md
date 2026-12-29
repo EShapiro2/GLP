@@ -1,4 +1,4 @@
-# Code T50's handover, 2026-12-29 13:08 UTC
+# Code T50's handover, 2026-12-29 13:36 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
@@ -11,6 +11,8 @@ Code T50 pushed these commits:
 - b61663286: GSA T15's fix of the introduction.  A phone with a saved agent needs a fresh install at its next build.
 - 4a2ecf2d2: pull request 275 (Dan), at 10e712fdf.
 - 52e859159: GSA T15's reconnection by permissions, b46f1e761.
+- e40243421: GLP T24's saved identity, 50e533608.
+- a620b3dfe: GSA T15's 9686f2cea, a cold call stops no phone; the servers do not need it.
 
 The servers run 59d4747ba (Udi's run, 28 December, 17:26 UTC).
 
@@ -28,18 +30,13 @@ The servers run 59d4747ba (Udi's run, 28 December, 17:26 UTC).
 - Code puts no question to Udi.  Each goes to the coordinator as the full text for him, after `python3 -I tools/myenglish/check.py --udi`, with its sources in the project files first.
 - Udi, 13:43 UTC: "we are still revising ivmat so wait till we are done".  With `spheres` go `IVMAT-buttons` e5e4cadee, in place of 813765376, and `IVMAT-cvgi` at its head (IVMAT T3).
 - Udi, 18:56 UTC, on the model of the threads: "no, use Opus 5.6, Fable is too expensive".  Code T50 runs on claude-opus-5-6 since.
-- Nudge a thread by a message to the thread.
 
 ## The two scheduled tasks
 
-The hourly sweep at minute 3, the daily print at 21:47 UTC.  No record rests on `programs/social/graph/core` or on the agents of `programs/examples/rendezvous`: nothing was printed on 28 December.
+The hourly sweep at minute 3, the daily print at 21:47 UTC.  No record rests on `programs/social/graph/core`: nothing was printed on 28 December.
 
 ## This machine
 
 - Clones: `/home/user/glp` (main), `/home/user/grassroots-mail`, `/home/user/integration`, `/home/user/gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
 - Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as the user `fl`: `su fl -c 'bash <script>'`, PATH in `/tmp/fl.env`.
 - No IPv6 here: four tests of networking fail, on `main` too.
-
-## The next step
-
-The hourly sweep, and the daily print at 21:47 UTC.
