@@ -276,14 +276,14 @@ broadcast(Msg, Out1, Out2, Out3) :- ground(Msg?) |
     send(Msg?, Out3).
 
 % ✅ Multiple computations with ground value
-compute_twice(X, Y1, Y2) :- ground(X?) |
-    execute('evaluate', [X? + 1, Y1]),   % X? appears twice - OK!
-    execute('evaluate', [X? * 2, Y2]).
+compute_twice(X, Y1?, Y2?) :- ground(X?) |
+    Y1 := X? + 1,   % X? appears twice - OK!
+    Y2 := X? * 2.
 
 % ✅ Integer guard implies groundness
-distribute(N, R1, R2) :- integer(N?) |
-    execute('evaluate', [N? * 2, R1]),
-    execute('evaluate', [N? + 5, R2]).
+distribute(N, R1?, R2?) :- integer(N?) |
+    R1 := N? * 2,
+    R2 := N? + 5.
 
 % ✅ Arithmetic comparison guard implies groundness
 partition(X, Pivot, Small, Large) :- X? < Pivot? |
@@ -362,7 +362,7 @@ handle(X, Y) :- string(X?) | process_message(X?, Y).
 
 **Example**:
 ```prolog
-safe_compute(X, Y) :- number(X?) | execute('evaluate', [X? * 2, Y]).
+safe_compute(X, Y?) :- number(X?) | Y := X? * 2.
 ```
 
 ---
@@ -377,8 +377,8 @@ safe_compute(X, Y) :- number(X?) | execute('evaluate', [X? * 2, Y]).
 
 **Example**:
 ```prolog
-safe_divide(X, Y, Z) :- integer(X?), integer(Y?), Y? =\= 0 |
-                        execute('evaluate', [X? / Y?, Z]).
+safe_divide(X, Y, Z?) :- integer(X?), integer(Y?), Y? =\= 0 |
+                        Z := X? / Y?.
 ```
 
 ---
@@ -581,10 +581,10 @@ When `channel(X?)` is unfolded, it becomes pattern matching against `ch(_, _)`.
 
 **Example**:
 ```prolog
-factorial(N, F) :- integer(N?), N? > 0 |
-                   execute('evaluate', [N? - 1, N1]),
+factorial(N, F?) :- integer(N?), N? > 0 |
+                   N1 := N? - 1,
                    factorial(N1?, F1),
-                   execute('evaluate', [N? * F1?, F]).
+                   F := N? * F1?.
 factorial(N, 1) :- integer(N?), N? =< 0 | true.
 ```
 
@@ -630,58 +630,54 @@ befriend_commit(Id, Other, ...) :- otherwise | ...        % larger-named side
 
 ---
 
-## Guards vs System Predicates (Critical Distinction)
+## Guards vs Body Kernels (Critical Distinction)
 
-| Aspect | Guards | System Predicates (via execute) |
-|--------|--------|----------------------------------|
+| Aspect | Guards | Body kernels |
+|--------|--------|--------------|
 | **Semantics** | Three-valued (success/suspend/fail) | Two-valued (success/abort) |
-| **Unbound Input** | Suspend (patient) | Abort (impatient) |
-| **Syntax** | `Head :- Guard \| Body` | `execute('name', [Args])` |
+| **Unbound input** | Suspend (patient) | Abort (impatient) |
 | **Phase** | HEAD/GUARDS (before commit) | BODY (after commit) |
-| **Side Effects** | Never | May have (I/O, mutations) |
-| **Examples** | `known(X?)`, `ground(X?)`, `number(X?)` | `evaluate/2`, `file_read/2` |
+| **Who calls them** | Any clause | The clauses of the system predicates, in a module that declares `-mode(system)` |
+| **Side effects** | Never | May have |
+| **Examples** | `known(X?)`, `ground(X?)`, `number(X?)` | `'_add'/3`, `'_tuple_to_list'/2`, `'_now'/1` |
+
+An application calls a system predicate, as `:=/2`, `..=/2` or `now/1`.  Its clauses call the kernels, and their guards wait until the kernel's inputs are known (GLP paper, appendix-guards.tex, "Body kernel predicates"; `glp-predicate-taxonomy.md`).
 
 ---
 
 ## Safe Programming Pattern
 
-**Always use guards to ensure preconditions before execute:**
+**`:=` waits for its operands.  A guard chooses the clause, and catches an operand that has no value:**
 
 ```prolog
-% ❌ UNSAFE - aborts if X unbound or non-numeric
-unsafe_double(X, Y) :-
-  execute('evaluate', [X? * 2, Y]).
+% `:=` suspends until X is known; a term that is no number has no clause
+double(X, Y?) :- Y := X? * 2.
 
-% ✅ SAFE - guard ensures X is bound number
-safe_double(X, Y) :-
-  number(X?) |
-  execute('evaluate', [X? * 2, Y]).
-
-% ✅ SAFE - multiple guards ensure preconditions
-safe_divide(X, Y, Z) :-
+% The guards keep a zero divisor from the kernel, which aborts on it
+safe_divide(X, Y, Z?) :-
   number(X?), number(Y?), Y? =\= 0 |
-  execute('evaluate', [X? / Y?, Z]).
+  Z := X? / Y?.
 ```
 
 ---
 
 ## Common Usage Patterns
 
-### Pattern 1: Type Checking Before Execute
+### Pattern 1: Type Checking Before Arithmetic
 ```prolog
-process(X, Result) :-
+process(X, Result?) :-
   integer(X?), X? > 0 |
-  execute('evaluate', [X? * X?, Result]).
+  Result := X? * X?.
 ```
 
 ### Pattern 2: Conditional Clause Selection
 ```prolog
-compute(N, Result) :-
+compute(N, Result?) :-
   integer(N?), N? > 10 |
-  execute('evaluate', [N? * 2, Result]).
-compute(N, Result) :-
+  Result := N? * 2.
+compute(N, Result?) :-
   integer(N?), N? =< 10 |
-  execute('evaluate', [N? + 10, Result]).
+  Result := N? + 10.
 ```
 
 ### Pattern 3: Default Case with Otherwise
@@ -749,7 +745,6 @@ test_known_fail :-
 
 ## References
 
-- **SPEC_GUIDE.md** - Overview of guards vs execute predicates
 - **glp-bytecode-v216-complete.md** - Complete guard instruction specifications
 - **parser-spec.md** - Parser implementation for guard expressions
 - **main_GLP_to_Dart (1).tex** - Formal specification
@@ -812,7 +807,7 @@ after_deadline(T, Result?) :- wait_until(T?) | Result = done.
 
 **Q: When should I use guards vs system predicates?**
 
-A: Use guards for **pure tests** that check properties without side effects. Use system predicates (via execute) for **operations** that compute results or perform I/O.
+A: Use guards for **pure tests** that check properties without side effects. Use system predicates for **operations** that compute results or perform I/O.
 
 **Q: Why do guards suspend instead of fail?**
 
