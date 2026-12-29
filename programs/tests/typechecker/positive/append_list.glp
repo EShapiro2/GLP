@@ -2,7 +2,7 @@
 % expected: pass
 % description: Simple list append - analogous to LP append (Example 2.2)
 
-MyList ::= [] ; [_|MyList].
+MyList ::= [] ; [Term|MyList].
 
 procedure append(MyList?, MyList?, MyList).
 

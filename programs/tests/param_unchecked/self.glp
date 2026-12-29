@@ -22,7 +22,7 @@ Outer ::= wrap(Inner?) ; err.
 InMsg  ::= m(Inner?).
 OutMsg ::= o(Outer).
 
-imported procedure code#run(Channel(_, _)?).
+imported procedure code#run(Channel(Term, Term)?).
 
-exported procedure run(Channel(_, _)?).
+exported procedure run(Channel(Term, Term)?).
 run(Ch) :- code # run(Ch?).

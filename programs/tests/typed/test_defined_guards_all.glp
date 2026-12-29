@@ -2,13 +2,17 @@
 % Uses root self.glp-defined send, receive, new_channel
 
 % User-defined guards (single unit clause, no body)
-exported procedure channel_guard(_?).
+AnyChannel ::= ch(Term, Term).
+AnyPair ::= p(Term, Term).
+Wrapper ::= w(Term).
+
+exported procedure channel_guard(AnyChannel?).
 channel_guard(ch(_, _)).
 
-exported procedure pair_guard(_?).
+exported procedure pair_guard(AnyPair?).
 pair_guard(p(_, _)).
 
-exported procedure wrapper_guard(_?).
+exported procedure wrapper_guard(Wrapper?).
 wrapper_guard(w(_)).
 
 exported procedure(X, Y) make_pair(Channel(X, Y), Channel(Y, X)).
@@ -22,41 +26,41 @@ exported procedure(X, Y) relay_recv(Stream(X), Channel(Stream(X), Y)?, Channel(S
 relay_recv([X?|Out1?], Ch, Ch2?) :- receive(X, Ch?, Ch1) | relay_recv(Out1, Ch1?, Ch2).
 relay_recv([], Ch, Ch?).
 
-exported procedure bind_response(String?, _, _).
+exported procedure bind_response(String?, Term, Term).
 bind_response(yes, accept(RemoteCh?), LocalCh?) :- new_channel(LocalCh, RemoteCh) | true.
 bind_response(no, no, none).
 
-exported procedure test_channel(_?, Constant).
+exported procedure test_channel(Term?, Constant).
 test_channel(X, ok) :- channel_guard(X?) | true.
 test_channel(_, not_channel) :- otherwise | true.
 
-exported procedure test_pair(_?, Constant).
+exported procedure test_pair(Term?, Constant).
 test_pair(X, ok) :- pair_guard(X?) | true.
 test_pair(_, not_pair) :- otherwise | true.
 
-exported procedure test_wrapper(_?, Constant).
+exported procedure test_wrapper(Term?, Constant).
 test_wrapper(X, ok) :- wrapper_guard(X?) | true.
 test_wrapper(_, not_wrapper) :- otherwise | true.
 
-exported procedure test_nested(_?, Constant).
+exported procedure test_nested(Term?, Constant).
 test_nested(w(p(_, _)), wrapper_with_pair) :- true.
 test_nested(w(_), just_wrapper) :- otherwise | true.
 test_nested(_, neither) :- otherwise | true.
 
-exported procedure wrap(_?, _).
+exported procedure wrap(Term?, Term).
 wrap(X, wrapped(X?)).
 
-exported procedure test_wrap(_?, _).
+exported procedure test_wrap(Term?, Term).
 test_wrap(X, Y?) :- wrap(X?, Y) | true.
 
-exported procedure deep(_?, _).
+exported procedure deep(Term?, Term).
 deep(X, outer(inner(X?))).
 
-exported procedure test_deep(_?, _).
+exported procedure test_deep(Term?, Term).
 test_deep(X, Y?) :- deep(X?, Y) | true.
 
-exported procedure triple_guard(_?, _?, _).
+exported procedure triple_guard(Term?, Term?, Term).
 triple_guard(X, Y, pair(X?, Y?)).
 
-exported procedure test_triple(_?, _?, _).
+exported procedure test_triple(Term?, Term?, Term).
 test_triple(A, B, C?) :- triple_guard(A?, B?, C) | true.

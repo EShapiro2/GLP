@@ -1,5 +1,5 @@
 %% The exposed module: a stream of network messages and a procedure over it.
-NetMsg ::= msg(Key, _).
+NetMsg ::= msg(Key, Term).
 NetStream ::= [] ; [NetMsg | NetStream].
 
 exported procedure drain(NetStream?).

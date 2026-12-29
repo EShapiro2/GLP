@@ -2154,6 +2154,7 @@ void checkModulesIndependently(List<DiscoveredModule> modules,
     try {
       result = checkModule(
         mod.ast,
+        unit: mod.isRoot ? CheckedUnit.root : CheckedUnit.module,
         transformedProcedures: transformed.procedures,
         ancestorScope: mod.ancestorScope,
         rejectUninstantiatedInspecting: false,
@@ -2288,6 +2289,7 @@ LinkResult checkedLinkedProgram(List<DiscoveredModule> modules,
   // the loaded program's entry points it calls.
   final result = checkModule(
     flat,
+    unit: CheckedUnit.linked,
     transformedProcedures: transformed.procedures,
     ancestorScope: base,
     rejectUninstantiatedInspecting: true,
@@ -2326,6 +2328,7 @@ LinkResult checkedRootProgram(DiscoveredModule root) {
   final transformed = PartialEvaluator().transformDefinedGuards(linked.program);
   final result = checkModule(
     flat,
+    unit: CheckedUnit.linked,
     transformedProcedures: transformed.procedures,
     ancestorScope: primitiveScope(),
     rejectUninstantiatedInspecting: true,

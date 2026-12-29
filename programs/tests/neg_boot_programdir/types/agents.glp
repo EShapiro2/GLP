@@ -2,7 +2,7 @@
 %% atom passes the constant hello where takes_integer/1 declares Integer.  See
 %% self.glp.
 
-exported procedure agent_init(_?, _?).
+exported procedure agent_init(Term?, Term?).
 agent_init(_, _) :- takes_integer(hello).
 
 procedure takes_integer(Integer?).

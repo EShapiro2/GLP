@@ -11,7 +11,7 @@
 %% concretely, the checker rejects it at once, which is
 %% programs/tests/typed/tagged_union_untagged_neg.glp.
 
-exported procedure run(Channel(_, _)?).
+exported procedure run(Channel(Term, Term)?).
 run(Ch) :- tagger(Ch?).
 
 procedure(X, Y) tagger(Channel(X, Y)?).

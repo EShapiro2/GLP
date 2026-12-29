@@ -6,7 +6,7 @@
 
 Colour ::= red ; green ; blue.
 
-imported procedure lib#pick(_?, Colour).
+imported procedure lib#pick(Term?, Colour).
 
 exported procedure go(Colour?, Colour).
 go(C, D?) :- lib # pick(C?, D).

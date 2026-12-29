@@ -1,4 +1,4 @@
 % assign_reader_test.glp - Reader assignment test
 
-exported procedure assign_reader(_?, _).
+exported procedure assign_reader(Term?, Term).
 assign_reader(X, X?).

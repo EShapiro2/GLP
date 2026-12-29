@@ -4,5 +4,5 @@
 %% variable occurs in it at most once"; Remark "Guards and SRSW").  See
 %% self.glp.
 
-exported procedure twice(_?, _).
+exported procedure twice(Term?, Term).
 twice(X, Y?) :- Y = pair(X?, X?).

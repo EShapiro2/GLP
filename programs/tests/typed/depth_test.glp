@@ -1,55 +1,55 @@
 % depth_test.glp - Structure building at different nesting levels
 
-exported procedure bin1(_?, _).
+exported procedure bin1(Term?, Term).
 bin1(Y, pair(Y?, b)).
 
-exported procedure bin2(_?, _).
+exported procedure bin2(Term?, Term).
 bin2(Y, pair(a, Y?)).
 
-exported procedure bin3(_?, _?, _).
+exported procedure bin3(Term?, Term?, Term).
 bin3(Y, Z, pair(Y?, Z?)).
 
-exported procedure bin_nest(_?, _).
+exported procedure bin_nest(Term?, Term).
 bin_nest(Y, outer(inner(Y?, b), c)).
 
-exported procedure bin_nest2(_?, _).
+exported procedure bin_nest2(Term?, Term).
 bin_nest2(Y, outer(a, inner(Y?, b))).
 
-exported procedure ter1(_?, _).
+exported procedure ter1(Term?, Term).
 ter1(Y, triple(Y?, b, c)).
 
-exported procedure ter2(_?, _).
+exported procedure ter2(Term?, Term).
 ter2(Y, triple(a, Y?, c)).
 
-exported procedure ter3(_?, _).
+exported procedure ter3(Term?, Term).
 ter3(Y, triple(a, b, Y?)).
 
-exported procedure ter_all(_?, _?, _?, _).
+exported procedure ter_all(Term?, Term?, Term?, Term).
 ter_all(A, B, C, triple(A?, B?, C?)).
 
-exported procedure ter_nest(_?, _).
+exported procedure ter_nest(Term?, Term).
 ter_nest(Y, outer(inner(Y?, b, c), d, e)).
 
-exported procedure use_reader(_?, _).
+exported procedure use_reader(Term?, Term).
 use_reader(In, processed(In?)).
 
-exported procedure tree2(_?, _).
+exported procedure tree2(Term?, Term).
 tree2(Y, node(leaf(Y?), leaf(z))).
 
-exported procedure tree3(_?, _).
+exported procedure tree3(Term?, Term).
 tree3(Y, node(node(leaf(Y?), leaf(a)), leaf(b))).
 
-exported procedure quad(_?, _?, _?, _?, _).
+exported procedure quad(Term?, Term?, Term?, Term?, Term).
 quad(A, B, C, D, four(A?, B?, C?, D?)).
 
-exported procedure pass_reader(_?, _).
+exported procedure pass_reader(Term?, Term).
 pass_reader(In, wrapper(In?)).
 
-exported procedure multi_w(_?, _?, _).
+exported procedure multi_w(Term?, Term?, Term).
 multi_w(A, B, pair(wrap(A?), wrap(B?))).
 
-exported procedure bind_use(_?, _).
+exported procedure bind_use(Term?, Term).
 bind_use(Y, outer(Y?)) :- ground(Y?) | done(Y?).
 
-exported procedure done(_?).
+exported procedure done(Term?).
 done(_).

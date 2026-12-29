@@ -2,7 +2,7 @@
 %% binary_tree(Tree) :- Tree is a binary tree.
 
 %% Type definitions
-Tree ::= void ; tree(_, Tree, Tree).
+Tree ::= void ; tree(Term, Tree, Tree).
 
 procedure binary_tree(Tree?).
 binary_tree(void).
