@@ -88,12 +88,12 @@ def read(path):
         if line.startswith('Declaration: derived '):
             m = re.fullmatch(r"Declaration: derived predicate (\w+)\((.*?)\) with (.*?) <- (.*)\.", line)
             assert m, 'line %d: %s' % (n, line)
-            decl[m.group(1)] = dict(kind='derived', mods=set(), types=m.group(2).split(','), agent=True, first=False, head=literal(m.group(3)), body=[literal(x) for x in split(m.group(4))])
+            decl[m.group(1)] = dict(kind='derived', mods=set(), types=m.group(2).split(','), head=literal(m.group(3)), body=[literal(x) for x in split(m.group(4))])
             continue
         if line.startswith('Declaration: '):
-            m = re.fullmatch(r"Declaration: ((?:\w+ )*)(primitive|computable) predicate (\w+)\((.*?)\)(, with no agent)?(, its value first)?\.", line)
+            m = re.fullmatch(r"Declaration: ((?:\w+ )*)(primitive|computable) predicate (\w+)\((.*?)\)\.", line)
             assert m, 'line %d: %s' % (n, line)
-            decl[m.group(3)] = dict(kind=m.group(2), mods=set(m.group(1).split()), types=[x for x in m.group(4).split(',') if x], agent=not m.group(5), first=bool(m.group(6)))
+            decl[m.group(3)] = dict(kind=m.group(2), mods=set(m.group(1).split()), types=[x for x in m.group(4).split(',') if x])
             continue
         if line.startswith('Implication '):
             m = re.fullmatch(r"Implication (\w+): (.*); t\((.*?)\); voters (.*?); recipients (.*?)\.", line)
@@ -185,7 +185,7 @@ class Types:
         d = self.decl.get(pred)
         if d is None:
             return
-        if d['agent'] and ts:
+        if ts:
             self.walk(ts[0], 'Agent', out)
             ts = ts[1:]
         self.args(ts, d['types'], out)
@@ -243,21 +243,19 @@ def check(decl, acts, imp, types):
         if d is None:
             if l[2] != 'undertake':
                 f('%s is not declared' % l[2])
-        elif len(l[3]) != len(d['types']) + d['agent']:
-            f('%s has %d arguments, and its declaration %d' % (show(l), len(l[3]), len(d['types']) + d['agent']))
+        elif len(l[3]) != len(d['types']) + 1:
+            f('%s has %d arguments, and its declaration %d' % (show(l), len(l[3]), len(d['types']) + 1))
     if faults:
         return faults, None
     prim = lambda l: l[2] == 'undertake' or decl[l[2]]['kind'] == 'primitive'
     mods = lambda l: {'persistent'} if l[2] == 'undertake' else decl[l[2]]['mods']
-    has_agent = lambda l: l[2] == 'undertake' or decl[l[2]]['agent']
     for l in every:
-        if has_agent(l) and l[3][0][0] != 'v':
+        if l[3][0][0] != 'v':
             f('the agent of %s is no variable' % show(l))
     if faults:
         return faults, None
-    agents = {l[3][0][1] for l in every if has_agent(l)}
-    one = sorted(agents)[0] if len(agents) == 1 else None
-    at = lambda l: l[3][0][1] if has_agent(l) else one              # a computation with no agent is of the one agent of a local implication
+    agents = {l[3][0][1] for l in every}
+    at = lambda l: l[3][0][1]
     if any(not set(Q) <= agents for _ in [0]):
         f('a guard is no agent of the implication')
     inbody = set(variables(B))
@@ -315,9 +313,8 @@ def check(decl, acts, imp, types):
         while grew:
             grew = False
             for l in B:
-                if not l[1] and not prim(l) and 'functional' in mods(l) and (at(l) == x or not has_agent(l)):
-                    ts = l[3][1:] if has_agent(l) else l[3]
-                    val, rest = (ts[0], ts[1:]) if decl[l[2]]['first'] else (ts[-1], ts[:-1])
+                if not l[1] and not prim(l) and 'functional' in mods(l) and at(l) == x:
+                    val, rest = l[3][-1], l[3][1:-1]
                     if set(variables(rest)) <= g and not set(variables(val)) <= g and not set(variables(val)) & over:
                         g |= set(variables(val))
                         grew = True
@@ -389,9 +386,9 @@ def clause(decl, name):
         b = decl.get(l[2])
         if b is None or b['kind'] == 'derived' or l[1]:
             f('%s is not an atom of a primitive or computable predicate' % show(l))
-        elif len(l[3]) != len(b['types']) + b['agent']:
-            f('%s has %d arguments, and its declaration %d' % (show(l), len(l[3]), len(b['types']) + b['agent']))
-        elif b['agent'] and l[3][0] != args[0]:
+        elif len(l[3]) != len(b['types']) + 1:
+            f('%s has %d arguments, and its declaration %d' % (show(l), len(l[3]), len(b['types']) + 1))
+        elif l[3][0] != args[0]:
             f('%s is not at the agent of the clause' % show(l))
         elif b['kind'] == 'primitive':
             prims.append(l)

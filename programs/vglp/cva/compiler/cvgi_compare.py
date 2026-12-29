@@ -59,8 +59,8 @@ def term(t):
 
 def literal(l):
     f, a = l[1][0]
-    x, p, ts = (None, *a) if f == 'calc' else a
-    return ('~' if l[0] == 'neg' else '') + '%s(%s)' % (p, ','.join(([x] if x else []) + [term(t) for t in ts]))
+    x, p, ts = a
+    return ('~' if l[0] == 'neg' else '') + '%s(%s)' % (p, ','.join([x] + [term(t) for t in ts]))
 
 
 def pterm(t):
@@ -87,8 +87,7 @@ def python(path):
     decl, acts, imps = cvgi_check.read(path)
     ds = {}
     for p, d in decl.items():
-        mods = set(d['mods']) | ({'no_agent'} if not d['agent'] else set()) | ({'value_first'} if d['first'] else set())
-        ds[p] = (d['kind'], sorted(mods), d['types'], [pliteral(d['head'])] + sorted(pliteral(l) for l in d['body']) if d['kind'] == 'derived' else None)
+        ds[p] = (d['kind'], sorted(d['mods']), d['types'], [pliteral(d['head'])] + sorted(pliteral(l) for l in d['body']) if d['kind'] == 'derived' else None)
     ms = {n: (a['tvars'], [x for x, y in zip(a['tvars'], a['agent']) if y], a['voters'], a['recs']) for n, a in acts.items()}
     return ds, ms, collections.Counter(key(i['rule'], [pliteral(l) for l in i['head']], [pliteral(l) for l in i['body']], i['guards']) for i in imps), 0
 

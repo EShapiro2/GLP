@@ -84,11 +84,11 @@ def opened(ts, c):
 def conditions(d, contract, supers, texts, kinds, derived):
     _, N, H, B, Q, Av = d
     out, c = [], [0]
-    name = lambda a: ('at', a[1], 'undertook' if a[2] == 'undertake' else a[2], a[3]) if a[0] == 'at' else a
+    name = lambda a: ('at', a[1], 'undertook' if a[2] == 'undertake' else a[2], a[3])
     H, B = [(l[0], name(l[1])) for l in H], [(l[0], name(l[1])) for l in B]
     H = [(s, ('at', a[1], a[2], opened(a[3], c))) for s, a in H]        # an implication with the anonymous variable in its head is not mapped
-    ags = list(dict.fromkeys([a[1] for s, a in H + B if a[0] == 'at'] + Q))
-    inbody = {x for s, a in B for x in vs(a[-1]) | ({a[1]} if a[0] == 'at' else set())}
+    ags = list(dict.fromkeys([a[1] for s, a in H + B] + Q))
+    inbody = {x for s, a in B for x in vs(a[-1]) | {a[1]}}
     created = [x for x in ags if Q and x not in Q and x not in inbody]
     for z in created:
         for t in [contract] + supers[contract]:
@@ -105,7 +105,7 @@ def conditions(d, contract, supers, texts, kinds, derived):
         for x in ags:
             i.adds[x] = [(p, ts) for s, y, p, ts in i.H if y == x and s == 'pos']
             i.rems[x] = [(p, ts) for s, y, p, ts in i.H if y == x and s == 'neg']
-            at = [(s, a[2], val(a[3])) for s, a in B if a[0] == 'at' and a[1] == x]
+            at = [(s, a[2], val(a[3])) for s, a in B if a[1] == x]
             prim = [l for l in at if kinds.get(l[1], 'primitive') == 'primitive']
             req, forb = [(p, ts) for s, p, ts in prim if s == 'pos'], [(p, ts) for s, p, ts in prim if s == 'neg']
             i.und[x] = und = [ts[0][1] for p, ts in i.adds[x] if p == 'undertook']
@@ -191,7 +191,7 @@ class Check:
         for d in decls:
             self.kinds[d[1]] = d[0]
             if d[0] == 'derived':
-                derived[d[1]] = [l[1][2] for l in d[5] if l[1][0] == 'at' and l[0] in ('pos', 'neg')]
+                derived[d[1]] = [l[1][2] for l in d[5] if l[0] in ('pos', 'neg')]
             else:
                 (self.refl.add(d[1]) if 'reflexive' in d[2] else None, self.func.add(d[1]) if d[0] == 'primitive' and 'functional' in d[2] else None)
         supers = {c[1]: c[2] for c in contracts}

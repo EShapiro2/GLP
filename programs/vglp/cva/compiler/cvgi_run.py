@@ -164,14 +164,14 @@ class Contract:
         for imp in self.imps:
             every = imp['head'] + imp['body']
             imp['needs'] = [(show(l), l) for l in imp['body'] if not l[1] and self.prim(l)]
-            imp['agents'] = sorted({l[3][0][1] for l in every if self.has_agent(l)})
+            imp['agents'] = sorted({l[3][0][1] for l in every})
             imp['over'] = sorted(self.types.agents(imp))
             inbody = {v for l in imp['body'] for v in self.names(l)}
             imp['created'] = [x for x in imp['agents'] if imp['guards'] and x not in imp['guards'] and x not in inbody]
             imp['order'] = sorted(imp['body'], key=lambda l: 0 if not l[1] and self.prim(l) else 1 if not l[1] else 2)
         for s in self.source.values():
             every = s['head'] + s['body']
-            s['agents'] = sorted({l[3][0][1] for l in every if self.has_agent(l)} | set(s['guards']))
+            s['agents'] = sorted({l[3][0][1] for l in every} | set(s['guards']))
             inbody = {v for l in s['body'] for v in self.names(l)}
             s['created'] = [x for x in s['agents'] if s['guards'] and x not in s['guards'] and x not in inbody]
 
@@ -197,9 +197,6 @@ class Contract:
 
     def prim(self, l):
         return l[2] == 'undertake' or self.decl[l[2]]['kind'] == 'primitive'
-
-    def has_agent(self, l):
-        return l[2] == 'undertake' or self.decl[l[2]]['agent']
 
     def reflexive(self, pred):
         return pred in self.decl and 'reflexive' in self.decl[pred]['mods']
@@ -249,14 +246,6 @@ class World:
                     yield dict(env, **{ts[2][1]: ('c', n)})
                 elif (ground(ts[2], env) == ('c', n)) != neg:
                     yield env
-            elif pred == 'sum':
-                n = number(ground(ts[1], env)) + number(ground(ts[2], env))
-                if ts[0][0] == 'v' and ts[0][1] not in env and not neg:
-                    e = dict(env)
-                    e[ts[0][1]] = ('c', str(n))
-                    yield e
-                elif (number(ground(ts[0], env)) == n) != neg:
-                    yield env
             else:
                 raise NotImplementedError('the computable predicate ' + pred)
             return
@@ -304,7 +293,7 @@ class World:
         guards = imp['guards']
         for agents in itertools.permutations(self.P, len(imp['agents'])):
             env0 = {x: ('c', a) for x, a in zip(imp['agents'], agents)}
-            if any(not l[1] and self.con.prim(l) and not self.model(env0[l[3][0][1]][1], l[2]) for l in imp['body'] if self.con.has_agent(l)):
+            if any(not l[1] and self.con.prim(l) and not self.model(env0[l[3][0][1]][1], l[2]) for l in imp['body']):
                 continue
             starts = [env0]
             if guards:
