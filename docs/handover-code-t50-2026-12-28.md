@@ -16,7 +16,7 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 1. The unit `directory` was "failed" before the run of 29 December, 13:55 UTC, cause not known.
 2. A phone with a saved agent needs a fresh install at its next build (GSA T15).
 3. **Pull requests 269, 270** (Yuval) wait on his answer to GFF T11's findings, and on Udi's yes.  Texts on 230, 237, 245 and 246 are with Audit.
-4. The known faults, with sources: `/mnt/project-files/code/known-faults-2026-12-29.md`.
+4. Known faults: `/mnt/project-files/code/known-faults-2026-12-29.md`.
 
 ## Held
 
@@ -47,5 +47,5 @@ Hourly sweep at minute 3, daily print 21:47 UTC.
 
 ## This machine
 
-- Clones in `/home/user`: `glp` (main), `grassroots-mail`, `integration`, `gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
+- In `/home/user`: `glp` (main), `grassroots-mail`, `integration`, `gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
 - Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as the user `fl`, PATH in `/tmp/fl.env`; the suite needs `xxd`.
