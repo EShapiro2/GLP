@@ -29,6 +29,7 @@
 /// script, and it takes no such act.
 library;
 
+import 'app_cards.dart';
 import 'app_identity.dart' show installedApp;
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
@@ -120,6 +121,10 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
   /// The look of the Grassroots App's contract, once read; null until then.
   ContractLook? _look;
 
+  /// The cards the mini-apps' screens are drawn by (app_cards.dart), once
+  /// read; null until then.
+  AppCards? _cards;
+
   /// The app's own line, reported in a debuggable build.
   void _setStatus(String status) {
     _status = status;
@@ -178,11 +183,14 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       // The look the person's screen is drawn in, its contract's
       // ([superappContract]); a fault in reading it leaves the screen in the
       // plain theme and is reported, and the agent starts all the same.
+      Looks? looks;
       try {
-        _look = (await Looks.read(glp.rootSelfGlp)).of(superappContract);
+        looks = await Looks.read(glp.rootSelfGlp);
+        _look = looks.of(superappContract);
       } catch (e, stack) {
         _caught(e, stack);
       }
+      _cards = AppCards.readSync(glp.rootSelfGlp, looks: looks, onFault: _caught);
       final reporter = debugLogOn ? _reporter : null;
       final net = await PhoneNetwork.open(
           persona: _persona,
@@ -320,6 +328,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
                       // (superapp_apps.dart).
                       child: SuperAppScreens(
                         host: host,
+                        appScreen: _cards?.screen,
                         home: _look == null
                             ? AgentSurface(agentId: _persona, runtime: host.ui)
                             : Theme(
