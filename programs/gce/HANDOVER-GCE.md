@@ -16,14 +16,14 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 216
 
 - The texts are those of `calculus/abstract` at spheres f3a7e8404, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
 - All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
-- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107 since 49a7dc962.  `algorithms/` here has what IVMAT T3 is to take after GO's shared.patch and organisation.glp: foundation, with keeps_purpose, and dao, shorter.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
+- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107, the one copy, since 861f96afc.  `algorithms/` here has only a faster chess, which IVMAT T3 is to take: follows, mate and autodraw take at most 50,000 goals, and an app stops at 200,000.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
 - `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
 
 ## Next step
 
 1. When IVMAT T3 has taken `algorithms/`, delete it here.  When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-2. foundation and dao pass with GO's organisation.glp (GO T20, 285 of 285 goals, 2026-12-29 23:40 UTC).
+2. A position is a text, and string_to_term aborts on a text that is no term.  IVMAT T3 was asked whether a position may be a term of Value (2026-12-30).
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
 5. GO T20 writes proposer(z,x) and voter(z,x,m) in Organisation next: print Charter, Disputes, Foundation, Nonprofit, Partnership and Warnings when spheres has it.
