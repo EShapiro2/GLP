@@ -36,10 +36,11 @@ class GlobalSendGoal {
   String destination;
 
   /// The incarnation this end records of the agent at the other end: for a goal of
-  /// a reader name anchored here, the holder's, "the incarnation carried by the
-  /// first request, acknowledgement or value from the holder, and no incarnation
-  /// until one arrives" (IGLP db0a117, after Definition "madGLP Local
-  /// State"); for a goal of an imported writer, the anchor's, the incarnation in
+  /// a reader name anchored here, the holder's, "the incarnation of the holder
+  /// that the anchor's message exporting the name was addressed to, if it was
+  /// addressed to one", and otherwise that of the first request or
+  /// acknowledgement from the holder (IGLP 0e14c4a, after Definition "madGLP
+  /// Local State"); for a goal of an imported writer, the anchor's, the incarnation in
   /// the name, which the goal's [globalName] carries and this repeats.
   int? otherIncarnation;
 
@@ -51,6 +52,10 @@ class GlobalSendGoal {
   /// acknowledges" — on production the value goes to [destination] and to
   /// every one of these.
   final List<String> requesters = [];
+
+  /// The incarnation that the request of each of [requesters] carried, which
+  /// the value sent to it is addressed to.
+  final Map<String, int> requesterIncarnations = {};
 
   GlobalSendGoal({
     required this.readerAddr,
@@ -66,7 +71,7 @@ class GlobalSendGoal {
       readerAddr: spawn.readerAddr,
       globalName: spawn.globalName,
       destination: spawn.destAgent,
-      otherIncarnation: spawn.globalName.isWriter ? spawn.globalName.incarnation : null,
+      otherIncarnation: spawn.otherIncarnation,
     );
   }
 
@@ -91,6 +96,10 @@ class GlobalSendFiredResult {
   /// well as to [destination].
   final List<String> requesters;
 
+  /// The incarnation each of [requesters] is recorded in
+  /// ([GlobalSendGoal.requesterIncarnations]).
+  final Map<String, int> requesterIncarnations;
+
   /// The incarnation the goal recorded of the agent at the other end
   /// ([GlobalSendGoal.otherIncarnation]), which the pending value then records.
   final int? otherIncarnation;
@@ -111,6 +120,7 @@ class GlobalSendFiredResult {
     required this.globalName,
     required this.destination,
     this.requesters = const [],
+    this.requesterIncarnations = const {},
     this.otherIncarnation,
     required this.value,
     required this.newGoals,
@@ -198,6 +208,9 @@ class GlobalSendRegistry {
     if (goal == null) return false;
     goal.destination = requester;
     if (incarnation != null) goal.otherIncarnation = incarnation;
+    if (incarnation != null) {
+      goal.requesterIncarnations[requester] = incarnation;
+    }
     if (!goal.requesters.contains(requester)) {
       goal.requesters.add(requester);
     }
@@ -281,6 +294,7 @@ class GlobalSendRegistry {
       localAgent: agentId,
       localIncarnation: localIncarnation,
       remoteAgent: goal.destination,
+      remoteIncarnation: goal.otherIncarnation,
       table: table,
       records: records,
     );
@@ -294,6 +308,7 @@ class GlobalSendRegistry {
       globalName: goal.globalName,
       destination: goal.destination,
       requesters: List.unmodifiable(goal.requesters),
+      requesterIncarnations: Map.unmodifiable(goal.requesterIncarnations),
       otherIncarnation: goal.otherIncarnation,
       value: value,
       newGoals: newGoals,
@@ -320,6 +335,7 @@ class GlobalSendRegistry {
       w.uint(goal.requesters.length);
       for (final q in goal.requesters) {
         w.str(q);
+        w.uint(goal.requesterIncarnations[q] ?? 0);
       }
     }
   }
@@ -340,7 +356,11 @@ class GlobalSendRegistry {
         otherIncarnation: r.boolean() ? r.uint() : null,
       );
       for (var j = r.uint(); j > 0; j--) {
-        goal.requesters.add(r.str());
+        final q = r.str();
+        goal.requesters.add(q);
+        // A state before version 11 kept no incarnation of a requester.
+        final e = r.version < 11 ? 0 : r.uint();
+        if (e > 0) goal.requesterIncarnations[q] = e;
       }
       _goals[goal.readerAddr] = goal;
     }
