@@ -1,0 +1,18 @@
+%% carpool.glp --- the algorithm of the test of Carpool, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% "A post is a *commute*, stating a route, its times, and whether its maker drives, rides or either. Two commutes match when their routes and times agree and one maker drives and the other rides."
+imported procedure posts#same(Values?, Values?, YesNo).
+imported procedure posts#both(YesNo?, YesNo?, YesNo).
+
+exported procedure match(Value?, Value?, YesNo).
+%% A commute states the route, then drives, rides or either, and then the times.
+match(post(_, _, commute, [R, D|A], _), post(_, _, commute, [Q, E|B], _), M?) :- R? =?= Q? | posts # same(A?, B?, X), one_drives(D?, E?, Y), posts # both(X?, Y?, M).
+match(_, _, no) :- otherwise | true.
+procedure one_drives(Value?, Value?, YesNo).
+one_drives(drives, rides, yes).
+one_drives(rides, drives, yes).
+one_drives(either, drives, yes).
+one_drives(either, rides, yes).
+one_drives(drives, either, yes).
+one_drives(rides, either, yes).
+one_drives(either, either, yes).
+one_drives(_, _, no) :- otherwise | true.

@@ -1,0 +1,4 @@
+match(post(k1, d1, loss, [umbrella, black], []), post(k2, d2, find, [black, umbrella], []), A1). %% yes
+match(post(k2, d2, find, [black, umbrella], []), post(k1, d1, loss, [umbrella, black], []), A2). %% yes
+match(post(k1, d1, loss, [umbrella, black], []), post(k2, d2, find, [umbrella, red], []), A3). %% no
+match(post(k1, d1, loss, [umbrella, black], []), post(k1, d1, loss, [umbrella, black], []), A4). %% no

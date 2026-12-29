@@ -1,0 +1,7 @@
+match(post(k1, d1, commute, [haifa_rehovot, drives, eight, five], []), post(k2, d2, commute, [haifa_rehovot, rides, eight, five], []), A1). %% yes
+match(post(k1, d1, commute, [haifa_rehovot, rides, eight, five], []), post(k2, d2, commute, [haifa_rehovot, drives, eight, five], []), A2). %% yes
+match(post(k1, d1, commute, [haifa_rehovot, either, eight, five], []), post(k2, d2, commute, [haifa_rehovot, either, eight, five], []), A3). %% yes
+match(post(k1, d1, commute, [haifa_rehovot, drives, eight, five], []), post(k2, d2, commute, [haifa_rehovot, drives, eight, five], []), A4). %% no
+match(post(k1, d1, commute, [haifa_rehovot, rides, eight, five], []), post(k2, d2, commute, [haifa_rehovot, rides, eight, five], []), A5). %% no
+match(post(k1, d1, commute, [haifa_rehovot, drives, eight, five], []), post(k2, d2, commute, [haifa_rehovot, rides, nine, five], []), A6). %% no
+match(post(k1, d1, commute, [haifa_rehovot, drives, eight, five], []), post(k2, d2, commute, [haifa_eilat, rides, eight, five], []), A7). %% no

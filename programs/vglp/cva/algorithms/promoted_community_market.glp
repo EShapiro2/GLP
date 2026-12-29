@@ -1,0 +1,44 @@
+%% promoted_community_market.glp --- the algorithms of the computable phrases of Promoted Community Market, and of Gossip, Matching and Promoted Gossip in it (IVMAT, Appendix B, "Computable phrases", kind 1 and 2).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#count(Values?, Integer).
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+%% "An *offer* is a listing of Community Market, and a *request* names a good and a price in community coins."
+%% An offer states listing(Good, Price, Delivery, Deposit, Customer, Provider): the good is a list of values, and the last two are what is released to each on cancellation.  A request states the price, and seeks the good.
+exported procedure offer(Value?, YesNo).
+offer(post(_, _, offer, [listing(_, N, _, _, _, _)], _), yes) :- integer(N?) | true.
+offer(_, no) :- otherwise | true.
+exported procedure request(Value?, YesNo).
+request(post(_, _, request, [N], _), yes) :- integer(N?) | true.
+request(_, no) :- otherwise | true.
+
+%% "An offer and a request match when the offer is of what the request seeks and the price of the request is at least the price of the offer."
+exported procedure match(Value?, Value?, YesNo).
+match(post(_, _, offer, [listing(G, N, _, _, _, _)], _), post(_, _, request, [M], S), B?) :- integer(N?), integer(M?), M? >= N? | atoms # each_among(S?, G?, B).
+match(post(_, _, request, [M], S), post(_, _, offer, [listing(G, N, _, _, _, _)], _), B?) :- integer(N?), integer(M?), M? >= N? | atoms # each_among(S?, G?, B).
+match(_, _, no) :- otherwise | true.
+
+%% "The budget of a post is community coins, set by its maker, and a forward costs one."
+exported procedure new_budget(Value?, YesNo).
+new_budget(N, yes) :- integer(N?), N? >= 0 | true.
+new_budget(_, no) :- otherwise | true.
+exported procedure covers(Value?, YesNo).
+covers(N, yes) :- integer(N?), N? >= 1 | true.
+covers(_, no) :- otherwise | true.
+
+%% "By the *gossip protocol of equal parts*, a holder forwards a post to all their friends, each with an equal whole part of the rest of the budget."
+%% Of a post, a friend and a budget: the part of each friend.
+exported procedure protocol(Value?, Value?, Value?, Agent?, Store?, Bound).
+protocol(_, _, N, _, St, B?) :- friends(St?, F), part(N?, F?, B).
+procedure part(Value?, Integer?, Bound).
+part(N, F, bound(M?)) :- integer(N?), N? >= 1, F? >= 1 | M := (N? - 1) // F?.
+part(_, _, unbound) :- otherwise | true.
+%% "The holder's part is the cost and the remainder of the division."  Without a friend, or if the budget does not cover the cost, it is the budget.
+exported procedure leaves(Value?, Agent?, Store?, Bound).
+leaves(N, _, St, B?) :- friends(St?, F), rest(N?, F?, B).
+procedure rest(Value?, Integer?, Bound).
+rest(N, F, bound(M?)) :- integer(N?), N? >= 1, F? >= 1 | M := 1 + (N? - 1) mod F?.
+rest(N, _, bound(N?)) :- otherwise | true.
+procedure friends(Store?, Integer).
+friends(St, F?) :- atoms # rows(friend, St?, Rs), atoms # firsts(Rs?, [], Xs), atoms # count(Xs?, F).

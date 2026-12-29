@@ -1,0 +1,19 @@
+offer(post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), A1). %% yes
+offer(post(k2, d2, request, [7], [bread]), A2). %% no
+request(post(k2, d2, request, [7], [bread]), A3). %% yes
+request(post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), A4). %% no
+match(post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), post(k2, d2, request, [7], [bread]), A5). %% yes
+match(post(k2, d2, request, [9], [bread]), post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), A6). %% yes
+match(post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), post(k2, d2, request, [6], [bread]), A7). %% no
+match(post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), post(k2, d2, request, [9], [cake]), A8). %% no
+match(post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), post(k1, d1, offer, [listing([bread, rye], 7, pickup, 2, 5, 0)], []), A9). %% no
+new_budget(10, A10). %% yes
+covers(0, A11). %% no
+protocol(p, bob, 12, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A12). %% bound(3)
+leaves(12, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A13). %% bound(3)
+protocol(p, bob, 2, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A14). %% bound(0)
+leaves(2, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A15). %% bound(2)
+protocol(p, bob, 0, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A16). %% unbound
+leaves(0, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A17). %% bound(0)
+leaves(5, alice, [rel(knows, [[bob]])], A18). %% bound(5)
+protocol(p, bob, 5, alice, [], A19). %% unbound

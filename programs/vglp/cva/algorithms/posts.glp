@@ -1,0 +1,15 @@
+%% posts.glp --- a post of the contracts of GM, and what several of their algorithms need.
+%% A post is post(Key, Server, Kind, States, Seeks): the public key of the meeting key of its maker, the rendezvous server that it names, its kind, as vacancy, what it states and what it seeks, each a list of values.
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+%% Two posts, the first with what it states and seeks, and then the second: each states what the other seeks.
+exported procedure mutual(Values?, Values?, Values?, Values?, YesNo).
+mutual(A, S, B, T, M?) :- atoms # each_among(S?, B?, X), atoms # each_among(T?, A?, Y), both(X?, Y?, M).
+
+%% The two lists have the same values.
+exported procedure same(Values?, Values?, YesNo).
+same(Xs, Ys, M?) :- ground(Xs?), ground(Ys?) | atoms # each_among(Xs?, Ys?, X), atoms # each_among(Ys?, Xs?, Y), both(X?, Y?, M).
+
+exported procedure both(YesNo?, YesNo?, YesNo).
+both(yes, B, B?).
+both(no, _, no).

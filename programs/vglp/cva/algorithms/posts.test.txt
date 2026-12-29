@@ -1,0 +1,7 @@
+mutual([tall, kind], [young], [young, shy], [kind], A1). %% yes
+mutual([tall], [young], [young], [kind], A2). %% no
+mutual([tall], [young], [old], [], A3). %% no
+same([red, bag], [bag, red], A4). %% yes
+same([red, bag], [bag], A5). %% no
+both(yes, no, A6). %% no
+both(yes, yes, A7). %% yes

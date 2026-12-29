@@ -1,0 +1,6 @@
+match(post(k1, d1, loan, [ladder, long], []), post(k2, d2, wish, [], [ladder]), A1). %% yes
+match(post(k2, d2, wish, [], [ladder]), post(k1, d1, gift, [ladder], []), A2). %% yes
+match(post(k1, d1, gift, [ladder], []), post(k2, d2, wish, [], [ladder]), A3). %% yes
+match(post(k2, d2, wish, [], [ladder]), post(k1, d1, loan, [ladder, long], []), A4). %% yes
+match(post(k1, d1, loan, [ladder, long], []), post(k2, d2, wish, [], [drill]), A5). %% no
+match(post(k1, d1, loan, [ladder, long], []), post(k1, d1, gift, [ladder], []), A6). %% no

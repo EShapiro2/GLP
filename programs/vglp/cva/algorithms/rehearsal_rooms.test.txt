@@ -1,0 +1,2 @@
+match(post(k1, d1, plan, [music, club, noon, ann, fast], [slow]), post(k2, d2, plan, [music, club, noon, bob, slow], [fast]), A1). %% yes
+match(post(k1, d1, plan, [tennis, club, noon, ann, fast], [slow]), post(k2, d2, plan, [tennis, club, noon, bob, slow], [fast]), A2). %% no

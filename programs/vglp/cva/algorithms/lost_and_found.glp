@@ -1,0 +1,8 @@
+%% lost_and_found.glp --- the algorithm of the test of Lost and Found, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% "A post is a *loss*, stating a thing its maker lost, or a *find*, stating a thing its maker found. A loss and a find match when they are of the same thing."
+imported procedure posts#same(Values?, Values?, YesNo).
+
+exported procedure match(Value?, Value?, YesNo).
+match(post(_, _, loss, A, _), post(_, _, find, B, _), M?) :- posts # same(A?, B?, M).
+match(post(_, _, find, A, _), post(_, _, loss, B, _), M?) :- posts # same(A?, B?, M).
+match(_, _, no) :- otherwise | true.

@@ -1,0 +1,5 @@
+match(post(k1, d1, service, [plumbing, painting], []), post(k2, d2, need, [], [painting]), A1). %% yes
+match(post(k2, d2, need, [], [painting]), post(k1, d1, service, [plumbing, painting], []), A2). %% yes
+match(post(k1, d1, service, [plumbing, painting], []), post(k2, d2, need, [], [teaching]), A3). %% no
+match(post(k1, d1, service, [plumbing, painting], []), post(k1, d1, service, [plumbing, painting], []), A4). %% no
+match(post(k2, d2, need, [], [painting]), post(k2, d2, need, [], [teaching]), A5). %% no

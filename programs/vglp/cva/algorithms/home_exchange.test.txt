@@ -1,0 +1,2 @@
+match(post(k1, d1, home, [flat, haifa, may], [rome, june]), post(k2, d2, home, [house, rome, june], [haifa, may]), A1). %% yes
+match(post(k1, d1, home, [flat, haifa, may], [rome, june]), post(k2, d2, home, [house, rome, july], [haifa, may]), A2). %% no

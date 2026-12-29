@@ -1,0 +1,10 @@
+%% lending.glp --- the algorithm of the test of Lending, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% "A post is a *loan* or a *gift*, stating a thing its maker lends or gives away, or a *wish*, stating a thing its maker seeks to borrow or receive. A loan or a gift matches a wish when it is of the thing the wish seeks."
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+exported procedure match(Value?, Value?, YesNo).
+match(post(_, _, loan, A, _), post(_, _, wish, _, T), M?) :- atoms # each_among(T?, A?, M).
+match(post(_, _, wish, _, T), post(_, _, loan, A, _), M?) :- atoms # each_among(T?, A?, M).
+match(post(_, _, gift, A, _), post(_, _, wish, _, T), M?) :- atoms # each_among(T?, A?, M).
+match(post(_, _, wish, _, T), post(_, _, gift, A, _), M?) :- atoms # each_among(T?, A?, M).
+match(_, _, no) :- otherwise | true.

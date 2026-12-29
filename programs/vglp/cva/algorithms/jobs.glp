@@ -1,0 +1,8 @@
+%% jobs.glp --- the algorithm of the test of Jobs, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% "A post is a *vacancy*, stating the work and whom it seeks, or a *candidacy*, stating who its maker is and the work they seek. A vacancy and a candidacy match when each states what the other seeks."
+imported procedure posts#mutual(Values?, Values?, Values?, Values?, YesNo).
+
+exported procedure match(Value?, Value?, YesNo).
+match(post(_, _, vacancy, A, S), post(_, _, candidacy, B, T), M?) :- posts # mutual(A?, S?, B?, T?, M).
+match(post(_, _, candidacy, A, S), post(_, _, vacancy, B, T), M?) :- posts # mutual(A?, S?, B?, T?, M).
+match(_, _, no) :- otherwise | true.

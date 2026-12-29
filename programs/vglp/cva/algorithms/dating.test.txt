@@ -1,0 +1,4 @@
+match(post(k1, d1, profile, [woman, baker], [man]), post(k2, d2, profile, [man, tall], [baker, woman]), A1). %% yes
+match(post(k1, d1, profile, [woman], [man]), post(k2, d2, profile, [man, tall], [baker]), A2). %% no
+match(post(k1, d1, profile, [woman], []), post(k2, d2, profile, [man], []), A3). %% yes
+match(post(k1, d1, profile, [woman], []), post(k2, d2, vacancy, [man], []), A4). %% no

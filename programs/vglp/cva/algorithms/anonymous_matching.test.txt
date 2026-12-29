@@ -1,0 +1,6 @@
+post_key(post(k1, d1, profile, [], []), A1). %% bound(k1)
+post_key(k1, A2). %% unbound
+pair_server(post("a", d1, profile, [], []), post("b", d2, profile, [], []), A3). %% bound(d2)
+pair_server(post("b", d2, profile, [], []), post("a", d1, profile, [], []), A4). %% bound(d2)
+pair_server(post("a", d1, profile, [], []), post("a", d2, profile, [], []), A5). %% unbound
+pair_server(post("b", d2, profile, [], []), post("c", d3, profile, [], []), A6). %% bound(d3)

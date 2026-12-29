@@ -1,0 +1,4 @@
+match(post(k1, d1, vacancy, [cook, haifa], [experienced]), post(k2, d2, candidacy, [ann, experienced], [cook]), A1). %% yes
+match(post(k2, d2, candidacy, [ann, experienced], [cook]), post(k1, d1, vacancy, [cook, haifa], [experienced]), A2). %% yes
+match(post(k1, d1, vacancy, [cook, haifa], [experienced]), post(k2, d2, candidacy, [ann], [cook]), A3). %% no
+match(post(k1, d1, vacancy, [cook, haifa], [experienced]), post(k1, d1, vacancy, [cook, haifa], [experienced]), A4). %% no
