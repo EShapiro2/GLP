@@ -448,3 +448,8 @@ Wrong: An agent that a condition of the act names, and that is not a participant
 Right: Each agent that the conditions of an act name is a participant of the act, or is named by a condition on the guard.
 Why: a trailing clause, "which the act requires"; a new term, "a fact of the guard", for a thing that has a name, a condition on the guard; and a negative tail, "and never from a computable atom".
 Source: Udi, 2026-12-28 18:14 and 18:15 UTC, to Distributed #16: "which the act requires. - huh?"; "finally!"; reported by Distributed #16, mail of 2026-12-28 18:16 UTC.
+
+Wrong: Each act then has one implication and one volition.
+Right: Each act then has one implication.
+Why: one implication has one head, and so one volition, and the second half says nothing.
+Source: Udi, 2026-12-29 13:45 and 13:46 UTC, to Maths #50: "wtf, so one implication implies one volition. so why say it? this is Claudese!!!"; "NEVER say  A and B when A implies B !!!"; reported by Maths #50, mails of 2026-12-29 13:46 and 13:47 UTC.
