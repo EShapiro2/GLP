@@ -66,6 +66,9 @@ shown).
 
 - `build.py CALC NAME OUT.json`: the contract as the tools read it, from a scratch copy of `calculus/` made as
   `calculus/tools/SAS-WRITING.txt` says (gr/, rev/, then `gcsas.py` and `toglp.py`).
+  It has the acts of the contract and of each of its supercontracts, as a run of a contract does (the Calculus,
+  Definition "Operational semantics", Runs); `--supercontracts CALC NAME` prints their names.
+- `checks.py`: tests of `build.py` and `uic.js` on small contracts made up in it; Section GCE runs it.
 - `ui.js`: the UI language's reader and the checker of the paper's two propositions; `emit.js` writes it.
 - `mechanical.js OUT.json`: a UI structure any contract has, complete and visible.
 - `uic.js CONTRACT.json NAME.ui cascade/NAME/platform.vglp [--style NAME.style]`: the compiler; it refuses a

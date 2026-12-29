@@ -368,7 +368,8 @@
         : st.some(x => x.kind === 'list' && !x.hidden && x.items.atoms === p) || (spec.personal || []).includes(p) && (everyone.some(x => (x.shows || []).includes(p)) || [...opened].some(c => ui.containers[c].components.some(x => (x.kind === 'thread' || x.kind === 'details' && x.about !== 'me' && !x.pos) && x.shows.includes(p))));
       if (ok) shown.add(p);
     }
-    const inbox = [...reach].some(c => ui.containers[c].components.some(x => x.kind === 'inbox'));
+    /* Proposition 1: the start screen holds the inbox */
+    const inbox = ui.containers[ui.start].components.some(x => x.kind === 'inbox');
     const hidden = [...preds].filter(p => !shown.has(p)).sort(), somewhere = new Set();
     for (const c of reach) for (const x of ui.containers[c].components) {
       (x.shows || []).forEach(p => somewhere.add(p));

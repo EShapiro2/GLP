@@ -12,7 +12,7 @@ not; an act `t` of the composition is the one the first contract of the chain to
 and `t_k` the one the k-th introduced.  Each act takes from that contract its button, sentence, questions and
 field, and `source`, the contract's name; two acts with one button are then told apart by their sentences,
 as the UI language does.  The output also has `parents`: for each contract of the chain, the contracts it
-inherits from, by its first line.
+inherits from or is a subcontract of, by its first line.
 """
 import json, re, sys
 
@@ -28,7 +28,7 @@ def main():
             line = open(f'{calc}/contracts/{n}/contract.txt').read().split('\n')[1]
         except OSError:
             continue
-        m = re.match(r'^.*? inherits from (.*?)(?: \(.*)?\.$', line)
+        m = re.match(r'^.*? (?:inherits from|is a subcontract of) (.*?)(?: \(.*)?\.$', line)
         names = re.split(r', | and ', m.group(1)) if m else []
         parents[n] = [re.sub(r"[^\w-]", '', x.strip().replace(' ', '-')) for x in names]
 

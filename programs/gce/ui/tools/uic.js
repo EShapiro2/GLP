@@ -18,7 +18,7 @@ function compile(sim, text, platformText, lookText) {
   const spec = {acts: G.acts(sim), vocab: sim.vocab, env: sim.env, personal: G.personal(sim)};
   const P = G.resolve(spec, G.read(text)), R = G.check(spec, P.ui);
   if (P.errors.length) throw new Error(P.errors.map(e => 'line ' + e.line + ': ' + e.msg).join('\n'));
-  if (!R.complete) throw new Error('not complete: ' + Object.values(R.acts).filter(a => !a.covered).map(a => a.button).join(', '));
+  if (!R.complete) throw new Error('not complete: ' + (R.inbox ? [] : ['the start screen has no QUESTIONS']).concat(Object.values(R.acts).filter(a => !a.covered).map(a => a.button)).join(', '));
   const LK = G.readLook(lookText || ''), LR = G.checkLook(spec, P.ui, LK, require('./pictures.js'));
   if (!LR.ok) throw new Error('the look: ' + LR.errors.map(e => 'line ' + e.line + ': ' + e.msg).join('\n'));
   let AT = null;
@@ -62,6 +62,8 @@ function compile(sim, text, platformText, lookText) {
       for (let k = 1; k <= arity; k++) {
         if (k === me || places[k]) continue;
         const nm = pa ? pa.names[k - 1] : a.names[k - 1];
+        /* a value a function of the contract gives (the first position) is the platform's to compute */
+        if (sch && (sch.derived || []).includes(nm)) continue;
         const e = sch && (sch.pre || []).find(x => (sim.env || []).includes(x.p) && !x.neg && x.args[0] === who && x.args.slice(1).includes(nm));
         if (e) places[k] = {env: e.p, name: nm};
       }

@@ -1,11 +1,16 @@
 """The prototype's input for one contract, read from the Grassroots Contracts Calculus.
 
     python3 build.py CALC NAME OUT.json [GLP] [--changed=NAME:N ...]
+    python3 build.py --supercontracts CALC NAME      prints the supercontracts of NAME, one a line
 
 CALC is a scratch copy of the Calculus's directory (calculus/ of GLP) with gr/ and rev/ made from
 contracts/*/logic-pragmas.txt and contract.txt, as tools/SAS-WRITING.txt says, and tools/toglp.py run
-for NAME, so that glp/NAME.glp.txt holds the contract's schemas.  GLP is the GLP checkout, for the
-Interface pragmas of the contracts in programs/.
+for NAME and for each of its supercontracts, so that glp/NAME.glp.txt holds the contract's schemas.  GLP is
+the GLP checkout, for the Interface pragmas of the contracts in programs/.
+
+The schemas are those of the contract and of each of its supercontracts, the supercontracts' first: by the
+Calculus (Definition "Operational semantics", Runs) a run of a contract is a run of it with its supercontracts,
+and by Section 3.2 a party to a subcontract keeps each act of a supercontract.
 
 The output holds, for the page: the contract's text and the texts it is written from; the
 vocabulary; and each schema of the Calculus: its persons, values, effects, preconditions and who must
@@ -128,7 +133,8 @@ def conds(t):
     return [atom(t)]
 
 
-def schemas(text):
+def schemas(text, functional=()):
+    """The schemas of a contract's term.  functional: the predicates its contracts declare functional."""
     t = parse(text.strip())
     refl, env, param = [], [], []
     while isinstance(t, dict) and t.get('f') in ('environment', 'reflexive', 'parametric'):
@@ -172,6 +178,25 @@ def schemas(text):
                 for y in g.get('a', []): fdefs(y, out) if isinstance(y, dict) else [fdefs(z, out) for z in y] if isinstance(y, list) else None
             return out
         derived += [v for v in sorted(fdefs(guard, set())) if v in values and v not in derived]
+        # so is the last argument of a functional computable atom of the one who takes the act, Side by "Alice sees that
+        # the side to move of Board is Side" (the Calculus, Definition "Syntax", W7), and a value the constraint makes equal to it
+        envs = {x['w'] if isinstance(x, dict) else x for x in env}
+        given = {c['args'][-1] for c in pre_ if 'p' in c and not c['neg'] and by and c['p'] in envs and c['p'] in functional
+                 and len(c['args']) > 1 and c['args'][0] == by[0] and isinstance(c['args'][-1], str)}
+        pairs, todo = [], [guard]
+        while todo:
+            g = todo.pop()
+            if isinstance(g, dict) and g.get('f') == 'and':
+                todo += g['a']
+            elif isinstance(g, dict) and g.get('f') == 'eq':
+                l, r = (x['a'][0] if isinstance(x, dict) and x.get('f') in ('num', 'const') else x for x in g['a'])
+                if isinstance(l, str) and isinstance(r, str):
+                    pairs.append({l, r})
+        while any(len(q & given) == 1 for q in pairs):
+            for q in pairs:
+                if q & given:
+                    given |= q
+        derived += [v for v in values if v in given and v not in derived]
         out.append({'name': name, 'persons': ps, 'one': one, 'types': dict(TYPES), 'sizes': szs, 'guard': guard, 'derived': derived, 'values': [v for v in values if v not in one],
                     'effects': eff_, 'pre': pre_, 'by': by})
     w = lambda xs: [r['w'] if isinstance(r, dict) else r for r in xs]
@@ -188,6 +213,22 @@ def parents(calc, name, names):
         if n != name and re.search(r'\b' + re.escape(d) + r'\b', rest):
             out.append(n)
             rest = re.sub(r'\b' + re.escape(d) + r'\b', '', rest)
+    return out
+
+
+def supercontracts(calc, name, names, seen=None):
+    """The supercontracts of a contract, each after its own: those its first line names, 'N is a subcontract of A and B.',
+    theirs, and those of each contract it inherits from (the Calculus, Definition "Syntax", Contracts)."""
+    seen = set() if seen is None else seen
+    if name in seen:
+        return []
+    seen.add(name)
+    first = open(os.path.join(calc, 'gr', name + '.txt')).read().split('\n')[1]
+    out = []
+    for p in parents(calc, name, names):
+        out += [q for q in supercontracts(calc, p, names, seen) if q not in out]
+        if ' is a subcontract of ' in first and p not in out:
+            out.append(p)
     return out
 
 
@@ -225,6 +266,13 @@ def vocab(gr):
                         args.append(cur)
                         v[m.group(1)] = {'phrase': re.sub(r', for \w+$', '', ph), 'vars': [x.strip().lstrip('*') for x in args]}
     return v
+
+
+def functional(gr, voc):
+    """The predicates of the phrases of a line 'Functional: x sees that the first position is b; ...'."""
+    said = {re.sub(r', for \w+$', '', f.strip()) for l in gr if l.startswith('Functional: ')
+            for f in l[len('Functional: '):].rstrip('.').split('; ')}
+    return {k for k, x in voc.items() if x['phrase'] in said}
 
 
 def clauses(lines):
@@ -273,30 +321,33 @@ def interface(path):
     return acts, tabs
 
 
-def main():
-    calc, name, out = sys.argv[1:4]
-    glp = sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith('--') else '/home/claude/GLP'
-    changed = [a.split('=', 1)[1] for a in sys.argv if a.startswith('--changed=')]
+def names_of(calc):
     names = {}
     for l in open(os.path.join(calc, 'NAMES.txt')):
         cols = [c.strip() for c in l.split('|')]
         if len(cols) == 5 and cols[0] and cols[0] != 'name on main':
             names[cols[1]] = cols[2]
+    return names
+
+
+def main():
+    if sys.argv[1] == '--supercontracts':
+        calc, name = sys.argv[2:4]
+        print('\n'.join(supercontracts(calc, name, names_of(calc))))
+        return
+    calc, name, out = sys.argv[1:4]
+    glp = sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith('--') else '/home/claude/GLP'
+    changed = [a.split('=', 1)[1] for a in sys.argv if a.startswith('--changed=')]
+    names = names_of(calc)
     order = chain(calc, name, names)
-    refl, envs, param, ss = schemas(open(os.path.join(calc, 'glp', name + '.glp.txt')).read())
-    voc, sent, texts, iface, tabs, fns = {}, {}, [], {}, {}, []
+    voc, sent, texts, iface, tabs, fun = {}, {}, [], {}, {}, set()
     for n in order:
         gr = open(os.path.join(calc, 'gr', n + '.txt')).read().split('\n')
         rev = open(os.path.join(calc, 'rev', n + '.txt')).read().rstrip('\n').split('\n')
         # a predicate's first phrase in the chain is its most general; a later contract may phrase a special case
         for k, x in vocab(gr).items():
             voc.setdefault(k, x)
-        # a declared function, 'Functions: v is the legality of m on b.', holds of values and of no person: of the environment
-        for l in gr:
-            if l.startswith('Functions: '):
-                for f in l[len('Functions: '):].rstrip('.').split('; '):
-                    for k, x in vocab(gr).items():
-                        if x['phrase'] == f.strip() and k not in fns: fns.append(k)
+        fun |= functional(gr, vocab(gr))
         for t, s in clauses(gr).items():
             m = re.match(r'^(\w[\w ]*):(\d+)', s)
             s = re.split(r', (?:provided|only if|with the consent of)', s)[0].rstrip('.')
@@ -310,6 +361,17 @@ def main():
         a, t = interface(prog)
         iface.update(a)
         tabs.update(t)
+    refl, envs, param, ss = [], [], [], []
+    for n in supercontracts(calc, name, names) + [name]:
+        r, e, q, xs = schemas(open(os.path.join(calc, 'glp', n + '.glp.txt')).read(), fun)
+        for got, new in ((refl, r), (envs, e), (param, q)):
+            got += [x for x in new if x not in got]
+        for x in xs:
+            twin = next((y for y in ss if y['name'] == x['name']), None)
+            if twin and any(twin[k] != x[k] for k in x):
+                raise SystemExit('%s and a supercontract of it each have an act named %s, and the acts differ' % (name, x['name']))
+            if not twin:
+                ss.append(x)
     for s in ss:
         title = s['name'].replace('_', ' ').capitalize()
         s['button'] = title
@@ -319,7 +381,7 @@ def main():
         s['questions'] = i.get('questions', {})
         s['field'] = i.get('field')
     json.dump({'contract': name, 'chain': texts, 'vocab': voc, 'reflexive': refl, 'schemas': ss, 'tabs': tabs,
-               'env': (envs or ['today']) + fns, 'parametric': param}, open(out, 'w'), indent=1, ensure_ascii=False)
+               'env': envs or ['today'], 'parametric': param}, open(out, 'w'), indent=1, ensure_ascii=False)
     print(name, len(ss), 'schemas;', 'chain', order)
 
 

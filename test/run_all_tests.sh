@@ -12128,6 +12128,11 @@ gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "ex
 for gce_n in App Friendship Groups Chess; do
     check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
 done
+# The tools that print them, on small contracts made up in the test: a subcontract has the acts of its supercontracts,
+# a functional phrase gives its last value, and a start screen has the questions (programs/gce/ui/tools/checks.py).
+gce_uic=$(python3 "$GLP_DIR/programs/gce/ui/tools/checks.py" 2>&1; echo "exit $?")
+check_not "GCE: the tools of the UI layer on made-up contracts" "FAILED" "$gce_uic"
+check "GCE: checks.py of the UI layer exits 0" "^exit 0$" "$gce_uic"
 echo ""
 fi  # Section GCE
 
