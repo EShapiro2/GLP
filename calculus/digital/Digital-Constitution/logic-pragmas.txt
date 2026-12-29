@@ -7,5 +7,5 @@ Alice, Bob and Carol are persons, Orga a constitutional democratic community, Mo
 3. ■ Amend: Digital Organisation:5 Amend, only if Orga sees that Motion keeps the bylaws of Orga egalitarian and Orga sees that more than half of the members of Orga voted for Motion.
 Logic pragmas.
 x is a member of z: x is a participant of z.
-Vocabulary: z sees that more than half of the members of z voted for m = majority(z,m); z is to admit y by m = to_admit(z,m,y); z is to end the participation of y by m = to_expel(z,m,y); z sees that m keeps the bylaws of z egalitarian = egalitarian(z,m).
+Vocabulary: z sees that more than half of the members of z voted for m = majority(z,m); z sees that m keeps the bylaws of z egalitarian = egalitarian(z,m).
 Computable: z sees that more than half of the members of z voted for m; z is to admit y by m; z is to end the participation of y by m; z sees that m keeps the bylaws of z egalitarian.
