@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at ec15001, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 26e37e0, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -50,7 +50,7 @@ implication that counts atoms has no such term, and is left out, with a line on 
 import itertools, os, re, sys
 
 PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
-         'log', 'older', 'waiting', 'pending')                                                        # the predicates of the protocol
+         'older', 'waiting', 'pending')                                                        # the predicates of the protocol
 VARS = ('Kn', 'Kp', 'An', 'Ap', 'Rq', 'Ro', 'Pq', 'Kq', 'Aq', 'Mu', 'Na', 'Ta')     # the variables of the protocol
 TP = 'vgtpc'                                                                        # the canonical text of the printed contract, as a constant
 
@@ -582,7 +582,7 @@ class Mapping:
             shut = [L(True, 'rec', p, att), L(True, 'busy', p, r)]
             for wn, wb, wh in (cases(p)[:1] if Q else cases(p)):   # a proposer that is a guard commits only if it is willing
                 e('Decide', '%s, the commit, %s' % (by, wn),
-                  self.Hx(d, p) + [L(False, 'log', p, com)] + wh + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + [L(True, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + [L(False, 'send', p, com, x) for x in d['ags'] if x != p],
+                  self.Hx(d, p) + wh + shut + [(True, 'prop', (p, 'Kn', 'An', N, T))] + [L(True, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + [L(False, 'send', p, com, x) for x in d['ags'] if x != p],
                   open_ + wb + [L(False, 'rec', p, 'yes(%s,%s,%s,%s)' % (r, N, T, x)) for x in others] + self.w23(d, p, p))
             aborts = [L(False, 'send', p, 'abort(%s)' % r, y) for y in others]
             if Q:
@@ -605,12 +605,12 @@ class Mapping:
                 gone = [L(True, 'rec', x, att), L(True, 'rec', x, yes), L(True, 'busy', x, r)]
                 for un, ub, uh in (('', [self.compl(wd)], []), (', which it wounded', [wd], [self.compl(wd)])):
                     for wn, wb, wh in cases(x):
-                        e('Close', '%s, the commit, of %s, %s%s' % (by, x, wn, un), self.Hx(d, x) + [L(False, 'log', x, com)] + wh + gone + [L(True, 'rec', x, com)] + uh,
+                        e('Close', '%s, the commit, of %s, %s%s' % (by, x, wn, un), self.Hx(d, x) + wh + gone + [L(True, 'rec', x, com)] + uh,
                           [L(False, 'rec', x, com)] + had + wb + self.w23(d, x, p) + ub)
                     e('Close', '%s, the abort, of %s, which voted yes%s' % (by, x, un), gone + [L(True, 'rec', x, 'abort(%s)' % r)] + uh, [L(False, 'rec', x, 'abort(%s)' % r)] + had + ub)
                 e('Close', '%s, the abort, of %s, which did not vote' % (by, x), [L(True, 'rec', x, att), L(True, 'rec', x, 'abort(%s)' % r)], [L(False, 'rec', x, 'abort(%s)' % r), L(False, 'rec', x, att), L(True, 'busy', x, r)])
             for x in d['recs']:
-                e('Close', '%s, the commit, of the recipient %s' % (by, x), self.Hx(d, x) + [L(False, 'log', x, com), L(True, 'rec', x, com)], [L(False, 'rec', x, com)])
+                e('Close', '%s, the commit, of the recipient %s' % (by, x), self.Hx(d, x) + [L(True, 'rec', x, com)], [L(False, 'rec', x, com)])
             # Drop
             if Q:
                 e('Drop', '%s, not willing' % by, [(True, 'prop', (p, 'Kn', 'An', N, T))], [prop('An'), (True, 'willing', (p, i)), self.free(p)])
@@ -629,7 +629,7 @@ class Mapping:
 
     PROTOCOL = ('person()', 'persistent undertook(Contract)', 'willing(Volition)', 'met(Agent)', 'started(Agent)', 'maker(Agent)',
                 'count(Number)', 'prop(Number,Number,Name,Tuple)', 'rec(Message)', 'send(Message,Agent)', 'busy(Attempt)', 'voted(Attempt)',
-                'heard(Attempt,Name,Tuple)', 'refused(Name,Tuple,Attempt,Agent)', 'declined(Volition,Name,Tuple,Attempt,Agent)', 'log(Message)')
+                'heard(Attempt,Name,Tuple)', 'refused(Name,Tuple,Attempt,Agent)', 'declined(Volition,Name,Tuple,Attempt,Agent)')
 
     def declared(self):
         """The predicates of the contracts: the primitive and the computable ones, each with its kind and its places, and

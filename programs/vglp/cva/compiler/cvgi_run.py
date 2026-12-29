@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_run.py FILE SCENARIO [--runs K] [--seed S] [--steps M] [--show] --- runs of the printed contract, against the contracts.
 
-The paper: EShapiro2/IVMAT at ec15001, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
+The paper: EShapiro2/IVMAT at 26e37e0, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
 of it by the rules Will, Unwill and Act of the Calculus (Definition "Operational semantics": proper ground instances,
 R1 to R4), over the agents of SCENARIO.  After each transition it computes the function sigma of Section 4 and tests:
 
@@ -336,6 +336,11 @@ class World:
 
 # ---- sigma, and the contracts
 
+def attempt_of(imp):
+    """The attempt att(r, N, t) in the record of the agent of an implication by Decide."""
+    return [l for l in imp['body'] if not l[1] and l[2] == 'rec' and l[3][1][1] == 'att'][0][3][1]
+
+
 class Sigma:
     def __init__(self, con, world):
         self.con, self.w = con, world
@@ -433,7 +438,7 @@ class Sigma:
         if c0 == c1 and len(W0 - W1) == 1 and not W1 - W0:
             return None
         if imp['rule'] == 'Decide' and 'the commit' in imp['name']:
-            m = [l for l in imp['head'] if l[2] == 'log'][0][3][1]
+            m = attempt_of(imp)
             name, t = m[2][1][1], ground(m[2][2], env)
             head, parts, vol, e, s = self.act(name, t)
             why = self.ready(c0, name, t)
@@ -535,7 +540,7 @@ def run(con, sc, seed, steps, text, show_run=False):
         if why:
             fails.append('step %d, %s: %s' % (n, imp['name'], why))
         if new[0] != value[0]:
-            name = [l for l in imp['head'] if l[2] == 'log'][0][3][1][2][1][1]
+            name = attempt_of(imp)[2][1][1]
             name = con.acts[name]['name']
             counts['act ' + name] = counts.get('act ' + name, 0) + 1
         value = new

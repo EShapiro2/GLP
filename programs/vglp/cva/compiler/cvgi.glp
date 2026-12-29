@@ -1,4 +1,4 @@
-%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT ec15001, Section 3, "The mapping", Figure 1 and the paragraphs after it).
+%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT 26e37e0, Section 3, "The mapping", Figure 1 and the paragraphs after it).
 %%
 %% voters(Set) prints the recipients that the check of Section 6 finds, and cvgi(Set) the contract with them.
 %% cvgi(Set, Recipients) prints the contract, one term a line: the declarations, a term mapped for each implication of the set, and the implications.  mapping(Set, Recipients, Out) gives them as a list.  A set and the contract printed have implications in one form, that of Definition "Syntax" of the Calculus: x:s is at(x, P, Ts), P the predicate and Ts the arguments of s, and a computable atom that names no agent is calc(P, Ts).  cvgi.py --term prints the set of a contract with its supercontracts.
@@ -218,7 +218,7 @@ ls_prim([_|Ls], Ds, Ms?) :- otherwise | ls_prim(Ls?, Ds?, Ms).
 %% undertook(T) for undertake(T), and a predicate of a contract with a name of the protocol gets another name (Section 3, "The mapping", the four kinds of predicates).
 procedure own_name(Constant?, Constant).
 own_name(undertake, undertook).
-own_name(P, P1?) :- otherwise | n_in(P?, [undertook, willing, met, started, maker, count, prop, rec, send, busy, voted, heard, refused, declined, log, older, waiting, pending], A), own_name1(A?, P?, P1).
+own_name(P, P1?) :- otherwise | n_in(P?, [undertook, willing, met, started, maker, count, prop, rec, send, busy, voted, heard, refused, declined, older, waiting, pending], A), own_name1(A?, P?, P1).
 procedure own_name1(XB?, Constant?, Constant).
 own_name1(no, P, P?).
 own_name1(yes, P, P1?) :- string(P?) | string_concat(['of_contracts_', P?], P1).
@@ -864,7 +864,7 @@ withdrawn([_|_], N, P, I, Op, H, Os, [imp('Decide', N?, H?, [neg(at(P?, willing,
 procedure decide(XCx?, XOuts?, XOuts).
 decide(cx(N, T, I, P, Q, Ys, V, Ot, _, Hp, Wp, _, R, _, _, _, Com, Pn, _, Op, Sh), O0, Os?) :- ground(T?), ground(R?), ground(Ys?), ground(Com?), ground(Op?), ground(Sh?), ground(Pn?), ground(I?), ground(Q?) |
     proposer_case(Q?, P?, I?, Cs), yes_all(Ys?, P?, R?, N?, T?, Y1), l_twice(Y1?, Y2, Y3), ls_compl(Y2?, Yn), send_names(Ot?, P?, Com?, Sc),
-    l_cat([Hp?, [pos(at(P?, log, [Com?]))], Sh?, [neg(Pn?)], Yn?, Sc?], H), l_cat([Op?, Y3?, Wp?], B),
+    l_cat([Hp?, Sh?, [neg(Pn?)], Yn?, Sc?], H), l_cat([Op?, Y3?, Wp?], B),
     commits(Cs?, 'Decide', N?, H?, B?, O1?, Os),
     send_all(Ys?, P?, fn(abort, [R?]), Sa), abort_heads(Sa?, Sh?, Pn?, H1, H2), l_twice(H1?, H3, H4),
     withdrawn(Q?, N?, P?, I?, Op?, H3?, O3?, O1),
@@ -914,7 +914,7 @@ closes_1([part(X, _, Hx, Wx, _)|Ys], N, T, I, R, A, Com, O0,
     closes_1(Ys?, N?, T?, I?, R?, A?, Com?, O0?, O2).
 procedure closes_2(Constant?, XLits?, XLits?, XTerm?, Constant?, XTerm?, XTerm?, XLits?, XLits?, XLits?, XOuts?, XOuts).
 closes_2(X, Hx, Wx, I, N, Com, Ab, Had, Wb, Wh, O0, [imp('Close', N?, H2?, [pos(at(X?, rec, [Ab?]))|B2?], [])|Os?]) :- ground(Had?), ground(Wb?), ground(Wh?), ground(Com?), ground(Ab?) |
-    ls_compl(Had?, G1), l_twice(G1?, G2, G3), l_cat([Hx?, [pos(at(X?, log, [Com?])), neg(at(X?, rec, [Com?]))], G2?, Wh?], H1), l_cat([[pos(at(X?, rec, [Com?]))], Had?, Wx?, Wb?], B1),
+    ls_compl(Had?, G1), l_twice(G1?, G2, G3), l_cat([Hx?, [neg(at(X?, rec, [Com?]))], G2?, Wh?], H1), l_cat([[pos(at(X?, rec, [Com?]))], Had?, Wx?, Wb?], B1),
     will_cases(X?, I?, Cs), commits(Cs?, 'Close', N?, H1?, B1?, O0?, Os),
     l_cat([G3?, [neg(at(X?, rec, [Ab?]))], Wh?], H2), l_app(Had?, Wb?, B2).
 %% Close of a recipient.
@@ -923,7 +923,7 @@ recipients([], _, _, Os, Os?).
 recipients([X|Xs], C, H, O0, Os?) :- ground(C?), ground(H?) | ls_at(H?, X?, H1), recipient_1(H1?, X?, C?, O1?, Os), recipients(Xs?, C?, H?, O0?, O1).
 procedure recipient_1(XLits?, Constant?, XCx?, XOuts?, XOuts).
 recipient_1(H, X, cx(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, Com, _, _, _, _), Os, [imp('Close', N?, H1?, [pos(at(X?, rec, [Com?]))], [])|Os?]) :- ground(X?), ground(Com?) |
-    l_app(H?, [pos(at(X?, log, [Com?])), neg(at(X?, rec, [Com?]))], H1).
+    l_app(H?, [neg(at(X?, rec, [Com?]))], H1).
 
 procedure drop(XCx?, XOuts?, XOuts).
 drop(cx(N, T, I, P, Q, _, _, _, Bp, _, _, Wl, _, R1, _, _, _, Pn, _, _, _), O0, Os?) :- ground(R1?), ground(Pn?) |
@@ -979,7 +979,7 @@ procedure declarations(XDecls).
 declarations([primitive(person, [], []), primitive(undertook, [persistent], ['Contract']), primitive(willing, [], ['Volition']), primitive(met, [], ['Agent']), primitive(started, [], ['Agent']), primitive(maker, [], ['Agent']),
     primitive(count, [], ['Number']), primitive(prop, [], ['Number', 'Number', 'Name', 'Tuple']), primitive(rec, [], ['Message']), primitive(send, [], ['Message', 'Agent']), primitive(busy, [], ['Attempt']),
     primitive(voted, [], ['Attempt']), primitive(heard, [], ['Attempt', 'Name', 'Tuple']), primitive(refused, [], ['Name', 'Tuple', 'Attempt', 'Agent']), primitive(declined, [], ['Volition', 'Name', 'Tuple', 'Attempt', 'Agent']),
-    primitive(log, [], ['Message']), computable(older, [no_agent], ['Attempt', 'Attempt']), computable(sum, [functional, no_agent, value_first], ['Number', 'Number', 'Number']),
+    computable(older, [no_agent], ['Attempt', 'Attempt']), computable(sum, [functional, no_agent, value_first], ['Number', 'Number', 'Number']),
     derived(waiting, ['Attempt', 'Attempt'], 'Alice', ['Rq', 'Ro'], [pos(at('Alice', rec, [fn(att, [var('Rq'), any, any])])), pos(calc(older, [var('Rq'), var('Ro')]))]),
     derived(pending, ['Number', 'Attempt'], 'Alice', ['Kq', 'Ro'], [pos(at('Alice', prop, [var('Kq'), any, any, any])), pos(calc(older, [fn(r, [var('Alice'), var('Kq'), con(1)]), var('Ro')]))])]).
 %% The declarations of the contracts but for that of the sums of numbers, which the protocol has too.
@@ -1080,7 +1080,7 @@ decl_outs1([D|Ds], O0, [decl(D?)|Os?]) :- decl_outs1(Ds?, O0?, Os).
 exported procedure cvgi(XSet?, XRecs?).
 cvgi(S, Rc) :- mapping(S?, Rc?, Os), send_to_user(Os?).
 
-%% --- The check of the voters (IVMAT 3fec158, Section 6) ----------------------
+%% --- The check of the voters (IVMAT 26e37e0, Section 6) ----------------------
 %% found(Set, Recipients) finds the voters of each implication by the four steps of "Finding the voters", with the check on the implications, and gives the other agents as its recipients.  The check here has chains of one step, and an atom with the anonymous variable is given no instance.  cvgi_voters.py is its test.
 %% chk(N, Ag, Av, Adds, Rems, Req, Forb, Plain, Must, Ders): what the implication N adds, removes, requires and forbids, each an atom as a positive literal at its agent; the agents at which it is plain; those that Definition "Voters, Recipient" has as voters by N; and the predicates that it derives from, each at its agent.  Av has its agents too.
 XDer   ::= from(Constant, Constant).
