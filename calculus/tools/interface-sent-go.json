@@ -3,8 +3,8 @@
   "Look: 🏛️, governance",
   "Organisations: those Alice is a participant of.",
   "Create: Alice [Create] <name>",
-  "Found: Alice [Found] <organisation> <role>",
-  "  Alice [Found by an organisation] <organisation> <founder> <officer> <role>",
+  "Found: Alice [Found] <organisation> <bylaws> <role>",
+  "  Alice [Found by an organisation] <organisation> <founder> <officer> <bylaws> <role>",
   "  Carol: Alice asks for the consent of your organisation Gov to found the organisation Orga.",
   "Acts of the organisation: Bob [Propose] <act> [Vote] <act>",
   "  Alice [Act] <act>",
@@ -159,7 +159,7 @@
  ],
  "Community Network": [
   "Look: 🕸️, network",
-  "Found: Alice [Found] <organisation> <role>",
+  "Found: Alice [Found] <organisation> <bylaws> <role>",
   "Set stake: Alice [Set stake] <act>",
   "Arbitration: Alice [Raise]",
   "  Bob [Provider raise]",
@@ -191,11 +191,13 @@
  "Shareholding Corporation": [
   "Look: 📈, money",
   "Shareholdings: the notes Alice holds.",
-  "Officers and organs: Carol [Appoint] <person> <role>",
+  "Officers and organs: Carol [Appoint] <person> <role> <act>",
   "  Bob: Carol asks you to be an officer of the organisation Orga.",
-  "  Alice [Establish]",
+  "  Alice [Establish] <act>",
   "  Bob: Alice asks that your ward Will be an organ of her organisation Orga.",
-  "  Carol [End officer]",
+  "  Carol [End officer] <act>",
+  "  Carol [Officer expel] <act>",
+  "  Alice [Retire] <act>",
   "  Bob [Resign] [Officer unfriend]",
   "Dividend: Alice [Set dividend] <dividend>",
   "  Erin [Vote on dividend] <dividend>",
@@ -213,5 +215,16 @@
   "  Bob: Carol asks to release coins, bonds or shares to you.",
   "  Carol [Return] <amount>",
   "  Alice: Carol asks to return coins, bonds or shares to you."
+ ],
+ "Basic Democratic Organ": [
+  "Look: 🗳️, governance",
+  "Create: Alice [Create] <name>",
+  "  Alice [Found] <name>",
+  "Propose: Bob [Propose] <act>",
+  "Vote: Bob [Vote] <act>",
+  "Act: Bob [Act] <act>",
+  "Members: Carol [Admit] <person> <act>",
+  "  Bob: Carol asks you to be a member of the organ Demos.",
+  "  Carol [Remove] <act>"
  ]
 }
