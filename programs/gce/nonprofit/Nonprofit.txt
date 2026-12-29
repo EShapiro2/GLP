@@ -7,12 +7,12 @@
 Nonprofit
 Nonprofit inherits from Corporation.
 A *nonprofit* is a corporation that pays none of its coins, notes or bonds to its officers.
-Alice and Bob are parties, Orga a nonprofit.
-1. ■ Nondistribution. Pay, Pay issuer, Pay accepted coins: Notes:3, Coins:1 and Denominated Currencies:4, only if Bob is not an officer of Alice.
+Bob is a person, Orga a nonprofit.
+1. ■ Nondistribution. Financial Organisation:1 Pay, only if Bob is not an officer of Orga.
 Logic pragmas
 Nonprofit inherits from Corporation.
 A *nonprofit* is a corporation that pays none of its coins, notes or bonds to its officers.
-Alice and Bob are parties, Orga a nonprofit.
-1. ■ Nondistribution. Pay: Notes:3 Pay, only if Bob is not an officer of Alice. Pay issuer: Coins:1 Pay issuer, only if Bob is not an officer of Alice. Pay accepted coins: Denominated Currencies:4 Pay accepted coins, only if Bob is not an officer of Alice. Pay own accepted coins: Denominated Currencies:4 Pay own accepted coins, only if Bob is not an officer of Alice. Pay accepted coins to the issuer: Denominated Currencies:4 Pay accepted coins to the issuer, only if Bob is not an officer of Alice.
+Alice and Bob are persons, Orga a nonprofit.
+1. ■ Nondistribution. Pay for Orga: Financial Organisation:1 Pay for Orga, only if Bob is not an officer of Orga. Pay issuer for Orga: Financial Organisation:1 Pay issuer for Orga, only if Bob is not an officer of Orga. Pay accepted coins for Orga: Financial Organisation:1 Pay accepted coins for Orga, only if Bob is not an officer of Orga. Pay own accepted coins for Orga: Financial Organisation:1 Pay own accepted coins for Orga, only if Bob is not an officer of Orga. Pay accepted coins to the issuer for Orga: Financial Organisation:1 Pay accepted coins to the issuer for Orga, only if Bob is not an officer of Orga.
 Interface pragmas
 Look: 💝, care
