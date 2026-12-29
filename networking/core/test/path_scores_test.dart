@@ -641,4 +641,23 @@ void main() {
           {PeerAddressStatus.unanswered});
     });
   });
+
+  test(
+      'a server declared at several addresses has a record at each, and a '
+      'session at any of them is no news to GLP; a further declaration '
+      'replaces them (GNA §4.2, Declare server)', () {
+    const second = '203.0.113.8:4000';
+    const third = '203.0.113.9:4000';
+    scores.serverDeclared(
+        peer, [(Underlay.wan, public), (Underlay.wan, second)]);
+    expect(scores.recordsOf(peer).map((r) => (r.address, r.source)),
+        [(public, PathSource.glp), (second, PathSource.glp)]);
+    answered(Underlay.wan, second, 1, 1);
+    expect(recordAt(public), isNotNull);
+    expect(reported, isEmpty);
+    scores.sessionEnded(peer, Underlay.wan);
+
+    scores.serverDeclared(peer, [(Underlay.wan, third)]);
+    expect(scores.recordsOf(peer).map((r) => r.address), [third]);
+  });
 }

@@ -708,8 +708,8 @@ class HeadlessGrassrootsNetwork {
     final hex = server.pubkeyHex;
     final previous = _rendezvousServers[hex];
     _rendezvousServers[hex] = server;
-    _pathScores.addressLearned(
-        hex, Underlay.wan, server.address, PathSource.glp);
+    _pathScores.serverDeclared(
+        hex, [for (final one in server.addresses) (Underlay.wan, one)]);
     if (previous != null &&
         previous.address != server.address &&
         !_noiseSessions.hasSession(PeerTransport.wan, server.publicKey)) {

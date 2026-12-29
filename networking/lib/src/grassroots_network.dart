@@ -1773,7 +1773,11 @@ class GrassrootsNetwork {
     final server = RendezvousServer(address, pubkey);
     final previous = _rendezvousServers[server.pubkeyHex];
     _rendezvousServers[server.pubkeyHex] = server;
-    _scoreAddressGiven(pubkey, parseAddressString(server.address)!);
+    _pathScores.serverDeclared(server.pubkeyHex, [
+      for (final one in server.addresses)
+        if (_ipUnderlayFor(parseAddressString(one)!.ip) case final underlay?)
+          (underlay, one),
+    ]);
     if (previous != null && previous.address != server.address) {
       _resetRendezvousLogSuppression(_rendezvousConfigKey(previous));
       if (!_hasIpSession(server.publicKey)) {

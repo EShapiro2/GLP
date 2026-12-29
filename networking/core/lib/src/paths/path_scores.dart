@@ -99,6 +99,18 @@ class PathScores {
     release(peerHex);
   }
 
+  /// GLP declared [peerHex] a rendezvous server at [addresses], one or
+  /// several, each with the underlay it is dialed on (GNA §4.2, Declare
+  /// server).  Each keeps its record while the declaration stands, and a
+  /// further declaration replaces them all.
+  void serverDeclared(String peerHex, List<(Underlay, String)> addresses) {
+    final peer = _peers.putIfAbsent(peerHex, _Peer.new);
+    peer.declared = {for (final (_, address) in addresses) address};
+    for (final (underlay, address) in addresses) {
+      addressLearned(peerHex, underlay, address, PathSource.glp);
+    }
+  }
+
   // ===== Sessions =====
 
   /// A message that authenticates under [peerHex]'s key came over its path on
@@ -383,8 +395,8 @@ class PathScores {
   }
 
   /// "The latest replaces the earlier": of [peer]'s WAN addresses, only
-  /// [latest] and those in use keep a record.  A path without an address
-  /// replaces none.
+  /// [latest], those in use and a server's declared ones keep a record.  A
+  /// path without an address replaces none.
   void _dropEarlierWan(_Peer peer, _Path latest) {
     if (latest.record.underlay != Underlay.wan) return;
     if (latest.record.address == null) return;
@@ -392,6 +404,7 @@ class PathScores {
         path != latest &&
         path.record.underlay == Underlay.wan &&
         path.record.address != null &&
+        !peer.declared.contains(path.record.address) &&
         !peer.uses(path));
   }
 
@@ -493,6 +506,9 @@ class _Peer {
 
   /// The dial in flight on each underlay.
   final Map<Underlay, PathDial> dials = {};
+
+  /// The addresses GLP declared of a rendezvous server; none of another peer.
+  Set<String> declared = const {};
 
   /// When the peer was last heard, over whatever path.
   DateTime heardAt = DateTime.fromMillisecondsSinceEpoch(0);
