@@ -32,6 +32,7 @@ import 'app_identity.dart' show installedApp;
 import 'debuglog/app_reporting.dart';
 import 'glp_sources.dart';
 import 'phone_network.dart';
+import 'saved_identity.dart';
 import 'scripted_person.dart' show scriptedKnown;
 import 'superapp_host.dart';
 import 'tester_host.dart';
@@ -114,14 +115,16 @@ class _TesterScreenState extends State<TesterScreen> {
       final glp = await resolveGlpPaths();
       final net = await PhoneNetwork.open(
           persona: _persona,
+          askNewIdentity: () async =>
+              mounted && await askNewIdentity(context),
           middleware: debugLogOn && reporter != null
               ? [layerActions(reporter)]
               : const []);
       _net = net;
       if (debugLogOn) reporter?.setPhone(net.key.hex);
       final support = await getApplicationSupportDirectory();
-      final store =
-          FileAgentStateStore('${support.path}/agents/$_persona-tester.state');
+      final store = FileAgentStateStore(
+          '${agentsDirectory(support).path}/$_persona-tester.state');
       _services = readServices(glp.coreDir);
       final host = testerHost(
         agentId: _persona,
