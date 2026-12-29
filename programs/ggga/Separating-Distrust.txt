@@ -5,7 +5,7 @@
 % Defines: nothing.
 % Last changed: 2026-12-29, GGGA T6: clause 2 has "who knows Carol" (Udi, 2026-12-28 19:13 UTC, "yes", reported by Maths #50; Calculus record item 334), and clause 1 is ■ (Udi, 2026-12-10 09:18 UTC); the text and the Logic pragmas are those of calculus/abstract/Separating-Distrust of GLP branch spheres at 8c39dbf40.  Git holds what the file said before.
 % Schemas: Separating-Distrust.glp beside this file, the full schemas, Distrust's eight, befriend with the two forbidden atoms, printed by calculus/tools/adopt.py "Separating Distrust" from the Logic pragmas and never written by hand; adopt.py --check "Separating Distrust" holds it and cascade/Separating-Distrust/ to what the tools print.  Clause 2 has no schema.
-% Pragmas: the Interface pragmas are Distrust's and Friendship's, Separating Distrust having their acts and adding none; the heading stands with no line under it, vGLP's reader refusing a contract with no heading.
+% Pragmas: the Interface pragmas are Distrust's and Friendship's, Separating Distrust having their acts and adding none; the line Look is of this contract, its family one of programs/apps/look.json.
 Separating Distrust
 Separating Distrust inherits from Distrust and Friendship.
 Alice, Bob and Carol are persons.
@@ -17,3 +17,4 @@ Alice, Bob and Carol are persons.
 1. ■ Befriend: Friendship:1, only if Alice has not declared distrust of Bob and Bob has not declared distrust of Alice.
 2. ○ Taking sides. Alice, who knows Carol and whose friend Bob has declared distrust of Carol, will eventually declare distrust of Carol or end her friendship with Bob, unless Bob withdraws the declaration.
 Interface pragmas
+Look: 🚫, social
