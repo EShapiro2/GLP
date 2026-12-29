@@ -1,10 +1,10 @@
-# GCE handover (GCE T7, 2026-12-29 16:49 UTC)
+# GCE handover (GCE T7, 2026-12-29 17:04 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of EShapiro2/GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md` of EShapiro2/Grassroots-Mail.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 36e6ebbdd.  It is for main only together with the branch `spheres` or after it.  It has:
+One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at eba5204bd.  It is for main only together with the branch `spheres` or after it.  It has:
 
 1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
@@ -20,7 +20,6 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 36e
 
 ## Next step
 
-0. Warnings:3, Annul: write it as an act by a motion of a named officer, with GO's words "is to" (Calculus T32, GCE_inbox.md, 2026-12-29 16:48 UTC; GO repo 8d0cbe363).
 1. When Udi has released the compiler of contracts and it reads the line, add "Bob consented at [Book]" to Stays, under the button Cancel (vGLP T42, GCE_inbox.md, 2026-12-29 16:18 UTC).
 2. When spheres has GO's and Currencies' branches, print Foundation, Nonprofit and Partnership again (`calculus/tools/adopt.py`), and run `cascade.sh` on the three.
 3. No app of a subcontract (Library, Recommendations, DAO and its heirs, Chess, Stays) is printed at the merge until the compiler takes the supercontracts too, as Establish of Acquaintance (Calculus T32, 2026-12-29 16:10 UTC).
@@ -28,7 +27,8 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 36e
 
 ## Open
 
-- Disputes:1, the names of the arbiters: marked for Udi, `/mnt/project-files/gce/disputes-2026-12-29/marked.md`, with the whole file, its .glp and its control there.
+- Marked for Udi: Disputes:1, `/mnt/project-files/gce/disputes-2026-12-29/marked.md`; Warnings:3, `/mnt/project-files/gce/warnings-2026-12-29/marked.md`.
+- Foundation:1 and Partnership:1, Join: a guard is "the trustees", which is no name.  I proposed a computable phrase to the Calculus.
 - #246 (Chess on packages, Tic-Tac-Toe, Packages): Nimrod's, waits for `made(x,g,m,b)` and "parties".
 - #128 (Dial and Plane Governance): waits for Nimrod's new text, with no parameters.
 - #61 (Guild, Association, Names DAO, Grocery Cooperative): the names are approved; the Calculus's drafts of the pragmas are at b0a25c87 of its repo, `measure/calc28/lwg-logic-pragmas-2026-12-10.md`.  The texts are for Udi after the four papers.
