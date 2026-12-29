@@ -61,6 +61,7 @@ Partnership | abstract | main
 Programs | abstract | main
 Promoted Gossip | abstract | main
 Recommendations | abstract | main
+Relay | abstract | main
 Resilient Feeds | abstract | main
 Rides | abstract | main
 Second-Score Auction | abstract | main
@@ -145,6 +146,7 @@ Digital Partnership | digital | digital of Partnership
 Digital Programs | digital | digital of Programs
 Digital Promoted Gossip | digital | digital of Promoted Gossip
 Digital Recommendations | digital | digital of Recommendations
+Digital Relay | digital | digital of Relay
 Digital Resilient Feeds | digital | digital of Resilient Feeds
 Digital Rides | digital | digital of Rides
 Digital Second-Score Auction | digital | digital of Second-Score Auction

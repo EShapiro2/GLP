@@ -223,3 +223,4 @@ Digital Charter | Digital Charter | Digital-Charter | digital_charter | digital_
 Digital Chat | Digital Chat | Digital-Chat | digital_chat | digital_chat
 Digital Consensus DAO | Digital Consensus DAO | Digital-Consensus-DAO | digital_consensus_dao | digital_consensus_dao
 Digital Encounters | Digital Encounters | Digital-Encounters | digital_encounters | digital_encounters
+Digital Relay | Digital Relay | Digital-Relay | digital_relay | digital_relay
