@@ -21,6 +21,7 @@ Children:2 ■ Introduce friend: knows(Alice,Dave), made_known(Wendy,Dave,Alice)
 Children:3 ■ | A child's groups.
 Children:3 ■ Child create: Warded Groups:2 Ward create <- has_guardian(Wendy,Alice), guardian(Alice,Wendy) guarded by Alice.
 Children:3 ■ Child join: Warded Groups:3 Ward join <- guarded by Wendy.
+Children:3 ■ Guardian join: Warded Groups:3 Guardian join <- guarded by Wendy.
 Children:3 ■ Join: Groups:3 Join <- person(Alice).
 Children:3 ■ Child add: Warded Groups:3 Ward add, Will in place of Bob <- child(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Bob.
 Children:3 ■ | Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
