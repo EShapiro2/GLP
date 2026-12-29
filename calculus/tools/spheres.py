@@ -52,9 +52,10 @@ SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvo
 GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Stays, Warnings: GCE T7, GLP claude/project-thread-1gjma6 at 3559e8ac1 (2026-12-29 20:29 UTC)
 #      # Time, Place: Calculus T32, docs/time-and-place-2026-12-29.md of the Calculus (Udi, 2026-12-29 20:19 UTC, record item 349); Auction, Rides: GRH T5, docs/auction-place-2026-12-29/ of its repo at 440a3f4; Lodging: GO T20, docs/place-2026-12-29/ of its repo
+#      # Ads to Trading Company: each predicate with a name of its own, GO T20, docs/names-2026-12-29/ of its repo (Currencies T29, 2026-12-29 21:48 UTC)
 #      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
@@ -350,6 +351,23 @@ RULES = [
      "for Bob's work, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob"),
     ("Workers' Cooperative", 'logic-pragmas.txt', 'to Bob, provided Carol is a member of Orga and Orga has Bob',
      'to Bob, provided Carol is a member of Orga, Carol knows Bob and Orga has Bob'),
+    # Names of predicates of their own, so that a union with Organisation, Groups or Feeds is defined (GCE T7, 2026-12-29 22:24 UTC, GLP fae50d975)
+    ('DAO', 'logic-pragmas.txt', '= listed(x,y,d)', '= has_dao_member(x,y,d)'),
+    ('DAO', 'logic-pragmas.txt', '= member(x,d,y)', '= dao_member(x,d,y)'),
+    ('DAO', 'logic-pragmas.txt', '= proposed(x,p,d,y)', '= made_proposal(x,p,d,y)'),
+    ('DAO', 'logic-pragmas.txt', '= delivered(x,p,d,y)', '= delivered_proposal(x,p,d,y)'),
+    ('DAO', 'logic-pragmas.txt', '= decided(x,p,d)', '= decided_proposal(x,p,d)'),
+    # The Calculus prints Deliver proposal of DAO:3, 'Alice has Bob as a member of Delos', so Agora has the words 'the market' (Calculus T32, 2026-12-29)
+    ('Agora', 'logic-pragmas.txt', 'as a member of Mart', 'as a member of the market Mart'),
+    ('Agora', 'logic-pragmas.txt', 'x has y as a member of m', 'x has y as a member of the market m'),
+    ('Agora', 'logic-pragmas.txt', 'x has x as a member of m', 'x has x as a member of the market m'),
+    # A majority of the members is one computable predicate, as in Basic Democratic Organ, and DAO needs no product (Calculus T32, 2026-12-29)
+    ('DAO', 'logic-pragmas.txt', 'Prop a proposal, Votes and Double numbers, Carol', 'Prop a proposal, Carol'),
+    ('DAO', 'logic-pragmas.txt', "Alice holds the votes of at least Votes persons for Prop of Alice's Delos, Double is Votes times 2 and Alice has fewer than Double persons as a member of Delos.", 'and Alice sees that more than half of the members of the DAO Delos voted for Prop.'),
+    ('DAO', 'logic-pragmas.txt', "Alice holds the votes of at least Votes persons against Prop of Alice's Delos, Double is Votes times 2 and Alice has fewer than Double persons as a member of Delos.", 'and Alice sees that more than half of the members of the DAO Delos voted against Prop.'),
+    ('DAO', 'logic-pragmas.txt', "Alice holds Prop of Alice's Delos, and Alice sees", "Alice holds Prop of Alice's Delos and Alice sees"),
+    ('DAO', 'logic-pragmas.txt', '= delivered_decision(x,p,d,y).', '= delivered_decision(x,p,d,y); x sees that more than half of the members of the DAO d voted for p = dao_majority_for(x,p,d); x sees that more than half of the members of the DAO d voted against p = dao_majority_against(x,p,d).'),
+    ('DAO', 'logic-pragmas.txt', " decision on p of d to y and y holds p of x's d as rejected.", " decision on p of d to y and y holds p of x's d as rejected.\nComputable: x sees that more than half of the members of the DAO d voted for p; x sees that more than half of the members of the DAO d voted against p."),
     # The same, GO T20: the act that takes a decision of Orga by the count of votes; W7 fails it for Double and Votes too (record item 314)
     ('Central Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a governor of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a governor of Orga,'),
