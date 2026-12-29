@@ -1,13 +1,16 @@
 const { chromium } = require('playwright');
+// How long the globe's layout stops the page, and the arrows that cross a contract they do not join; more than 6 s is an error (it was 31 s on the digital sphere, 2026-12-29).
+const drawn = async p => { const r = await p.evaluate(() => { const a = performance.now(); clearLayout(); layout(); return [Math.round(performance.now() - a), globeFaults()]; });
+  console.log('globe drawn in', r[0], 'ms, faults', r[1].length, r[1].join('; ')); return r[0]; };
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage(); const errs = [];
-  // No font of Google: where it answers slowly, a page is not idle for 30 s (2026-12-29); no text or count here depends on it.
-  await p.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, r => r.abort());
   p.on('pageerror', e => errs.push(p.url() + ' ' + e.message));
+  // A page of the site asks no other host for anything: it would wait for that host, and give it the visitor's address.
+  p.on('request', r => /^https?:/.test(r.url()) && !r.url().startsWith(base) && errs.push('outside request ' + r.url()));
   const base = process.argv[2];
   // A change of the hash stays in one page, for which Playwright's networkidle sometimes never comes: wait for the content.
   for (const [s, cs] of [['abstract', ['Friendship', 'Guardians', 'Identity']], ['digital', ['Digital-Friendship', 'Digital-Acquaintance', 'App']]]) {
-    await p.goto(`${base}/${s}/index.html`, {waitUntil:'networkidle'}); await p.waitForTimeout(3000);
+    await p.goto(`${base}/${s}/index.html`, {waitUntil:'networkidle'}); await p.waitForTimeout(3000); if (await drawn(p) > 6000) errs.push(s + ': the globe takes too long');
     const g = await p.evaluate(() => ({globe: document.querySelectorAll('#graph *').length, title: document.title, h2: document.querySelector('#sphere') && document.querySelector('#sphere').textContent, bar: document.querySelector('.bar-logo') && document.querySelector('.bar-logo').textContent}));
     await p.goto(`${base}/${s}/index.html#contracts`, {waitUntil:'load'}); await p.waitForSelector('#shelves .app', {state:'attached'}); await p.waitForTimeout(1500);
     const n = await p.evaluate(() => document.querySelectorAll('#shelves .app').length);

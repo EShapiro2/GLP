@@ -3,8 +3,6 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
-  // No font of Google: where it answers slowly, a page is not idle for 30 s (2026-12-29); no text or count here depends on it.
-  await p.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, r => r.abort());
   await p.goto((process.argv[2] || 'http://localhost:8765') + '/index.html', { waitUntil: 'load' });
   await p.waitForTimeout(1500);
   const r = await p.evaluate(async () => {
