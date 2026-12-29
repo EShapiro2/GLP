@@ -2,6 +2,6 @@ Digital Consensus DAO
 Interface pragmas.
 Look: 🙌, governance
 Rule: whether Alice holds a DAO as deciding by consensus.
-Majority: Alice [Pass] <votes> [Reject] <votes>
-Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]
+Majority: Alice [Pass] [Reject]
+Consensus: Alice [Pass by consensus] [Reject by consensus]
 Amending: Alice [Decide by consensus] [Decide by a majority]

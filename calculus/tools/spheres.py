@@ -483,6 +483,7 @@ RULES = [
     ('Booking', 'logic-pragmas.txt', 'Alice has fewer outstanding bookings in Orga than the bound', 'Orga sees that Alice has fewer outstanding bookings than the bound'),
     ('Booking', 'logic-pragmas.txt', 'x has fewer outstanding bookings in z than the bound = under_bound(x,z)', 'z sees that x has fewer outstanding bookings than the bound = under_bound(z,x)'),
     ('Booking', 'logic-pragmas.txt', 'x has fewer outstanding bookings in z than the bound.', 'z sees that x has fewer outstanding bookings than the bound.'),
+    ('Websites', 'logic-pragmas.txt', '= page(x,p,t,v)', '= page(x,t,p,v)'),     # the order of the phrase (GW T7, 2026-12-29 22:40 UTC)
     ('Websites', 'logic-pragmas.txt', 'p is unused by x: x has the page no one under p as anyone.', 'p is unused by x: x does not have the page any under p as any.'),
     # The Calculus, Section 2: a citation names one act; each act of a clause of several is cited by its name (Calculus T32, 2026-12-29)
     ('Bonds', 'logic-pragmas.txt', 'Ask: Coins:4. ', 'Ask: Coins:4 Ask. Name issuer: Coins:4 Name issuer. '),
@@ -1029,6 +1030,19 @@ def interfaces(abstract, digital, dname):
             ls = text_of(n)
             if ls is not None:
                 digital[n][IFP] = '\n'.join([n, 'Interface pragmas.'] + ls) + '\n'
+    # The lines of the buttons by Appendix B of the IVMAT paper, "The vGLP App of a Contract" (Udi, 2026-12-29 22:17 UTC: "yes"), after every other rule: vGLP T42, c46d48f of its repo, and the owners' answers
+    rules = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interface-rules-appendix-b.json'), encoding='utf-8'))
+    for n, rs in rules.items():
+        for fs in (abstract.get(n), digital.get(dname.get(n, n))):
+            if fs is None:
+                continue
+            for old, new in rs:
+                t = '\n' + fs[IFP]
+                if '\n' + new + '\n' in t and '\n' + old + '\n' not in t.replace('\n' + new + '\n', '\n\n'):      # the owner's text has the line already
+                    continue
+                if t.count('\n' + old + '\n') != 1:
+                    raise SystemExit("spheres.py: the rule of Appendix B of %s does not apply once: %r" % (n, old))
+                fs[IFP] = t.replace('\n' + old + '\n', '\n' + new + '\n')[1:]
     for n, look in LOOK.items():
         for fs, t in [(abstract.get(n), n), (digital.get(dname.get(n, n)), dname.get(n, n))]:
             if fs is not None and '\nLook: ' not in fs.get(IFP, ''):
@@ -1047,7 +1061,9 @@ IMP_RULES = {
                    ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
                     "Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.\nInvite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
     # `x is nearby y' is no phrase of Encounters since Place: `nearby each other at p' is of the places of the two (Udi, 2026-12-29 20:19 UTC; vGLP T42, 20:41 UTC, item 6)
-    'Digital Encounters': [("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
+    'Digital Encounters': [("Encounter: Alice stands on [Open place] until [Close place]; the two phones exchange keys (GNA, open trust).",
+                            "Encounter: Alice stands on [Open place] until [Close place].\nEncounter: the two phones exchange keys (GNA, open trust)."),     # a standing act has a line of its own (IVMAT, Appendix B; vGLP T42, 22:36 UTC)
+                           ("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
                            ("Found by the phone: x is nearby y.", None),
                            (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."),
                            (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.'),
@@ -1055,7 +1071,10 @@ IMP_RULES = {
                            (None, "Encounter: if Alice's phone reaches several such persons with smaller keys, it takes the places of those she has not met, one after the other, and stays at each until the two have met or their phones no longer reach each other.  It then stays where it is."),
                            (None, 'Encounter: let Alice have met each such person with a smaller key that her phone reaches, and each such person at her place that it reaches.  If a person with a larger key whom she has not met cannot take her place, since their phone does not reach another person there, her phone makes a new place at her position.')],
     # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
-    'Digital Place': [(None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
+    # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
+    'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
+    'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
+                      (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
                       (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
                       (None, 'Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.')],
 }

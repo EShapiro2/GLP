@@ -1,81 +1,81 @@
 Digital Financial Organisation
 Interface pragmas.
 Look: 💼, money
-Acts of the organisation: Alice [Issue for Orga] <act> <type> <denomination> <amount>
-  Alice [First issue for Orga] <act> <denomination> <amount>
-  Alice [Issue denominated bond for Orga] <act> <maturity> <denomination> <amount>
-  Alice [Swap for Orga] <act> <type given> <denomination> <amount given> <type wanted> <amount wanted>
+Acts of the organisation: Alice [Issue for Orga] <act>
+  Alice [First issue for Orga] <act>
+  Alice [Issue denominated bond for Orga] <act>
+  Alice [Swap for Orga] <act>
   Bob: Alice asks to swap notes of the organisation Orga with you.
-  Alice [Swap between organisations] <act> <act of the other party> <type given> <denomination> <amount given> <type wanted> <amount wanted>
+  Alice [Swap between organisations] <act> <act of the other party>
   Bob: Alice asks to swap notes of the organisation Orga with your organisation Gov.
-  Alice [Pay for Orga] <act> <type> <denomination> <amount>
+  Alice [Pay for Orga] <act>
   Bob: Alice asks to pay notes of the organisation Orga to you.
-  Alice [Pay to Orga] <act> <type> <denomination> <amount>
+  Alice [Pay to Orga] <act>
   Bob: Alice asks you to pay notes to the organisation Orga.
-  Alice [Pay between organisations] <act> <act of the other party> <type> <denomination> <amount>
+  Alice [Pay between organisations] <act> <act of the other party>
   Bob: Alice asks to pay notes of the organisation Orga to your organisation Gov.
-  Alice [Pay issuer for Orga] <act> <denomination> <amount>
-  Alice [Pay accepted coins for Orga] <act> <denomination>
-  Alice [Pay own accepted coins for Orga] <act> <denomination>
-  Alice [Pay accepted coins to the issuer for Orga] <act> <denomination>
-  Alice [Deposit for Orga] <act> <type> <denomination> <amount> <condition>
+  Alice [Pay issuer for Orga] <act>
+  Alice [Pay accepted coins for Orga] <act>
+  Alice [Pay own accepted coins for Orga] <act>
+  Alice [Pay accepted coins to the issuer for Orga] <act>
+  Alice [Deposit for Orga] <act>
   Carol: Alice asks to deposit notes of the organisation Orga with you.
-  Alice [Deposit with Orga] <act> <type> <denomination> <amount> <condition>
+  Alice [Deposit with Orga] <act>
   Carol: Alice asks you to deposit your notes with the organisation Orga.
-  Alice [Deposit between organisations] <act> <act of the other party> <type> <denomination> <amount> <condition>
+  Alice [Deposit between organisations] <act> <act of the other party>
   Bob: Alice asks to deposit notes of the organisation Orga with your organisation Gov.
-  Alice [Deposit more for Orga] <act> <denomination> <amount> <condition>
+  Alice [Deposit more for Orga] <act>
   Carol: Alice asks to deposit more coins of the organisation Orga with you.
-  Alice [Deposit more with Orga] <act> <denomination> <amount> <condition>
+  Alice [Deposit more with Orga] <act>
   Carol: Alice asks you to deposit more of your coins with the organisation Orga.
-  Alice [Deposit more between organisations] <act> <act of the other party> <denomination> <amount> <condition>
+  Alice [Deposit more between organisations] <act> <act of the other party>
   Bob: Alice asks to deposit more coins of the organisation Orga with your organisation Gov.
-  Alice [Deposit own coins for Orga] <act> <denomination> <amount> <condition>
+  Alice [Deposit own coins for Orga] <act>
   Carol: Alice asks to deposit the organisation Orga's own coins with you.
-  Alice [Deposit own coins with Orga] <act> <denomination> <amount> <condition>
+  Alice [Deposit own coins with Orga] <act>
   Carol: Alice asks you to deposit your own coins with the organisation Orga.
-  Alice [Deposit own coins between organisations] <act> <act of the other party> <denomination> <amount> <condition>
+  Alice [Deposit own coins between organisations] <act> <act of the other party>
   Bob: Alice asks to deposit the organisation Orga's own coins with your organisation Gov.
-  Alice [Deposit with the issuer for Orga] <act> <denomination> <amount> <condition>
+  Alice [Deposit with the issuer for Orga] <act>
   Carol: Alice asks to deposit your coins, held by the organisation Orga, with you.
-  Alice [Deposit with the issuer with Orga] <act> <denomination> <amount> <condition>
+  Alice [Deposit with the issuer with Orga] <act>
   Carol: Alice asks you to deposit with the organisation Orga its own coins.
-  Alice [Deposit with the issuer between organisations] <act> <act of the other party> <denomination> <amount> <condition>
+  Alice [Deposit with the issuer between organisations] <act> <act of the other party>
   Bob: Alice asks to deposit your organisation Gov's coins, held by the organisation Orga, with it.
-  Alice [Deposit bond more for Orga] <act> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit bond more for Orga] <act>
   Carol: Alice asks to deposit more bonds of the organisation Orga with you.
-  Alice [Deposit bond more with Orga] <act> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit bond more with Orga] <act>
   Carol: Alice asks you to deposit more of your bonds with the organisation Orga.
-  Alice [Deposit bond more between organisations] <act> <act of the other party> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit bond more between organisations] <act> <act of the other party>
   Bob: Alice asks to deposit more bonds of the organisation Orga with your organisation Gov.
-  Alice [Deposit own bonds for Orga] <act> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit own bonds for Orga] <act>
   Carol: Alice asks to deposit the organisation Orga's own bonds with you.
-  Alice [Deposit own bonds with Orga] <act> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit own bonds with Orga] <act>
   Carol: Alice asks you to deposit your own bonds with the organisation Orga.
-  Alice [Deposit own bonds between organisations] <act> <act of the other party> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit own bonds between organisations] <act> <act of the other party>
   Bob: Alice asks to deposit the organisation Orga's own bonds with your organisation Gov.
-  Alice [Deposit bond with the issuer for Orga] <act> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit bond with the issuer for Orga] <act>
   Carol: Alice asks to deposit your bonds, held by the organisation Orga, with you.
-  Alice [Deposit bond with the issuer with Orga] <act> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit bond with the issuer with Orga] <act>
   Carol: Alice asks you to deposit with the organisation Orga its own bonds.
-  Alice [Deposit bond with the issuer between organisations] <act> <act of the other party> <maturity> <denomination> <amount> <condition>
+  Alice [Deposit bond with the issuer between organisations] <act> <act of the other party>
   Bob: Alice asks to deposit your organisation Gov's bonds, held by the organisation Orga, with it.
-  Alice [Release for Orga] <act> <type> <denomination> <amount>
+  Alice [Release for Orga] <act>
   Bob: Alice asks to release notes held by the organisation Orga to you.
-  Alice [Release to Orga] <act> <type> <denomination> <condition> <amount>
+  Alice [Release to Orga] <act>
   Bob: Alice asks you to release notes to the organisation Orga.
-  Alice [Release between organisations] <act> <act of the other party> <type> <denomination> <condition> <amount>
+  Alice [Release between organisations] <act> <act of the other party>
   Bob: Alice asks to release notes held by the organisation Orga to your organisation Gov.
-  Alice [Return for Orga] <act> <type> <denomination> <amount>
+  Alice [Return for Orga] <act>
   Bob: Alice asks to return notes held by the organisation Orga to you.
-  Alice [Return to Orga] <act> <type> <denomination> <condition> <amount>
+  Alice [Return to Orga] <act>
   Bob: Alice asks you to return notes to the organisation Orga.
-  Alice [Return between organisations] <act> <act of the other party> <type> <denomination> <condition> <amount>
+  Alice [Return between organisations] <act> <act of the other party>
   Bob: Alice asks to return notes held by the organisation Orga to your organisation Gov.
-  Alice [Redeem for Orga] <act> <denomination>
-  Alice [Redeem coin against bond for Orga] <act> <denomination> <maturity>
-  Alice [Redeem bond for Orga] <act> <maturity> <denomination>
-  Alice [Redeem bond against bond for Orga] <act> <maturity> <denomination> <maturity wanted>
-  Alice [Ask for Orga] <act>
-  Alice [Accept for Orga] <act> <denomination> <limit>
-  Alice [Accept by bond for Orga] <act> <denomination> <limit>
+  Alice [Redeem for Orga] <act>
+  Alice [Redeem coin against bond for Orga] <act>
+  Alice [Redeem bond for Orga] <act>
+  Alice [Redeem bond against bond for Orga] <act>
+  Alice [Ask for Orga]
+  Alice [Accept for Orga] <act>
+  Alice [Accept by bond for Orga] <act>

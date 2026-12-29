@@ -1,0 +1,358 @@
+{
+ "Backed Community Bank": [
+  [
+   "Record: Alice [Record] <act> <amount>",
+   "Record: Alice [Record] <act>"
+  ],
+  [
+   "  Alice [Record payment] <act> <amount>",
+   "  Alice [Record payment] <act>"
+  ],
+  [
+   "Insolvency: Alice [Insolvency] <act>",
+   "Insolvency: Alice [Insolvency]"
+  ]
+ ],
+ "Basic Democratic Organ": [
+  [
+   "Members: Carol [Admit] <act>",
+   "Members: Carol [Admit]"
+  ],
+  [
+   "  Carol [Remove] <act>",
+   "  Carol [Remove]"
+  ]
+ ],
+ "Central Bank": [
+  [
+   "Leave, Expel: Bob [Leave] <act>",
+   "Leave, Expel: Bob [Leave]"
+  ],
+  [
+   "  Bob [Officer leave] <act>",
+   "  Bob [Officer leave]"
+  ],
+  [
+   "  Alice [Expel] <act>",
+   "  Alice [Expel]"
+  ],
+  [
+   "  Carol [Officer expel] <act>",
+   "  Carol [Officer expel]"
+  ]
+ ],
+ "Commercial Bank": [
+  [
+   "Leave, Expel: Bob [Leave] <act>",
+   "Leave, Expel: Bob [Leave]"
+  ],
+  [
+   "  Bob [Officer leave] <act>",
+   "  Bob [Officer leave]"
+  ],
+  [
+   "  Alice [Expel] <act>",
+   "  Alice [Expel]"
+  ],
+  [
+   "  Carol [Officer expel] <act>",
+   "  Carol [Officer expel]"
+  ],
+  [
+   "Bank deposit: Bob [Bank deposit] <amount>",
+   "Bank deposit: Bob [Bank deposit] <amount> [Bank deposit own coins] <amount>"
+  ]
+ ],
+ "Consensus DAO": [
+  [
+   "Majority: Alice [Pass] <votes> [Reject] <votes>",
+   "Majority: Alice [Pass] [Reject]"
+  ],
+  [
+   "Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]",
+   "Consensus: Alice [Pass by consensus] [Reject by consensus]"
+  ]
+ ],
+ "Constitution": [
+  [
+   "Join: Bob [Join] <act>",
+   "Join: Bob [Join]"
+  ],
+  [
+   "Leave, Expel: Alice [Expel] <act>",
+   "Leave, Expel: Alice [Expel]"
+  ],
+  [
+   "  Carol [Officer expel] <act>",
+   "  Carol [Officer expel]"
+  ]
+ ],
+ "Consumers' Cooperative": [
+  [
+   "Fee: Bob [Join] <act>",
+   "Fee: Bob [Join]"
+  ],
+  [
+   "  Bob [Pay fee]",
+   "  Bob [Pay fee] <fee>"
+  ],
+  [
+   "Sell: Carol [Sell] <denomination> <good>",
+   "Sell: Carol [Sell] <amount> <denomination> <good>"
+  ]
+ ],
+ "DAO": [
+  [
+   "Deciding: Alice [Pass] <votes> [Reject] <votes>",
+   "Deciding: Alice [Pass] [Reject]"
+  ]
+ ],
+ "Financial Organisation": [
+  [
+   "Acts of the organisation: Alice [Issue for Orga] <act> <type> <denomination> <amount>",
+   "Acts of the organisation: Alice [Issue for Orga] <act>"
+  ],
+  [
+   "  Alice [First issue for Orga] <act> <denomination> <amount>",
+   "  Alice [First issue for Orga] <act>"
+  ],
+  [
+   "  Alice [Issue denominated bond for Orga] <act> <maturity> <denomination> <amount>",
+   "  Alice [Issue denominated bond for Orga] <act>"
+  ],
+  [
+   "  Alice [Swap for Orga] <act> <type given> <denomination> <amount given> <type wanted> <amount wanted>",
+   "  Alice [Swap for Orga] <act>"
+  ],
+  [
+   "  Alice [Swap between organisations] <act> <act of the other party> <type given> <denomination> <amount given> <type wanted> <amount wanted>",
+   "  Alice [Swap between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Pay for Orga] <act> <type> <denomination> <amount>",
+   "  Alice [Pay for Orga] <act>"
+  ],
+  [
+   "  Alice [Pay to Orga] <act> <type> <denomination> <amount>",
+   "  Alice [Pay to Orga] <act>"
+  ],
+  [
+   "  Alice [Pay between organisations] <act> <act of the other party> <type> <denomination> <amount>",
+   "  Alice [Pay between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Pay issuer for Orga] <act> <denomination> <amount>",
+   "  Alice [Pay issuer for Orga] <act>"
+  ],
+  [
+   "  Alice [Pay accepted coins for Orga] <act> <denomination>",
+   "  Alice [Pay accepted coins for Orga] <act>"
+  ],
+  [
+   "  Alice [Pay own accepted coins for Orga] <act> <denomination>",
+   "  Alice [Pay own accepted coins for Orga] <act>"
+  ],
+  [
+   "  Alice [Pay accepted coins to the issuer for Orga] <act> <denomination>",
+   "  Alice [Pay accepted coins to the issuer for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit for Orga] <act> <type> <denomination> <amount> <condition>",
+   "  Alice [Deposit for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit with Orga] <act> <type> <denomination> <amount> <condition>",
+   "  Alice [Deposit with Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit between organisations] <act> <act of the other party> <type> <denomination> <amount> <condition>",
+   "  Alice [Deposit between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Deposit more for Orga] <act> <denomination> <amount> <condition>",
+   "  Alice [Deposit more for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit more with Orga] <act> <denomination> <amount> <condition>",
+   "  Alice [Deposit more with Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit more between organisations] <act> <act of the other party> <denomination> <amount> <condition>",
+   "  Alice [Deposit more between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Deposit own coins for Orga] <act> <denomination> <amount> <condition>",
+   "  Alice [Deposit own coins for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit own coins with Orga] <act> <denomination> <amount> <condition>",
+   "  Alice [Deposit own coins with Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit own coins between organisations] <act> <act of the other party> <denomination> <amount> <condition>",
+   "  Alice [Deposit own coins between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Deposit with the issuer for Orga] <act> <denomination> <amount> <condition>",
+   "  Alice [Deposit with the issuer for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit with the issuer with Orga] <act> <denomination> <amount> <condition>",
+   "  Alice [Deposit with the issuer with Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit with the issuer between organisations] <act> <act of the other party> <denomination> <amount> <condition>",
+   "  Alice [Deposit with the issuer between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Deposit bond more for Orga] <act> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit bond more for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit bond more with Orga] <act> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit bond more with Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit bond more between organisations] <act> <act of the other party> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit bond more between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Deposit own bonds for Orga] <act> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit own bonds for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit own bonds with Orga] <act> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit own bonds with Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit own bonds between organisations] <act> <act of the other party> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit own bonds between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Deposit bond with the issuer for Orga] <act> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit bond with the issuer for Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit bond with the issuer with Orga] <act> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit bond with the issuer with Orga] <act>"
+  ],
+  [
+   "  Alice [Deposit bond with the issuer between organisations] <act> <act of the other party> <maturity> <denomination> <amount> <condition>",
+   "  Alice [Deposit bond with the issuer between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Release for Orga] <act> <type> <denomination> <amount>",
+   "  Alice [Release for Orga] <act>"
+  ],
+  [
+   "  Alice [Release to Orga] <act> <type> <denomination> <condition> <amount>",
+   "  Alice [Release to Orga] <act>"
+  ],
+  [
+   "  Alice [Release between organisations] <act> <act of the other party> <type> <denomination> <condition> <amount>",
+   "  Alice [Release between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Return for Orga] <act> <type> <denomination> <amount>",
+   "  Alice [Return for Orga] <act>"
+  ],
+  [
+   "  Alice [Return to Orga] <act> <type> <denomination> <condition> <amount>",
+   "  Alice [Return to Orga] <act>"
+  ],
+  [
+   "  Alice [Return between organisations] <act> <act of the other party> <type> <denomination> <condition> <amount>",
+   "  Alice [Return between organisations] <act> <act of the other party>"
+  ],
+  [
+   "  Alice [Redeem for Orga] <act> <denomination>",
+   "  Alice [Redeem for Orga] <act>"
+  ],
+  [
+   "  Alice [Redeem coin against bond for Orga] <act> <denomination> <maturity>",
+   "  Alice [Redeem coin against bond for Orga] <act>"
+  ],
+  [
+   "  Alice [Redeem bond for Orga] <act> <maturity> <denomination>",
+   "  Alice [Redeem bond for Orga] <act>"
+  ],
+  [
+   "  Alice [Redeem bond against bond for Orga] <act> <maturity> <denomination> <maturity wanted>",
+   "  Alice [Redeem bond against bond for Orga] <act>"
+  ],
+  [
+   "  Alice [Ask for Orga] <act>",
+   "  Alice [Ask for Orga]"
+  ],
+  [
+   "  Alice [Accept for Orga] <act> <denomination> <limit>",
+   "  Alice [Accept for Orga] <act>"
+  ],
+  [
+   "  Alice [Accept by bond for Orga] <act> <denomination> <limit>",
+   "  Alice [Accept by bond for Orga] <act>"
+  ]
+ ],
+ "Foundation": [
+  [
+   "Join: Bob [Join] <act>",
+   "Join: Bob [Join]"
+  ]
+ ],
+ "Labelled Overlay": [
+  [
+   "Labeled point friend: Alice [Labeled point]\nLabeled unpoint: Alice [Labeled unpoint]",
+   "Labeled point friend: Alice [Labeled point friend]\nLabeled point transitive: Alice [Labeled point transitive] [Labeled point transitive friend]\nLabeled unpoint: Alice [Labeled unpoint] [Labeled unpoint self]"
+  ]
+ ],
+ "Overlay": [
+  [
+   "Point friend: Alice [Point]",
+   "Point friend: Alice [Point friend]\nPoint transitive: Alice [Point transitive]"
+  ]
+ ],
+ "Partnership": [
+  [
+   "Join: Bob [Join] <act>",
+   "Join: Bob [Join]"
+  ]
+ ],
+ "Shareholding Corporation": [
+  [
+   "Officers and organs: Carol [Appoint] <role> <act>",
+   "Officers and organs: Carol [Appoint] <act>"
+  ],
+  [
+   "  Alice [Establish] <act>",
+   "  Alice [Establish]"
+  ],
+  [
+   "  Carol [End officer] <act>",
+   "  Carol [End officer]"
+  ],
+  [
+   "  Carol [Officer expel] <act>",
+   "  Carol [Officer expel]"
+  ],
+  [
+   "  Alice [Retire] <act>",
+   "  Alice [Retire]"
+  ]
+ ],
+ "Stays": [
+  [
+   "Cancel: Alice [Cancel]",
+   "Cancel: Alice [Cancel]\n  Bob consented at [Book]"
+  ]
+ ],
+ "Denominated Currencies": [
+  [
+   "  Bob: Alice asks to swap coins with you.",
+   "  Bob: Alice asks to swap coins or bonds with you."
+  ],
+  [
+   "  Carol: Alice asks to deposit coins with you.",
+   "  Carol: Alice asks to deposit coins or bonds with you."
+  ]
+ ]
+}

@@ -1,13 +1,13 @@
 Commercial Bank
 Interface pragmas.
 Look: 🏦, money
-Leave, Expel: Bob [Leave] <act>
-  Bob [Officer leave] <act>
-  Alice [Expel] <act>
+Leave, Expel: Bob [Leave]
+  Bob [Officer leave]
+  Alice [Expel]
   Bob: Alice asks to end your participation in Orga.
-  Carol [Officer expel] <act>
+  Carol [Officer expel]
   Bob: Carol asks to end your participation and your office in Orga.
-Bank deposit: Bob [Bank deposit] <amount>
+Bank deposit: Bob [Bank deposit] <amount> [Bank deposit own coins] <amount>
 Loan: Alice [Loan] <denomination> <amount> <maturity> <total>
   Bob: Alice offers you coins of Orga for your bonds.
   Alice [Loan by the directors] <denomination> <amount> <maturity> <total>
