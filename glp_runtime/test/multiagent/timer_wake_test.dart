@@ -275,5 +275,50 @@ waiter(T) :- wait_until(T?) | now(T2), send_to_user([fired(T2?)]).
       expect(ran, greaterThanOrEqualTo(deadline));
       second.agent.dispose();
     }, timeout: Timeout.none);
+
+    test('a state of version 9, which kept no deadline, is read, and its wait '
+        'is due at the restart', () async {
+      // The version-9 bytes are the saved ones with the deadline taken out:
+      // the byte that says there is one, and the deadline, the last of them
+      // in the state, where the waits are written.
+      final store = MemoryAgentStateStore();
+      final kp = generateKeyPair();
+      final first = host(program(600000), store, kp);
+      await first.agent.initialize();
+      final deadline = await first.armed;
+      expect(await first.agent.save(), isTrue);
+      first.agent.dispose();
+
+      final saved = (await store.load())!;
+      final kept = [1];
+      for (var z = deadline << 1;; z >>= 7) {
+        if (z < 0x80) {
+          kept.add(z);
+          break;
+        }
+        kept.add((z & 0x7F) | 0x80);
+      }
+      var at = saved.length - kept.length;
+      while (at >= 0 &&
+          !Iterable<int>.generate(kept.length)
+              .every((i) => saved[at + i] == kept[i])) {
+        at--;
+      }
+      expect(at, greaterThan(0), reason: 'the state keeps the deadline');
+      final older = Uint8List.fromList(
+          [...saved.take(at), ...saved.skip(at + kept.length)]);
+      expect(older[4], 10);
+      older[4] = 9;
+      await store.save(older);
+
+      final second = host(program(600000), store, kp);
+      var armedAgain = false;
+      unawaited(second.armed.then((_) => armedAgain = true));
+      await second.agent.initialize();
+      expect(await second.fired, lessThan(deadline));
+      expect(armedAgain, isFalse,
+          reason: 'the state was read: the agent did not start afresh');
+      second.agent.dispose();
+    }, timeout: Timeout.none);
   });
 }
