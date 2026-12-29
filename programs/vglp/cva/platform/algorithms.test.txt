@@ -17,3 +17,9 @@ finds(product, [X, Y], _, _, bound(Z?)) :- integer(X?), integer(Y?) | Z := X? * 
 finds(next_minute, [X], _, _, bound(Z?)) :- integer(X?) | Z := X? + 1.
 finds(first_minute, [], _, _, bound(0)).
 finds(_, _, _, _, bound(1)) :- otherwise | true.
+
+%% The last minute of a test, and what a machine reports at a minute: the minutes up to it, and the place where the agent is.
+procedure last_minute(Integer).
+last_minute(12).
+procedure reported(Integer?, Report).
+reported(T, [upto(time, [], T?), fact(is_at, [K?])]) :- integer(T?) | K := T? // 4.

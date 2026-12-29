@@ -6,7 +6,7 @@ Requests ::= [] ; [Request | Requests].
 %% The persons of the test write their requests on the input themselves, so a request question gets no answer.
 procedure request(Agent?, Inputs).
 request(_, []).
-%% The machines of the test give their reports with the requests, so a question to a machine gets no answer.
+%% The reports of the machines of the test are among the requests, so a question to a machine gets no answer.
 procedure machine(Agent?, Inputs).
 machine(_, []).
 %% An approval by a draw from the number of the attempt: a person says yes four times of five, and yes to each hello.
@@ -169,7 +169,7 @@ abs_change([], _, _, []).
 abs_change([ab(Q, K, St, Ws, Vs, Xs)|As], P, G, [ab(Q?, K?, St1?, Ws1?, Vs?, Xs?)|As?]) :- P? =?= Q?, ground(Q?), ground(G?) | changes(G?, Q?, Hs), change(Hs?, St?, St1), unwill(G?, Ws?, Ws1).
 abs_change([A|As], P, G, [A?|Bs?]) :- otherwise | abs_change(As?, P?, G?, Bs).
 
-%% At the end each show is replayed, and no act of a volition that its guards will may be taken.
+%% At the end each show is replayed, and no act of a volition that its guards will may be taken; nor may an act of the machine that the last report shows.
 procedure at_end(Check?, Check).
 at_end(ck(As, Es, N, Fs), ck(As?, Es?, N?, Fs2?)) :- ground(As?) | left(As?, Fs?, F1), live_each(As?, As?, F1?, Fs2).
 procedure left(Abs?, Faults?, Faults).
@@ -191,7 +191,7 @@ abs_acts([ab(Q, K, St, _, _, _)|_], P, S, Ls, Gs?) :- P? =?= Q? | solve(Ls?, Q?,
 abs_acts([_|As], P, S, Ls, Gs?) :- otherwise | abs_acts(As?, P?, S?, Ls?, Gs).
 procedure live_acts(Acts?, Abs?, Faults?, Faults).
 live_acts([], _, Fs, Fs?).
-live_acts([G|Gs], As, F0, Fs?) :- ground(G?), ground(As?) | sides_of(G?, S), parties(S?, Qs, Ps, _), all_will(Qs?, G?, As?, A), all_hold(Ps?, G?, As?, B), both(A?, B?, C), opposite(C?, D), fault_if(D?, not_live(G?), F0?, F1), live_acts(Gs?, As?, F1?, Fs).
+live_acts([G|Gs], As, F0, Fs?) :- ground(G?), ground(As?) | sides_of(G?, S), parties(S?, Qs, Ps, _), all_will(Qs?, G?, As?, A), all_hold(Ps?, G?, As?, B), both(A?, B?, C0), last_minute(T), reported(T?, Rp), facts_of(G?, Xs), all_shown(Xs?, Rp?, E), both(C0?, E?, C), opposite(C?, D), fault_if(D?, not_live(G?), F0?, F1), live_acts(Gs?, As?, F1?, Fs).
 procedure all_will(Agents?, Act?, Abs?, YesNo).
 all_will([], _, _, yes).
 all_will([X|Xs], G, As, B?) :- ground(G?), ground(As?) | abs_wills(X?, G?, As?, A), all_will(Xs?, G?, As?, C), both(A?, C?, B).

@@ -13,12 +13,24 @@ Player ::= pl(Agent, Kind, Store, Vols, Agents, Agents, Acts, Integer).
 
 %% The person makes N requests, each after K shows of the agent goal, or once nothing is left to do.
 procedure play(Integer?, Integer?, Shows?, Player?, Inputs, Done).
-play(0, _, _, _, [], done).
+play(0, _, _, _, [report(R?)], done) :- last_minute(T), reported(T?, R).
 play(N, K, [X|Sh], P, In?, D?) :- N? > 0, K? > 0 | K1 := K? - 1, seen(X?, P?, P1), play(N?, K1?, Sh?, P1?, In, D).
 play(N, 0, Sh, P, In?, D?) :- N? > 0 | asks_one(N?, Sh?, P?, In, D).
 play(N, K, Sh, P, In?, D?) :- N? > 0, K? > 0, when_idle | asks_one(N?, Sh?, P?, In, D).
 procedure asks_one(Integer?, Shows?, Player?, Inputs, Done).
-asks_one(N, Sh, P, [person(R?)|In?], D?) :- integer(N?) | N1 := N? - 1, wish(P?, R, P1, K), play(N1?, K?, Sh?, P1?, In, D).
+asks_one(N, Sh, P, [person(R?)|In?], D?) :- integer(N?) | N1 := N? - 1, wish(P?, R, P1, K), minute_at(N1?, T, B), clock(B?, T?, In1?, In), play(N1?, K?, Sh?, P1?, In1, D).
+%% The machine gives a report after each fifth request: the minute goes up to the last as the requests that are left go down.
+procedure minute_at(Integer?, Integer, YesNo).
+minute_at(N, T?, B?) :- integer(N?) | last_minute(L), minute_from(L?, N?, T), R := N? mod 5, is_zero(R?, B).
+procedure minute_from(Integer?, Integer?, Integer).
+minute_from(L, N, T?) :- L? > N? | T := L? - N?.
+minute_from(L, N, 0) :- L? =< N? | true.
+procedure is_zero(Integer?, YesNo).
+is_zero(0, yes).
+is_zero(_, no) :- otherwise | true.
+procedure clock(YesNo?, Integer?, Inputs?, Inputs).
+clock(yes, T, In, [report(R?)|In?]) :- reported(T?, R).
+clock(no, _, In, In?).
 %% The local state and the volitions follow the shows.
 procedure seen(Show?, Player?, Player).
 seen(took(_, commits(_, G)), P, P1?) :- seen_act(G?, P?, P1).
