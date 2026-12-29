@@ -1,0 +1,54 @@
+%% The commit of a friendship, one procedure for both its ends.  Ch is the setup
+%% channel that the two agree on.  The agent whose name is smaller decides: if the
+%% other is not yet its friend, it makes the friend channel and passes the other end
+%% over the setup channel; if it is, it closes the setup channel.  The other waits.  So two agents
+%% that befriend each other twice, or both at once, have one friend channel.
+
+%% The output routers send_user/3 and add_friend_output/4, merge/3 and
+%% new_channel/2 are reached by scope.
+
+procedure already_friend(Key?, OutputsList?, OutputsList, Decision).
+already_friend(Other, [friend_output(O, Out?)|Rest], [friend_output(O?, Out)|Rest?], yes) :-
+    Other? =?= O? | true.
+already_friend(Other, [E|Rest], [E?|Rest1?], Decision?) :-
+    otherwise | already_friend(Other?, Rest?, Rest1, Decision).
+already_friend(_, [], [], no).
+
+%% Remove a friend's entry and close its stream; nothing if there is none.
+exported procedure close_friend(Key?, OutputsList?, OutputsList).
+close_friend(_, [], []).
+close_friend(Name, [friend_output(K, [])|Rest], Rest?) :-
+    Name? =?= K? | true.
+close_friend(Name, [E|Rest], [E?|Rest1?]) :-
+    otherwise | close_friend(Name?, Rest?, Rest1).
+
+exported procedure befriend_commit(Key?, Key?, IntroChannel?, UserInStream?, UserInStream,
+                                   OutputsList?, OutputsList, NetInStream?, NetInStream).
+befriend_commit(Id, Other, Ch, UserIn, UserIn?, Outs, Outs1?, NetIn, NetIn1?) :-
+    Id? @< Other? |
+    already_friend(Other?, Outs?, Outs2, Decision),
+    smaller_dispatch(Decision?, Other?, Ch?, Outs2?, Outs1, NetIn?, NetIn1).
+befriend_commit(_, Other, Ch, UserIn, UserIn1?, Outs, Outs?, NetIn, NetIn?) :-
+    otherwise |
+    inject_friend_channel(Other?, Ch?, UserIn?, UserIn1).
+
+procedure smaller_dispatch(Decision?, Key?, IntroChannel?, OutputsList?, OutputsList,
+                           NetInStream?, NetInStream).
+smaller_dispatch(yes, _, ch(_, []), Outs, Outs?, NetIn, NetIn?).
+smaller_dispatch(no, Other, ch(_, [friend_channel(PeerEnd?)|[]]), Outs, Outs2?, NetIn, NetIn1?) :-
+    ground(Other?), new_channel(PeerEnd, ch(FIn, FOut?)) |
+    add_friend_output(Other?, FOut, Outs?, Outs1),
+    send_user(msg(agent, person, connected(Other?)), Outs1?, Outs2),
+    merge(NetIn?, FIn?, NetIn1).
+
+%% The agent whose name is larger does not wait: the friend channel is put on its
+%% user input when it comes, and the input goes on before it.  A setup channel that
+%% the other closed gives nothing.
+procedure inject_friend_channel(Key?, IntroChannel?, UserInStream?, UserInStream).
+inject_friend_channel(Other, ch([friend_channel(FCh)|_], []), Ys, [friend_channel(Other?, FCh?)|Ys?]).
+inject_friend_channel(_, ch([], []), Ys, Ys?).
+inject_friend_channel(Other, ch([_|In], Out?), Ys, Ys1?) :-
+    otherwise |
+    inject_friend_channel(Other?, ch(In?, Out), Ys?, Ys1).
+inject_friend_channel(Other, Ch, [Y|Ys], [Y?|Ys1?]) :-
+    inject_friend_channel(Other?, Ch?, Ys?, Ys1).
