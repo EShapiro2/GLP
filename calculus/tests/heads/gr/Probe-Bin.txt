@@ -1,0 +1,11 @@
+Probe Bin
+Probe Bin is a subcontract of Probe Rack.
+Alice is a person, Red and Blue pets, Low and High numbers.
+1. ■ File: Alice may file Low beside High, provided Alice lists Low and Alice lists High.
+2. ■ Span: Alice may span Red to Blue, provided Alice reads Red and Alice reads Blue.
+3. ■ House: Alice may house Red beside Blue, provided Alice lists Red and Alice lists Blue.
+Logic pragmas.
+Vocabulary: x has finished = finished(x).
+After x files y beside z: x keeps y beside z and x has finished.
+After x spans n to m: x has the range from n to m and x has finished.
+After x houses y beside z: x keeps y beside z and x has finished.

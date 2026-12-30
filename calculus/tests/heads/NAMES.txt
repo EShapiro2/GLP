@@ -6,3 +6,4 @@ Probe Judge | Probe Judge | Probe-Judge | probe_judge | probe_judge
 Probe Rule | Probe Rule | Probe-Rule | probe_rule | probe_rule
 Probe Rack | Probe Rack | Probe-Rack | probe_rack | probe_rack
 Probe Tray | Probe Tray | Probe-Tray | probe_tray | probe_tray
+Probe Bin | Probe Bin | Probe-Bin | probe_bin | probe_bin
