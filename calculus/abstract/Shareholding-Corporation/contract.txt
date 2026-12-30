@@ -1,6 +1,8 @@
 Shareholding Corporation
 Shareholding Corporation inherits from Corporation and Shares.
-A *shareholding corporation* is a corporation governed by its shareholders, one share one vote, whose bylaws name two roles, *shareholder*, held by every person who holds a share of Orga, and *director*, held at first by its first officer.
-Orga is a shareholding corporation.
-1. ■ Dividend. Set dividend: The directors may set a dividend, a number of Dollars a share. Claim: A shareholder may then claim it from Orga, once, in Dollar-denominated coins for the shares they hold.
+A *shareholding corporation* is a corporation governed by its shareholders, one share one vote, whose bylaws name two roles, *shareholder*, held by every person who has a share of Orga registered, and *director*, held at first by its first officer. The *register* of Orga has, for each person, the number of shares of Orga they registered, which is the number of their votes.
+Alice is a person, Orga a shareholding corporation.
+1. ■ Dividend. Set dividend: The directors may set a dividend, a number of Dollars a share, in place of the last one. Claim: A shareholder may then claim it from Orga, once, in Dollar-denominated coins, for the shares they registered before the dividend was set.
 2. ■ Governance. Appoint and Establish (Organisation:4), End guardian (Guardians:2), Retire (Guardians:5) and Amend (Organisation:5), each only if the holders of a majority of the shares vote for that act.
+3. ■ Register. Register: Alice may register shares of Orga she holds, after she claimed the dividend due to her; Orga then holds them for her, and she is a participant of Orga. Withdraw: Alice may take back shares she registered.
+4. ■ Issue: Financial Organisation:1, and Orga records how many shares it issued.
