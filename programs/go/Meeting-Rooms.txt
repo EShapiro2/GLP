@@ -7,7 +7,7 @@ Meeting Rooms
 Meeting Rooms inherits from Booking.
 A resource is a *room*.
 Logic pragmas
-Meeting Rooms extends Booking.
+Meeting Rooms inherits from Booking.
 A resource is a *room*.
 Interface pragmas
 Look: 🚪, sharing
