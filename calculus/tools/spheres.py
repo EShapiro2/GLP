@@ -326,6 +326,10 @@ RULES = [
     ('Warded Groups', 'logic-pragmas.txt', 'Wendy is not retired and Wendy is a member of the group Grupo of Wendy.', 'Wendy is not retired and Wendy is a member of the group Grupo of Wendy. Deliver: Groups:4 Deliver, only if Alice is not retired and Carol is not retired. Deliver leader: Groups:4 Deliver leader, only if Alice is not retired.'),
     # a ward does not take the part of a person: its own group gets a member by Ward add, with the consent of its guardian (Warded Groups:3; Calculus T33, 2026-12-30, by the fault of CSSN T25)
     ('Warded Groups', 'logic-pragmas.txt', 'Groups:3 Join, only if Bob is a person.', 'Groups:3 Join, only if Alice is a person and Bob is a person.'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Ward add: Wendy may add Bob to Grupo, with the consent of Bob and Alice, provided Wendy is the leader', 'Ward add: Wendy may add Bob to Grupo, with the consent of Bob and Alice, provided Bob is a person, Wendy is the leader'),
+    # and none makes a post, or gets one with the budget of a person (Maths #54, 2026-12-30)
+    ('Gossip', 'logic-pragmas.txt', 'provided Budget is a budget of a new post.', 'provided Alice is a person and Budget is a budget of a new post.'),
+    ('Gossip', 'logic-pragmas.txt', 'with the budget Part, provided Alice holds the post Post,', 'with the budget Part, provided Bob is a person, Alice holds the post Post,'),
     ('Commercial Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a loan officer of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a loan officer of Orga,'),
     ('Commercial Bank', 'logic-pragmas.txt', 'provided Erin is a director of Orga and Orga has Bob as a participant.',
@@ -614,7 +618,7 @@ RULES_DIG = [
     # the two acts of the Logic pragmas (file 121 of the Calculus, for Udi's yes)
     ('Anonymous Rendezvous', 'contract.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make a meeting key. Learn key: Alice may record the public key of a meeting key. Present:'),
     # the two phrases of keys are facts, which Make key and Learn key record (GSA T15, 2026-12-30): neither is computed from the terms or from the state of the person
-    ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key. Key is a new key pair. Learn key: Alice may record the public key of Pair. Present:'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key, provided Alice is a person. Key is a new key pair. Learn key: Alice may record the public key of Pair, provided Alice is a person. Present:'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After x presents to d the keys', 'After x makes the meeting key k, which requires x does not hold the meeting key k: x holds the meeting key k.\nAfter x records the public key of k, which requires x does not know the public key of k: x knows the public key of k.\nAfter x presents to d the keys'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', '\nEnvironment: x holds the meeting key k; x knows the public key of k.', ''),
     # a post has the meeting key of its maker and names a server that its maker knows; its maker holds the key by Post, and by Tell and Return the receiver knows its public key, so no person types a key (GM T4, 2026-12-30)
