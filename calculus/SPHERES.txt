@@ -49,7 +49,7 @@ Labelled Overlay | abstract | main
 Library | abstract | main
 Liquid Cooperative | abstract | held
 Liquid DAO | abstract | main
-Local Overlay | abstract | main
+Local Overlay | abstract | held
 Lodging | abstract | held
 Matching | abstract | main
 Meeting Rooms | abstract | main

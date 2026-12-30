@@ -2,3 +2,4 @@ Local Overlay
 Interface pragmas.
 Look: 🧭, network
 Pointing: the persons Alice points to.
+Share location: Alice [Share] [Stop sharing]
