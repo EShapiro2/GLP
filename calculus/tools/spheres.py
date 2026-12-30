@@ -736,6 +736,9 @@ RULES_DIG = [
     ('Tennis Courts', 'logic-pragmas.txt', 'Club an organisation, Court a resource, Slot a slot.', 'Orga an organisation, Res a resource, Slot a slot.'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Slot of Court', 'Slot of Res'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Club', 'Orga'),
+    # file 122 of the Calculus, for Udi's yes
+    ('Anonymous Matching', 'contract.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
+    ('Anonymous Matching', 'logic-pragmas.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
