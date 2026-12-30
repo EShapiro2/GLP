@@ -244,11 +244,11 @@ shows_each([], _, yes).
 shows_each([V|Vs], Us, B?) :- ground(Us?) | in(V?, Us?, A), shows_each(Vs?, Us?, C), both(A?, C?, B).
 
 %% The phones of the persons, and the network.
-procedure cast(Actors?, Agents?, Integer?, Glances?, Glances, Sents, Ports, Shows).
+procedure cast(Actors?, Agents?, Integer?, Glances?, Glances, Nets, Ports, Shows).
 cast([], _, _, _, [], [], [], []).
 cast([actor(A, K, Ss)|Cs], As, N, Ls, Ws?, Se?, [port(A?, In)|Ps?], Sh?) :- ground(A?), ground(K?), ground(As?), integer(N?) |
-    without(A?, As?, Bs), near_all(Bs?, X2, X3?), looks_twice(Ls?, L1, L2), person(A?, Ss?, L3?, X0), reports_of(X0?, X3, Re), phone(A?, K?, N?, X2?, Re?, In?, Out, D1, S2),
-    looked_at(D1?, A?, L4, W1), merge(L4?, L1?, L3), merge(W1?, W2?, Ws), tagged(Out?, A?, T1), N1 := N? + 1, cast(Cs?, As?, N1?, L2?, W2, T2, Ps, S3), merge(T1?, T2?, Se), merge(S2?, S3?, Sh).
+    without(A?, As?, Bs), near_all(Bs?, X2, X3?), looks_twice(Ls?, L1, L2), person(A?, Ss?, L3?, X0), reports_of(X0?, X3, Re), phone(A?, K?, N?, X2?, Re?, In?, T1, D1, S2),
+    looked_at(D1?, A?, L4, W1), merge(L4?, L1?, L3), merge(W1?, W2?, Ws), N1 := N? + 1, cast(Cs?, As?, N1?, L2?, W2, T2, Ps, S3), merge(T1?, T2?, Se), merge(S2?, S3?, Sh).
 %% What the app shows is on the own phone, and the atoms of each screen are there for each person who looks at it.
 procedure looked_at(Deeds_a?, Agent?, Glances, Glances).
 looked_at([], _, [], []).
