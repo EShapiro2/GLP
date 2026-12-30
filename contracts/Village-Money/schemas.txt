@@ -1,2 +1,2 @@
 Village Money
-Village Money unites Digital Community Bank, Digital Mutual Credit and Digital Joint Accounts.
+Village Money inherits from Digital Community Bank, Digital Mutual Credit and Digital Joint Accounts.

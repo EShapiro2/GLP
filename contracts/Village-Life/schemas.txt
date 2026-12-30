@@ -1,2 +1,2 @@
 Village Life
-Village Life unites Jobs, Help, Lending, Digital Library, Lost and Found, Carpool, Home Exchange, Partners, Dating and Care.
+Village Life inherits from Jobs, Help, Lending, Digital Library, Lost and Found, Carpool, Home Exchange, Partners, Dating and Care.

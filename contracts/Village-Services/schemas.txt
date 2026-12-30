@@ -1,2 +1,2 @@
 Village Services
-Village Services unites Digital Community Market, Digital Gigs, Digital Rides, Digital Lodging and Digital Ads.
+Village Services inherits from Digital Community Market, Digital Gigs, Digital Rides, Digital Lodging and Digital Ads.

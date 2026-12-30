@@ -1,2 +1,2 @@
 Village Social
-Village Social unites Digital Friendship, Digital Encounters, Digital Groups, Digital Feeds, Digital Children, Emergencies and Notices.
+Village Social inherits from Digital Friendship, Digital Encounters, Digital Groups, Digital Feeds, Digital Children, Emergencies and Notices.
