@@ -1,0 +1,9 @@
+Probe Value
+Probe Value inherits from Acquaintance.
+Alice and Bob are persons, Score a number, Game a game.
+1. ■ Record. Record: Alice may record Score in Game, provided Alice is a person. Count: Alice may count Score of Bob in chess, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x has the score n in g = score(x,g,n); x has n points of y in chess = counted(x,n,y,chess).
+After x records n in g, which requires that x does not have the score any in g: x has the score n in g.
+After x counts n of y in chess, which requires that x does not have any points of y in chess: x has n points of y in chess.
+Functional: x has the score n in g; x has n points of y in chess.

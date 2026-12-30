@@ -1,11 +1,14 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
 Probe Alike commute yes; return yes; recover same
+Probe Bond commute yes; return yes; recover equivalent
 Probe Clash commute yes; return yes; recover same
 Probe Purse commute yes; return yes; recover same
+Probe Track commute yes; return yes; recover same
 Probe Twice commute yes; return yes; recover same
+Probe Value commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-6 contracts, 0 with a fault
+9 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -29,6 +32,15 @@ Probe Alike:0 - | Persistent: x holds the coin t.
 Probe Alike:1 ■ | Take.
 Probe Alike:1 ■ Take coin: item(Alice,Thing,coin) <- person(Alice) guarded by Alice.
 Probe Alike:1 ■ Take: item(Alice,Thing,Kind) <- person(Alice) guarded by Alice.
+--- sasx/Probe-Bond.txt
+Probe Bond (expanded schemas)
+Probe Bond:0 - | Alice, Bob and Carol are persons, Day a day.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Bond:1 ■ | Take.
+Probe Bond:1 ■ Take bond: holding(Alice,bond(Day)) <- person(Alice) guarded by Alice.
+Probe Bond:1 ■ Take fifth: holding(Alice,bond(5)) <- person(Alice) guarded by Alice.
 --- sasx/Probe-Clash.txt
 Probe Clash (expanded schemas)
 Probe Clash:0 - | Alice, Bob and Carol are persons, Thing a thing.
@@ -45,6 +57,13 @@ Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), pe
 Probe Purse:1 ■ | Take.
 Probe Purse:1 ■ Take coin: item(Alice,Thing,coin) <- person(Alice) guarded by Alice.
 Probe Purse:1 ■ Take: item(Alice,Thing,Kind) <- person(Alice) guarded by Alice.
+--- sasx/Probe-Track.txt
+Probe Track (expanded schemas)
+Probe Track:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Track:1 ■ Follow: follows(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
 --- sasx/Probe-Twice.txt
 Probe Twice (expanded schemas)
 Probe Twice:0 - | Alice, Bob and Carol are persons, Thing a thing.
@@ -52,15 +71,104 @@ Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Probe Twice:1 ■ Take: item(Alice,Thing) <- person(Alice) guarded by Alice.
+--- sasx/Probe-Value.txt
+Probe Value (expanded schemas)
+Probe Value:0 - | Alice, Bob and Carol are persons, Score a number, Game a game.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Value:0 - | Functional: x has the score n in g; x has n points of y in chess.
+Probe Value:1 ■ | Record.
+Probe Value:1 ■ Record: score(Alice,Game,Score) <- person(Alice), ~score(Alice,Game,_) guarded by Alice.
+Probe Value:1 ■ Count: counted(Alice,Score,Bob,chess) <- knows(Alice,Bob), ~counted(Alice,_,Bob,chess) guarded by Alice.
+--- flat/Acquaintance.txt
+Acquaintance (flat text)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+--- flat/Identity.txt
+Identity (flat text)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- flat/Probe-Alike.txt
+Probe Alike (flat text)
+Probe Alike:0 - | Alice, Bob and Carol are persons, Thing a thing, Kind a kind.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Alike:0 - | Persistent: x holds the coin t.
+Probe Alike:1 ■ | Take.
+Probe Alike:1 ■ Take coin: Alice may Alice holds the coin Thing, provided Alice is a person.
+Probe Alike:1 ■ Take: Alice may Alice holds the item Thing of kind Kind, provided Alice is a person.
+--- flat/Probe-Bond.txt
+Probe Bond (flat text)
+Probe Bond:0 - | Alice, Bob and Carol are persons, Day a day.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Bond:1 ■ | Take.
+Probe Bond:1 ■ Take bond: Alice may Alice holds the bond of Day, provided Alice is a person.
+Probe Bond:1 ■ Take fifth: Alice may Alice holds the fifth bond, provided Alice is a person.
+--- flat/Probe-Clash.txt
+Probe Clash (flat text)
+Probe Clash:0 - | Alice, Bob and Carol are persons, Thing a thing.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Clash:1 ■ Take: Alice may Alice holds the coin Thing of Bob, provided Alice knows Bob.
+--- flat/Probe-Purse.txt
+Probe Purse (flat text)
+Probe Purse:0 - | Alice, Bob and Carol are persons, Thing a thing, Kind a kind.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Purse:1 ■ | Take.
+Probe Purse:1 ■ Take coin: Alice may Alice holds the coin Thing, provided Alice is a person.
+Probe Purse:1 ■ Take: Alice may Alice holds the item Thing of kind Kind, provided Alice is a person.
+--- flat/Probe-Track.txt
+Probe Track (flat text)
+Probe Track:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Track:1 ■ Follow: Alice may Alice follows Bob, provided Alice knows Bob.
+--- flat/Probe-Twice.txt
+Probe Twice (flat text)
+Probe Twice:0 - | Alice, Bob and Carol are persons, Thing a thing.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Twice:1 ■ Take: Alice may Alice holds the item Thing, provided Alice is a person.
+--- flat/Probe-Value.txt
+Probe Value (flat text)
+Probe Value:0 - | Alice, Bob and Carol are persons, Score a number, Game a game.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Value:0 - | Functional: x has the score n in g; x has n points of y in chess.
+Probe Value:1 ■ | Record.
+Probe Value:1 ■ Record: Alice may Alice has the score Score in Game, provided Alice is a person and not Alice has the score any in Game.
+Probe Value:1 ■ Count: Alice may Alice has Score points of Bob in chess, provided Alice knows Bob and not Alice has any points of Bob in chess.
 --- syntax Acquaintance
 no fault
 --- syntax Identity
 no fault
 --- syntax Probe-Alike
 'x holds the coin t' is persistent and 'x holds the item t of kind k' is not, of one predicate
+--- syntax Probe-Bond
+no fault
 --- syntax Probe-Clash
 the atoms of 'x holds a red k of y' and 'x holds the coin t of y' have a common instance, and not exactly one is an instance of the other
 --- syntax Probe-Purse
 no fault
+--- syntax Probe-Track
+the atom of 'x is on the track of y' has not its places
 --- syntax Probe-Twice
 the atoms of 'x holds the item t' and 'x keeps the thing t' have a common instance, and not exactly one is an instance of the other
+--- syntax Probe-Value
+the value of 'x has n points of y in chess', which is functional, is not a place of it
+Probe Value:1 Count: W3, neither the body nor the head has that no counted(Alice,Score,Bob, _) holds

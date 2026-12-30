@@ -3842,15 +3842,11 @@ def tb_of(l, ib):
     """The phrase of a literal and its binding."""
     k = l[1] + (l[2][-1][0] if l[2] and l[2][-1][:1] in MARK else "")
     cands = ib.get("#%s/%d" % (k, len(l[2])), [])
-    if len(cands) > 1:          # the phrase whose constants and compound terms are those of the literal, the most specific first
-        fit = [(sum(1 for a in args if not PH.fullmatch(a.lstrip(MARK))), t, args) for t, args in cands
-               if all(arg_bind(a.lstrip(MARK), v.lstrip(MARK), {}) is not None for a, v in zip(args, l[2]))]
+    if len(cands) > 1:          # of the phrases whose atoms the literal is an instance of, the one whose atom is an instance of each of the others (the Calculus, Definition Atoms of a vocabulary)
+        fit = [(t, args) for t, args in cands if args_bind(args, l[2]) is not None]
         if fit:
-            _, t, args = max(fit, key=lambda x: x[0])
-            b = {}
-            for a, v in zip(args, l[2]):
-                arg_bind(a.lstrip(MARK), v.lstrip(MARK), b)
-            return t, b
+            t, args = next((x for x in fit if all(args_bind(y[1], x[1]) is not None for y in fit)), fit[0])
+            return t, args_bind(args, l[2])
     t, args = ib.get("%s/%d" % (k, len(l[2]))) or ib[k]
     b = {}
     for a, v in zip(args, l[2]):
@@ -3858,6 +3854,12 @@ def tb_of(l, ib):
             continue
         b[a.lstrip(MARK)] = v.lstrip(MARK) if a[:1] in MARK else v
     return t, b
+
+
+def args_bind(args, vals):
+    """The binding of the places of a phrase's atom, args, with which it is the atom with the arguments vals, or None."""
+    b = {}
+    return b if all(arg_bind(a.lstrip(MARK), v.lstrip(MARK), b) is not None for a, v in zip(args, vals)) else None
 
 
 def arg_bind(a, v, b):
@@ -4499,6 +4501,14 @@ def untakable(w, n, acts):
     return out
 
 
+def unwrite(n):
+    """No file of an earlier run stays for n, so a contract that has a fault has no schemas to read."""
+    for d in ("sas", "flat", "sasx", "sasx-all", "origins", "gx", "back"):
+        p = os.path.join(ROOT, d, NAMES_.file_of(n) + ".txt")
+        if os.path.exists(p):
+            os.remove(p)
+
+
 UNTAKABLE = {}      # {(n, label, act): why}, the acts main left out of n's sasx/, flat/ and gx/
 
 
@@ -4509,6 +4519,8 @@ def main():
     global REMOVE
     REMOVE = REMOVE or "--remove" in sys.argv
     bad = 0
+    for n in names:
+        unwrite(n)
     for n in names:
         res = []
         try:
@@ -4556,6 +4568,7 @@ def main():
         except Err as ex:
             if os.environ.get("GCSAS_TRACE"): import traceback; traceback.print_exc()
             res.append("ERROR " + str(ex))
+            unwrite(n)
         if any("NO" in r or "ERROR" in r for r in res):
             bad += 1
         if NO_WARD.get(n):

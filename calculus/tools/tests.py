@@ -93,6 +93,8 @@ def run_case(case):
     gcsas.NOTES = ('Notes',) + tuple(open(f).read().split() if os.path.exists(f) else ())
     for x in WRITTEN:     # what an earlier run wrote
         shutil.rmtree(os.path.join(d, x), ignore_errors=True)
+    if os.path.isdir(os.path.join(d, 'stale')):      # the case is of files that an earlier run left, NAME/ of stale/ for NAME/ beside the sources
+        shutil.copytree(os.path.join(d, 'stale'), d, dirs_exist_ok=True)
     gcsas.NOUNS.clear()
     gcsas.REMOVE = os.path.exists(os.path.join(d, 'remove'))      # the removal of redundant acts, for the cases that ask it
     gcsas.REMOVED.clear()
@@ -109,6 +111,9 @@ def run_case(case):
     sx = os.path.join(d, 'sasx')
     for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
         out += ['--- sasx/' + f] + [l.rstrip('\n') for l in open(os.path.join(sx, f), encoding='utf-8')]
+    if os.path.exists(os.path.join(d, 'printed')):      # the full text that gcsas.py prints
+        for f in sorted(os.listdir(os.path.join(d, 'flat'))):
+            out += ['--- flat/' + f] + [l.rstrip('\n') for l in open(os.path.join(d, 'flat', f), encoding='utf-8')]
     if os.path.exists(os.path.join(d, 'terms')) or os.path.exists(os.path.join(d, 'term')):      # a case of toglp.py: the term of each contract (F07, F09)
         import toglp
         root, toglp.ROOT = toglp.ROOT, d

@@ -1,0 +1,7 @@
+Probe Track
+Probe Track inherits from Acquaintance.
+Alice and Bob are persons.
+1. ■ Follow: Alice may start to follow Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x is on the track of y = track(x); x follows y = follows(x,y).
+After x starts to follow y: x follows y.

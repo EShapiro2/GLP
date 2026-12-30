@@ -1,0 +1,5 @@
+Probe Late
+Probe Late inherits from Probe Again.
+Alice and Bob are persons.
+1. ■ Greet: Probe Again:1 Greet, only if Alice does not know Bob.
+Logic pragmas.

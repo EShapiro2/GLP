@@ -1,0 +1,5 @@
+Probe Again
+Probe Again inherits from Acquaintance.
+Alice and Bob are persons.
+1. ■ Greet: Alice and Bob may jointly come to know each other, provided Alice is a person, Bob is a person and Alice is a person.
+Logic pragmas.
