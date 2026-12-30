@@ -1,10 +1,14 @@
 Digital Local Overlay
-Digital Local Overlay inherits from Digital Overlay.
-A person has a *location*. d > 0, an integer, and e > 0 are numbers.
-Alice, Bob and Carol are persons.
+Digital Local Overlay inherits from Digital Overlay and Digital Place.
+The *location* of a person is the place where the person is. For Alice, the location of another person is the last that the person sent her. d > 0, an integer, and e > 0 are numbers.
+Alice, Bob and Carol are persons, Here a place.
 1. ■ Point friend: Digital Overlay:1, only if either Alice points to fewer than d persons and Bob is closest to Alice among all of Alice's unpointed friends, or Bob is closer to Alice by more than e than some person pointed to by Alice.
 2. ■ Point transitive: Digital Overlay:2, only if Alice sees that Carol is closer to Alice by more than e than some person pointed to by Alice.
 3. ■ Unpoint: Digital Overlay:3, only if Alice points to more than d persons and Alice sees that Bob is furthest from Alice among the persons Alice points to.
+4. ■ Share location. Share: Alice may share her location with Bob, provided Alice knows Bob. Send location: Alice may send Bob her location Here, provided Alice shares her location with Bob and Alice is at the place Here since any. Stop sharing: Alice may stop sharing her location with Bob.
 Logic pragmas.
-Vocabulary: x points to more than d persons = over_bound(x); either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x = may_point_friend(x,y); x sees that y is closer to x by more than e than some person pointed to by x = closer(x,y); x sees that y is furthest from x among the persons x points to = furthest(x,y).
+Vocabulary: x points to more than d persons = over_bound(x); either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x = may_point_friend(x,y); x sees that y is closer to x by more than e than some person pointed to by x = closer(x,y); x sees that y is furthest from x among the persons x points to = furthest(x,y); x shares x's location with y = shares_location(x,y); y has x at the place p = located(y,x,p).
+After x shares x's location with y, which requires that x does not share x's location with y: x shares x's location with y.
+After x sends y x's location p, which requires that y does not have x at the place p: no longer y has x at the place any and y has x at the place p.
+After x stops sharing x's location with y: no longer x shares x's location with y.
 Computable: x points to more than d persons; either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x; x sees that y is closer to x by more than e than some person pointed to by x; x sees that y is furthest from x among the persons x points to.

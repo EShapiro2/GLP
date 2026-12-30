@@ -23,8 +23,9 @@ def tex(s):
     return ''.join(UNI.get(ch, ch) for ch in s)
 
 
-def box(name):
-    lines = [l.rstrip('\n') for l in open(os.path.join(ROOT, 'gr', NM.file_of(name) + '.txt'), encoding='utf-8') if l.strip()]
+def box(name, path=None):
+    """The box of the Logic pragmas of NAME, from gr/, or from the file PATH."""
+    lines = [l.rstrip('\n') for l in open(path or os.path.join(ROOT, 'gr', NM.file_of(name) + '.txt'), encoding='utf-8') if l.strip()]
     out = [r'\begin{contractbox}{%s}' % tex(lines[0]), r'\raggedright']
     items = False
     for l in lines[1:]:
