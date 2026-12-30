@@ -211,5 +211,5 @@ escrow_agent(Id, Script, Ag, Convs) :-
 
 %% The screen messages, logged as tagged(Party, Message).
 procedure log(Key?, Stream(ScreenContent)?).
-log(Id, [M|Ms]) :- ground(M?) | send_to_user([tagged(Id?, M?)]), log(Id?, Ms?).
+log(Id, [M|Ms]) :- ground(M?), ground(Id?) | send_to_user([tagged(Id?, M?)]), log(Id?, Ms?).
 log(_, []).

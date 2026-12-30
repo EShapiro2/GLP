@@ -550,20 +550,23 @@ play_reconnect(Es, Net?) :-
 exported procedure play_reconnect_lost(NetOutStream).
 play_reconnect_lost(Net?) :-
     self_key(K),
-    own_permission(K?, K?, P),
-    reconnect_on(K?, P?, lost, Net).
+    duplicate(K?, Ka, Kb, Kc),
+    own_permission(Ka?, Kb?, P),
+    reconnect_on(Kc?, P?, lost, Net).
 
 exported procedure play_reconnect_unfriended(NetOutStream).
 play_reconnect_unfriended(Net?) :-
     self_key(K),
-    own_permission(K?, K?, P),
-    reconnect_on(K?, P?, unfriended, Net).
+    duplicate(K?, Ka, Kb, Kc),
+    own_permission(Ka?, Kb?, P),
+    reconnect_on(Kc?, P?, unfriended, Net).
 
 exported procedure play_reconnect_answered.
 play_reconnect_answered :-
     self_key(K),
-    own_permission(K?, K?, P),
-    reconnect_on(K?, P?, lost, Net),
+    duplicate(K?, Ka, Kb, Kc),
+    own_permission(Ka?, Kb?, P),
+    reconnect_on(Kc?, P?, lost, Net),
     answer_reach(Net?).
 
 %% play_address_passed(Events): the channels alone (channels.glp), no person
@@ -590,14 +593,16 @@ one_more([], [], []).
 exported procedure play_reconnect_withdrawn(NetOutStream).
 play_reconnect_withdrawn(Net?) :-
     self_key(K),
-    own_permission(K?, bob, P),
-    reconnect_on(K?, P?, withdrawn, Net).
+    duplicate(K?, Ka, Kb),
+    own_permission(Ka?, bob, P),
+    reconnect_on(Kb?, P?, withdrawn, Net).
 
 exported procedure play_reconnect_punched.
 play_reconnect_punched :-
     self_key(K),
-    own_permission(K?, bob, P),
-    reconnect_on(K?, P?, punched, _).
+    duplicate(K?, Ka, Kb),
+    own_permission(Ka?, bob, P),
+    reconnect_on(Kb?, P?, punched, _).
 
 %% A new address of the person, address(A), after K's permission: presented,
 %% the layer having not connected K (play_reconnect_address/1); not, the layer
@@ -606,20 +611,23 @@ play_reconnect_punched :-
 exported procedure play_reconnect_address(NetOutStream).
 play_reconnect_address(Net?) :-
     self_key(K),
-    own_permission(K?, K?, P),
-    reconnect_on(K?, P?, address, Net).
+    duplicate(K?, Ka, Kb, Kc),
+    own_permission(Ka?, Kb?, P),
+    reconnect_on(Kc?, P?, address, Net).
 
 exported procedure play_reconnect_connected(NetOutStream).
 play_reconnect_connected(Net?) :-
     self_key(K),
-    own_permission(K?, K?, P),
-    reconnect_on(K?, P?, connected, Net).
+    duplicate(K?, Ka, Kb, Kc),
+    own_permission(Ka?, Kb?, P),
+    reconnect_on(Kc?, P?, connected, Net).
 
 exported procedure play_reconnect_lost_address(NetOutStream).
 play_reconnect_lost_address(Net?) :-
     self_key(K),
-    own_permission(K?, K?, P),
-    reconnect_on(K?, P?, lost_address, Net).
+    duplicate(K?, Ka, Kb, Kc),
+    own_permission(Ka?, Kb?, P),
+    reconnect_on(Kc?, P?, lost_address, Net).
 
 %% own_permission(K, Q, P): K's permission naming Q and the server rv at rv_addr, of serial 1, signed under K.
 procedure own_permission(Key?, Key?, SignedTerm).
@@ -967,3 +975,9 @@ procedure os_known_in(Key?, List(Key)?, Decision).
 os_known_in(K, [K1 | _], yes) :- K? =?= K1? | true.
 os_known_in(K, [_ | Ks], D?) :- otherwise | os_known_in(K?, Ks?, D).
 os_known_in(_, [], no).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

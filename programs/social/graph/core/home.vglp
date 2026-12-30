@@ -605,11 +605,11 @@ serve([acquaint(P) | Reqs], Id, Cd, Outs, Cmds?, Os?) :-
 %% The willed acts, each the command it puts on the person's stream.
 procedure trust_act(String?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 trust_act(Key, Id, Cd, Reqs, Outs, [msg(person, Id?, trust(Key?)) | Cmds?], Os?) :-
-    ground(Key?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
+    ground(Key?), ground(Id?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
 procedure invite_act(Constant?, Key?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 invite_act(App, Friend, Id, Cd, Reqs, Outs, [msg(person, Id?, invite(App?, Friend?)) | Cmds?], Os?) :-
-    ground(App?), ground(Friend?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
+    ground(App?), ground(Friend?), ground(Id?) | serve(Reqs?, Id?, Cd?, Outs?, Cmds, Os).
 
 procedure place_act(UserContent?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 place_act(A, Id, Cd, Reqs, Outs, [msg(person, Id?, A?) | Cmds?], Os?) :-
@@ -624,7 +624,7 @@ place_act(A, Id, Cd, Reqs, Outs, [msg(person, Id?, A?) | Cmds?], Os?) :-
 %% carries on.
 procedure install_act(Content?, Constant?, Key?, Offered?, Stream(Request)?, AgentToUserStream?, Stream(UserInMsg), Stream(Opened)).
 install_act(M, App, Id, Cd, Reqs, Outs, [msg(person, Id?, install(App1?, M?, CSig?, Ui?)) | Cmds?], [opened(App2?, Person?) | Os?]) :-
-    module(M?), ground(App?) |
+    module(M?), ground(App?), ground(Id?) |
     App1 = App?, App2 = App?,
     publication(M?, CSig),
     new_channel(Ui, Person),

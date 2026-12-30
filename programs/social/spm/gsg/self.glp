@@ -194,8 +194,8 @@ set_epoch(Q, X, [], [fme(Q?, X?)]).
 
 exported procedure bump_epoch(Agent?, FMap?, FMap, Integer).
 
-bump_epoch(Q, [fme(Q1, E) | Rest], [fme(Q1?, X?) | Rest?], X?) :-
-    Q? =?= Q1? | X := E? + 1.
+bump_epoch(Q, [fme(Q1, E) | Rest], [fme(Q1?, Xa?) | Rest?], Xb?) :-
+    Q? =?= Q1? | X := E? + 1, duplicate(X?, Xa, Xb).
 
 bump_epoch(Q, [Entry | Rest], [Entry? | Rest1?], X?) :-
     otherwise | bump_epoch(Q?, Rest?, Rest1, X).
@@ -517,3 +517,7 @@ play_befriend_simultaneous(A?, B?) :- plays # play_befriend_simultaneous(A, B).
 imported procedure plays # play_three_agents.
 exported procedure play_three_agents.
 play_three_agents :- plays # play_three_agents.
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

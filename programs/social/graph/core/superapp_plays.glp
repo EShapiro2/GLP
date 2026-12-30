@@ -102,17 +102,19 @@ play_invite(A, B, AliceUi?, BobUi?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     load_file("pingapp.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc, Cd, Ce),
+    certified(Ca?, _, CSig),
+    duplicate(CSig?, CSiga, CSigb),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
     new_channel(AliceApp, AlicePerson),
-    miniapp_person_run(C?, A?, greet, [B?], AlicePerson?, AliceScreen),
+    miniapp_person_run(Cb?, A?, greet, [B?], AlicePerson?, AliceScreen),
     tee(AliceScreen?, AliceUi, AliceSeen),
-    alice_person(A?, B?, C?, CSig?, yes, AliceApp?, AliceOut?, AliceSeen?, AliceIn),
+    alice_person(A?, B?, Cc?, CSiga?, yes, AliceApp?, AliceOut?, AliceSeen?, AliceIn),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
     new_channel(BobApp, BobPerson),
-    miniapp_person_run(C?, B?, greet, [A?], BobPerson?, BobScreen),
+    miniapp_person_run(Cd?, B?, greet, [A?], BobPerson?, BobScreen),
     tee(BobScreen?, BobUi, BobSeen),
-    bob_person(B?, A?, C?, CSig?, yes, BobApp?, BobOut?, BobSeen?, BobIn).
+    bob_person(B?, A?, Ce?, CSigb?, yes, BobApp?, BobOut?, BobSeen?, BobIn).
 
 %% =============================================================================
 %% play_invite_declined(A, B, AliceUi, BobUi): as above, but bob's person declines; no conversation
@@ -126,17 +128,19 @@ play_invite_declined(A, B, AliceUi?, BobUi?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     load_file("pingapp.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc, Cd, Ce),
+    certified(Ca?, _, CSig),
+    duplicate(CSig?, CSiga, CSigb),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
     new_channel(AliceApp, AlicePerson),
-    miniapp_person_run(C?, A?, greet, [B?], AlicePerson?, AliceScreen),
+    miniapp_person_run(Cb?, A?, greet, [B?], AlicePerson?, AliceScreen),
     tee(AliceScreen?, AliceUi, AliceSeen),
-    alice_person(A?, B?, C?, CSig?, no, AliceApp?, AliceOut?, AliceSeen?, AliceIn),
+    alice_person(A?, B?, Cc?, CSiga?, no, AliceApp?, AliceOut?, AliceSeen?, AliceIn),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
     new_channel(BobApp, BobPerson),
-    miniapp_person_run(C?, B?, greet, [A?], BobPerson?, BobScreen),
+    miniapp_person_run(Cd?, B?, greet, [A?], BobPerson?, BobScreen),
     tee(BobScreen?, BobUi, BobSeen),
-    bob_person(B?, A?, C?, CSig?, no, BobApp?, BobOut?, BobSeen?, BobIn).
+    bob_person(B?, A?, Ce?, CSigb?, no, BobApp?, BobOut?, BobSeen?, BobIn).
 
 %% Alice's person, Me, inviting Q: install the mini-app, with its end of the
 %% person channel, cold-call Q, and once connected invite Q.  Wait = yes:
@@ -199,14 +203,15 @@ bob_wait(_, _, _, [], _, []).
 %% source identity, → succeeds.
 %% =============================================================================
 exported procedure play_attest(Key?, Key?, String, String, String, Attestation).
-play_attest(A, B, S?, K?, H?, T?) :-
+play_attest(A, B, Sa?, K?, H?, T?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
     alice_attest(A?, B?, AliceOut?, S, AliceIn),
+    duplicate(S?, Sa, Sb),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
     bob_answer(B?, A?, BobOut?, BobIn),
-    signature(S?, Sg),
+    signature(Sb?, Sg),
     attested(Sg?, K, H, T).
 
 %% attested(Sg, K, H, T): the attestation taken apart, the play matching
@@ -269,12 +274,12 @@ play_both_ways(P, Q, A?, B?) :-
 %% pending value passed back as it came; what the agent tells it of a
 %% befriending's outcome, connected or rejected, is what it saw.
 procedure both_ways_person(Key?, Key?, AgentToUserStream?, Stream(AgentContent), UserInStream).
-both_ways_person(Me, Other, Outs, Seen?, [msg(person, Me?, connect(Other?)) | Cmds?]) :-
+both_ways_person(Me, Other, Outs, Seen?, [msg(person, Me?, connect(Other?)) | Cmds?]) :- ground(Me?) |
     both_ways_answer(Me?, Outs?, Seen, Cmds).
 
 procedure both_ways_answer(Key?, AgentToUserStream?, Stream(AgentContent), UserInStream).
 both_ways_answer(Me, [msg(agent, person, befriend(From, P)) | Outs], Seen?,
-                 [msg(person, Me?, decision(yes, From?, P?)) | Cmds?]) :-
+                 [msg(person, Me?, decision(yes, From?, P?)) | Cmds?]) :- ground(Me?) |
     both_ways_answer(Me?, Outs?, Seen, Cmds).
 both_ways_answer(Me, [msg(agent, person, connected(F)) | Outs], [connected(F?) | Seen?], Cmds?) :-
     both_ways_answer(Me?, Outs?, Seen, Cmds).
@@ -374,16 +379,18 @@ play_invite_timed(A, B, Ms?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     load_file("pingapp.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc, Cd, Ce),
+    certified(Ca?, _, CSig),
+    duplicate(CSig?, CSiga, CSigb),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
     new_channel(AliceApp, AlicePerson),
-    miniapp_person_run(C?, A?, greet, [B?], AlicePerson?, AliceSeen),
-    alice_person_timed(A?, B?, C?, CSig?, AliceApp?, AliceOut?, AliceSeen?, T0, AliceIn),
+    miniapp_person_run(Cb?, A?, greet, [B?], AlicePerson?, AliceSeen),
+    alice_person_timed(A?, B?, Cc?, CSiga?, AliceApp?, AliceOut?, AliceSeen?, T0, AliceIn),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
     new_channel(BobApp, BobPerson),
-    miniapp_person_run(C?, B?, greet, [A?], BobPerson?, BobScreen),
+    miniapp_person_run(Cd?, B?, greet, [A?], BobPerson?, BobScreen),
     tee(BobScreen?, BobUi, BobSeen),
-    bob_person(B?, A?, C?, CSig?, yes, BobApp?, BobOut?, BobSeen?, BobIn),
+    bob_person(B?, A?, Ce?, CSigb?, yes, BobApp?, BobOut?, BobSeen?, BobIn),
     opened_at(BobUi?, T0?, Ms).
 
 procedure(X) sink(Stream(X)?).
@@ -479,9 +486,10 @@ exported procedure play_install(Key?, String?, Constant?, Stream(Constant)).
 play_install(Me, N, App, Installed?) :-
     ground(Me?) |
     load_file(N?, C),
-    certified_or_not(C?, CSig),
+    duplicate(C?, Ca, Cb),
+    certified_or_not(Ca?, CSig),
     new_channel(Ui, Person),
-    agent # agent(Me?, [msg(person, Me?, install(App?, C?, CSig?, Ui?)),
+    agent # agent(Me?, [msg(person, Me?, install(App?, Cb?, CSig?, Ui?)),
                         msg(person, Me?, installed(Installed))],
                   [], [user_output(Out), net_output(NetOut)]),
     hold_person(Person?), sink(Out?), sink(NetOut?).
@@ -539,9 +547,10 @@ exported procedure play_verdict(Key?, Constant?, Stream(Constant)).
 play_verdict(Me, Kind, Installed?) :-
     ground(Me?) |
     load_file("pingapp.glpw", C),
-    verdict_cert(Kind?, C?, CSig),
+    duplicate(C?, Ca, Cb),
+    verdict_cert(Kind?, Ca?, CSig),
     new_channel(Ui, Person),
-    agent # agent(Me?, [msg(person, Me?, install(ping, C?, CSig?, Ui?)),
+    agent # agent(Me?, [msg(person, Me?, install(ping, Cb?, CSig?, Ui?)),
                         msg(person, Me?, installed(Installed))],
                   [], [user_output(Out), net_output(NetOut)]),
     hold_person(Person?), sink(Out?), sink(NetOut?).
@@ -675,11 +684,12 @@ exported procedure play_handshake(Key?, Key?, ProgramVersion?, Constant?, Stream
 play_handshake(A, B, V, Kind, Sent?) :-
     ground(A?), ground(B?) |
     load_file("pingapp.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, _, CSig),
     new_channel(Ui, Person),
     agent # agent(A?, AliceIn?, NetIn?, [user_output(AliceOut), net_output(NetOut), os_output(Os)]),
-    hs_alice(A?, B?, C?, CSig?, Ui?, AliceOut?, AliceIn),
-    hs_bob(B?, A?, C?, V?, Kind?, Os?, NetIn, Sent),
+    hs_alice(A?, B?, Cb?, CSig?, Ui?, AliceOut?, AliceIn),
+    hs_bob(B?, A?, Cc?, V?, Kind?, Os?, NetIn, Sent),
     hold_person(Person?), sink(NetOut?).
 
 %% Alice's person: install pingapp and invite bob; then watch until bob's text
@@ -698,7 +708,7 @@ procedure hs_bob(Key?, Key?, Content?, ProgramVersion?, Constant?, OsStream?, Ne
 hs_bob(B, A, M, V, Kind, [msg(_, invite(Src, _, _)) | Os],
        [msg(B?, A?, join(Src?, V?, T?, U?)), msg(B?, A?, text(hello))],
        [invited | Sent?]) :-
-    module(M?), ground(Src?) |
+    module(M?), ground(Src?), ground(B?), ground(A?) |
     hs_type(Kind?, M?, T),
     self_key(K),
     sign(undertaking(Src?), K?, U),
@@ -754,23 +764,25 @@ sg_init(Me, invite, [Q], NetIn) :-
     place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
     send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(App, Person),
-    miniapp_person_run(C?, Me?, greet, [Q?], Person?, Screen),
+    miniapp_person_run(Cb?, Me?, greet, [Q?], Person?, Screen),
     tee(Screen?, Show, Seen),
     send_to_user(Show?),
-    alice_person_boot(Me?, Q?, C?, CK?, CSig?, App?, Out?, Seen?, In).
+    alice_person_boot(Me?, Q?, Cc?, CK?, CSig?, App?, Out?, Seen?, In).
 sg_init(Me, consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
     send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(App, Person),
-    miniapp_person_run(C?, Me?, greet, [Q?], Person?, Screen),
+    miniapp_person_run(Cb?, Me?, greet, [Q?], Person?, Screen),
     tee(Screen?, Show, Seen),
     send_to_user(Show?),
-    bob_person_boot(Me?, Q?, C?, CK?, CSig?, App?, Out?, Seen?, In).
+    bob_person_boot(Me?, Q?, Cc?, CK?, CSig?, App?, Out?, Seen?, In).
 
 %% The currency on two smartphones (../../coins_boot.glp): each person trusts
 %% the compiler's key, installs the certified currency with its own end of a
@@ -782,19 +794,21 @@ sg_init(Me, coins_invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    alice_coins_boot(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, alice, [Q?], PersonEnd?, Screen),
+    alice_coins_boot(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, alice, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 sg_init(Me, coins_consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    bob_coins_boot(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, bob, [Q?], PersonEnd?, Screen),
+    bob_coins_boot(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, bob, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 
 %% The child-safe platform on two smartphones (../../cssn_boot.glp), as the
@@ -807,19 +821,21 @@ sg_init(Me, cssn_invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("cssn.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    alice_cssn_boot(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, greeter, [Q?], PersonEnd?, Seen),
+    alice_cssn_boot(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, greeter, [Q?], PersonEnd?, Seen),
     send_to_user(Seen?).
 sg_init(Me, cssn_consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("cssn.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    bob_cssn_boot(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, onlooker, [Q?], PersonEnd?, Seen),
+    bob_cssn_boot(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, onlooker, [Q?], PersonEnd?, Seen),
     send_to_user(Seen?).
 
 %% Both mini-apps on two smartphones (../../both_boot.glp): each person trusts
@@ -829,29 +845,33 @@ sg_init(Me, both_invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", CC),
-    certified(CC?, CK, CCSig),
+    duplicate(CC?, CCa, CCb, CCc),
+    certified(CCa?, CK, CCSig),
     load_file("cssn.glpw", CS),
-    certified(CS?, _, CSSig),
+    duplicate(CS?, CSa, CSb, CSc),
+    certified(CSa?, _, CSSig),
     new_channel(CoinsEnd, CoinsPerson),
     new_channel(CssnEnd, CssnPerson),
-    alice_both_boot(Me?, Q?, CK?, CC?, CCSig?, CoinsEnd?, CS?, CSSig?, CssnEnd?, Out?, In),
-    miniapp_person_run(CC?, Me?, alice, [Q?], CoinsPerson?, Screen),
+    alice_both_boot(Me?, Q?, CK?, CCb?, CCSig?, CoinsEnd?, CSb?, CSSig?, CssnEnd?, Out?, In),
+    miniapp_person_run(CCc?, Me?, alice, [Q?], CoinsPerson?, Screen),
     send_to_user(Screen?),
-    miniapp_person_run(CS?, Me?, greeter, [Q?], CssnPerson?, Seen),
+    miniapp_person_run(CSc?, Me?, greeter, [Q?], CssnPerson?, Seen),
     send_to_user(Seen?).
 sg_init(Me, both_consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", CC),
-    certified(CC?, CK, CCSig),
+    duplicate(CC?, CCa, CCb, CCc),
+    certified(CCa?, CK, CCSig),
     load_file("cssn.glpw", CS),
-    certified(CS?, _, CSSig),
+    duplicate(CS?, CSa, CSb, CSc),
+    certified(CSa?, _, CSSig),
     new_channel(CoinsEnd, CoinsPerson),
     new_channel(CssnEnd, CssnPerson),
-    bob_both_boot(Me?, Q?, CK?, CC?, CCSig?, CoinsEnd?, CS?, CSSig?, CssnEnd?, Out?, In),
-    miniapp_person_run(CC?, Me?, bob, [Q?], CoinsPerson?, Screen),
+    bob_both_boot(Me?, Q?, CK?, CCb?, CCSig?, CoinsEnd?, CSb?, CSSig?, CssnEnd?, Out?, In),
+    miniapp_person_run(CCc?, Me?, bob, [Q?], CoinsPerson?, Screen),
     send_to_user(Screen?),
-    miniapp_person_run(CS?, Me?, onlooker, [Q?], CssnPerson?, Seen),
+    miniapp_person_run(CSc?, Me?, onlooker, [Q?], CssnPerson?, Seen),
     send_to_user(Seen?).
 
 %% The held link: each person's screen is the mini-app's scripted person's,
@@ -863,32 +883,35 @@ sg_init(Me, warm_anchor, [F, H], NetIn) :-
     ground(Me?), ground(F?), ground(H?) |
     os_boot(Me?, [F?], NetIn?, In?, Out),
     load_file("pingapp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(App, Person),
-    miniapp_person_run(C?, Me?, watch, [F?, H?], Person?, Screen),
+    miniapp_person_run(Cb?, Me?, watch, [F?, H?], Person?, Screen),
     send_to_user(Screen?),
     scripted_home(Me?, Out?, Script, ScriptCmds?, In),
-    alice_warm(Me?, F?, H?, C?, CK?, CSig?, App?, Script?, ScriptCmds).
+    alice_warm(Me?, F?, H?, Cc?, CK?, CSig?, App?, Script?, ScriptCmds).
 sg_init(Me, warm_holder, [F, A], NetIn) :-
     ground(Me?), ground(F?), ground(A?) |
     os_boot(Me?, [F?], NetIn?, In?, Out),
     load_file("pingapp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(App, Person),
-    miniapp_person_run(C?, Me?, watch, [F?, A?], Person?, Screen),
+    miniapp_person_run(Cb?, Me?, watch, [F?, A?], Person?, Screen),
     send_to_user(Screen?),
     scripted_home(Me?, Out?, Script, ScriptCmds?, In),
-    bob_warm(Me?, F?, A?, C?, CK?, CSig?, App?, Script?, ScriptCmds).
+    bob_warm(Me?, F?, A?, Cc?, CK?, CSig?, App?, Script?, ScriptCmds).
 sg_init(Me, warm_friend, [A, H], NetIn) :-
     ground(Me?), ground(A?), ground(H?) |
     os_boot(Me?, [A?, H?], NetIn?, In?, Out),
     load_file("pingapp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(App, Person),
-    miniapp_person_run(C?, Me?, watch, [A?, H?], Person?, Screen),
+    miniapp_person_run(Cb?, Me?, watch, [A?, H?], Person?, Screen),
     send_to_user(Screen?),
     scripted_home(Me?, Out?, Script, ScriptCmds?, In),
-    carol_warm(Me?, A?, H?, C?, CK?, CSig?, App?, Script?, ScriptCmds).
+    carol_warm(Me?, A?, H?, Cc?, CK?, CSig?, App?, Script?, ScriptCmds).
 %% The plays of two persons under the operating system, one smartphone each
 %% (GSA's ruling A, 2026-12-01 07:35 UTC: "the plays and Section SG run each
 %% Grassroots App in an isolate of its own over the layer's simulation"; GSA
@@ -930,63 +953,69 @@ sg_init(Me, reinvite_alice, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("endapp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(App, Person),
-    miniapp_person_run(C?, Me?, greet, [Q?], Person?, Screen),
+    miniapp_person_run(Cb?, Me?, greet, [Q?], Person?, Screen),
     tee(Screen?, Show, Seen),
     send_to_user(Show?),
-    alice_reinvite_boot(Me?, Q?, C?, CSig?, App?, Out?, Seen?, Cmds),
+    alice_reinvite_boot(Me?, Q?, Cc?, CSig?, App?, Out?, Seen?, Cmds),
     trusting(Me?, CK?, Cmds?, In).
 sg_init(Me, reinvite_bob, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("endapp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(App, Person),
-    miniapp_person_run(C?, Me?, watch, [Q?], Person?, Screen),
+    miniapp_person_run(Cb?, Me?, watch, [Q?], Person?, Screen),
     send_to_user(Screen?),
-    bob_reinvite(Me?, Q?, C?, CSig?, App?, Out?, Cmds),
+    bob_reinvite(Me?, Q?, Cc?, CSig?, App?, Out?, Cmds),
     trusting(Me?, CK?, Cmds?, In).
 sg_init(Me, sv_invite, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("denominated.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    alice_sv_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Cmds),
+    alice_sv_person(Me?, Q?, Cb?, CSig?, AppEnd?, Out?, Cmds),
     trusting(Me?, CK?, Cmds?, In),
-    miniapp_person_run(C?, Me?, watch, [Q?], PersonEnd?, Screen),
+    miniapp_person_run(Cc?, Me?, watch, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 sg_init(Me, sv_consent, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("denominated.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    bob_sv_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Cmds),
+    bob_sv_person(Me?, Q?, Cb?, CSig?, AppEnd?, Out?, Cmds),
     trusting(Me?, CK?, Cmds?, In),
-    miniapp_person_run(C?, Me?, watch, [Q?], PersonEnd?, Screen),
+    miniapp_person_run(Cc?, Me?, watch, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 sg_init(Me, activate_alice, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    miniapp_person_run(C?, Me?, mint, [Q?], PersonEnd?, Shown),
+    miniapp_person_run(Cb?, Me?, mint, [Q?], PersonEnd?, Shown),
     tee(Shown?, Screen, Seen),
     send_to_user(Screen?),
-    alice_alone_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Seen?, Cmds),
+    alice_alone_person(Me?, Q?, Cc?, CSig?, AppEnd?, Out?, Seen?, Cmds),
     trusting(Me?, CK?, Cmds?, In).
 sg_init(Me, activate_bob, [Q], NetIn) :-
     ground(Me?), ground(Q?) |
     os_boot(Me?, [Q?], NetIn?, In?, Out),
     load_file("currency.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    bob_coins_person(Me?, Q?, C?, CSig?, AppEnd?, Out?, Cmds),
+    bob_coins_person(Me?, Q?, Cb?, CSig?, AppEnd?, Out?, Cmds),
     trusting(Me?, CK?, Cmds?, In),
-    miniapp_person_run(C?, Me?, watch, [Q?], PersonEnd?, Screen),
+    miniapp_person_run(Cc?, Me?, watch, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% Physical encounters (GSA paper, Section 4, the box GPE; Appendix "The
 %% Operating System", "Nearby"; ../../nearby_boot.glp, ../../nearby3_boot.glp):
@@ -1017,7 +1046,7 @@ sg_init(_, _, _, _) :- otherwise | true.
 
 procedure nearby_phone(Key?, Constant?, List(Key)?, NetInStream?).
 nearby_phone(Me, Mode, Ks, NetIn) :-
-    ground(Me?), ground(Ks?) |
+    ground(Me?), ground(Ks?), constant(Mode?) |
     place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out, NetOut),
     send_to_net(NetOut?),
     pick_mode(Mode?, Pick),
@@ -1073,7 +1102,7 @@ alice_warm(Me, F, H, C, CK, CSig, Ui, Outs,
 procedure alice_warm_run(Key?, Key?, Key?, Stream(Output)?, UserInStream).
 alice_warm_run(Me, F, H, [msg(agent, person, connected(X)) | Outs],
                [msg(person, Me?, invite(ping, F?)) | Cmds?]) :-
-    X? =?= F? |
+    X? =?= F?, ground(Me?) |
     send_to_user([sg(connected(X?))]),
     alice_warm_run(Me?, F?, H?, Outs?, Cmds).
 alice_warm_run(Me, F, H, [msg(agent, person, connected(X)) | Outs], Cmds?) :-
@@ -1128,7 +1157,7 @@ carol_warm_run(Me, A, H, [msg(agent, person, befriend(Who)) | Outs], Cmds?) :-
     carol_warm_run(Me?, A?, H?, Outs?, Cmds).
 carol_warm_run(Me, A, H, [msg(agent, person, connected(X)) | Outs],
                [msg(person, Me?, invite(ping, H?)) | Cmds?]) :-
-    X? =?= H? |
+    X? =?= H?, ground(Me?) |
     send_to_user([sg(connected(X?))]),
     carol_warm_run(Me?, A?, H?, Outs?, Cmds).
 carol_warm_run(Me, A, H, [msg(agent, person, connected(X)) | Outs], Cmds?) :-
@@ -1161,15 +1190,17 @@ play_coins(A, B, ScreenA?, ScreenB?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     load_file("currency.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc, Cd, Ce),
+    certified(Ca?, _, CSig),
+    duplicate(CSig?, CSiga, CSigb),
     new_channel(AppEndA, PersonEndA),
     new_channel(AppEndB, PersonEndB),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
-    alice_coins_person(A?, B?, C?, CSig?, AppEndA?, AliceOut?, AliceIn),
-    miniapp_person_run(C?, A?, alice, [B?], PersonEndA?, ScreenA),
+    alice_coins_person(A?, B?, Cb?, CSiga?, AppEndA?, AliceOut?, AliceIn),
+    miniapp_person_run(Cc?, A?, alice, [B?], PersonEndA?, ScreenA),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
-    bob_coins_person(B?, A?, C?, CSig?, AppEndB?, BobOut?, BobIn),
-    miniapp_person_run(C?, B?, bob, [A?], PersonEndB?, ScreenB).
+    bob_coins_person(B?, A?, Cd?, CSigb?, AppEndB?, BobOut?, BobIn),
+    miniapp_person_run(Ce?, B?, bob, [A?], PersonEndB?, ScreenB).
 
 %% =============================================================================
 %% play_activate(A, B, ScreenA, ScreenB): activation without an invitation,
@@ -1192,16 +1223,18 @@ play_activate(A, B, ScreenA?, ScreenB?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     load_file("currency.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc, Cd, Ce),
+    certified(Ca?, _, CSig),
+    duplicate(CSig?, CSiga, CSigb),
     new_channel(AppEndA, PersonEndA),
     new_channel(AppEndB, PersonEndB),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
-    miniapp_person_run(C?, A?, mint, [B?], PersonEndA?, ShownA),
+    miniapp_person_run(Cb?, A?, mint, [B?], PersonEndA?, ShownA),
     tee(ShownA?, ScreenA, SeenA),
-    alice_alone_person(A?, B?, C?, CSig?, AppEndA?, AliceOut?, SeenA?, AliceIn),
+    alice_alone_person(A?, B?, Cc?, CSiga?, AppEndA?, AliceOut?, SeenA?, AliceIn),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
-    bob_coins_person(B?, A?, C?, CSig?, AppEndB?, BobOut?, BobIn),
-    miniapp_person_run(C?, B?, watch, [A?], PersonEndB?, ScreenB).
+    bob_coins_person(B?, A?, Cd?, CSigb?, AppEndB?, BobOut?, BobIn),
+    miniapp_person_run(Ce?, B?, watch, [A?], PersonEndB?, ScreenB).
 
 %% alice's person in play_activate: install the currency and activate it,
 %% alone; then, once her execution's screen has shown two items, connect to
@@ -1216,7 +1249,7 @@ alice_alone_person(Me, Q, C, CSig, AppEnd, Outs, Seen,
 
 procedure alice_after_two(Key?, Key?, AgentToUserStream?, Stream(Opaque)?, UserInStream).
 alice_after_two(Me, Q, Outs, [_, _ | Seen], [msg(person, Me?, connect(Q?)) | Cmds?]) :-
-    ground(Q?) |
+    ground(Q?), ground(Me?) |
     sink(Seen?),
     alice_coins_run(Me?, Q?, Outs?, Cmds).
 %% The screen closed before two items: her person stream closes.
@@ -1235,7 +1268,7 @@ alice_coins_person(Me, Q, C, CSig, AppEnd, Outs,
 procedure alice_coins_run(Key?, Key?, AgentToUserStream?, UserInStream).
 alice_coins_run(Me, Q, [msg(agent, person, connected(F)) | Outs],
                 [msg(person, Me?, invite(currency, Q?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     alice_coins_run(Me?, Q?, Outs?, Cmds).
 alice_coins_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | alice_coins_run(Me?, Q?, Outs?, Cmds).
 alice_coins_run(_, _, [], []).
@@ -1250,7 +1283,7 @@ bob_coins_person(Me, Q, C, CSig, AppEnd, Outs,
 procedure bob_coins_run(Key?, Key?, AgentToUserStream?, UserInStream).
 bob_coins_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],
               [msg(person, Me?, decision(yes, F?, P?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     bob_coins_run(Me?, Q?, Outs?, Cmds).
 bob_coins_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | bob_coins_run(Me?, Q?, Outs?, Cmds).
 bob_coins_run(_, _, [], []).
@@ -1316,7 +1349,7 @@ bob_coins_boot(Me, Q, C, CK, CSig, AppEnd, Outs,
 procedure alice_cssn_run(Key?, Key?, AgentToUserStream?, UserInStream).
 alice_cssn_run(Me, Q, [msg(agent, person, connected(F)) | Outs],
                [msg(person, Me?, invite(cssn, Q?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     alice_cssn_run(Me?, Q?, Outs?, Cmds).
 alice_cssn_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | alice_cssn_run(Me?, Q?, Outs?, Cmds).
 alice_cssn_run(_, _, [], []).
@@ -1324,7 +1357,7 @@ alice_cssn_run(_, _, [], []).
 procedure bob_cssn_run(Key?, Key?, AgentToUserStream?, UserInStream).
 bob_cssn_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],
              [msg(person, Me?, decision(yes, F?, P?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     bob_cssn_run(Me?, Q?, Outs?, Cmds).
 bob_cssn_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | bob_cssn_run(Me?, Q?, Outs?, Cmds).
 bob_cssn_run(_, _, [], []).
@@ -1335,7 +1368,7 @@ procedure alice_both_run(Key?, Key?, AgentToUserStream?, UserInStream).
 alice_both_run(Me, Q, [msg(agent, person, connected(F)) | Outs],
                [msg(person, Me?, invite(currency, Q?)),
                 msg(person, Me?, invite(cssn, Q?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     alice_both_run(Me?, Q?, Outs?, Cmds).
 alice_both_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | alice_both_run(Me?, Q?, Outs?, Cmds).
 alice_both_run(_, _, [], []).
@@ -1343,7 +1376,7 @@ alice_both_run(_, _, [], []).
 procedure bob_both_run(Key?, Key?, AgentToUserStream?, UserInStream).
 bob_both_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],
              [msg(person, Me?, decision(yes, F?, P?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     bob_both_run(Me?, Q?, Outs?, Cmds).
 bob_both_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | bob_both_run(Me?, Q?, Outs?, Cmds).
 bob_both_run(_, _, [], []).
@@ -1376,17 +1409,19 @@ play_reinvite(A, B, AliceUi?, BobUi?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     load_file("endapp.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc, Cd, Ce),
+    certified(Ca?, _, CSig),
+    duplicate(CSig?, CSiga, CSigb),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
     new_channel(AliceApp, AlicePerson),
-    miniapp_person_run(C?, A?, greet, [B?], AlicePerson?, AliceScreen),
+    miniapp_person_run(Cb?, A?, greet, [B?], AlicePerson?, AliceScreen),
     tee(AliceScreen?, AliceUi, AliceSeen),
-    alice_reinvite(A?, B?, C?, CSig?, AliceApp?, AliceOut?, AliceSeen?, BobSeen?, AliceIn),
+    alice_reinvite(A?, B?, Cc?, CSiga?, AliceApp?, AliceOut?, AliceSeen?, BobSeen?, AliceIn),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
     new_channel(BobApp, BobPerson),
-    miniapp_person_run(C?, B?, watch, [A?], BobPerson?, BobScreen),
+    miniapp_person_run(Cd?, B?, watch, [A?], BobPerson?, BobScreen),
     tee(BobScreen?, BobUi, BobSeen),
-    bob_reinvite(B?, A?, C?, CSig?, BobApp?, BobOut?, BobIn).
+    bob_reinvite(B?, A?, Ce?, CSigb?, BobApp?, BobOut?, BobIn).
 
 %% Alice's person, Me: install the mini-app and cold-call bob, Q.
 procedure alice_reinvite(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, Stream(Opaque)?, Stream(Opaque)?, UserInStream).
@@ -1400,7 +1435,7 @@ alice_reinvite(Me, Q, M, CSig, Ui, Outs, Seen, BobSeen,
 procedure alice_reinvite_wait(Key?, Key?, AgentToUserStream?, Stream(Opaque)?, Stream(Opaque)?, UserInStream).
 alice_reinvite_wait(Me, Q, [msg(agent, person, connected(F)) | _], Seen, BobSeen,
                     [msg(person, Me?, invite(ping, Q?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     alice_after_end(Me?, Q?, Seen?, BobSeen?, Cmds).
 alice_reinvite_wait(Me, Q, [_ | Outs], Seen, BobSeen, Cmds?) :-
     otherwise | alice_reinvite_wait(Me?, Q?, Outs?, Seen?, BobSeen?, Cmds).
@@ -1488,15 +1523,17 @@ play_sovereign(A, B, ScreenA?, ScreenB?) :-
     ground(A?), ground(B?) |
     crossbar2(A?, B?, AliceNetOut?, BobNetOut?, AliceNetIn, BobNetIn),
     load_file("denominated.glpw", C),
-    certified(C?, _, CSig),
+    duplicate(C?, Ca, Cb, Cc, Cd, Ce),
+    certified(Ca?, _, CSig),
+    duplicate(CSig?, CSiga, CSigb),
     new_channel(AppEndA, PersonEndA),
     new_channel(AppEndB, PersonEndB),
     agent # agent(A?, AliceIn?, AliceNetIn?, [user_output(AliceOut), net_output(AliceNetOut)]),
-    alice_sv_person(A?, B?, C?, CSig?, AppEndA?, AliceOut?, AliceIn),
-    miniapp_person_run(C?, A?, watch, [B?], PersonEndA?, ScreenA),
+    alice_sv_person(A?, B?, Cb?, CSiga?, AppEndA?, AliceOut?, AliceIn),
+    miniapp_person_run(Cc?, A?, watch, [B?], PersonEndA?, ScreenA),
     agent # agent(B?, BobIn?, BobNetIn?, [user_output(BobOut), net_output(BobNetOut)]),
-    bob_sv_person(B?, A?, C?, CSig?, AppEndB?, BobOut?, BobIn),
-    miniapp_person_run(C?, B?, watch, [A?], PersonEndB?, ScreenB).
+    bob_sv_person(B?, A?, Cd?, CSigb?, AppEndB?, BobOut?, BobIn),
+    miniapp_person_run(Ce?, B?, watch, [A?], PersonEndB?, ScreenB).
 
 procedure alice_sv_person(Key?, Key?, Content?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
 alice_sv_person(Me, Q, C, CSig, AppEnd, Outs,
@@ -1508,7 +1545,7 @@ alice_sv_person(Me, Q, C, CSig, AppEnd, Outs,
 procedure alice_sv_run(Key?, Key?, AgentToUserStream?, UserInStream).
 alice_sv_run(Me, Q, [msg(agent, person, connected(F)) | Outs],
              [msg(person, Me?, invite(denominated, Q?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     alice_sv_run(Me?, Q?, Outs?, Cmds).
 alice_sv_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | alice_sv_run(Me?, Q?, Outs?, Cmds).
 alice_sv_run(_, _, [], []).
@@ -1523,7 +1560,7 @@ bob_sv_person(Me, Q, C, CSig, AppEnd, Outs,
 procedure bob_sv_run(Key?, Key?, AgentToUserStream?, UserInStream).
 bob_sv_run(Me, Q, [msg(agent, person, befriend(F, P)) | Outs],
            [msg(person, Me?, decision(yes, F?, P?)) | Cmds?]) :-
-    F? =?= Q? |
+    F? =?= Q?, ground(Me?) |
     bob_sv_run(Me?, Q?, Outs?, Cmds).
 bob_sv_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | bob_sv_run(Me?, Q?, Outs?, Cmds).
 bob_sv_run(_, _, [], []).
@@ -1610,3 +1647,11 @@ reinvite_boot_wait(_, _, [], _, []).
 procedure again_after_end(Key?, Key?, Stream(Opaque)?, AgentToUserStream?, UserInStream).
 again_after_end(Me, Q, [], Outs, [msg(person, Me?, invite(ping, Q?)) | Cmds?]) :- bob_until_closed(Outs?, Cmds).
 again_after_end(Me, Q, [_ | Seen], Outs, Cmds?) :- again_after_end(Me?, Q?, Seen?, Outs?, Cmds).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X, X, X).
+duplicate(X, X?, X?, X?, X?, X?) :- ground(X?) | true.

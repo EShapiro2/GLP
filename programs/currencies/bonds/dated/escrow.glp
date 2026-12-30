@@ -52,7 +52,7 @@ accepts(dated_escrow(Dep, Ben, Lot, T, Ph, Date), _, _, _, no,
 %% lots maturing at the coupon date.
 accepts(credit_line(P, Q, K, T, D1, Kd, Pd, Ph, Date), deposit, From, [lot(U, D, N)], V?,
         credit_line(P?, Q?, K?, T?, D1?, Kd?, Pd?, Ph?, Date?)) :-
-    ground(From?), ground(U?), ground(D?), integer(N?) |
+    ground(From?), ground(U?), ground(D?), integer(N?), ground(P?), ground(Q?), ground(K?), ground(T?), ground(D1?), ground(Kd?), ground(Pd?), ground(Ph?) |
     line_accepts(P?, Q?, K?, T?, D1?, Kd?, Pd?, Ph?, From?, U?, D?, N?, V).
 accepts(credit_line(P, Q, K, T, D1, Kd, Pd, Ph, Date), _, _, _, no,
         credit_line(P?, Q?, K?, T?, D1?, Kd?, Pd?, Ph?, Date?)) :-
@@ -64,7 +64,7 @@ accepts(credit_line(P, Q, K, T, D1, Kd, Pd, Ph, Date), _, _, _, no,
 %% distinguished, and no instrument of the paper gives a party such a pair.
 accepts(packaged(P, Q, Xs, Ys, Got, Ph, Date), deposit, From, [L], V?,
         packaged(P?, Q?, Xs?, Ys?, Got?, Ph?, Date?)) :-
-    ground(From?), ground(L?), ground(Xs?), ground(Ys?), ground(Got?) |
+    ground(From?), ground(L?), ground(Xs?), ground(Ys?), ground(Got?), ground(P?), ground(Q?) |
     packaged_accepts(P?, Q?, Xs?, Ys?, Got?, From?, L?, V).
 accepts(packaged(P, Q, Xs, Ys, Got, Ph, Date), _, _, _, no,
         packaged(P?, Q?, Xs?, Ys?, Got?, Ph?, Date?)) :-
@@ -185,7 +185,7 @@ join_steps([], New, New?).
 procedure dated_check(Integer?, Integer?, Key?, Key?, Lot?, Phase?, Script, Agreement).
 dated_check(Date, T, Dep, Ben, lot(U, D, K), deposited, [release(Ben?, U?, D?, K?, Dep?, day(T?))],
             dated_escrow(Dep?, Ben?, lot(U?, D?, K?), T?, released, Date?)) :-
-    Date? >= T? | true.
+    Date? >= T?, ground(Dep?), ground(Ben?), ground(U?), ground(D?), ground(K?) | true.
 dated_check(Date, T, Dep, Ben, Lot, Ph, [], dated_escrow(Dep?, Ben?, Lot?, T?, Ph?, Date?)) :-
     otherwise | true.
 
@@ -210,7 +210,7 @@ line_deposited(P, Q, K, T, D1, Kd, 0, open, Date, From, U, D, N, [],
 %% k'.
 line_deposited(P, Q, K, T, D1, Kd, Pd, open, Date, From, U, D, N, Steps?,
                credit_line(P?, Q?, K?, T?, D1?, Kd1?, 0, open, Date?)) :-
-    Q? =?= From?, Q? =?= U?, D? =?= D1?, Pd? > 0 |
+    Q? =?= From?, Q? =?= U?, D? =?= D1?, Pd? > 0, ground(P?), ground(T?) |
     Kd1 := Kd? + Pd?,
     draw_steps(P?, Q?, T?, D1?, Pd?, N?, Steps).
 line_deposited(P, Q, K, T, D1, Kd, Pd, Ph, Date, _, _, _, _, [],
@@ -221,14 +221,14 @@ line_deposited(P, Q, K, T, D1, Kd, Pd, Ph, Date, _, _, _, _, [],
 %% T, and the coupon bonds, maturing at D1, to the lender, and k' of the
 %% lender's coins to the borrower.
 procedure draw_steps(Key?, Key?, Constant?, Constant?, Integer?, Integer?, Script).
-draw_steps(P, Q, T, D1, Pd, N, [release(P?, Q?, T?, Pd?, Q?, agreed(credit_line)), release(P?, Q?, D1?, N?, Q?, agreed(credit_line)), release(Q?, P?, now, Pd?, P?, agreed(credit_line))]).
+draw_steps(P, Q, T, D1, Pd, N, [release(P?, Q?, T?, Pd?, Q?, agreed(credit_line)), release(P?, Q?, D1?, N?, Q?, agreed(credit_line)), release(Q?, P?, now, Pd?, P?, agreed(credit_line))]) :- ground(P?), ground(Q?), ground(Pd?) | true.
 
 %% Expiry: the undrawn coins, k - k_d, go back to the lender, and the line is
 %% closed.
 procedure line_expire(Key?, Key?, Integer?, Integer?, Integer?, Integer?, Integer?, Integer?, Script, Agreement).
 line_expire(P, Q, K, T, D1, Kd, Pd, T1, [return(P?, P?, now, N?, Q?, agreed(credit_line))],
             credit_line(P?, Q?, K?, T?, D1?, Kd?, Pd?, closed, T1?)) :-
-    Kd? < K? |
+    Kd? < K?, ground(P?), ground(Q?) |
     N := K? - Kd?.
 line_expire(P, Q, K, T, D1, Kd, Pd, T1, [],
             credit_line(P?, Q?, K?, T?, D1?, Kd?, Pd?, closed, T1?)) :-
@@ -292,7 +292,7 @@ all_in_step(yes, Rest, Got, V?) :- all_in(Rest?, Got?, V).
 procedure packaged_release(Constant?, Constant?, Key?, Key?, Stream(Lot)?, Stream(Lot)?, Stream(Lot)?, Phase?, Integer?, Script, Agreement).
 packaged_release(yes, yes, P, Q, Xs, Ys, Got, _, Date, Steps?,
                  packaged(P?, Q?, Xs?, Ys?, Got?, released, Date?)) :-
-    ground(Xs?), ground(Ys?) |
+    ground(Xs?), ground(Ys?), ground(P?), ground(Q?) |
     release_all(Q?, P?, Xs?, [], Tail),
     release_all(P?, Q?, Ys?, Tail?, Steps).
 packaged_release(_, _, P, Q, Xs, Ys, Got, Ph, Date, [],
@@ -302,7 +302,7 @@ packaged_release(_, _, P, Q, Xs, Ys, Got, Ph, Date, [],
 %% One release step per lot, to the named party, of what the other deposited
 %% for it, ending in the tail given.
 procedure release_all(Key?, Key?, Stream(Lot)?, Script?, Script).
-release_all(R, Dep, [lot(U, D, K)|Rest], Tail, [release(R?, U?, D?, K?, Dep?, agreed(exchange))|Steps?]) :-
+release_all(R, Dep, [lot(U, D, K)|Rest], Tail, [release(R?, U?, D?, K?, Dep?, agreed(exchange))|Steps?]) :- ground(R?), ground(Dep?) |
     release_all(R?, Dep?, Rest?, Tail?, Steps).
 release_all(_, _, [], Tail, Tail?).
 

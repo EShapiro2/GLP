@@ -291,7 +291,7 @@ serve(Reqs, Id, [_|UserIn], PeerIn, Convs, Outs, Holdings, Serial) :-
 
 %% Issue_p(k), guarded by p: c'_p = c_p + cent^k_p, k coins, carrying no date.
 serve([issue(K)|Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    ground(Id?), integer(K?), K? >= 1 |
+    ground(Id?), integer(K?), K? >= 1, ground(Serial?) |
     create_coins(Id?, K?, Serial?, New),
     Serial1 := Serial? + K?,
     append_instruments(Holdings?, New?, Holdings1),
@@ -394,7 +394,7 @@ serve([return(P, U, D, K, Q, C)|Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings
 %% maturity not later is refused, the screen saying so.
 procedure issue_bonds(Integer?, Integer?, Integer?, Stream(Request)?, Key?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?).
 issue_bonds(Day, K, D, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    D? > Day? |
+    D? > Day?, integer(K?), ground(Id?), integer(Serial?) |
     create_bonds(Id?, D?, K?, Serial?, New),
     Serial1 := Serial? + K?,
     append_instruments(Holdings?, New?, Holdings1),
@@ -409,6 +409,7 @@ issue_bonds(Day, _, D, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial) 
 %% conversation is open, nothing is sent, and the screen says so.
 procedure deposit_for(Decision?, Key?, Key?, Constant?, Integer?, Key?, Condition?, Stream(Request)?, Key?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?).
 deposit_for(yes, E, U, D, K, Q, C, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
+    ground(U?), ground(D?), integer(K?), ground(Id?) |
     select_instruments(U?, D?, K?, Holdings?, Status, Give, Rest),
     propose_transfer(Status?, deposit, terms(Id?, Q?, C?), Id?, E?, lot(U?, D?, K?), Give?, Rest?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Serial?).
 deposit_for(no, _, _, _, _, Q, _, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
@@ -423,7 +424,7 @@ procedure on_act(PeerContent?, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?,
 
 %% Pay_{p,q}(k) at q: q's own coins are taken, and no date is read.
 on_act(pay(Coins, Resp?), From, Id, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    ground(Coins?) |
+    ground(Coins?), ground(Id?) |
     own_coins(Id?, Coins?, Own),
     take_payment(Own?, Id?, From?, Coins?, Resp, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?).
 
@@ -492,7 +493,7 @@ take_payment(no, Id, From, Coins, pay_returned(Coins?), Reqs, UserIn, PeerIn, Co
 %% coin or my bond goes back.
 procedure fulfil(Instrument?, Key?, Constant?, RedeemResponse, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?).
 fulfil(coin(I, S), R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    I? =?= Id? |
+    I? =?= Id?, ground(R?), ground(D1?) |
     take_instrument(R?, D1?, Holdings?, Found, Rest),
     give(Found?, coin(I?, S?), now, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Rest?, Serial?).
 fulfil(bond(I, M, S), R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
@@ -506,7 +507,7 @@ fulfil(X, _, _, redeem_declined(X?), Id, From, Reqs, UserIn, PeerIn, Convs, Outs
 
 procedure fulfil_bond(Integer?, Key?, Integer?, Integer?, Key?, Constant?, RedeemResponse, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?).
 fulfil_bond(Day, I, M, S, R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    M? =< Day? |
+    M? =< Day?, ground(R?), ground(D1?) |
     take_instrument(R?, D1?, Holdings?, Found, Rest),
     give(Found?, bond(I?, M?, S?), M?, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Rest?, Serial?).
 fulfil_bond(Day, I, M, S, _, _, redeem_not_mature(bond(I?, M?, S?)), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
@@ -520,7 +521,7 @@ give(found(X), Mine, D, R, D1, redeem_give(X?), Id, From, Reqs, UserIn, PeerIn, 
     show(presented(From?, D?, R?, D1?), Outs?, Outs1),
     after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial?).
 give(not_found, Mine, _, R, D1, redeem_menu(Mine?, Menu?), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Rest, Serial) :-
-    ground(Rest?) |
+    ground(Rest?), ground(Id?) |
     menu_of(Id?, Rest?, [], Menu),
     show(unfulfilled(From?, R?, D1?), Outs?, Outs1),
     serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Rest?, Serial?).
@@ -556,7 +557,7 @@ propose_swap(fail, Id, _, lot(U, D, K), _, Give, Rest, Reqs, UserIn, PeerIn, Con
 %% with no conversation open, the instruments stay.
 procedure send_swap(Decision?, Key?, Key?, Lot?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?).
 send_swap(yes, Id, Q, Want, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
-    ground(Q?) |
+    ground(Q?), ground(Id?) |
     send_friend(Q?, msg(Id?, Q?, swap(Want?, Give?, Resp)), Outs?, Outs1),
     inject_swap_result(Resp?, Q?, UserIn?, UserIn1),
     after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?).
@@ -595,7 +596,7 @@ put_back(Kind, terms(P, Q, C), Give, Rest, Orig?) :-
 %% stay.
 procedure send_transfer(Decision?, Kind?, Terms?, Key?, Key?, Lot?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?).
 send_transfer(yes, Kind, Terms, Id, Q, Lot, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
-    ground(Kind?), ground(Terms?), ground(Q?) |
+    ground(Kind?), ground(Terms?), ground(Q?), ground(Id?) |
     send_friend(Q?, msg(Id?, Q?, transfer(Kind?, Terms?, Give?, Resp)), Outs?, Outs1),
     inject_transfer_result(Resp?, Kind?, Q?, Terms?, UserIn?, UserIn1),
     show(offered_transfer(Kind?, Q?, Lot?), Outs1?, Outs2),
@@ -620,7 +621,7 @@ do_pay(fail, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
 %% On the conversation with Q; with no conversation open, the coins stay.
 procedure send_pay(Decision?, Key?, Key?, Integer?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?).
 send_pay(yes, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
-    ground(Q?) |
+    ground(Q?), ground(Id?), ground(K?) |
     send_friend(Q?, msg(Id?, Q?, pay(Give?, Resp)), Outs?, Outs1),
     inject_pay_result(Resp?, Q?, K?, UserIn?, UserIn1),
     show(paying(Q?, K?), Outs1?, Outs2),
@@ -646,7 +647,7 @@ do_redeem(not_found, Id, Q, D, _, _, Holdings, Reqs, UserIn, PeerIn, Convs, Outs
 %% stays.
 procedure send_redeem(Decision?, Key?, Key?, Constant?, Key?, Constant?, Instrument?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?).
 send_redeem(yes, Id, Q, D, R, D1, X, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
-    ground(Q?) |
+    ground(Q?), ground(Id?), ground(R?), ground(D1?) |
     send_friend(Q?, msg(Id?, Q?, redeem(X?, R?, D1?, Resp)), Outs?, Outs1),
     inject_redeem_result(Resp?, Q?, D?, R?, D1?, UserIn?, UserIn1),
     after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?).

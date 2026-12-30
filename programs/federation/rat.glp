@@ -23,8 +23,9 @@ procedure rat_norm(Integer?, Integer?, Rat).
 rat_norm(N, D, rat(N1?, D1?)) :- integer(N?), integer(D?), D? > 0 |
     iabs(N?, AN),
     gcd(AN?, D?, G),
-    N1 := N? // G?,
-    D1 := D? // G?.
+    duplicate(G?, Ga, Gb),
+    N1 := N? // Ga?,
+    D1 := D? // Gb?.
 
 exported procedure rat_make(Integer?, Integer?, Rat).
 rat_make(0, D, rat(0, 1)) :- integer(D?), D? =\= 0 | true.
@@ -76,3 +77,7 @@ rat_floor(rat(A, B), F?) :- integer(A?), integer(B?), B? > 0 |
     M := A? mod B?,
     A1 := A? - M?,
     F := A1? // B?.
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

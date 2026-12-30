@@ -3,11 +3,11 @@
 
 %% The roles of the bonds program's plays (programs/currencies/bonds/dated/plays.glp, miniapp_person/5): alice and bob, play_swap, alice calling and inviting bob, who consents in advance; same, alice's part in play_same.  The request to connect is answered by the scripted home (core/self.glp, scripted_home/5).
 exported procedure dated_phone(Constant?, Key?, List(Key)?, NetInStream?).
-dated_phone(alice, Me, [Bob], NetIn) :-
+dated_phone(alice, Me, [Bob], NetIn) :- ground(Bob?) |
     person_dated(Me?, alice, [Bob?], [Bob?], [], NetIn?).
-dated_phone(bob, Me, [Alice], NetIn) :-
+dated_phone(bob, Me, [Alice], NetIn) :- ground(Alice?) |
     person_dated(Me?, bob, [Alice?], [], [Alice?], NetIn?).
-dated_phone(same, Me, [Bob], NetIn) :-
+dated_phone(same, Me, [Bob], NetIn) :- ground(Bob?) |
     person_dated(Me?, same, [Bob?], [Bob?], [], NetIn?).
 %% mint, play_mint's person alone (programs/currencies/dated_mint_boot.glp): she knows no peer, installs the mini-app and activates it, with no invitation (GSA paper, Section 3, "A grassroots program instance").
 dated_phone(mint, Me, [], NetIn) :-
@@ -18,59 +18,61 @@ dated_phone(_, _, _, _) :- otherwise | true.
 %% person_dated(Me, Role, Ps, Calls, Accepts, NetIn): one person's smartphone: the super-app's agent on the isolate's network under the person's own key, its home answering the requests to connect (core/self.glp, scripted_home/5), the mini-app installed from its artefact, and the person's acts toward the peers Ps they know, Calls those they connect to and invite and Accepts those whose invitation they consent to in advance; the mini-app's scripted person runs under the role with the peers' keys, by which the script names them (programs/currencies/bonds/dated/plays.glp, miniapp_person/5).
 procedure person_dated(Key?, Constant?, List(Key)?, List(Key)?, List(Key)?, NetInStream?).
 person_dated(Me, Role, Ps, Calls, Accepts, NetIn) :-
-    ground(Ps?) |
+    ground(Ps?), ground(Me?) |
     scripted_os(Me?, Ps?, NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("dated.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    acts(Me?, dated, Calls?, Accepts?, C?, CK?, CSig?, AppEnd?, Notices?, Cmds),
-    miniapp_person_run(C?, Me?, Role?, Ps?, PersonEnd?, Screen),
+    acts(Me?, dated, Calls?, Accepts?, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
+    miniapp_person_run(Cc?, Me?, Role?, Ps?, PersonEnd?, Screen),
     send_to_user(Screen?).
 
 %% person_alone(Me, NetIn): one person's smartphone, the person alone: the super-app's agent on the isolate's network under the person's own key, its home answering what the agent tells the person (core/self.glp, scripted_home/5), the mini-app installed from its artefact and activated by the person with no invitation and no peer, and its scripted person under the role mint, knowing no peer (programs/currencies/bonds/dated/plays.glp, miniapp_person/5).
 procedure person_alone(Key?, NetInStream?).
-person_alone(Me, NetIn) :-
+person_alone(Me, NetIn) :- ground(Me?) |
     scripted_os(Me?, [], NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("dated.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    alone_acts(Me?, dated, C?, CK?, CSig?, AppEnd?, Notices?, Cmds),
-    miniapp_person_run(C?, Me?, mint, [], PersonEnd?, Screen),
+    alone_acts(Me?, dated, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
+    miniapp_person_run(Cc?, Me?, mint, [], PersonEnd?, Screen),
     send_to_user(Screen?).
 
 %% alone_acts(Me, App, C, CK, CSig, AppEnd, Notices, Cmds): the person's acts on their super-app, alone: trust the compiler's key, install the mini-app with their end of its person channel, and activate it; the notices the super-app tells the person are read as calls_run/5 reads them, with no peer called.
 procedure alone_acts(Key?, Constant?, Content?, String?, String?, PersonChannel(Opaque)?, Stream(Output)?, UserInStream).
 alone_acts(Me, App, C, CK, CSig, AppEnd, Notices,
-           [msg(person, Me?, trust(CK?)), msg(person, Me?, install(App?, C?, CSig?, AppEnd?)), msg(person, Me?, activate(App?)) | Cmds?]) :-
+           [msg(person, Me?, trust(CK?)), msg(person, Me?, install(App?, C?, CSig?, AppEnd?)), msg(person, Me?, activate(App?)) | Cmds?]) :- ground(Me?), constant(App?) |
     calls_run(Me?, App?, [], Notices?, Cmds).
 
 %% acts(Me, App, Calls, Accepts, C, CK, CSig, AppEnd, Notices, Cmds): a person's acts on their super-app: trust the compiler's key, install the mini-app with their end of its person channel, consent in advance to the invitation of each peer in Accepts, connect to each peer in Calls, and, as each connection is reported, invite the peer connected where they called them; every connection is reported to the person, sg(connected(Q)).
 procedure acts(Key?, Constant?, List(Key)?, List(Key)?, Content?, String?, String?, PersonChannel(Opaque)?, Stream(Output)?, UserInStream).
 acts(Me, App, Calls, Accepts, C, CK, CSig, AppEnd, Notices,
      [msg(person, Me?, trust(CK?)), msg(person, Me?, install(App?, C?, CSig?, AppEnd?)) | Cmds?]) :-
-    ground(Calls?) |
+    ground(Calls?), ground(Me?), constant(App?) |
     consents(Me?, App?, Accepts?, Cmds, Cmds1?),
     connects(Me?, Calls?, Cmds1, Cmds2?),
     calls_run(Me?, App?, Calls?, Notices?, Cmds2).
 
 %% The consents in advance, one per peer, before the rest of the commands.
 procedure consents(Key?, Constant?, List(Key)?, UserInStream, UserInStream?).
-consents(Me, App, [Q | Qs], [msg(person, Me?, accept_invite(App?, Q?)) | Cmds?], Rest) :-
+consents(Me, App, [Q | Qs], [msg(person, Me?, accept_invite(App?, Q?)) | Cmds?], Rest) :- ground(Me?), constant(App?) |
     consents(Me?, App?, Qs?, Cmds, Rest?).
 consents(_, _, [], Rest?, Rest).
 
 %% The requests to connect, one per peer called, before the rest of the commands.
 procedure connects(Key?, List(Key)?, UserInStream, UserInStream?).
-connects(Me, [Q | Qs], [msg(person, Me?, connect(Q?)) | Cmds?], Rest) :-
+connects(Me, [Q | Qs], [msg(person, Me?, connect(Q?)) | Cmds?], Rest) :- ground(Me?) |
     connects(Me?, Qs?, Cmds, Rest?).
 connects(_, [], Rest?, Rest).
 
 %% The notices the super-app tells the person: each connection reported, and answered with an invitation to the mini-app where the person called the one connected (a notice names a person by a constant, an invitation by a key, so the key the person knows is the one sent).
 procedure calls_run(Key?, Constant?, List(Key)?, Stream(Output)?, UserInStream).
 calls_run(Me, App, Calls, [msg(agent, person, connected(Who)) | Outs], Cmds?) :-
-    ground(Who?), ground(Calls?) |
+    ground(Who?), ground(Calls?), ground(Me?), constant(App?) |
     send_to_user([sg(connected(Who?))]),
     invite_called(Me?, App?, Calls?, Who?, Cmds, Cmds1?),
     calls_run(Me?, App?, Calls?, Outs?, Cmds1).
@@ -107,3 +109,7 @@ person_at([D0, _], [D, S], M, Id, Role, Ps, PEnd, Screen?) :-
     find_type(miniapp_person/5, [D?, S?], T),
     run(miniapp_person(Id?, Role?, Ps?, PEnd?, Screen), T?, M?).
 person_at(_, _, _, _, _, _, PEnd, []) :- otherwise | hold_person(PEnd?).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

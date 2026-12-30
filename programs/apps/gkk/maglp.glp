@@ -31,7 +31,7 @@ split_in([input(I, P, D) | Xs], Cs?, [input(I?, P?, D?) | Gs?]) :- split_in(Xs?,
 %% The cold call to each agent Q the person names: msg(Q, conv(K, Kq, Ch)), Ch Q's end of a new conversation, and this agent's end of it, pending until Q's agent assigns its key Kq.
 procedure call_out(Stream(Key)?, Key?, Stream(NetMsg(MaConv)), Stream(MaPending)).
 call_out([Q | Qs], K, [msg(Q?, conv(K?, Kq, ch(AB?, BA))) | Ms?], [pending(Q?, Kq?, ch(BA?, AB)) | Ps?]) :-
-    ground(K?) | call_out(Qs?, K?, Ms, Ps).
+    ground(K?), ground(Q?) | call_out(Qs?, K?, Ms, Ps).
 call_out([], _, [], []).
 
 %% A conversation the agent called, opened once the called agent's key has come back, and the person told the key.

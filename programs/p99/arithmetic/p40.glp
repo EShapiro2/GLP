@@ -14,8 +14,9 @@ gb(P, N, none) :- P? * 2 > N? | true.
 gb(P, N, R?) :- P? * 2 =< N?, integer(P?), integer(N?) |
     p31 # is_prime(P?, A1),
     Q := N? - P?,
-    p31 # is_prime(Q?, A2),
-    gb1(A1?, A2?, P?, Q?, N?, R).
+    duplicate(Q?, Qa, Qb),
+    p31 # is_prime(Qa?, A2),
+    gb1(A1?, A2?, P?, Qb?, N?, R).
 
 procedure gb1(Ans?, Ans?, Integer?, Integer?, Integer?, Maybe(GPair)).
 gb1(yes, yes, P, Q, _, found(g(P?, Q?))).
@@ -25,3 +26,7 @@ gb1(no, _, P, _, N, R?) :- nx(P?, P1), gb(P1?, N?, R).
 procedure nx(Integer?, Integer).
 nx(2, 3).
 nx(P, P1?) :- P? =\= 2 | P1 := P? + 2.
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

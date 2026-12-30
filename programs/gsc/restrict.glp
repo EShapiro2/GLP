@@ -924,11 +924,11 @@ head_fault(no, I, [head_differs(I?)]).
 
 procedure req_faults(Mults?, Integer?, SBFaults).
 req_faults([], _, []).
-req_faults([A|As], I, [not_required(I?, A?)|R?]) :- req_faults(As?, I?, R).
+req_faults([A|As], I, [not_required(I?, A?)|R?]) :- integer(I?) | req_faults(As?, I?, R).
 
 procedure forb_faults(Mults?, Integer?, SBFaults).
 forb_faults([], _, []).
-forb_faults([A|As], I, [not_forbidden(I?, A?)|R?]) :- forb_faults(As?, I?, R).
+forb_faults([A|As], I, [not_forbidden(I?, A?)|R?]) :- integer(I?) | forb_faults(As?, I?, R).
 
 % Each conjunct of a safe formula of tau's body is one of tau''s, or an atom
 % held by an agent role of tau' that it requires (a literal of its body).
@@ -1000,9 +1000,10 @@ impl_env([num(X)|Vs], Pw, [vb(X?, z(iv(X?)))|E?], B?) :- ground(X?), ground(Vs?)
     impl_bound(M?, X?, B1?, B).
 impl_env([real(X)|Vs], Pw, [vb(X?, V?)|E?], B?) :- ground(X?), ground(Vs?), ground(Pw?) |
     args_member(Pw?, num(X?), M),
-    impl_real(M?, X?, V),
+    duplicate(M?, Ma, Mb),
+    impl_real(Ma?, X?, V),
     impl_env(Vs?, Pw?, E, B1),
-    impl_bound(M?, X?, B1?, B).
+    impl_bound(Mb?, X?, B1?, B).
 impl_env([_|Vs], Pw, E?, B?) :- otherwise, ground(Vs?), ground(Pw?) | impl_env(Vs?, Pw?, E, B).
 
 procedure impl_real(Ans?, Constant?, Var).
@@ -1144,9 +1145,10 @@ nd_shape(DR, DB, S?) :- ground(DR?), ground(DB?) |
 procedure nd_shape1(RMs?, NRoleSpecs?, NRoleSpecs?, Shape).
 nd_shape1(M, RsR, RsB, shape(X?, G?, AG?)) :- ground(M?), ground(RsR?), ground(RsB?) |
     rs_count(RsR?, KR),
+    duplicate(KR?, KRa, KRb),
     rs_count(RsB?, KB),
-    rm_all_targets(M?, KR?, X0),
-    rs_count_eq(KR?, KB?, X1),
+    rm_all_targets(M?, KRa?, X0),
+    rs_count_eq(KRb?, KB?, X1),
     both_yes(X0?, X1?, X),
     same_guards(M?, RsB?, RsR?, 1, G),
     added_guards(M?, RsR?, 1, AG).
@@ -1606,10 +1608,11 @@ procedure deleted(NDs?, NDs?, RSteps, RFaults).
 deleted([], _, [], []).
 deleted([DB|Ds], DRs, S?, F?) :- ground(DB?), ground(Ds?), ground(DRs?) |
     nd_name(DB?, N),
-    nd_find(DRs?, N?, X),
+    duplicate(N?, Na, Nb),
+    nd_find(DRs?, Na?, X),
     nd_roles(DB?, Rs),
     has_guarding_agent(Rs?, G),
-    deleted1(X?, G?, N?, S1, F1),
+    deleted1(X?, G?, Nb?, S1, F1),
     deleted(Ds?, DRs?, S2, F2),
     steps_app(S1?, S2?, S),
     rfaults_app(F1?, F2?, F).
@@ -1885,3 +1888,7 @@ stronger_body(SR, SB0, R?) :- ground(SR?), ground(SB0?) |
     ws_nd(SR?, DR),
     ws_nd(SB0?, DB),
     stronger_nd(DR?, DB?, R).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

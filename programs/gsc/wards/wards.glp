@@ -365,23 +365,27 @@ kinds_role(RS, Io, F, M, R?, AM?, DM?) :- ground(RS?), ground(Io?), ground(F?), 
     kinds_role1(P?, D?, N?, Io?, F?, M?, R, AM, DM).
 
 procedure kinds_role1(Atoms?, Atoms?, Atoms?, Constant?, Constant?, Preds?, Ans, Ans, Ans).
-kinds_role1(P, D, N, Io, F, M, R?, AM?, DM?) :-
+kinds_role1(P, D, N, Io, F, M, R?, AMa?, DMa?) :-
     ground(P?), ground(D?), ground(N?), ground(Io?), ground(F?), ground(M?) |
     atoms_member(P?, atom(Io?, []), AI),
+    duplicate(AI?, AIa, AIb, AIc),
     atoms_member(P?, atom(F?, []), AF),
+    duplicate(AF?, AFa, AFb),
     marks_in(P?, M?, PM),
     nonempty_preds(PM?, AM),
+    duplicate(AM?, AMa, AMb),
     marks_in(D?, M?, DMs),
     nonempty_preds(DMs?, DM),
+    duplicate(DM?, DMa, DMb, DMc),
     atoms_member(N?, atom(Io?, []), NI),
     count_marks(P?, [F?|M?], NF),
     eq_ints(NF?, 1, One),
     both_yes(NI?, One?, C1),
-    if_then(AI?, C1?, B1),
-    if_then(AM?, AI?, B2),
-    or_yes(AI?, DM?, ID),
-    if_then(AF?, ID?, B3),
-    if_then(DM?, AF?, B4),
+    if_then(AIa?, C1?, B1),
+    if_then(AMb?, AIb?, B2),
+    or_yes(AIc?, DMb?, ID),
+    if_then(AFa?, ID?, B3),
+    if_then(DMc?, AFb?, B4),
     both_yes(B1?, B2?, B12),
     both_yes(B3?, B4?, B34),
     both_yes(B12?, B34?, R).
@@ -922,9 +926,10 @@ procedure disj_keys(Forms?, Integer?, Constant?, Guardianships?, Ans, Preds).
 disj_keys([], _, _, _, yes, []).
 disj_keys([D|Ds], I, F, Gs, Ok?, Ks?) :- ground(D?), ground(Ds?), integer(I?), ground(F?), ground(Gs?) |
     disj_key(D?, I?, F?, Gs?, A, K),
+    duplicate(A?, Aa, Ab),
     disj_keys(Ds?, I?, F?, Gs?, B, Ks1),
-    both_yes(A?, B?, Ok),
-    keys_cons(A?, K?, Ks1?, Ks).
+    both_yes(Aa?, B?, Ok),
+    keys_cons(Ab?, K?, Ks1?, Ks).
 
 procedure keys_cons(Ans?, Constant?, Preds?, Preds).
 keys_cons(yes, K, T, [K?|T?]).
@@ -1645,12 +1650,14 @@ req_e_ok0(Kp, KX, E, Rf, RKs, R?) :-
 procedure req_e_kinds(RK?, RK?, Constant?, Preds?, Ans).
 req_e_kinds(KK, KX, E, Rf, R?) :- ground(KK?), ground(KX?), ground(E?), ground(Rf?) |
     rk_is_guard(KX?, GX),
+    duplicate(GX?, GXa, GXb),
     rk_is_free(KX?, FX),
-    or_yes(GX?, FX?, OkX),
+    or_yes(GXa?, FX?, OkX),
     rk_is_guard(KK?, GK),
+    duplicate(GK?, GKa, GKb),
     rk_is_free(KK?, FK),
-    or_yes(GK?, FK?, OkK),
-    req_e_ok2(OkX?, OkK?, GX?, GK?, E?, Rf?, R).
+    or_yes(GKa?, FK?, OkK),
+    req_e_ok2(OkX?, OkK?, GXb?, GKb?, E?, Rf?, R).
 
 procedure req_e_ok(Atom?, Integer?, RK?, Constant?, Preds?, RKs?, Ans).
 req_e_ok(atom(Q, As), X, KX, E, Rf, RKs, R?) :-
@@ -2528,11 +2535,12 @@ relay_with2(Rs, C, Rf, M, Kn, Gs, E, P1, P2, R?) :-
     ground(Rs?), ground(C?), ground(Rf?), ground(M?), ground(Kn?), ground(Gs?), ground(E?),
     ground(P1?), ground(P2?) |
     roles_len(Rs?, K),
+    duplicate(K?, Ka, Kb),
     party_sigma(P1?, S1),
     party_sigma(P2?, S2),
     ints_app(S1?, S2?, Sigmas),
-    role_kinds(1, K?, P1?, P2?, Sigmas?, RKs),
-    relay_with3(RKs?, Rs?, K?, C?, Rf?, M?, Kn?, Gs?, E?, P1?, P2?, R).
+    role_kinds(1, Ka?, P1?, P2?, Sigmas?, RKs),
+    relay_with3(RKs?, Rs?, Kb?, C?, Rf?, M?, Kn?, Gs?, E?, P1?, P2?, R).
 
 procedure relay_with3(RKs?, RoleSpecs?, Integer?, Contract?, Preds?, Preds?, Preds?, Guardianships?,
                       Constant?, Party?, Party?, Ans).
@@ -3325,3 +3333,9 @@ relay_h_for(C, Rf, introduction_with_wards(Nm, _, Gs, Rs, Kn), R?) :-
     schema_named(C?, Nm?, F),
     intro_e1(F?, E),
     relays_h(Rs?, C?, Rf?, Kn?, E?, Gs?, R).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

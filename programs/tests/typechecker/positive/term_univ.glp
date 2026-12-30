@@ -23,8 +23,8 @@ rest([_|As], As?).
 
 %% pair(X?, Y?, T): a list written out, its elements term expressions.
 procedure pair(Integer?, Term?, Term).
-pair(X, Y, T?) :- T =.. [pair, X?, f(Y?, [X?])].
+pair(X, Y, T?) :- integer(X?) | T =.. [pair, X?, f(Y?, [X?])].
 
 %% twice(F?, A?, T): the writer of one composition read by another.
 procedure twice(String?, Term?, Term).
-twice(F, A, T?) :- T0 =.. [F?, A?], T =.. [F?, T0?].
+twice(F, A, T?) :- string(F?) | T0 =.. [F?, A?], T =.. [F?, T0?].

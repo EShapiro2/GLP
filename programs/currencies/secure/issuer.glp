@@ -57,11 +57,11 @@ procedure first_request(ApprovalReq?, Integer?, IssuerBlock, PendingFinality).
 
 first_request(approve_mint(K, Maturity, FinalityM?), Counter,
     block(tx(Counter?, tx_mint(K?, Maturity?)), []),
-    pending_mint(Counter?, FinalityM)).
+    pending_mint(Counter?, FinalityM)) :- ground(Counter?) | true.
 
 first_request(approve_pay(From, To, Coin, FinalityQ?, FinalityR?), Counter,
     block(tx(Counter?, tx_pay(From?, To?, Coin?)), []),
-    pending_pay(Counter?, FinalityQ, FinalityR)).
+    pending_pay(Counter?, FinalityQ, FinalityR)) :- ground(Counter?) | true.
 
 %% =============================================================================
 %% ISSUER_LOOP — Process subsequent requests with interlaced tips
@@ -78,7 +78,7 @@ procedure issuer_loop(Stream(ApprovalReq)?, Integer?, AckStreams?,
 issuer_loop(
     [approve_mint(K, Maturity, FinalityM?)|Reqs], Counter, Others,
     [block(tx(Counter?, tx_mint(K?, Maturity?)), Tips?)|IssuerTail?],
-    [pending_mint(Counter?, FinalityM)|PendTail?]) :-
+    [pending_mint(Counter?, FinalityM)|PendTail?]) :- ground(Counter?) |
     interlace # collect_tips(Others?, Tips, Others1),
     Counter1 := Counter? + 1,
     issuer_loop(Reqs?, Counter1?, Others1?, IssuerTail, PendTail).
@@ -87,7 +87,7 @@ issuer_loop(
 issuer_loop(
     [approve_pay(From, To, Coin, FinalityQ?, FinalityR?)|Reqs], Counter, Others,
     [block(tx(Counter?, tx_pay(From?, To?, Coin?)), Tips?)|IssuerTail?],
-    [pending_pay(Counter?, FinalityQ, FinalityR)|PendTail?]) :-
+    [pending_pay(Counter?, FinalityQ, FinalityR)|PendTail?]) :- ground(Counter?) |
     interlace # collect_tips(Others?, Tips, Others1),
     Counter1 := Counter? + 1,
     issuer_loop(Reqs?, Counter1?, Others1?, IssuerTail, PendTail).

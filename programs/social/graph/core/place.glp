@@ -139,7 +139,7 @@ peek([], [], []).
 
 %% Each presence with its underlay.
 procedure on(ProximityUnderlay?, Stream(Presence)?, Stream(OnPresence)).
-on(U, [P | Ps], [on(U?, P?) | Os?]) :- on(U?, Ps?, Os).
+on(U, [P | Ps], [on(U?, P?) | Os?]) :- ground(U?) | on(U?, Ps?, Os).
 on(_, [], []).
 
 %% =============================================================================

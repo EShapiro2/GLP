@@ -962,10 +962,11 @@ procedure cand_steps(Cvas?, Steps).
 cand_steps([], []).
 cand_steps([C|Cs], R?) :- ground(C?), ground(Cs?) |
     cva_name(C?, P),
+    duplicate(P?, Pa, Pb),
     cva_insts(C?, Is),
-    inst_resumes(Is?, P?, Rs),
+    inst_resumes(Is?, Pa?, Rs),
     cand_steps(Cs?, R1),
-    cand_steps1(P?, Rs?, R1?, R).
+    cand_steps1(Pb?, Rs?, R1?, R).
 
 procedure cand_steps1(Constant?, Steps?, Steps?, Steps).
 cand_steps1(P, Rs, R1, [communicate(P?), receive_at(P?)|R2?]) :-
@@ -1014,3 +1015,7 @@ traffic([C|Cs], [O?, I?|R?]) :- ground(C?), ground(Cs?) |
 
 exported procedure pworld_traffic(PWorld?, Ints).
 pworld_traffic(pworld(Cs), R?) :- ground(Cs?) | traffic(Cs?, R).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

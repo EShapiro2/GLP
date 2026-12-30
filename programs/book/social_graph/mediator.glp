@@ -28,7 +28,7 @@ exported procedure ui_mediator(Key?, AgentChannel?, UserChannel?, PendingList?, 
 
 ui_mediator(Id, ch([msg(agent, person, befriend(From, Resp?))|AgentIn], AgentOut?),
             UserCh, Ps, N) :-
-    ground(From?) |
+    ground(From?), integer(N?) |
     send(befriend(From?, req(N?)), UserCh?, UserCh1),
     N1 := N? + 1,
     ui_mediator(Id?, ch(AgentIn?, AgentOut), UserCh1?,
@@ -37,7 +37,7 @@ ui_mediator(Id, ch([msg(agent, person, befriend(From, Resp?))|AgentIn], AgentOut
 ui_mediator(Id, ch([msg(agent, person,
                         befriend_intro(From, Other, Ch))|AgentIn], AgentOut?),
             UserCh, Ps, N) :-
-    ground(From?), ground(Other?) |
+    ground(From?), ground(Other?), integer(N?) |
     send(befriend_intro(From?, Other?, req(N?)),
          UserCh?, UserCh1),
     N1 := N? + 1,

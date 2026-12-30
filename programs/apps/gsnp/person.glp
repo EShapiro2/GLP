@@ -319,8 +319,9 @@ procedure ended(Approved?, List(Output)?, YN?, Integer?, Integer).
 ended(_, [], _, C, C?).
 ended(K, [view(_, _, _, Ps, _) | Xs], W, C, M?) :- ground(K?), ground(Ps?) |
     among_approved(K?, Ps?, P),
-    fell(W?, P?, C?, C1),
-    ended(K?, Xs?, P?, C1?, M).
+    duplicate(P?, Pa, Pb),
+    fell(W?, Pa?, C?, C1),
+    ended(K?, Xs?, Pb?, C1?, M).
 ended(K, [_ | Xs], W, C, M?) :- otherwise | ended(K?, Xs?, W?, C?, M).
 
 procedure fell(YN?, YN?, Integer?, Integer).
@@ -406,3 +407,7 @@ log_new([_ | _], [], Log1?, Log1).
 procedure put(List(Output)?, Stream(Seen), Stream(Seen)?).
 put([X | Xs], [X? | Log?], Log1) :- put(Xs?, Log, Log1?).
 put([], Log1?, Log1).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

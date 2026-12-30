@@ -3,32 +3,35 @@
 
 %% One smartphone: the super-app's agent on the isolate's network under the person's own name, its home answering the cards the super-app raises and passing its notices to the person's script (core/self.glp, scripted_home/5), the mini-app read from its artefact beside the program and installed, and the person's acts by role over the two peers the person knows: alice knows bob and carol at the start, and bob and carol know alice, the two coming to know each other by alice's introduction of them to each other in the social graph (introduce/2), so that the operating system knows at the start only the persons each knows then (GSA paper, Appendix "The Operating System", "Boot").  The mini-app's scripted person is activated under the role, which chooses its script, with the two keys the person knows, by which the script names its peers (programs/self.glp, the template miniapp_person/5).
 exported procedure gkk_phone(Constant?, Key?, List(Key)?, NetInStream?).
-gkk_phone(alice, Me, [P, Q], NetIn) :-
+gkk_phone(alice, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gkk.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    alice_gkk(Me?, P?, Q?, C?, CK?, CSig?, AppEnd?, Notices?, Cmds),
-    miniapp_person_run(C?, Me?, alice, [P?, Q?], PersonEnd?, Screen),
+    alice_gkk(Me?, P?, Q?, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
+    miniapp_person_run(Cc?, Me?, alice, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gkk_phone(bob, Me, [P, Q], NetIn) :-
+gkk_phone(bob, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?], NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gkk.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    bob_gkk(Me?, P?, Q?, C?, CK?, CSig?, AppEnd?, Notices?, Cmds),
-    miniapp_person_run(C?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
+    bob_gkk(Me?, P?, Q?, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
+    miniapp_person_run(Cc?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gkk_phone(carol, Me, [P, Q], NetIn) :-
+gkk_phone(carol, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?], NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gkk.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    carol_gkk(Me?, P?, Q?, C?, CK?, CSig?, AppEnd?, Notices?, Cmds),
-    miniapp_person_run(C?, Me?, carol, [P?, Q?], PersonEnd?, Screen),
+    carol_gkk(Me?, P?, Q?, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
+    miniapp_person_run(Cc?, Me?, carol, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% A person who knows other than two has no smartphone here.
 gkk_phone(_, _, _, _) :- otherwise | true.
@@ -68,22 +71,22 @@ Seen ::= none ; one.
 procedure invites_run(Key?, Constant?, Key?, Key?, Seen?, Stream(Output)?, UserInStream).
 invites_run(Me, App, P, Q, none, [msg(agent, person, connected(Who)) | Outs],
             [msg(person, Me?, invite(App?, P?)) | Cmds?]) :-
-    Who? =?= P? |
+    Who? =?= P?, ground(Me?), constant(App?) |
     send_to_user([sg(connected(Who?))]),
     invites_run(Me?, App?, P?, Q?, one, Outs?, Cmds).
 invites_run(Me, App, P, Q, none, [msg(agent, person, connected(Who)) | Outs],
             [msg(person, Me?, invite(App?, Q?)) | Cmds?]) :-
-    Who? =?= Q? |
+    Who? =?= Q?, ground(Me?), constant(App?) |
     send_to_user([sg(connected(Who?))]),
     invites_run(Me?, App?, P?, Q?, one, Outs?, Cmds).
 invites_run(Me, App, P, Q, one, [msg(agent, person, connected(Who)) | Outs],
             [msg(person, Me?, invite(App?, P?)), msg(person, Me?, introduce(P?, Q?)) | Cmds?]) :-
-    Who? =?= P? |
+    Who? =?= P?, ground(Me?), constant(App?), ground(Q?) |
     send_to_user([sg(connected(Who?))]),
     invites_run(Me?, App?, P?, Q?, one, Outs?, Cmds).
 invites_run(Me, App, P, Q, one, [msg(agent, person, connected(Who)) | Outs],
             [msg(person, Me?, invite(App?, Q?)), msg(person, Me?, introduce(P?, Q?)) | Cmds?]) :-
-    Who? =?= Q? |
+    Who? =?= Q?, ground(Me?), constant(App?), ground(P?) |
     send_to_user([sg(connected(Who?))]),
     invites_run(Me?, App?, P?, Q?, one, Outs?, Cmds).
 invites_run(Me, App, P, Q, S, [_ | Outs], Cmds?) :- otherwise | invites_run(Me?, App?, P?, Q?, S?, Outs?, Cmds).
@@ -93,7 +96,7 @@ invites_run(_, _, _, _, _, [], []).
 procedure invite_one_run(Key?, Constant?, Key?, Stream(Output)?, UserInStream).
 invite_one_run(Me, App, Q, [msg(agent, person, connected(Who)) | Outs],
                [msg(person, Me?, invite(App?, Q?)) | Cmds?]) :-
-    Who? =?= Q? |
+    Who? =?= Q?, ground(Me?), constant(App?) |
     send_to_user([sg(connected(Who?))]),
     invite_one_run(Me?, App?, Q?, Outs?, Cmds).
 invite_one_run(Me, App, Q, [msg(agent, person, connected(Who)) | Outs], Cmds?) :-
@@ -134,3 +137,7 @@ person_at([D0, _], [D, S], M, Id, Role, Ps, PEnd, Screen?) :-
     find_type(miniapp_person/5, [D?, S?], T),
     run(miniapp_person(Id?, Role?, Ps?, PEnd?, Screen), T?, M?).
 person_at(_, _, _, _, _, _, PEnd, []) :- otherwise | hold_person(PEnd?).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

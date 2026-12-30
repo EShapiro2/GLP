@@ -10,6 +10,12 @@ LogEntry ::= add(Number) ; subtract(Number) ; value(Number).
 procedure play_absolute(Number, Number, Number, Number, Stream(LogEntry)).
 play_absolute(VA?, VB?, VC?, VD?, Log?) :-
     now(T0),
+    play_from(T0?, VA, VB, VC, VD, Log).
+
+%% The play from the time T0, read by the targets and the actors.
+procedure play_from(Number?, Number, Number, Number, Number, Stream(LogEntry)).
+play_from(T0, VA?, VB?, VC?, VD?, Log?) :-
+    number(T0?) |
     T50 := T0? + 50,
     T100 := T0? + 100,
     T150 := T0? + 150,

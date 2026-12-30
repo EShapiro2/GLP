@@ -58,14 +58,15 @@ agent(Id, IRec, [will(discover(Q, R?)) | UserIn], NetIn, NetOut?, Date,
 %% `ground(IRec?)` enables multi-reader use (§3.3 relaxation) across the
 %% output message and the recursive agent call.
 agent(Id, IRec, [will(offer_friendship(Q, R?)) | UserIn], NetIn,
-      [msg(Id?, Q?, friend_request(X?, IRec?)) | NetOut1?], Date,
+      [msg(Id?, Q?, friend_request(Xa?, IRec?)) | NetOut1?], Date,
       secure_gsg(Known, Vols, Inbox, FMap, FoFMap, Pending, LBD)) :-
     ground(Q?), ground(Id?), ground(FMap?), ground(IRec?) |
     secure_epoch_of(Q?, FMap?, FMap1, E),
     X := E? + 1,
+    duplicate(X?, Xa, Xb),
     agent(Id?, IRec?, UserIn?, NetIn?, NetOut1, Date?,
           secure_gsg(Known?, Vols?, Inbox?, FMap1?, FoFMap?,
-                     [pending_offer(Q?, X?, R) | Pending?], LBD?)).
+                     [pending_offer(Q?, Xb?, R) | Pending?], LBD?)).
 
 %% Accept offer (paper §8.2 Accept offer + §6.3, volitional): body-dispatch
 %% on whether matching friend_request is already in Inbox.
@@ -85,18 +86,20 @@ agent(Id, IRec, [tick | UserIn], NetIn, NetOut?, Date,
       secure_gsg(Known, Vols, Inbox, FMap, FoFMap, Pending, LBD)) :-
     ground(Id?), ground(IRec?), ground(FMap?) |
     Date1 := Date? + 1,
-    tick_step(LBD?, Date1?, Id?, IRec?, UserIn?, NetIn?, NetOut, Date1?,
+    duplicate(Date1?, Date1a, Date1b),
+    tick_step(LBD?, Date1a?, Id?, IRec?, UserIn?, NetIn?, NetOut, Date1b?,
               Known?, Vols?, Inbox?, FMap?, FoFMap?, Pending?).
 
 %% End friendship (paper, Unfriend inherited): FMap[Q].epoch := epoch + 1,
 %% preserving K and σ; emit unfriend(X) to Q and stream_update(Q, X) to every
 %% recipient; bind Reply.
 agent(Id, IRec, [will(end_friendship(Q, R?)) | UserIn], NetIn,
-      [msg(Id?, Q?, unfriend(X?)) | NetOut1?], Date,
+      [msg(Id?, Q?, unfriend(Xa?)) | NetOut1?], Date,
       secure_gsg(Known, Vols, Inbox, FMap, FoFMap, Pending, LBD)) :-
     ground(Q?), ground(Id?), ground(FMap?) |
     bump_epoch_secure(Q?, FMap?, FMap1, X),
-    secure_broadcast_update(Id?, Q?, X?, FMap1?, FMap2, NetOut1, NetOut2?),
+    duplicate(X?, Xa, Xb),
+    secure_broadcast_update(Id?, Q?, Xb?, FMap1?, FMap2, NetOut1, NetOut2?),
     bind_ok(R),
     agent(Id?, IRec?, UserIn?, NetIn?, NetOut2, Date?,
           secure_gsg(Known?, Vols?, Inbox?, FMap2?, FoFMap?, Pending?, LBD?)).
@@ -280,7 +283,7 @@ exported procedure activate(Agent?, IdentityRecord?, Agent?, Integer?,
 
 activate(Id, IRec, P, X, UserIn, NetIn, NetOut?, Date,
          Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    ground(FMap?) |
+    ground(FMap?), constant(Id?), constant(P?) |
     secure_broadcast_update(Id?, P?, X?, FMap?, FMap1, NetOut, NetOut1?),
     secure_send_snapshot(Id?, P?, FMap?, NetOut1, NetOut2?),
     agent(Id?, IRec?, UserIn?, NetIn?, NetOut2, Date?,
@@ -308,7 +311,7 @@ exported procedure friend_request_step(Constant?, Agent?, IdentityRecord?,
 friend_request_step(true, Id, IRec, P, X, K, S, UserIn, NetIn,
                     [msg(Id?, P?, accept(X?, IRec?)) | NetOut1?], Date,
                     Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    ground(X?), ground(IRec?) |
+    ground(X?), ground(IRec?), constant(Id?), constant(P?) |
     set_full_entry(P?, X?, K?, S?, FMap?, FMap1),
     activate(Id?, IRec?, P?, X?, UserIn?, NetIn?,
              NetOut1, Date?, Known?, Vols?, Inbox?, FMap1?, FoFMap?, Pending?, LBD?).
@@ -338,7 +341,7 @@ exported procedure accept_offer_step(Constant?, Agent?, IdentityRecord?,
 accept_offer_step(true, Id, IRec, P, R?, X, K, S, UserIn, NetIn,
                   [msg(Id?, P?, accept(X?, IRec?)) | NetOut1?], Date,
                   Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    ground(X?), ground(IRec?) |
+    ground(X?), ground(IRec?), constant(Id?), constant(P?) |
     set_full_entry(P?, X?, K?, S?, FMap?, FMap1),
     bind_ok(R),
     activate(Id?, IRec?, P?, X?, UserIn?, NetIn?,
@@ -368,7 +371,7 @@ exported procedure friend_request_dispatch(PendingMatch?, Agent?,
 friend_request_dispatch(pm_resolve, Id, IRec, P, X, K, S, UserIn, NetIn,
                         [msg(Id?, P?, accept(X?, IRec?)) | NetOut1?], Date,
                         Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    ground(X?), ground(IRec?) |
+    ground(X?), ground(IRec?), constant(Id?), constant(P?) |
     try_take_accept_offer_vol(P?, Vols?, Vols1, _),
     set_full_entry(P?, X?, K?, S?, FMap?, FMap1),
     activate(Id?, IRec?, P?, X?, UserIn?, NetIn?,
@@ -384,7 +387,7 @@ friend_request_dispatch(pm_ignore, Id, IRec, P, _, _, _, UserIn, NetIn, NetOut?,
 %% pm_none: fall through to friend_request_step (PASS 2 Accept offer logic).
 friend_request_dispatch(pm_none, Id, IRec, P, X, K, S, UserIn, NetIn, NetOut?, Date,
                         Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    otherwise |
+    otherwise, constant(P?) |
     try_take_accept_offer_vol(P?, Vols?, Vols1, Matched),
     friend_request_step(Matched?, Id?, IRec?, P?, X?, K?, S?, UserIn?, NetIn?,
                         NetOut, Date?, Known?, Vols1?, Inbox?, FMap?, FoFMap?,
@@ -409,7 +412,7 @@ exported procedure tick_step(Integer?, Integer?, Agent?, IdentityRecord?,
 %% messages on empty FMap, which is the same as `Rec_p = ∅`.
 tick_step(LBD, Date, Id, IRec, UserIn, NetIn, NetOut?, Date1,
           Known, Vols, Inbox, FMap, FoFMap, Pending) :-
-    LBD? < Date? |
+    LBD? < Date?, constant(Id?) |
     build_friend_list(FMap?, FMap1, L),
     broadcast_checkpoint(Id?, Date?, IRec?, IRec1, L?, FMap1?, FMap2, NetOut, NetOut1?),
     agent(Id?, IRec1?, UserIn?, NetIn?, NetOut1, Date1?,
@@ -439,7 +442,7 @@ exported procedure unfriend_step(Constant?, Integer?, Agent?, IdentityRecord?,
 %% P recorded and epoch(P) < X: record the even epoch and tell the recipients.
 unfriend_step(true, E0, Id, IRec, P, X, UserIn, NetIn, NetOut?, Date,
               Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    E0? < X? |
+    E0? < X?, constant(Id?), constant(P?) |
     set_entry_epoch(P?, X?, FMap?, FMap1),
     secure_broadcast_update(Id?, P?, X?, FMap1?, FMap2, NetOut, NetOut1?),
     agent(Id?, IRec?, UserIn?, NetIn?, NetOut1, Date?,
@@ -482,7 +485,7 @@ exported procedure announce_fire(Integer?, Integer?, Stream(Agent)?, Agent?, Ide
                                   SecureFMap?, FoFMap?, PendingList?, Integer?).
 announce_fire(NV, Need, V, Id, IRec, P, R?, UserIn, NetIn, NetOut?, Date,
               Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    NV? >= Need?, ground(V?), ground(Inbox?), ground(IRec?) |
+    NV? >= Need?, ground(V?), ground(Inbox?), ground(IRec?), constant(Id?), constant(P?) |
     vouch_friends(P?, Id?, V?, Inbox?, Fs),
     install_stubs(Fs?, P?, Id?, FMap?, FMap1),
     install_stubs(V?, P?, Id?, FMap1?, FMap2),
@@ -535,12 +538,13 @@ exported procedure rename_step(Constant?, Integer?, Integer?, Agent?, IdentityRe
                                 Stream(InMsg(SecureGsgCargo))?,
                                 SecureFMap?, FoFMap?, PendingList?, Integer?).
 rename_step(true, NV, Need, Id, IRec, P, P1, K1, S1, UserIn, NetIn,
-            [msg(Id?, P1?, rebind(E?, IRec?, L?, Lp?)) | NetOut1?], Date,
+            [msg(Id?, P1?, rebind(Ea?, IRec?, L?, Lp?)) | NetOut1?], Date,
             Known, Vols, Inbox, FMap, FoFMap, Pending, LBD) :-
-    NV? >= Need?, ground(FMap?), ground(IRec?), ground(Id?), ground(P1?) |
+    NV? >= Need?, ground(FMap?), ground(IRec?), ground(Id?), ground(P1?), constant(P?) |
     secure_epoch_of(P?, FMap?, FMap0, E),
+    duplicate(E?, Ea, Eb),
     remove_entry(P?, FMap0?, FMap1),
-    set_full_entry(P1?, E?, K1?, S1?, FMap1?, FMap2),
+    set_full_entry(P1?, Eb?, K1?, S1?, FMap1?, FMap2),
     rename_fof(P?, P1?, FoFMap?, FoFMap1),
     rebind_lists(FMap2?, FoFMap1?, P1?, Id?, L, Lp, FMap3, FoFMap2),
     agent(Id?, IRec?, UserIn?, NetIn?, NetOut1, Date?,
@@ -555,6 +559,10 @@ rename_step(_, _, _, Id, IRec, _, _, _, _, UserIn, NetIn, NetOut?, Date,
 %% L_q^p after the rename, the maps passed through.
 exported procedure rebind_lists(SecureFMap?, FoFMap?, Agent?, Agent?, FriendList, FriendList, SecureFMap, FoFMap).
 rebind_lists(FMap, FoFMap, P1, Id, L?, Lp?, FMap1?, FoFMap?) :-
-    ground(FMap?), ground(FoFMap?) |
+    ground(FMap?), ground(FoFMap?), constant(P1?), constant(Id?) |
     friend_pairs_except(FMap?, FMap1, P1?, Id?, L),
     fof_pairs_except(FoFMap?, P1?, P1?, Id?, Lp).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

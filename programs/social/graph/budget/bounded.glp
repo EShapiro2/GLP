@@ -30,9 +30,10 @@ CountGoal ::= count(Stream(Integer), Integer, Stream(Integer)?).
 
 procedure bounded(Goal(CountGoal)?, Integer?, Stream(BudgetRequest)).
 bounded(true, _, []).
-bounded((A, B), N, Rs?) :-
-    N1 := N? // 2, N2 := N? - N1?,
-    bounded(A?, N1?, Rs1), bounded(B?, N2?, Rs2), merge(Rs1?, Rs2?, Rs).
+bounded((A, B), N, Rs?) :- integer(N?) |
+    N1 := N? // 2,
+    duplicate(N1?, N1a, N1b), N2 := N? - N1a?,
+    bounded(A?, N1b?, Rs1), bounded(B?, N2?, Rs2), merge(Rs1?, Rs2?, Rs).
 bounded(G, N, Rs?) :-
     otherwise, N? > 0 |
     N1 := N? - 1, reduce(G?, B), bounded(B?, N1?, Rs).
@@ -55,7 +56,7 @@ merge(Xs, [], Xs?).
 
 %% (a) As the mini-app writes it.
 procedure count(Stream(Integer)?, Integer?, Stream(Integer)).
-count([_|Xs], N, [N1?|Out?]) :- N1 := N? + 1, count(Xs?, N1?, Out).
+count([_|Xs], N, [N1a?|Out?]) :- N1 := N? + 1, duplicate(N1?, N1a, N1b), count(Xs?, N1b?, Out).
 count([], _, []).
 
 %% (b) As the meta-interpreter runs it: one reduce clause per clause of (a).
@@ -71,9 +72,9 @@ reduce(count([], _, []), true).
 %% none.  The body of the first clause is a single user goal, so no merge
 %% remains; a body of k user goals would keep k-1 merges.
 procedure count(Stream(Integer)?, Integer?, Stream(Integer), Integer?, Stream(BudgetRequest)).
-count([_|Xs], N, [N1?|Out?], B, Rs?) :-
+count([_|Xs], N, [N1a?|Out?], B, Rs?) :-
     B? > 0 |
-    B1 := B? - 1, N1 := N? + 1, count(Xs?, N1?, Out, B1?, Rs).
+    B1 := B? - 1, N1 := N? + 1, duplicate(N1?, N1a, N1b), count(Xs?, N1b?, Out, B1?, Rs).
 count([], _, [], B, []) :- B? > 0 | true.
 count(Xs, N, Out?, B, [more(B1)|Rs?]) :-
     B? =?= 0 |
@@ -85,7 +86,7 @@ count(Xs, N, Out?, B, [more(B1)|Rs?]) :-
 %% grant(Rs, K) assigns K to every request on Rs: a super-app granting a fixed
 %% budget at the rate at which the mini-app asks.
 procedure grant(Stream(BudgetRequest)?, Integer?).
-grant([more(K?)|Rs], K) :- grant(Rs?, K?).
+grant([more(K?)|Rs], K) :- integer(K?) | grant(Rs?, K?).
 grant([], _).
 
 %% =============================================================================
@@ -110,9 +111,9 @@ play_residual(Out?) :-
 exported procedure bench(BenchKind?, Integer?, Integer?, Integer).
 bench(plain, N, _, Last?) :-
     iota(N?, Xs), count(Xs?, 0, Out), last(Out?, Last).
-bench(residual, N, K, Last?) :-
+bench(residual, N, K, Last?) :- integer(K?) |
     iota(N?, Xs), count(Xs?, 0, Out, K?, Rs), grant(Rs?, K?), last(Out?, Last).
-bench(meta, N, K, Last?) :-
+bench(meta, N, K, Last?) :- integer(K?) |
     iota(N?, Xs), bounded(count(Xs?, 0, Out), K?, Rs), grant(Rs?, K?), last(Out?, Last).
 
 procedure iota(Integer?, Stream(Integer)).
@@ -147,10 +148,11 @@ last([], 0).
 
 procedure execute(Goal(CountGoal)?, Integer?, Stream(BudgetRequest), Stream(Constant)?).
 execute(true, _, [], _).
-execute((A, B), N, Rs?, Cs) :-
-    N1 := N? // 2, N2 := N? - N1?,
+execute((A, B), N, Rs?, Cs) :- integer(N?) |
+    N1 := N? // 2,
+    duplicate(N1?, N1a, N1b), N2 := N? - N1a?,
     distribute(Cs?, Cs1, Cs2),
-    execute(A?, N1?, Rs1, Cs1?),
+    execute(A?, N1b?, Rs1, Cs1?),
     execute(B?, N2?, Rs2, Cs2?),
     merge(Rs1?, Rs2?, Rs).
 execute(G, N, Rs?, Cs) :-
@@ -176,10 +178,10 @@ distribute([], [], []).
 %% closes the goal's output stream: a head has no anonymous writer at an
 %% output position, so the paper's `_` there is `[]` here.
 procedure count(Stream(Integer)?, Integer?, Stream(Integer), Integer?, Stream(BudgetRequest), Stream(Constant)?).
-count([_|Xs], N, [N1?|Out?], B, Rs?, Cs) :-
+count([_|Xs], N, [N1a?|Out?], B, Rs?, Cs) :-
     unknown(Cs?), B? > 0 |
-    B1 := B? - 1, N1 := N? + 1,
-    count(Xs?, N1?, Out, B1?, Rs, Cs?).
+    B1 := B? - 1, N1 := N? + 1, duplicate(N1?, N1a, N1b),
+    count(Xs?, N1b?, Out, B1?, Rs, Cs?).
 count([], _, [], B, [], _) :- B? > 0 | true.
 count(Xs, N, Out?, B, [more(B1)|Rs?], Cs) :-
     unknown(Cs?), B? =?= 0 |
@@ -260,7 +262,7 @@ play_clean(Out?, Rs?) :-
 %% the request stream closes it closes its copy Rs, for the caller to see, and
 %% the control stream Cs, on which it wrote nothing (Appendix D).
 procedure grant_seen(Stream(BudgetRequest)?, Integer?, Stream(BudgetRequest), Stream(Constant)).
-grant_seen([more(K?) | Rs0], K, Rs?, Cs?) :- grant_seen(Rs0?, K?, Rs, Cs).
+grant_seen([more(K?) | Rs0], K, Rs?, Cs?) :- integer(K?) | grant_seen(Rs0?, K?, Rs, Cs).
 grant_seen([], _, [], []).
 
 %% play_abort_interpreted(Out, Rs, W): the same abort under execute/4, and
@@ -288,3 +290,7 @@ past_third([_, _, _ | Rest], ok, Rest?).
 past_third([_, _], none, []).
 past_third([_], none, []).
 past_third([], none, []).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

@@ -47,7 +47,7 @@ exported procedure ui_mediator(Key?,
 %% Cold-call befriend: agent sends befriend(From, Resp)
 %% Resp is received from agent, stored in pending as writer.
 ui_mediator(Id, ch([msg(agent, person, befriend(From, Resp?))|In], Out?), UserCh, Ps, N) :-
-    ground(From?) |
+    ground(From?), integer(N?) |
     send(befriend(From?, req(N?)), UserCh?, UserCh1),
     N1 := N? + 1,
     ui_mediator(Id?, ch(In?, Out), UserCh1?,
@@ -56,7 +56,7 @@ ui_mediator(Id, ch([msg(agent, person, befriend(From, Resp?))|In], Out?), UserCh
 %% Introduction befriend_intro: agent sends befriend_intro(From, Other, Ch)
 %% Ch is a Channel (already known, created by introducer).
 ui_mediator(Id, ch([msg(agent, person, befriend_intro(From, Other, Ch))|In], Out?), UserCh, Ps, N) :-
-    ground(From?), ground(Other?) |
+    ground(From?), ground(Other?), integer(N?) |
     send(befriend_intro(From?, Other?, req(N?)),
          UserCh?, UserCh1),
     N1 := N? + 1,

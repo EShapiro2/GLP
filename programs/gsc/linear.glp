@@ -704,9 +704,10 @@ procedure to_bound1(LAtom?, Integer?, Lin?, Integer?, Bd).
 to_bound1(X, C, T, D, B?) :- ground(X?), integer(C?), ground(T?), integer(D?) |
     AC := abs(C?),
     F := D? // AC?,
+    duplicate(F?, Fa, Fb),
     sgn(C?, S),
-    lin_scale(T?, F?, TF),
-    bound_kind(X?, F?, K),
+    lin_scale(T?, Fa?, TF),
+    bound_kind(X?, Fb?, K),
     mk_bd(K?, S?, TF?, B).
 
 procedure mk_bd(BKind?, Integer?, Lin?, Bd).
@@ -1180,3 +1181,7 @@ cd_cmp1(_, ex_bad, _, cd([[]], no)).
 cd_cmp1(_, ex(_, _), ex_bad, cd([[]], no)).
 cd_cmp1(Op, ex(L1, D1), ex(L2, D2), cd([C?], yes)) :-
     cmp_atoms1(Op?, ex(L1?, D1?), ex(L2?, D2?), C).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

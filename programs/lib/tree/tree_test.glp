@@ -35,7 +35,7 @@ exported procedure test_kth(Integer?, Integer?, Result).
 test_kth(N, Seed, R?) :- draw(N?, Seed?, Xs), insert_all(Xs?, nil, [], ok, T, M, _), kth_all(T?, M?, 0, R).
 
 exported procedure test_union(Integer?, Integer?, Integer?, Result).
-test_union(N, Seed1, Seed2, R?) :-
+test_union(N, Seed1, Seed2, R?) :- integer(N?) |
     draw(N?, Seed1?, Xs), draw(N?, Seed2?, Ys),
     insert_all(Xs?, nil, [], ok, T1, M1, _), insert_all(Ys?, nil, [], ok, T2, M2, _),
     union_of(T1?, T2?, M1?, M2?, R).
@@ -43,7 +43,7 @@ test_union(N, Seed1, Seed2, R?) :-
 %% draw(N, S, Xs): Xs is N integers from 0 to 100, from the seed S.
 procedure draw(Integer?, Integer?, List(Integer)).
 draw(0, _, []).
-draw(N, S, [V? | Vs?]) :- N? > 0 | V := S? mod 101, S1 := (S? * 37 + 11) mod 1009, N1 := N? - 1, draw(N1?, S1?, Vs).
+draw(N, S, [V? | Vs?]) :- N? > 0, integer(S?) | V := S? mod 101, S1 := (S? * 37 + 11) mod 1009, N1 := N? - 1, draw(N1?, S1?, Vs).
 
 %% ascending(I, N, Xs): Xs is I to N - 1 in ascending order.
 procedure ascending(Integer?, Integer?, List(Integer)).
@@ -53,14 +53,14 @@ ascending(I, N, [I? | Xs?]) :- I? < N? | I1 := I? + 1, ascending(I1?, N?, Xs).
 %% descending(N, Xs): Xs is N - 1 to 0 in descending order.
 procedure descending(Integer?, List(Integer)).
 descending(0, []).
-descending(N, [N1? | Xs?]) :- N? > 0 | N1 := N? - 1, descending(N1?, Xs).
+descending(N, [N1a? | Xs?]) :- N? > 0 | N1 := N? - 1, duplicate(N1?, N1a, N1b), descending(N1b?, Xs).
 
 %% insert_all(Xs, T, M, R, T1, M1, R1): T1 and M1 are T and M with the
 %% elements of Xs inserted, each insertion checked; R1 is ok if R is and every
 %% check held.
 procedure insert_all(List(Integer)?, Tree(Integer)?, List(Integer)?, Result?, Tree(Integer), List(Integer), Result).
 insert_all([], T, M, R, T?, M?, R?).
-insert_all([X | Xs], T, M, R, T2?, M2?, R2?) :-
+insert_all([X | Xs], T, M, R, T2?, M2?, R2?) :- integer(X?) |
     insert(X?, T?, T1), model_insert(X?, M?, M1), insert_next(Xs?, T1?, M1?, R?, T2, M2, R2).
 
 procedure insert_next(List(Integer)?, Tree(Integer)?, List(Integer)?, Result?, Tree(Integer), List(Integer), Result).
@@ -81,7 +81,7 @@ same(T, M, R?) :- ground(T?), ground(M?) |
 %% its subtree's size.
 procedure balanced(Tree(Integer)?, Integer, Result).
 balanced(nil, 0, ok).
-balanced(node(L, _, Rt, S), S?, R?) :- balanced(L?, Sl, R1), balanced(Rt?, Sr, R2), balanced_node(Sl?, Sr?, S?, R1?, R2?, R).
+balanced(node(L, _, Rt, S), S?, R?) :- integer(S?) | balanced(L?, Sl, R1), balanced(Rt?, Sr, R2), balanced_node(Sl?, Sr?, S?, R1?, R2?, R).
 
 procedure balanced_node(Integer?, Integer?, Integer?, Result?, Result?, Result).
 balanced_node(Sl, Sr, S, ok, ok, ok) :- S? =:= Sl? + Sr? + 1, 3 * (Sl? + 1) >= Sr? + 1, 3 * (Sr? + 1) >= Sl? + 1 | true.
@@ -102,7 +102,7 @@ member_all(V, T, M, R?) :- V? =< 100, ground(T?), ground(M?) |
 %% index from I, M being the model after its first I elements.
 procedure kth_all(Tree(Integer)?, List(Integer)?, Integer?, Result).
 kth_all(_, [], _, ok).
-kth_all(T, [Y | Ys], I, R?) :- ground(T?) |
+kth_all(T, [Y | Ys], I, R?) :- ground(T?), integer(I?) |
     kth_one(T?, I?, Y?, R1), I1 := I? + 1, kth_all(T?, Ys?, I1?, R2), both(R1?, R2?, R).
 
 procedure kth_one(Tree(Integer)?, Integer?, Integer?, Result).
@@ -155,3 +155,7 @@ procedure both(Result?, Result?, Result).
 both(ok, ok, ok).
 both(ok, bad, bad).
 both(bad, _, bad).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

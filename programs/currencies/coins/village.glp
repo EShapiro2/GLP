@@ -73,7 +73,7 @@ market_ui(V) :- market(V?).
 
 %% The market, with the villager named on the app's path, or none.
 procedure market(Constant?).
-market(V) :-
+market(V) :- ground(V?) |
     script(alice, SA),
     villager(V?, alice, SA?, [conversation(bob, ch(AB?, BA)), conversation(charlie, ch(AC?, CA)),
                           conversation(eve, ch(AE?, EA))]),
@@ -105,7 +105,7 @@ villager(V, Id, Script, Convs) :-
     currency # person(Id?, ToPerson?, Grants, Script?, Screen),
     log(Id?, Screen?).
 villager(_, Id, Script, Convs) :-
-    otherwise |
+    otherwise, ground(Id?) |
     currency # coins(Id?, ch(Grants?, Events), Convs?),
     currency # person(Id?, Events?, Grants, Script?, Screen),
     log(Id?, Screen?).
@@ -117,5 +117,5 @@ tee([E|Es], [E?|Ps?], [E?|Us?]) :- ground(E?) | tee(Es?, Ps, Us).
 
 %% The screen messages, logged as tagged(Villager, Message).
 procedure log(Key?, Stream(ScreenContent)?).
-log(Id, [M|Ms]) :- ground(M?) | send_to_user([tagged(Id?, M?)]), log(Id?, Ms?).
+log(Id, [M|Ms]) :- ground(M?), ground(Id?) | send_to_user([tagged(Id?, M?)]), log(Id?, Ms?).
 log(_, []).

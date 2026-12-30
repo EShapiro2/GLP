@@ -28,11 +28,13 @@ play_mint(Screen?) :-
 %%   swap_done(alice), holdings([lot(alice, 2)]) | _].
 exported procedure play_swap(Stream(ScreenContent), Stream(ScreenContent)).
 play_swap(ScreenA?, ScreenB?) :-
-    self_module(M),
-    find_type(coins/3, T),
-    run(coins(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), T?, M?),
+    self_module(Ma),
+    self_module(Mb),
+    find_type(coins/3, Ta),
+    find_type(coins/3, Tb),
+    run(coins(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), Ta?, Ma?),
     person # person(alice, DrawsA?, GrantsA, [mint(2), swap(bob, alice, 2, bob, 2)], ScreenA),
-    run(coins(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), T?, M?),
+    run(coins(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), Tb?, Mb?),
     person # person(bob, DrawsB?, GrantsB, [mint(2), accept(alice)], ScreenB).
 
 %% play_same(ScreenA, ScreenB): play_swap, after which alice holds bob's 2
@@ -48,11 +50,13 @@ play_swap(ScreenA?, ScreenB?) :-
 %%   swap_done(alice), holdings([lot(alice, 2)]) | _].
 exported procedure play_same(Stream(ScreenContent), Stream(ScreenContent)).
 play_same(ScreenA?, ScreenB?) :-
-    self_module(M),
-    find_type(coins/3, T),
-    run(coins(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), T?, M?),
+    self_module(Ma),
+    self_module(Mb),
+    find_type(coins/3, Ta),
+    find_type(coins/3, Tb),
+    run(coins(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), Ta?, Ma?),
     person # person(alice, DrawsA?, GrantsA, [mint(2), swap(bob, alice, 2, bob, 2), redeem(bob, bob), swap(bob, bob, 2, bob, 2)], ScreenA),
-    run(coins(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), T?, M?),
+    run(coins(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), Tb?, Mb?),
     person # person(bob, DrawsB?, GrantsB, [mint(2), accept(alice)], ScreenB).
 
 %% The scripted person the super-app's plays activate: the root's second
@@ -69,7 +73,7 @@ play_same(ScreenA?, ScreenB?) :-
 %% script: the person reports the screen and acts on nothing.
 exported procedure miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(ScreenContent)).
 miniapp_person(Me, alice, [Bob], ch(Ds, Gs?), S?) :- ground(Me?), ground(Bob?) | person # person(Me?, Ds?, Gs, [await(opened(Bob?)), mint(2), swap(Bob?, Me?, 2, Bob?, 2)], S).
-miniapp_person(Me, bob, [Alice], ch(Ds, Gs?), S?) :- person # person(Me?, Ds?, Gs, [await(opened(Alice?)), mint(2), accept(Alice?)], S).
+miniapp_person(Me, bob, [Alice], ch(Ds, Gs?), S?) :- ground(Alice?) | person # person(Me?, Ds?, Gs, [await(opened(Alice?)), mint(2), accept(Alice?)], S).
 %% The roles of the other plays, for their boots on smartphones (programs/currencies/coins_*_boot.glp; Currencies #15, Code_inbox 2026-11-05 07:26 UTC): same, alice's script of play_same, bob's being bob's above; ui_alice and ui_bob, the two of ../play_ui.glp, the live person's acts scripted as the harness describes them, her swap proposed and bob's reverse swap accepted.
 miniapp_person(Me, same, [Bob], ch(Ds, Gs?), S?) :- ground(Me?), ground(Bob?) | person # person(Me?, Ds?, Gs, [await(opened(Bob?)), mint(2), swap(Bob?, Me?, 2, Bob?, 2), redeem(Bob?, Bob?), swap(Bob?, Bob?, 2, Bob?, 2)], S).
 miniapp_person(Me, ui_alice, [Bob], ch(Ds, Gs?), S?) :- ground(Me?), ground(Bob?) | person # person(Me?, Ds?, Gs, [await(opened(Bob?)), mint(2), swap(Bob?, Me?, 2, Bob?, 2), accept(Bob?)], S).

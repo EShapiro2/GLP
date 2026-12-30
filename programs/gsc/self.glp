@@ -2167,9 +2167,10 @@ sas_qfault(sa(_, _, _, _, _, _, _, PP, _, _, AA, Bs, _, _), X, Nm, E, T, R?) :-
     sas_over(Bs?, X?, Over),
     sas_over(Bs?, X?, Over2),
     sas_aheld(AA?, X?, H),
-    sas_cond_ok(H?, Over?, X?, C),
+    duplicate(H?, Ha, Hb),
+    sas_cond_ok(Ha?, Over?, X?, C),
     sas_holds(PP?, X?, A),
-    sas_chfaults(H?, Over2?, Nm?, E?, T?, F0),
+    sas_chfaults(Hb?, Over2?, Nm?, E?, T?, F0),
     sas_qf1(C?, Nm?, X?, F0?, F1),
     sas_qf2(A?, Nm?, X?, F1?, R).
 
@@ -5831,3 +5832,7 @@ compile_schema_variant(Nm, B, Sn) :- compile # compile_schema_variant(Nm?, B?, S
 imported procedure notation#notation_contract(WDeclared?).
 exported procedure notation_contract(WDeclared?).
 notation_contract(D) :- notation # notation_contract(D?).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

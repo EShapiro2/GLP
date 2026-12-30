@@ -3,45 +3,50 @@
 
 %% One smartphone: the super-app's agent on the isolate's network under the person's own name, the mini-app read from its artefact beside the program and installed, and the person's acts by role over the peers the person knows along the chain, the previous one and the next: dan knows eve; eve dan and carol; carol eve and bob; bob carol and fay; fay bob.  The mini-app's scripted person is activated under the role, which chooses its script, with the keys the person knows, by which the script names its peers (programs/self.glp, the template miniapp_person/5).
 exported procedure gsnp_phone(Constant?, Key?, List(Key)?, NetInStream?).
-gsnp_phone(dan, Me, [Q], NetIn) :-
+gsnp_phone(dan, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
     scripted_os(Me?, [Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gsnp_acts(Me?, none, one(Q?), C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, dan, [Q?], PersonEnd?, Screen),
+    gsnp_acts(Me?, none, one(Q?), Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, dan, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gsnp_phone(eve, Me, [P, Q], NetIn) :-
+gsnp_phone(eve, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gsnp_acts(Me?, one(P?), one(Q?), C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, eve, [P?, Q?], PersonEnd?, Screen),
+    gsnp_acts(Me?, one(P?), one(Q?), Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, eve, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gsnp_phone(carol, Me, [P, Q], NetIn) :-
+gsnp_phone(carol, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gsnp_acts(Me?, one(P?), one(Q?), C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, carol, [P?, Q?], PersonEnd?, Screen),
+    gsnp_acts(Me?, one(P?), one(Q?), Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, carol, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gsnp_phone(bob, Me, [P, Q], NetIn) :-
+gsnp_phone(bob, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gsnp_acts(Me?, one(P?), one(Q?), C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
+    gsnp_acts(Me?, one(P?), one(Q?), Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gsnp_phone(fay, Me, [P], NetIn) :-
+gsnp_phone(fay, Me, [P], NetIn) :- ground(Me?), ground(P?) |
     scripted_os(Me?, [P?], NetIn?, In?, Out),
     load_file("gsnp.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gsnp_acts(Me?, one(P?), none, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, fay, [P?], PersonEnd?, Screen),
+    gsnp_acts(Me?, one(P?), none, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, fay, [P?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% A person who knows other than the chain gives has no smartphone here.
 gsnp_phone(_, _, _, _) :- otherwise | true.
@@ -110,3 +115,7 @@ person_at([D0, _], [D, S], M, Id, Role, Ps, PEnd, Screen?) :-
     find_type(miniapp_person/5, [D?, S?], T),
     run(miniapp_person(Id?, Role?, Ps?, PEnd?, Screen), T?, M?).
 person_at(_, _, _, _, _, _, PEnd, []) :- otherwise | hold_person(PEnd?).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

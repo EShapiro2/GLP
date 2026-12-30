@@ -128,8 +128,8 @@ loop(_, [], _, [], [], Convs, _) :- close_convs(Convs?).
 %% channel is typed at the mini-app's own type, PingMsg.
 procedure talk(Key?, Key?, Stream(PingMsg)?, EvStream).
 talk(Id, F, [hello(Who) | In], [greeted(F?, Who?) | Ev?]) :-
-    ground(Who?) | talk(Id?, F?, In?, Ev).
-talk(Id, F, [probe(W?) | In], [probe_from(F?, W) | Ev?]) :-
+    ground(Who?), ground(F?) | talk(Id?, F?, In?, Ev).
+talk(Id, F, [probe(W?) | In], [probe_from(F?, W) | Ev?]) :- ground(F?) |
     talk(Id?, F?, In?, Ev).
 talk(_, _, [], []).
 

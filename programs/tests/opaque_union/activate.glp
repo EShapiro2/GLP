@@ -16,7 +16,7 @@ procedure push(Opaque?, Stream(Opaque)?, Stream(Opaque)).
 push(E, Es, [E? | Es?]).
 
 procedure host(Inv?, Inv?, Stream(Opaque)).
-host(inv(M1, E1), inv(M2, E2), S?) :-
+host(inv(M1, E1), inv(M2, E2), S?) :- module(M1?), module(M2?) |
     opaque_type(entry/2, M1?, H1),
     find_type(entry/2, H1?, T1),
     run(entry(E1?, O1), T1?, M1?),

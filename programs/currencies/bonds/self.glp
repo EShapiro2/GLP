@@ -328,7 +328,7 @@ Phase ::= awaiting ; deposited ; released ; opening ; open ; closed.
 %% K fresh coins of Issuer, serials from Serial up.
 procedure create_coins(Key?, Integer?, Integer?, Stream(Instrument)).
 create_coins(Issuer, K, Serial, [coin(Issuer?, Serial?)|Rest?]) :-
-    K? > 0 |
+    K? > 0, ground(Issuer?), ground(Serial?) |
     K1 := K? - 1,
     S1 := Serial? + 1,
     create_coins(Issuer?, K1?, S1?, Rest).
@@ -337,7 +337,7 @@ create_coins(_, 0, _, []).
 %% K fresh bonds of Issuer maturing at D, serials from Serial up.
 procedure create_bonds(Key?, Integer?, Integer?, Integer?, Stream(Instrument)).
 create_bonds(Issuer, D, K, Serial, [bond(Issuer?, D?, Serial?)|Rest?]) :-
-    K? > 0 |
+    K? > 0, ground(Issuer?), ground(D?), ground(Serial?) |
     K1 := K? - 1,
     S1 := Serial? + 1,
     create_bonds(Issuer?, D?, K1?, S1?, Rest).
