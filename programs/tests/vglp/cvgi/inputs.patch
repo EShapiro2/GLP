@@ -25,6 +25,17 @@ index e0ca83a29..ffb8d1b59 100644
  x is an arbiter of z: x holds the role Arbiter in z.
  After x raises d with y in z to w, which requires that z does not have a case of d: z has a case of d, z has d between x and y raised to w and w has d between x and y to arbitrate in z.
  After w decides d between x and y in z with the ruling r: no longer z has d between x and y raised to w, no longer w has d between x and y to arbitrate in z, z has w's decision on d between x and y with the ruling r, x has the ruling r on d in z and y has the ruling r on d in z.
+diff --git a/calculus/digital/Digital-Encounters/interface-pragmas.txt b/calculus/digital/Digital-Encounters/interface-pragmas.txt
+index 43cebc82f..1804963d2 100644
+--- a/calculus/digital/Digital-Encounters/interface-pragmas.txt
++++ b/calculus/digital/Digital-Encounters/interface-pragmas.txt
+@@ -1,5 +1,5 @@
+ Digital Encounters
+ Interface pragmas.
+ Look: 📶, network
+-Encountered: those encountered.
++Encountered: Alice has met Bob at an open place.
+ Open place: Alice [Open place] [Close place]
 diff --git a/calculus/digital/Digital-Friendship/interface-pragmas.txt b/calculus/digital/Digital-Friendship/interface-pragmas.txt
 index 2eb25f796..45873a70a 100644
 --- a/calculus/digital/Digital-Friendship/interface-pragmas.txt
