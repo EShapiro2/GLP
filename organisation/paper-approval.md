@@ -43,6 +43,14 @@ Papers Grassroots runs the cycle of each paper, and shows the result to Udi.
 3. ChatGPT writes its verdict there, beginning with "From Udi's chat".
 4. Audit passes the verdict to Papers at once.
 5. After a correction, Audit writes the new commit in a comment there, and ChatGPT starts again.
+6. A pull request has one paper, or the Calculus and the digital paper together.
+7. One ChatGPT session is responsible for each group: Calculus and digital; IVMAT; GLP, IGLP and TGLP; CSSN, Childhood and Villagers.  The central conversation has every other paper.
+8. The responsible session may consult others, and only it publishes the verdict.
+9. ChatGPT gives particular attention to Lean.  It compares the definitions, assumptions, quantifiers and conclusions with the paper, in both directions.  It looks for anything that Lean assumes and the paper claims to establish.
+10. Audit accepts the verdict of the responsible session, also a closure that Audit cannot reproduce, and does not review again what that session closed.
+11. The audit repo is the shared record of all sessions.
+
+Items 6 to 11 are by ChatGPT's recommendation, sent by Papers Grassroots (allowed by Udi, 2026-12-30 06:22 UTC, reported by the coordinator).
 
 ## The approval
 
