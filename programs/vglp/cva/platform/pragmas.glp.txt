@@ -384,7 +384,7 @@ GOf     ::= created ; met ; agent ; value.
 GField  ::= field(Constant, Constant, GOf, Constant).
 GFields ::= [] ; [GField | GFields].
 GOut    ::= button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; give(Constant, Constant, GGiven)
-          ; motion(Constant, GMWords, GFields) ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
+          ; motion(Constant, GMWords, GFields) ; looks(String, String) ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
 GOuts   ::= [] ; [GOut | GOuts].
 %% The words of a motion phrase `z is to F by m', those of F: each word, or the number of the argument that is in its place.
 GMWord  ::= word(Constant) ; hole(Integer).
@@ -623,7 +623,19 @@ g_decl([], _, []).
 g_decl([computable(P, Ms, Ts, _)|Ds], Q, [computable(P?, Ms?, Ts?, [])|Ds?]) :- P? =?= Q? | true.
 g_decl([D|Ds], Q, [D?|Es?]) :- otherwise | g_decl(Ds?, Q?, Es).
 procedure g_all_1(XNames?, XNames?, XDecls?, XContracts?, XImps?, GOwners?, GReads?, GOuts, GOuts?).
-g_all_1(Mo, Fp, Ds, Cs, Is, Os, Rs, U2?, Us) :- ground(Mo?), ground(Fp?) | g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), [], U2), g_prints(Us?, Mo?, Fp?).
+g_all_1(Mo, Fp, Ds, Cs, Is, Os, Rs, U2?, Us) :- ground(Mo?), ground(Fp?), ground(Cs?), ground(Rs?) | g_look(Cs?, Rs?, Lk), g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), Lk?, U2), g_prints(Us?, Mo?, Fp?).
+%% The icon and the family of colours of the app, by the line "Look" of its contract, the first of the set.
+procedure g_look(XContracts?, GReads?, GOuts).
+g_look([], _, []).
+g_look([contract(C, _, _)|_], Rs, Us?) :- ground(C?) | g_read_of(Rs?, C?, Es), g_look_in(Es?, C?, Us).
+procedure g_look_in(GEntries?, Constant?, GOuts).
+g_look_in([], _, []).
+g_look_in([look(Ts)|_], C, [U?]) :- g_cut(Ts?, ',', S, W, _), g_text(S?, S1), g_text(W?, W1), g_look_is(S1?, W1?, C?, U).
+g_look_in([_|Es], C, Us?) :- otherwise | g_look_in(Es?, C?, Us).
+procedure g_look_is(String?, String?, Constant?, GOut).
+g_look_is("", _, C, wrong(C?, 'Look', 'the line has no icon', [])).
+g_look_is(S, "", C, wrong(C?, 'Look', 'the line has no family of colours', [])) :- S? =?\= "" | true.
+g_look_is(S, W, _, looks(S?, W?)) :- otherwise | true.
 procedure g_imps_two(XImps?, XImps, XImps).
 g_imps_two(Is, Is?, Is?) :- ground(Is?) | true.
 procedure g_imps(XContracts?, XImps).
@@ -726,6 +738,7 @@ procedure g_terms(GOuts?, PStrs).
 g_terms([], []).
 g_terms([button(C, N, X, Fs, Un)|Us], [T?|Ts?]) :- term_to_string(button(C?, N?, X?, Fs?, Un?), T), g_terms(Us?, Ts).
 g_terms([motion(P, Ws, Fs)|Us], [T?|Ts?]) :- term_to_string(motion(P?, Ws?, Fs?), T), g_terms(Us?, Ts).
+g_terms([looks(S, W)|Us], [T?|Ts?]) :- term_to_string(looks(S?, W?), T), g_terms(Us?, Ts).
 g_terms([found_by(N)|Us], [T?|Ts?]) :- term_to_string(found_by(N?), T), g_terms(Us?, Ts).
 g_terms([stand(N, M, M1)|Us], [T?|Ts?]) :- term_to_string(stand(N?, M?, M1?), T), g_terms(Us?, Ts).
 g_terms([give(N, V, G)|Us], [T?|Ts?]) :- term_to_string(give(N?, V?, G?), T), g_terms(Us?, Ts).

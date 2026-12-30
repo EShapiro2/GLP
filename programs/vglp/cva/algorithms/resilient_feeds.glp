@@ -9,7 +9,7 @@ procedure bound(Integer).
 bound(3).
 
 %% "x has a w-pointer to fewer than d persons".
-exported procedure few_pointers(Agent?, Agent?, Store?, YesNo).
+exported procedure few_pointers(Value?, Agent?, Store?, YesNo).
 few_pointers(W, _, St, B?) :- bound(D), atoms # rows(pointer, St?, Rs), atoms # firsts(Rs?, [W?], Ys), atoms # count(Ys?, N), fewer(N?, D?, B).
 procedure fewer(Integer?, Integer?, YesNo).
 fewer(N, D, yes) :- integer(N?), integer(D?), N? < D? | true.

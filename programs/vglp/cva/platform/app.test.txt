@@ -8,17 +8,17 @@ Steps  ::= [] ; [Step | Steps].
 Actor  ::= actor(Agent, Kind, Steps).
 Actors ::= [] ; [Actor | Actors].
 %% What the person looks at: the screens of the own phone, and the atoms on the phone of each agent.
-Look     ::= own(Deed_a) ; of(Agent, Store).
-Looks    ::= [] ; [Look | Looks].
+Glance   ::= own(Deed_a) ; of(Agent, Store).
+Glances  ::= [] ; [Glance | Glances].
 Other_ph ::= other(Agent, Store).
 Others   ::= [] ; [Other_ph | Others].
 May_scr  ::= none ; last(Screen).
 %% The person reads each screen, and does the next step if the screen has what it is for.  The last screen holds until the person taps.
-procedure person(Steps?, Looks?, Events).
+procedure person(Steps?, Glances?, Events).
 person([yes_to_all|Ss], Ls, Xs?) :- looks_twice(Ls?, L1, L2), actor(Ss?, none, [], L1?, X1), says_yes(L2?, [], X2), merge(X1?, X2?, Xs).
 person(Ss, Ls, Xs?) :- otherwise | actor(Ss?, none, [], Ls?, Xs).
 %% says_yes(Ls, Qs, Xs): Qs are the questions that have the answer.
-procedure says_yes(Looks?, Askeds?, Events).
+procedure says_yes(Glances?, Askeds?, Events).
 says_yes([], _, []).
 says_yes([own(screens(screen(_, _, _, _, _, _, Os, _, _)))|Ls], Qs, Xs?) :- yes_each(Os?, Qs?, Q1, Xs, X1?), says_yes(Ls?, Q1?, X1).
 says_yes([_|Ls], Qs, Xs?) :- otherwise | says_yes(Ls?, Qs?, Xs).
@@ -32,10 +32,11 @@ procedure asked_among(Asked?, Askeds?, YesNo).
 asked_among(_, [], no).
 asked_among(Q, [R|_], yes) :- Q? =?= R? | true.
 asked_among(Q, [_|Rs], B?) :- otherwise | asked_among(Q?, Rs?, B).
-procedure actor(Steps?, May_scr?, Others?, Looks?, Events).
+procedure actor(Steps?, May_scr?, Others?, Glances?, Events).
 actor(_, _, _, [], []).
 actor(Ss, _, Os, [own(screens(S))|Ls], Xs?) :- ground(Os?) | goes(Ss?, last(S?), Os?, S1, M, Xs, X1?), actor(S1?, M?, Os?, Ls?, X1).
 actor(Ss, M, Os, [of(Q, St)|Ls], Xs?) :- other_now(Os?, Q?, St?, O1), goes_on(Ss?, M?, O1?, O2, S1, M1, Xs, X1?), actor(S1?, M1?, O2?, Ls?, X1).
+actor(Ss, M, Os, [own(look(S, W))|Ls], Xs?) :- term_to_string(look(S?, W?), T), send_to_user([T?]), actor(Ss?, M?, Os?, Ls?, Xs).
 actor(Ss, M, Os, [_|Ls], Xs?) :- otherwise | actor(Ss?, M?, Os?, Ls?, Xs).
 procedure other_now(Others?, Agent?, Store?, Others).
 other_now([], Q, St, [other(Q?, St?)]).
@@ -156,17 +157,17 @@ shows_each([], _, yes).
 shows_each([V|Vs], Us, B?) :- ground(Us?) | in(V?, Us?, A), shows_each(Vs?, Us?, C), both(A?, C?, B).
 
 %% The phones of the persons, and the network.
-procedure cast(Actors?, Agents?, Integer?, Looks?, Looks, Sents, Ports, Shows).
+procedure cast(Actors?, Agents?, Integer?, Glances?, Glances, Sents, Ports, Shows).
 cast([], _, _, _, [], [], [], []).
 cast([actor(A, K, Ss)|Cs], As, N, Ls, Ws?, Se?, [port(A?, In)|Ps?], Sh?) :- ground(A?), ground(K?), ground(As?), integer(N?) |
     without(A?, As?, Bs), near_all(Bs?, X2, X3?), looks_twice(Ls?, L1, L2), person(Ss?, L3?, X0), reports_of(X0?, X3, Re), phone(A?, K?, N?, X2?, Re?, In?, Out, D1, S2),
     looked_at(D1?, A?, L4, W1), merge(L4?, L1?, L3), merge(W1?, W2?, Ws), tagged(Out?, A?, T1), N1 := N? + 1, cast(Cs?, As?, N1?, L2?, W2, T2, Ps, S3), merge(T1?, T2?, Se), merge(S2?, S3?, Sh).
 %% What the app shows is on the own phone, and the atoms of each screen are there for each person who looks at it.
-procedure looked_at(Deeds_a?, Agent?, Looks, Looks).
+procedure looked_at(Deeds_a?, Agent?, Glances, Glances).
 looked_at([], _, [], []).
 looked_at([screens(screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm))|Ds], A, [own(screens(screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?)))|Ls?], [of(A?, St?)|Vs?]) :- ground(St?), ground(A?) | looked_at(Ds?, A?, Ls, Vs).
 looked_at([D|Ds], A, [own(D?)|Ls?], Vs?) :- otherwise | looked_at(Ds?, A?, Ls, Vs).
-procedure looks_twice(Looks?, Looks, Looks).
+procedure looks_twice(Glances?, Glances, Glances).
 looks_twice([], [], []).
 looks_twice([L|Ls], [L?|L1?], [L?|L2?]) :- ground(L?) | looks_twice(Ls?, L1, L2).
 %% The minute of the phone, which the app and the agent goal read.

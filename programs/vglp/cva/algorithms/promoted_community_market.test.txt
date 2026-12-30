@@ -19,3 +19,5 @@ protocol(p, bob, 0, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol
 leaves(0, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A19). %% bound(0)
 leaves(5, alice, [rel(knows, [[bob]])], A20). %% bound(5)
 protocol(p, bob, 5, alice, [], A21). %% unbound
+new_offer("a", "ka", 3, dollar, "o", "n", "d1", "a bicycle", words(bicycle, red, '', '', '', '', '', ''), "", 40, 10, 0, 35, 1, 5, A22). %% bound(post(ka, '8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35', offer(words(bicycle, red, '', '', '', '', '', ''), listing('a bicycle', '', 40, 10, 0, 35))))
+new_request("a", "ka", 3, dollar, "o", "n", "d1", words(bicycle, '', '', '', '', '', '', ''), 50, 1, 5, A23). %% bound(post(ka, '8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35', request(words(bicycle, '', '', '', '', '', '', ''), 50)))
