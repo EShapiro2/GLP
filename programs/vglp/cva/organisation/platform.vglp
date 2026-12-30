@@ -135,7 +135,7 @@ Request ::= propose(Proposal).
 
 %% The widget declarations of the platform (vGLP, Section 6.2, Definition "Widget Declaration"; "The words a platform shows"): its approval question drawn by the construct family's approval_sentence, and its request question, of the moded type Request?, by its social_menu, which reads the agent's own key and the persons it knows from the last view drawn on construct 0 (Section 6.2), with a button for each button of the contract's pragmas, button(B, Acts), B its label and Acts the acts it names, each act(F, M, Roles, Pre, Binds, Fields, Same, Text), F the schema, M the place of the proposer, Roles the places of its roles, Pre the atoms the schema requires, req(P, As), and forbids, forb(P, As), at the proposer's role and what the schemas prove, unless(P, As) and proved(Q, Ws, P, As), As each argument's place, at(K), a group's, grp(J, K), or any, Binds the places those atoms bind, Fields its fields, field(I, S, T), its place I, its label S and its type T, person, key, text or number, Same its places possibly one person, same(K, J), and Text the text of its request form, each word say(S) or at(I) (README.md beside this file, 6).
 Approval =::= approval_sentence.
-Request? =::= social_menu([button("Establish", [act(establish, 1, [1], [forb(identity, [])], [], [], [], [])]), button("Acquaint", [act(acquaint, 1, [1, 2], [req(identity, []), req(person, [])], [], [field(2, "person", key)], [], [])]), button("Introduce", [act(introduce, 2, [1, 2, 3], [req(identity, []), req(person, []), req(knows, [at(1)]), req(knows, [at(3)])], [1, 3], [], [], [])]), button("Befriend", [act(befriend, 1, [1, 2], [req(identity, []), req(person, []), req(knows, [at(2)]), forb(friend, [at(2)])], [2], [], [], [])]), button("Unfriend", [act(unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)]), forb(officer, [at(2)])], [2], [], [], [])]), button("Person unfriend", [act(person_unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)])], [2], [], [], [])]), button("Found", [act(found, 2, [1, 2], [req(identity, []), req(person, []), unless(knows, [at(1)]), unless(friend, [at(1)]), unless(has_officer, [at(1)]), unless(first_officer, [at(1)]), unless(has_role, [at(1), any]), unless(has_participant, [at(1)]), unless(creator, [at(1)]), unless(officer, [at(1)]), unless(role, [at(1), any]), unless(participant, [at(1)]), unless(founder, [at(1)]), unless(vote, [at(1), any])], [], [field(1, "organisation", key), field(3, "role", text)], [], [])]), button("Found by an organisation", [act(found_by_an_organisation, 2, [1, 2, 3], [req(identity, []), req(person, []), unless(knows, [at(1)]), unless(friend, [at(1)]), unless(has_officer, [at(1)]), unless(first_officer, [at(1)]), unless(has_role, [at(1), any]), unless(has_participant, [at(1)]), unless(creator, [at(1)]), unless(officer, [at(1)]), unless(role, [at(1), any]), unless(participant, [at(1)]), unless(founder, [at(1)]), unless(vote, [at(1), any]), proved(identity, [], knows, [at(3)]), proved(identity, [], friend, [at(3)]), proved(identity, [], has_officer, [at(3)]), proved(identity, [], first_officer, [at(3)]), proved(identity, [], has_role, [at(3), any]), proved(identity, [], has_participant, [at(3)]), proved(identity, [], creator, [at(3)]), proved(organisation, [], creator, [at(3)]), proved(identity, [], officer, [at(3)]), proved(organisation, [], officer, [at(3)]), proved(identity, [], role, [at(3), any]), proved(organisation, [], role, [at(3), any]), proved(identity, [], participant, [at(3)]), proved(identity, [], founder, [at(3)]), proved(organisation, [], founder, [at(3)]), proved(identity, [], vote, [at(3), any])], [], [field(1, "organisation", person), field(3, "founder", person), field(4, "role", text)], [], [])]), button("Propose", [act(propose, 2, [1, 2], [req(identity, []), req(officer, [at(1)]), req(proposer, [at(1)]), req(person, [])], [1], [field(3, "act", text)], [], [])]), button("Vote", [act(vote, 2, [1, 2], [req(identity, []), req(participant, [at(1)]), req(voter, [at(1), at(3)]), req(person, [])], [1, 3], [], [], [])]), button("Act", [act(act, 2, [1, 2], [req(identity, []), req(officer, [at(1)]), req(taker, [at(1), at(3)]), req(person, [])], [1, 3], [], [], [])]), button("Join", [act(join, 1, [1, 2, 3], [req(identity, []), req(person, []), forb(participant, [at(2)]), proved(identity, [], knows, [at(2)]), proved(identity, [], friend, [at(2)]), proved(identity, [], has_officer, [at(2)]), proved(identity, [], first_officer, [at(2)]), proved(identity, [], has_role, [at(2), any]), proved(identity, [], has_participant, [at(2)]), proved(identity, [], creator, [at(2)]), proved(identity, [], officer, [at(2)]), proved(identity, [], role, [at(2), any]), proved(identity, [], participant, [at(2)]), proved(identity, [], founder, [at(2)]), proved(identity, [], vote, [at(2), any]), proved(identity, [], knows, [at(3)]), proved(identity, [], friend, [at(3)]), proved(identity, [], has_officer, [at(3)]), proved(person, [], has_officer, [at(3)]), proved(identity, [], first_officer, [at(3)]), proved(person, [], first_officer, [at(3)]), proved(identity, [], has_role, [at(3), any]), proved(person, [], has_role, [at(3), any]), proved(identity, [], has_participant, [at(3)]), proved(person, [], has_participant, [at(3)]), proved(identity, [], creator, [at(3)]), proved(identity, [], officer, [at(3)]), proved(identity, [], role, [at(3), any]), proved(identity, [], participant, [at(3)]), proved(identity, [], founder, [at(3)]), proved(identity, [], vote, [at(3), any]), proved(person, [], vote, [at(3), any])], [], [field(2, "organisation", person), field(3, "officer", person)], [], [])]), button("Leave", [act(leave, 1, [1, 2], [req(identity, []), req(person, []), req(participant, [at(2)]), forb(officer, [at(2)])], [2], [], [], [])]), button("Officer leave", [act(officer_leave, 1, [1, 2], [req(identity, []), req(person, []), req(participant, [at(2)]), req(officer, [at(2)])], [2], [], [], [])]), button("Expel", [act(expel, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "person", person)], [], [])]), button("Officer expel", [act(officer_expel, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "person", person)], [], [])]), button("Appoint", [act(appoint, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(person, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(person, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(person, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(person, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any]), proved(person, [], vote, [at(1), any])], [2], [field(1, "person", person), field(4, "role", text)], [], [])]), button("End officer", [act(end_officer, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "person", person)], [], [])]), button("Resign", [act(resign, 1, [1, 2], [req(identity, []), req(person, []), req(officer, [at(2)])], [2], [], [], [])]), button("Officer unfriend", [act(officer_unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)]), req(officer, [at(2)])], [2], [], [], [])]), button("Amend", [act(amend, 2, [1, 2], [req(identity, []), req(officer, [at(1)]), req(amender, [at(1), at(3)]), req(person, [])], [1, 3], [], [], [])]), button("Organisation acquaint", [act(organisation_acquaint, 2, [1, 2], [req(identity, []), req(person, [])], [], [field(1, "organisation", key)], [], [])]), button("Organisation befriend", [act(organisation_befriend, 3, [1, 2, 3], [req(identity, []), req(friend, [at(2)]), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(organisation, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(organisation, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(organisation, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(organisation, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "organisation", person)], [], [])]), button("Organisation unfriend", [act(organisation_unfriend, 3, [1, 2, 3], [req(identity, []), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any]), proved(identity, [], knows, [at(2)]), proved(identity, [], friend, [at(2)]), proved(identity, [], has_officer, [at(2)]), proved(identity, [], first_officer, [at(2)]), proved(identity, [], has_role, [at(2), any]), proved(identity, [], has_participant, [at(2)]), proved(identity, [], creator, [at(2)]), proved(identity, [], officer, [at(2)]), proved(identity, [], role, [at(2), any]), proved(identity, [], participant, [at(2)]), proved(identity, [], founder, [at(2)]), proved(identity, [], vote, [at(2), any])], [], [field(1, "organisation", person), field(2, "person", person)], [], [])]), button("Organisation end", [act(organisation_end, 1, [1, 2], [req(identity, []), req(organisation, []), req(has_officer, [any]), req(friend, [at(2)]), forb(has_officer, [at(2)])], [2], [], [], [])]), button("Organisations acquaint", [act(organisations_acquaint, 1, [1, 2], [req(identity, []), req(organisation, []), req(has_officer, [any])], [], [field(2, "organisation", key)], [same(4, 3)], [])]), button("Organisations befriend", [act(organisations_befriend, 3, [1, 2, 3, 4], [req(identity, []), req(knows, [at(2)]), req(friend, [at(4)]), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(organisation, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(organisation, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(organisation, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(organisation, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2, 4], [field(1, "organisation", person)], [same(4, 3)], [])]), button("Organisations of one officer befriend", [act(organisations_of_one_officer_befriend, 3, [1, 2, 3], [req(identity, []), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(organisation, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(organisation, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(organisation, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(organisation, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any]), proved(identity, [], knows, [at(2)]), proved(identity, [], friend, [at(2)]), proved(identity, [], has_officer, [at(2)]), proved(identity, [], first_officer, [at(2)]), proved(identity, [], has_role, [at(2), any]), proved(identity, [], has_participant, [at(2)]), proved(identity, [], creator, [at(2)]), proved(organisation, [], creator, [at(2)]), proved(identity, [], officer, [at(2)]), proved(organisation, [], officer, [at(2)]), proved(identity, [], role, [at(2), any]), proved(organisation, [], role, [at(2), any]), proved(identity, [], participant, [at(2)]), proved(identity, [], founder, [at(2)]), proved(organisation, [], founder, [at(2)]), proved(identity, [], vote, [at(2), any])], [], [field(1, "organisation", person), field(2, "other organisation", person)], [], [])]), button("Retire", [act(retire, 2, [1, 2], [req(identity, []), req(person, []), req(officer, [at(1)])], [1], [], [], [])])])
+Request? =::= social_menu([button("Establish", [act(establish, 1, [1], [forb(identity, [])], [], [], [], [])]), button("Acquaint", [act(acquaint, 1, [1, 2], [req(identity, []), req(person, [])], [], [field(2, "person", key)], [], [])]), button("Introduce", [act(introduce, 2, [1, 2, 3], [req(identity, []), req(person, []), req(knows, [at(1)]), req(knows, [at(3)])], [1, 3], [], [], [])]), button("Befriend", [act(befriend, 1, [1, 2], [req(identity, []), req(person, []), req(knows, [at(2)]), forb(friend, [at(2)])], [2], [], [], [])]), button("Unfriend", [act(unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)]), forb(officer, [at(2)])], [2], [], [], [])]), button("Person unfriend", [act(person_unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)])], [2], [], [], [])]), button("Found", [act(found, 2, [1, 2], [req(identity, []), req(person, []), unless(knows, [at(1)]), unless(friend, [at(1)]), unless(has_officer, [at(1)]), unless(first_officer, [at(1)]), unless(has_role, [at(1), any]), unless(has_participant, [at(1)]), unless(creator, [at(1)]), unless(officer, [at(1)]), unless(role, [at(1), any]), unless(participant, [at(1)]), unless(founder, [at(1)]), unless(vote, [at(1), any])], [], [field(1, "organisation", key), field(3, "role", text)], [], [])]), button("Found by an organisation", [act(found_by_an_organisation, 2, [1, 2, 3], [req(identity, []), req(person, []), unless(knows, [at(1)]), unless(friend, [at(1)]), unless(has_officer, [at(1)]), unless(first_officer, [at(1)]), unless(has_role, [at(1), any]), unless(has_participant, [at(1)]), unless(creator, [at(1)]), unless(officer, [at(1)]), unless(role, [at(1), any]), unless(participant, [at(1)]), unless(founder, [at(1)]), unless(vote, [at(1), any]), proved(identity, [], knows, [at(3)]), proved(identity, [], friend, [at(3)]), proved(identity, [], has_officer, [at(3)]), proved(identity, [], first_officer, [at(3)]), proved(identity, [], has_role, [at(3), any]), proved(identity, [], has_participant, [at(3)]), proved(identity, [], creator, [at(3)]), proved(organisation, [], creator, [at(3)]), proved(identity, [], officer, [at(3)]), proved(organisation, [], officer, [at(3)]), proved(identity, [], role, [at(3), any]), proved(organisation, [], role, [at(3), any]), proved(identity, [], participant, [at(3)]), proved(identity, [], founder, [at(3)]), proved(organisation, [], founder, [at(3)]), proved(identity, [], vote, [at(3), any])], [], [field(1, "organisation", key), field(3, "founder", person), field(4, "role", text)], [], [])]), button("Propose", [act(propose, 2, [1, 2], [req(identity, []), req(officer, [at(1)]), req(proposer, [at(1)]), req(person, [])], [1], [field(3, "act", text)], [], [])]), button("Vote", [act(vote, 2, [1, 2], [req(identity, []), req(participant, [at(1)]), req(voter, [at(1), at(3)]), req(person, [])], [1, 3], [], [], [])]), button("Act", [act(act, 2, [1, 2], [req(identity, []), req(officer, [at(1)]), req(taker, [at(1), at(3)]), req(person, [])], [1, 3], [], [], [])]), button("Join", [act(join, 1, [1, 2, 3], [req(identity, []), req(person, []), forb(participant, [at(2)]), proved(identity, [], knows, [at(2)]), proved(identity, [], friend, [at(2)]), proved(identity, [], has_officer, [at(2)]), proved(identity, [], first_officer, [at(2)]), proved(identity, [], has_role, [at(2), any]), proved(identity, [], has_participant, [at(2)]), proved(identity, [], creator, [at(2)]), proved(identity, [], officer, [at(2)]), proved(identity, [], role, [at(2), any]), proved(identity, [], participant, [at(2)]), proved(identity, [], founder, [at(2)]), proved(identity, [], vote, [at(2), any]), proved(identity, [], knows, [at(3)]), proved(identity, [], friend, [at(3)]), proved(identity, [], has_officer, [at(3)]), proved(person, [], has_officer, [at(3)]), proved(identity, [], first_officer, [at(3)]), proved(person, [], first_officer, [at(3)]), proved(identity, [], has_role, [at(3), any]), proved(person, [], has_role, [at(3), any]), proved(identity, [], has_participant, [at(3)]), proved(person, [], has_participant, [at(3)]), proved(identity, [], creator, [at(3)]), proved(identity, [], officer, [at(3)]), proved(identity, [], role, [at(3), any]), proved(identity, [], participant, [at(3)]), proved(identity, [], founder, [at(3)]), proved(identity, [], vote, [at(3), any]), proved(person, [], vote, [at(3), any])], [], [field(2, "organisation", person), field(3, "officer", person)], [], [])]), button("Leave", [act(leave, 1, [1, 2], [req(identity, []), req(person, []), req(participant, [at(2)]), forb(officer, [at(2)])], [2], [], [], [])]), button("Officer leave", [act(officer_leave, 1, [1, 2], [req(identity, []), req(person, []), req(participant, [at(2)]), req(officer, [at(2)])], [2], [], [], [])]), button("Expel", [act(expel, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "person", person)], [], [])]), button("Officer expel", [act(officer_expel, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "person", person)], [], [])]), button("Appoint", [act(appoint, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(person, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(person, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(person, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(person, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any]), proved(person, [], vote, [at(1), any])], [2], [field(1, "person", person), field(4, "role", text)], [], [])]), button("End officer", [act(end_officer, 3, [1, 2, 3], [req(identity, []), req(person, []), req(officer, [at(2)]), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "person", person)], [], [])]), button("Resign", [act(resign, 1, [1, 2], [req(identity, []), req(person, []), req(officer, [at(2)])], [2], [], [], [])]), button("Officer unfriend", [act(officer_unfriend, 1, [1, 2], [req(identity, []), req(person, []), req(friend, [at(2)]), req(officer, [at(2)])], [2], [], [], [])]), button("Amend", [act(amend, 2, [1, 2], [req(identity, []), req(officer, [at(1)]), req(amender, [at(1), at(3)]), req(person, [])], [1, 3], [], [], [])]), button("Organisation acquaint", [act(organisation_acquaint, 2, [1, 2], [req(identity, []), req(person, [])], [], [field(1, "organisation", key)], [], [])]), button("Organisation befriend", [act(organisation_befriend, 3, [1, 2, 3], [req(identity, []), req(friend, [at(2)]), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(organisation, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(organisation, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(organisation, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(organisation, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2], [field(1, "organisation", person)], [], [])]), button("Organisation unfriend", [act(organisation_unfriend, 3, [1, 2, 3], [req(identity, []), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any]), proved(identity, [], knows, [at(2)]), proved(identity, [], friend, [at(2)]), proved(identity, [], has_officer, [at(2)]), proved(identity, [], first_officer, [at(2)]), proved(identity, [], has_role, [at(2), any]), proved(identity, [], has_participant, [at(2)]), proved(identity, [], creator, [at(2)]), proved(identity, [], officer, [at(2)]), proved(identity, [], role, [at(2), any]), proved(identity, [], participant, [at(2)]), proved(identity, [], founder, [at(2)]), proved(identity, [], vote, [at(2), any])], [], [field(1, "organisation", person), field(2, "person", person)], [], [])]), button("Organisation end", [act(organisation_end, 1, [1, 2], [req(identity, []), req(organisation, []), req(has_officer, [any]), req(friend, [at(2)]), forb(has_officer, [at(2)])], [2], [], [], [])]), button("Organisations acquaint", [act(organisations_acquaint, 1, [1, 2], [req(identity, []), req(organisation, []), req(has_officer, [any])], [], [field(2, "organisation", key)], [same(4, 3)], [])]), button("Organisations befriend", [act(organisations_befriend, 3, [1, 2, 3, 4], [req(identity, []), req(knows, [at(2)]), req(friend, [at(4)]), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(organisation, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(organisation, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(organisation, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(organisation, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any])], [2, 4], [field(1, "organisation", person)], [same(4, 3)], [])]), button("Organisations of one officer befriend", [act(organisations_of_one_officer_befriend, 3, [1, 2, 3], [req(identity, []), req(person, []), proved(identity, [], knows, [at(1)]), proved(identity, [], friend, [at(1)]), proved(identity, [], has_officer, [at(1)]), proved(identity, [], first_officer, [at(1)]), proved(identity, [], has_role, [at(1), any]), proved(identity, [], has_participant, [at(1)]), proved(identity, [], creator, [at(1)]), proved(organisation, [], creator, [at(1)]), proved(identity, [], officer, [at(1)]), proved(organisation, [], officer, [at(1)]), proved(identity, [], role, [at(1), any]), proved(organisation, [], role, [at(1), any]), proved(identity, [], participant, [at(1)]), proved(identity, [], founder, [at(1)]), proved(organisation, [], founder, [at(1)]), proved(identity, [], vote, [at(1), any]), proved(identity, [], knows, [at(2)]), proved(identity, [], friend, [at(2)]), proved(identity, [], has_officer, [at(2)]), proved(identity, [], first_officer, [at(2)]), proved(identity, [], has_role, [at(2), any]), proved(identity, [], has_participant, [at(2)]), proved(identity, [], creator, [at(2)]), proved(organisation, [], creator, [at(2)]), proved(identity, [], officer, [at(2)]), proved(organisation, [], officer, [at(2)]), proved(identity, [], role, [at(2), any]), proved(organisation, [], role, [at(2), any]), proved(identity, [], participant, [at(2)]), proved(identity, [], founder, [at(2)]), proved(organisation, [], founder, [at(2)]), proved(identity, [], vote, [at(2), any])], [], [field(1, "organisation", person), field(2, "other organisation", person)], [], [])]), button("Retire", [act(retire, 2, [1, 2], [req(identity, []), req(person, []), req(officer, [at(1)])], [1], [], [], [])])])
 .
 
 %% The types of the request widget's term, social_menu(Buttons), printed with the platform as its request type and Atom are (vGLP 0eeea71, Section 5.4: the compiler types the term "by type declarations it prints with the platform"; Section 6.3, the paragraph after the construct process: the compilation forms the union of the values drawn, the raw inputs and the widget terms, the parameter T of the person channel, so the widget a construct draws is typed as its value is; README.md beside this file, 6).  RequestMenu's one alternative is T's.
@@ -1823,7 +1823,8 @@ then_read(no, write_own).
 procedure step(Trigger?, Then?, Stream(Trigger)?, Stream(Trigger)?,
     Stream(Trigger), Stream(Output), Stream(Net), Stream(Trigger), OpenApprovals?, Recs?, St?).
 step(req(propose(N)), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
-    ground(N?), ground(St?) |
+    ground(N?), ground(Ls?), ground(St?) |
+    held_now(St?, Ls?, Hb),
     st_app(St?, Ap0),
     ask_next(Ans, Ans1?),
     st_id(St?, Id),
@@ -1831,22 +1832,24 @@ step(req(propose(N)), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     meet_hello(Mp?, N?, St?, Out, Out1?, Thr, Thr1?, St0),
     know_named(N?, St0?, St0k),
     request_cond(N?, St0k?, Cd, St1),
-    dispatch_request(Cd?, Th?, Ap0?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?).
+    dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?).
 %% The person's yes to the question an arriving hello asks, their will for the acquaintance, held as their request propose(N), read as any request: the approval by which the agent answers yes, without asking again, the approval question the start of the proposer's attempt raises, and the Discover it holds, the hello sent back, the second of the two (vGLP 0b51a60, Section 5.4, "The compilation": "the person's yes is their will for the acquaintance with Q, which the agent goal holds, and by which it answers yes, without asking again, the approval question that the start of the proposer's attempt raises; on their no it does nothing"; "Discover is the sending of the second of the two hellos"); no next request question is asked on it, being no answer to one (the agent goal asks a request question "when it starts and the next when it reads the answer to the last").
 step(greeted(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
-    ground(N?), ground(St?) |
+    ground(N?), ground(Ls?), ground(St?) |
+    held_now(St?, Ls?, Hb),
     st_app(St?, Ap0),
     st_id(St?, Id),
     meeting_peer(N?, Id?, Mp),
     meet_hello(Mp?, N?, St?, Out, Out1?, Thr, Thr1?, St0),
     request_cond(N?, St0?, Cd, St1),
-    dispatch_request(Cd?, Th?, Ap0?, Ls?, In?, Ans, Thr1, Out1, Ow, Approvals?, H?, St1?).
+    dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans, Thr1, Out1, Ow, Approvals?, H?, St1?).
 %% A request of the person the agent held, put up again: read as the request, its hello sent and its next request question asked when it was first read (vGLP, Section 5.4, "The compilation": "it holds the request and puts it up again after every dispatch").
 step(again(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
-    ground(N?), ground(St?) |
+    ground(N?), ground(Ls?), ground(St?) |
+    held_now(St?, [again(N?)|Ls?], Hb),
     st_app(St?, Ap0),
     request_cond(N?, St?, Cd, St1),
-    dispatch_request(Cd?, Th?, Ap0?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St1?).
+    dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St1?).
 step(net(msg(_, hello(P, N))), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     ground(P?), ground(N?), ground(St?) |
     st_app(St?, Ap0),
@@ -1893,7 +1896,23 @@ next(Th, Kick, Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
 %% The same, with the notices Ns the dispatch gives, written after the view (put_notices).
 procedure next_n(Then?, YesNo?, App?, Outputs?, Stream(Trigger)?, Stream(Trigger)?,
     Stream(Trigger), Stream(Output), Stream(Net), Stream(Trigger), OpenApprovals?, Recs?, St?).
-next_n(Th, Kick, Ap0, Ns, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
+next_n(Th, Kick, Ap0, Ns, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :- ground(Ls?), ground(St?) |
+    held_now(St?, Ls?, Hs),
+    next_h1(Hs?, Th?, Kick?, Ap0?, Ns?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?).
+procedure next_h1(Proposals?, Then?, YesNo?, App?, Outputs?, Stream(Trigger)?, Stream(Trigger)?,
+    Stream(Trigger), Stream(Output), Stream(Net), Stream(Trigger), OpenApprovals?, Recs?, St?).
+next_h1(Hs, Th, Kick, Ap0, Ns, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :- ground(Hs?) |
+    next_h(Th?, Kick?, Ap0?, Hs?, Hs?, Ns?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?).
+%% The same after the reading of a request, which changes the requests of its person the agent holds, Hb those it held before.
+procedure next_r(Then?, YesNo?, App?, Proposals?, Outputs?, Stream(Trigger)?, Stream(Trigger)?,
+    Stream(Trigger), Stream(Output), Stream(Net), Stream(Trigger), OpenApprovals?, Recs?, St?).
+next_r(Th, Kick, Ap0, Hb, Ns, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :- ground(Ls?), ground(St?) |
+    held_now(St?, Ls?, Ha),
+    next_h(Th?, Kick?, Ap0?, Hb?, Ha?, Ns?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?).
+%% The same, with the requests held before the dispatch, Hb, and after it, Ha.
+procedure next_h(Then?, YesNo?, App?, Proposals?, Proposals?, Outputs?, Stream(Trigger)?, Stream(Trigger)?,
+    Stream(Trigger), Stream(Output), Stream(Net), Stream(Trigger), OpenApprovals?, Recs?, St?).
+next_h(Th, Kick, Ap0, Hb, Ha, Ns, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     ground(Ap0?), ground(St?) |
     app_changed(Ap0?, St?, Ca1),
     app_changed(Ap0?, St?, Ca2),
@@ -1905,9 +1924,20 @@ next_n(Th, Kick, Ap0, Ns, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     own_after(Th?, Ow, Ow1?, U),
     app(Ag?, Ls?, L0),
     requests_first(L0?, L1),
-    show_state(Ap0?, St?, Thr, Thr1?),
+    show_state(Ap0?, Hb?, Ha?, St?, Thr, Thr1?),
     put_notices(Ns?, Thr1, Thr2?),
     agent_goal(L1?, In?, U?, Ans, Thr2, Out, Ow1, Approvals1?, H1?, St1?).
+
+%% The requests of its person the agent holds: those in its state, and after them those put up again and not yet read, on its own list Ls.
+procedure held_now(St?, Stream(Trigger)?, Proposals).
+held_now(St, Ls, Hs?) :-
+    st_reqs(St?, Rq),
+    again_names(Ls?, As),
+    app(Rq?, As?, Hs).
+procedure again_names(Stream(Trigger)?, Proposals).
+again_names([], []).
+again_names([again(N)|Ts], [N?|Ns?]) :- again_names(Ts?, Ns).
+again_names([_|Ts], Ns?) :- otherwise | again_names(Ts?, Ns).
 
 %% The triggers of the agent goal's own list with every request it puts up again before the rest, each kind in its order: "After every dispatch that changes the app state or consumes a start the agent goal puts up again every request of its person it holds, and then the starts it holds" (vGLP e22e2ad, Section 5.4, "The compilation"), so a request still unread stands before a recheck a later dispatch puts up.
 procedure requests_first(Stream(Trigger)?, Stream(Trigger)).
@@ -1919,9 +1949,9 @@ requests_split([], [], []).
 requests_split([again(N)|Ts], [again(N?)|As?], Bs?) :- requests_split(Ts?, As, Bs).
 requests_split([T|Ts], As?, [T?|Bs?]) :- otherwise | requests_split(Ts?, As, Bs).
 
-%% The view after the dispatch, written where the machine state differs, as a set, from that before it, or the approvals pending differ.
-procedure show_state(App?, St?, Stream(Output), Stream(Output)?).
-show_state(Ap0, St, Thr?, Thr1) :- ground(Ap0?), ground(St?) |
+%% The view after the dispatch, written where the machine state differs, as a set, from that before it, or the approvals pending with the requests held differ, Hb held before it and Ha after it.
+procedure show_state(App?, Proposals?, Proposals?, St?, Stream(Output), Stream(Output)?).
+show_state(Ap0, Hb, Ha, St, Thr?, Thr1) :- ground(Ap0?), ground(Ha?), ground(St?) |
     app_ms(Ap0?, S00),
     st_ms(St?, S10),
     not_today(S00?, S0),
@@ -1929,14 +1959,16 @@ show_state(Ap0, St, Thr?, Thr1) :- ground(Ap0?), ground(St?) |
     ms_eq(S0?, S1?, Sm),
     neg(Sm?, Ch1),
     app_recs(Ap0?, R0),
-    approvals_of(R0?, A0),
+    approvals_of(R0?, A00),
+    add_held(Hb?, A00?, A0),
     st_app(St?, Ap1),
     app_recs(Ap1?, R1),
-    approvals_of(R1?, A1),
+    approvals_of(R1?, A10),
+    add_held(Ha?, A10?, A1),
     same(A0?, A1?, Sa),
     neg(Sa?, Ch2),
     or(Ch1?, Ch2?, Ch),
-    show_view(Ch?, St?, Thr, Thr1?).
+    show_view(Ch?, Ha?, St?, Thr, Thr1?).
 %% The view after a hello or an ihello is sent or recorded, written where the peer Q, not known before, is known now: on whichever of the two hellos, or of the two ihellos, comes second (vGLP b7e3517, Section 5.4, "The compilation": "when a peer becomes known, the agent goal writes the new view on the output").
 procedure show_known(Peer?, St?, St?, Stream(Output), Stream(Output)?, St).
 show_known(Q, St0, St, Thr?, Thr1, St?) :- ground(Q?), ground(St0?), ground(St?) |
@@ -1944,13 +1976,14 @@ show_known(Q, St0, St, Thr?, Thr1, St?) :- ground(Q?), ground(St0?), ground(St?)
     known_st(Q?, St?, B1),
     neg(B0?, N0),
     and(N0?, B1?, B),
-    show_view(B?, St?, Thr, Thr1?).
-procedure show_view(YesNo?, St?, Stream(Output), Stream(Output)?).
-show_view(no, _, Thr1?, Thr1).
-show_view(yes, St, [V?|Thr1?], Thr1) :- view_of(St?, V).
-%% The view at the agent state: its own key; its machine state, the contract's atoms; the persons it knows, in the order of identifiers; and the approvals its person made that are pending, each by its request name, in the order they were made; and the tabs of its app.
-procedure view_of(St?, Output).
-view_of(St, view(Id?, A?, Ks?, Ps?, Ts?)) :- ground(St?) |
+    st_reqs(St?, Hs),
+    show_view(B?, Hs?, St?, Thr, Thr1?).
+procedure show_view(YesNo?, Proposals?, St?, Stream(Output), Stream(Output)?).
+show_view(no, _, _, Thr1?, Thr1).
+show_view(yes, Hs, St, [V?|Thr1?], Thr1) :- view_of(Hs?, St?, V).
+%% The view at the agent state: its own key; its machine state, the contract's atoms; the persons it knows, in the order of identifiers; and the approvals its person made that are pending, each by its request name, in the order they were made, and after them the requests Hs of its person that it holds; and the tabs of its app.
+procedure view_of(Proposals?, St?, Output).
+view_of(Hs, St, view(Id?, A?, Ks?, Ps?, Ts?)) :- ground(St?) |
     tabs(Ts),
     st_id(St?, Id),
     st_ms(St?, S),
@@ -1958,7 +1991,18 @@ view_of(St, view(Id?, A?, Ks?, Ps?, Ts?)) :- ground(St?) |
     st_known(St?, Ks),
     st_app(St?, Ap),
     app_recs(Ap?, R),
-    approvals_of(R?, Ps).
+    approvals_of(R?, As),
+    add_held(Hs?, As?, Ps).
+%% The approvals As, and after them each request held that is not among them.
+procedure add_held(Proposals?, List(Approved)?, List(Approved)).
+add_held([], As, As?).
+add_held([N|Ns], As, Bs?) :- ground(N?), ground(As?) |
+    mem(N?, As?, In),
+    add_held1(In?, N?, As?, As1),
+    add_held(Ns?, As1?, Bs).
+procedure add_held1(YesNo?, Approved?, List(Approved)?, List(Approved)).
+add_held1(yes, _, As, As?).
+add_held1(no, N, As, Bs?) :- app(As?, [N?], Bs).
 %% The approvals pending in the record R, newest first: each request requested(Rho, K) not ended, by its name, and each answer yes answered(At, yes) not ended, by the request name of its attempt's part (request_name); given oldest first (vGLP e286276, Section 5.4, "The compilation": "each by its request name, a request's own and an answer's that of its attempt's part").
 procedure approvals_of(Recs?, List(Approved)).
 approvals_of(R, As?) :- ground(R?) | approvals1(R?, R?, [], As).
@@ -2263,28 +2307,29 @@ less_int(A, B, no) :- A? >= B? | true.
 procedure rcand_go(RCand?, RCond).
 rcand_go(rc(R, O), rgo(R?, O?)).
 
-procedure dispatch_request(RCond?, Then?, App?, Stream(Trigger)?,
+%% The dispatch of a request read, Hb the requests of its person that the agent held before it.
+procedure dispatch_request(RCond?, Then?, App?, Proposals?, Stream(Trigger)?,
     Stream(Trigger)?, Stream(Trigger), Stream(Output), Stream(Net),
     Stream(Trigger), OpenApprovals?, Recs?, St?).
-dispatch_request(rgo(R, O), Th, Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
+dispatch_request(rgo(R, O), Th, Ap0, Hb, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     ground(R?), ground(St?) |
     request_effect(R?, O?, St?, Ss, St1),
     send_all(Ss?, St1?, Ms, St2),
     put_all(Ms?, Out, Out1?),
-    next(Th?, no, Ap0?, Ls?, In?, Ans, Thr, Out1, Ow, Approvals?, H?, St2?).
-dispatch_request(rdrop, Th, Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
-    next(Th?, no, Ap0?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?).
-dispatch_request(rhold(N), Th, Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
+    next_r(Th?, no, Ap0?, Hb?, [], Ls?, In?, Ans, Thr, Out1, Ow, Approvals?, H?, St2?).
+dispatch_request(rdrop, Th, Ap0, Hb, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
+    next_r(Th?, no, Ap0?, Hb?, [], Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?).
+dispatch_request(rhold(N), Th, Ap0, Hb, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     ground(N?), ground(St?) |
     st_reqs(St?, Rq),
     remove_all(N?, Rq?, Rq1),
     app(Rq1?, [N?], Rq2),
     set_reqs(St?, Rq2?, St1),
-    next(Th?, no, Ap0?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St1?).
-dispatch_request(rrefuse(N), Th, Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
+    next_r(Th?, no, Ap0?, Hb?, [], Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St1?).
+dispatch_request(rrefuse(N), Th, Ap0, Hb, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
     ground(N?), ground(St?) |
     st_id(St?, Id),
-    next_n(Th?, no, Ap0?, [refused(N?, Id?, unable)], Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?).
+    next_r(Th?, no, Ap0?, Hb?, [refused(N?, Id?, unable)], Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St?).
 
 %% Request rho to O: the agent's number one more, the new value the request's number K; requested(rho, K) recorded; the request noted last among those the agent has made; and, where O is not the agent, request(rho, K) sent to O (Definition "Proposing", Request).
 procedure request_effect(Rho?, Peer?, St?, Sends, St).
@@ -6159,8 +6204,9 @@ class_info6(cls(I), _, C, _, Ca, R?, Ca1?) :- ground(I?) |
 class_info6(nocls, Ps, C, Id, Ca, R?, Ca1?) :-
     new_info(C?, Ps?, Id?, I),
     add_info(I?, Ca?, R, Ca1).
+%% A class met for the first time is put first, since the classes of the acts under way are the ones read again.
 procedure add_info(Info?, Infos?, ClassRes, Infos).
-add_info(I, Ca, cls(I?), Ca1?) :- ground(I?) | app(Ca?, [I?], Ca1).
+add_info(I, Ca, cls(I?), [I?|Ca?]) :- ground(I?) | true.
 procedure class_info7(Info?, Info?, Infos?, ClassRes, Infos).
 class_info7(I1, I, Ca, cls(I1?), Ca1?) :- ground(I1?) | put_info(Ca?, I?, I1?, Ca1).
 %% The entry I with the act of the term C among its acts, C naming the part of the class that same_part finds for it.

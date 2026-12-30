@@ -240,13 +240,13 @@ class _Run {
   /// The screen each scripted agent's person reports, by name: the stream of what it saw (`Seen`, `programs/apps/<app>/self.glp`).
   final Map<String, HeapCell> seen;
 
-  /// The writer of the lines a scripted parent's person reads off the phones of their children, by the parent's name ([watching]).
+  /// The writer of the lines a scripted guardian's person reads off the phones of their children, by the guardian's name ([watching]).
   final Map<String, InputInjector> watches;
 
-  /// The children each scripted parent looks at the phones of, by the parent's name: in CSSN's app a parent's state does not change by the child's acts (CSSN, Section 4), so a scripted parent's person waits on the child's phone, `at(K, C)` (`programs/cssn/person.glp`), as in the village (`programs/cssn/plays.glp`); each line `seen(K, view(Id, S, Ks, A, Ts))`, the last view on the child's phone, handed to it whenever it changes ([_look]).
+  /// The children each scripted guardian looks at the phones of, by the guardian's name: in CSSN's app a guardian's state does not change by the child's acts (CSSN, Section 4), so a scripted guardian's person waits on the child's phone, `at(K, C)` (`programs/cssn/person.glp`), as in the village (`programs/cssn/plays.glp`); each line `seen(K, view(Id, S, Ks, A, Ts))`, the last view on the child's phone, handed to it whenever it changes ([_look]).
   final Map<String, List<String>> watching;
 
-  /// The last view handed to each parent of each child, by `parent:child`.
+  /// The last view handed to each guardian of each child, by `guardian:child`.
   final Map<String, String> _looked = {};
 
   /// On the simulator, the person whose phone is on the screen: every phone is built, one over another, and this one is drawn on top and takes the taps.
@@ -426,7 +426,7 @@ class _Run {
     }
   }
 
-  /// Put each grant the bridges returned on its person channel, run the program on it, and draw what it draws; and hand each scripted parent the views of their children's phones ([_look]), until none changes.
+  /// Put each grant the bridges returned on its person channel, run the program on it, and draw what it draws; and hand each scripted guardian the views of their children's phones ([_look]), until none changes.
   Future<void> settle() async {
     for (var more = true; more;) {
       more = false;
@@ -472,7 +472,7 @@ class _Run {
     ]);
   }
 
-  /// Hand each scripted parent in [watching] the last view on each child's phone they look at, `seen(K, view(Id, S, Ks, A, Ts))`, where it changed since last handed; true where one was handed.
+  /// Hand each scripted guardian in [watching] the last view on each child's phone they look at, `seen(K, view(Id, S, Ks, A, Ts))`, where it changed since last handed; true where one was handed.
   bool _look() {
     var handed = false;
     for (final MapEntry(key: parent, value: children) in watching.entries) {
@@ -2237,12 +2237,12 @@ void appsScreens(Screens screens) {
     expect(run.listNamed(alice, 'knows', 'Contacts'), findsOneWidget);
     expect(run.listNamed(alice, 'friend', 'Friends'), findsOneWidget);
     expect(run.listNamed(alice, 'member', 'Groups'), findsOneWidget);
-    expect(run.listNamed(alice, 'parent', 'Children'), findsOneWidget);
+    expect(run.listNamed(alice, 'guardian', 'Children'), findsOneWidget);
     expect(namedWidget(alice.request.widget)?.$1, socialMenuName);
     // Alice establishes her identity (GKK:1): Establish, on Contacts.
     await run.join(alice);
     expect(alice.atoms, ['identity', 'person']);
-    // Carol enters with Alice (CSSN:1, GnW:1; enter(p?, r?)), a meeting schema: on her Children tab Alice types Carol's key into Enter's field, CSSN's "<child>", and taps Enter, CSSN's "[Enter]"; her request's hello asks Carol's phone "Alice asks to be your parent.", the question of the child's role, and Carol's phone answers yes; the two then know each other, and Alice is Carol's parent and first friend.
+    // Alice enters Carol (Children:1): on her Contacts she types Carol's key into Enter's field, "<name>", and taps Enter; Carol's phone is not asked; the two then know each other, and Alice is Carol's guardian and first friend.
     await run.list(alice, 'knows');
     expect(
         find.descendant(
@@ -2254,12 +2254,12 @@ void appsScreens(Screens screens) {
         findsOneWidget);
     await run.type(alice, run.control(alice, 'field:enter::1'), 'carol');
     await run.tap(alice, run.control(alice, 'send:enter:'));
-    expect(run.scriptedSeen('carol'), contains('gave(enter(carol, alice), yes)'));
+    expect(run.scriptedSeen('carol'), isNot(contains(startsWith('gave(enter'))));
     expect(alice.atoms, unorderedEquals(
-        ['identity', 'person', 'creator(carol)', 'parent(carol)', 'friend(carol)', 'knows(carol)']));
+        ['identity', 'person', 'creator(carol)', 'guardian(carol)', 'friend(carol)', 'knows(carol)']));
     // Dave has entered with Bob the same way.
     expect(run.scriptedAtoms('bob'), unorderedEquals(
-        ['identity', 'person', 'creator(dave)', 'parent(dave)', 'friend(dave)', 'knows(dave)']));
+        ['identity', 'person', 'creator(dave)', 'guardian(dave)', 'friend(dave)', 'knows(dave)']));
     // Alice and Bob come to know each other (GKK:2): on her Contacts Alice types Bob's key into Acquaint's field, GKK's "<person>", and taps Acquaint; Bob's phone is asked GKK's question and answers yes.  Bob's agent then introduces Alice's and Dave's to each other, Bob knowing both, knows being the introduction predicate (CSSN, Section 4.6.1, "The program"), so Alice's agent knows Dave's, though her state does not.
     await run.list(alice, 'knows');
     await run.type(alice, run.control(alice, 'field:acquaint::2'), 'bob');
@@ -2273,41 +2273,34 @@ void appsScreens(Screens screens) {
     expect(alice.known, unorderedEquals(['bob', 'carol', 'dave']));
     expect(alice.atoms, isNot(contains('knows(dave)')));
     // (1) Alice's Children tab (vGLP feda043, Section 6.2, "The words a platform shows"): at its top Enter with its field child, and the button of each act that names two or more beside its proposer, each a form its places picked from the rows, Child acquaint once for child_acquaint and child_acquaint_2, Child befriend and Make parent among them; and Carol's row, the one atom of parenting, with the buttons of the acts that name one, require parenting of her at Alice's role and whose precondition Alice's state meets, Of age and Retire.  Dave, whom her agent knows, is on no tab: the tabs list the atoms of her state, and a person her agent knows is offered where she picks a person into a place.
-    await run.list(alice, 'parent');
+    await run.list(alice, 'guardian');
     await run.top(alice);
     expect(run.control(alice, 'atom:carol'), findsOneWidget);
     expect(run.control(alice, 'atom:bob'), findsNothing);
     expect(run.control(alice, 'atom:dave'), findsNothing);
     for (final f in [
-      'resign',
-      'end_parent',
-      'parent_unfriend',
+      'end_guardian',
       'child_acquaint',
-      'retire',
-      'parent_close',
+      'of_age',
+      'guardian_close',
       'child_withdraw'
     ]) {
       expect(run.control(alice, 'act:$f:carol'), findsOneWidget, reason: f);
     }
-    // Of age requires that she is Carol's creator (CSSN:4): it is drawn in Carol's row of her Created tab, CSSN's "Created: those Alice is the creator of.", and not in Carol's row here.
-    expect(run.control(alice, 'act:of_age:carol'), findsNothing);
-    expect(run.listNamed(alice, 'creator', 'Created'), findsOneWidget);
-    await run.list(alice, 'creator');
-    expect(run.control(alice, 'atom:carol'), findsOneWidget);
+    // Of age is of a guardian of Carol (Children:4), so it is in Carol's row here, and no tab lists those Alice is the creator of.
     expect(
         find.descendant(
             of: run.control(alice, 'act:of_age:carol'),
             matching: find.text('Of age')),
         findsOneWidget);
-    await run.list(alice, 'parent');
-    await run.top(alice);
+    expect(run.on(alice, find.byKey(listTabKey('creator'))), findsNothing);
     for (final f in [
       'acquaint',
       'befriend',
       'children_acquaint',
       'child_befriend',
       'children_befriend',
-      'make_parent',
+      'make_guardian',
       'enter'
     ]) {
       expect(run.control(alice, 'act:$f:carol'), findsNothing, reason: f);
@@ -2322,7 +2315,7 @@ void appsScreens(Screens screens) {
         containsAllInOrder(['Children', 'Carol', 'Child acquaint']));
     run.plain(alice);
     await run.shoot(alice, 'cssn-app-1.png');
-    // Alice asks that Carol and Dave come to know each other, with Bob (CSSN:2): she taps Child acquaint, picks Carol into the first child from her Children, Dave into the second and Bob into the other parent, and taps Child acquaint, which proposes children_acquaint(carol, dave, alice, bob), the schema of the button whose places are those she picked.  Bob, Carol and Dave approve, and Carol and Dave know each other.
+    // Alice asks that Carol and Dave come to know each other, with Bob (CSSN:2): she taps Child acquaint, picks Carol into the first child from her Children, Dave into the second and Bob into the other guardian, and taps Child acquaint, which proposes children_acquaint(carol, dave, alice, bob), the schema of the button whose places are those she picked.  Bob, Carol and Dave approve, and Carol and Dave know each other.
     await run.list(alice, 'knows');
     await run.tap(alice, run.control(alice, 'act:child_acquaint:bob'));
     await run.tap(alice, run.control(alice, 'pick:child_acquaint:bob:carol'));
@@ -2359,7 +2352,7 @@ void appsScreens(Screens screens) {
     // (2) Alice's request that Carol and Dave befriend, with Bob, as she composes it: Child befriend at the top of her Children, Carol picked into r from her Children, Dave into s and Bob into q from her Friends, and the button Child befriend, which proposes children_befriend(carol, dave, alice, bob), its roles r, s, p and q in order (CSSN, Section 4.6, "Child befriending in vGLP").
     await run.list(alice, 'knows');
     await run.tap(alice, run.control(alice, 'act:children_befriend:dave'));
-    // The other parent, a friend of hers, is picked from her friends, Bob and Carol, and neither Dave nor Alice; the child is picked from those she may name, Carol.
+    // The other guardian, a friend of hers, is picked from her friends, Bob and Carol, and neither Dave nor Alice; the child is picked from those she may name, Carol.
     expect(run.control(alice, 'form:children_befriend:dave'), findsOneWidget);
     await run.tap(alice, run.control(alice, 'pick:children_befriend:dave:bob'));
     for (final q in ['dave', 'alice']) {
@@ -2392,21 +2385,21 @@ void appsScreens(Screens screens) {
       'CSSN\'s mini-app, the scenario of CSSN, Section 4.6, Bob at his phone: '
       'asked to come to know Alice and to approve the acquaintance of Carol and Dave; (3) '
       'asked to approve Alice\'s attempt that they befriend, with yes and no; '
-      '(6) his Created tab with Dave and Of age, which declares Dave of age',
+      '(6) his Children tab with Dave and Of age, which declares Dave of age',
       (tester) async {
     final run = await _cssn(tester, screens, 'bob');
     final bob = run.person('bob');
-    // Bob establishes his identity (GKK:1); Dave enters with Bob (CSSN:1, GnW:1): on his Contacts tab Bob types Dave's key into Enter's field, name, and taps Enter, and Dave's phone answers yes.
+    // Bob establishes his identity (GKK:1); Dave enters with Bob (CSSN:1, GnW:1): on his Contacts tab Bob types Dave's key into Enter's field, name, and taps Enter; Dave's phone is not asked.
     await run.join(bob);
     await run.list(bob, 'knows');
     await run.type(bob, run.control(bob, 'field:enter::1'), 'dave');
     await run.tap(bob, run.control(bob, 'send:enter:'));
-    expect(run.scriptedSeen('dave'), contains('gave(enter(dave, bob), yes)'));
+    expect(run.scriptedSeen('dave'), isNot(contains(startsWith('gave(enter'))));
     expect(bob.atoms, unorderedEquals(
-        ['identity', 'person', 'creator(dave)', 'parent(dave)', 'friend(dave)', 'knows(dave)']));
+        ['identity', 'person', 'creator(dave)', 'guardian(dave)', 'friend(dave)', 'knows(dave)']));
     // Carol has entered with Alice; Alice asks to come to know Bob by his key (GKK:2): her request's hello asks Bob, at the top of his Contacts, GKK's question "Alice wishes that you know each other.", with yes and no; he taps yes.
     expect(run.scriptedAtoms('alice'), unorderedEquals(
-        ['identity', 'person', 'creator(carol)', 'parent(carol)', 'friend(carol)', 'knows(carol)']));
+        ['identity', 'person', 'creator(carol)', 'guardian(carol)', 'friend(carol)', 'knows(carol)']));
     final h = bob.approval;
     expect(formatTerm(h.view),
         startsWith('approval(hello(alice, acquaint(alice, bob)), '));
@@ -2427,7 +2420,7 @@ void appsScreens(Screens screens) {
         ['Alice asks to be your friend.', 'Contacts: Bob', 'yes', 'no']);
     await run.answer(bob, 'yes');
     expect(bob.atoms, contains('friend(alice)'));
-    // Before the children can be acquainted each child comes to know the other's parent (CSSN:2, Child acquaint): Alice asks that Carol and Bob know each other, and Bob is asked on his Contacts; then Bob asks the same of Dave and Alice, Child acquaint in Alice's row of his Contacts, Dave picked, and Alice and Dave approve.
+    // Before the children can be acquainted each child comes to know the other's guardian (CSSN:2, Child acquaint): Alice asks that Carol and Bob know each other, and Bob is asked on his Contacts; then Bob asks the same of Dave and Alice, Child acquaint in Alice's row of his Contacts, Dave picked, and Alice and Dave approve.
     final c1 = bob.approval;
     expect(formatTerm(c1.view),
         contains(', child_acquaint(carol, bob, alice), none), '));
@@ -2444,7 +2437,7 @@ void appsScreens(Screens screens) {
           contains('gave(child_acquaint(dave, alice, bob), yes)'));
     }
     expect(run.scriptedAtoms('dave'), contains('knows(alice)'));
-    // Alice asks that Carol and Dave come to know each other, with Bob (CSSN:2): Bob is asked, on his Children tab, the question of the other parent's role, "Alice wishes that Carol and your child Dave know each other."; Carol and Dave have approved it, and Bob taps yes.
+    // Alice asks that Carol and Dave come to know each other, with Bob (CSSN:2): Bob is asked, on his Children tab, the question of the other guardian's role, "Alice wishes that Carol and your child Dave know each other."; Carol and Dave have approved it, and Bob taps yes.
     final m = bob.approval;
     expect(formatTerm(m.view),
         allOf(startsWith('approval(attempt(alice, '),
@@ -2461,7 +2454,7 @@ void appsScreens(Screens screens) {
     ]);
     await run.answer(bob, 'yes');
     expect(run.scriptedAtoms('dave'), contains('knows(carol)'));
-    // (3) Alice, Carol's phone showing that Carol knows Dave, requests that Carol and Dave befriend, with Bob, her agent knowing Dave's by Bob's agent's introduction; Bob is asked, on his Children tab, badged, the question of the other parent's role, "Alice asks that Carol and your child Dave befriend.", with yes and no.  Carol and Dave have approved it.
+    // (3) Alice, Carol's phone showing that Carol knows Dave, requests that Carol and Dave befriend, with Bob, her agent knowing Dave's by Bob's agent's introduction; Bob is asked, on his Children tab, badged, the question of the other guardian's role, "Alice asks that Carol and your child Dave befriend.", with yes and no.  Carol and Dave have approved it.
     final a = bob.approval;
     expect(formatTerm(a.view),
         allOf(startsWith('approval(attempt(alice, '),
@@ -2497,12 +2490,8 @@ void appsScreens(Screens screens) {
         contains(startsWith('view(dave, [friend(carol), ')));
     expect(run.scriptedAtoms('dave'), isNot(contains('friend(carol)')));
     expect(run.scriptedAtoms('carol'), isNot(contains('friend(dave)')));
-    // (6) Bob's Created tab, CSSN's "Created: those Alice is the creator of.": Dave's row with Of age, CSSN's "[Of age]" (CSSN:4), which requires that he is Dave's creator; it is not in Dave's row of his Children; it proposes of_age(dave, bob) when tapped, nobody being asked: its one guarding role is Bob's, and Coming of age's pragma carries no question.
-    await run.list(bob, 'parent');
-    await run.top(bob);
-    expect(run.control(bob, 'atom:dave'), findsOneWidget);
-    expect(run.control(bob, 'act:of_age:dave'), findsNothing);
-    await run.list(bob, 'creator');
+    // (6) Bob's Children tab: Dave's row with Of age, which is of a guardian of Dave (Children:4); it proposes of_age(dave, bob) when tapped, nobody being asked.
+    await run.list(bob, 'guardian');
     await run.top(bob);
     expect(run.control(bob, 'atom:dave'), findsOneWidget);
     final ofAge = run.control(bob, 'act:of_age:dave');
@@ -2513,38 +2502,29 @@ void appsScreens(Screens screens) {
     await run.tap(bob, ofAge);
     expect(bob.questions('approval'), isEmpty);
     expect(run.scriptedSeen('dave'), isNot(contains(startsWith('gave(of_age'))));
-    // It ends his parenting of Dave, and Dave is a child no more: Dave leaves Bob's Children, and the two stay friends.
+    // It ends his guardianship of Dave and their friendship, Dave's agent is retired, and Dave leaves Bob's Children.
     expect(bob.atoms, unorderedEquals(['identity', 'person', 'creator(dave)',
-        'friend(dave)', 'knows(dave)', 'friend(alice)', 'knows(alice)',
-        'knows(carol)']));
-    await run.list(bob, 'parent');
+        'knows(dave)', 'friend(alice)', 'knows(alice)', 'knows(carol)']));
+    await run.list(bob, 'guardian');
     expect(run.control(bob, 'atom:dave'), findsNothing);
     expect(run.scriptedAtoms('dave'), unorderedEquals(
-        ['identity', 'person', 'of_age', 'friend(bob)', 'knows(bob)', 'knows(alice)', 'knows(carol)']));
+        ['identity', 'child', 'retired', 'knows(bob)', 'knows(alice)', 'knows(carol)']));
     run.finish();
   }, timeout: Timeout.none);
 
   testWidgets(
       'CSSN\'s mini-app, the scenario of CSSN, Section 4.6, Carol at her '
-      'phone: her phone asked, at its setup, "Alice asks to be your parent."; '
+      'phone: entered by Alice, her phone not asked; '
       'asked to come to know Dave; (4) asked to approve Alice\'s attempt that they '
       'befriend; (5) her Friends, Alice and Dave; and her ending of the '
       'friendship with Dave', (tester) async {
     final run = await _cssn(tester, screens, 'carol');
     final carol = run.person('carol');
-    // Carol's phone at its setup, the parents holding it (CSSN, Section 4.6, "The User Interface"): no identity.  Alice's request to enter Carol (CSSN:1, GnW:1; enter(p?, r?)), a meeting schema, reaches it as a hello, which asks, on its first tab, Contacts, the question of the child's role, "Alice asks to be your parent.", with yes and no; the phone answers yes, its request of the same entering.
-    expect(carol.atoms, isEmpty);
-    final e = carol.approval;
-    expect(formatTerm(e.view),
-        startsWith('approval(hello(alice, enter(carol, alice)), '));
-    await run.list(carol, 'knows');
-    await run.top(carol);
-    expect(run.textsOf(carol, e), ['Alice asks to be your parent.', 'yes', 'no']);
-    await run.answer(carol, 'yes');
+    // Alice enters Carol (Children:1) with her own consent, and Carol's phone is not asked: when Carol takes it she is a child, Alice her guardian and first friend.
     expect(carol.atoms, unorderedEquals(
-        ['identity', 'child', 'has_parent(alice)', 'friend(alice)', 'knows(alice)']));
+        ['identity', 'child', 'has_guardian(alice)', 'friend(alice)', 'knows(alice)']));
     // Dave has entered with Bob, and Alice and Bob have come to know each other and befriended; Alice asks that Carol and Dave come to know each other, with Bob (CSSN:2), and Carol is asked, on her Children tab, the question of the first child's role, "Alice wishes that you and Dave know each other.".  Bob and Dave have approved it; she taps yes.
-    // First each child comes to know the other's parent (CSSN:2, Child acquaint): Alice asks that Carol and Bob know each other, and Carol is asked, on her Contacts; Bob then asks the same of Dave and Alice, which is not Carol's to answer.
+    // First each child comes to know the other's guardian (CSSN:2, Child acquaint): Alice asks that Carol and Bob know each other, and Carol is asked, on her Contacts; Bob then asks the same of Dave and Alice, which is not Carol's to answer.
     final c1 = carol.approval;
     expect(formatTerm(c1.view),
         contains(', child_acquaint(carol, bob, alice), none), '));
@@ -2598,7 +2578,7 @@ void appsScreens(Screens screens) {
       'no'
     ]);
     // A child is shown no act whose own precondition at each of its guarding roles the child's state does not meet: Enter, Child unfriend, Child leave and Child close each forbid child there (vGLP 897d1ce, Section 6.2).
-    for (final f in ['enter', 'child_unfriend', 'children_of_one_parent_befriend', 'of_age', 'acquaint', 'create']) {
+    for (final f in ['enter', 'child_unfriend', 'children_of_one_guardian_befriend', 'of_age', 'acquaint', 'create']) {
       expect(run.control(carol, 'form:$f:'), findsNothing, reason: f);
     }
     // Child create's picker, on this tab, is labelled by the name of its type, as a field given no label is.
@@ -2607,7 +2587,7 @@ void appsScreens(Screens screens) {
     await run.answer(carol, 'yes');
     expect(carol.atoms, contains('friend(dave)'));
     expect(run.scriptedAtoms('dave'), contains('friend(carol)'));
-    // (5) Carol's Friends while Dave is her friend: the atoms of friend in her state, Alice, her parent and first friend, and Dave, Dave with Unfriend, the one act that names one person and requires friend of him at her role, and Alice with none; Bob, whom Alice's agent introduced to hers at the level of the machines, Alice knowing both, is known to her agent and on no tab, her state naming him in no atom.
+    // (5) Carol's Friends while Dave is her friend: the atoms of friend in her state, Alice, her guardian and first friend, and Dave, Dave with Unfriend, the one act that names one person and requires friend of him at her role, and Alice with none; Bob, whom Alice's agent introduced to hers at the level of the machines, Alice knowing both, is known to her agent and on no tab, her state naming him in no atom.
     expect(carol.known, unorderedEquals(['alice', 'bob', 'dave']));
     await run.list(carol, 'friend');
     await run.top(carol);
@@ -2615,7 +2595,7 @@ void appsScreens(Screens screens) {
     expect(run.control(carol, 'atom:dave'), findsOneWidget);
     expect(run.control(carol, 'atom:bob'), findsNothing);
     expect(run.control(carol, 'act:child_end:dave'), findsOneWidget);
-    // The rows in the order of her state, the newest first: Dave, then Alice; Child message beside each, and Child end beside Dave alone: a ward is not offered the button to end a friendship with her guardian (Guardians.txt, Ward end; Children.txt, the menu of programs/cssn/platform.vglp), so none beside Alice, her parent.
+    // The rows in the order of her state, the newest first: Dave, then Alice; Child message beside each, and Child end beside Dave alone: a ward is not offered the button to end a friendship with her guardian (Guardians.txt, Ward end; Children.txt, the menu of programs/cssn/platform.vglp), so none beside Alice, her guardian.
     expect(run.texts(carol), containsAllInOrder(['Friends', 'Dave', 'Alice']));
     for (final q in ['dave', 'alice']) {
       expect(run.control(carol, 'act:child_message:$q'), findsOneWidget,
@@ -2631,7 +2611,7 @@ void appsScreens(Screens screens) {
     expect(carol.atoms, unorderedEquals([
       'identity',
       'child',
-      'has_parent(alice)',
+      'has_guardian(alice)',
       'friend(alice)',
       'knows(alice)',
       'knows(bob)',

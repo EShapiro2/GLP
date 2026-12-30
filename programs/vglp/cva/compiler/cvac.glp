@@ -4510,7 +4510,13 @@ schema_acts(yes, sfound(Hd, Rs), sfound(Hh, _), S, Fs, Ft, Q, By, Ni, Rf, Ws?) :
     field_places(Hd?, Rs?, Fp),
     meeting_schema(Rs?, Mt),
     ctx_cval(Rf?, Cv),
-    act_fields(Fp?, Fs?, 1, Ft?, Us?, Mt?, Cv?, Fd),
+    act_fields(Fp?, Fs?, 1, Ft?, Us?, Mt?, Cv?, Fd0),
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Crs),
+    schema_vars(Rs?, Hh?, Uk0),
+    listed_ixs(Rs?, 1, Lis5),
+    drop_listed(Uk0?, Lis5?, Uk),
+    created_keys(Fd0?, Crs?, Uk?, Fd),
     guard_roles(Rs?, 1, Gr0),
     proposer_roles(By?, Gr0?, Gr),
     same_places(By?, Sm0),
@@ -4811,6 +4817,20 @@ act_fields([I|Is], [F|Fs], K, Ft, Vs, Mt, Cv, [field(I?, F?, T?)|Fd?]) :- otherw
     ftype_of(Ft?, K?, T0?, T),
     K1 := K? + 1,
     act_fields(Is?, Fs?, K1?, Ft?, Vs?, Mt?, Cv?, Fd).
+%% A field for the agent that the act creates takes its key: nobody knows the agent yet, so it is picked among no persons the viewer knows (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:21 UTC).
+procedure created_keys(WFields?, Ints?, Args?, WFields).
+created_keys(Fd, [], _, Fd?).
+created_keys([], [_|_], _, []).
+created_keys([field(I, F, T)|Fs], [J|Js], Vs, [field(I?, F?, T1?)|Fs1?]) :- integer(I?), ground(Js?), integer(J?), ground(Vs?) |
+    nth_arg(I?, Vs?, A),
+    created_key(A?, [J?|Js?], T?, T1),
+    created_keys(Fs?, [J?|Js?], Vs?, Fs1).
+procedure created_key(Arg?, Ints?, FieldType?, FieldType).
+created_key(role(J), Js, T, T1?) :- mem(J?, Js?, B), created_key1(B?, T?, T1).
+created_key(_, _, T, T?) :- otherwise | true.
+procedure created_key1(YesNo?, FieldType?, FieldType).
+created_key1(yes, person, key).
+created_key1(_, T, T?) :- otherwise | true.
 %% The kind of the K-th field: the type its schema gives its speech-act variable, ft(K, T), where it gives one, as email or name, which constrains nothing and which the field's widget is told (vGLP 37fe038, Section 5.4); else its kind by its variable (field_type).
 procedure ftype_of(FTypes?, Integer?, FieldType?, FieldType).
 ftype_of([], _, T, T?).
