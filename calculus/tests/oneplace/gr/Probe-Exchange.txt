@@ -1,0 +1,6 @@
+Probe Exchange
+Probe Exchange inherits from Probe First.
+Alice and Bob are persons, Dollar and Euro fiat currencies, Sum and Total numbers.
+1. ■ Exchange: Alice and Bob may jointly exchange Sum Dollar-denominated Alice-notes for Total Euro-denominated Alice-notes, provided Alice and Bob know each other.
+Logic pragmas.
+After x and y exchange n f-denominated x-notes for m g-denominated x-notes: no longer x holds n f-denominated x-notes, y holds n f-denominated x-notes, no longer y holds m g-denominated x-notes and x holds m g-denominated x-notes.

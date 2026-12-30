@@ -1,0 +1,8 @@
+Notes
+Notes inherits from Acquaintance.
+Alice, Bob and Carol are persons, Sum a number, Carol is possibly Alice or Bob.
+1. ■ Issue: Alice may issue Sum Alice-notes. Pay: Alice may pay Bob Sum Carol-notes, with the consent of Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x holds n y-notes = note(x,y,*n).
+After x issues n x-notes: x holds n x-notes.
+After x pays y n z-notes: no longer x holds n z-notes, y holds n z-notes and y knows z.
