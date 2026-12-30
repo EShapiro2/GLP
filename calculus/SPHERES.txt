@@ -81,7 +81,7 @@ Warded Groups | abstract | main
 Warded Signing | abstract | held
 Warnings | abstract | held
 Websites | abstract | main
-Workers' Cooperative | abstract | main
+Workers' Cooperative | abstract | held
 AI Agents | digital | main
 Anonymous Matching | digital | main
 Anonymous Rendezvous | digital | main
