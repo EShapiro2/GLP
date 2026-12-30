@@ -256,6 +256,17 @@ procedure b_menu(GOuts?, XTerms).
 b_menu([], []).
 b_menu([motion(P, Ws, Fs)|Us], [fn(motion, [con(P?), fn(list, Wt?), fn(list, Ft?)])|Ts?]) :- b_menu_words(Ws?, Wt), b_field_terms(Fs?, Ft), b_menu(Us?, Ts).
 b_menu([_|Us], Ts?) :- otherwise | b_menu(Us?, Ts).
+%% The phrases of the predicates, and the lists: the patterns of the arguments after the first, which is the agent, the variable 1.
+procedure b_phrases(GOuts?, XTerms).
+b_phrases([], []).
+b_phrases([phrase_of(P, [A|As], Ws)|Us], [fn(phrase_of, [con(P1?), fn(list, Ps?), fn(list, Wt?)])|Ts?]) :- own_name(P?, P1), b_atom_pats(A?, As?, Ps), b_menu_words(Ws?, Wt), b_phrases(Us?, Ts).
+b_phrases([_|Us], Ts?) :- otherwise | b_phrases(Us?, Ts).
+procedure b_lists(GOuts?, XTerms).
+b_lists([], []).
+b_lists([list_of(C, H, P, [A|As])|Us], [fn(list_of, [con(C?), con(H?), con(P1?), fn(list, Ps?)])|Ts?]) :- own_name(P?, P1), b_atom_pats(A?, As?, Ps), b_lists(Us?, Ts).
+b_lists([_|Us], Ts?) :- otherwise | b_lists(Us?, Ts).
+procedure b_atom_pats(XTerm?, XTerms?, XTerms).
+b_atom_pats(A, As, Ps?) :- ground(As?) | ts_vars([A?|As?], [], Vs), patterns(As?, Vs?, Ps).
 procedure b_menu_words(GMWords?, XTerms).
 b_menu_words([], []).
 b_menu_words([word(C)|Ws], [fn(word, [con(C?)])|Ts?]) :- b_menu_words(Ws?, Ts).
@@ -548,7 +559,7 @@ procedure b_print_1(XActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XName
 b_print_1(As, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(As?), ground(D1?) | voted(As?, Vs), suited(As?, Vs?, D1?, Bs, _), named_acts(Bs?, Ps), b_print_2(Ps?, Ms?, D0?, D1?, Cs?, Su?, Mo?, Os?, Us?, I0?).
 procedure b_print_2(PActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOuts?, PItems?).
 b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?), ground(Os?) |
-    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_look(Us?, Lk),
+    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_phrases(Us?, Ph), b_lists(Us?, Li), b_look(Us?, Lk),
     b_act_texts(Ps?, Ms?, Os?, [declared(implied_acts, [in(var('Agent')), out(var('Shapes'))]), clause(implied_acts, [in(var('M_')), out(fn(list, Im?))], [], []), declared(implication, [in(var('Act')), out(var('Constant'))])|I1?], I0a), b_named_acts(Ps?, Ms?, Os?, [declared(act_text, [in(var('Act')), out(var('Act_text'))])|I0a?], I2),
     b_asks_by(Ps?, Ms?, Us?, [declared(named_act, [in(var('Act')), out(var('Words'))])|I2?], I3), b_questions(Ps?, Ms?, Us?, [declared(asks_by, [in(var('Value')), out(var('Asks_by'))])|I3?], Is),
-    p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).
+    p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(phrases, [out(var('Phrases_of'))]), clause(phrases, [out(fn(list, Ph?))], [], []), declared(lists, [out(var('Lists_of'))]), clause(lists, [out(fn(list, Li?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).
