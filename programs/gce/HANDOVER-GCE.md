@@ -26,7 +26,6 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at f9b
 2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6; IVMAT T3, 2026-12-30 01:58 UTC).  string_to_term gives term(T) or none on GLP's branch claude/glp-t24-revision, 410b2683d, and goes to main with the GLP paper.  When it is on main, make its change of Chess-functions.glp here.  chess.glp changes with it: `/mnt/project-files/gce/algorithms-2026-12-30/chess-parsed.patch`, 54 of 54 goals, for Code T50 or IVMAT T3.  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
-5. foundation.glp has the bylaws with fixed fields by GO's types.patch (GO T20, 2026-12-30 02:04 UTC), agreed; IVMAT T3 takes it.
 
 ## Open
 
