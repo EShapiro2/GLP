@@ -33,3 +33,8 @@ both(no, _, no).
 exported procedure either(YesNo?, YesNo?, YesNo).
 either(no, B, B?).
 either(yes, _, yes).
+
+%% A new post: of the public key of its new meeting key, the server that its maker chose, and what it states.  Each contract has a procedure for the line "Given by the app: Post of Post, by f from ...", with the arguments Alice, Budget, Key, the fields of the line, a new serial and the minute.
+exported procedure made(Value?, Agent?, Stated?, Bound).
+made(K, D, S, bound(post(K?, H?, S?))) :- string(K?), string(D?) | hash(D?, H).
+made(_, _, _, unbound) :- otherwise | true.

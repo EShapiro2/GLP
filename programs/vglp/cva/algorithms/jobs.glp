@@ -2,6 +2,7 @@
 %% "A post is a *vacancy*, stating the work and whom it seeks, or a *candidacy*, stating who its maker is and the work they seek. A vacancy and a candidacy match when each states what the other seeks."
 imported procedure posts#serves(Eight_words?, Eight_words?, YesNo).
 imported procedure posts#both(YesNo?, YesNo?, YesNo).
+imported procedure posts#made(Value?, Agent?, Stated?, Bound).
 
 exported procedure match(Value?, Value?, YesNo).
 match(post(_, _, vacancy(W, S)), post(_, _, candidacy(P, R)), B?) :- fills(W?, S?, P?, R?, B).
@@ -10,3 +11,8 @@ match(_, _, no) :- otherwise | true.
 %% The work W, for one whom S says, and the person P, who seeks the work R.
 procedure fills(Eight_words?, Eight_words?, Eight_words?, Eight_words?, YesNo).
 fills(W, S, P, R, B?) :- posts # serves(W?, R?, X), posts # serves(P?, S?, Y), posts # both(X?, Y?, B).
+
+%% Given by the app: Post of Post, by new_job_post from <rendezvous server> <vacancy or candidacy> <the work> <the person>.
+exported procedure new_job_post(Agent?, Value?, Value?, Agent?, Job_side?, Eight_words?, Eight_words?, Value?, Integer?, Bound).
+new_job_post(_, _, K, D, vacancy, W, P, _, _, V?) :- posts # made(K?, D?, vacancy(W?, P?), V).
+new_job_post(_, _, K, D, candidacy, W, P, _, _, V?) :- posts # made(K?, D?, candidacy(P?, W?), V).

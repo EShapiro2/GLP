@@ -4,9 +4,14 @@
 imported procedure posts#serves(Eight_words?, Eight_words?, YesNo).
 imported procedure posts#both(YesNo?, YesNo?, YesNo).
 imported procedure posts#equal(Constant?, Constant?, YesNo).
+imported procedure posts#made(Value?, Agent?, Stated?, Bound).
 
 exported procedure match(Value?, Value?, YesNo).
 match(post(_, _, plan(A, P, T, W, S)), post(_, _, plan(C, Q, U, V, R)), B?) :- one_plan(A?, P?, T?, C?, Q?, U?, X), posts # serves(W?, R?, Y), posts # serves(V?, S?, Z), posts # both(Y?, Z?, D), posts # both(X?, D?, B).
 match(_, _, no) :- otherwise | true.
 procedure one_plan(Constant?, Constant?, Constant?, Constant?, Constant?, Constant?, YesNo).
 one_plan(A, P, T, C, Q, U, B?) :- posts # equal(A?, C?, X), posts # equal(P?, Q?, Y), posts # equal(T?, U?, Z), posts # both(Y?, Z?, D), posts # both(X?, D?, B).
+
+%% Given by the app: Post of Post, by new_plan from <rendezvous server> <activity> <place> <time> <who you are> <whom you seek>.
+exported procedure new_plan(Agent?, Value?, Value?, Agent?, Constant?, Constant?, Constant?, Eight_words?, Eight_words?, Value?, Integer?, Bound).
+new_plan(_, _, K, D, A, P, T, W, S, _, _, V?) :- posts # made(K?, D?, plan(A?, P?, T?, W?, S?), V).

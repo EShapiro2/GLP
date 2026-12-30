@@ -10,3 +10,5 @@ names("8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", "d2", 
 names("8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", 3, A10). %% no
 both(yes, no, A11). %% no
 either(no, yes, A12). %% yes
+made("ka", "d1", loss(words(bag, '', '', '', '', '', '', '')), A13). %% bound(post(ka, '8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35', loss(words(bag, '', '', '', '', '', '', ''))))
+made("ka", 3, loss(words(bag, '', '', '', '', '', '', '')), A14). %% unbound

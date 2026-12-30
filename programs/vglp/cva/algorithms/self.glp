@@ -64,3 +64,8 @@ Post    ::= post(Constant, Constant, Stated).
 Stated  ::= Constant ; profile(Eight_words, Eight_words) ; vacancy(Eight_words, Eight_words) ; candidacy(Eight_words, Eight_words) ; service(Eight_words) ; need(Eight_words) ; loan(Eight_words) ; gift(Eight_words) ; wish(Eight_words) ; plan(Constant, Constant, Constant, Eight_words, Eight_words) ; loss(Eight_words) ; find(Eight_words) ; commute(Constant, Constant, Role) ; home(Eight_words, Eight_words, Eight_words, Eight_words) ; offer(Eight_words, Listing) ; request(Eight_words, Integer).
 Eight_words ::= words(Constant, Constant, Constant, Constant, Constant, Constant, Constant, Constant).
 Role    ::= drives ; rides ; either.
+%% Which of its kinds a post of Jobs, Help, Lending or Lost and Found is, for the field by which its maker says it.
+Job_side     ::= vacancy ; candidacy.
+Help_side    ::= service ; need.
+Lending_side ::= loan ; gift ; wish.
+Loss_side    ::= loss ; find.

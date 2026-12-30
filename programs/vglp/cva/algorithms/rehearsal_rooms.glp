@@ -2,7 +2,13 @@
 %% "The activity is music, the place is a *studio*, an organisation that has rehearsal rooms, and the time is a slot."
 %% A post is that of Partners.  Its place is the hash of the public key of the studio, as posts.glp has it for an agent.
 imported procedure partners#match(Value?, Value?, YesNo).
+imported procedure posts#made(Value?, Agent?, Stated?, Bound).
 
 exported procedure match(Value?, Value?, YesNo).
 match(post(K, D, plan(music, P, T, W, S)), Q, B?) :- partners # match(post(K?, D?, plan(music, P?, T?, W?, S?)), Q?, B).
 match(_, _, no) :- otherwise | true.
+
+%% Given by the app: Post of Post, by new_music_plan from <rendezvous server> <studio> <slot> <who you are> <whom you seek>.
+exported procedure new_music_plan(Agent?, Value?, Value?, Agent?, Agent?, Constant?, Eight_words?, Eight_words?, Value?, Integer?, Bound).
+new_music_plan(_, _, K, D, C, T, W, S, _, _, V?) :- string(C?) | hash(C?, H), posts # made(K?, D?, plan(music, H?, T?, W?, S?), V).
+new_music_plan(_, _, _, _, _, _, _, _, _, _, unbound) :- otherwise | true.

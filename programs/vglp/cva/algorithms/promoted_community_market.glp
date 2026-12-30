@@ -5,6 +5,7 @@ imported procedure atoms#count(Values?, Integer).
 imported procedure community_market#listing_payment(Value?, Bound).
 imported procedure posts#serves(Eight_words?, Eight_words?, YesNo).
 imported procedure posts#both(YesNo?, YesNo?, YesNo).
+imported procedure posts#made(Value?, Agent?, Stated?, Bound).
 
 %% "An *offer* is a listing of Community Market, and a *request* names a good and a price in community coins."
 %% An offer has the words of its good and the listing.  A request has the words of the good and the price.
@@ -52,3 +53,11 @@ rest(N, F, bound(M?)) :- integer(N?), N? >= 1, F? >= 1 | M := 1 + (N? - 1) mod F
 rest(N, _, bound(N?)) :- otherwise | true.
 procedure friends(Store?, Integer).
 friends(St, F?) :- atoms # rows(friend, St?, Rs), atoms # firsts(Rs?, [], Xs), atoms # count(Xs?, F).
+
+%% Given by the app: Post of Post offer, by new_offer from <rendezvous server> <good> <words to find it by> <delivery> <price> <deposit> <fee> <cancellation>.
+%% The values of the request are Key, Budget, Dollar, Orga and Net.
+exported procedure new_offer(Agent?, Value?, Value?, Value?, Value?, Value?, Agent?, Constant?, Eight_words?, Constant?, Integer?, Integer?, Integer?, Integer?, Value?, Integer?, Bound).
+new_offer(_, K, _, _, _, _, D, G, W, Y, P, N, F, C, _, _, V?) :- posts # made(K?, D?, offer(W?, listing(G?, Y?, P?, N?, F?, C?)), V).
+%% Given by the app: Post of Post request, by new_request from <rendezvous server> <good> <price>.
+exported procedure new_request(Agent?, Value?, Value?, Value?, Value?, Value?, Agent?, Eight_words?, Integer?, Value?, Integer?, Bound).
+new_request(_, K, _, _, _, _, D, W, P, _, _, V?) :- posts # made(K?, D?, request(W?, P?), V).
