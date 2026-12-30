@@ -7,7 +7,7 @@ SCREEN Home ABOUT Alice:
     LIST Apps: "Alice has App of Carol installed" STARTS App OPENS App
 
 SCREEN People ABOUT Alice:
-    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, permission, permission_received, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed OPENS Person
+    LIST People: PERSONS WITH nearby, knows, friend, trusts_developer, trusts_store, has_guardian, guardian, creator, address, holds_link, permission, permission_received, registered, spent, lists_shown, lists_unshown, lists_program, listing_signed, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving OPENS Person
     Make friends: Acquaint AND Befriend, Bob FROM nearby
     Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
     Encounter: Bob TYPED
@@ -38,6 +38,7 @@ SCREEN Settings ABOUT Alice:
     Delist me unshown: Alice may delist from Dora by Mail under Name off its page, Dora TYPED, Mail TYPED, Name TYPED
     Sign: Alice may create Item by signing it, Item TYPED
     LIST Items: "Alice holds the item Item"
+    LIST Signatures: "Alice holds the item Item with the signatures Seals"
     Enter: Alice may create Wendy, and Wendy must consent, Wendy TYPED
     Make guardian: Those who decide for Wendy may make Alice a guardian of Wendy, Wendy TYPED, Decider FROM friend, Codecider TYPED
     End guardian: Those who decide for Wendy, other than Bob, may end Bob's guardianship of Wendy, Bob TYPED, Wendy FROM guardian, Codecider TYPED
@@ -63,7 +64,7 @@ SCREEN Program ABOUT "Alice holds Prog of Carol":
 
 SCREEN Person ABOUT Bob:
     QUESTIONS
-    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant
+    SHOW Bob: knows, friend, trusts_developer, has_guardian, guardian, creator, address, holds_link, permission, permission_received, program, installed, participant, signed_program, forwarding, forwarding_program, receiving, receiving_program, leaving
     Befriend: Alice and Bob may jointly become friends
     Trust: Alice may declare trust in Bob as a developer, Bob FROM knows
     Untrust: Alice may withdraw her declaration of trust in Bob as a developer, Bob FROM trusts_developer
