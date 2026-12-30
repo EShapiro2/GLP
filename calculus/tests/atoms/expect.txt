@@ -1,0 +1,53 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Probe Clash commute yes; return yes; recover same
+Probe Purse commute yes; return yes; recover same
+Probe Twice commute yes; return yes; recover same
+names: 0 names of two kinds neither of which is under the other
+5 contracts, 0 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Clash.txt
+Probe Clash (expanded schemas)
+Probe Clash:0 - | Alice, Bob and Carol are persons, Thing a thing.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Clash:1 ■ Take: item(Alice,coin,Thing,Bob) <- knows(Alice,Bob) guarded by Alice.
+--- sasx/Probe-Purse.txt
+Probe Purse (expanded schemas)
+Probe Purse:0 - | Alice, Bob and Carol are persons, Thing a thing, Kind a kind.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Purse:1 ■ | Take.
+Probe Purse:1 ■ Take coin: item(Alice,Thing,coin) <- person(Alice) guarded by Alice.
+Probe Purse:1 ■ Take: item(Alice,Thing,Kind) <- person(Alice) guarded by Alice.
+--- sasx/Probe-Twice.txt
+Probe Twice (expanded schemas)
+Probe Twice:0 - | Alice, Bob and Carol are persons, Thing a thing.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Twice:1 ■ Take: item(Alice,Thing) <- person(Alice) guarded by Alice.
+--- syntax Acquaintance
+no fault
+--- syntax Identity
+no fault
+--- syntax Probe-Clash
+the atoms of 'x holds a red k of y' and 'x holds the coin t of y' have a common instance, and not exactly one is an instance of the other
+--- syntax Probe-Purse
+no fault
+--- syntax Probe-Twice
+the atoms of 'x holds the item t' and 'x keeps the thing t' have a common instance, and not exactly one is an instance of the other

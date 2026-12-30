@@ -1,0 +1,8 @@
+Probe Purse
+Probe Purse inherits from Acquaintance.
+Alice and Bob are persons, Thing a thing, Kind a kind.
+1. ■ Take. Take coin: Alice may take the coin Thing, provided Alice is a person. Take: Alice may take Thing of kind Kind, provided Alice is a person.
+Logic pragmas.
+Vocabulary: x holds the item t of kind k = item(x,t,k); x holds the coin t = item(x,t,coin).
+After x takes the coin t: x holds the coin t.
+After x takes t of kind k: x holds the item t of kind k.
