@@ -1,4 +1,5 @@
 Community Bank
 Interface pragmas.
+Look: 🏧, money
 Draw: Alice [Draw] <amount>
 Issue denominated bond: Alice [Issue denominated bond] <amount> <denomination> <maturity>

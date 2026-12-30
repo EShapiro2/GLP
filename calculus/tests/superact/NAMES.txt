@@ -1,0 +1,11 @@
+The made-up contracts of this case, after the table of NAMES.txt: two acts of one clause, cited from a supercontract; and a first line with two relations.
+
+name on main | name | file name | row and atom | row and atom on main
+Acquaintance | Acquaintance | Acquaintance | acquaintance | acquaintance
+Acquaintance | Acquaintance | Acquaintance | acquaintance | acquaintance
+Identity | Identity | Identity | identity | identity
+Probe Base | Probe Base | Probe-Base | probe_base | probe_base
+Probe Super | Probe Super | Probe-Super | probe_super | probe_super
+Probe Wave | Probe Wave | Probe-Wave | probe_wave | probe_wave
+Probe Middle | Probe Middle | Probe-Middle | probe_middle | probe_middle
+Probe Two | Probe Two | Probe-Two | probe_two | probe_two

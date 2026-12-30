@@ -1035,7 +1035,9 @@ class World:
                     pl.origin = {(fp(k[0]), k[1]): v for k, v in pl.__dict__.get("origin", {}).items()}
                     pl.votes = [dict(f, t=ft(f["t"]), P=ft(f["P"]), st={k: dict(v, go=fp(v["go"]), pred=fp(v["pred"]), tpl=ft(v["tpl"])) for k, v in f["st"].items()})
                                 for f in pl.votes]
-            lex.add(pl)
+            own = pl.copy()      # with no phrase of ARITH: one that a contract declares with a predicate of its own, as Signing 'x is the author of t', stands before ARITH's
+            own.basic = [e for e in own.basic if e not in arith().basic]
+            lex.add(own)
             pls.append((p, pl))
         lex.origin = declared(n, c.own, pls)
         lex.add(arith())
@@ -1535,6 +1537,8 @@ def natural(s, lex, agents=frozenset()):
 def compile_contract(w, n):
     """gr/n -> the entries of sas/n and the entries of its own flat text."""
     c, lex = w.contract(n), w.lexicon(n)
+    if " inherits from " in (c.first or "") and " is a subcontract of " in c.first:      # the Calculus, Section 2.1: a first line has one of the two
+        raise Err("%s: its first line has two relations, 'inherits from' and 'is a subcontract of'" % n)
     agents = frozenset(x for x, ks in kinds_from(w, n, n).items() if any(AGENT_KIND.search(k) for k in ks)) | frozenset(PRON)
     sas, own = [], []
     for kind, l in c.header:
@@ -1965,19 +1969,11 @@ def names_of(e, text=False):
 
 
 def cite_map(w, n, cite, hit, text=False):
-    """A citation is written in the names of its own contract: a name of it that the act cited does not have
-    stands for the one name of its kind of that act which the citation does not write; else it is one more name.
+    """The additions of a citation are added to the act cited (the Calculus, Definition Full text, item 3), so a name of
+    the citation is that name in the act: one that the act does not have is one more name, and stands for no other
+    (Lean Paper T2, 2026-12-30 02:17 UTC).
     The holder that a condition does not name is the first of those who take the act."""
-    cn, hn = names_of(cite, text) - {ACTOR}, names_of(hit, text)
-    own, theirs = kinds_from(w, n), kinds_from(w, n, hit["label"].split("+")[0].split(":")[0])
     mp = {}
-    for f in sorted(cn - hn):
-        kf = own.get(f, set())
-        if not kf or "person" in kf:
-            continue
-        cands = [x for x in sorted(hn - cn) if theirs.get(x, set()) & kf and "person" not in theirs.get(x, set())]
-        if len(cands) == 1:
-            mp[f] = cands[0]
     back = {v: k for k, v in (hit.get("taken") or {}).items()}       # an act taken for a party: the party takes it
     first = [back.get(x, x) for x in (hit["persons"] if text else hit["guards"])[:1]]
     if first and not re.fullmatch(NAME, first[0]) and re.search(r"(?<![A-Za-z])%s" % NAME, first[0][1:]):
@@ -2145,12 +2141,25 @@ def instantiate_schemas(entries, items):
     return entries
 
 
+def number(own):
+    """Two acts that a contract adds in one clause with one name are two acts, each its own origin (the Calculus,
+    Definition Full text, item 4): the second and later have their number, which key has."""
+    seen = {}
+    for e in own:
+        if e["kind"] == "act" and not e.get("voteact"):
+            k = (e["label"], e["name"])
+            seen[k] = seen.get(k, 0) + 1
+            if seen[k] > 1:
+                e["nth"] = seen[k]
+    return own
+
+
 def key(e):
     """An act by the clause it comes from and its name there: two paths to one act, each renaming it at a citation of
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
     Currency:1), are one act (Calculus #9, 2026-11-19)."""
     first = e["label"].split("+")[0]
-    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("text"), e.get("kinds"), e.get("via") or e.get("viau"))
+    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("text"), e.get("kinds"), e.get("nth"), e.get("via") or e.get("viau"))
 
 
 def more(a, b):
@@ -2591,12 +2600,13 @@ def super_act(w, n, entries, e, text=False):
     of.  An act of a supercontract is not in the full text until n cites it (Maths #42, 2026-12-20 21:06 UTC, item 5)."""
     t = e["target"]            # as 'Digital Acquaintance:1', the contract and the clause
     c = re.sub(r":\d+$", "", t)
-    if any(x["kind"] == "act" and t in x["label"].split("+") for x in entries) or c not in all_supers(w, n):
+    there = {key(x) for x in entries if x["kind"] == "act" and t in x["label"].split("+")}
+    if c not in all_supers(w, n) or there and e["tname"] is None:
         return
     src = w.flat.get(c) if text else expand_schemas(w, c)
     for x in src or []:
-        if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]):
-            entries.append(dict(x))
+        if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]) and key(x) not in there:
+            entries.append(dict(x))      # also a second act of one clause
 
 
 def expand_schemas(w, n):
@@ -2614,7 +2624,7 @@ def expand_schemas(w, n):
         entries = instantiate_schemas(entries, derive_atoms([i for i in binds_sas(w, p) if not given_apart(w, n, p, i)], w.lexicon(p).votes))      # for the motions of p's own chain, as expand_text has it (w.binds(p)): the acts another contract of the first line brings on votes keep its rule, or take n's Default (Democratic Community: Community's treasurers do not decide Constitution's Join and Expel)
     entries = kind_forms(w, n, entries)
     cite_name = {}       # an act this contract has cited by its name: the name that the first such citation gave it (the Calculus, Definition Full text, item 3)
-    for e in own:
+    for e in number(own):
         if e["kind"] == "cite" and e.get("relax"):
             relax_schemas(w, n, e, entries)
         elif e["kind"] == "cite":
@@ -3620,7 +3630,7 @@ def expand_text(w, n, own):
             entries = instantiate_text(w, entries, [item], q, n)
     entries = kind_forms(w, n, entries, True)
     cite_name = {}       # an act this contract has cited by its name: the name that the first such citation gave it (the Calculus, Definition Full text, item 3)
-    for e in own:
+    for e in number(own):
         if e["kind"] == "cite" and e.get("relax"):
             relax_text(w, n, e, entries)
         elif e["kind"] == "cite":

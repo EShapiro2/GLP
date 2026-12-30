@@ -1,0 +1,7 @@
+Probe Many
+Probe Many inherits from Acquaintance.
+Alice is a person, Orga a party.
+1. ■ Host: Alice may host Orga, provided Alice knows Orga and Alice knows more than 2 persons.
+Logic pragmas.
+Vocabulary: x is a host of z = host(x,z).
+After x hosts z: x is a host of z.
