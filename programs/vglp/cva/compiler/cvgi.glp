@@ -751,8 +751,18 @@ procedure same_volition(XSrcs?, XLits?, XNames?, XNames?, XSames).
 same_volition([], _, _, _, []).
 same_volition([src(N, H, Q, Ag, Av, Vs, T, Of)|Ss], H1, Ag1, Av1, Rs?) :- ground(H1?), ground(Ag1?), ground(Av1?), ground(H?), ground(Ag?) |
     same_volition(Ss?, H1?, Ag1?, Av1?, R1),
-    same_length(H?, H1?, A1), names_length(Ag?, Ag1?, A2), b_and(A1?, A2?, A),
-    ls_mark(H1?, H2), same_1(A?, src(N?, H?, Q?, Ag?, Av?, Vs?, T?, Of?), H2?, Ag1?, Av1?, R1?, Rs).
+    same_length(H?, H1?, A1), names_length(Ag?, Ag1?, A2), b_and(A1?, A2?, A3), same_preds(A3?, H?, H1?, A4), same_preds(A4?, H1?, H?, A),
+    same_1(A?, src(N?, H?, Q?, Ag?, Av?, Vs?, T?, Of?), H1?, Ag1?, Av1?, R1?, Rs).
+%% Two acts have one volition only if each literal of one head has a literal of its sign and predicate in the other.
+procedure same_preds(XB?, XLits?, XLits?, XB).
+same_preds(no, _, _, no).
+same_preds(yes, [], _, yes).
+same_preds(yes, [L|Ls], Ms, R?) :- ground(Ms?) | pred_in(L?, Ms?, A), same_preds(A?, Ls?, Ms?, R).
+procedure pred_in(XLit?, XLits?, XB).
+pred_in(_, [], no).
+pred_in(pos(at(_, P, _)), [pos(at(_, Q, _))|_], yes) :- P? =?= Q? | true.
+pred_in(neg(at(_, P, _)), [neg(at(_, Q, _))|_], yes) :- P? =?= Q? | true.
+pred_in(L, [_|Ms], R?) :- otherwise | pred_in(L?, Ms?, R).
 procedure same_length(XLits?, XLits?, XB).
 same_length([], [], yes).
 same_length([_|Xs], [_|Ys], R?) :- same_length(Xs?, Ys?, R).
@@ -765,8 +775,8 @@ names_length([], [_|_], no).
 names_length([_|_], [], no).
 procedure same_1(XB?, XSrc?, XLits?, XNames?, XNames?, XSames?, XSames).
 same_1(no, _, _, _, _, Ss, Ss?).
-same_1(yes, src(N, H, Q, Ag, Av, Vs, T, Of), H1, Ag1, Av1, S0, Ss?) :- ground(Av?), ground(Av1?) |
-    u_lits(H?, H1?, Av1?, Av?, [], [], Ts), u_agents(Ts?, Ag?, Ag1?, [], Us), u_rest(Us?, Av?, Av1?, [], Ws), fresh_all(Vs?, Fr), sames(Ws?, N?, T?, Q?, Of?, Fr?, S0?, Ss).
+same_1(yes, src(N, H, Q, Ag, Av, Vs, T, Of), H0, Ag1, Av1, S0, Ss?) :- ground(Av?), ground(Av1?) |
+    ls_mark(H0?, H1), u_lits(H?, H1?, Av1?, Av?, [], [], Ts), u_agents(Ts?, Ag?, Ag1?, [], Us), u_rest(Us?, Av?, Av1?, [], Ws), fresh_all(Vs?, Fr), sames(Ws?, N?, T?, Q?, Of?, Fr?, S0?, Ss).
 %% A new variable that stays gets another name.
 procedure fresh_all(XNames?, XTh).
 fresh_all([], []).
