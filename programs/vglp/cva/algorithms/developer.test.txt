@@ -1,0 +1,2 @@
+rider(D1). %% yes
+driver(D2). %% no
