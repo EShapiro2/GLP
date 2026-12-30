@@ -31,6 +31,13 @@
 // Loading a platform never blocks the web server.  A world starts on its contract's first request; at
 // most MAX_WORLDS run at once (default 3), the least recently used dropped
 // first, and a world unused for an hour is dropped.
+// A run of an agent has no limit of its own.  The server is a public host, so it
+// stops a world whose agents have worked for RUN_LIMIT seconds (default 120) with
+// no moment at which all were idle, and the page tells the visitor, who may
+// start it over (the coordinator of the projects, 2026-12-30 00:36 UTC).  The
+// start of a world has START_LIMIT seconds (default 600), since each agent loads
+// the compiled platform then: the three largest worlds started together in 96 s
+// on four cores, where an act takes less than a second (Website T11, 2026-12-30).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -209,6 +216,11 @@ class World {
   int inflight = 0;
   final up = <String>{};
   bool calendar = false;
+  // When the run in progress began: the persons were all idle until then, or
+  // just started; null while all are idle.
+  DateTime? runSince;
+  bool stopped = false;
+  ReceivePort? _rp;
 
   Future<void> start(String root) async {
     final String compiledPath;
@@ -219,24 +231,50 @@ class World {
       version++;
       return;
     }
-    final rp = ReceivePort();
+    if (stopped) return;
+    final rp = _rp = ReceivePort();
     rp.listen(_onMsg);
     if (!madWorlds) {
-      isolates.add(await Isolate.spawn(worker, [root, worldsDir, contract, rp.sendPort, compiledPath]));
+      runSince = DateTime.now();
+      _spawned(await Isolate.spawn(worker, [root, worldsDir, contract, rp.sendPort, compiledPath]));
       return;
     }
     calendar = File('$worldsDir/live_$contract/self.glp').readAsStringSync().contains('cal(alice, N)');
     final Keys keys = {for (final p in persons) p: generateKeyPair()};
     for (final p in persons) {
-      inflight++; // its start
-      isolates.add(await Isolate.spawn(personWorker, [root, worldsDir, contract, p, keys, rp.sendPort, compiledPath]));
+      if (stopped) return;
+      if (inflight++ == 0) runSince = DateTime.now(); // its start
+      _spawned(await Isolate.spawn(personWorker, [root, worldsDir, contract, p, keys, rp.sendPort, compiledPath]));
+    }
+  }
+
+  // An isolate that comes up after the world was stopped ends at once.
+  void _spawned(Isolate i) {
+    if (stopped) {
+      i.kill(priority: Isolate.immediate);
+    } else {
+      isolates.add(i);
     }
   }
 
   void stop() {
+    stopped = true;
+    runSince = null;
     for (final i in isolates) {
       i.kill(priority: Isolate.immediate);
     }
+    isolates.clear();
+    _rp?.close();
+  }
+
+  /// Stops the world where its run, or its start, has gone on for too long.
+  void stopIfEndless() {
+    final since = runSince, limit = status == 'starting' ? startLimit : runLimit;
+    if (since == null || DateTime.now().difference(since) < limit) return;
+    stop();
+    status = 'stopped: ${limit.inSeconds}';
+    version++;
+    stderr.writeln('[$contract] stopped: its agents worked for ${limit.inSeconds} s without an idle moment');
   }
 
   void _to(String who, Map<String, Object?> m) {
@@ -250,13 +288,15 @@ class World {
 
   // An event for a person (mad), counted until it is reported done.
   void _event(String who, Map<String, Object?> m) {
-    inflight++;
+    if (stopped) return;
+    if (inflight++ == 0) runSince = DateTime.now();
     if (status == 'ready') status = 'working';
     _to(who, m);
   }
 
   void act(Map body) {
     used = DateTime.now();
+    if (stopped) return;
     if (!madWorlds) {
       _to('host', {'k': 'act', 'person': body['person'], 'id': body['id'], 'path': body['path'], 'value': body['value']});
     } else if (persons.contains(body['person'])) {
@@ -266,6 +306,7 @@ class World {
 
   void nextDay() {
     used = DateTime.now();
+    if (stopped) return;
     if (!madWorlds) {
       _to('host', {'k': 'day'});
     } else if (calendar) {
@@ -281,6 +322,7 @@ class World {
   }
 
   void _onMsg(dynamic msg) {
+    if (stopped) return;
     final m = msg as Map;
     switch (m['k']) {
       case 'port':
@@ -292,6 +334,8 @@ class World {
         return;
       case 'status':
         status = m['s'] as String;
+        // heap: the one worker says when it works.
+        if (!madWorlds) runSince = status == 'working' ? (runSince ?? DateTime.now()) : null;
       case 'day':
         day = m['day'] as int;
       case 'error':
@@ -309,6 +353,7 @@ class World {
         return;
       case 'done':
         inflight--;
+        if (inflight == 0) runSince = null;
         if (status.startsWith('failed')) return;
         if (inflight == 0) {
           if (status == 'starting' && up.length == persons.length && calendar && day == null) {
@@ -387,6 +432,8 @@ late String root, worldsDir, webRoot;
 
 late Set<String> contracts;
 final maxWorlds = int.tryParse(Platform.environment['MAX_WORLDS'] ?? '') ?? 3;
+final runLimit = Duration(seconds: int.tryParse(Platform.environment['RUN_LIMIT'] ?? '') ?? 120);
+final startLimit = Duration(seconds: int.tryParse(Platform.environment['START_LIMIT'] ?? '') ?? 600);
 
 // ---------------------------------------------------------------------------
 // The compiled programs.
@@ -486,6 +533,11 @@ Future<void> main(List<String> args) async {
       .where((n) => n.startsWith('live_'))
       .map((n) => n.substring(5))
       .toSet();
+  Timer.periodic(const Duration(seconds: 1), (_) {
+    for (final w in worlds.values) {
+      w.stopIfEndless();
+    }
+  });
   Timer.periodic(const Duration(minutes: 5), (_) {
     final cut = DateTime.now().subtract(const Duration(hours: 1));
     worlds.removeWhere((c, w) {
