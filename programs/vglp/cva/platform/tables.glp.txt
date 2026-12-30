@@ -518,7 +518,7 @@ values_each([], []).
 values_each([_|Ts], [var('Value')|Us?]) :- values_each(Ts?, Us).
 %% The functor and the arguments of a value, and the value of them.
 procedure parts_items(XForms?, PItems).
-parts_items([], [clause(parts_of, [in(var('W_')), out(con(none)), out(fn(list, [var('W_')]))], [other], [])]).
+parts_items([], [clause(parts_of, [in(var('W_')), out(con(none)), out(fn(list, [var('S_')]))], [other], [goal(term_to_string, [in(var('W_')), out(var('S_'))])])]).
 parts_items([form(F, Us)|Fs], [clause(parts_of, [in(fn(F?, Us?)), out(con(F?)), out(fn(list, Us?))], [], [])|Is?]) :- ground(F?), ground(Us?) | parts_items(Fs?, Is).
 procedure made_items(XForms?, PItems).
 made_items([], [clause(made, [in(any), in(any), out(con(none))], [other], [])]).
@@ -548,16 +548,16 @@ tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?), ground(S
 %% --- The types of the answers -----------------------------------------------
 %% An answer has no recursive type (Section 7).  So a value in an answer is a constant or a term with constants.  The volition of an act with a guard is a term of the values of the variables of its agents and of its head.
 procedure answers_items(PVols?, PActs?, XDecls?, XSays?, PItems).
-answers_items(Vs, As, Ds, says(Ms, Fp, _), [heading('The types of the answers.'), type('Ans', [var('Constant')|Fa?]), type('Wish', Wt?), type('Shown', [fn(shown, Sh?)])|Is?]) :- ground(Ds?) |
+answers_items(Vs, As, Ds, says(Ms, Fp, _), [heading('The types of the answers.'), type('Ans', [var('Ans_field')|Fa?]), type('Wish', Wt?), type('Shown', [fn(shown, Sh?)])|Is?]) :- ground(Ds?) |
     guarded(Vs?, Gd), vols_four(Gd?, G1, G2, G3, G4), motion_forms(Ms?, Ds?, Fm), clause_forms(Ds?, Fm?, Fc), forms(As?, Fc?, Fo), forms_two(Fo?, Fo1, Fo2), ans_types(Fo1?, Fa), wish_types(G1?, Wt),
-    names_two(Fp?, F1, F2), shown_types(F1?, Ds?, Sh, St), items_app(St?, [declared(ans_made, [in(var('Constant')), in(var('Agents')), out(var('May_ans'))])|I0?], Is), ans_items(Fo2?, [heading('The answer for the volition of an act, and the volition.'), declared(wish_made, [in(var('Constant')), in(var('Anss')), out(var('May_wish'))])|I1?], I0),
+    names_two(Fp?, F1, F2), shown_types(F1?, Ds?, Sh, St), items_app(St?, [declared(ans_made, [in(var('Constant')), in(var('Ans_fields')), out(var('May_ans'))])|I0?], Is), ans_items(Fo2?, [heading('The answer for the volition of an act, and the volition.'), declared(wish_made, [in(var('Constant')), in(var('Anss')), out(var('May_wish'))])|I1?], I0),
     wish_items(G2?, [declared(wish_parts, [in(var('Wish')), out(var('Constant')), out(var('Constant')), out(var('Values'))])|I2?], I1), wish_part_items(G3?, [declared(wish_pats, [in(var('Constant')), out(var('Pats'))])|I25?], I2), wish_pat_items(G4?, [heading('The report of the machine, by the answer to its question, and the answer by the report.')|I3?], I25), report_items(F2?, Ds?, I3).
 procedure ans_types(XForms?, XTerms).
 ans_types([], []).
-ans_types([form(F, Us)|Fs], [fn(F?, Vs?)|Gs?]) :- constants_each(Us?, Vs), ans_types(Fs?, Gs).
-procedure constants_each(XTerms?, XTerms).
-constants_each([], []).
-constants_each([_|Ts], [var('Constant')|Us?]) :- constants_each(Ts?, Us).
+ans_types([form(F, Us)|Fs], [fn(F?, Vs?)|Gs?]) :- fields_each(Us?, Vs), ans_types(Fs?, Gs).
+procedure fields_each(XTerms?, XTerms).
+fields_each([], []).
+fields_each([_|Ts], [var('Ans_field')|Us?]) :- fields_each(Ts?, Us).
 %% A term of constants, by its functor.
 procedure ans_items(XForms?, PItems?, PItems).
 ans_items([], I0, [clause(ans_made, [in(any), in(any), out(con(no_ans))], [other], [])|I0?]).

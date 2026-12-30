@@ -1,9 +1,11 @@
-arbiter_fee(parts([part(price,40), part(fee,2)]), R1). %% bound(2)
-arbiter_fee(parts([part(price,40)]), R2). %% bound(0)
-arbiter_fee(parts([part(fee,ten)]), R3). %% unbound
+arbiter_fee(listing("", "", 40, 0, 2, 0), R1). %% bound(2)
+arbiter_fee(listing("", "", 40, 0, 0, 0), R2). %% bound(0)
+arbiter_fee(listing("", "", 0, 0, -1, 0), R3). %% unbound
 arbiter_fee(some_text, R4). %% unbound
 lt(0, 1, R5). %% yes
 lt(1, 1, R6). %% no
 remainder(50, 2, R7). %% bound(48)
 remainder(2, 2, R8). %% bound(0)
 remainder(2, 50, R9). %% unbound
+arbiter_fee(job("a fence", 20800, 100, 20, 5, 120), R10). %% bound(5)
+arbiter_fee(lodging(hut, 20800, 20802, 30, 10, 4, 90), R11). %% bound(4)

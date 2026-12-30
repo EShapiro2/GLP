@@ -8,6 +8,9 @@ Answer   ::= undertake ; meet(Constant) ; request(Wish) ; cancel(Wish).
 Approval ::= on_attempt(Constant, Integer, Integer, YesNo?) ; on_hello(Constant, YesNo?).
 Anss     ::= [] ; [Ans | Anss].
 May_ans  ::= no_ans ; may_ans(Ans).
+Ans_fields    ::= [] ; [Ans_field | Ans_fields].
+May_field ::= no_field ; may_field(Ans_field).
+May_fields ::= no_fields ; may_fields(Ans_fields).
 May_anss ::= no_anss ; may_anss(Anss).
 May_wish ::= no_wish ; may_wish(Wish).
 May_answer ::= no_answer ; may_answer(Answer).
@@ -58,16 +61,23 @@ all_ans([V|Vs], As?) :- as_ans(V?, A), all_ans(Vs?, Bs), ans_first(A?, Bs?, As).
 procedure ans_first(May_ans?, May_anss?, May_anss).
 ans_first(may_ans(A), may_anss(As), may_anss([A?|As?])).
 ans_first(_, _, no_anss) :- otherwise | true.
-%% A value of the type of an answer: a constant, or a term with constants.
+%% A value of the type of an answer: that of a field, as types.glp.txt prints it, or a term with such values.
 procedure as_ans(Value?, May_ans).
-as_ans(V, may_ans(V?)) :- constant(V?) | true.
-as_ans(V, A?) :- otherwise | parts_of(V?, F, Vs), all_constant(Vs?, Cs, B), as_ans_1(B?, F?, Cs?, A).
-procedure as_ans_1(YesNo?, Constant?, Agents?, May_ans).
-as_ans_1(yes, F, Cs, A?) :- ans_made(F?, Cs?, A).
-as_ans_1(no, _, _, no_ans).
-procedure all_constant(Values?, Agents, YesNo).
-all_constant([], [], yes).
-all_constant([V|Vs], [V?|Cs?], B?) :- constant(V?) | all_constant(Vs?, Cs, B).
-all_constant(_, [], no) :- otherwise | true.
+as_ans(V, A?) :- ground(V?) | field_of(V?, F), as_ans_1(F?, V?, A).
+procedure as_ans_1(May_field?, Value?, May_ans).
+as_ans_1(may_field(F), _, may_ans(F?)).
+as_ans_1(no_field, V, A?) :- parts_of(V?, F, Vs), fields_of(Vs?, Fs), as_ans_2(Fs?, F?, A).
+procedure as_ans_2(May_fields?, Constant?, May_ans).
+as_ans_2(may_fields(Fs), F, A?) :- ans_made(F?, Fs?, A).
+as_ans_2(no_fields, _, no_ans).
+procedure field_of(Value?, May_field).
+field_of(V, may_field(V?)) :- constant(V?) | true.
+field_of(V, F?) :- otherwise | as_field(V?, F).
+procedure fields_of(Values?, May_fields).
+fields_of([], may_fields([])).
+fields_of([V|Vs], R?) :- field_of(V?, F), fields_of(Vs?, Fs), field_first(F?, Fs?, R).
+procedure field_first(May_field?, May_fields?, May_fields).
+field_first(may_field(F), may_fields(Fs), may_fields([F?|Fs?])).
+field_first(_, _, no_fields) :- otherwise | true.
 procedure no_facts(Report).
 no_facts([]).

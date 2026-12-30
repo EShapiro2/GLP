@@ -2,8 +2,8 @@
 imported procedure atoms#rows(Constant?, Store?, Rows).
 imported procedure atoms#firsts(Rows?, Values?, Values).
 imported procedure atoms#each_among(Values?, Values?, YesNo).
-imported procedure atoms#part(Constant?, Value?, Bound).
-imported procedure organisation#bylaw(Constant?, Store?, Bound).
+imported procedure organisation#purpose(Bound?, Bound).
+imported procedure organisation#own_purpose(Store?, Bound).
 imported procedure organisation#amendment(Value?, Bound).
 
 exported procedure all_trustees(Value?, Agent?, Store?, YesNo).
@@ -12,10 +12,7 @@ all_trustees(M, _, St, B?) :- ground(St?) |
 
 %% The motion M is an amendment, and the purpose in its bylaws is the purpose in the bylaws that z has.
 exported procedure keeps_purpose(Value?, Agent?, Store?, YesNo).
-keeps_purpose(M, _, St, B?) :- organisation # amendment(M?, T), purpose(T?, V), organisation # bylaw(purpose, St?, W), same(V?, W?, B).
-procedure purpose(Bound?, Bound).
-purpose(bound(T), V?) :- atoms # part(purpose, T?, V).
-purpose(unbound, unbound).
+keeps_purpose(M, _, St, B?) :- organisation # amendment(M?, T), organisation # purpose(T?, V), organisation # own_purpose(St?, W), same(V?, W?, B).
 procedure same(Bound?, Bound?, YesNo).
 same(bound(V), bound(W), yes) :- V? =?= W? | true.
 same(_, _, no) :- otherwise | true.
