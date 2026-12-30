@@ -360,14 +360,14 @@ Why: a supposition that restates a definition's hypothesis at length; name the d
 Source: Udi, 2026-11-27 14:08 UTC, to vGLP #27: "Claudese, note it and try again"; the right text, 14:14 UTC, "yes"; reported by vGLP #27.
 
 Wrong: If the answer is yes, the question waits only while a question with priority over α, answered yes, is pending at q, or while q is blocked, and both end as for the start.
-Right: If q answers yes, its question waits while q has a question with priority over α answered yes pending, or q is blocked.  Such a question is of an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q comes to be blocked again only finitely often.
+Right: If q answers yes, its question waits while q has a question with priority over α answered yes pending, or q is blocked.  Such a question belongs to an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q becomes blocked again only finitely often.
 Why: two conditions and a conclusion by analogy in one sentence; say each fact, and why it holds, in its own sentence.
-Source: Udi, 2026-11-27 14:20 and 14:22 UTC, to vGLP #27, reported by vGLP #27.
+Source: Udi, 2026-11-27 14:20 and 14:22 UTC, to vGLP #27, reported by vGLP #27.  Two phrases of the right text are changed by claudese.md 46 and 47 (Udi, 2026-12-30 06:35 UTC, "yes").
 
 Wrong: Both end, as they do for the start.
-Right: Such a question is of an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q comes to be blocked again only finitely often.
+Right: Such a question belongs to an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q becomes blocked again only finitely often.
 Why: "as they do for X" points at an analogy in place of the fact; state the fact and its reason.
-Source: Udi, 2026-11-27 14:21 and 14:22 UTC, to vGLP #27, reported by vGLP #27.
+Source: Udi, 2026-11-27 14:21 and 14:22 UTC, to vGLP #27, reported by vGLP #27.  Two phrases of the right text are changed by claudese.md 46 and 47 (Udi, 2026-12-30 06:35 UTC, "yes").
 
 Wrong: with H' and B' sets of well-typed literals and Q' a set of agents of its literals, any of the three empty.
 Right: with H' and B' sets of well-typed literals and Q' a set of agents of its literals; any of the three may be empty.
