@@ -230,6 +230,9 @@ RULES = [
     # the author of an item is a fact, which Sign and Ward sign record (GSA T15, 2026-12-30)
     ('Forwarding', 'logic-pragmas.txt', ' = signs_after(x,t,s,r).', ' = signs_after(x,t,s,r); x is the author of t = authored(x,t).'),
     ('Forwarding', 'logic-pragmas.txt', 'x does not hold the item t: x holds the item t.', 'x does not hold the item t: x holds the item t and x is the author of t.'),
+    # a ward signs and forwards by Ward sign and Ward forward, when allowed (Warded Signing:1 and 2; Lean Paper T3, 2026-12-30 16:11 UTC)
+    ('Forwarding', 'logic-pragmas.txt', 'Alice may create Item by signing it.', 'Alice may create Item by signing it, provided Alice is a person.'),
+    ('Forwarding', 'logic-pragmas.txt', 'the signatures Item carries, provided Alice holds', 'the signatures Item carries, provided Alice is a person, Bob is a person, Alice holds'),
     ('Programs', 'contract.txt', 'Programs inherits from Signing (', 'Programs is a subcontract of Signing ('),
     ('Programs', 'logic-pragmas.txt', 'Programs extends Signing (', 'Programs is a subcontract of Signing ('),
     ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay and Friendship.', 'Labelled Overlay is a subcontract of Overlay.'),
@@ -323,6 +326,12 @@ RULES = [
     ('Warded Groups', 'logic-pragmas.txt', 'Wendy is not retired and Wendy and Bob are friends. Ward post:', 'Wendy is not retired, Bob is not retired and Wendy and Bob are friends. Ward post:'),
     ('Warded Groups', 'logic-pragmas.txt', 'Wendy is not retired and Wendy is a member of the group Grupo of Alice. Ward post own:', 'Wendy is not retired, Alice is the leader of Grupo, Alice is not retired and Wendy is a member of the group Grupo of Alice. Ward post own:'),
     ('Warded Groups', 'logic-pragmas.txt', 'Wendy is not retired and Wendy is a member of the group Grupo of Wendy.', 'Wendy is not retired and Wendy is a member of the group Grupo of Wendy. Deliver: Groups:4 Deliver, only if Alice is not retired and Carol is not retired. Deliver leader: Groups:4 Deliver leader, only if Alice is not retired.'),
+    # a ward does not take the part of a person: its own group gets a member by Ward add, with the consent of its guardian (Warded Groups:3; Calculus T33, 2026-12-30, by the fault of CSSN T25)
+    ('Warded Groups', 'logic-pragmas.txt', 'Groups:3 Join, only if Bob is a person.', 'Groups:3 Join, only if Alice is a person and Bob is a person.'),
+    ('Warded Groups', 'logic-pragmas.txt', 'Ward add: Wendy may add Bob to Grupo, with the consent of Bob and Alice, provided Wendy is the leader', 'Ward add: Wendy may add Bob to Grupo, with the consent of Bob and Alice, provided Bob is a person, Wendy is the leader'),
+    # and none makes a post, or gets one with the budget of a person (Maths #54, 2026-12-30)
+    ('Gossip', 'logic-pragmas.txt', 'provided Budget is a budget of a new post.', 'provided Alice is a person and Budget is a budget of a new post.'),
+    ('Gossip', 'logic-pragmas.txt', 'with the budget Part, provided Alice holds the post Post,', 'with the budget Part, provided Bob is a person, Alice holds the post Post,'),
     ('Commercial Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a loan officer of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a loan officer of Orga,'),
     ('Commercial Bank', 'logic-pragmas.txt', 'provided Erin is a director of Orga and Orga has Bob as a participant.',
@@ -609,7 +618,7 @@ RULES_DIG = [
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'x holds the one-time key k = one_time_key(x,k)', 'x holds the meeting key k = meeting_key(x,k)'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', ': x holds the one-time key k;', ': x holds the meeting key k;'),
     # the two phrases of keys are facts, which Make key and Learn key record (GSA T15, 2026-12-30): neither is computed from the terms or from the state of the person
-    ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key. Key is a new key pair. Learn key: Alice may record the public key of Pair. Present:'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key, provided Alice is a person. Key is a new key pair. Learn key: Alice may record the public key of Pair, provided Alice is a person. Present:'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After x presents to d the keys', 'After x makes the meeting key k, which requires x does not hold the meeting key k: x holds the meeting key k.\nAfter x records the public key of k, which requires x does not know the public key of k: x knows the public key of k.\nAfter x presents to d the keys'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', '\nEnvironment: x holds the meeting key k; x knows the public key of k.', ''),
     # a post has the meeting key of its maker and names a server that its maker knows; its maker holds the key by Post, and by Tell and Return the receiver knows its public key, so no person types a key (GM T4, 2026-12-30)
@@ -688,7 +697,10 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'AI Agents renames Warded Signing, and extends and augments it.', 'AI Agents extends Warded Signing, and augments it.'),
     ('AI Agents', 'logic-pragmas.txt', '\nRenaming of Warded Signing: an AI agent for a ward, a principal for a creator and the guardians of z for those who decide for z.', ''),
     ('AI Agents', 'logic-pragmas.txt', "\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian, y is a guardian of z and y holds a record of z's attestation Proof.", ''),
-    ('Services', 'logic-pragmas.txt', '\nLogic pragmas.\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian and y is a guardian of z.', ''),
+    ('Services', 'logic-pragmas.txt', '\nLogic pragmas.\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian and y is a guardian of z.',
+     # `her service Dave' is a condition of Open server, Open directory, Open store and Open mirror, which any ward met (ChatGPT's review of 2026-12-30, 80(e); Maths #54, 16:59 UTC)
+     '\nLogic pragmas.\nVocabulary: x is a service = service(x).\nComputable: x is a service.'),
+    ('Public Websites', 'logic-pragmas.txt', 'provided Carol is a person and Carol is a guardian of Mira.', 'provided Carol is a person, Carol is a guardian of Mira and Mira is a service.'),
     # Directory: "d holds n of x" is the phrase of Programs' "x holds p of y", and App, which unites Directory and AppStore, reads Publish as of both (Calculus T30, 2026-12-20)
     ('Directory', 'logic-pragmas.txt', 'd holds n of x = supplied(d,n,x)', 'd holds n supplied by x by e under m = supplied(d,n,x,e,m)'),
     ('Directory', 'logic-pragmas.txt', 'which requires d does not hold n of x: d holds n of x', 'which requires d does not hold n supplied by x by e under m: d holds n supplied by x by e under m'),
@@ -1088,7 +1100,9 @@ def interfaces(abstract, digital, dname):
 IMP = 'implementation-pragmas.txt'
 # The Implementation pragmas of a digital contract are those of its owner's text (GW T7, 2026-12-30 06:57 UTC), and these lines,
 # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
-IMP_ADDED = {'Digital Auction': ['Given by the developer: x is a rider.', 'Given by the developer: x is a driver.']}
+# and whoever sets up the machine of a service gives that it is one (Maths #54, 2026-12-30 16:59 UTC)
+IMP_ADDED = {'Services': ['Given by the developer: x is a service.'],
+             'Digital Auction': ['Given by the developer: x is a rider.', 'Given by the developer: x is a driver.']}
 
 
 def implementation_of(text):

@@ -2,8 +2,8 @@ Gossip
 Gossip is a subcontract of Friendship.
 *Posts* have a *budget*: what a post has when made, and the *cost* of a forward. Gossip has a *gossip protocol*: to which of their friends a holder may forward a post, and with what part of the rest of the budget. A person *holds* any post they made or forwarded to them.
 Alice and Bob are persons, Post a post, Budget and Part numbers.
-1. ■ Post: Alice may make Post with the budget Budget, provided Alice sees that Budget is a budget of a new post.
-2. ■ Tell: Alice may forward Post to Bob with the budget Part, provided Alice holds the post Post, Alice has the budget Budget for Post, Alice sees that Budget covers the cost of a forward, Alice and Bob are friends and Alice sees that the gossip protocol forwards Post to Bob from the rest of Budget with Part.
+1. ■ Post: Alice may make Post with the budget Budget, provided Alice is a person and Alice sees that Budget is a budget of a new post.
+2. ■ Tell: Alice may forward Post to Bob with the budget Part, provided Bob is a person, Alice holds the post Post, Alice has the budget Budget for Post, Alice sees that Budget covers the cost of a forward, Alice and Bob are friends and Alice sees that the gossip protocol forwards Post to Bob from the rest of Budget with Part.
 Logic pragmas.
 Vocabulary: x holds the post p = post(x,p); y holds the post p from x = post_from(y,p,x); x has made the post p = made(x,p); x has the budget n for p = budget(x,p,n); x sees that n is a budget of a new post = new_budget(x,n); x sees that n covers the cost of a forward = covers(x,n); x sees that the gossip protocol forwards p to y from the rest of n with m = protocol(x,p,y,n,m).
 After x makes p with the budget n, which requires that x has not made the post p: x has made the post p, x holds the post p and x has the budget n for p.
