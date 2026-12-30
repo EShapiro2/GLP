@@ -1926,7 +1926,7 @@ def kinds_from(w, n, origin=None, memo=None):
 
 def possibly(c):
     """What the names line says of names that are possibly one person: [(clauses or None, name, name or '*')]."""
-    nm = NAME + r"(?! (?:is |are )?possibly| an? | (?:is|are) )"
+    nm = NAME + r"(?![A-Za-z])(?! (?:is |are )?possibly| an? | (?:is|are) )"
     item = r"(?:%s|one person|any of the others)" % nm
     rx = re.compile(r"(?:in clauses? (\d+(?:(?:, | and )\d+)*) )?(%s(?:(?:, | and | or )%s)*) (?:is |are )?possibly (%s(?:(?:, | or )%s)*)" % (NAME, NAME, item, item))
     out = []

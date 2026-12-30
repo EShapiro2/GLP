@@ -9,5 +9,5 @@ Logic pragmas.
 Vocabulary: x lists p = listed_place(x,p); y has a stay at x's p on e for n x-coins = stay(y,x,p,e,n); x has p booked on e = booked(x,p,e); x has y as a guest at p on e for n x-coins = guest(x,y,p,e,n); x keeps y's review of p on e = review(x,y,p,e).
 After x lists p under a new name of x's, which requires that x does not list p: x lists p.
 After y books a stay at x's p on e for n x-coins, which requires that x does not have p booked on e: y has a stay at x's p on e for n x-coins, x has p booked on e, x has y as a guest at p on e for n x-coins, no longer y holds n x-coins and x holds n x-coins.
-After x cancels y's stay at p on e for n x-coins: no longer y has a stay at x's p on e for n x-coins, no longer x has p booked on e, no longer x has y as a guest at p on e for n x-coins, no longer x holds n x-coins and y holds n x-coins.
+After x cancels y's stay at p on e for n x-coins: no longer y has a stay at x's p on e for n x-coins, no longer x has p booked on e, no longer x has y as a guest at p on e for n x-coins, no longer x holds n x-coins, y holds n x-coins and y knows x.
 After y reviews y's stay at x's p on e, which requires that x does not keep y's review of p on e: x keeps y's review of p on e.
