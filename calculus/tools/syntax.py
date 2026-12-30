@@ -37,7 +37,8 @@ origin, the label before its name.  The checks, by the names of the paper:
                    line as k >= 1, and one with none (Identity) as declaring person
     C3             an introductory implication is the implication of its origin, and in the origin of no other implication of the contract
     C4             no head has a literal of person; a head atom x:undertake(t) is in an implication with guards, x is
-                   not a guard, and t is of the type contract (the Calculus at f0fa5f1)
+                   neither a guard nor possibly one with a guard, and t is of the type contract (the Calculus at f0fa5f1;
+                   possibly one: Lean Paper T2, 2026-12-30 01:24 UTC)
     R5             an agent that undertakes by an act it neither guards nor is created by is not a person
 
 A contract of which these hold is well-formed.  It is syntactically grassroots if it or one of its supercontracts has an
@@ -243,6 +244,8 @@ def check(n, w):
                 p_ = l[2][0] if l[2] else None
                 if p_ in [g for g in e['guards'] if not re.match(r'^\w+\(', g)]:     # the Calculus at f0fa5f1, C4: x not a guard, so a person undertakes only by an implied undertaking; a role, 'deciders(Wendy)', guards for those it lists, not for Wendy
                     faults.append('%s: C4, %s undertakes and guards the act' % (lab, p_))
+                for g in one_with_guard(p_, e['guards'], e.get('same', [])):
+                    faults.append('%s: C4, %s undertakes and is possibly one with the guard %s' % (lab, p_, g))
                 t_ = l[2][1] if len(l[2]) > 1 else None
                 if t_ is not None and 'contract' not in kinds.get(t_, ()):     # C4 and S1: t of the type contract
                     faults.append('%s: C4, %s of undertake is not of the type contract' % (lab, t_))
@@ -257,6 +260,11 @@ def check(n, w):
     INTRO[n] = bool(intro)
     faults += c3([(e['label'], e['name']) for e in acts], [acts.index(i) for i in intro])
     return list(dict.fromkeys(faults))
+
+
+def one_with_guard(x, guards, same):
+    """The guards that x is possibly one with, of the pairs same, each 'Alice=Carol' (C4).  A role, as 'deciders(Wendy)', is no name."""
+    return [g for g in guards if g != x and any(set(p.split('=')) == {x, g} for p in same)]
 
 
 def c3(acts, intro):
@@ -521,10 +529,21 @@ def selftest():
         got = not c3(acts, intro)
         print('%-24s %s' % (name, 'C3 holds' if got else 'C3 fault'))
         bad += got != holds
+    w_c4 = [
+        ('undertakes, no pair', 'Wendy', ['Alice'], [], True),
+        ('undertakes, one with a guard', 'Wendy', ['Alice', 'Bob'], ['Bob=Wendy'], False),
+        ('undertakes, the pair turned', 'Wendy', ['Alice'], ['Wendy=Alice'], False),
+        ('undertakes, one with no guard', 'Wendy', ['Alice'], ['Wendy=Carol'], True),
+        ('undertakes, another pair', 'Wendy', ['Alice', 'Bob'], ['Alice=Bob'], True),
+    ]
+    for name, x, guards, same, holds in w_c4:
+        got = not one_with_guard(x, guards, same)
+        print('%-24s %s' % (name, 'C4 holds' if got else 'C4 fault'))
+        bad += got != holds
     w4 = any(a in WILDS for a in F('f', 'X', '_', 'K')[2])
     print('%-24s %s' % ('computable wildcard', 'W4 fault' if w4 else 'no fault'))
     bad += not w4
-    print('%d cases, %d that differ' % (len(cases) + len(w5) + len(w3) + len(w_c3) + 1, bad))
+    print('%d cases, %d that differ' % (len(cases) + len(w5) + len(w3) + len(w_c3) + len(w_c4) + 1, bad))
     return bad
 
 
