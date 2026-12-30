@@ -2,34 +2,36 @@
 
 %% One smartphone: the super-app's agent on the isolate's network, the mini-app read from its artefact beside the program and installed, and the person's acts by role, toward the peer Q the person named.
 exported procedure gc_phone(Constant?, Key?, List(Key)?, NetInStream?).
-gc_phone(alice, Me, [Q], NetIn) :-
+gc_phone(alice, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
     scripted_os(Me?, [Q?], NetIn?, In?, Out),
     load_file("gc.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    alice_gc(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, alice, [Q?], PersonEnd?, Screen),
+    alice_gc(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, alice, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gc_phone(bob, Me, [Q], NetIn) :-
+gc_phone(bob, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
     scripted_os(Me?, [Q?], NetIn?, In?, Out),
     load_file("gc.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    bob_gc(Me?, Q?, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, bob, [Q?], PersonEnd?, Screen),
+    bob_gc(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, bob, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% The six villagers of the village market (programs/apps/gc_village_boot.glp), under the roles of play_village (programs/apps/gc/person.glp, market_alice to market_frank), each with the keys of those they transact with in the order the play gives them: the earlier of each two connects and invites the later, who consents in advance, and the request to connect is answered by the scripted home (core/self.glp, scripted_home/5).
-gc_phone(market_alice, Me, [Bob, Charlie, Eve, Frank], NetIn) :-
+gc_phone(market_alice, Me, [Bob, Charlie, Eve, Frank], NetIn) :- ground(Bob?), ground(Charlie?), ground(Eve?), ground(Frank?) |
     villager_gc(Me?, market_alice, [Bob?, Charlie?, Eve?, Frank?], [Bob?, Charlie?, Eve?, Frank?], [], NetIn?).
-gc_phone(market_bob, Me, [Alice, Diana], NetIn) :-
+gc_phone(market_bob, Me, [Alice, Diana], NetIn) :- ground(Alice?), ground(Diana?) |
     villager_gc(Me?, market_bob, [Alice?, Diana?], [Diana?], [Alice?], NetIn?).
-gc_phone(market_charlie, Me, [Alice, Eve], NetIn) :-
+gc_phone(market_charlie, Me, [Alice, Eve], NetIn) :- ground(Alice?), ground(Eve?) |
     villager_gc(Me?, market_charlie, [Alice?, Eve?], [Eve?], [Alice?], NetIn?).
-gc_phone(market_diana, Me, [Bob, Frank], NetIn) :-
+gc_phone(market_diana, Me, [Bob, Frank], NetIn) :- ground(Bob?), ground(Frank?) |
     villager_gc(Me?, market_diana, [Bob?, Frank?], [Frank?], [Bob?], NetIn?).
-gc_phone(market_eve, Me, [Alice, Charlie, Frank], NetIn) :-
+gc_phone(market_eve, Me, [Alice, Charlie, Frank], NetIn) :- ground(Alice?), ground(Charlie?), ground(Frank?) |
     villager_gc(Me?, market_eve, [Alice?, Charlie?, Frank?], [Frank?], [Alice?, Charlie?], NetIn?).
-gc_phone(market_frank, Me, [Diana, Eve, Alice], NetIn) :-
+gc_phone(market_frank, Me, [Diana, Eve, Alice], NetIn) :- ground(Diana?), ground(Eve?), ground(Alice?) |
     villager_gc(Me?, market_frank, [Diana?, Eve?, Alice?], [], [Diana?, Eve?, Alice?], NetIn?).
 %% A person who knows other peers than the plays give has no smartphone here.
 gc_phone(_, _, _, _) :- otherwise | true.
@@ -46,7 +48,7 @@ alice_gc(Me, Q, C, CK, CSig, AppEnd, Outs,
 procedure alice_gc_run(Key?, Key?, AgentToUserStream?, UserInStream).
 alice_gc_run(Me, Q, [msg(agent, person, connected(Q1)) | Outs],
              [msg(person, Me?, invite(gc, Q?)) | Cmds?]) :-
-    Q1? =?= Q? |
+    Q1? =?= Q?, ground(Me?) |
     send_to_user([sg(connected(Q1?))]),
     alice_gc_run(Me?, Q?, Outs?, Cmds).
 alice_gc_run(Me, Q, [_ | Outs], Cmds?) :- otherwise | alice_gc_run(Me?, Q?, Outs?, Cmds).
@@ -64,7 +66,7 @@ bob_gc(Me, Q, C, CK, CSig, AppEnd, Outs,
 procedure bob_gc_run(Key?, Key?, AgentToUserStream?, UserInStream).
 bob_gc_run(Me, Q, [msg(agent, person, befriend(Q1, P)) | Outs],
            [msg(person, Me?, decision(yes, Q?, P?)) | Cmds?]) :-
-    Q1? =?= Q? |
+    Q1? =?= Q?, ground(Me?) |
     send_to_user([sg(befriend(Q1?))]),
     bob_gc_run(Me?, Q?, Outs?, Cmds).
 bob_gc_run(Me, Q, [msg(agent, person, connected(Q1)) | Outs], Cmds?) :-
@@ -100,41 +102,42 @@ person_at(_, _, _, _, _, _, PEnd, []) :- otherwise | hold_person(PEnd?).
 %% villager_gc(Me, Role, Ps, Calls, Accepts, NetIn): one villager's smartphone, as a person's above: the super-app's agent on the isolate's network under the villager's own key, its home answering the requests to connect (scripted_home/5), the mini-app installed from its artefact, and the villager's acts toward the peers Ps they know, Calls those they connect to and invite and Accepts those whose invitation they consent to in advance; the mini-app's scripted person runs under the role with the peers' keys, by which the script names them.
 procedure villager_gc(Key?, Constant?, List(Key)?, List(Key)?, List(Key)?, NetInStream?).
 villager_gc(Me, Role, Ps, Calls, Accepts, NetIn) :-
-    ground(Ps?) |
+    ground(Ps?), ground(Me?) |
     scripted_os(Me?, Ps?, NetIn?, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gc.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    acts(Me?, gc, Calls?, Accepts?, C?, CK?, CSig?, AppEnd?, Notices?, Cmds),
-    miniapp_person_run(C?, Me?, Role?, Ps?, PersonEnd?, Screen),
+    acts(Me?, gc, Calls?, Accepts?, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
+    miniapp_person_run(Cc?, Me?, Role?, Ps?, PersonEnd?, Screen),
     send_to_user(Screen?).
 
 %% acts(Me, App, Calls, Accepts, C, CK, CSig, AppEnd, Notices, Cmds): a person's acts on their super-app: trust the compiler's key, install the mini-app with their end of its person channel, consent in advance to the invitation of each peer in Accepts, connect to each peer in Calls, and, as each connection is reported, invite the peer connected where they called them; every connection is reported to the person, sg(connected(Q)).
 procedure acts(Key?, Constant?, List(Key)?, List(Key)?, Content?, String?, String?, PersonChannel(Opaque)?, Stream(Output)?, UserInStream).
 acts(Me, App, Calls, Accepts, C, CK, CSig, AppEnd, Notices,
      [msg(person, Me?, trust(CK?)), msg(person, Me?, install(App?, C?, CSig?, AppEnd?)) | Cmds?]) :-
-    ground(Calls?) |
+    ground(Calls?), ground(Me?), constant(App?) |
     consents(Me?, App?, Accepts?, Cmds, Cmds1?),
     connects(Me?, Calls?, Cmds1, Cmds2?),
     calls_run(Me?, App?, Calls?, Notices?, Cmds2).
 
 %% The consents in advance, one per peer, before the rest of the commands.
 procedure consents(Key?, Constant?, List(Key)?, UserInStream, UserInStream?).
-consents(Me, App, [Q | Qs], [msg(person, Me?, accept_invite(App?, Q?)) | Cmds?], Rest) :-
+consents(Me, App, [Q | Qs], [msg(person, Me?, accept_invite(App?, Q?)) | Cmds?], Rest) :- ground(Me?), constant(App?) |
     consents(Me?, App?, Qs?, Cmds, Rest?).
 consents(_, _, [], Rest?, Rest).
 
 %% The requests to connect, one per peer called, before the rest of the commands.
 procedure connects(Key?, List(Key)?, UserInStream, UserInStream?).
-connects(Me, [Q | Qs], [msg(person, Me?, connect(Q?)) | Cmds?], Rest) :-
+connects(Me, [Q | Qs], [msg(person, Me?, connect(Q?)) | Cmds?], Rest) :- ground(Me?) |
     connects(Me?, Qs?, Cmds, Rest?).
 connects(_, [], Rest?, Rest).
 
 %% The notices the super-app tells the person: each connection reported, and answered with an invitation to the mini-app where the person called the one connected (a notice names a person by a constant, an invitation by a key, so the key the person knows is the one sent).
 procedure calls_run(Key?, Constant?, List(Key)?, Stream(Output)?, UserInStream).
 calls_run(Me, App, Calls, [msg(agent, person, connected(Who)) | Outs], Cmds?) :-
-    ground(Who?), ground(Calls?) |
+    ground(Who?), ground(Calls?), ground(Me?), constant(App?) |
     send_to_user([sg(connected(Who?))]),
     invite_called(Me?, App?, Calls?, Who?, Cmds, Cmds1?),
     calls_run(Me?, App?, Calls?, Outs?, Cmds1).
@@ -148,3 +151,7 @@ invite_called(Me, App, [Q | _], Who, [msg(person, Me?, invite(App?, Q?)) | Rest?
 invite_called(Me, App, [_ | Qs], Who, Cmds?, Rest) :-
     otherwise | invite_called(Me?, App?, Qs?, Who?, Cmds, Rest?).
 invite_called(_, _, [], _, Rest?, Rest).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

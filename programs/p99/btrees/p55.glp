@@ -29,13 +29,19 @@ expand(st([make|_], [_]), []).
 
 % Balanced splits of M nodes between two subtrees.
 procedure splits(Integer?, SpList).
-splits(M, [s(H?, H?)]) :- M? mod 2 =:= 0, integer(M?) | H := M? // 2.
-splits(M, [s(H?, H1?), s(H1?, H?)]) :- M? mod 2 =\= 0, integer(M?) |
+splits(M, [s(Ha?, Hb?)]) :- M? mod 2 =:= 0, integer(M?) | H := M? // 2, duplicate(H?, Ha, Hb).
+splits(M, [s(Ha?, H1a?), s(H1b?, Hb?)]) :- M? mod 2 =\= 0, integer(M?) |
     H := M? // 2,
-    H1 := M? // 2 + 1.
+    duplicate(H?, Ha, Hb),
+    H1 := M? // 2 + 1,
+    duplicate(H1?, H1a, H1b).
 
 procedure mk(SpList?, TaskList?, BTList?, Items(TState, BTree)).
 mk([], _, _, []).
 mk([s(A, B)|Ss], Ag, St, [node(st([build(A?), build(B?), make|Ag?], St?))|R?]) :-
     ground(Ag?), ground(St?) |
     mk(Ss?, Ag?, St?, R).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

@@ -675,8 +675,10 @@ class HeapFCP {
     _bindCallbacks[at] = (fn: callback, tag: tag);
   }
 
-  /// Remove a registered callback
-  void removeBindCallback(HeapCell writerAddr) {
+  /// Remove a registered callback; where [tag] is given, only the one that was
+  /// registered with it.
+  void removeBindCallback(HeapCell writerAddr, {HeapCell? tag}) {
+    if (tag != null && !identical(_bindCallbacks[writerAddr]?.tag, tag)) return;
     _bindCallbacks.remove(writerAddr);
   }
 

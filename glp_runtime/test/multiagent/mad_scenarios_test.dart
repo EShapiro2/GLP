@@ -40,6 +40,7 @@ void main() {
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,
+        goals: ctxP.globalSendRegistry,
       );
       expect(globalizeResult.spawns.length, 1); // spawn for reader
       expect(ctxP.wp.globalizeEntryCount, 0); // no entry
@@ -54,6 +55,8 @@ void main() {
         fromAgent: 'p',
         table: ctxQ.wp,
         records: ctxQ.up,
+        goals: ctxQ.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => runtimeQ.heap.allocateVariable(),
       );
       expect(localizeResult.useReader[0], true); // q gets reader
@@ -112,6 +115,7 @@ void main() {
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,
+        goals: ctxP.globalSendRegistry,
       );
 
       expect(ctxP.wp.lookupByIndex(1), isNotNull); // Entry at index 1
@@ -124,6 +128,8 @@ void main() {
         fromAgent: 'p',
         table: ctxQ.wp,
         records: ctxQ.up,
+        goals: ctxQ.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => runtimeQ.heap.allocateVariable(),
       );
       ctxQ.registerGlobalSendSpawns(localizeResult.spawns);
@@ -187,6 +193,7 @@ void main() {
         remoteAgent: 'alice',
         table: ctxBob.wp,
         records: ctxBob.up,
+        goals: ctxBob.globalSendRegistry,
       );
       expect(bobToAliceGlobal.spawns.length, 1); // gs for reader
       expect(ctxBob.wp.globalizeEntryCount, 0); // no entry
@@ -199,6 +206,8 @@ void main() {
         fromAgent: 'bob',
         table: ctxAlice.wp,
         records: ctxAlice.up,
+        goals: ctxAlice.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => runtimeAlice.heap.allocateVariable(),
       );
       expect(aliceFromBob.useReader[0], true); // Alice gets reader
@@ -214,6 +223,7 @@ void main() {
         remoteAgent: 'charlie',
         table: ctxBob.wp,
         records: ctxBob.up,
+        goals: ctxBob.globalSendRegistry,
       );
       expect(bobToCharlieGlobal.spawns, isEmpty); // No spawn for writer
       expect(ctxBob.wp.globalizeEntryCount, 1); // entry at index 2
@@ -225,6 +235,8 @@ void main() {
         fromAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
+        goals: ctxCharlie.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => runtimeCharlie.heap.allocateVariable(),
       );
       ctxCharlie.registerGlobalSendSpawns(charlieFromBob.spawns);
@@ -276,109 +288,79 @@ void main() {
   });
 
   group('Section 5.4: Both Ends Exported', () {
-    test('p exports [X, X?] to q, q assigns Y_q := T, T flows back to p', () {
-      // Corrected definitions:
-      // Globalize X (writer): entry (X, q) at index 1, no spawn
-      // Globalize X? (reader): spawn gs(X?, _r(p,2), q), no entry
-      //
-      // Localize _w(p,1) at q: spawn gs(Y_q?, _w(p,1), p), use Y_q (writer)
-      // Localize _r(p,2) at q: entry (Z_q, p, 2), use Z_q? (reader)
-      //
-      // q's term: [Y_q, Z_q?]
-      // q assigns Y_q → gs fires → _w(p,1) := T to p → p binds X
-      // X? becomes known → p's gs fires → _r(p,2) := T to q → q binds Z_q
-
+    // p exports X to q and X? to r (the end of the proof of Lemma "Both Ends
+    // Exported"): "the value of X goes through the pair of p. It comes to the
+    // entry of p, so X? becomes known at p. Then the goal global_send of p
+    // sends the value on."  Both names go to q in anchored_links_test and
+    // writer_forwarding_test, where q joins them.
+    test('p exports X to q and X? to r, q assigns Y_q := T, T flows to r '
+        'through p', () {
       final runtimeP = GlpRuntime();
       final runtimeQ = GlpRuntime();
+      final runtimeR = GlpRuntime();
       final ctxP = MadContext(agentId: 'p', runtime: runtimeP);
       final ctxQ = MadContext(agentId: 'q', runtime: runtimeQ);
+      final ctxR = MadContext(agentId: 'r', runtime: runtimeR);
+      final contexts = {'p': ctxP, 'q': ctxQ, 'r': ctxR};
+      for (final MapEntry(key: from, value: ctx) in contexts.entries) {
+        ctx.onMessageReady = (dest, msg) => contexts[dest]!
+            .handleIncomingPayload(payload: msg.payload, fromAgent: from);
+      }
 
-      // p creates X (and X?)
       final (writerX, readerX) = runtimeP.heap.allocateVariable();
+      GlobalName export(TermVar v, String to) {
+        final result = globalize(
+          variables: [v],
+          localAgent: 'p',
+          localIncarnation: 1,
+          remoteAgent: to,
+          table: ctxP.wp,
+          records: ctxP.up,
+          goals: ctxP.globalSendRegistry,
+        );
+        ctxP.registerGlobalSendSpawns(result.spawns);
+        return result.globalNames.single;
+      }
 
-      // p globalizes both X and X?
-      // Writer X: entry (X, q) at index 1
-      // Reader X?: spawn gs(X?, _r(p,2), q)
-      final globalizeResult = globalize(
-        variables: [TermVar.writer(writerX, readerAddr: readerX), TermVar.reader(readerX, writerAddr: writerX)],
-        localAgent: 'p',
-        localIncarnation: 1,
-        remoteAgent: 'q',
-        table: ctxP.wp,
-        records: ctxP.up,
-      );
-      ctxP.registerGlobalSendSpawns(globalizeResult.spawns);
+      FreshPair import(MadContext ctx, GlobalName name) {
+        final result = localize(
+          globalNames: [name],
+          localAgent: ctx.agentId,
+          fromAgent: 'p',
+          table: ctx.wp,
+          records: ctx.up,
+          goals: ctx.globalSendRegistry,
+          localIncarnation: 1,
+          freshAddrAllocator: () => ctx.runtime.heap.allocateVariable(),
+        );
+        ctx.registerGlobalSendSpawns(result.spawns);
+        return result.freshPairs.single;
+      }
 
-      expect(globalizeResult.globalNames.length, 2);
-      expect(globalizeResult.globalNames[0], GlobalName.writer('p', 1)); // _w(p,1)
-      expect(globalizeResult.globalNames[1], GlobalName.reader('p', 2)); // _r(p,2)
-      expect(globalizeResult.spawns.length, 1); // One spawn for reader X?
-      expect(ctxP.wp.globalizeEntryCount, 1); // One entry for writer X
+      // "So the names of the two ends of a pair that p has exported have one
+      // index" (Definition "Globalize").
+      final w = export(TermVar.writer(writerX, readerAddr: readerX), 'q');
+      final r = export(TermVar.reader(readerX, writerAddr: writerX), 'r');
+      expect(w, GlobalName.writer('p', 1));
+      expect(r, GlobalName.reader('p', 1));
+      final yq = import(ctxQ, w);
+      final zr = import(ctxR, r);
 
-      // q localizes [_w(p,1), _r(p,2)]
-      // _w(p,1): spawn gs(Y_q?, _w(p,1), p), use Y_q (writer)
-      // _r(p,2): entry (Z_q, p, 2), use Z_q? (reader)
-      final localizeResult = localize(
-        globalNames: globalizeResult.globalNames,
-        localAgent: 'q',
-        fromAgent: 'p',
-        table: ctxQ.wp,
-        records: ctxQ.up,
-        freshAddrAllocator: () => runtimeQ.heap.allocateVariable(),
-      );
-      ctxQ.registerGlobalSendSpawns(localizeResult.spawns);
-
-      expect(localizeResult.useReader[0], false); // Y_q (writer) for _w
-      expect(localizeResult.useReader[1], true);  // Z_q? (reader) for _r
-      expect(localizeResult.spawns.length, 1);    // One spawn for _w(p,1)
-
-      final writerYq = localizeResult.freshPairs[0].writerAddr; // For _w(p,1)
-      final writerZq = localizeResult.freshPairs[1].writerAddr; // For _r(p,2)
-
-      // Message routing:
-      // q -> p: _w(p,1) := T (q assigns Y_q, gs fires)
-      // p -> q: _r(p,2) := T (p's gs fires after X? becomes known)
-
-      ctxQ.onMessageReady = (dest, msg) {
-        if (dest == 'p') {
-          // p receives _w(p,1) := T → GlobalizeEntry at index 1
-          ctxP.handleMadAssignment(
-            globalName: globalizeResult.globalNames[0], // _w(p,1)
-            value: ConstTerm('value_from_q'),
-            fromAgent: 'q',
-          );
-          // This binds X at p. X? becomes known.
-          // p's gs(X?, _r(p,2), q) should fire.
-          ctxP.onWriterBound(writerX, ConstTerm('value_from_q'));
-          ctxP.flushMessages();
+      runtimeQ.heap.bindVariable(yq.writerAddr, ConstTerm('value_from_q'));
+      for (var i = 0; i < 3; i++) {
+        for (final ctx in contexts.values) {
+          ctx.flushMessages();
         }
-      };
+      }
 
-      ctxP.onMessageReady = (dest, msg) {
-        if (dest == 'q') {
-          // q receives _r(p,2) := T → LocalizeEntry search for (p, 2)
-          ctxQ.handleMadAssignment(
-            globalName: globalizeResult.globalNames[1], // _r(p,2)
-            value: ConstTerm('value_from_q'),
-            fromAgent: 'p',
-          );
-        }
-      };
-
-      // q assigns Y_q := 'value_from_q'
-      runtimeQ.heap.bindVariable(writerYq, ConstTerm('value_from_q'));
-      ctxQ.onWriterBound(writerYq, ConstTerm('value_from_q'));
-      ctxQ.flushMessages();
-
-      // Verify p received the value (X is now bound)
-      final derefedP = runtimeP.heap.derefAddr(writerX);
-      expect(derefedP, isA<ConstTerm>());
-      expect((derefedP as ConstTerm).value, 'value_from_q');
-
-      // Verify q also received the value via the forwarded _r link (Z_q bound)
-      final derefedQ = runtimeQ.heap.derefAddr(writerZq);
-      expect(derefedQ, isA<ConstTerm>());
-      expect((derefedQ as ConstTerm).value, 'value_from_q');
+      expect((runtimeP.heap.derefAddr(writerX) as ConstTerm).value,
+          'value_from_q');
+      expect((runtimeR.heap.derefAddr(zr.readerAddr) as ConstTerm).value,
+          'value_from_q');
+      expect(ctxP.wp.globalizeEntryCount, 0);
+      expect(ctxP.globalSendRegistry.pendingCount, 0);
+      expect(ctxP.pendingReaderValueCount, 0);
+      expect(ctxR.wp.localizeEntryCount, 0);
     });
   });
 }

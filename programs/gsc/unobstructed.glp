@@ -828,12 +828,13 @@ schema_blocks0(Sc, NSc, Cx, G, P, PwI, R?) :-
     ground(Sc?), ground(NSc?), ground(Cx?), ground(G?), ground(P?), ground(PwI?) |
     sch_roles(Sc?, Rs),
     sch_name(Sc?, Nm),
+    duplicate(Nm?, Nma, Nmb),
     nsch_roles(NSc?, NRs),
     nsch_roles(NSc?, NRs2),
     sch_roles(Sc?, Rs2),
     nsch_conjs(NSc?, Cj),
-    role_blocks(NRs?, 1, Sc?, Rs?, Nm?, NSc?, Cx?, G?, P?, PwI?, B1),
-    conj_blocks(Cj?, NRs2?, Sc?, Rs2?, Nm?, NSc?, Cx?, G?, P?, PwI?, B2),
+    role_blocks(NRs?, 1, Sc?, Rs?, Nma?, NSc?, Cx?, G?, P?, PwI?, B1),
+    conj_blocks(Cj?, NRs2?, Sc?, Rs2?, Nmb?, NSc?, Cx?, G?, P?, PwI?, B2),
     blks_app(B1?, B2?, R).
 
 % The conditional atoms of the conjuncts of the head.
@@ -1453,3 +1454,7 @@ exported procedure intro_acts(NContract?, Preds?, IntroActs).
 intro_acts(NC, Rf, R?) :- ground(NC?), ground(Rf?) |
     plain_contract(NC?, C),
     intro_acts1(NC?, C?, Rf?, R).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

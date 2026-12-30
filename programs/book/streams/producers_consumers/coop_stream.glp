@@ -19,4 +19,4 @@ coop_write(N, Xs?) :- integer(N?) | coop_write(N?, N?, Xs).
 
 procedure coop_write(Integer?, Integer?, CoopStream).
 coop_write(N, 0, switch(Xs)) :- coop_read(N?, Xs?).
-coop_write(N, K, [N?|Xs?]) :- K? > 0 | K1 := K? - 1, coop_write(N?, K1?, Xs).
+coop_write(N, K, [N?|Xs?]) :- K? > 0, integer(N?) | K1 := K? - 1, coop_write(N?, K1?, Xs).

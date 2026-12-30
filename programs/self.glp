@@ -389,6 +389,8 @@ procedure integer(Integer?).
 procedure number(Number?).
 procedure real(Real?).
 procedure string(String?).
+% term_text(S?): the reader reads the string S as one ground term.
+procedure term_text(String?).
 procedure constant(Constant?).
 procedure compound(_?).
 procedure list(_?).
@@ -502,7 +504,8 @@ procedure '_tuple_to_list'(_?, Stream(_)).
 procedure '_string_concat'(List(String)?, String).
 procedure '_term_to_string'(_?, String).
 procedure '_hash'(String?, Hash).
-procedure(X) '_string_to_term'(String?, X).
+procedure '_string_to_term'(String?, Term).
+procedure '_string_to_characters'(String?, List(String)).
 
 % Time and random
 procedure '_now'(Integer).
@@ -981,15 +984,26 @@ hash(S, H?) :-
   ground(S?) |
   '_hash'(S?, H).
 
-% string_to_term(S, T): T is the ground term the reader reads from the string
-% S, the converse of term_to_string: term_to_string(T, S), string_to_term(S?,
-% T1) gives T1 equal to T; the kernel aborts where S is not the text of one
-% ground term.  T is of the type its reader expects, as a message received is
-% (Udi, 2026-11-25 22:52 UTC, approving it; GLP-Spec appendix-guards, "Text").
-procedure(X) string_to_term(String?, X).
+% string_to_term(S, T): T is the ground term the reader reads from the string S,
+% so for a ground term T, term_to_string(T, S), string_to_term(S?, T1) gives T1
+% equal to T.  A program that receives a text tests it by term_text, and has a
+% clause guarded by otherwise for a text that is not a term (GLP-Spec
+% appendix-guards, "Text").
+procedure string_to_term(String?, Term).
 string_to_term(S, T?) :-
-  string(S?) |
+  term_text(S?) |
   '_string_to_term'(S?, T).
+
+% string_to_characters(S, Cs): Cs is the list of the characters of the string
+% S in their order, each a string of one character, so that
+% string_to_characters(S, Cs), string_concat(Cs?, S1) gives S1 the characters
+% of S.  The empty string has the empty list, and the empty list, a String,
+% the characters [ and ].  The order @< compares two characters by their codes
+% (GLP-Spec appendix-guards, "Text").
+procedure string_to_characters(String?, List(String)).
+string_to_characters(S, Cs?) :-
+  string(S?) |
+  '_string_to_characters'(S?, Cs).
 
 % =============================================================================
 % UNIV (=../2, ..=/2)

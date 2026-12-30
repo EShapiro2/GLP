@@ -306,8 +306,9 @@ agent(Id, [introduced(O, _, no)|UserIn], NetIn, Outs, Host) :-
 agent(Id, [msg(person, Id1, install(App, M, CSig, Ui))|UserIn], NetIn, Outs,
       host(Apps, Atts, Pend, Trusted)) :-
     Id? =?= Id1?, ground(App?), ground(Trusted?) |
-    verify_install(M?, CSig?, Trusted?, V),
-    install_step(V?, App?, CSig?, Ui?, Apps?, Apps1),
+    duplicate(CSig?, CSiga, CSigb),
+    verify_install(M?, CSiga?, Trusted?, V),
+    install_step(V?, App?, CSigb?, Ui?, Apps?, Apps1),
     agent(Id?, UserIn?, NetIn?, Outs?, host(Apps1?, Atts?, Pend?, Trusted?)).
 
 %% Activate a mini-app installed here (GSA paper, Section 3, "A grassroots
@@ -462,8 +463,9 @@ agent(Id, UserIn, [msg(From, Id1, introduce(Other, Mine?, Theirs))|NetIn], Outs,
 agent(Id, UserIn, [msg(From, Id1, invite(Src, InvSig, End))|NetIn], Outs,
       host(Apps, Atts, Pend, Trusted)) :-
     Id? =?= Id1?, ground(From?), ground(Src?) |
-    signature(InvSig?, Sg),
-    invite_signed(Sg?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?,
+    duplicate(InvSig?, InvSiga, InvSigb),
+    signature(InvSiga?, Sg),
+    invite_signed(Sg?, Id?, From?, Src?, InvSigb?, End?, UserIn?, NetIn?, Outs?,
                   host(Apps?, Atts?, Pend?, Trusted?)).
 
 %% The handshake, at the inviter: the invitee joins with its undertaking,
@@ -611,7 +613,7 @@ app_idle(_, [], []).
 %% list passed through.
 procedure app_module(Constant?, AppList?, AppList, AppLookup).
 app_module(App, [app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest?], found(M?)) :-
-    App? =?= A? | true.
+    App? =?= A?, module(M?) | true.
 app_module(App, [E | Rest], [E? | Rest1?], L?) :-
     otherwise | app_module(App?, Rest?, Rest1, L).
 app_module(_, [], [], missing).
@@ -625,7 +627,7 @@ app_module(_, [], [], missing).
 %% the template miniapp/3 is the root's, and opaque_type/3 reads the type's
 %% identity off the module value.
 procedure identities(Module?, String, Constant).
-identities(M, Src?, T?) :-
+identities(M, Src?, T?) :- module(M?) |
     decompose_module(M?, _, Src, _),
     opaque_type(miniapp/3, M?, H),
     find_type(miniapp/3, H?, T).
@@ -666,14 +668,15 @@ ranges_meet(_, _, false) :- otherwise | true.
 %% the other end kept, with the friend and the source identity, until the
 %% handshake.
 procedure invite_step(AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
-invite_step(found(M), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+invite_step(found(M), Id, App, Friend, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :- ground(Friend?) |
     decompose_module(M?, _, Src, _),
+    duplicate(Src?, Srca, Srcb, Srcc),
     new_channel(Mine, Theirs),
     self_key(K),
-    sign(invitation(Src?, Friend?), K?, InvSig),
-    send_os(msg(Friend?, invite(Src?, InvSig?, Theirs?)), Outs?, Outs1),
+    sign(invitation(Srca?, Friend?), K?, InvSig),
+    send_os(msg(Friend?, invite(Srcb?, InvSig?, Theirs?)), Outs?, Outs1),
     agent(Id?, UserIn?, NetIn?, Outs1?,
-          host(Apps?, Atts?, [invited(App?, Friend?, Src?, Mine?) | Pend?], Trusted?)).
+          host(Apps?, Atts?, [invited(App?, Friend?, Srcc?, Mine?) | Pend?], Trusted?)).
 invite_step(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs?, Host?).
 
@@ -700,10 +703,11 @@ close_kept(none).
 %% it from From has arrived, join; where it has not, the consent waits for it.
 %% A mini-app not installed here is nothing to consent to.
 procedure consent_lookup(AppLookup?, Key?, Constant?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
-consent_lookup(found(M), Id, App, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+consent_lookup(found(M), Id, App, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :- ground(From?) |
     decompose_module(M?, _, Src, _),
-    take_offer(Src?, From?, Pend?, Pend1, Offer),
-    consent_step(Offer?, Id?, App?, From?, Src?, UserIn?, NetIn?, Outs?,
+    duplicate(Src?, Srca, Srcb),
+    take_offer(Srca?, From?, Pend?, Pend1, Offer),
+    consent_step(Offer?, Id?, App?, From?, Srcb?, UserIn?, NetIn?, Outs?,
                  host(Apps?, Atts?, Pend1?, Trusted?)).
 consent_lookup(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs?, Host?).
@@ -711,10 +715,11 @@ consent_lookup(missing, Id, _, _, UserIn, NetIn, Outs, Host) :-
 %% decline_lookup(L, Id, From, ...): the person declines the offer from From
 %% of the mini-app installed here, by its source identity.
 procedure decline_lookup(AppLookup?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, Host?).
-decline_lookup(found(M), Id, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+decline_lookup(found(M), Id, From, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :- ground(From?) |
     decompose_module(M?, _, Src, _),
-    take_offer(Src?, From?, Pend?, Pend1, Offer),
-    decline_step(Offer?, Id?, From?, Src?, UserIn?, NetIn?, Outs?,
+    duplicate(Src?, Srca, Srcb),
+    take_offer(Srca?, From?, Pend?, Pend1, Offer),
+    decline_step(Offer?, Id?, From?, Srcb?, UserIn?, NetIn?, Outs?,
                  host(Apps?, Atts?, Pend1?, Trusted?)).
 decline_lookup(missing, Id, _, UserIn, NetIn, Outs, Host) :-
     agent(Id?, UserIn?, NetIn?, Outs?, Host?).
@@ -757,7 +762,7 @@ decline_step(offer(ch(_, [])), Id, From, Src, UserIn, NetIn, Outs, Host) :-
 %% the offer is refused by the path an invitation that does not check takes,
 %% its end closed, and nothing is delivered (Section 6.1).
 procedure invite_signed(Signature?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-invite_signed(Sg, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, Host) :-
+invite_signed(Sg, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, Host) :- ground(Id?), string(Src?) |
     invite_check(Sg?, Src?, Id?, Ok),
     offer_step(Ok?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?, Host?).
 
@@ -769,7 +774,7 @@ invite_check(signed(_, _, invitation(Src1, Me)), Src, Id, true) :- Src? =?= Src1
 invite_check(_, _, _, false) :- otherwise | true.
 
 procedure offer_step(Constant?, Key?, Key?, String?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-offer_step(true, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+offer_step(true, Id, From, Src, InvSig, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :- ground(From?), string(Src?) |
     take_consent(Src?, From?, Pend?, Pend1, C),
     offer_consent(C?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?,
                   host(Apps?, Atts?, Pend1?, Trusted?)).
@@ -799,7 +804,7 @@ tell_invited(none, _, Outs, Outs?).
 %% here whose source identity is Src, from its certificate; none where none is.
 procedure app_of_source(String?, AppList?, AppList, Named).
 app_of_source(Src, [app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest1?], N?) :-
-    ground(Src?), ground(A?) |
+    ground(Src?), ground(A?), module(M?) |
     decompose_module(M?, _, S, _),
     source_step(S?, Src?, A?, Rest?, Rest1, N).
 app_of_source(_, [], [], none).
@@ -816,14 +821,14 @@ source_step(_, Src, _, Rest, Rest1?, N?) :- otherwise | app_of_source(Src?, Rest
 %% (Shipping the certified program to an invitee that lacks it is not
 %% implemented: such an invitee declines.)
 procedure do_join(Key?, Constant?, Key?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-do_join(Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+do_join(Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :- constant(App?), string(Src?) |
     app_module(App?, Apps?, Apps1, L),
     join_verify(L?, Src?, Ok),
     join_step(Ok?, Id?, App?, From?, Src?, End?, UserIn?, NetIn?, Outs?,
               host(Apps1?, Atts?, Pend?, Trusted?)).
 
 procedure join_step(Joined?, Key?, Constant?, Key?, String?, RootChannel(Opaque)?, UserInStream?, NetInStream?, OutputsList?, Host?).
-join_step(ok(V, T), Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :-
+join_step(ok(V, T), Id, App, From, Src, End, UserIn, NetIn, Outs, host(Apps, Atts, Pend, Trusted)) :- ground(From?), string(Src?) |
     self_key(K),
     sign(undertaking(Src?), K?, U),
     send_os(msg(From?, join(Src?, V?, T?, U?)), Outs?, Outs1),
@@ -839,7 +844,7 @@ join_step(refused, Id, _, From, Src, ch(_, []), UserIn, NetIn, Outs, Host) :-
 %% registry"): its version(Current, Back) and the type identity of the entry
 %% template's opaque instance at its type, which the join carries.
 procedure join_verify(AppLookup?, String?, Joined).
-join_verify(found(M), Src, Ok?) :-
+join_verify(found(M), Src, Ok?) :- module(M?) |
     identities(M?, Src1, T1),
     program_version(M?, V1),
     source_match(Src?, Src1?, V1?, T1?, Ok).
@@ -887,7 +892,7 @@ handshake(true, kept(App, End), Apps, Apps1?, V, T, Ok?, kept(App?, End?)) :-
 handshake(_, I, Apps, Apps?, _, _, refused, I?) :- otherwise | true.
 
 procedure identity_check(AppLookup?, ProgramVersion?, Constant?, Verdict).
-identity_check(found(M), V, T, Ok?) :-
+identity_check(found(M), V, T, Ok?) :- module(M?) |
     identities(M?, _, T1),
     program_version(M?, V1),
     ranges_meet(V?, V1?, R),
@@ -906,7 +911,7 @@ identity_match(_, _, _, _, refused) :- otherwise | true.
 %% unsigned --- a forgery --- the join is refused, the end kept closed, and no
 %% conversation opens (Section 8.1).
 procedure join_signed(Signature?, Key?, Key?, String?, ProgramVersion?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
-join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :- ground(From?), string(Src?), constant(T?) |
     undertaking_check(Sg?, Src?, Ok0),
     take_invited(From?, Src?, Pend?, Pend1, I),
     handshake(Ok0?, I?, Apps?, Apps1, V?, T?, Ok, I1),
@@ -918,7 +923,7 @@ join_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trus
 %% invitee's being equal to it, go to the invitee, and the end kept goes to
 %% this side's execution.
 procedure root_step(Verdict?, Kept?, Key?, Key?, String?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
-root_step(ok(M), kept(App, Mine), Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+root_step(ok(M), kept(App, Mine), Id, From, Src, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :- module(M?), ground(Id?), ground(From?), string(Src?) |
     self_key(K),
     sign(undertaking(Src?), K?, Up),
     program_version(M?, V),
@@ -939,7 +944,7 @@ root_step(_, I, Id, _, _, _, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
 %% accepted; where it is unsigned --- a forgery --- no end is accepted, the end
 %% is closed, and nothing is delivered (Section 8.1).
 procedure root_signed(Signature?, Key?, Key?, String?, ProgramVersion?, Constant?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
-root_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+root_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :- ground(From?), string(Src?) |
     undertaking_check(Sg?, Src?, Ok0),
     take_joining(From?, Src?, Pend?, Pend1, I),
     handshake(Ok0?, I?, Apps?, Apps1, V?, T?, Ok, I1),
@@ -948,7 +953,7 @@ root_signed(Sg, Id, From, Src, V, T, UserIn, NetIn, Outs, Apps, Atts, Pend, Trus
 
 procedure accept_root_step(Verdict?, Kept?, Key?, Key?, UserInStream?, NetInStream?, OutputsList?, AppList?, Kin?, PendingInv?, Trust?).
 accept_root_step(ok(M), kept(App, End), Id, From, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
-    ground(App?) |
+    ground(App?), ground(Id?) |
     deliver(App?, From?, End?, Id?, M?, Apps?, Apps1, UserIn?, UserIn1),
     agent(Id?, UserIn1?, NetIn?, Outs?, host(Apps1?, Atts?, Pend?, Trusted?)).
 accept_root_step(_, I, Id, _, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
@@ -991,7 +996,7 @@ deliver(_, _, _, _, _, [], [], UserIn, UserIn?).
 procedure activate_app(Constant?, Key?, AppList?, AppList, UserInStream?, UserInStream).
 activate_app(App, Id, [app(A, M, C, idle(Ui)) | Rest],
              [app(A?, M?, C?, running(Sg)) | Rest?], UserIn, UserIn1?) :-
-    App? =?= A? |
+    App? =?= A?, module(M?) |
     activate(M?, Id?, Ui?, Sg?, Up),
     inject_requests(App?, Up?, UserIn?, UserIn1).
 activate_app(App, Id, [E | Rest], [E? | Rest1?], UserIn, UserIn1?) :-
@@ -1007,7 +1012,7 @@ activate_app(_, _, [], [], UserIn, UserIn?).
 %% by, its grants held at Opaque standing at the positions of the template's
 %% parameter (the one step back).
 procedure activate(Module?, Key?, PersonChannel(Opaque)?, Stream(SgToApp(Opaque))?, Stream(AppToSg)).
-activate(M, Id, Ui, Sg, Up?) :-
+activate(M, Id, Ui, Sg, Up?) :- module(M?) |
     opaque_type(miniapp/3, M?, H),
     find_type(miniapp/3, H?, T),
     run(miniapp(Id?, Ui?, ch(Sg?, Up)), T?, M?).
@@ -1062,7 +1067,7 @@ procedure(T) idle_channel(PersonChannel(T)?).
 idle_channel(ch([_ | Gs], Ds?)) :- idle_channel(ch(Gs?, Ds)).
 
 procedure app_names(AppList?, AppList, Stream(Constant)).
-app_names([app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest1?], [A? | Names?]) :-
+app_names([app(A, M, C, St) | Rest], [app(A?, M?, C?, St?) | Rest1?], [A? | Names?]) :- constant(A?) |
     app_names(Rest?, Rest1, Names).
 app_names([], [], []).
 
@@ -1096,7 +1101,7 @@ anchor_is(Parts, _, false, Parts?) :- otherwise | true.
 %% every link and every round it brings.
 procedure may_release(Stream(Term)?, Constant?, PendingInv?, PendingInv, Constant).
 may_release(Parts, S, [intro_ok(W) | Rest], [intro_ok(W?) | Rest1?], B?) :-
-    ground(Parts?), ground(S?) |
+    ground(Parts?), ground(S?), ground(W?) |
     mr_intro(Parts?, S?, W?, Rest?, Rest1, B).
 may_release(Parts, S, [P | Rest], [P? | Rest1?], B?) :-
     otherwise | may_release(Parts?, S?, Rest?, Rest1, B).
@@ -1134,7 +1139,7 @@ accepted_intro(none, Other, Pend, [intro_ok(Other?) | Pend?]).
 %% the friend being introduced.  Via is read here and handed on, as Via1, to
 %% accepted_intro: a reader of a type that is not constant is read once.
 procedure release_by_sender(AnchorFriend?, PendingInv?, PendingInv, AnchorFriend).
-release_by_sender(found(Via), Pend, Pend1?, found(Via?)) :- rbs(Via?, Pend?, Pend1).
+release_by_sender(found(Via), Pend, Pend1?, found(Via?)) :- ground(Via?) | rbs(Via?, Pend?, Pend1).
 release_by_sender(none, Pend, Pend?, none).
 
 procedure rbs(Constant?, PendingInv?, PendingInv).
@@ -1159,7 +1164,7 @@ pending_step(true, Name, _, Id, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) 
 %% report --- the person accepting the introduction the link came with ---
 %% releases it in its turn.  A link reported before its volition and then
 %% forgotten is a link nothing can ever release.
-pending_step(false, Name, S, Id, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :-
+pending_step(false, Name, S, Id, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted) :- ground(S?) |
     forward_pending(Name?, S?, Apps?, Apps1, Name1),
     agent(Id?, UserIn?, NetIn?, Outs?,
           host(Apps1?, Atts?, [held(Name1?, S?) | Pend?], Trusted?)).
@@ -1169,7 +1174,7 @@ pending_step(false, Name, S, Id, UserIn, NetIn, Outs, Apps, Atts, Pend, Trusted)
 %% that is not constant is read once.
 procedure forward_pending(GlobalName?, Key?, AppList?, AppList, GlobalName).
 forward_pending(Name, S, [app(A, M, C, running(Sg?)) | Rest], [app(A?, M?, C?, running(Sg1)) | Rest1?], Name1?) :-
-    ground(Name?) |
+    ground(Name?), ground(S?) |
     push_down(held(Name?, S?), Sg, Sg1?),
     forward_pending(Name?, S?, Rest?, Rest1, Name1).
 forward_pending(Name, S, [E | Rest], [E? | Rest1?], Name1?) :-
@@ -1249,3 +1254,9 @@ send_step(found(_), _, Target, Text, Outs, Outs1?) :-
     send_os(msg(Target?, text(Text?)), Outs?, Outs1).
 send_step(none, _, Target, _, Outs, Outs1?) :-
     send_user(msg(agent, person, not_a_friend(Target?)), Outs?, Outs1).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

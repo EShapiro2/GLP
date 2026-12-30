@@ -169,7 +169,7 @@ use(X, A?, R?) :- ground(q(X?)), split(X?, A, _) | copy(X?, R).
 ''', 'use(pair(1, 2), A, R)'), {'A': '1', 'R': 'pair(1,2)'});
     });
 
-    test('matched with a constant it needs no ground guard', () async {
+    test('matched with a constant: the defined guard implies it ground', () async {
       expect(await answers('''
 M ::= on.
 procedure is_on(M?).
@@ -192,6 +192,84 @@ use(X, A?, R?) :- split(X?, A, _) | copy(X?, R).
             'X? occurs in the defined guard "split(X?, A, _)" and again in the clause',
             'no guard makes it ground',
           ]));
+    });
+
+    // GLP-Spec glp.tex, Remark "Guards and SRSW": "if X? occurs in a guard,
+    // its paired writer X must occur in the head and X? may additionally occur
+    // once in the body, but where the guard is a defined guard only if X is
+    // ground-guarded"; Definition "SRSW of a Guarded Clause": SO holds of the
+    // head, the defined guards and the body.
+    final alias = '''
+$_pairs
+procedure alias(P?, P).
+alias(X, X?).
+''';
+
+    test('a whole variable, not ground: refused in the body', () {
+      expect(
+          () => engine.loadSource('''
+$alias
+procedure use(P?, P, P).
+use(X, A?, R?) :- alias(X?, A) | copy(X?, R).
+''', filename: 'whole_variable.glp'),
+          refusal(['Reader variable "X?" occurs 2 times']));
+    });
+
+    test('a whole variable, not ground: refused in two defined guards', () {
+      expect(
+          () => engine.loadSource('''
+$alias
+procedure use(P?, P, P).
+use(X, A?, R?) :- alias(X?, A), alias(X?, R) | true.
+''', filename: 'two_guards.glp'),
+          refusal(['Reader variable "X?" occurs 2 times']));
+    });
+
+    test('a whole variable, not ground: refused in the head', () {
+      expect(
+          () => engine.loadSource('''
+$alias
+procedure use(P?, P, P).
+use(X, A?, X?) :- alias(X?, A) | true.
+''', filename: 'and_head.glp'),
+          refusal(['Reader variable "X?" occurs 2 times']));
+    });
+
+    test('a whole variable, ground: it may occur again', () async {
+      expect(await answers('''
+$alias
+procedure use(P?, P, P).
+use(X, A?, R?) :- ground(X?), alias(X?, A) | copy(X?, R).
+''', 'use(pair(1, 2), A, R)'), {'A': 'pair(1,2)', 'R': 'pair(1,2)'});
+    });
+
+    test('of a constant type: it may occur again where a guard implies it '
+        'ground', () async {
+      const decls = '''
+procedure alias(Integer?, Integer).
+alias(X, X?).
+procedure copy(Integer?, Integer).
+copy(X, X?).
+procedure use(Integer?, Integer, Integer).
+''';
+      expect(
+          () => engine.loadSource('''
+$decls
+use(X, A?, R?) :- alias(X?, A) | copy(X?, R).
+''', filename: 'constant_twice.glp'),
+          refusal(['Reader variable "X?" occurs 2 times']));
+      expect(await answers('''
+$decls
+use(X, A?, R?) :- integer(X?), alias(X?, A) | copy(X?, R).
+''', 'use(1, A, R)'), {'A': '1', 'R': '1'});
+    });
+
+    test('in a guard of the runtime and in a defined guard: legal', () async {
+      expect(await answers('''
+$alias
+procedure use(P?, P).
+use(X, A?) :- known(X?), alias(X?, A) | true.
+''', 'use(pair(1, 2), A)'), {'A': 'pair(1,2)'});
     });
   });
 }

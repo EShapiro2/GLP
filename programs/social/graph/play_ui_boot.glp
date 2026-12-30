@@ -75,7 +75,7 @@ ui_alice(Me, B, Ns, [msg(person, Me?, connect(B?)) | Cs?]) :-
 
 procedure ui_alice_run(Key?, Key?, Stream(ActorNotice)?, UserInStream).
 ui_alice_run(Me, B, [msg(agent, person, connected(F)) | Ns], [msg(person, Me?, send(B?, hello)) | Cs?]) :-
-    F? =?= B? |
+    F? =?= B?, ground(Me?) |
     ui_drain(Me?, so_nice_to_hear_from_you_bob, Ns?, Cs).
 ui_alice_run(Me, B, [_ | Ns], Cs?) :- otherwise | ui_alice_run(Me?, B?, Ns?, Cs).
 ui_alice_run(_, _, [], []).
@@ -90,7 +90,7 @@ ui_charlie(Me, B, Ns, [msg(person, Me?, connect(B?)) | Cs?]) :-
 procedure ui_charlie_run(Key?, Key?, Stream(ActorNotice)?, UserInStream).
 ui_charlie_run(Me, B, [msg(agent, person, connected(F)) | Ns],
                [msg(person, Me?, send(B?, hi)), msg(person, Me?, unfriend(B?)) | Cs?]) :-
-    F? =?= B? |
+    F? =?= B?, ground(Me?) |
     ui_drain(Me?, cheers_bob, Ns?, Cs).
 ui_charlie_run(Me, B, [_ | Ns], Cs?) :- otherwise | ui_charlie_run(Me?, B?, Ns?, Cs).
 ui_charlie_run(_, _, [], []).

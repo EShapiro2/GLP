@@ -330,14 +330,16 @@ procedure (T?)*p.
       expect(
           s,
           contains('run_card_w(Id, W, [V | Vs], Done, Gs, Gs1?, '
-              '[draw(Id?, W?, card_w(V?)) | Ds?]) :- ground(W?), ground(V?) | '
+              '[draw(Id?, W?, card_w(V?)) | Ds?]) :- '
+              'ground(Id?), ground(W?), ground(V?) | '
               'run_card_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).'));
       // A refresh draws the last view again and reaches no question; a grant
       // input(Id, P, R) goes on to the questions (vGLP d433f71, Section 6.3).
       expect(
           s,
           contains('run_card_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, '
-              '[draw(Id?, W?, card_w(V?)) | Ds?]) :- ground(W?), ground(V?) | '
+              '[draw(Id?, W?, card_w(V?)) | Ds?]) :- '
+              'ground(Id?), ground(W?), ground(V?) | '
               'run_card_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).'));
       expect(
           s,
@@ -347,7 +349,8 @@ procedure (T?)*p.
       expect(
           s,
           contains('run_card_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, '
-              '[draw(Id?, W?, card_w(V?)) | Ds?]) :- ground(W?), ground(V?) | '
+              '[draw(Id?, W?, card_w(V?)) | Ds?]) :- '
+              'ground(Id?), ground(W?), ground(V?) | '
               'run_card_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).'));
     });
 

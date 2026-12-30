@@ -59,9 +59,6 @@ GlpEngine _engineWith(String source, String filename) {
   return engine;
 }
 
-/// [term], dereferenced, printed.
-String _show(GlpEngine engine, rt.Term? term) => _shown(engine.runtime, term);
-
 /// [term], dereferenced on [runtime]'s heap, printed; an unbound variable as
 /// `_`.
 String _shown(GlpRuntime runtime, rt.Term? term) {
@@ -351,29 +348,42 @@ q([X, X]) :- X? > 0 | true.
   // The body under the writer mgu: each body occurrence of the writer is the
   // term the head gave it.
   group('a writer twice in the body runs, given the head\'s term', () {
-    late GlpEngine e;
-    setUpAll(() {
-      e = _engineWith('''
+    // A typed program has no such clause: "A writer that occurs more than once
+    // in C occurs only in H" (TGLP well-typing.tex, Definition "Well-Typed
+    // Clause", condition 4).  So the programs are compiled and posted here
+    // without the type checker.
+    test('refused in a typed program', () {
+      expect(
+          () => _engineWith('''
 Asked ::= s(Term?).
 procedure dups(Term?, Asked, Asked).
 dups(X, Y?, Z?) :- ground(X?) | Y = s(X), Z = s(X).
-''', 'dup.glp');
+''', 'dup.glp'),
+          throwsA(predicate(
+              (e) => '$e'.contains('The writer X occurs more than once, and it '
+                  'occurs outside the head'),
+              'the writer in the body refused')));
     });
 
-    // A writer at a consumed argument of a body goal is well-typed at no type
-    // (TGLP well-typing.tex), so the program is compiled and posted here
-    // without the type checker.
     final program = GlpCompiler().compile('''
+dups(X, Y?, Z?) :- ground(X?) | eq(Y, s(X)), eq(Z, s(X)).
 dupt(X, Y?, Z?) :- ground(X?) | eq(Y, X), eq(Z, X).
 eq(A?, A).
 later(Y?, Z?) :- dupt(X?, Y, Z), eq(X, 7).
 ''');
 
     test('in a structure', () async {
-      final r = await e.runGoal('dups(f(1, [a]), Y, Z)');
-      expect(r.succeeded, isTrue, reason: '${r.error}');
-      expect(_show(e, r.bindings['Y']), 's(f(1, .(a, [])))');
-      expect(_show(e, r.bindings['Z']), 's(f(1, .(a, [])))');
+      final (status, args, runtime) = _post(
+          program,
+          'dups/3',
+          (r) => [
+                _term(r, _s('f', [_c(1), _c('a')])),
+                _writer(r),
+                _writer(r)
+              ]);
+      expect(status, ExecutionStatus.succeeded);
+      expect(_shown(runtime, args[1]), 's(f(1, a))');
+      expect(_shown(runtime, args[2]), 's(f(1, a))');
     });
 
     test('at a goal\'s argument', () async {

@@ -1,0 +1,14 @@
+%% social_graph_boot.glp --- the scenario of the GLP paper's appendix "Social Graph
+%% Walkthrough" on three smartphones, one isolate for each agent, each running the
+%% program social_graph/.  The initial goal of each agent is
+%% agent(ch(_?, _), ch(_?, _)).  Its person is scripted: the first act names the
+%% agent, and the others are the commands of play 1 (boot.glp).
+
+procedure boot.
+boot :-
+    agent(ch(_?, _), ch(_?, _))@alice,
+    scripted_person(alice, ch(_?, _))@alice,
+    agent(ch(_?, _), ch(_?, _))@bob,
+    scripted_person(bob, ch(_?, _))@bob,
+    agent(ch(_?, _), ch(_?, _))@charlie,
+    scripted_person(charlie, ch(_?, _))@charlie.

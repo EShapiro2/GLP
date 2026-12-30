@@ -119,6 +119,7 @@ void registerStandardBodyKernels(BodyKernelRegistry registry) {
   registry.register('_term_to_string', 2, termToStringKernel);
   registry.register('_hash', 2, hashKernel);
   registry.register('_string_to_term', 2, stringToTermKernel);
+  registry.register('_string_to_characters', 2, stringToCharactersKernel);
 
   // Time operations
   registry.register('_now', 1, nowKernel);
@@ -2110,31 +2111,20 @@ BodyKernelResult termToStringKernel(GlpRuntime rt, List<Object?> args) {
   return bindResult(rt, args[1], text, kernel: "'_term_to_string'/2");
 }
 
-/// `'_string_to_term'(S?, T)` --- assigns T the ground term the reader reads
-/// from the string S, the converse of `'_term_to_string'`: for a ground term
-/// T, `term_to_string(T, S), string_to_term(S?, T1)` gives T1 equal to T.
-/// The kernel aborts where S is not a string or is not the text of one ground
-/// term, a variable in it included ("A body kernel whose precondition fails
-/// --- ... an argument out of its domain --- aborts").  Approved by Udi,
-/// 2026-11-25 22:52 UTC, for Chess's positions as text (Audit #157).
-BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
-  if (args.length != 2) {
-    return kernelAbort(
-        "[ABORT] '_string_to_term'/2: expected 2 arguments, got ${args.length}");
-  }
-  final s = _deref(rt, args[0]);
+/// The ground term the reader reads from the string [s], a [ConstTerm] or its
+/// value, and null where [s] is no string or is not the text of one ground term,
+/// as a text with a variable.  The guard term_text and the kernel
+/// '_string_to_term' both read by it (GLP-Spec appendix-guards.tex, "Text").
+Term? termOfText(Object? s) {
+  final v = s is ConstTerm ? s.value : s;
   // The empty list is a String, its characters [] (string_concat's "the empty
   // list contributes the characters []").
-  if (s is! ConstTerm || (s.value is! String && s.value != nil)) {
-    return kernelAbort(
-        "[ABORT] '_string_to_term'/2: the first argument is not a string: $s");
-  }
-  final text = s.value == nil ? '[]' : s.value as String;
-  final ast.Term read;
+  if (v is! String && v != nil) return null;
+  final text = v == nil ? '[]' : v as String;
   try {
     final m = Parser(Lexer('w($text).').tokenize()).parseModule();
     if (m.procedures.length != 1 || m.procedures.single.clauses.length != 1) {
-      throw const FormatException('not one term');
+      return null;
     }
     final c = m.procedures.single.clauses.single;
     if (c.head.functor != 'w' ||
@@ -2143,19 +2133,60 @@ BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
         (c.body ?? const []).isNotEmpty ||
         c.volitionGuard != null ||
         c.elseBranch != null) {
-      throw const FormatException('not one term');
+      return null;
     }
-    read = c.head.args.single;
+    return _groundTermOf(c.head.args.single);
   } on Object {
-    return kernelAbort(
-        "[ABORT] '_string_to_term'/2: the text is not one term: $text");
+    return null; // the text is not one term
   }
-  final t = _groundTermOf(read);
+}
+
+/// `'_string_to_term'(S?, T)` --- assigns T the ground term the reader reads
+/// from the string S (GLP-Spec appendix-guards.tex, "Text"): for a ground term
+/// T, `term_to_string(T, S), string_to_term(S?, T1)` gives T1 equal to T.  The
+/// clause of string_to_term/2 guards S by term_text; the kernel aborts where S
+/// is not the text of one ground term.
+BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
+  if (args.length != 2) {
+    return kernelAbort(
+        "[ABORT] '_string_to_term'/2: expected 2 arguments, got ${args.length}");
+  }
+  final s = _deref(rt, args[0]);
+  final t = termOfText(s);
   if (t == null) {
     return kernelAbort(
-        "[ABORT] '_string_to_term'/2: the text is not a ground term: $text");
+        "[ABORT] '_string_to_term'/2: not the text of one ground term: $s");
   }
   return bindResult(rt, args[1], t, kernel: "'_string_to_term'/2");
+}
+
+/// `'_string_to_characters'(S?, Cs)` --- assigns Cs the list of the characters
+/// of the string S in their order, each a string of one character, so that
+/// `string_to_characters(S, Cs), string_concat(Cs?, S1)` gives S1 the
+/// characters of S.  A character is a Unicode code point, as in the standard
+/// order of constants, `@<`, which compares strings by the codes of their
+/// characters.  The empty string has the empty list, and the empty list, which
+/// is a String, the characters `[` and `]`, as in `'_string_concat'`.  The
+/// kernel aborts where S is not a string.  The clause of
+/// string_to_characters/2 guards S a string.
+BodyKernelResult stringToCharactersKernel(GlpRuntime rt, List<Object?> args) {
+  if (args.length != 2) {
+    return kernelAbort(
+        "[ABORT] '_string_to_characters'/2: expected 2 arguments, got ${args.length}");
+  }
+  final s = _deref(rt, args[0]);
+  if (s is! ConstTerm || (s.value is! String && s.value != nil)) {
+    return kernelAbort(
+        "[ABORT] '_string_to_characters'/2: the first argument is not a string: $s");
+  }
+  final text = s.value == nil ? '[]' : s.value as String;
+  Term characters = ConstTerm(nil);
+  for (final code in text.runes.toList().reversed) {
+    characters =
+        StructTerm('.', [ConstTerm(String.fromCharCode(code)), characters]);
+  }
+  return bindResult(rt, args[1], characters,
+      kernel: "'_string_to_characters'/2");
 }
 
 /// The runtime term of the ground term [t] the reader read, a list as its

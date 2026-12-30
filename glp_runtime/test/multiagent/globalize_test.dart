@@ -7,6 +7,7 @@
 /// writers, and spawns global_send goals for readers.
 
 import 'package:test/test.dart';
+import 'package:glp_runtime/multiagent/global_send.dart';
 import 'package:glp_runtime/multiagent/global_writers_table.dart';
 import 'package:glp_runtime/multiagent/imported_writer_records.dart';
 import 'package:glp_runtime/multiagent/mad_helpers.dart';
@@ -35,6 +36,7 @@ void main() {
         remoteAgent: 'q',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
       );
 
       // Then:
@@ -69,6 +71,7 @@ void main() {
         remoteAgent: 'q',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
       );
 
       // Then:
@@ -104,6 +107,7 @@ void main() {
         remoteAgent: 'q',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
       );
 
       // Then:
@@ -145,6 +149,7 @@ void main() {
         remoteAgent: 'q',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
       );
 
       // Then: correctly processes variables at all nesting levels
@@ -176,6 +181,7 @@ void main() {
         remoteAgent: 'q',
         table: table,
         records: records,
+        goals: GlobalSendRegistry('t'),
       );
 
       // Then: indices 1, 2, 3 allocated in order (0 reserved for serializer)

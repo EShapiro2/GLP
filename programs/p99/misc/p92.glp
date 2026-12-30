@@ -103,8 +103,9 @@ ce2(none, Es, Node, V, Asg, Acc, Acc2?, Ok?) :-
 ce2(found(Wn), Es, Node, V, Asg, Acc, Acc2?, Ok?) :-
     integer(Wn?), integer(V?), ground(Es?), ground(Node?), ground(Asg?), ground(Acc?) |
     absdiff(V?, Wn?, D),
-    member_int(Acc?, D?, In),
-    ce3(In?, D?, Es?, Node?, V?, Asg?, Acc?, Acc2, Ok).
+    duplicate(D?, Da, Db),
+    member_int(Acc?, Da?, In),
+    ce3(In?, Db?, Es?, Node?, V?, Asg?, Acc?, Acc2, Ok).
 
 procedure ce3(Ans?, Integer?, VkEdges?, Constant?, Integer?, NumList?, IntList?, IntList, Ans).
 ce3(yes, _, _, _, _, _, _, [], no).
@@ -133,3 +134,7 @@ vklen([_|Xs], A, N?) :- A1 := A? + 1, vklen(Xs?, A1?, N).
 procedure vkrev(NumList?, NumList?, NumList).
 vkrev([], A, A?).
 vkrev([X|Xs], A, R?) :- vkrev(Xs?, [X?|A?], R).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

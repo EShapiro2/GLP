@@ -3,29 +3,32 @@
 
 %% One smartphone: the super-app's agent on the isolate's network under the person's own name, the mini-app read from its artefact beside the program and installed, and the person's acts by role over the two peers the person knows, P and Q, the first of whom invites them and the second of whom they connect to: alice knows bob and alf, alf knows alice and bob, bob knows alf and alice.  The mini-app's scripted person is activated under the role, which chooses its script, with the two keys the person knows, by which the script names its peers (programs/self.glp, the template miniapp_person/5).
 exported procedure gai_phone(Constant?, Key?, List(Key)?, NetInStream?).
-gai_phone(alice, Me, [P, Q], NetIn) :-
+gai_phone(alice, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gai.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gai_acts(Me?, P?, Q?, first, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, alice, [P?, Q?], PersonEnd?, Screen),
+    gai_acts(Me?, P?, Q?, first, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, alice, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gai_phone(alf, Me, [P, Q], NetIn) :-
+gai_phone(alf, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gai.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gai_acts(Me?, P?, Q?, later, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, alf, [P?, Q?], PersonEnd?, Screen),
+    gai_acts(Me?, P?, Q?, later, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, alf, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gai_phone(bob, Me, [P, Q], NetIn) :-
+gai_phone(bob, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
     load_file("gai.glpw", C),
-    certified(C?, CK, CSig),
+    duplicate(C?, Ca, Cb, Cc),
+    certified(Ca?, CK, CSig),
     new_channel(AppEnd, PersonEnd),
-    gai_acts(Me?, P?, Q?, later, C?, CK?, CSig?, AppEnd?, Out?, In),
-    miniapp_person_run(C?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
+    gai_acts(Me?, P?, Q?, later, Cb?, CK?, CSig?, AppEnd?, Out?, In),
+    miniapp_person_run(Cc?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% A person who knows other than two has no smartphone here.
 gai_phone(_, _, _, _) :- otherwise | true.
@@ -95,3 +98,7 @@ person_at([D0, _], [D, S], M, Id, Role, Ps, PEnd, Screen?) :-
     find_type(miniapp_person/5, [D?, S?], T),
     run(miniapp_person(Id?, Role?, Ps?, PEnd?, Screen), T?, M?).
 person_at(_, _, _, _, _, _, PEnd, []) :- otherwise | hold_person(PEnd?).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

@@ -338,7 +338,7 @@ Phase ::= awaiting ; deposited ; released ; opening ; open ; closed.
 %% K fresh coins of Issuer in F, serials from Serial up.
 procedure create_coins(Key?, Constant?, Integer?, Integer?, Stream(Instrument)).
 create_coins(Issuer, F, K, Serial, [coin(Issuer?, F?, Serial?)|Rest?]) :-
-    K? > 0 |
+    K? > 0, ground(Issuer?), constant(F?), integer(Serial?) |
     K1 := K? - 1,
     S1 := Serial? + 1,
     create_coins(Issuer?, F?, K1?, S1?, Rest).
@@ -347,7 +347,7 @@ create_coins(_, _, 0, _, []).
 %% K fresh bonds of Issuer in F maturing at D, serials from Serial up.
 procedure create_bonds(Key?, Constant?, Integer?, Integer?, Integer?, Stream(Instrument)).
 create_bonds(Issuer, F, D, K, Serial, [bond(Issuer?, F?, D?, Serial?)|Rest?]) :-
-    K? > 0 |
+    K? > 0, ground(Issuer?), constant(F?), integer(D?), integer(Serial?) |
     K1 := K? - 1,
     S1 := Serial? + 1,
     create_bonds(Issuer?, F?, D?, K1?, S1?, Rest).
@@ -480,7 +480,7 @@ menu_of(_, [], Acc, Acc?).
 %% accept.
 procedure add_acceptances(Key?, Constant?, Integer?, Stream(Acceptance)?, Stream(Acceptance)).
 add_acceptances(U, F, L, As, [accepts(U?, F?)|As1?]) :-
-    L? > 0 |
+    L? > 0, ground(U?), constant(F?) |
     L1 := L? - 1,
     add_acceptances(U?, F?, L1?, As?, As1).
 add_acceptances(_, _, 0, As, As?).

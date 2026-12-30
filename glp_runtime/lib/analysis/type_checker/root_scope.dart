@@ -60,6 +60,7 @@ const Set<String> builtinProcedures = {
   'number/1',
   'real/1',
   'string/1',
+  'term_text/1',
   'constant/1',
   'compound/1',
   'list/1',
@@ -141,6 +142,7 @@ const Set<String> builtinProcedures = {
   '_term_to_string/2',
   '_hash/2',
   '_string_to_term/2',
+  '_string_to_characters/2',
   // Time and random
   '_now/1',
   '_set_clock/1',

@@ -6,7 +6,9 @@
 // analyzer's grounding table and negatable set, and the partial evaluator's
 // redundant-guard cases.  Until then each marked its argument grounded, so a
 // clause guarded by `atom(X?)` or `tuple(X?)` could read X? as often as it
-// liked although the language gave neither guard a meaning.
+// liked although the language gave neither guard a meaning.  Such a name is
+// analysed as a defined guard, whose occurrence of X? counts as the body's two
+// do (GLP-Spec glp.tex, Definition "SRSW of a Guarded Clause").
 
 import 'package:test/test.dart';
 import 'package:glp_runtime/compiler/compiler.dart';
@@ -21,7 +23,7 @@ p(X) :- $name(X?) | q(X?), q(X?).
 '''),
           throwsA(predicate((e) => e
               .toString()
-              .contains('Reader variable "X?" occurs 2 times'))));
+              .contains('Reader variable "X?" occurs 3 times'))));
     });
   }
 

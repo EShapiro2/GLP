@@ -55,10 +55,10 @@ procedure go(MsgChannel?, Result).
 go(Ch, R?) :- peek(Ch?, R).
 ''', filename: 'named_channel.glp'),
         isTrue);
-    final r = await engine.runGoal('go(ch([ack(x)], []), R)');
+    final r = await engine.runGoal('go(ch([ack(x)], Out), R)');
     expect(r.succeeded, isTrue, reason: '${r.error}');
     expect('${r.bindings['R']}', contains('got'));
-    final n = await engine.runGoal('go(ch([nack], []), R)');
+    final n = await engine.runGoal('go(ch([nack], Out), R)');
     expect(_v(n.bindings['R']), 'none');
   });
 
@@ -72,7 +72,7 @@ procedure go(Channel(Stream(Msg), Stream(Msg))?, Result).
 go(Ch, R?) :- peek(Ch?, R).
 ''', filename: 'template_channel.glp'),
         isTrue);
-    final r = await engine.runGoal('go(ch([ack(x)], []), R)');
+    final r = await engine.runGoal('go(ch([ack(x)], Out), R)');
     expect(r.succeeded, isTrue, reason: '${r.error}');
   });
 

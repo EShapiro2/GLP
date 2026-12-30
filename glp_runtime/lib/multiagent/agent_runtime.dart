@@ -816,11 +816,11 @@ class AgentRuntime {
     //   agent(ch(UserIn?, UserOut), ch(NetIn?, NetOut)), send_to_user(UserOut?),
     //   send_to_net(NetOut?)
     //
-    // "The runtime holds the writer of the first channel's reader for the
-    // person's input, renders the first channel's output to the person, holds
-    // the writer of the second channel's reader as the index-0 serializer
-    // entry, and takes the second channel's output as the agent's network
-    // output" (IGLP, Implementation Notes, "Boot"; "a deployed agent is
+    // "The runtime holds the writer of the person-to-machine stream, renders
+    // the machine-to-person stream to the person, holds the writer of the
+    // second channel's reader as the index-0 serializer entry, and takes the
+    // second channel's output as the agent's network output" (IGLP,
+    // Implementation Notes, "Boot"; "a deployed agent is
     // spawned by its application with the same initial goal").  The host
     // holds UserIn's writer, to inject the person's acts, and NetIn's, the
     // index-0 serializer entry (IGLP Definition Index-0 Serializer);
@@ -855,7 +855,7 @@ class AgentRuntime {
     _ctx!.wp.initializeSerializerEntry(netInWriter);
     _log('INIT: Serializer entry initialized, netIn=$netInWriter');
 
-    // The person's input stream (Dart injects ground terms), and the network
+    // The person-to-machine stream (Dart injects ground terms), and the network
     // input stream (receives from MadContext).
     _userInput = posted.inputs['UserIn'];
     _netInput = posted.inputs['NetIn'];
@@ -1674,7 +1674,8 @@ class AgentRuntime {
   // USER INPUT
   // =========================================================================
 
-  /// Inject the person's act, a ground term, into the person's input stream.
+  /// Inject the person's act, a ground term, into the person-to-machine
+  /// stream.
   /// The person acts through the user interface, and the acts arrive as
   /// ground terms, never as text (GSG, Appendix "The Prototype's Screens",
   /// and Section 3, "What the super-app grants a mini-app", (ib)).  The act is

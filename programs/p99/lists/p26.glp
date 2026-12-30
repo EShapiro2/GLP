@@ -31,7 +31,7 @@ procedure expand(CombState?, Items(CombState, IntList)).
 expand(st(0, _, _, Acc), [sol(R?)]) :-
     rev(Acc?, [], R).
 expand(st(K, From, N, Acc), Items?) :-
-    K? > 0 |
+    K? > 0, integer(N?) |
     Last := N? - K? + 1,
     choices(From?, Last?, K?, N?, Acc?, Items).
 
@@ -39,13 +39,18 @@ expand(st(K, From, N, Acc), Items?) :-
 procedure choices(Integer?, Integer?, Integer?, Integer?, IntList?, Items(CombState, IntList)).
 choices(I, Last, _, _, _, []) :-
     I? > Last? | true.
-choices(I, Last, K, N, Acc, [node(st(K1?, I1?, N?, [I?|Acc?]))|Items?]) :-
-    I? =< Last?, ground(Acc?) |
+choices(I, Last, K, N, Acc, [node(st(K1?, I1a?, N?, [I?|Acc?]))|Items?]) :-
+    I? =< Last?, ground(Acc?), integer(K?), integer(N?) |
     K1 := K? - 1,
     I1 := I? + 1,
-    choices(I1?, Last?, K?, N?, Acc?, Items).
+    duplicate(I1?, I1a, I1b),
+    choices(I1b?, Last?, K?, N?, Acc?, Items).
 
 procedure rev(IntList?, IntList?, IntList).
 rev([], Acc, Acc?).
 rev([X|Xs], Acc, R?) :-
     rev(Xs?, [X?|Acc?], R).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

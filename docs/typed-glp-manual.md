@@ -1,7 +1,7 @@
 # Typed GLP Manual
 
-**Version**: 2.25
-**Date**: 2026-10-12
+**Version**: 2.26
+**Date**: 2026-12-30
 **Status**: ACTIVE
 
 This manual captures essential programming principles and advice for writing correct Typed GLP programs. It covers the SRSW (Single-Reader Single-Writer) constraint, type declarations, moding, modules, parameterized types, and common pitfalls.
@@ -43,7 +43,7 @@ Before addressing type errors, ensure all SRSW (Single-Reader Single-Writer) vio
 
 **How to identify SRSW errors:**
 - A variable appears as a writer in multiple places
-- A variable appears as a reader in multiple places (without constant-type or ground-guard relaxation)
+- A variable appears as a reader in multiple places (without a guard that implies it ground, §3)
 - A writer/reader pair is not properly threaded through a clause
 
 **Example SRSW error:**
@@ -275,11 +275,11 @@ This is the default for ordinary captures and constructions.  For forwarding a r
 
 ---
 
-## 3. SRSW Relaxation for Constant Types
+## 3. Several Readers of One Variable
 
 ### 3.1 The Rule
 
-TGLP's Definition "Constant Type" (`TGLP/sections/typed-glp.tex`, `def:constant-type`), with the relaxation SRSW* and Proposition "Readers of Constant Types" (`prop:constant-type-readers`) after it, under SRSW Relaxations, governs how often a reader of a constant type and its writer may occur in a clause, and is the authority.
+A reader occurs once in a clause, one of type `Integer`, `Constant` or any other constant type included, unless a guard implies that it is ground.  TGLP (`Moded-Types`, `sections/full/typed-constant-readers.tex`) is the authority: "The language does not have this extension now: a reader of constant type occurs once, as any reader does, unless a guard implies it ground."  A reader of type `MutualRef` may occur more than once (the same section).
 
 ### 3.2 Example
 
@@ -287,14 +287,22 @@ TGLP's Definition "Constant Type" (`TGLP/sections/typed-glp.tex`, `def:constant-
 Pair ::= pair(String, Integer).
 
 lookup(Key, V?, [pair(K, V)|Rest], [pair(K?, V?)|Rest?]) :-
-    Key? =?= K? | true.
+    Key? =?= K?, integer(V?) | true.
 ```
 
-Variable `V` has type `Integer`. The reader `V?` appears twice (arg 2 and arg 4). This is permitted because `Integer` is a constant type.
+The reader `V?` appears twice (arg 2 and arg 4), so the clause needs the guard `integer(V?)`.  `K?` needs none besides `=?=`, which implies that both its arguments are ground.
 
-### 3.3 Guard-Based Relaxation
+A guard makes the clause wait until the variable is assigned.  A guard tests a variable of the head, so a variable that the body assigns and reads twice goes to a procedure whose guard tests it:
 
-Alternatively, if a guard establishes that a variable is ground, both its writer and its reader may occur multiple times (GLP-Spec glp.tex and TGLP glp.tex, Remark "Guards and SRSW", `rem:guards-srsw`: "then both X and X? may occur multiple times in the clause"; §3.4):
+```prolog
+go(R?) :- src(N), twice(N?, R).
+
+twice(N, R?) :- integer(N?) | use(N?, N?, R).
+```
+
+### 3.3 The Guards
+
+If a guard establishes that a variable is ground, both its writer and its reader may occur multiple times (GLP-Spec glp.tex and TGLP glp.tex, Remark "Guards and SRSW", `rem:guards-srsw`: "then both X and X? may occur multiple times in the clause"; §3.4):
 
 ```prolog
 broadcast(Msg, Out1, Out2, Out3) :- ground(Msg?) |
@@ -303,7 +311,7 @@ broadcast(Msg, Out1, Out2, Out3) :- ground(Msg?) |
     send(Msg?, Out3).
 ```
 
-Guards that imply groundness include: `ground/1`, `integer/1`, `real/1`, `number/1`, `string/1`, `constant/1`, arithmetic comparisons (`</2`, `>/2`, etc.) and ground equality (`=?=`).  `=?\=` grounds nothing (the catalogue's Ground column "no"), and neither do `known/1` and `compound/1`.
+Guards that imply groundness include: `ground/1`, `integer/1`, `real/1`, `number/1`, `string/1`, `constant/1`, arithmetic comparisons (`</2`, `>/2`, etc.) and ground equality (`=?=`).  `=?\=` grounds nothing (the catalogue's Ground column "no"), and neither do `known/1` and `compound/1`.  A defined guard implies its argument ground where its unit clause has a ground term there: with `is_on(on).`, `is_on(X?)` succeeds only where `X?` is `on` (GLP-Spec glp.tex, ground positions).
 
 ---
 
@@ -325,10 +333,9 @@ foo(X, Y?) :- known(X?) | bar(X?, Y).
 
 Here `X?` appears twice in the clause — once in the guard (`known(X?)`) and once in the body (`bar(X?, Y)`).  The guard occurrence does not consume the single-reader allowance, so the single body occurrence is valid.  Note that `known/1` does not imply groundness, so this is not the ground-guard relaxation of Section 3.3 — it is the guard-occurrence rule.
 
-Under a groundness-implying guard on `X?`, both `X` and `X?` may occur more than once, in the head as in the body (`programs/tests/srsw/ground_writer_multi_ok.glp`):
+Under a groundness-implying guard on `X?`, `X?` may occur more than once in the clause, and `X` more than once in the head (`programs/tests/srsw/ground_writer_multi_ok.glp`):
 
 ```prolog
-w(X, Y?) :- integer(X?) | Y = s(X).
 two(R, R) :- ground(R?) | true.
 ```
 
@@ -900,6 +907,18 @@ Section 9.4 notes that `_` and `_?` in type definitions are type symbols (meanin
 
 The checker compares a writer and its reader only when both occur in one program. When a channel crosses a boundary the checker does not span — two modules typed against different message definitions, or two agents — each side is checked against its own definition and the two are never compared. If the producer's slot carries no `?` (it forwards a reader) while the consumer's slot carries `?` (it expects to write), both sides type-check yet the channel stalls: a reader meets a reader and never commits. Make the slot polarity identical on both sides. This is the runtime boundary of the Moded-Types paper, §Type-Compatible Attestation Between Agents.
 
+### 16.5 No Value Where the Other Party Gives It
+
+On a path of a clause head or a body goal that ends at a functor or a constant, mode inversions occur at most once (TGLP, `sections/well-typing.tex`, `def:well-typed-clause`, condition 4).  So a clause writes a variable, never a value, at a `?` slot of a term it gives.  By the same condition a writer that occurs more than once occurs only in the head, with no mode inversion above it: `s(X, r(X)) :- integer(X?) | true` with `procedure s(Integer?, R)` and `R ::= r(Integer?)` places the value of `X` where the reader of the output gives it, and is refused.
+
+```prolog
+procedure consumer(Channel(Stream(Item), Closed)?).
+boot :- produce(S), consumer(ch(S?, closed)).    %% refused: consumer gives the Out of its channel
+boot :- produce(S), consumer(ch(S?, _)).         %% accepted
+```
+
+A difference list is the same: a caller of `dl_to_list` writes `[1, 2, 3 | T?] \ T`, and `[1, 2, 3] \ []` is refused.
+
 ---
 
 ## 17. Parameterized Types
@@ -1173,6 +1192,7 @@ Consequences:
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 2.26 | 2026-12-30 | §3: a reader of a constant type occurs once unless a guard implies it ground, by TGLP (`076f1e7`; Udi, 2026-10-15), and the compiler refuses it otherwise; until then the section allowed it.  §16.5: a repeated writer, by the second sentence of condition 4 (Moded-Types `d2d1eba`) |
 | 2.25 | 2026-12-29 | §18.1 and §18.3: no program has `_` or `_?` in its types, by TGLP, and the type checker refuses it; meta-interpreters are no exception; the examples have `Term` |
 | 2.24 | 2026-10-12 | §3.4 states the Remark "Guards and SRSW" as GLP-Spec (`831f315`, Udi's sentence restored, 2026-10-12) and TGLP both state it, pointing to both: under a groundness-implying guard on `X?`, both `X` and `X?` may occur multiple times in the clause, in the head as in the body; the sentence that `X` still occurs once is gone (GLP, 2026-10-12 07:30 UTC). |
 | 2.23 | 2026-10-12 | §8.1 says what GLP-Spec says of guards and defined guards, Definition "Guarded Clause" and appendix "Guards, Kernel and Seam Predicates", and no more (GLP, 2026-10-12): the call-graph unfoldability rule, the recursion ban, the multi-clause PE limit and the error text `Unknown guard predicate`, in no paper, removed, with the "Practical implication" resting on them, §8.2's "safe special case" and §8.3's last sentence.  §3.5: the sentence that a type alias does not inherit the constant-type relaxation, which TGLP `b32934d` contradicts, deleted as GLP ruled (Integration, 2026-09-23), with the error, the workaround and the advice resting on it, and the heading that stated it; `MutualRef` among the primitive types (GLP-Spec "Predefined types"). |

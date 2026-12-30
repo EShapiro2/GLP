@@ -15,7 +15,7 @@ entry(_).
 Inv ::= inv(Module, Pair(Opaque, Opaque)).
 
 procedure host(Inv?).
-host(inv(M, P)) :-
+host(inv(M, P)) :- module(M?) |
     opaque_type(entry/1, M?, Hs),
     find_type(entry/1, Hs?, T),
     run(entry(P?), T?, M?).

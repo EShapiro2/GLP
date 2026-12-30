@@ -16,7 +16,7 @@ import 'package:test/test.dart';
 import 'package:glp_runtime/analysis/type_checker/type_checker.dart';
 import 'package:glp_runtime/analysis/type_checker/program_dfa.dart';
 import 'package:glp_runtime/analysis/type_checker/well_typed_clause.dart'
-    show constantTypedVariables;
+    show repeatableReaderVariables;
 import 'package:glp_runtime/compiler/lexer.dart';
 import 'package:glp_runtime/compiler/parser.dart';
 
@@ -88,16 +88,19 @@ bad(S, T?) :- an_integer(S?) | a_string(S?, T).
   });
 
   group('a guard types the occurrence it tests', () {
-    test('a guard gives its occurrence a constant type', () {
-      // The relaxation "Readers of constant types" is asked of the type each
-      // occurrence has, a guard's off the guard atom: a guard at an `Integer?`
-      // position gives X that type.
-      Set<String> constantIn(String clauseSource) {
+    test('a guard gives its occurrence the type MutualRef', () {
+      // "A reader of type MutualRef may occur more than once" (TGLP
+      // typed-constant-readers.tex) is asked of the type each occurrence has, a
+      // guard's off the guard atom: a guard at a `MutualRef?` position gives X
+      // that type, and one at an `Integer?` position gives it no such licence.
+      Set<String> repeatableIn(String clauseSource) {
         final module = Parser(Lexer('''
-Pair ::= p(Integer, Integer) ; q.
+RefOrInteger ::= MutualRef ; Integer.
+procedure a_ref(MutualRef?).
+a_ref(_) :- true.
 procedure an_integer(Integer?).
 an_integer(_) :- true.
-procedure twice(Pair?, Pair, Pair).
+procedure twice(RefOrInteger?, RefOrInteger, RefOrInteger).
 $clauseSource
 ''').tokenize()).parseModule();
         final env = buildModuleTypeEnvironment(module);
@@ -106,13 +109,15 @@ $clauseSource
             .singleWhere((p) => p.name == 'twice')
             .clauses
             .single;
-        return constantTypedVariables(clause, dfa, env);
+        return repeatableReaderVariables(clause, dfa, env);
       }
 
-      expect(constantIn('twice(X, X?, X?) :- an_integer(X?) | true.'),
+      expect(repeatableIn('twice(X, X?, X?) :- a_ref(X?) | true.'),
           contains('X'));
-      // The control: with no guard, X has its head type, Pair, no constant.
-      expect(constantIn('twice(X, X?, X?) :- true.'), isNot(contains('X')));
+      expect(repeatableIn('twice(X, X?, X?) :- an_integer(X?) | true.'),
+          isNot(contains('X')));
+      // The control: with no guard, X has its head type.
+      expect(repeatableIn('twice(X, X?, X?) :- true.'), isNot(contains('X')));
     });
   });
 }

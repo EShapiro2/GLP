@@ -34,7 +34,7 @@ tag([O|Os], [outcome(O?)|Out?]) :- tag(Os?, Out).
 tag([], []).
 
 procedure approved(YesNo?, Intro?, Consents?, Stream(AgentIn)).
-approved(yes, intro(P, R, S), Cs, [forward_intro(S?, intro(P?, R?, S?), Cs?)]).
+approved(yes, intro(P, R, S), Cs, [forward_intro(S?, intro(P?, R?, S?), Cs?)]) :- ground(S?) | true.
 approved(no, _, propose(Mine?, _), []) :- Mine = no.
 approved(no, _, accept(Mine?, _), []) :- Mine = no.
 

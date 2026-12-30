@@ -195,7 +195,7 @@ Script ::= [] ; [Step | Script].
 %% K fresh coins of Issuer, serials from Serial up.
 procedure create_coins(Key?, Integer?, Integer?, Stream(Coin)).
 create_coins(Issuer, K, Serial, [coin(Issuer?, Serial?)|Rest?]) :-
-    K? > 0 |
+    K? > 0, ground(Issuer?), integer(Serial?) |
     K1 := K? - 1,
     S1 := Serial? + 1,
     create_coins(Issuer?, K1?, S1?, Rest).

@@ -33,15 +33,22 @@ Map<String, List<Term>> unitClausesOf(Map<String, List<Clause>> clauses) {
   return unitClauses;
 }
 
-/// The guard predicates ("name/arity") [program]'s guards unfold as defined
-/// guards: [scope]'s unit clauses and the program's own, as
-/// [PartialEvaluator.transformDefinedGuards] takes them.  The type checker asks
-/// it of a clause as written, to check a defined guard's arguments as a
-/// built-in guard's are (TGLP typed-glp.tex, "Type checking of guards").
-Set<String> definedGuardKeys(Program program, {TypeEnvironment? scope}) => {
-      ...unitClausesOf(scope?.scopeClauses ?? const {}).keys,
-      ...PartialEvaluator()._collectUnitClauses(program).keys,
+/// The defined guards [program]'s guards may call, by "name/arity", each with
+/// the head arguments of its unit clause: [scope]'s and the program's own, the
+/// program's shadowing the scope's.
+Map<String, List<Term>> definedGuardsOf(Program program,
+        {TypeEnvironment? scope}) =>
+    {
+      ...unitClausesOf(scope?.scopeClauses ?? const {}),
+      ...PartialEvaluator()._collectUnitClauses(program),
     };
+
+/// The guard predicates ("name/arity") [program]'s guards unfold as defined
+/// guards ([definedGuardsOf]).  The type checker asks it of a clause as
+/// written, to check a defined guard's arguments as a built-in guard's are
+/// (TGLP typed-glp.tex, "Type checking of guards").
+Set<String> definedGuardKeys(Program program, {TypeEnvironment? scope}) =>
+    definedGuardsOf(program, scope: scope).keys.toSet();
 
 // ============================================================================
 // UNIFICATION RESULTS
@@ -93,10 +100,7 @@ class PartialEvaluator {
   /// checked in, passed in ([TypeEnvironment.scopeClauses]); a linked program
   /// carries the root self.glp's among its own procedures and needs none.
   Program transformDefinedGuards(Program program, {TypeEnvironment? scope}) {
-    final unitClauses = {
-      ...unitClausesOf(scope?.scopeClauses ?? const {}),
-      ..._collectUnitClauses(program)
-    };
+    final unitClauses = definedGuardsOf(program, scope: scope);
     final allProcedures = _collectAllProcedures(program);
 
     List<Procedure> transformedProcedures = [];
@@ -194,7 +198,7 @@ class PartialEvaluator {
           // This is a defined guard - reduce it
           // Rename unit clause variables to fresh names
           final renamedArgs = _renameUnitClauseVars(unitClauses[key]!);
-          _countReaders(currentHead, currentGuards, currentBody);
+          _countReaders(currentHead, currentGuards, currentBody, unitClauses);
 
           // Unify guard arguments with unit clause arguments
           final result = _glpUnifyForPE(guard.args, renamedArgs);
@@ -309,7 +313,8 @@ class PartialEvaluator {
 
   /// Set [_repeatedReaders] and add to [_grounded] for a clause of [head],
   /// [guards] and [body].
-  void _countReaders(Atom head, List<Guard> guards, List<Goal>? body) {
+  void _countReaders(Atom head, List<Guard> guards, List<Goal>? body,
+      Map<String, List<Term>> unitClauses) {
     _repeatedReaders.clear();
     final seen = <String>{};
     void count(Term t) {
@@ -321,7 +326,7 @@ class PartialEvaluator {
     head.args.forEach(count);
     for (final g in guards) {
       g.args.forEach(count);
-      _grounded.addAll(groundedBy(g).map((v) => v.name));
+      _grounded.addAll(groundedBy(g, unitClauses).map((v) => v.name));
     }
     for (final g in body ?? const <Goal>[]) {
       g.args.forEach(count);

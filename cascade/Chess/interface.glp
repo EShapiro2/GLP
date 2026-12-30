@@ -320,6 +320,8 @@ interface([
   compiled(draw_r, 2),
   compiled(autodraw_r, 2),
   compiled(plies_r, 2),
+  compiled(read_pos, 2),
+  compiled(read_move, 2),
   compiled(term_pos, 2),
   compiled(pos_ok, 4),
   compiled(term_move, 2),

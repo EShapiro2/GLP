@@ -2,13 +2,18 @@
 %% position is closed.  It is mad_w_probe.glp with `ch(S?, closed)` in place of
 %% `ch(S?, _)`, and that one line is the whole difference between them.
 %%
+%% The type checker refuses it (TGLP, Definition "Well-Typed Clause", condition
+%% 4: mode inversions occur at most once on a path that ends at a constant).
+%% bob_consumer gives the Out of its channel, and the goal
+%% bob_consumer(ch(S?, closed)) gives it in place of bob_consumer.
+%%
 %% No agent/4, no mediator, no UI. Alice MAD-sends a bare writer (wrapped in
 %% w/1) to Bob. Bob's producer matches it against the nested READER pattern
 %% w(W?) and forwards it onto a local channel stream; Bob's consumer tries to
 %% pull it back off the channel into the nested reader pattern wrapped(Y?), in
 %% its head.
 %%
-%% What it reports, and what each report means:
+%% What it reported until condition 4, and what each report meant:
 %%
 %%   bob_produced     => a `_w`-backed reader DID match a nested clause head.
 %%                       This is the `_w` admissibility the file was built to
@@ -26,7 +31,8 @@
 %% mad_w_probe.glp supplies an unassigned writer there instead, which is
 %% assigned the head's reader, and it matches.
 %%
-%% Run via glp_multiagent/test/mad_w_clean_test.dart (two isolates).
+%% glp_multiagent/test/mad_w_clean_test.dart holds an agent of it to the
+%% refusal, and it is in NEGATIVE_FILES of test/run_all_tests.sh.
 
 
 %% What crosses: a bare writer of Done wrapped in w/1, addressed as msg/2; what

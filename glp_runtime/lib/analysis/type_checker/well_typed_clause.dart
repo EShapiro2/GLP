@@ -25,6 +25,7 @@ import 'root_scope.dart';
 import 'param_expansion.dart';
 import 'type_identity.dart' show bareInlinedParameters;
 import '../../compiler/ast.dart' as ast;
+import '../../compiler/guard_groundness.dart' show groundedBy, variablesOf;
 import '../../compiler/glp_printer.dart' show constantSource;
 
 // =============================================================================
@@ -176,6 +177,24 @@ class HeadError extends ClauseError {
   @override
   String get message =>
       'Head of $procedureName is not well-typed:\n  ${termErrorLines(termErrors)}';
+
+  @override
+  String toString() => message;
+}
+
+/// A writer that occurs more than once in a clause, where Definition
+/// "Well-Typed Clause", condition 4, does not allow it.
+class RepeatedWriterError extends ClauseError {
+  final String writer;
+  final String where;
+
+  RepeatedWriterError(this.writer, this.where);
+
+  @override
+  String get message =>
+      'The writer $writer occurs more than once, and $where: a repeated writer '
+      'occurs only in the head, with no mode inversion above it (Definition '
+      '"Well-Typed Clause", condition 4)';
 
   @override
   String toString() => message;
@@ -365,8 +384,8 @@ ClauseCheckResult checkClause(
   // is the keys that collide, below, that are those pairs.
   //
   // EVERY body occurrence is kept, not the first.  Condition 3 is "for every
-  // variable pair X and X? in C", and a reader of a constant type may occur
-  // more than once (TGLP typed-glp.tex, SRSW*), so each of its body occurrences
+  // variable pair X and X? in C", and a reader that a guard implies
+  // ground may occur more than once (Remark "Guards and SRSW"), so each of its body occurrences
   // is a pair with the head's and is compared with it.  Until 2026-09-27 only
   // the first was kept (putIfAbsent), and a second occurrence at a type the
   // head's is not within went unchecked.
@@ -515,7 +534,7 @@ ClauseCheckResult checkClause(
         //
         // A key an EARLIER BODY ATOM carries is the same source form occurring
         // again in the body, which SRSW admits only under a relaxation (a
-        // reader of a constant type, SRSW*).  It is no pair with the earlier
+        // guard that implies the reader ground, or the type MutualRef).  It is no pair with the earlier
         // occurrence, but it is one with the body occurrence of its partner,
         // so it is kept for condition 3(a) ([_checkBodyBodyPairs]).
         if (variableLocations[varKey] != 'head') {
@@ -571,6 +590,10 @@ ClauseCheckResult checkClause(
   if (headErrors.isNotEmpty) {
     errors.insert(headErrorsAt, HeadError(clause.headFunctor, headErrors));
   }
+
+  // Definition (Well-Typed Clause), condition 4, on the writers that occur
+  // more than once.
+  errors.addAll(_repeatedWriters(clause, modedHeadTerm));
 
   // Step 3: Check variable pair duality across clause, a head occurrence at
   // the type a guard narrowed it to where one did.
@@ -1091,23 +1114,20 @@ List<GuardMeetError> definedGuardMeetErrors(ast.Clause clause,
   return errors;
 }
 
-/// The base names of the variables of [clause] whose type at some occurrence
-/// is a CONSTANT TYPE (TGLP `typed-glp.tex`, \mypara{Readers of constant
-/// types}).  Proposition "Readers of Constant Types" licenses several
-/// occurrences of such a reader, its paired writer occurring once, and the
-/// relaxation "holds wherever the occurrences sit --- in the head, nested within
-/// an argument, or in the body --- since it rests on what the term is and not on
-/// where it is read."
+/// The base names of the variables of [clause] a reader of which may occur
+/// more than once by the type of some occurrence ([licensesRepeatedReader]):
+/// "A reader of type `MutualRef` may occur more than once" (TGLP
+/// `typed-constant-readers.tex`).
 ///
-/// So the question is asked of EVERY occurrence, and of the type the occurrence
+/// The question is asked of EVERY occurrence, and of the type the occurrence
 /// has (Definition "Type Assignment": the state the automaton reaches by the
 /// path from the root to that position), not of the top-level type name of a
 /// head argument.  A head occurrence's type comes off the moded head
 /// (Definition "Moded Head"), a body occurrence's off the produced moded term of
 /// its unit goal, and a guard's off the guard atom, guards being type-checked as
-/// a conjunction with the body.  One occurrence carrying a constant type
-/// settles it: the type of any occurrence bounds the values the variable may
-/// carry, and a constant type bounds them to constants.
+/// a conjunction with the body: `is_mutual_ref(Ref?)`, declared
+/// `procedure is_mutual_ref(MutualRef?)`, gives the occurrence it tests the
+/// type `MutualRef?` it narrows it to ("Type checking of guards").
 ///
 /// The key is the BASE name --- the moded head carries `X` at the key `X?` and
 /// `X?` at the key `X` (Definition "Moded Head", step 2), and SRSW counts a
@@ -1115,26 +1135,11 @@ List<GuardMeetError> definedGuardMeetErrors(ast.Clause clause,
 ///
 /// Errors are not collected: this is asked of clauses the checker has passed or
 /// will reject on its own, and an occurrence whose path is inconsistent simply
-/// yields no type and licenses nothing.
-Set<String> constantTypedVariables(
-        ast.Clause clause, ProgramDFA dfa, TypeEnvironment env) =>
-    _variablesTypedAtSomeOccurrence(
-        clause, dfa, env, (state) => isConstantType(state, env.types));
-
-/// The base names of the variables of [clause] a reader of which may occur
-/// more than once by the type of some occurrence ([licensesRepeatedReader]): a
-/// constant type, as [constantTypedVariables] asks, or `MutualRef` --- "A
-/// reader of type `MutualRef` may also occur more than once" (TGLP
-/// `typed-glp.tex`, 350eb7d).  Each occurrence's type is asked as there: the
-/// head's off the moded head, a body goal's off its produced moded term, and a
-/// guard's off the guard atom, so `is_mutual_ref(Ref?)` --- declared
-/// `procedure is_mutual_ref(MutualRef?)` --- gives the occurrence it tests the
-/// type `MutualRef?` it narrows it to ("Type checking of guards").  This is what
-/// the analyzer's SRSW check asks.
+/// yields no type and licenses nothing.  This is what the analyzer's SRSW check
+/// asks.
 Set<String> repeatableReaderVariables(
         ast.Clause clause, ProgramDFA dfa, TypeEnvironment env) =>
-    _variablesTypedAtSomeOccurrence(
-        clause, dfa, env, (state) => licensesRepeatedReader(state, env.types));
+    _variablesTypedAtSomeOccurrence(clause, dfa, env, licensesRepeatedReader);
 
 Set<String> _variablesTypedAtSomeOccurrence(ast.Clause clause, ProgramDFA dfa,
     TypeEnvironment env, bool Function(DFAState) qualifies) {
@@ -2295,6 +2300,9 @@ WellTypedResult _checkModedTermPerArg(
     });
   }
 
+  // Definition (Well-Typed Clause), condition 4.
+  errors.addAll(_secondInversions(modedTerm, head));
+
   // Check duality within this term, every occurrence of a writer against
   // every occurrence of its reader.
   errors.addAll(_checkTermDuality(variableTypes, dfa, open, head));
@@ -2322,6 +2330,107 @@ WellTypedResult _checkModedTermPerArg(
     errors: errors,
     repeats: repeats,
   );
+}
+
+/// Condition 4 of TGLP's Definition "Well-Typed Clause": on every path of the
+/// moded head, and of every moded body goal, that ends at a functor or a
+/// constant, mode inversions occur at most once, counted from the root.  The
+/// root of a moded head is consumed and that of a moded body goal is produced.
+/// So below its first mode inversion a clause writes variables only where the
+/// mode is again the root's, and gives no value where the other party gives it.
+///
+/// An error for each path of [atom] whose second mode inversion is at a
+/// functor or a constant.  The time is linear in the size of [atom].
+List<WellTypedError> _secondInversions(ModedCompound atom, bool head) {
+  final errors = <WellTypedError>[];
+  final root = head ? Mode.consume : Mode.produce;
+  final stack = <(ModedTerm, bool, PathLink)>[];
+  void push(ModedCompound t, bool inverted, PathLink link) {
+    for (var i = t.args.length - 1; i >= 0; i--) {
+      if (t.args[i] is ModedVariable) continue;
+      stack.add(
+          (t.args[i], inverted, PathLink(pathStepOf(t.args[i], i + 1), link)));
+    }
+  }
+
+  push(atom, false, PathLink(pathStepOf(atom, 0), null));
+  while (stack.isNotEmpty) {
+    final (t, above, link) = stack.removeLast();
+    if (above && t.mode == root) {
+      errors.add(InconsistentPathError(ModedPath.ending(link),
+          'a second mode inversion at ${link.step.symbol}: only a variable is written there (Definition "Well-Typed Clause", condition 4)'));
+      continue;
+    }
+    if (t is ModedCompound) push(t, above || t.mode != root, link);
+  }
+  return errors;
+}
+
+/// Condition 4 of TGLP's Definition "Well-Typed Clause", its second sentence:
+/// "A writer that occurs more than once in C occurs only in H, and no path to
+/// it in H' has a mode inversion."  A clause that has it below a mode
+/// inversion, or in its body, would place a value where another party assigns
+/// it: with `R ::= r(Integer?)` and `procedure s(Integer?, R)`, the clause
+/// `s(X, r(X)) :- integer(X?) | true`.
+///
+/// Only a ground-guarded writer may occur more than once at all.  Another one
+/// is the SRSW check's to refuse, which names the missing guard
+/// ([Analyzer.checkSRSWAndGuards]), so none is reported here.
+///
+/// [modedHead] is H', in which the reader X? is in the place of the writer X
+/// of H (Definition "Moded Head").
+List<RepeatedWriterError> _repeatedWriters(
+    TypedClause clause, ModedTerm? modedHead) {
+  final inHead = <String, int>{};
+  final inBody = <String, int>{};
+  void count(ast.Goal goal, Map<String, int> counts) {
+    for (final arg in _unspawned(goal).args) {
+      for (final v in variablesOf(arg)) {
+        if (v.isReader || v.name.startsWith('_')) continue;
+        counts[v.name] = (counts[v.name] ?? 0) + 1;
+      }
+    }
+  }
+
+  count(clause.head, inHead);
+  for (final atom in clause.bodyAtoms) {
+    count(atom, inBody);
+  }
+  final repeated = {
+    for (final x in {...inHead.keys, ...inBody.keys})
+      if ((inHead[x] ?? 0) + (inBody[x] ?? 0) > 1) x
+  };
+  if (repeated.isEmpty) return const [];
+  repeated.retainAll({
+    for (final g in clause.guardAtoms)
+      for (final v in groundedBy(
+          ast.Guard(g.functor, g.args, g.line, g.column), const {}))
+        if (v.isReader) v.name
+  });
+  if (repeated.isEmpty) return const [];
+
+  // The variables below a mode inversion in H'.
+  final inverted = <String>{};
+  final stack = <(ModedTerm, bool)>[if (modedHead != null) (modedHead, false)];
+  while (stack.isNotEmpty) {
+    final (t, above) = stack.removeLast();
+    final below = above || t.mode != Mode.consume;
+    if (t is ModedVariable) {
+      if (below && t.isReader) inverted.add(t.name);
+    } else if (t is ModedCompound) {
+      for (final a in t.args) {
+        stack.add((a, below));
+      }
+    }
+  }
+
+  return [
+    for (final x in repeated)
+      if (inBody.containsKey(x))
+        RepeatedWriterError(x, 'it occurs outside the head')
+      else if (inverted.contains(x))
+        RepeatedWriterError(x, 'a mode inversion is above it in the head')
+  ];
 }
 
 /// Check duality within a term (same logic as well_typed_term.dart).  A pair
@@ -2537,8 +2646,8 @@ ClauseDualityError? _bodyBodyPairError(
 /// the first body occurrence of each key only.
 ///
 /// TGLP def:well-typed-clause condition 3 is "for every variable pair X and X?
-/// in C", and a reader of a constant type may occur in the body more than once
-/// (TGLP typed-glp.tex, SRSW*), so each body occurrence of X? is a pair with
+/// in C", and a reader of type MutualRef may occur in the body more than once
+/// (TGLP typed-constant-readers.tex), so each body occurrence of X? is a pair with
 /// the body occurrence of X and is compared with it.  [bodyOccurrences] holds,
 /// for each key whose first occurrence is in the body, every body occurrence in
 /// order, with the body atom it sits in; the pair of the two first occurrences
@@ -2593,8 +2702,8 @@ List<ClauseDualityError> _checkBodyBodyPairs(
 /// side of EVERY pair it is in --- each body occurrence with the body goal it
 /// sits in --- collected in [checkClause] where the body key met the head's.
 /// Each is compared with the head's: condition 3 is "for every variable pair",
-/// and a reader of a constant type may occur in the body more than once
-/// (SRSW*).
+/// and a reader that a guard implies ground may occur in the body more than
+/// once (Remark "Guards and SRSW").
 List<ClauseDualityError> _checkHeadBodyPairs(
   Map<String, VariableTypeInfo> headTypes,
   Map<String, String> headLocations,

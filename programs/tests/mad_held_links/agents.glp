@@ -31,7 +31,7 @@ carol_init(_, _) :- otherwise | true.
 %% and authorise the link; ignore anything else on the input stream.
 procedure answer_reports(Key?, Stream(NetIn)?).
 answer_reports(Me, [pending_link(G, S) | In]) :-
-    ground(G?), ground(S?) |
+    ground(G?), ground(S?), ground(Me?) |
     send_to_user([held(Me?, G?, S?)]),
     authorise_link(G?, authorise),
     answer_reports(Me?, In?).

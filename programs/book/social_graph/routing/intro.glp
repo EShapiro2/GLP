@@ -1,0 +1,19 @@
+%% The handshake of an introduction: each party waits for the other's ack or nack
+%% on the setup channel, and its agent gets the result on its user input.
+exported procedure intro_await_peer(Key?, IntroChannel?, IntroResult).
+intro_await_peer(Other, ch([ack(_)|ChIn], ChOut?),
+                 intro_result(Other?, ch(ChIn?, ChOut))).
+intro_await_peer(Other, ch([nack|_], []),
+                 intro_rejected(Other?)).
+intro_await_peer(Other, ch([], []), intro_rejected(Other?)).
+intro_await_peer(Other, ch([_|ChIn], ChOut?), Result?) :-
+    otherwise |
+    intro_await_peer(Other?, ch(ChIn?, ChOut), Result).
+
+exported procedure inject_intro_result(IntroResult?, UserInStream?, UserInStream).
+inject_intro_result(intro_result(Other, Ch), Ys, [intro_result(Other?, Ch?)|Ys?]) :-
+    ground(Other?) | true.
+inject_intro_result(intro_rejected(Other), Ys, [intro_rejected(Other?)|Ys?]) :-
+    ground(Other?) | true.
+inject_intro_result(Res, [Y|Ys], [Y?|Ys1?]) :-
+    inject_intro_result(Res?, Ys?, Ys1).

@@ -13,4 +13,4 @@ procedure monitor(Integer?, Stream(CounterCall)?).
 monitor(_, []).
 monitor(N, [inc|In]) :- N1 := N? + 1, monitor(N1?, In?).
 monitor(N, [dec|In]) :- N1 := N? - 1, monitor(N1?, In?).
-monitor(N, [read(N?)|In]) :- monitor(N?, In?).
+monitor(N, [read(N?)|In]) :- integer(N?) | monitor(N?, In?).

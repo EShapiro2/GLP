@@ -80,7 +80,7 @@ acts(Me, [list_unnamed(Tag, D, Email, Vis) | In]) :- ground(Me?) |
     sign(listing(Me?, Email?, none, Vis?), Me?, Signed),
     send_list(Tag?, D?, Me?, Signed?),
     acts(Me?, In?).
-acts(Me, [supply(Tag, D, Rv, RvAddr, Serial, Offset) | In]) :- ground(Me?) |
+acts(Me, [supply(Tag, D, Rv, RvAddr, Serial, Offset) | In]) :- ground(Me?), ground(Rv?) |
     make_link(Me?, Rv?, RvAddr?, Serial?, Offset?, Link),
     register_supply(Tag?, D?, Rv?, Me?, Link?),
     acts(Me?, In?).

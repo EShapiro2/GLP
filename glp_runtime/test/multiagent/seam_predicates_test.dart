@@ -679,7 +679,7 @@ stop :- remove(nearby(pan)), remove(nearby(lan)).
       final engine = _engine(out, _SeamNetwork());
       engine.loadSource('''
 procedure watch(Constant?, Stream(Presence)?).
-watch(N, [P|S]) :- ground(P?) | send_to_user([N?]), watch(N?, S?).
+watch(N, [P|S]) :- ground(P?), constant(N?) | send_to_user([N?]), watch(N?, S?).
 watch(N, []) :- send_to_user([closed(N?)]).
 procedure go.
 go :- declare(nearby(pan, S1)), watch(first, S1?), declare(nearby(pan, S2)),
@@ -852,7 +852,7 @@ stop :- remove(public_address), remove(network), remove(network).
       final engine = _engine(out, _SeamNetwork());
       engine.loadSource('''
 procedure watch(Constant?, Stream(PeerAddress)?).
-watch(N, [X|S]) :- ground(X?) | send_to_user([N?]), watch(N?, S?).
+watch(N, [X|S]) :- ground(X?), constant(N?) | send_to_user([N?]), watch(N?, S?).
 watch(N, []) :- send_to_user([closed(N?)]).
 procedure go.
 go :- declare(public_address(S1)), watch(first, S1?),
@@ -1697,7 +1697,7 @@ more2([]) :- send_to_user([second(closed)]).
         final engine = _unboundEngine(out, mad: mad);
         engine.loadSource('''
 procedure watch(Constant?, Stream(Presence)?).
-watch(N, [P|S]) :- ground(P?) | send_to_user([seen(N?)]), watch(N?, S?).
+watch(N, [P|S]) :- ground(P?), constant(N?) | send_to_user([seen(N?)]), watch(N?, S?).
 watch(N, []) :- send_to_user([closed(N?)]).
 procedure go.
 go :- declare(nearby(pan, S1)), watch(first, S1?), declare(nearby(pan, S2)),

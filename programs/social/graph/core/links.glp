@@ -21,11 +21,13 @@ exported procedure links(Key?, List(RvServer)?, Directory?, Integer?, Stream(Lin
 links(Id, [rendezvous(Rv, RvAddr) | Ss], Dir, Last, [invite_link | Acts], Out?, Net?, Cmds?) :-
     ground(Id?), ground(Rv?), ground(RvAddr?), ground(Ss?), ground(Dir?), integer(Last?) |
     now(T),
-    next_serial(T?, Last?, S),
-    invite(Id?, Rv?, RvAddr?, S?, T?, Out1, Net1),
+    duplicate(T?, Ta, Tb),
+    next_serial(Ta?, Last?, S),
+    duplicate(S?, Sa, Sb),
+    invite(Id?, Rv?, RvAddr?, Sa?, Tb?, Out1, Net1),
     merge(Out1?, Out2?, Out),
     merge(Net1?, Net2?, Net),
-    links(Id?, [rendezvous(Rv?, RvAddr?) | Ss?], Dir?, S?, Acts?, Out2, Net2, Cmds).
+    links(Id?, [rendezvous(Rv?, RvAddr?) | Ss?], Dir?, Sb?, Acts?, Out2, Net2, Cmds).
 
 %% Invite by link with no rendezvous server named: refused, and told the reason.
 links(Id, [], Dir, Last, [invite_link | Acts], [msg(agent, person, rejected(no_rendezvous_server)) | Out?], Net?, Cmds?) :-
@@ -186,9 +188,10 @@ procedure day_links(Integer?, Key?, Key?, String?, Integer?, Integer?, List(Sign
 day_links(N, Id, Rv, RvAddr, Last, T, [L? | Ls?], Last1?, Out?, Net?, Net0) :-
     integer(N?), N? > 0, ground(Id?), ground(Rv?), ground(RvAddr?), integer(Last?), integer(T?) |
     next_serial(T?, Last?, S),
+    duplicate(S?, Sa, Sb),
     N1 := N? - 1,
-    day_link(Id?, Rv?, RvAddr?, S?, T?, L, Out1, Net, Net1?),
-    day_links(N1?, Id?, Rv?, RvAddr?, S?, T?, Ls, Last1, Out2, Net1, Net0?),
+    day_link(Id?, Rv?, RvAddr?, Sa?, T?, L, Out1, Net, Net1?),
+    day_links(N1?, Id?, Rv?, RvAddr?, Sb?, T?, Ls, Last1, Out2, Net1, Net0?),
     merge(Out1?, Out2?, Out).
 day_links(N, _, _, _, Last, _, [], Last?, [], Net0?, Net0) :-
     integer(N?), N? =< 0 | true.
@@ -222,3 +225,7 @@ unlist_to(D, Id, Signed, Reply?, [msg(D?, unlist(Id?, Signed?, Reply))]) :-
 procedure unlisted(UnlistReply?, AgentToUserStream).
 unlisted(unlisted, []).
 unlisted(rejected, [msg(agent, person, rejected(unlist))]).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

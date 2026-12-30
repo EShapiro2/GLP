@@ -37,20 +37,21 @@ feeder([it(bob, _)]).
 
 %% Boots: produce the stream, feed the same value to each consumer.
 exported procedure boot_guard.
-boot_guard :- produce(S), cons_guard(ch(S?, closed)).
+boot_guard :- produce(S), cons_guard(ch(S?, _)).
 
 exported procedure boot_head.
 boot_head :- produce(S), cons_head(S?).
 
 %% consumer's receive runs first on an unbound stream (suspends), feeder binds it later.
 exported procedure boot_chan_late.
-boot_chan_late :- consumer(ch(S?, closed)), feeder(S).
+boot_chan_late :- consumer(ch(S?, _)), feeder(S).
 
 %% Mirror mad_w_probe EXACTLY: channel with an UNBOUND (`_`) Out, polymorphic,
 %% named continuation used in the body. Same late-feed. If this fires otherwise
-%% (anon_otherwise) where boot_chan_late fails: a goal term against a head
-%% reader, the unbound Out is the trigger for the head match failing instead of
-%% suspending.
+%% (anon_otherwise) where boot_chan_late matches, the head reader Out? is the
+%% trigger for the head match failing instead of suspending.  Every boot gives
+%% its channel's Out a writer: the callee gives Out, so a goal that writes
+%% closed there is refused (TGLP, Definition "Well-Typed Clause", condition 4).
 procedure(W) consumer_anon(Channel(Stream(Item), W)?).
 consumer_anon(ch([it(_, R?)|In], Out?)) :- stash([keep(R)]), dropch(ch(In?, Out)), send_to_user([anon_matched]).
 consumer_anon(_)  :- otherwise | send_to_user([anon_otherwise]).

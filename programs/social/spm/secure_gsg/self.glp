@@ -174,9 +174,9 @@ add_known(Q, [], [Q?]).
 %% =============================================================================
 
 exported procedure secure_epoch_of(Agent?, SecureFMap?, SecureFMap, Integer).
-secure_epoch_of(Q, [full(Q1, E, K, S) | Rest], [full(Q1?, E?, K?, S?) | Rest?], E?) :- Q? =?= Q1? | true.
+secure_epoch_of(Q, [full(Q1, E, K, S) | Rest], [full(Q1?, E?, K?, S?) | Rest?], E?) :- Q? =?= Q1?, integer(E?) | true.
 secure_epoch_of(Q, [skeleton(Q1, K, S) | Rest], [skeleton(Q1?, K?, S?) | Rest?], 0) :- Q? =?= Q1? | true.
-secure_epoch_of(Q, [stub(Q1, E) | Rest], [stub(Q1?, E?) | Rest?], E?) :- Q? =?= Q1? | true.
+secure_epoch_of(Q, [stub(Q1, E) | Rest], [stub(Q1?, E?) | Rest?], E?) :- Q? =?= Q1?, integer(E?) | true.
 secure_epoch_of(Q, [Entry | Rest], [Entry? | Rest1?], E?) :- otherwise | secure_epoch_of(Q?, Rest?, Rest1, E).
 secure_epoch_of(_, [], [], 0).
 
@@ -225,21 +225,21 @@ exported procedure secure_broadcast_update(Agent?, Agent?, Integer?, SecureFMap?
 secure_broadcast_update(From, F, X, [full(R, E, K, S) | Rest], [full(R?, E?, K?, S?) | Rest1?],
                         [msg(From?, R?, stream_update(F?, X?)) | NewTail?],
                         Cont) :-
-    ground(From?), ground(F?), ground(X?) |
+    ground(From?), ground(F?), ground(X?), constant(R?) |
     secure_broadcast_update(From?, F?, X?, Rest?, Rest1, NewTail, Cont?).
 
 %% Recipient via skeleton entry (still in Rec).
 secure_broadcast_update(From, F, X, [skeleton(R, K, S) | Rest], [skeleton(R?, K?, S?) | Rest1?],
                         [msg(From?, R?, stream_update(F?, X?)) | NewTail?],
                         Cont) :-
-    ground(From?), ground(F?), ground(X?) |
+    ground(From?), ground(F?), ground(X?), constant(R?) |
     secure_broadcast_update(From?, F?, X?, Rest?, Rest1, NewTail, Cont?).
 
 %% Recipient via stub entry (still in Rec).
 secure_broadcast_update(From, F, X, [stub(R, E) | Rest], [stub(R?, E?) | Rest1?],
                         [msg(From?, R?, stream_update(F?, X?)) | NewTail?],
                         Cont) :-
-    ground(From?), ground(F?), ground(X?) |
+    ground(From?), ground(F?), ground(X?), constant(R?) |
     secure_broadcast_update(From?, F?, X?, Rest?, Rest1, NewTail, Cont?).
 
 %% Empty: alias arg 6 writer to arg 7 reader.
@@ -376,11 +376,11 @@ fof_inner_set(F, X, [], [fofe(F?, X?)]).
 %% {(f, epoch_p(f)) : f ∈ Rec_p} from FMap entries (paper §8.5), returning the
 %% map it reads.
 exported procedure build_friend_list(SecureFMap?, SecureFMap, FriendList).
-build_friend_list([full(F, E, K, S) | Rest], [full(F?, E?, K?, S?) | Map1?], [fe(F?, E?) | Rest1?]) :-
+build_friend_list([full(F, E, K, S) | Rest], [full(F?, E?, K?, S?) | Map1?], [fe(F?, E?) | Rest1?]) :- constant(F?), integer(E?) |
     build_friend_list(Rest?, Map1, Rest1).
-build_friend_list([skeleton(F, K, S) | Rest], [skeleton(F?, K?, S?) | Map1?], [fe(F?, 0) | Rest1?]) :-
+build_friend_list([skeleton(F, K, S) | Rest], [skeleton(F?, K?, S?) | Map1?], [fe(F?, 0) | Rest1?]) :- constant(F?) |
     build_friend_list(Rest?, Map1, Rest1).
-build_friend_list([stub(F, E) | Rest], [stub(F?, E?) | Map1?], [fe(F?, E?) | Rest1?]) :-
+build_friend_list([stub(F, E) | Rest], [stub(F?, E?) | Map1?], [fe(F?, E?) | Rest1?]) :- constant(F?), integer(E?) |
     build_friend_list(Rest?, Map1, Rest1).
 build_friend_list([], [], []).
 
@@ -395,15 +395,15 @@ exported procedure broadcast_checkpoint(Agent?, Integer?, IdentityRecord?, Ident
 
 broadcast_checkpoint(Id, Date, IR, IR1?, L, [full(R, E, K, S) | Rest], [full(R?, E?, K?, S?) | Rest1?],
                      [msg(Id?, R?, checkpoint(Date?, IR?, L?)) | NewTail?], Cont) :-
-    ground(Id?), ground(Date?), ground(IR?), ground(L?) |
+    ground(Id?), ground(Date?), ground(IR?), ground(L?), constant(R?) |
     broadcast_checkpoint(Id?, Date?, IR?, IR1, L?, Rest?, Rest1, NewTail, Cont?).
 broadcast_checkpoint(Id, Date, IR, IR1?, L, [skeleton(R, K, S) | Rest], [skeleton(R?, K?, S?) | Rest1?],
                      [msg(Id?, R?, checkpoint(Date?, IR?, L?)) | NewTail?], Cont) :-
-    ground(Id?), ground(Date?), ground(IR?), ground(L?) |
+    ground(Id?), ground(Date?), ground(IR?), ground(L?), constant(R?) |
     broadcast_checkpoint(Id?, Date?, IR?, IR1, L?, Rest?, Rest1, NewTail, Cont?).
 broadcast_checkpoint(Id, Date, IR, IR1?, L, [stub(R, E) | Rest], [stub(R?, E?) | Rest1?],
                      [msg(Id?, R?, checkpoint(Date?, IR?, L?)) | NewTail?], Cont) :-
-    ground(Id?), ground(Date?), ground(IR?), ground(L?) |
+    ground(Id?), ground(Date?), ground(IR?), ground(L?), constant(R?) |
     broadcast_checkpoint(Id?, Date?, IR?, IR1, L?, Rest?, Rest1, NewTail, Cont?).
 broadcast_checkpoint(_, _, IR, IR?, _, [], [], Cont?, Cont).
 
@@ -422,7 +422,7 @@ absorb_fof_pairs(Self, P, [fe(F, _) | Rest], FoFMap, FoFMap1?) :-
 %% Non-self pair: where epoch_r(p, f) < e, update FoFMap[P][F] and the
 %% symmetric FoFMap[F][P] (the observer heal; absorb_step carries the guard).
 absorb_fof_pairs(Self, P, [fe(F, E) | Rest], FoFMap, FoFMap2?) :-
-    otherwise |
+    otherwise, constant(P?), constant(F?) |
     fof_epoch_of(P?, F?, FoFMap?, FoFMap1, E0),
     absorb_step(E0?, P?, F?, E?, FoFMap1?, FoFMapMid),
     absorb_fof_pairs(Self?, P?, Rest?, FoFMapMid?, FoFMap2).
@@ -473,7 +473,7 @@ set_entry_epoch(_, _, [], []).
 %% and epoch(P) < E, set FMap[P].epoch := E, preserving K and σ.
 exported procedure direct_heal(Agent?, Agent?, FriendList?, SecureFMap?, SecureFMap).
 direct_heal(Self, P, [fe(F, E) | _], FMap, FMap1?) :-
-    Self? =?= F? |
+    Self? =?= F?, constant(P?) |
     secure_epoch_of(P?, FMap?, FMap0, E0),
     heal_step(P?, E?, E0?, FMap0?, FMap1).
 direct_heal(Self, P, [_ | Rest], FMap, FMap1?) :-
@@ -495,7 +495,7 @@ fof_epoch_of(Q, F, [Entry | Rest], [Entry? | Rest1?], E?) :-
 fof_epoch_of(_, _, [], [], 0).
 
 exported procedure fof_inner_epoch(Agent?, FoFInner?, FoFInner, Integer).
-fof_inner_epoch(F, [fofe(F1, E) | Rest], [fofe(F1?, E?) | Rest?], E?) :- F? =?= F1? | true.
+fof_inner_epoch(F, [fofe(F1, E) | Rest], [fofe(F1?, E?) | Rest?], E?) :- F? =?= F1?, integer(E?) | true.
 fof_inner_epoch(F, [Entry | Rest], [Entry? | Rest1?], E?) :- otherwise | fof_inner_epoch(F?, Rest?, Rest1, E).
 fof_inner_epoch(_, [], [], 0).
 
@@ -503,7 +503,7 @@ fof_inner_epoch(_, [], [], 0).
 %% epoch_r(p, f) < e; then FoFMap[P][F] := E and FoFMap[F][P] := E.
 exported procedure absorb_step(Integer?, Agent?, Agent?, Integer?, FoFMap?, FoFMap).
 absorb_step(E0, P, F, E, FoFMap, FoFMap2?) :-
-    E0? < E? |
+    E0? < E?, constant(P?), constant(F?) |
     set_fof_epoch(P?, F?, E?, FoFMap?, FoFMap1),
     set_fof_epoch(F?, P?, E?, FoFMap1?, FoFMap2).
 absorb_step(_, _, _, _, FoFMap, FoFMap?) :- otherwise | true.
@@ -516,10 +516,11 @@ absorb_step(_, _, _, _, FoFMap, FoFMap?) :- otherwise | true.
 %% bump_epoch_secure(Q?, FMap?, FMap1, X): FMap[Q].epoch := epoch_p(q) + 1,
 %% X the new (even) epoch.
 exported procedure bump_epoch_secure(Agent?, SecureFMap?, SecureFMap, Integer).
-bump_epoch_secure(Q, FMap, FMap1?, X?) :-
+bump_epoch_secure(Q, FMap, FMap1?, Xa?) :- constant(Q?) |
     secure_epoch_of(Q?, FMap?, FMap0, E),
     X := E? + 1,
-    set_entry_epoch(Q?, X?, FMap0?, FMap1).
+    duplicate(X?, Xa, Xb),
+    set_entry_epoch(Q?, Xb?, FMap0?, FMap1).
 
 %% secure_member(Q?, FMap?, B): q ∈ dom(FMap), any entry kind.
 exported procedure secure_member(Agent?, SecureFMap?, Constant).
@@ -616,7 +617,7 @@ inbox_has_vouch(_, _, _, [], false).
 %% vouchers(K?, P?, P1?, Inbox?, V): the custodians in K that have vouched.
 exported procedure vouchers(Stream(Agent)?, Agent?, Agent?, Stream(InMsg(SecureGsgCargo))?, Stream(Agent)).
 vouchers([C | Cs], P, P1, Inbox, V?) :-
-    ground(Inbox?) |
+    ground(Inbox?), constant(C?), constant(P?), constant(P1?) |
     inbox_has_vouch(C?, P?, P1?, Inbox?, B),
     vouchers_step(B?, C?, Cs?, P?, P1?, Inbox?, V).
 vouchers([], _, _, _, []).
@@ -663,7 +664,7 @@ vouch_friends_step(false, _, P, P1, V, Rest, Fs?) :- vouch_friends(P?, P1?, V?, 
 %% not in dom(FMap): a friend of P still to be notified.
 exported procedure install_stubs(Stream(Agent)?, Agent?, Agent?, SecureFMap?, SecureFMap).
 install_stubs([W | Ws], P, P1, FMap, FMap1?) :-
-    ground(FMap?) |
+    ground(FMap?), constant(W?), constant(P?), constant(P1?) |
     stub_wanted(W?, P?, P1?, FMap?, B),
     install_stub_step(B?, W?, Ws?, P?, P1?, FMap?, FMap1).
 install_stubs([], _, _, FMap, FMap?).
@@ -694,7 +695,7 @@ exported procedure announce_to_stubs(Agent?, Agent?, Stream(Agent)?, IdentityRec
                                       Stream(NetMsg(SecureGsgCargo)), Stream(NetMsg(SecureGsgCargo))?).
 announce_to_stubs(Id, P, V, IR, [stub(W, E) | Rest], [stub(W?, E?) | Rest1?],
                   [msg(Id?, W?, new_identity(P?, Id?, V?, IR?)) | NewTail?], Cont) :-
-    ground(Id?), ground(P?), ground(V?), ground(IR?) |
+    ground(Id?), ground(P?), ground(V?), ground(IR?), constant(W?) |
     announce_to_stubs(Id?, P?, V?, IR?, Rest?, Rest1, NewTail, Cont?).
 announce_to_stubs(Id, P, V, IR, [Other | Rest], [Other? | Rest1?], NetOut?, Cont) :-
     otherwise | announce_to_stubs(Id?, P?, V?, IR?, Rest?, Rest1, NetOut, Cont?).
@@ -717,18 +718,18 @@ remove_entry(_, [], []).
 %% as an inner key throughout, epochs preserved.
 exported procedure rename_fof(Agent?, Agent?, FoFMap?, FoFMap).
 rename_fof(P, P1, [fofb(Y, Inner) | Rest], [fofb(P1?, Inner1?) | Rest1?]) :-
-    P? =?= Y? |
+    P? =?= Y?, constant(P1?) |
     rename_inner(P?, P1?, Inner?, Inner1),
     rename_fof(P?, P1?, Rest?, Rest1).
 rename_fof(P, P1, [fofb(Y, Inner) | Rest], [fofb(Y?, Inner1?) | Rest1?]) :-
-    otherwise |
+    otherwise, constant(P?), constant(P1?) |
     rename_inner(P?, P1?, Inner?, Inner1),
     rename_fof(P?, P1?, Rest?, Rest1).
 rename_fof(_, _, [], []).
 
 exported procedure rename_inner(Agent?, Agent?, FoFInner?, FoFInner).
 rename_inner(P, P1, [fofe(F, E) | Rest], [fofe(P1?, E?) | Rest1?]) :-
-    P? =?= F? | rename_inner(P?, P1?, Rest?, Rest1).
+    P? =?= F?, constant(P1?) | rename_inner(P?, P1?, Rest?, Rest1).
 rename_inner(P, P1, [fofe(F, E) | Rest], [fofe(F?, E?) | Rest1?]) :-
     otherwise | rename_inner(P?, P1?, Rest?, Rest1).
 rename_inner(_, _, [], []).
@@ -782,7 +783,7 @@ max_int(A, B, B?) :- A? < B? | true.
 %% w ∉ {Id, Q} and w ∉ dom(FMap), the stub (w, e'').
 exported procedure install_stubs_from(FriendList?, Agent?, Agent?, SecureFMap?, SecureFMap).
 install_stubs_from([fe(W, E) | Rest], Id, Q, FMap, FMap1?) :-
-    ground(FMap?) |
+    ground(FMap?), constant(W?), constant(Id?), constant(Q?) |
     stub_wanted(W?, Id?, Q?, FMap?, B),
     install_stub_from_step(B?, W?, E?, Rest?, Id?, Q?, FMap?, FMap1).
 install_stubs_from([], _, _, FMap, FMap?).
@@ -793,3 +794,7 @@ install_stub_from_step(true, W, E, Rest, Id, Q, FMap, FMap1?) :-
     install_stubs_from(Rest?, Id?, Q?, FMapMid?, FMap1).
 install_stub_from_step(false, _, _, Rest, Id, Q, FMap, FMap1?) :-
     install_stubs_from(Rest?, Id?, Q?, FMap?, FMap1).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

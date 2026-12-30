@@ -26,7 +26,7 @@ imported procedure fmrv#fmrv(Key?, MsgStream?, FriendList?).
 exported procedure test1_addr_update.
 test1_addr_update :-
     fmrv # fmrv(bob, [msg(alice, bob, addr_update(addr_alice_new))],
-                 [fe(alice, [], addr_alice_old)]).
+                 [fe(alice, _, addr_alice_old)]).
 
 %% =============================================================================
 %% Test 2: A mediation request prepends punch_to to both friends' streams
@@ -52,7 +52,7 @@ exported procedure test3_punch_to.
 test3_punch_to :-
     fmrv # fmrv(bob,
         [msg(alice, bob, punch_to(found(addr_somewhere)))],
-        [fe(alice, [], addr_alice)]).
+        [fe(alice, _, addr_alice)]).
 
 %% =============================================================================
 %% Test 4: empty input stream terminates cleanly
@@ -88,7 +88,7 @@ exported procedure test6_punch_to_not_found.
 test6_punch_to_not_found :-
     fmrv # fmrv(bob,
         [msg(alice, bob, punch_to(not_found))],
-        [fe(alice, [], addr_alice)]).
+        [fe(alice, _, addr_alice)]).
 
 %% =============================================================================
 %% Test 7: mediate where the requester (From) itself is unknown

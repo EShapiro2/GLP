@@ -5,9 +5,10 @@
 // Spec: TGLP (Moded-Types), sections/well-typing.tex, Definition (Well-Typed
 // Clause), condition 3: "For every variable pair X and X? in C ... (b) If one
 // occurs in the head and the other in the body, they have the same type"
-// (relaxed to subtyping, def:well-typed-clause-subtyping); and
-// sections/typed-glp.tex, SRSW*: a reader of a constant type may occur more
-// than once, its paired writer once.  Each such body occurrence is a pair with
+// (relaxed to subtyping, def:well-typed-clause-subtyping); and a reader that a
+// guard implies ground may occur more than once (sections/glp.tex, Remark
+// "Guards and SRSW").  SRSW is a check apart, so the clauses here have no such
+// guard.  Each such body occurrence is a pair with
 // the head's.
 //
 // Until 2026-09-27 the checker kept the first body occurrence only

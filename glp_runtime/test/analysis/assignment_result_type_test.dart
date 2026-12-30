@@ -69,7 +69,7 @@ void main() {
         'negation of A', () {
       expect(
           load('procedure f(Integer?, Integer?, Integer).\n'
-              'f(A, B, X?) :- X := A? * 2 - B? // 3 + A? mod 5.\n'),
+              'f(A, B, X?) :- integer(A?) | X := A? * 2 - B? // 3 + A? mod 5.\n'),
           isTrue);
       expect(
           load('procedure n(Integer?, Integer).\nn(A, X?) :- X := 0 - A?.\n'),

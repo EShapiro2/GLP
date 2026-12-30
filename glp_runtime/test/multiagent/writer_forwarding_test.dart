@@ -284,10 +284,12 @@ void main() {
     });
 
     test(
-        '(c) both ends exported to the same agent: unchanged — the assignment '
-        'flows back through the exporter\'s local pair', () {
-      // Lemma Both Ends Exported. p sends [X, X?] to q: q gets two independent
-      // pairs, and the value q writes returns to q through p.
+        '(c) both ends exported to the same agent: it has one local pair, and '
+        'the exporter is left with nothing', () {
+      // Lemma "Both Ends Exported": "q has one local pair in the places of the
+      // two names, and after the messages of q neither p nor q has an entry, a
+      // record or a global_send goal for them."  Until 2026-12-29 q had two
+      // independent pairs, and the value it wrote came back to it through p.
       final net = _Net();
       final ctxP = net.add('p');
       final ctxQ = net.add('q');
@@ -300,27 +302,23 @@ void main() {
       ctxP.send(StructTerm('m', [VarRef(xW), VarRef(xR)]), true, 'q', 0, 0, 'q');
       net.settle();
 
-      // q's term is m(Y_q, Z_q?): a writer with a record, and a reader with an
-      // entry — q cannot tell they are connected.
+      // q's term is m(Y_q, Y_q?), the two ends of one pair.
       final cell = _streamElement(qRt, qNetIn, 0) as StructTerm;
       final yq = (cell.args[0] as VarRef).addr;
       final zqReader = (cell.args[1] as VarRef).addr;
-      expect(ctxQ.up.count, 1);
-      expect(ctxQ.up.lookup(yq)!.anchor, 'p');
-      expect(ctxQ.wp.localizeEntryCount, 1,
-          reason: 'the exported reader gave q an entry');
+      expect(zqReader, qRt.heap.pairedReaderAddr(yq));
+      _expectClean(ctxP);
+      _expectClean(ctxQ);
 
-      // q assigns Y_q: the value goes to p, p's local pair carries it to X?,
-      // and p's global_send returns it to q as Z_q?.
+      // q assigns Y_q, and has the value at once, with no message.
+      final sent = net.deliveryLog.length;
       qRt.heap.bindVariable(yq, ConstTerm('round'));
       net.settle();
+      expect(net.deliveryLog.length, sent);
 
-      expect((pRt.heap.derefAddr(xR) as ConstTerm).value, 'round');
       expect((qRt.heap.derefAddr(zqReader) as ConstTerm).value, 'round');
 
-      // Both links are closed: no records, no goals, no entries, nothing
-      // pending. The reader-name value was acknowledged; the writer-name one
-      // was not — and needed no acknowledgement.
+      // The link is closed: no records, no goals, no entries, nothing pending.
       _expectClean(ctxP);
       _expectClean(ctxQ);
       expect(ctxP.pendingReaderValueCount, 0);

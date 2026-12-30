@@ -47,7 +47,7 @@ accepts(dated_escrow(Dep, Ben, Lot, T, Ph, Date), _, _, _, no,
 %% lots maturing at the coupon date.
 accepts(credit_line(P, Q, F, K, T, D1, Kd, Pd, Ph, Date), deposit, From, [lot(U, F1, D, N)], V?,
         credit_line(P?, Q?, F?, K?, T?, D1?, Kd?, Pd?, Ph?, Date?)) :-
-    ground(From?), ground(U?), F? =?= F1?, ground(D?), integer(N?) |
+    ground(From?), ground(U?), F? =?= F1?, ground(D?), integer(N?), ground(P?), ground(Q?), integer(K?), integer(T?), integer(D1?), integer(Kd?), integer(Pd?), ground(Ph?) |
     line_accepts(P?, Q?, K?, T?, D1?, Kd?, Pd?, Ph?, From?, U?, D?, N?, V).
 accepts(credit_line(P, Q, F, K, T, D1, Kd, Pd, Ph, Date), _, _, _, no,
         credit_line(P?, Q?, F?, K?, T?, D1?, Kd?, Pd?, Ph?, Date?)) :-
@@ -101,7 +101,7 @@ react(credit_line(P, Q, F, K, T, D1, Kd, Pd, Ph, Date), _, [], credit_line(P?, Q
 procedure dated_check(Integer?, Integer?, Key?, Key?, Lot?, Phase?, Script, Agreement).
 dated_check(Date, T, Dep, Ben, lot(U, F, D, K), deposited, [release(Ben?, F?, U?, D?, K?)],
             dated_escrow(Dep?, Ben?, lot(U?, F?, D?, K?), T?, released, Date?)) :-
-    Date? >= T? | true.
+    Date? >= T?, ground(Ben?), ground(U?), constant(F?), constant(D?), ground(K?) | true.
 dated_check(Date, T, Dep, Ben, Lot, Ph, [], dated_escrow(Dep?, Ben?, Lot?, T?, Ph?, Date?)) :-
     otherwise | true.
 
@@ -126,7 +126,7 @@ line_deposited(P, Q, F, K, T, D1, Kd, 0, open, Date, From, U, D, N, [],
 %% k'.
 line_deposited(P, Q, F, K, T, D1, Kd, Pd, open, Date, From, U, D, N, Steps?,
                credit_line(P?, Q?, F?, K?, T?, D1?, Kd1?, 0, open, Date?)) :-
-    Q? =?= From?, Q? =?= U?, D? =?= D1?, Pd? > 0 |
+    Q? =?= From?, Q? =?= U?, D? =?= D1?, Pd? > 0, ground(P?), constant(F?), integer(T?) |
     Kd1 := Kd? + Pd?,
     draw_steps(P?, Q?, F?, T?, D1?, Pd?, N?, Steps).
 line_deposited(P, Q, F, K, T, D1, Kd, Pd, Ph, Date, _, _, _, _, [],
@@ -137,14 +137,14 @@ line_deposited(P, Q, F, K, T, D1, Kd, Pd, Ph, Date, _, _, _, _, [],
 %% T, and the coupon bonds, maturing at D1, to the lender, and k' of the
 %% lender's coins to the borrower.
 procedure draw_steps(Key?, Key?, Constant?, Constant?, Constant?, Integer?, Integer?, Script).
-draw_steps(P, Q, F, T, D1, Pd, N, [release(P?, F?, Q?, T?, Pd?), release(P?, F?, Q?, D1?, N?), release(Q?, F?, P?, now, Pd?)]).
+draw_steps(P, Q, F, T, D1, Pd, N, [release(P?, F?, Q?, T?, Pd?), release(P?, F?, Q?, D1?, N?), release(Q?, F?, P?, now, Pd?)]) :- ground(P?), ground(Q?), constant(F?), integer(Pd?) | true.
 
 %% Expiry: the undrawn coins, k - k_d, go back to the lender, and the line is
 %% closed.
 procedure line_expire(Key?, Key?, Constant?, Integer?, Integer?, Integer?, Integer?, Integer?, Integer?, Script, Agreement).
 line_expire(P, Q, F, K, T, D1, Kd, Pd, T1, [return(P?, F?, P?, now, N?)],
             credit_line(P?, Q?, F?, K?, T?, D1?, Kd?, Pd?, closed, T1?)) :-
-    Kd? < K? |
+    Kd? < K?, ground(P?), constant(F?) |
     N := K? - Kd?.
 line_expire(P, Q, F, K, T, D1, Kd, Pd, T1, [],
             credit_line(P?, Q?, F?, K?, T?, D1?, Kd?, Pd?, closed, T1?)) :-

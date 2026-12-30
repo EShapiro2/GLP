@@ -3,9 +3,7 @@
 %% agents' program is a program directory (TGLP 6ce148a, modules.tex, "Entry
 %% and the absence of a boot module").  See ../agent_boot.glp for what it exercises.
 
-%% The agent's name, of a type that is no constant type, so that its reader
-%% occurring twice is the SRSW violation it is (TGLP, "Readers of constant
-%% types" licenses a repeated reader of a constant type).
+%% The agent's name, whose reader occurs twice with no guard: an SRSW violation.
 Name ::= name(Constant).
 
 procedure(X) agent_init(Name?, Stream(NetMsg(X))?).

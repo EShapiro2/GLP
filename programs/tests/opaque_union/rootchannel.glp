@@ -22,7 +22,7 @@ procedure push(RootChannel(Opaque)?, Stream(RootChannel(Opaque))?,
 push(E, Es, [E? | Es?]).
 
 procedure host(Inv?, Stream(RootChannel(Opaque))).
-host(inv(M, E), S?) :-
+host(inv(M, E), S?) :- module(M?) |
     opaque_type(entry/2, M?, H),
     find_type(entry/2, H?, T),
     run(entry(E?, O), T?, M?),

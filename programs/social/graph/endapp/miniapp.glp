@@ -99,7 +99,7 @@ loop(_, [], _, [], [], Convs) :- close_convs(Convs?).
 %% is typed at the mini-app's own type, EndMsg, the greeting.
 procedure talk(Key?, Stream(EndMsg)?, EndEvs).
 talk(F, [hello(Who) | In], [greeted(F?, Who?) | Ev?]) :-
-    ground(Who?) | talk(F?, In?, Ev).
+    ground(Who?), ground(F?) | talk(F?, In?, Ev).
 talk(_, [], []).
 
 %% greet(Id, Out, Out2): the conversation's write stream opens with the

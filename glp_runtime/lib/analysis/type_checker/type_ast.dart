@@ -88,10 +88,9 @@ class TypeRef extends TypeExpr {
   /// type, matched by itself and by every opaque type, and by nothing else").
   static const opaqueUnion = 'Opaque';
 
-  /// The primitive types Definition (Constant Type) names: "each of its
-  /// alternatives is a constant, one of the primitive types Integer, Real,
-  /// String and Module, or a constant type".  `MutualRef` is a primitive and is
-  /// not one of these.
+  /// The primitive types whose terms are constants (TGLP
+  /// typed-constant-readers.tex, the constant types).  `MutualRef` is a
+  /// primitive and is not one of these.
   static const constantPrimitives = {'Integer', 'Real', 'String', 'Module'};
 
   @override

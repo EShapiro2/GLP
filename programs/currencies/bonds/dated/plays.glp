@@ -29,11 +29,13 @@ play_mint(Screen?) :-
 %%   swap_done(alice), holdings([lot(alice, now, 2)]) | _].
 exported procedure play_swap(Stream(ScreenContent), Stream(ScreenContent)).
 play_swap(ScreenA?, ScreenB?) :-
-    self_module(M),
-    find_type(bonds/3, T),
-    run(bonds(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), T?, M?),
+    self_module(Ma),
+    self_module(Mb),
+    find_type(bonds/3, Ta),
+    find_type(bonds/3, Tb),
+    run(bonds(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), Ta?, Ma?),
     person # person(alice, DrawsA?, GrantsA, [issue(2), swap(bob, alice, now, 2, bob, 30, 2)], none, ScreenA),
-    run(bonds(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), T?, M?),
+    run(bonds(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), Tb?, Mb?),
     person # person(bob, DrawsB?, GrantsB, [clock(1), issue(2, 30), accept(alice)], none, ScreenB).
 
 %% play_same(ScreenA, ScreenB): play_swap, after which alice holds bob's 2
@@ -49,11 +51,13 @@ play_swap(ScreenA?, ScreenB?) :-
 %%   swap_done(alice), holdings([lot(alice, now, 2)]) | _].
 exported procedure play_same(Stream(ScreenContent), Stream(ScreenContent)).
 play_same(ScreenA?, ScreenB?) :-
-    self_module(M),
-    find_type(bonds/3, T),
-    run(bonds(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), T?, M?),
+    self_module(Ma),
+    self_module(Mb),
+    find_type(bonds/3, Ta),
+    find_type(bonds/3, Tb),
+    run(bonds(alice, ch(GrantsA?, DrawsA), [conversation(bob, ch(AB?, BA))]), Ta?, Ma?),
     person # person(alice, DrawsA?, GrantsA, [issue(2), swap(bob, alice, now, 2, bob, 30, 2), redeem(bob, 30, bob, 30), swap(bob, bob, 30, 2, bob, 30, 2)], none, ScreenA),
-    run(bonds(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), T?, M?),
+    run(bonds(bob, ch(GrantsB?, DrawsB), [conversation(alice, ch(BA?, AB))]), Tb?, Mb?),
     person # person(bob, DrawsB?, GrantsB, [clock(1), issue(2, 30), accept(alice)], none, ScreenB).
 
 %% The scripted person the super-app's plays activate: the root's second
@@ -70,7 +74,7 @@ play_same(ScreenA?, ScreenB?) :-
 %% script: the person reports the screen and acts on nothing.
 exported procedure miniapp_person(Key?, Constant?, List(Key)?, Channel(PersonOut(Drawn), PersonIn(Drawn))?, Stream(ScreenContent)).
 miniapp_person(Me, alice, [Bob], ch(Ds, Gs?), S?) :- ground(Me?), ground(Bob?) | person # person(Me?, Ds?, Gs, [await(opened(Bob?)), issue(2), swap(Bob?, Me?, now, 2, Bob?, 30, 2)], none, S).
-miniapp_person(Me, bob, [Alice], ch(Ds, Gs?), S?) :- person # person(Me?, Ds?, Gs, [clock(1), await(opened(Alice?)), issue(2, 30), accept(Alice?)], none, S).
+miniapp_person(Me, bob, [Alice], ch(Ds, Gs?), S?) :- ground(Alice?) | person # person(Me?, Ds?, Gs, [clock(1), await(opened(Alice?)), issue(2, 30), accept(Alice?)], none, S).
 %% The roles of the other plays, for their boots on smartphones (programs/currencies/dated_*_boot.glp; Currencies #15, Code_inbox 2026-11-05 07:26 UTC): same, alice's script of play_same, bob's being bob's above.
 miniapp_person(Me, same, [Bob], ch(Ds, Gs?), S?) :- ground(Me?), ground(Bob?) | person # person(Me?, Ds?, Gs, [await(opened(Bob?)), issue(2), swap(Bob?, Me?, now, 2, Bob?, 30, 2), redeem(Bob?, 30, Bob?, 30), swap(Bob?, Bob?, 30, 2, Bob?, 30, 2)], none, S).
 %% The role of play_mint, for its boot on a smartphone (programs/currencies/dated_mint_boot.glp): mint, the person alone, who activates the mini-app with no invitation and no peer (GSA paper, Section 3, "A grassroots program instance") and mints 3, play_mint's script.

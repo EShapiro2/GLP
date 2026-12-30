@@ -70,8 +70,9 @@ count([X | Xs], N0, N?, [X? | Ys?]) :- N1 := N0? + 1, count(Xs?, N1?, N, Ys).
 procedure(X) build(Integer?, List(X)?, Tree(X), List(X)).
 build(0, Xs, nil, Xs?).
 build(N, Xs, T?, Rest?) :- N? > 0 |
-    Nl := (N? - 1) // 2, Nr := N? - 1 - Nl?,
-    build(Nl?, Xs?, L, Ys), build_node(N?, Nr?, L?, Ys?, T, Rest).
+    Nl := (N? - 1) // 2,
+    duplicate(Nl?, Nla, Nlb), Nr := N? - 1 - Nla?,
+    build(Nlb?, Xs?, L, Ys), build_node(N?, Nr?, L?, Ys?, T, Rest).
 
 %% build_node(N, Nr, L, Ys, T, Rest): T is node(L, K, R) holding N elements,
 %% Ys being [K | Zs], R holding the first Nr elements of Zs and Rest the
@@ -98,7 +99,7 @@ union_lists([X | Xs], [_ | Ys], [X? | Zs?]) :- otherwise | union_lists(Xs?, Ys?,
 %% sized(T, N, T1): T holds N elements, and T1 is T.
 procedure(X) sized(Tree(X)?, Integer, Tree(X)).
 sized(nil, 0, nil).
-sized(node(L, K, R, S), S?, node(L?, K?, R?, S?)).
+sized(node(L, K, R, S), S?, node(L?, K?, R?, S?)) :- integer(S?) | true.
 
 %% kth_at(Sl, I, L, K, R, X): X is the element at index I of node(L, K, R, _),
 %% where L holds Sl elements.
@@ -128,7 +129,7 @@ rotate_left(Sl, L, K, node(RL, RK, RR, Sr), T?) :-
 
 procedure(X) rotate_left_at(Integer?, Integer?, Integer?, Integer?, Tree(X)?, X?, Tree(X)?, X?, Tree(X)?, Tree(X)).
 rotate_left_at(Sl, Srl, Srr, Sr, L, K, RL, RK, RR, node(node(L?, K?, RL?, S1?), RK?, RR?, S?)) :-
-    Srl? + 1 < 2 * (Srr? + 1) |
+    Srl? + 1 < 2 * (Srr? + 1), integer(Sl?) |
     S1 := Sl? + Srl? + 1, S := Sl? + Sr? + 1.
 rotate_left_at(Sl, _, Srr, _, L, K, node(A, B, C, _), RK, RR, T?) :- otherwise |
     sized(A?, Sa, A1), sized(C?, Sc, C1),
@@ -144,7 +145,7 @@ rotate_right(Sr, node(LL, LK, LR, Sl), K, R, T?) :-
 
 procedure(X) rotate_right_at(Integer?, Integer?, Integer?, Integer?, Tree(X)?, X?, Tree(X)?, X?, Tree(X)?, Tree(X)).
 rotate_right_at(Sr, Sll, Slr, Sl, LL, LK, LR, K, R, node(LL?, LK?, node(LR?, K?, R?, S1?), S?)) :-
-    Slr? + 1 < 2 * (Sll? + 1) |
+    Slr? + 1 < 2 * (Sll? + 1), integer(Sr?) |
     S1 := Slr? + Sr? + 1, S := Sl? + Sr? + 1.
 rotate_right_at(Sr, Sll, _, _, LL, LK, node(A, B, C, _), K, R, T?) :- otherwise |
     sized(A?, Sa, A1), sized(C?, Sc, C1),
@@ -154,5 +155,10 @@ rotate_right_at(Sr, Sll, _, _, LL, LK, node(A, B, C, _), K, R, T?) :- otherwise 
 %% node(node(T1, K1, A), B, node(C, K2, T4)), its sizes computed from S1, Sa,
 %% Sc and S4, the sizes of T1, A, C and T4.
 procedure(X) double_rotation(Integer?, Integer?, Integer?, Integer?, Tree(X)?, X?, Tree(X)?, X?, Tree(X)?, X?, Tree(X)?, Tree(X)).
-double_rotation(S1, Sa, Sc, S4, T1, K1, A, B, C, K2, T4, node(node(T1?, K1?, A?, Sl?), B?, node(C?, K2?, T4?, Sr?), S?)) :-
-    Sl := S1? + Sa? + 1, Sr := Sc? + S4? + 1, S := Sl? + Sr? + 1.
+double_rotation(S1, Sa, Sc, S4, T1, K1, A, B, C, K2, T4, node(node(T1?, K1?, A?, Sla?), B?, node(C?, K2?, T4?, Sra?), S?)) :-
+    Sl := S1? + Sa? + 1,
+    duplicate(Sl?, Sla, Slb), Sr := Sc? + S4? + 1, duplicate(Sr?, Sra, Srb), S := Slb? + Srb? + 1.
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

@@ -25,8 +25,9 @@ procedure dist_all(Integer?, Integer?, Result?, Result).
 dist_all(I, N, A, A?) :- I? >= N? | true.
 dist_all(I, N, A, R?) :- I? < N? |
     J := 2 * I?,
-    distance([I?, 0, J?], [I?, I?, I?], D1),
-    distance([I?, 0, J?], [I?, 0, J?], D2),
+    duplicate(J?, Ja, Jb, Jc),
+    distance([I?, 0, Ja?], [I?, I?, I?], D1),
+    distance([I?, 0, Jb?], [I?, 0, Jc?], D2),
     dist_ok(I?, D1?, D2?, A?, A1),
     I1 := I? + 1,
     dist_all(I1?, N?, A1?, R).
@@ -34,3 +35,7 @@ dist_all(I, N, A, R?) :- I? < N? |
 procedure dist_ok(Integer?, Integer?, Integer?, Result?, Result).
 dist_ok(I, D1, D2, ok, ok) :- D1? =:= 2 * I?, D2? =:= 0 | true.
 dist_ok(_, _, _, _, bad) :- otherwise | true.
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

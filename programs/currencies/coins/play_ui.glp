@@ -42,5 +42,5 @@ coins_ui(Me, [Bob], Grants, _) :-
 %% nothing of his reaches alice's own screen: her manifest views the messages
 %% matching msg(agent, person, S) and nothing else.
 procedure log_peer(Key?, Stream(ScreenContent)?).
-log_peer(Id, [M|Ms]) :- ground(M?) | send_to_user([tagged(Id?, M?)]), log_peer(Id?, Ms?).
+log_peer(Id, [M|Ms]) :- ground(M?), ground(Id?) | send_to_user([tagged(Id?, M?)]), log_peer(Id?, Ms?).
 log_peer(_, []).

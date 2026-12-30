@@ -1380,7 +1380,7 @@ Set<Object> _readersOfGoal(RunnerContext cx, Set<Object> variables) {
 const Set<String> runtimeGuards = {
   '</2', '>/2', '=</2', '>=/2', '=:=/2', '=\\=/2', '@</2',
   'ground/1', 'known/1', 'integer/1', 'string/1', 'constant/1', 'number/1',
-  'real/1', 'list/1', 'compound/1', 'module/1', 'is_mutual_ref/1', 'unknown/1',
+  'term_text/1', 'real/1', 'list/1', 'compound/1', 'module/1', 'is_mutual_ref/1', 'unknown/1',
   'otherwise/0', 'wait/1', 'wait_until/1', 'when_idle/0', 'no_readers/1',
   'widowed_writer/1', 'widowed_reader/1', '=?=/2', '=?\\=/2',
 };
@@ -1812,6 +1812,14 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
         return GuardResult.success;
       }
       return GuardResult.failure;
+
+    case 'term_text':
+      // Succeeds if the reader reads the string X as one ground term
+      // ([termOfText], which '_string_to_term' reads by too).
+      if (args.isEmpty) return GuardResult.failure;
+      return termOfText(getValue(args[0])) == null
+          ? GuardResult.failure
+          : GuardResult.success;
 
     case 'constant':
       // Succeeds if X is a constant. Per the root self.glp type definitions

@@ -22,45 +22,50 @@
 
 exported procedure play_secure_replace(Constant, Integer, Integer, Integer, Integer).
 
-play_secure_replace(R?, BobAlice2?, BobAlice?, Alice2Bob?, Alice2Carol?) :-
+play_secure_replace(Ra?, BobAlice2?, BobAlice?, Alice2Bob?, Alice2Carol?) :-
     agent(alice, ir([bob, carol], 50),
           [will(discover(bob, R0)), await(R0?),
            will(offer_friendship(bob, RA)), await(RA?),
            will(discover(carol, R1)), await(R1?),
-           will(offer_friendship(carol, RB)), await(RB?),
-           await(Later1?),                                     %% the friendships have settled
+           will(offer_friendship(carol, RB)), await(RBa?),
+           await(Later1a?),                                     %% the friendships have settled
            shutdown],                                          %% alice's key is lost
           AliceIn?, AliceOut, 0,
           secure_gsg([], [], [], [], [], [], 0)),
+    duplicate(RB?, RBa, RBb),
     agent(bob, ir([cust_b], 100),
           [will(accept_offer(alice, RAb)), await(RAb?),
-           await(Later1?),
-           will(vouch(alice, alice2, RV)), await(RV?),
-           await(Later3?),
+           await(Later1b?),
+           will(vouch(alice, alice2, RV)), await(RVa?),
+           await(Later3a?),
            query(q_epoch(alice2), a_epoch(BobAlice2)),
            query(q_epoch(alice), a_epoch(BobAlice)),
            shutdown],
           BobIn?, BobOut, 0,
           secure_gsg([], [], [], [], [], [], 0)),
+    duplicate(RV?, RVa, RVb),
     agent(carol, ir([cust_c], 100),
           [will(accept_offer(alice, RAc)), await(RAc?),
-           await(Later3?),
+           await(Later3b?),
            shutdown],
           CarolIn?, CarolOut, 0,
           secure_gsg([], [], [], [], [], [], 0)),
     agent(alice2, ir([bob, carol], 50),
           [await(Later2?),                                     %% bob's vouch has arrived
            will(announce_new_identity(alice, ir([bob, carol], 50), R)),
-           await(R?),
-           await(Later3?),                                     %% the rebinds have arrived
+           await(Rb?),
+           await(Later3c?),                                     %% the rebinds have arrived
            query(q_epoch(bob), a_epoch(Alice2Bob)),
            query(q_epoch(carol), a_epoch(Alice2Carol)),
            shutdown],
           Alice2In?, Alice2Out, 0,
           secure_gsg([], [], [], [], [], [], 0)),
-    wait_after(RB?, Later1),
-    wait_after(RV?, Later2),
-    wait_after(R?, Later3),
+    duplicate(R?, Ra, Rb, Rc),
+    wait_after(RBb?, Later1),
+    duplicate(Later1?, Later1a, Later1b),
+    wait_after(RVb?, Later2),
+    wait_after(Rc?, Later3),
+    duplicate(Later3?, Later3a, Later3b, Later3c),
     network([net_end(alice,  AliceOut?,  AliceIn),
              net_end(bob,    BobOut?,    BobIn),
              net_end(carol,  CarolOut?,  CarolIn),
@@ -72,3 +77,9 @@ wait_after(X, Later?) :- ground(X?) | now(T0), T1 := T0? + 300, wait_then(T1?, L
 
 procedure wait_then(Integer?, Constant).
 wait_then(T, ok) :- wait_until(T?) | true.
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.

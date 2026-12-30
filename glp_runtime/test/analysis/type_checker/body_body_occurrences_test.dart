@@ -6,8 +6,9 @@
 // Clause), condition 3: "For every variable pair X and X? in C: (a) If both
 // occur in the head, or both occur in the body, their types are dual"
 // (relaxed to subtyping for body/body pairs, def:well-typed-clause-subtyping);
-// and sections/typed-glp.tex, SRSW*: a reader of a constant type may occur more
-// than once, its paired writer once.  Each such body occurrence is a pair with
+// and a reader of type MutualRef may occur more than once
+// (sections/full/typed-constant-readers.tex), its paired writer once.  SRSW is
+// a check apart, so the clauses here have readers of a constant type.  Each such body occurrence is a pair with
 // the writer's.
 //
 // Until 2026-09-29 the checker kept the first body occurrence of each key only

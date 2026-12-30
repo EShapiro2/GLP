@@ -456,14 +456,14 @@ GsgCargo ::= friend_request(Epoch)
 
 `stream_update(Agent, Epoch)` reads much better than `stream_update(Constant, Integer)`.  Structural identity (§13) makes the alias interoperable with the underlying primitive.
 
-An alias is its type, so a variable of type `Agent` or `Epoch` may have several readers, as one of type `Constant` or `Integer` may (`docs/typed-glp-manual.md`, §3.5).
+An alias is its type (`docs/typed-glp-manual.md`, §3.5).
 
 ## 15. Troubleshooting Common Type-Checker Errors
 
 | Error | Likely cause | Fix |
 |---|---|---|
 | `Variable mode mismatch: reader requires ↓, got ↑` | Symmetric ↑/↑ args trying to pair writer + reader | Declare one arg with `?` so it's at ↓; pair across asymmetric modes (see §3e) |
-| `Reader variable X? occurs 2 times without ground guard or constant type` | Multi-reader without relaxation | Add `ground(X?)` guard |
+| `Reader variable "X?" occurs 2 times without a groundness-implying guard or the type MutualRef` | A reader twice with no guard that implies it ground | Add the guard of its type, `integer(X?)`, `string(X?)`, `constant(X?)`, or `ground(X?)`; a variable the body assigns goes to a procedure whose guard tests it (`docs/typed-glp-manual.md`, §3) |
 | `Cannot resolve type expression: foo(...)` | Compound list element used inline | Extract as named typedef: `FooEntry ::= foo(...).` then `List ::= [] ; [FooEntry \| List].` |
 | `SRSW violation: Reader variable X? occurs N times` | Variable used in multiple non-guard occurrences without relaxation | Add `ground(X?)` if appropriate, or restructure to single-walk |
 | `Unknown guard predicate: foo` (refused at load) | `foo` is no guard predicate: it has a body (only a unit clause defines one, GLP-Spec), or, beyond the spec, several unit clauses (§8) | Move the test to the clause body via a dispatch helper (multi-clause with `otherwise` fallthrough), or restate the precondition as one unit clause |

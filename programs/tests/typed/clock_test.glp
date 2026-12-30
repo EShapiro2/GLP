@@ -7,7 +7,7 @@
 % The loop: when the machine is idle, take a step; collect the release times
 % and the last step.
 procedure times(Number?, Stream(Number), ClockStep).
-times(H, Ts?, L?) :- when_idle | step_clock(H?, S), times1(S?, H?, Ts, L).
+times(H, Ts?, L?) :- when_idle, number(H?) | step_clock(H?, S), times1(S?, H?, Ts, L).
 
 procedure times1(ClockStep?, Number?, Stream(Number), ClockStep).
 times1(released(T), H, [T?|Ts?], L?) :- times(H?, Ts, L).

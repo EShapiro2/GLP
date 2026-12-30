@@ -63,14 +63,15 @@ agent(Id, IRec, [will(discover(Q, R?)) | UserIn], NetIn, NetOut?, Date,
 %% install pending_offer(Q, X, R) in Pending.  Reply R is NOT bound here;
 %% Integrate accept binds it on receipt of accept(X) from Q.
 agent(Id, IRec, [will(offer_friendship(Q, R?)) | UserIn], NetIn,
-      [msg(Id?, Q?, friend_request(X?)) | NetOut1?], Date,
+      [msg(Id?, Q?, friend_request(Xa?)) | NetOut1?], Date,
       gsg(Known, Vols, Inbox, FMap, FoFMap, Pending)) :-
     ground(Q?), ground(Id?), ground(FMap?) |
     epoch_of(Q?, FMap?, E),
     X := E? + 1,
+    duplicate(X?, Xa, Xb),
     agent(Id?, IRec?, UserIn?, NetIn?, NetOut1, Date?,
           gsg(Known?, Vols?, Inbox?, FMap?, FoFMap?,
-              [pending_offer(Q?, X?, R) | Pending?])).
+              [pending_offer(Q?, Xb?, R) | Pending?])).
 
 %% End friendship (paper §6.4): bump epoch to next even, emit unfriend,
 %% bind Reply via bind_ok (local transaction, no round-trip).
@@ -189,7 +190,7 @@ exported procedure activate(Agent?, IdentityRecord?, Agent?, Integer?,
 
 activate(Id, IRec, P, X, UserIn, NetIn, NetOut?, Date,
          Known, Vols, Inbox, FMap, FoFMap, Pending) :-
-    ground(FMap?) |
+    ground(FMap?), constant(Id?), constant(P?) |
     broadcast_update(Id?, P?, X?, FMap?, NetOut, NetOut1?),
     send_snapshot(Id?, P?, FMap?, NetOut1, NetOut2?),
     agent(Id?, IRec?, UserIn?, NetIn?, NetOut2, Date?,
@@ -218,7 +219,7 @@ exported procedure friend_request_step(Constant?, Agent?, IdentityRecord?,
 friend_request_step(true, Id, IRec, P, X, UserIn, NetIn,
                     [msg(Id?, P?, accept(X?)) | NetOut1?], Date,
                     Known, Vols, Inbox, FMap, FoFMap, Pending) :-
-    ground(X?) |
+    ground(X?), constant(Id?), constant(P?) |
     set_epoch(P?, X?, FMap?, FMap1),
     activate(Id?, IRec?, P?, X?, UserIn?, NetIn?,
              NetOut1, Date?, Known?, Vols?, Inbox?, FMap1?, FoFMap?, Pending?).
@@ -249,7 +250,7 @@ exported procedure accept_offer_step(Constant?, Agent?, IdentityRecord?,
 accept_offer_step(true, Id, IRec, P, R?, X, UserIn, NetIn,
                   [msg(Id?, P?, accept(X?)) | NetOut1?], Date,
                   Known, Vols, Inbox, FMap, FoFMap, Pending) :-
-    ground(X?) |
+    ground(X?), constant(Id?), constant(P?) |
     set_epoch(P?, X?, FMap?, FMap1),
     bind_ok(R),
     activate(Id?, IRec?, P?, X?, UserIn?, NetIn?,
@@ -284,7 +285,7 @@ exported procedure friend_request_dispatch(PendingMatch?, Agent?,
 friend_request_dispatch(pm_resolve, Id, IRec, P, X, UserIn, NetIn,
                         [msg(Id?, P?, accept(X?)) | NetOut1?], Date,
                         Known, Vols, Inbox, FMap, FoFMap, Pending) :-
-    ground(X?) |
+    ground(X?), constant(Id?), constant(P?) |
     try_take_accept_offer_vol(P?, Vols?, Vols1, _),
     set_epoch(P?, X?, FMap?, FMap1),
     activate(Id?, IRec?, P?, X?, UserIn?, NetIn?,
@@ -301,7 +302,11 @@ friend_request_dispatch(pm_ignore, Id, IRec, P, _, UserIn, NetIn, NetOut?, Date,
 %% pm_none: fall through to PASS 2 Accept offer logic.
 friend_request_dispatch(pm_none, Id, IRec, P, X, UserIn, NetIn, NetOut?, Date,
                         Known, Vols, Inbox, FMap, FoFMap, Pending) :-
-    otherwise |
+    otherwise, constant(P?) |
     try_take_accept_offer_vol(P?, Vols?, Vols1, Matched),
     friend_request_step(Matched?, Id?, IRec?, P?, X?, UserIn?, NetIn?,
                         NetOut, Date?, Known?, Vols1?, Inbox?, FMap?, FoFMap?, Pending?).
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.

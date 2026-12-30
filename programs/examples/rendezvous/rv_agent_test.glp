@@ -308,8 +308,9 @@ exported procedure reach10_through_agent(Signature, SignalReply, SignalReply,
                                          RvNetOut).
 reach10_through_agent(Report?, R1?, R2?, W?, R3?, W2?, Out?) :-
     self_key(K),
-    sign_permission(K?, K?, rv, Perm),
-    reach_and_withdraw(K?, Perm?, Report, R1, R2, W, R3, W2, Out).
+    duplicate(K?, Ka, Kb, Kc),
+    sign_permission(Ka?, Kb?, rv, Perm),
+    reach_and_withdraw(Kc?, Perm?, Report, R1, R2, W, R3, W2, Out).
 
 %% B signs its permission naming A and the server Rv, of serial 1, under its
 %% own key.
@@ -371,9 +372,10 @@ exported procedure reach11_refused_through_agent(SignalReply, SignalReply,
                                                  SignalReply).
 reach11_refused_through_agent(R1?, R2?, W?) :-
     self_key(K),
-    sign_permission(K?, K?, other_rv, Other),
-    sign_permission(K?, alice, rv, Perm),
-    reach_refused(K?, Other?, Perm?, R1, R2, W).
+    duplicate(K?, Ka, Kb, Kc, Kd),
+    sign_permission(Ka?, Kb?, other_rv, Other),
+    sign_permission(Kc?, alice, rv, Perm),
+    reach_refused(Kd?, Other?, Perm?, R1, R2, W).
 
 procedure reach_refused(Key?, SignedTerm?, SignedTerm?, SignalReply,
                         SignalReply, SignalReply).
@@ -406,8 +408,9 @@ reach_refused_signed(B, ReachO, ReachP, Signed, R1?, R2?, W?) :-
 exported procedure reach12_server(SignalReply, SignalReply).
 reach12_server(W?, R?) :-
     self_key(K),
-    sign_permission(K?, K?, rv, Perm),
-    server_withdraw(K?, Perm?, W, R).
+    duplicate(K?, Ka, Kb, Kc),
+    sign_permission(Ka?, Kb?, rv, Perm),
+    server_withdraw(Kc?, Perm?, W, R).
 
 procedure server_withdraw(Key?, SignedTerm?, SignalReply, SignalReply).
 server_withdraw(B, Perm, W?, R?) :-
@@ -650,10 +653,11 @@ exported procedure test36_link_through_agent(Signature, SignalReply,
                                              SignalReply).
 test36_link_through_agent(Report?, ReplyI?, ReplyR?) :-
     self_key(K),
+    duplicate(K?, Ka, Kb, Kc),
     now(T),
     Expiry := T? + 3600000,
-    sign_link(K?, 7, Expiry?, Link),
-    present_link(K?, K?, Link?, Report, ReplyI, ReplyR).
+    sign_link(Ka?, 7, Expiry?, Link),
+    present_link(Kb?, Kc?, Link?, Report, ReplyI, ReplyR).
 
 %% The inviter I signs the link with serial S and expiry E under its own key.
 procedure sign_link(Key?, Integer?, Integer?, SignedTerm).
@@ -702,10 +706,11 @@ exported procedure test37_expired_link_through_agent(SignalReply,
                                                      SignalReply).
 test37_expired_link_through_agent(ReplyI?, ReplyR?) :-
     self_key(K),
+    duplicate(K?, Ka, Kb, Kc),
     now(T),
     Expiry := T? - 1,
-    sign_link(K?, 8, Expiry?, Link),
-    present_link(K?, K?, Link?, _, ReplyI, ReplyR).
+    sign_link(Ka?, 8, Expiry?, Link),
+    present_link(Kb?, Kc?, Link?, _, ReplyI, ReplyR).
 
 %% Expected: ReplyR = rejected, ReplyI unbound; no peer_address/2 call
 
@@ -762,10 +767,12 @@ procedure present_two_links(Key?, Integer?, SignalReply, SignalReply,
 present_two_links(I, E, ReplyI10?, ReplyR10?, ReplyI11?, ReplyR11?) :-
     ground(I?), integer(E?) |
     sign_link_to(I?, rv, 10, E?, L10),
+    duplicate(L10?, L10a, L10b),
     sign_link_to(I?, other_rv, 11, E?, L11),
-    sign_redeem(I?, L10?, S10),
-    sign_redeem(I?, L11?, S11),
-    present_to_server_links(I?, L10?, L11?, S10?, S11?, ReplyI10, ReplyR10,
+    duplicate(L11?, L11a, L11b),
+    sign_redeem(I?, L10a?, S10),
+    sign_redeem(I?, L11a?, S11),
+    present_to_server_links(I?, L10b?, L11b?, S10?, S11?, ReplyI10, ReplyR10,
                             ReplyI11, ReplyR11).
 
 procedure present_to_server_links(Key?, SignedTerm?, SignedTerm?, SignedTerm?,
@@ -818,10 +825,12 @@ exported procedure test41_used_dropped_through_agent(SignalReply,
                                                      SignalReply).
 test41_used_dropped_through_agent(Dropped?, Kept?) :-
     self_key(K),
+    duplicate(K?, Ka, Kb),
     now(T),
     Expiry := T? + 3600000,
-    sign_link(K?, 9, Expiry?, Link),
-    present_used(K?, Link?, Expiry?, Dropped, Kept).
+    duplicate(Expiry?, Expirya, Expiryb),
+    sign_link(Ka?, 9, Expirya?, Link),
+    present_used(Kb?, Link?, Expiryb?, Dropped, Kept).
 
 procedure present_used(Key?, SignedTerm?, Integer?, SignalReply, SignalReply).
 present_used(I, Link, E, Dropped?, Kept?) :-
@@ -847,10 +856,11 @@ exported procedure test42_redeem_not_signed_by_recipient(SignalReply,
     SignalReply, SignalReply).
 test42_redeem_not_signed_by_recipient(ReplyI?, R1?, R2?) :-
     self_key(K),
+    duplicate(K?, Ka, Kb),
     now(T),
     Expiry := T? + 3600000,
-    sign_link(K?, 12, Expiry?, Link),
-    present_unsigned_redeems(K?, Link?, ReplyI, R1, R2).
+    sign_link(Ka?, 12, Expiry?, Link),
+    present_unsigned_redeems(Kb?, Link?, ReplyI, R1, R2).
 
 procedure present_unsigned_redeems(Key?, SignedTerm?, SignalReply,
                                    SignalReply, SignalReply).
@@ -918,3 +928,11 @@ test44_redeem_own_link(ReplyI?, R1?, R2?, P2?) :-
 %%           R2 = punch(alice, addr_a), P2 = [used(alice, 7, 1000)]
 
 %% =============================================================================
+
+%% Copies of a value that the body assigns and reads more than once.
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X, X).
+duplicate(X, X?, X?, X?, X?) :- ground(X?) | true.

@@ -1,0 +1,24 @@
+% test: variable_below_contravariant_slot
+% expected: pass
+% description: The program of TGLP, well-typing.tex, after Remark "Subtyping
+%   Variance", its clause q(r(0.5)) replaced by q(r(X)) :- read(X?): a clause
+%   writes a variable below a second mode inversion (Definition "Well-Typed
+%   Clause", condition 4).  Integer <: Number, and so Q <: R.
+
+R ::= r(Integer?).
+Q ::= r(Number?).
+
+procedure read(Number?).
+read(X) :- number(X?) | true.
+
+procedure q(Q).
+q(r(X)) :- read(X?).
+
+procedure c(R?, R).
+c(X, X?).
+
+procedure p(R?).
+p(r(5)).
+
+procedure main.
+main :- q(X), c(X?, Y), p(Y?).

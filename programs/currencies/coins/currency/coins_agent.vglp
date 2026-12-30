@@ -173,7 +173,7 @@ serve(Reqs, Id, [_|UserIn], PeerIn, Convs, Outs, Holdings, Serial) :-
 
 %% Mint_p(k), guarded by p: c'_p = c_p + cent^k_p.
 serve([mint(Amount)|Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    ground(Id?), integer(Amount?), Amount? >= 1 |
+    ground(Id?), integer(Amount?), Amount? >= 1, integer(Serial?) |
     create_coins(Id?, Amount?, Serial?, New),
     Serial1 := Serial? + Amount?,
     append_coins(Holdings?, New?, Holdings1),
@@ -231,7 +231,7 @@ procedure on_act(PeerContent?, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?,
 
 %% Pay_{p,q}(k) at q: the coins are q's own, so they are taken.
 on_act(pay(Coins), From, Id, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    ground(Coins?) |
+    ground(Coins?), ground(Id?) |
     own_coins(Id?, Coins?, Own),
     take_payment(Own?, Id?, From?, Coins?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?).
 
@@ -265,7 +265,7 @@ take_payment(yes, Id, From, Coins, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, 
     count_coins(Coins?, 0, K),
     show(received(From?, K?), Outs?, Outs1),
     after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial?).
-take_payment(no, Id, From, Coins, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
+take_payment(no, Id, From, Coins, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :- ground(Id?), ground(From?) |
     send_friend(From?, msg(Id?, From?, return(Coins?)), Outs?, Outs1),
     serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?).
 
@@ -273,7 +273,7 @@ take_payment(no, Id, From, Coins, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, S
 %% coin goes back with the issuers of the coins I hold; a coin not mine goes back.
 procedure fulfil(Coin?, Key?, RedeemResponse, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Coin)?, Integer?).
 fulfil(coin(I, S), R, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
-    I? =?= Id? |
+    I? =?= Id?, ground(R?) |
     take_coin(R?, Holdings?, Found, Rest),
     give(Found?, coin(I?, S?), R?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Rest?, Serial?).
 fulfil(coin(I, S), _, redeem_declined(coin(I?, S?)), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial) :-
@@ -287,7 +287,7 @@ give(found(C), Mine, R, redeem_give(C?), Id, From, Reqs, UserIn, PeerIn, Convs, 
     show(presented(From?, R?), Outs?, Outs1),
     after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial?).
 give(not_found, Mine, R, redeem_menu(Mine?, Menu?), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Rest, Serial) :-
-    ground(Rest?) |
+    ground(Rest?), ground(Id?) |
     menu_of(Id?, Rest?, [], Menu),
     show(unfulfilled(From?, R?), Outs?, Outs1),
     serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Rest?, Serial?).
@@ -323,7 +323,7 @@ propose_swap(fail, Id, _, lot(U, K), _, Give, Rest, Reqs, UserIn, PeerIn, Convs,
 %% no conversation open, the coins stay.
 procedure send_swap(Decision?, Key?, Key?, Lot?, Stream(Coin)?, Stream(Coin)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?).
 send_swap(yes, Id, Q, Want, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
-    ground(Q?) |
+    ground(Q?), ground(Id?) |
     send_friend(Q?, msg(Id?, Q?, swap(Want?, Give?, Resp)), Outs?, Outs1),
     inject_swap_result(Resp?, Q?, UserIn?, UserIn1),
     after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?).
@@ -346,7 +346,7 @@ do_pay(fail, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
 %% On the conversation with Q; with no conversation open, the coins stay.
 procedure send_pay(Decision?, Key?, Key?, Integer?, Stream(Coin)?, Stream(Coin)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?).
 send_pay(yes, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
-    ground(Q?) |
+    ground(Q?), ground(Id?) |
     send_friend(Q?, msg(Id?, Q?, pay(Give?)), Outs?, Outs1),
     show(paid(Q?, K?), Outs1?, Outs2),
     after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs2?, Rest?, Serial?).
@@ -368,7 +368,7 @@ do_redeem(not_found, Id, Q, _, Holdings, Reqs, UserIn, PeerIn, Convs, Outs, Seri
 %% On the conversation with Q; with no conversation open, the coin stays.
 procedure send_redeem(Decision?, Key?, Key?, Key?, Coin?, Stream(Coin)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?).
 send_redeem(yes, Id, Q, R, C, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial) :-
-    ground(Q?) |
+    ground(Q?), ground(Id?) |
     send_friend(Q?, msg(Id?, Q?, redeem(C?, R?, Resp)), Outs?, Outs1),
     inject_redeem_result(Resp?, Q?, UserIn?, UserIn1),
     after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?).

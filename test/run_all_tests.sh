@@ -976,12 +976,15 @@ check "wait test" "Xwait = done" "$a22"
 
 # --- A23: DiffList ---
 # dl_append/dl_to_list are prelude defined guards, unfolded by the PE.
+# The tail of a difference list is a hole that dl_to_list fills, so the goal
+# gives it a writer: [1,2,3]\[] gives the value in place of dl_to_list (TGLP,
+# Definition "Well-Typed Clause", condition 4).
 echo "--- A23: Difference lists ---"
 a23=$("$REPL_RUN" <<HEREDOC
 $TYPED/diff_list.glp
 $TYPED/bb_diff.glp
 Xdl = foo\bar.
-test_dl_to_list([1,2,3]\\[], Ldtl).
+test_dl_to_list([1,2,3|Tdtl?]\\Tdtl, Ldtl).
 :quit
 HEREDOC
 2>&1)
@@ -1600,13 +1603,23 @@ text(1, X1).
 shown(14).
 string_to_term('pos([[1, 2], [3]], w, castle(k, q), e2)', T1).
 string_to_term('[a, b | c]', T2).
+read_text('pos([1,', T3).
+read_text('f(X)', T4).
+read_text('f(a)', T5).
+read_late(T6).
+string_to_term('pos([1,', T7).
 :quit
 HEREDOC
 2>&1)
 check "text: the fixture loads" "Loaded: .*text_test.glp" "$a42"
-# string_to_term/2, the converse of term_to_string/2 (Udi, 2026-11-25 22:52 UTC; Audit #157); its aborts are the Dart test's (glp_runtime/test/runtime/string_to_term_kernel_test.dart).
+# string_to_term/2, the converse of term_to_string/2, its clause guarded by term_text (Udi, 2026-12-30 12:16 UTC: "follow design of system predicates, hidden, called once from the body after the guard checks a precondition"); more texts are in the Dart test (glp_runtime/test/runtime/string_to_term_kernel_test.dart).
 check "text: string_to_term reads a position" "T1 = pos(\[\[1, 2\], \[3\]\], w, castle(k, q), e2)" "$a42"
 check "text: string_to_term reads a list with a tail" "T2 = \[a, b | c\]" "$a42"
+check "text: term_text fails on a text that is not a term" "T3 = none" "$a42"
+check "text: term_text fails on a text with a variable" "T4 = none" "$a42"
+check "text: term_text succeeds on the text of a ground term" "T5 = read(f(a))" "$a42"
+check "text: term_text suspends on a reader and succeeds on its value" "T6 = read(g(1, \[b\]))" "$a42"
+check_not "text: string_to_term assigns nothing for a text that is not a term" "T7 = [^<_]" "$a42"
 check "text: string_concat(['Menu', '?'], S)" "C1 = 'Menu?'" "$a42"
 check "text: string_concat of []" "C2 = ''" "$a42"
 check "text: string_concat of one string" "C3 = one" "$a42"
@@ -1641,6 +1654,36 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do
 done
 check "text: the comparison can fail" "Q = no" "$a42b"
 check_not "text: no abort" "ABORT" "$a42$a42b"
+
+# --- A42c: Text: string_to_characters/2 ---
+# The characters of a string in their order, each a string of one character,
+# and string_concat/2 of them the string again (characters_test.glp).  later(X)
+# reads a string that is assigned after the goal waits for it.  The kernel's
+# abort is the Dart test's (string_to_characters_kernel_test.dart).
+echo "--- A42c: Text, the characters of a string ---"
+a42c=$("$REPL_RUN" <<'HEREDOC'
+../programs/tests/typed/characters_test.glp
+string_to_characters('Ab 7', C1).
+string_to_characters('', C2).
+string_to_characters([], C3).
+words('Alice  may befriend Bob. ', W1).
+later(W2).
+kinds('aZ7.é', K1).
+back('Alice ∧ Bob 😀', B1).
+string_to_characters(7, C4).
+:quit
+HEREDOC
+2>&1)
+check "characters: the fixture loads" "Loaded: .*characters_test.glp" "$a42c"
+check "characters: each a string, a digit quoted" "C1 = \['A', b, ' ', '7'\]" "$a42c"
+check "characters: the empty string has none" "C2 = \[\]" "$a42c"
+check "characters: the empty list has [ and ]" "C3 = \['\[', '\]'\]" "$a42c"
+check "characters: the words of a text" "W1 = \['Alice', may, befriend, 'Bob.'\]" "$a42c"
+check "characters: a string assigned later" "W2 = \['Alice', knows, 'Bob'\]" "$a42c"
+check "characters: compared by @<" "K1 = \[small, capital, digit, mark, mark\]" "$a42c"
+check "characters: string_concat gives the string again" "B1 = 'Alice ∧ Bob 😀'" "$a42c"
+check "characters: a number is no string" "string_to_characters) is not well-typed" "$a42c"
+check_not "characters: no abort" "ABORT" "$a42c"
 
 # --- A43: The tree library, programs/lib/tree ---
 # A size-annotated balanced tree of constants (Code #24's task 2, Cloud_inbox
@@ -1692,14 +1735,15 @@ check "numbers: the library and its tests load" "Loaded program: .*lib/numbers" 
 check "numbers: root of each whole number below 3000" "R1 = ok" "$a43b"
 check "numbers: distance between [I, 0, 2I] and [I, I, I], and of a point to itself, for each I below 300" "R2 = ok" "$a43b"
 
-# --- A44: Circular terms, the step cGLP does not have ---
-# GLP-Spec glp.tex, "Circular terms" (GLP-ICLP-2026 main 9d2dedb; Audit
-# Finding 1, Grassroots-Audit #31): cGLP Reduce requires the writer mgu and the
-# accumulated substitution acyclic, so p(Y, Y?) with p(f(X?), X) has no Reduce;
-# "an implementation of GLP makes no occurs check ... and builds a circular
-# term".  TGLP's well-typing accepts the program.  The two acyclic controls
-# reduce as cGLP does: p(Y, a) gives f(a), and p(Y, Z?) gives Y = f(Z?), the
-# normalised writer mgu {Y := f(Z), X := Z} of GLP-Spec Proposition E.1.
+# --- A44: Circular terms ---
+# GLP-Spec glp.tex, "Circular terms" (Audit Finding 1, Grassroots-Audit #31;
+# Lean's findings of 2026-12-29): "A writer mgu may be cyclic".  The goal
+# p(Y, Y?) with the clause p(f(X?), X) has a Reduce, which assigns Y? the term
+# f(Y?), and the run has no outcome; "An implementation of GLP makes no occurs
+# check", and builds the circular term.  TGLP's well-typing accepts the
+# program.  The two acyclic controls: p(Y, a) gives f(a), and p(Y, Z?) gives
+# Y = f(Z?), the normalised writer mgu {Y := f(Z), X := Z} of GLP-Spec
+# Proposition E.1.
 echo "--- A44: Circular terms ---"
 a44=$("$REPL_RUN" <<HEREDOC
 $TYPED/cyclic_mgu_test.glp
@@ -1713,7 +1757,7 @@ HEREDOC
 check "circular: the well-typed fixture loads" "Loaded: .*cyclic_mgu_test.glp" "$a44"
 check "circular: the finite control p(Y, a)" "Y1 = f(a)$" "$a44"
 check "circular: the acyclic control p(Y, Z?) binds Y to f of Z's variable" "Y2 = f(X[0-9]*)$" "$a44"
-check "circular: the implementation takes the step cGLP lacks and builds a circular term" "Y3 = f(f(<circular>))$" "$a44"
+check "circular: the goal p(Y, Y?) reduces and builds a circular term" "Y3 = f(f(<circular>))$" "$a44"
 
 SECTION_A_PASS=$PASS
 SECTION_A_FAIL=$FAIL
@@ -1896,6 +1940,7 @@ POSITIVE_FILES=(
     "$TC_DIR/positive/subtyping/head_pair_integer_to_constant.glp"
     "$TC_DIR/positive/subtyping/constants_fewer_alternatives.glp"
     "$TC_DIR/positive/subtyping/contravariant_response_slot.glp"
+    "$TC_DIR/positive/subtyping/variable_below_contravariant_slot.glp"
     "$TC_DIR/positive/subtyping/direct_constant_subtype.glp"
     "$TC_DIR/positive/subtyping/struct_fewer_functors.glp"
     # Subtyping through the root self.glp unions Number ::= Integer ; Real. and
@@ -1929,8 +1974,8 @@ POSITIVE_FILES=(
     # and srsw/writer_twice_no_ground in Section D. A guard occurrence counts
     # toward SRSW, so X? in a guard plus once in the body is legal; and a
     # groundness-implying guard licenses multiple occurrences of both halves,
-    # the reader X? (ground_guard_multi_ok) and the writer X, in the head as in
-    # the body (ground_writer_multi_ok; GLP-Spec 831f315).
+    # the reader X? (ground_guard_multi_ok) and the writer X in the head
+    # (ground_writer_multi_ok; GLP-Spec 831f315).
     "$GLP_DIR/programs/tests/srsw/guard_occurrence_ok.glp"
     "$GLP_DIR/programs/tests/srsw/ground_guard_multi_ok.glp"
     "$GLP_DIR/programs/tests/srsw/ground_writer_multi_ok.glp"
@@ -2034,6 +2079,18 @@ NEGATIVE_FILES=(
     # violation; the type checker reaches the mode error first.
     "$TC_DIR/negative/head/merge_reader_at_input.glp"
     "$TC_DIR/negative/head/merge_writer_at_output.glp"
+    # Condition 4 of TGLP's Definition "Well-Typed Clause": mode inversions
+    # occur at most once on a path that ends at a functor or a constant.  In a
+    # head, in a body goal, below a contravariant slot, and a constant at the
+    # Out of a channel.
+    "$TC_DIR/negative/head/value_at_second_inversion.glp"
+    "$TC_DIR/negative/body/value_at_second_inversion.glp"
+    # The same condition on a writer that a guard lets occur more than once: it
+    # occurs only in the head, with no mode inversion above it.
+    "$TC_DIR/negative/head/repeated_writer_inverted.glp"
+    "$TC_DIR/negative/body/repeated_writer_in_body.glp"
+    "$TC_DIR/negative/subtyping/value_below_contravariant_slot.glp"
+    "$GLP_DIR/programs/tests/mad_w_clean.glp"
 
     # --- typechecker/negative/body ---
     "$TC_DIR/negative/body/merge_undefined_proc.glp"
@@ -2338,9 +2395,9 @@ check "pairing: a variable with no writer" "Variable \"Y\" has no writer" "$srsw
 srsw_neq=$(echo -e "$GLP_DIR/programs/tests/srsw/neq_not_ground.glp\n:quit" | "$REPL_RUN" 2>&1)
 check "=?\\= grounds nothing: a reader twice after it is refused" "Reader variable \"X?\" occurs 2 times" "$srsw_neq"
 
-# A groundness-implying guard licenses a repeated writer, in the head as in
-# the body (glp.tex Remark "Guards and SRSW", 831f315): without one it is
-# refused, and the diagnostic says so; with one the clause loads
+# A groundness-implying guard licenses a repeated writer in the head (glp.tex
+# Remark "Guards and SRSW", 831f315; TGLP well-typing.tex, condition 4): without
+# one it is refused, and the diagnostic says so; with one the clause loads
 # (ground_writer_multi_ok, Section B) and its goal reduces only where the
 # occurrences meet one term, the writer mgu of the goal and the head
 # (Definitions "Writer MGU", "GLP Goal/Clause Reduction").
@@ -2349,7 +2406,6 @@ check "a writer twice without a groundness-implying guard is refused" "Writer va
 check "a writer twice in the head without a guard is refused" "Writer variable \"R\" occurs 2 times in the head of the clause two(R, R) without a groundness-implying guard" "$srsw_wtwice"
 srsw_wmulti=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/tests/srsw/ground_writer_multi_ok.glp
-w(3, Yw1).
 same_ground(3, 3, Sg1).
 same_ground(3, 4, Sg2).
 same_ground(f(1), f(1), Sg3).
@@ -2357,7 +2413,10 @@ same_ground(f(1), f(2), Sg4).
 :quit
 HEREDOC
 2>&1)
-check "a writer in the head and the body under integer/1 runs" "Yw1 = s(3)" "$srsw_wmulti"
+srsw_wbody=$(echo -e "$TC_DIR/negative/body/repeated_writer_in_body.glp\n:quit" | "$REPL_RUN" 2>&1)
+check "a writer in the head and the body under integer/1 is refused" "The writer X occurs more than once, and it occurs outside the head" "$srsw_wbody"
+srsw_winv=$(echo -e "$TC_DIR/negative/head/repeated_writer_inverted.glp\n:quit" | "$REPL_RUN" 2>&1)
+check "a repeated writer below a mode inversion is refused" "The writer X occurs more than once, and a mode inversion is above it in the head" "$srsw_winv"
 check "a writer twice in the head: one term reduces" "Sg1 = yes" "$srsw_wmulti"
 check "a writer twice in the head: two terms do not" "Sg2 = no" "$srsw_wmulti"
 check "a writer twice in the head: one structure reduces" "Sg3 = yes" "$srsw_wmulti"
@@ -2396,7 +2455,7 @@ neg_srsw_inline=$("$REPL_RUN" <<HEREDOC
 HEREDOC
 2>&1)
 check "NEG SRSW / :boot, the program directory beside the boot: the agent's load is refused by the SRSW pass" "Agent alice failed to initialize: \[semantic\] SRSW violations found:" "$neg_srsw_inline"
-check "NEG SRSW / :boot, the program directory beside the boot: the refusal names the reader occurring twice" "agent_init/2: Line 12: Reader variable \"Id?\" occurs 2 times" "$neg_srsw_inline"
+check "NEG SRSW / :boot, the program directory beside the boot: the refusal names the reader occurring twice" "agent_init/2: Line 10: Reader variable \"Id?\" occurs 2 times" "$neg_srsw_inline"
 check_not "NEG SRSW / :boot, the program directory beside the boot: the boot does not settle" "Boot settled" "$neg_srsw_inline"
 neg_srsw_dir=$("$REPL_RUN" <<HEREDOC
 :boot $GLP_DIR/programs/tests/neg_boot_programdir/srsw_boot.glp
@@ -2603,6 +2662,53 @@ check "SG introduce: only Q a friend --- nothing on Q's channel" "no_intro(to_ca
 check "SG introduce: neither a friend --- nothing on any channel" "no_intro(to_dave)" "$g_intro"
 check_not "SG introduce: no failed play" "→ failed" "$g_intro"
 
+echo ""
+
+# The program that the GLP paper prints (GLP-Spec, Section "The Grassroots Social
+# Graph", and its appendix "Social Graph Walkthrough"): programs/book/social_graph.
+# Its plays give what each person was shown, on one heap, and
+# social_graph_boot.glp is play 1 on three smartphones, where the friend channel
+# of the introduction is a held link that the program authorises.  play_no_wait:
+# an agent whose friendship is not completed by the other still sends a cold
+# call, as the proof that the program uses cold calls needs.
+echo "--- The social graph of the GLP paper (programs/book/social_graph) ---"
+
+SGBOOK="$GLP_DIR/programs/book/social_graph"
+sgb=$("$REPL_RUN" <<HEREDOC
+$SGBOOK
+play1(A, B, C).
+play2(A2, B2, C2).
+play3(A3, B3, C3).
+play_unfriend_send(F, U).
+play_unfriend_recv(V).
+play_unfriend_absent(W).
+play_no_wait(N).
+:quit
+HEREDOC
+2>&1)
+check "SGB the program loads" "Loaded program" "$sgb"
+check_not "SGB no failed play" "→ failed" "$sgb"
+check "SGB play1: alice befriends bob, and charlie by bob's introduction" "A = \[connected(bob), befriend_intro(bob, charlie, req(1)), connected(charlie), received(charlie, 'Hi Alice') " "$sgb"
+check "SGB play1: bob" "B = \[befriend(alice, req(1)), connected(alice), received(alice, hello), connected(charlie), received(charlie, hello) " "$sgb"
+check "SGB play1: charlie" "C = \[befriend(bob, req(1)), connected(bob), befriend_intro(bob, alice, req(2)), connected(alice), received(alice, 'Hi Charlie') " "$sgb"
+check "SGB play2: charlie rejects, alice is told" "A2 = \[connected(bob), befriend_intro(bob, charlie, req(1)), rejected(charlie) " "$sgb"
+check "SGB play3: both reject" "A3 = \[connected(bob), befriend_intro(bob, charlie, req(1)) |" "$sgb"
+check "SGB unfriend: the friend is told" "F = \[msg(alice, bob, unfriend)\]" "$sgb"
+check "SGB unfriend: the person is told" "U = \[msg(agent, person, unfriended(bob))\]" "$sgb"
+check "SGB unfriended: the person is told" "V = \[msg(agent, person, unfriended(alice))\]" "$sgb"
+check "SGB unfriend one who is no friend" "W = \[msg(agent, person, unfriended(carol))\]" "$sgb"
+check "SGB an agent whose friendship is not completed still cold-calls" "N = \[msg(carol, intro(beth, " "$sgb"
+
+sgb_boot=$("$REPL_RUN" <<HEREDOC
+:boot $GLP_DIR/programs/book/social_graph_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "SGB on three smartphones: the boot settles" "Boot settled: 3 agents (alice, bob, charlie)" "$sgb_boot"
+check "SGB on three smartphones: alice and bob are friends by a cold call" "\[alice\] connected(bob)$" "$sgb_boot"
+check "SGB on three smartphones: alice is connected to charlie by the introduction" "\[alice\] connected(charlie)$" "$sgb_boot"
+check "SGB on three smartphones: charlie is connected to alice, the held link authorised" "\[charlie\] connected(alice)$" "$sgb_boot"
+check "SGB on three smartphones: alice hears charlie over their own channel" "\[alice\] received(charlie, 'Hi Alice')$" "$sgb_boot"
 echo ""
 
 fi  # Section G

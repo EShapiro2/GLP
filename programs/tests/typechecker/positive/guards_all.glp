@@ -13,6 +13,9 @@ test_number(X, X?) :- number(X?) | true.
 procedure test_string(String?, String).
 test_string(X, X?) :- string(X?) | true.
 
+procedure test_term_text(String?, String).
+test_term_text(X, X?) :- term_text(X?) | true.
+
 procedure test_constant(Constant?, Constant).
 test_constant(X, X?) :- constant(X?) | true.
 

@@ -7,6 +7,6 @@
 B ::= bond(Constant, Integer, Integer).
 RI ::= r(Integer).
 procedure g12(B?, RI, Integer?, Integer).
-g12(_, r(Date?), Date, Date?).
+g12(_, r(Date?), Date, Date?) :- integer(Date?) | true.
 exported procedure t12(RI, Integer).
 t12(A?, B?) :- g12(bond(x, 0, 7), A, 0, B).

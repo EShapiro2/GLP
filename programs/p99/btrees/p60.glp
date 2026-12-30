@@ -79,7 +79,7 @@ pairsplits(M, Ha, Hb, Sp?) :- Ha? >= 0, Hb? >= 0, integer(M?), integer(Ha?), int
 procedure penum(Integer?, Integer?, Integer?, Integer?, Integer?, NSpList).
 penum(A, Hi, _, _, _, []) :- A? > Hi? | true.
 penum(A, Hi, M, Ha, Hb, [sp(A?, Ha?, B?, Hb?)|R?]) :-
-    A? =< Hi?, integer(A?), integer(M?) |
+    A? =< Hi?, integer(A?), integer(M?), integer(Ha?), integer(Hb?) |
     B := M? - A?,
     A1 := A? + 1,
     penum(A1?, Hi?, M?, Ha?, Hb?, R).

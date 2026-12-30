@@ -202,7 +202,7 @@ watching([_ | Ds], Gs?, Log?) :-
 %% ---------------------------------------------------------------------------
 
 %% The host's entry (glp_runtime/lib/multiagent/agent_runtime.dart): the
-%% agent's identifier, the person's input stream and the network input.  The
+%% agent's identifier, the person-to-machine stream and the network input.  The
 %% three questions are asked at once, of three peers; the person channel's
 %% grants are the person's input, and its draws, merged by the dispatcher
 %% with the program's own output to the person --- the decisions --- go to
