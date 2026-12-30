@@ -12,7 +12,7 @@
 %% The types of GRH have fixed fields, and no agent in them.
 %%   ride(Pickup, Destination, End, T, A, L, D)                       a call of Auction (auction.glp).  End is the minute at which the bidding period ends, and T, A, L and D are the terms.
 %%   bid(Fare, Delay)                                                 a bid of Auction: the fare that the driver asks and the minutes from the award to the pickup that the driver promises.
-%%   place(Name, Latitude, Longitude, Radius)                         a place of Place, in millionths of a degree and in metres.  A place may also be a constant, and has then no position.
+%%   place(Name, Latitude, Longitude, Radius)                         a place of Place, in millionths of a degree and in metres.
 Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws(Value) ; to_admit(Value) ; to_expel(Value) ; to_set_stake(Value)
          ; bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry)
          ; listing(Constant, Constant, Integer, Integer, Integer, Integer)
@@ -32,7 +32,7 @@ Listing ::= listing(Constant, Constant, Integer, Integer, Integer, Integer).
 Job     ::= job(Constant, Integer, Integer, Integer, Integer, Integer).
 Lodging ::= lodging(Constant, Integer, Integer, Integer, Integer, Integer, Integer).
 Ad      ::= ad(Constant, Profile, Constant, Integer, Integer, Integer, Integer).
-Spot    ::= Constant ; place(Constant, Integer, Integer, Integer).
+Spot    ::= place(Constant, Integer, Integer, Integer).
 Ride    ::= ride(Spot, Spot, Integer, Integer, Integer, Integer, Integer).
 Bid     ::= bid(Integer, Integer).
 Profile ::= profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact).
