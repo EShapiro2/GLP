@@ -444,7 +444,8 @@ def declared(n, own, pls):
     that two contracts of the first line have, each from a declaration of its own, makes n undefined: member of Groups'
     'x is a member of the group g of y' and of Agora's 'x is a member of the market m of y' (Audit PR 127), also where
     the two phrases are alike (Maths #53, 2026-12-29 20:49 UTC) or have different numbers of places.  A predicate that a
-    contract lifts, as note of Denominated Coins, keeps its declaration in the contract lifted.  The facts of numbers
+    contract lifts, as note of Denominated Coins, has the origin that it has in the contract lifted (Definition
+    Predicates of a vocabulary).  The facts of numbers
     with no agent (ARITH) are of no contract."""
     out, names, numbers = {}, {}, {(q, len(a)) for _, q, a in arith().basic}
     for p, pl in pls:
@@ -465,7 +466,7 @@ def declared(n, own, pls):
                           % (n, q, " and ".join(sorted(names[q][0])), "', '".join(sorted(names[q][1])), " and ".join(sorted(o)), "', '".join(sorted(ts))))
             names[q] = (names[q][0] | o, names[q][1] | ts) if q in names else (o, ts)
     for t, q, a in own.basic + own.roles:
-        out.setdefault((q, len(a)), {n})
+        out.setdefault((q, len(a)), set(names[q][0]) if q in names else {n})
     return out
 
 

@@ -65,21 +65,25 @@ NUM = {'le', 'ge', 'gt', 'lt', 'eq', 'ne', 'sum', 'product', 'difference', 'toda
 WILDS = ('_', gcsas.WILD)
 
 
-def pragma_preds(w, n, word):
-    """The predicates of the phrases of a pragma 'Functional: s, ...' or 'Persistent: s, ...' of n and of the contracts
-    it is written from (the Calculus, Section 2.2)."""
+def pragma_phrases(w, n, word):
+    """The phrases of n, each with its predicate, that a pragma 'Functional: s, ...' or 'Persistent: s, ...' of n or of
+    a contract it is written from names (the Calculus, Section 2.2)."""
     out = set()
     lex = w.lexicon(n)
     norm = lambda t: re.sub(r'[ ,]+', ' ', t).strip()
-    for c in [n] + [x for x in w.known if x != n]:
+    for c in gcsas.order([n], w):
         p = os.path.join('gr', NM.file_of(c) + '.txt')
         if not os.path.exists(p):
             continue
         for l in open(p, encoding='utf-8'):
             if l.startswith(word + ': '):
                 for t in re.split(r'; |, (?!for [a-z](?:[;,.]|$))(?=[a-z])', l[len(word) + 2:].rstrip().rstrip('.')):
-                    out |= {pr for tt, pr, a in lex.basic if norm(tt) == norm(t)}
+                    out |= {(tt, pr) for tt, pr, a in lex.basic if norm(tt) == norm(t)}
     return out
+
+
+def pragma_preds(w, n, word):
+    return {p for t, p in pragma_phrases(w, n, word)}
 
 
 def is_var(x):
@@ -99,7 +103,8 @@ def check(n, w):
     comp = lex.env_preds() | lex.env_preds('fn') | NUM
     refl = lex.refl_preds()
     der = lex.der_clauses()
-    func, pers, cntd = (pragma_preds(w, n, k) for k in ('Functional', 'Persistent', 'Counted'))
+    said = {k: pragma_phrases(w, n, k) for k in ('Reflexive', 'Persistent', 'Functional', 'Counted', 'Computable')}
+    func, pers, cntd = ({p for t, p in said[k]} for k in ('Functional', 'Persistent', 'Counted'))
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
     acts = acts_of(n)
     # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
@@ -118,7 +123,7 @@ def check(n, w):
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
     agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and (l[1] not in comp or gcsas.number_of_agent(l)) and is_var(l[2][0])} | {x for x in ag if is_var(x)}
-    faults = atom_faults(lex.basic) + clause_faults(der, comp)
+    faults = atom_faults(lex.basic, said) + clause_faults(der, comp)
     intro = []
     for e in acts:
         lab = '%s %s' % (e['label'], e['name'])
@@ -426,10 +431,11 @@ def cvars(l):
     return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[a-z](?![A-Za-z0-9_'(])", a)}
 
 
-def atom_faults(basic):
-    """The faults of the atoms of the phrases (the Calculus at 7f371dea, Definition Atoms of a vocabulary): the variables
-    of an atom are places of its phrase, each once, and of two atoms with a common instance exactly one is an instance of
-    the other, as note(x,y,coin,n) of note(x,y,t,n)."""
+def atom_faults(basic, said):
+    """The faults of the atoms of the phrases (the Calculus at 4859b649, Definition Atoms of a vocabulary): the variables
+    of an atom are places of its phrase, each once, and of the atoms of two phrases with a common instance exactly one is
+    an instance of the other, as note(x,y,coin,n) of note(x,y,t,n).  The phrases of one predicate are declared alike, with
+    said the phrases that each word declares (Definition Predicates of a vocabulary)."""
     isvar = lambda t: re.fullmatch(r"[a-z][0-9']*", t) is not None
     anon = lambda ts: tuple(re.sub(r"(?<![A-Za-z0-9_'])[a-z][0-9']*(?![A-Za-z0-9_'(])", '_', t) for t in ts)
     atoms = sorted({(p, t, tuple(x.lstrip('*#') for x in a)) for t, p, a in basic})
@@ -439,6 +445,9 @@ def atom_faults(basic):
         if len(set(xs)) < len(xs) or not all(re.search(r'(?<![A-Za-z0-9])%s(?![A-Za-z0-9])' % x, t) for x in xs):
             out.append("the atom of '%s' has not its places" % t)
         for q, u, b in atoms[i + 1:]:
+            if p == q and len(a) == len(b):
+                out += ["'%s' is %s and '%s' is not, of one predicate" % ((t, k.lower(), u) if (t, p) in ps else (u, k.lower(), t))
+                        for k, ps in said.items() if ((t, p) in ps) != ((u, p) in ps)]
             if p == q and match(a, b, isvar, True) and match(a, anon(b), isvar, False) == match(b, anon(a), isvar, False):
                 out.append("the atoms of '%s' and '%s' have a common instance, and not exactly one is an instance of the other" % (t, u))
     return out
