@@ -85,9 +85,8 @@ void main() {
       expect(isSubtype(s('Opaque'), s('Key'), dfa), isFalse);
     });
 
-    test('Opaque is no constant type and licenses no repeated reader', () {
-      expect(isConstantType(s('Opaque'), env.types), isFalse);
-      expect(licensesRepeatedReader(s('Opaque?'), env.types), isFalse);
+    test('Opaque licenses no repeated reader', () {
+      expect(licensesRepeatedReader(s('Opaque?')), isFalse);
     });
   });
 

@@ -43,9 +43,9 @@ const _comparisonOps = ['<', '>', '=<', '>=', '=:=', '=\\=', '@<'];
 /// argument grounded.
 ///
 /// `wait` and `wait_until` mark nothing: the catalogue's time-guard table has
-/// no Ground column.  A repeated `D?` of type Number is licensed by its type, a
-/// constant type, as any reader of one is (TGLP typed-glp.tex, "Readers of
-/// constant types").  Until 2026-10-02 each marked its argument grounded.
+/// no Ground column.  A repeated `D?` of type Number needs a guard that implies
+/// it ground, as `number(D?)`.  Until 2026-10-02 each marked its argument
+/// grounded.
 ///
 /// `=?=` "succeeds if both arguments are ground and equal", Ground "yes
 /// (both)" (GLP-Spec bbff21d).  `=?\=` marks nothing, Ground "no": it "succeeds
@@ -57,8 +57,23 @@ const _comparisonOps = ['<', '>', '=<', '>=', '=:=', '=\\=', '@<'];
 /// UTC).
 ///
 /// Until 2026-12-30 `ground(f(X?))` marked nothing, only `ground(X?)`.
-Iterable<VarTerm> groundedBy(Guard guard) {
+///
+/// A defined guard grounds the arguments whose positions are ground in its unit
+/// clause, given in [definedGuards] by "name/arity": it succeeds where its
+/// arguments match the unit clause's, so `is_on(X?)`, with `is_on(on).`,
+/// succeeds only where X? is `on` (GLP-Spec glp.tex: "i is in gr(g/n) iff the
+/// success of g(T1,...,Tn) implies that Ti is ground").  Until 2026-12-30 it
+/// marked nothing.
+Iterable<VarTerm> groundedBy(
+    Guard guard, Map<String, List<Term>> definedGuards) {
   final args = guard.args;
+  final unit = definedGuards['${guard.predicate}/${args.length}'];
+  if (unit != null) {
+    return [
+      for (var i = 0; i < args.length; i++)
+        if (_isGround(unit[i])) ...variablesOf(args[i])
+    ];
+  }
   final grounds = switch (guard.predicate) {
     'ground' || 'module' => args.length == 1,
     '=?=' => args.length == 2,
@@ -67,6 +82,20 @@ Iterable<VarTerm> groundedBy(Guard guard) {
           _comparisonOps.contains(p) && args.length == 2,
   };
   return grounds ? args.expand(variablesOf) : const [];
+}
+
+/// Whether no variable occurs in [term], an anonymous one included.
+bool _isGround(Term term) {
+  Term? t = term;
+  while (t is ListTerm) {
+    if (t.head != null && !_isGround(t.head!)) return false;
+    t = t.tail;
+  }
+  return switch (t) {
+    VarTerm() || UnderscoreTerm() => false,
+    StructTerm(:final args) => args.every(_isGround),
+    _ => true,
+  };
 }
 
 /// The variable occurrences in [term], in order, the anonymous ones left out.

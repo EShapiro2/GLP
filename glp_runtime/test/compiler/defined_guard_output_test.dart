@@ -169,7 +169,7 @@ use(X, A?, R?) :- ground(q(X?)), split(X?, A, _) | copy(X?, R).
 ''', 'use(pair(1, 2), A, R)'), {'A': '1', 'R': 'pair(1,2)'});
     });
 
-    test('matched with a constant it needs no ground guard', () async {
+    test('matched with a constant: the defined guard implies it ground', () async {
       expect(await answers('''
 M ::= on.
 procedure is_on(M?).
@@ -243,14 +243,24 @@ use(X, A?, R?) :- ground(X?), alias(X?, A) | copy(X?, R).
 ''', 'use(pair(1, 2), A, R)'), {'A': 'pair(1,2)', 'R': 'pair(1,2)'});
     });
 
-    test('of a constant type: it may occur again', () async {
-      expect(await answers('''
+    test('of a constant type: it may occur again where a guard implies it '
+        'ground', () async {
+      const decls = '''
 procedure alias(Integer?, Integer).
 alias(X, X?).
 procedure copy(Integer?, Integer).
 copy(X, X?).
 procedure use(Integer?, Integer, Integer).
+''';
+      expect(
+          () => engine.loadSource('''
+$decls
 use(X, A?, R?) :- alias(X?, A) | copy(X?, R).
+''', filename: 'constant_twice.glp'),
+          refusal(['Reader variable "X?" occurs 2 times']));
+      expect(await answers('''
+$decls
+use(X, A?, R?) :- integer(X?), alias(X?, A) | copy(X?, R).
 ''', 'use(1, A, R)'), {'A': '1', 'R': '1'});
     });
 

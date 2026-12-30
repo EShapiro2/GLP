@@ -74,45 +74,47 @@ foo(X) :- otherwise | bar.
   });
 
   // ===========================================================================
-  // Readers of constant types (TGLP typed-glp.tex, "Readers of constant types").
-  // Definition (Constant Type): "A type is a constant type if each of its
-  // alternatives is a constant, one of the primitive types Integer, Real, String
-  // and Module, or a constant type."  Proposition "Readers of Constant Types"
-  // licenses several occurrences of such a reader, its paired writer occurring
-  // once, and the relaxation "holds wherever the occurrences sit --- in the head,
-  // nested within an argument, or in the body".  The question is asked of the
-  // type each occurrence has, and not of a list of five type names read at the
-  // top-level type of a head argument.
+  // Readers of constant types (TGLP typed-constant-readers.tex, 076f1e7): "The
+  // language does not have this extension now: a reader of constant type occurs
+  // once, as any reader does, unless a guard implies it ground."  Until
+  // 2026-12-30 the first clause of each of the three tests below loaded.
   // ===========================================================================
 
-  test('a reader twice at a user-defined union of constants loads', () {
-    // `Colour ::= red ; green ; blue.` qualifies exactly as `String` does: each
-    // of its alternatives is a constant.  The old list of five names held no
-    // user-defined type, so this was refused.
-    final program = GlpCompiler().compile('''
+  void refusedTwice(String v, String source) => expect(
+      () => GlpCompiler().compile(source),
+      throwsA(predicate(
+          (e) => '$e'.contains('Reader variable "$v?" occurs 2 times without '
+              'a groundness-implying guard'),
+          'the reader twice refused')));
+
+  test('a reader twice at a union of constants needs a guard', () {
+    refusedTwice('C', '''
 Colour ::= red ; green ; blue.
 procedure paint(Colour?, Colour, Colour).
 paint(C, C?, C?).
 ''');
-    expect(program, isNotNull);
+    expect(GlpCompiler().compile('''
+Colour ::= red ; green ; blue.
+procedure paint(Colour?, Colour, Colour).
+paint(C, C?, C?) :- constant(C?) | true.
+'''), isNotNull);
   });
 
-  test('a reader twice at a nested Integer position loads', () {
-    // `X` sits inside `p(...)`, not at the top level of a head argument, so the
-    // type name read off the declaration was `Pair` and never `Integer`.  `Pair`
-    // is no constant type --- it carries a functor --- but the OCCURRENCE's type
-    // is `Integer`, and that is what the relaxation is asked of.
-    final program = GlpCompiler().compile('''
+  test('a reader twice at a nested Integer position needs a guard', () {
+    refusedTwice('X', '''
 Pair ::= p(Integer, Integer).
 procedure dup(Pair?, Integer, Integer).
 dup(p(X, _), X?, X?).
 ''');
-    expect(program, isNotNull);
+    expect(GlpCompiler().compile('''
+Pair ::= p(Integer, Integer).
+procedure dup(Pair?, Integer, Integer).
+dup(p(X, _), X?, X?) :- integer(X?) | true.
+'''), isNotNull);
   });
 
-  test('a body variable read twice loads', () {
-    // Both occurrences are in the body: nothing about the head decides them.
-    final program = GlpCompiler().compile('''
+  test('a body variable read twice needs a procedure whose guard tests it', () {
+    refusedTwice('N', '''
 procedure src(Integer).
 src(1).
 
@@ -122,12 +124,22 @@ use(_, _, 0).
 procedure go(Integer).
 go(R?) :- src(N), use(N?, N?, R).
 ''');
-    expect(program, isNotNull);
+    expect(GlpCompiler().compile('''
+procedure src(Integer).
+src(1).
+
+procedure use(Integer?, Integer?, Integer).
+use(_, _, 0).
+
+procedure go(Integer).
+go(R?) :- src(N), twice(N?, R).
+
+procedure twice(Integer?, Integer).
+twice(N, R?) :- integer(N?) | use(N?, N?, R).
+'''), isNotNull);
   });
 
   test('a reader twice at a type carrying a functor is refused', () {
-    // `Stream ::= [] ; [_|Stream].` has a cons alternative, which carries a
-    // functor, so it is no constant type and licenses nothing.
     expect(
         () => GlpCompiler().compile('''
 Stream ::= [] ; [Term|Stream].
@@ -139,12 +151,9 @@ share(S, S?, S?).
 
   test('a reader twice at a stream of a constant element is refused', () {
     // `IntStream ::= [] ; [Integer|IntStream].` ends every path at `[]` or at
-    // `Integer`, with no wildcard and no mode inversion, so the ground-type
-    // sentence of TGLP b32934d admitted it and this LOADED --- measured
-    // 2026-09-23.  A producer binds a functor before its arguments, so a cons
-    // cell is a value carrying a writer in its tail: the paper replaced that
-    // sentence with Definition (Constant Type), under which a cons alternative
-    // disqualifies the type outright.
+    // `Integer`, and until 2026-09-23 this loaded.  A producer binds a functor
+    // before its arguments, so a cons cell is a value carrying a writer in its
+    // tail.
     expect(
         () => GlpCompiler().compile('''
 IntStream ::= [] ; [Integer|IntStream].

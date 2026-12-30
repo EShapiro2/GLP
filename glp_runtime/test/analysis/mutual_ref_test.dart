@@ -36,7 +36,7 @@ void main() {
   final scope = rootScope(rootSelfPath);
 
   group('MutualRef is a primitive type', () {
-    test('it is a primitive leaf, outside Constant and no constant type', () {
+    test('it is a primitive leaf, outside Constant, its reader alone repeated', () {
       final env = scope;
       final dfa = buildProgramDFA(env);
 
@@ -51,13 +51,13 @@ void main() {
       expect(dfa.getAutomaton('Constant').acceptedPrimitives,
           isNot(contains('MutualRef')));
 
-      // And it FAILS isConstantType, where `Module` passes: "a mutual reference
-      // holds the writer of a stream tail, so it is neither ground nor a
-      // constant type".
-      expect(isConstantType(dfa.getState('MutualRef'), env.types), isFalse);
-      expect(isConstantType(dfa.getState('MutualRef?'), env.types), isFalse);
-      expect(isConstantType(dfa.getState('Module'), env.types), isTrue);
-      expect(isConstantType(dfa.getState('Constant'), env.types), isTrue);
+      // "A reader of type MutualRef may occur more than once"; a reader of a
+      // constant type occurs once unless a guard implies it ground (TGLP
+      // typed-constant-readers.tex, 076f1e7).
+      expect(licensesRepeatedReader(dfa.getState('MutualRef?')), isTrue);
+      for (final t in const ['Integer?', 'Module?', 'Constant?', '_?']) {
+        expect(licensesRepeatedReader(dfa.getState(t)), isFalse, reason: t);
+      }
     });
 
     test("p99/self.glp's mwm/2 type-checks, and the seven p99 directories with it",

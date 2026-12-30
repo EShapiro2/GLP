@@ -122,8 +122,7 @@ class DFAState {
   /// parameterized-types.tex, Definition "Opaque Type"): "a state with no
   /// outgoing transitions, distinct from the wildcard and from every opaque
   /// type, matched by itself and by every opaque type, and by nothing else".
-  /// Not a primitive ([isPrimitiveType]), no constant type
-  /// ([isConstantType]), and its automaton has no transition, so only a
+  /// Not a primitive ([isPrimitiveType]), and its automaton has no transition, so only a
   /// variable is consistent with it (Definition "Consistent Paths").
   bool get isOpaqueUnion => baseName == TypeRef.opaqueUnion;
 
@@ -132,8 +131,7 @@ class DFAState {
   /// type Term"): the state with the transitions of `Integer`, `Real`,
   /// `String` and `Module` and, for every functor, arity and position, a
   /// transition of its own mode to itself ([Automaton.anyFunctorTarget]).
-  /// Not a primitive ([isPrimitiveType]) and no constant type
-  /// ([isConstantType]).
+  /// Not a primitive ([isPrimitiveType]).
   bool get isTermType => baseName == TypeRef.termType;
 
   // Computed properties for type classification
@@ -869,98 +867,22 @@ String _getFullTypeName(TypeExpr typeExpr) {
 }
 
 // ============================================================================
-// Constant types (TGLP typed-glp.tex, "Readers of constant types")
+// The type whose reader may occur more than once (TGLP
+// typed-constant-readers.tex)
 // ============================================================================
 
-/// Whether [state]'s type is a CONSTANT TYPE: TGLP `typed-glp.tex`,
-/// Definition (Constant Type) --- "A type is a constant type if each of its
-/// alternatives is a constant, one of the primitive types `Integer`, `Real`,
-/// `String` and `Module`, or a constant type."
-///
-/// This is the test the definition is, alternative by alternative, and not a
-/// condition on paths: "No alternative of a constant type carries a functor, so
-/// every term assigned to a variable of such a type is a constant, and a
-/// constant contains no variable" (Proposition "Readers of Constant Types").  So
-/// a structure alternative, a cons alternative and a difference-list alternative
-/// each disqualify outright, and no argument of them is examined --- a producer
-/// binds a functor before its arguments, so `point(3, X)` is a value of
-/// `point(Integer, Integer)` and carries a writer.
-///
-/// Until 2026-09-23 this was a path condition --- every path ending at a
-/// constant or a primitive, with no wildcard and no mode inversion --- under
-/// which `Stream(Integer)` qualified, since every path of it ends at `[]` or at
-/// `Integer`.  The paper replaced the sentence with the definition above on that
-/// measurement.
-///
-/// A WILDCARD alternative is none of the three the definition admits, so a type
-/// carrying one is not a constant type however it is written --- at the top
-/// level, where `_addTypeTransitions` records no transition for it
-/// (`Msg ::= started ; halted ; _.`), or inside a type a bare alternative names.
-/// [types] is where the alternatives are read, so both are seen.
-///
-/// The four primitive types are constant types themselves; the wildcard states
-/// `_` and `_?` are not, and neither is a procedure state, which is no type of a
-/// variable occurrence.  A bare alternative naming another type is followed, and
-/// a cycle among such alternatives adds no alternative of its own.
-bool isConstantType(DFAState state, Map<String, TypeDef> types) {
-  if (state.isWildcard) return false;
-  if (state.isProcedure) return false;
-  // `MutualRef` is a primitive and is NOT one of the four the definition names:
-  // "a mutual reference holds the writer of a stream tail, so it is neither
-  // ground nor a constant type" (TGLP sec:type-declarations).
-  if (state.isMutualRefType) return false;
-  // `Opaque` is no primitive and has no alternative: no constant type.
-  if (state.isOpaqueUnion) return false;
-  // `_FINAL_` is where a constant alternative's path ends: a constant.
-  if (state.isAnonymousFinal) return true;
-  // Integer, Real, String, Module --- the wildcard and MutualRef are already out.
-  if (state.isPrimitiveType) return true;
-  return _isConstantTypeNamed(state.baseName, types, <String>{});
-}
-
 /// Whether a reader whose occurrence has [state]'s type may occur more than
-/// once in a clause, its paired writer occurring once.  Two types license it.
-/// A constant type ([isConstantType]; TGLP `typed-glp.tex`, Proposition
-/// "Readers of Constant Types").  And `MutualRef`: "A reader of type
-/// `MutualRef` may also occur more than once: the writer a mutual reference
-/// holds is the runtime's, no program can reach it, and every write through it
-/// is a kernel's, so no occurrence of the reader gives a program a second
-/// writer" (`typed-glp.tex`, TGLP 350eb7d).
-///
-/// `MutualRef` stays no constant type --- [isConstantType] answers no for it ---
-/// and the licence is the reader's alone, as the constant type's is.  Until
-/// 2026-10-01 the repeated `Ref?` of a mutual reference was licensed instead by
-/// a grounding mark on the guard `is_mutual_ref/1`, which the catalogue gives
-/// "Ground: no" (GLP-Spec `appendix-guards.tex`).
-bool licensesRepeatedReader(DFAState state, Map<String, TypeDef> types) {
-  if (state.isWildcard) return false;
-  if (state.isProcedure) return false;
-  if (state.isMutualRefType) return true;
-  return isConstantType(state, types);
-}
-
-bool _isConstantTypeNamed(
-    String name, Map<String, TypeDef> types, Set<String> assumed) {
-  if (TypeRef.constantPrimitives.contains(name)) return true;
-  if (TypeRef.builtins.contains(name) &&
-      !(name == TypeRef.termType && types.containsKey(name))) {
-    return false; // MutualRef, Opaque and the built-in Term
-  }
-  if (!assumed.add(name)) return true; // already on the walk: no new alternative
-  final def = types[name];
-  if (def == null) return false; // a name with no definition answers for nothing
-  for (final alt in def.alternatives) {
-    if (alt is ConstantAlt || alt is ListNilAlt) continue; // a constant
-    if (alt is TypeRef && !alt.isParameterized) {
-      if (_isConstantTypeNamed(alt.name, types, assumed)) continue;
-      return false;
-    }
-    // A structure, a cons, a difference list, a wildcard, or a parameterised
-    // reference expansion left behind: none is one of the three.
-    return false;
-  }
-  return true;
-}
+/// once in a clause, its paired writer occurring once.  `MutualRef` is the one
+/// type that allows it: "A reader of type `MutualRef` may occur more than once:
+/// the writer a mutual reference holds is the runtime's, no program can reach
+/// it, and every write through it is a kernel's, so no occurrence of the reader
+/// gives a program a second writer" (TGLP `typed-constant-readers.tex`).  A
+/// reader of any other type occurs once unless a guard implies it ground, one
+/// of a constant type included: "The language does not have this extension now:
+/// a reader of constant type occurs once, as any reader does, unless a guard
+/// implies it ground" (the same section, TGLP 076f1e7).  Until 2026-12-30 a
+/// constant type allowed it here.
+bool licensesRepeatedReader(DFAState state) => state.isMutualRefType;
 
 // ============================================================================
 // Leaf Consistency Checking (TGLP, Definition "Consistent Paths")

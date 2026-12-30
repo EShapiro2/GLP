@@ -99,13 +99,12 @@ void main() {
   DFAState s(String n) => dfa.getState(n);
 
   group('the automaton of Term', () {
-    test('a state pair of its own, no primitive and no constant type', () {
+    test('a state pair of its own, no primitive and no repeated reader', () {
       expect(TypeRef.builtins, contains('Term'));
       expect(s('Term').isTermType, isTrue);
       expect(s('Term?').isTermType, isTrue);
       expect(s('Term').isPrimitiveType, isFalse);
-      expect(isConstantType(s('Term'), env.types), isFalse);
-      expect(licensesRepeatedReader(s('Term?'), env.types), isFalse);
+      expect(licensesRepeatedReader(s('Term?')), isFalse);
     });
 
     test('the transitions of Integer, Real, String and Module', () {

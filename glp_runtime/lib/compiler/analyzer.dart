@@ -1,7 +1,7 @@
 import 'ast.dart';
 import 'error.dart';
 import 'guard_groundness.dart';
-import 'partial_evaluator.dart' show PartialEvaluator;
+import 'partial_evaluator.dart' show PartialEvaluator, definedGuardsOf;
 import '../analysis/type_checker/root_scope.dart' show builtinProcedures;
 import '../analysis/type_checker/type_ast.dart';
 import '../analysis/type_checker/program_dfa.dart' show ProgramDFA, buildProgramDFA, UnknownTypeError;
@@ -63,10 +63,9 @@ class VariableTable {
   // to head writers" (Definition "Guarded Clause").
   final Set<String> _groundedByReaderVars = {};
 
-  // The variables an occurrence of which has a type licensing a repeated
-  // reader: a CONSTANT TYPE (TGLP typed-glp.tex, "Readers of constant types")
-  // or `MutualRef` ("A reader of type MutualRef may also occur more than
-  // once", typed-glp.tex, 350eb7d).  Such a reader may occur more than once in
+  // The variables an occurrence of which has the type `MutualRef` ("A reader of
+  // type MutualRef may occur more than once", TGLP
+  // typed-constant-readers.tex).  Such a reader may occur more than once in
   // the clause, ITS PAIRED WRITER OCCURRING ONCE.
   final Set<String> _typeLicensedVars = {};
 
@@ -150,17 +149,15 @@ class VariableTable {
   /// as in the body.  The guard's occurrence is the reader X?, and X occurs in
   /// the head: "if X? occurs in a guard, its paired writer X must occur in the
   /// head" (the same Remark).  The groundness-implying guards are those
-  /// [Analyzer._analyzeGuard] marks.  The type licence of a constant type or
-  /// `MutualRef` is the reader's alone, SRSW* being SRSW "with that same
-  /// permission, its paired writer occurring once" (TGLP typed-glp.tex), so it
+  /// [Analyzer._analyzeGuard] marks.  The type `MutualRef` allows a repeated
+  /// reader and no repeated writer (TGLP typed-constant-readers.tex), so it
   /// does not reach here.
   bool allowsMultipleWriters(String varName) =>
       _groundedByReaderVars.contains(varName) &&
       (_vars[varName]?.writerOccurrencesHead ?? 0) > 0;
 
-  /// Mark a variable whose type at some occurrence licenses a repeated reader:
-  /// a constant type (TGLP typed-glp.tex, Definition "Constant Type") or
-  /// `MutualRef` (typed-glp.tex, 350eb7d).
+  /// Mark a variable whose type at some occurrence is `MutualRef` (TGLP
+  /// typed-constant-readers.tex).
   void markTypeLicensed(String varName) {
     _typeLicensedVars.add(varName);
   }
@@ -169,9 +166,8 @@ class VariableTable {
 
   /// Whether the READER may occur more than once.  Two relaxations reach here
   /// and both license it: a groundness-implying guard (TGLP glp.tex
-  /// rem:guards-srsw) and the type of an occurrence --- a constant type
-  /// (typed-glp.tex, Proposition "Readers of Constant Types") or `MutualRef`
-  /// ("A reader of type MutualRef may also occur more than once").
+  /// rem:guards-srsw) and the type `MutualRef` of an occurrence ("A reader of
+  /// type MutualRef may occur more than once", typed-constant-readers.tex).
   bool allowsMultipleReaders(String varName) =>
       isGrounded(varName) || isTypeLicensed(varName);
 
@@ -268,12 +264,12 @@ class VariableTable {
       // Check reader occurrences.  Guard occurrences do not count toward SRSW
       // satisfaction, so the count is readerOccurrencesHeadBody.  A reader may
       // occur more than once under either relaxation: a groundness-implying
-      // guard, or the type of an occurrence --- a constant type or MutualRef
-      // (TGLP typed-glp.tex, "Readers of constant types").
+      // guard, or the type MutualRef of an occurrence (TGLP
+      // typed-constant-readers.tex).
       if (info.readerOccurrencesHeadBody > 1 && !allowsMultipleReaders(info.name)) {
         final line = info.firstOccurrence?.line ?? 0;
         violations.add(
-          'Line $line: Reader variable "${info.name}?" occurs ${info.readerOccurrencesHeadBody} times without a groundness-implying guard or a constant or MutualRef type'
+          'Line $line: Reader variable "${info.name}?" occurs ${info.readerOccurrencesHeadBody} times without a groundness-implying guard or the type MutualRef'
         );
       }
 
@@ -350,13 +346,16 @@ class AnnotatedClause {
 class Analyzer {
   final PartialEvaluator _partialEvaluator = PartialEvaluator();
 
-  /// The scope the program is checked in.  The SRSW relaxation of a typed
-  /// program is decided on the type each occurrence has (TGLP typed-glp.tex,
-  /// "Readers of ground types"), and a type has a definition only in a scope,
-  /// so without one no clause carries the relaxation.
+  /// The scope the program is checked in.  Whether a reader is of type
+  /// `MutualRef`, and so may occur more than once, is decided on the type each
+  /// occurrence has (TGLP typed-constant-readers.tex), and a type has a
+  /// definition only in a scope, so without one no reader is.
   TypeEnvironment? _typeEnv;
   ProgramDFA? _dfa;
   bool _dfaBuilt = false;
+
+  /// The defined guards the program's guards may call ([definedGuardsOf]).
+  Map<String, List<Term>> _definedGuards = const {};
 
   Analyzer();
 
@@ -427,6 +426,7 @@ class Analyzer {
   }
 
   void _checkSRSWAndGuards(Program program, {String procedurePrefix = ''}) {
+    _definedGuards = definedGuardsOf(program, scope: _typeEnv);
     final allViolations = <String>[];
     for (final proc in program.procedures) {
       allViolations.addAll(
@@ -565,7 +565,7 @@ class Analyzer {
 
     // The variables the guard's success makes ground: X and X? may each occur
     // more than once (Remark "Guards and SRSW").
-    for (final v in groundedBy(guard)) {
+    for (final v in groundedBy(guard, _definedGuards)) {
       varTable.markGrounded(v.name, byReader: v.isReader);
     }
 
@@ -634,22 +634,14 @@ class Analyzer {
     }
   }
 
-  /// Mark the clause's variables an occurrence of which has a type licensing a
-  /// repeated reader --- a CONSTANT TYPE, or `MutualRef` ("A reader of type
-  /// MutualRef may also occur more than once", TGLP typed-glp.tex, 350eb7d) ---
-  /// and answer whether any was marked.
+  /// Mark the clause's variables an occurrence of which has the type
+  /// `MutualRef`, a reader of which may occur more than once (TGLP
+  /// typed-constant-readers.tex), and answer whether any was marked.
   ///
-  /// The question is asked of the type each occurrence has, at every occurrence
-  /// (TGLP typed-glp.tex, "Readers of constant types": the relaxation "holds
-  /// wherever the occurrences sit --- in the head, nested within an argument, or
-  /// in the body --- since it rests on what the term is and not on where it is
-  /// read"), so a body variable read twice, a head variable at a nested
-  /// `Integer` position and a head argument whose type is a user-defined union
-  /// of constants are one case and not three.  Until 2026-09-23 the decision was
-  /// a fixed list of five type NAMES --- Integer, Real, Number, String, Constant
-  /// --- consulted at the top-level type name of a head argument alone, so
-  /// `Colour ::= red ; green ; blue.` did not qualify where `String` did, and
-  /// nothing nested and nothing in the body qualified at all.
+  /// The question is asked of the type each occurrence has, in the head, nested
+  /// within an argument, in a guard or in the body.  Until 2026-12-30 a reader
+  /// of a constant type was marked too, which TGLP states as a future extension
+  /// that the language does not have now (076f1e7).
   bool _markTypeLicensedVars(Clause clause, VariableTable varTable) {
     final env = _typeEnv;
     if (env == null) return false;

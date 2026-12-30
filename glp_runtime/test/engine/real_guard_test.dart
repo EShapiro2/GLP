@@ -141,11 +141,8 @@ void main() {
   });
 
   group('its success grounds its argument', () {
-    // X? twice after it, run.  Under the root self.glp the guard's own
-    // occurrence is a Real?, a constant type, which licenses the repeat as
-    // well; the analyzer's mark alone is tested where no engine has set the
-    // root scope, which is process-wide, in test/srsw_test.dart, beside
-    // integer/1's.
+    // X? twice after it, run; the load is tested in test/srsw_test.dart,
+    // beside integer/1's.
     _runs('twice(1.5, Y)', _ok, bound: {'Y': 'p(1.5, 1.5)'});
   });
 
