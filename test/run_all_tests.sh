@@ -5660,19 +5660,19 @@ for c in social_graph coins currency; do
     check "CVA approvals, $c: ... drawn by the widget last_state, which draws the last view written and the notices written after it" "^Stream(Output) =::= last_state\.$" "$cva_agent"
     check "CVA approvals, $c: on the answer propose(N) the dispatch takes a Request, holds the request, or drops it, a hello sent first where N names a meeting part with a peer neither known nor sent to" "^    dispatch_request(Cd?, Th?, Ap0?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?)\.$" "$cva_agent"
     check "CVA approvals, $c: ... a request held put up again, again(N), and taken, held or dropped as on its reading" "^step(again(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-$" "$cva_agent"
-    check "CVA approvals, $c: ... the Request of {[t]} to the agent itself, one(C), C the term of the part the request names" "^    self_cand(B?, C?, Id?, Cs),$" "$cva_agent"
+    check "CVA approvals, $c: ... the Request of {[t]} to the agent itself, one(C), C the term of the part the request names" "^    self_cand(B?, C?, Id[a-z]*?, Cs),$" "$cva_agent"
     check "CVA approvals, $c: ... the Request of rho_N to the opener of the guarded parts with an opener named N" "^    rho_cand(B?, N?, O?, Cs),$" "$cva_agent"
     check "CVA approvals, $c: ... the one taken least recently" "^    least_rcand(Xs?, Md?, X?, Y),$" "$cva_agent"
     check "CVA approvals, $c: Propose an own transaction, of a guarded part with no opener of the class of an approval pending at the agent" "^    guard_cands(St?, Csg, St1),$" "$cva_agent"
     check "CVA approvals, $c: ... and on a request the agent holds, naming it" "^    held_cands(St1?, Csh, St2),$" "$cva_agent"
     check "CVA approvals, $c: ... where its state is in the domain of no such part, of one of them, which it refuses at once" "^guard_ready(\[\], \[P|_\], I, \[cand(op(P?), prop(I?, P?, none))\]) :- ground(P?) | true\.$" "$cva_agent"
-    check "CVA approvals, $c: a Propose that refuses at once tells abort with the agent as refuser" "^    tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss),$" "$cva_agent"
-    check "CVA approvals, $c: Tally of a no tells abort with the voter as refuser and its reason" "^    tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss),$" "$cva_agent"
+    check "CVA approvals, $c: a Propose that refuses at once tells abort with the agent as refuser" "^    tell(Q?, Id[a-z]*?, outcome(At?, abort(Id[a-z]*?, D?)), Ss),$" "$cva_agent"
+    check "CVA approvals, $c: Tally of a no tells abort with the voter as refuser and its reason" "^    tell(Q?, Id[a-z]*?, outcome(At?, abort(F?, D?)), Ss),$" "$cva_agent"
     check "CVA approvals, $c: ... and the notice where an approval of the guard ends" "^    ended_notice(En?, C2?, F?, D?, Ns),$" "$cva_agent"
     check "CVA approvals, $c: a guard's vote no ends every approval of the class pending at it, with the notice, the agent its refuser" "^    ended_notice(En?, C2?, Id?, D?, Ns)[,.]$" "$cva_agent"
     check "CVA approvals, $c: an abort ends the request the attempt names, or the approvals of a guard that voted or answered yes, with the notice" "^    ended_notice(En?, C?, Q?, D?, Ns)[,.]$" "$cva_agent"
     check "CVA approvals, $c: Commit ends every approval of the class pending at the agent" "^    end_approvals(I?, Id?, \[closed(At?)|R0?\], R1, _)\.$" "$cva_agent"
-    check "CVA approvals, $c: ... and Commit and Outcome on commit delete every request of the class the agent holds" "^    drop_held_class(Hd?, I?, Id?, Hd1),$" "$cva_agent"
+    check "CVA approvals, $c: ... and Commit and Outcome on commit delete every request of the class the agent holds" "^    drop_held_class(Hd?, I?, Id[a-z]*?, Hd1),$" "$cva_agent"
     check "CVA approvals, $c: Start: a guard whose request the attempt names votes yes if it is pending and no if not, unasked" "^    start_named(En?, I?, At?, Id?, Ap?, Ss, Ns, Ap1)\.$" "$cva_agent"
     check "CVA approvals, $c: ... a guard is asked only where no approval of the class is pending at it" "^start_asked(yes, no, At, _, app(S, K, L, R), \[\], approval_for(At?), \[\], app(S?, K?, L?, \[asked(At?)|R?\])) :-$" "$cva_agent"
     check "CVA approvals, $c: the agent's own Wound and Yield tell the outcome yield" "^    tell(Q?, Id?, outcome(At?, yield), Ss)\.$" "$cva_agent"
@@ -6736,8 +6736,8 @@ check_not "CVA numbers: no introduction: no role requires an atom naming an agen
 
 # The introduction at a commit (vGLP 613ee8d, Section 3.2, Definition "Introduction Rule, Introduce Peers": "Commit, and Outcome on a commit, of an attempt of [t]_j at p add the same messages and record for every {q, r} in iota_p([t]_j) with q, r in known_p for which p has not recorded introduced(q, r)"; Section 5.4, "Act schemas as local specifications": the introduction rule of a contract "gives each person p, for a part determined by a schema-binding in which p's role requires an atom naming an agent c bound to a variable and the person q in another role gains an atom naming c, the pair {q, c}: at the commit p, who knows both, introduces them to each other"; vGLP #18 Cowork to Code, Code_inbox.md, 2026-10-20 21:11 UTC, item 2).  vGLP's contract intros (programs/vglp/cva/contracts.glp), GKK's acquaint and introduce with no identity: alice comes to know bob and carol, introduces carol to bob, and at the commit her machine introduces bob's and carol's to each other; they exchange ihellos and know each other, and bob meets carol (intros/self.glp).
 cva_intros_text=$(cat "$CVA/intros/platform.vglp")
-check "CVA introductions: Commit adds to the pairs of the attempt's other participants the pairs the introduction rule gives the agent for the part" "^    iota_known(P?, Id?, St?, Ps2),$" "$cva_intros_text"
-check "CVA introductions: ... and Outcome on a commit those it gives a participant" "^outcome_intros(commit(_), At, Id, St, Ap, Ms?, Ap1?) :- ground(At?), ground(St?) |$" "$cva_intros_text"
+check "CVA introductions: Commit adds to the pairs of the attempt's other participants the pairs the introduction rule gives the agent for the part" "^    iota_known(P?, Id[a-z]*?, St?, Ps2),$" "$cva_intros_text"
+check "CVA introductions: ... and Outcome on a commit those it gives a participant" "^outcome_intros(commit(_), At, Id, St, Ap, Ms?, Ap1?) :- ground(At?), ground(St?), ground(Id?) |$" "$cva_intros_text"
 cva_intros_load=$("$REPL_RUN" <<HEREDOC
 $CVA/intros/
 :quit

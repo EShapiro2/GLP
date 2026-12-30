@@ -103,15 +103,18 @@ Reqs   ::= [] ; [Req | Reqs].
 Will_number  ::= times(Vol, Integer).
 Will_numbers ::= [] ; [Will_number | Will_numbers].
 Asks   ::= asks(Agents, Agents, Atts, Atts, Reqs, Will_numbers).
-%% The own acts taken, the count at which each class began to wait, the count at the last reading of an input, whether an own input is unread, and the seed.
+%% The own acts taken, the count at which each class began to wait, the count at the last reading of an input, whether an own input is unread, the seed, what it keeps of the machine, and the candidates of the volitions that it is willing.
 Wait   ::= wait(Class, Integer).
 Waits  ::= [] ; [Wait | Waits].
-Sched  ::= sched(Integer, Waits, Integer, YesNo, Integer, Mach).
+Sched  ::= sched(Integer, Waits, Integer, YesNo, Integer, Mach, Kepts).
 %% Of the machine: its last report; the atoms of the report that acts of the machine added since the last reading of an input; and whether the dispatch goes on, with an act of the machine that is proposed, or with another.
 At     ::= at(Constant, Values).
 Ats    ::= [] ; [At | Ats].
 GoOn   ::= stay ; go(Act) ; more.
 Mach   ::= mach(Report, Ats, GoOn).
+%% The candidates of a volition, of which the agent is the initiator.  They depend only on the volition, so the agent finds them once.
+Kept   ::= kept(Vol, Cands).
+Kepts  ::= [] ; [Kept | Kepts].
 State  ::= st(Owner, Store, Proto, Asks, Sched).
 
 %% --- Own acts ---------------------------------------------------------------
@@ -589,9 +592,9 @@ put_own(no, _, Os, Os?).
 
 %% Propose: the acts that the agent guards with a volition that it is willing, or that an attempt it agreed to has, and those with no guard of which it is an initiator.
 procedure up_propose(State?, Owns?, Owns).
-up_propose(st(who(Me, K, _), St, pr(Ws, _, _, _, _, Pr, Rc, By, _, Hd, Rf, Dc), _, sched(_, _, _, _, _, mach(Rp, _, _))), O0, Os?) :-
+up_propose(st(who(Me, K, _), St, pr(_, _, _, _, _, Pr, _, _, _, Hd, Rf, Dc), _, sched(_, _, _, _, _, mach(Rp, _, _), Kc)), O0, Os?) :-
     ground(Me?), ground(K?), ground(St?) |
-    agreed(By?, Rc?, Me?, Ws?, Is), all_cands(Is?, Me?, Hd?, F?, Cs, Gs), frees(Me?, F),
+    all_cands(Kc?, Hd?, F?, Cs, Gs), frees(Me?, F),
     acts_of(Cs?, Me?, K?, St?, Gs?, G1), up_acts(G1?, Pr?, Rf?, Dc?, Rp?, O0?, Os).
 %% The volitions, with that of the attempt that the agent agreed to if it guards the act.
 procedure agreed(Busy?, Msgs?, Agent?, Vols?, Vols).
@@ -602,12 +605,29 @@ agreed(busy(E), [_|Ms], Me, Is, Js?) :- otherwise | agreed(busy(E?), Ms?, Me?, I
 procedure agreed_1(YesNo?, Act?, Vols?, Vols).
 agreed_1(no, _, Is, Is?).
 agreed_1(yes, G, Is, Js?) :- vol_of(G?, I), with(I?, Is?, Js).
-%% The candidates of the volitions of which the agent is the initiator, before those of a list; and the acts that it heard of with one of the volitions, that it guards.
-procedure all_cands(Vols?, Agent?, Heards?, Cands?, Cands, Acts).
-all_cands(Is, Me, Hs, C0, Cs?, Gs?) :- ground(Is?), ground(Me?) | cands_each(Is?, Me?, C0?, Cs), heard_acts(Hs?, Is?, [], Gs).
-procedure cands_each(Vols?, Agent?, Cands?, Cands).
-cands_each([], _, Cs, Cs?).
-cands_each([I|Is], Me, C0, Cs?) :- ground(Me?) | cands_of(I?, C), my_cands(C?, Me?, C1?, Cs), cands_each(Is?, Me?, C0?, C1).
+%% The candidates that the agent keeps, before those of a list; and the acts that it heard of with one of the volitions, that it guards.
+procedure all_cands(Kepts?, Heards?, Cands?, Cands, Acts).
+all_cands(Kc, Hs, C0, Cs?, Gs?) :- ground(Kc?) | cands_kept(Kc?, C0?, Cs), vols_kept(Kc?, Is), heard_acts(Hs?, Is?, [], Gs).
+procedure cands_kept(Kepts?, Cands?, Cands).
+cands_kept([], Cs, Cs?).
+cands_kept([kept(_, Ds)|Ks], C0, Cs?) :- cands_joined(Ds?, C1?, Cs), cands_kept(Ks?, C0?, C1).
+procedure cands_joined(Cands?, Cands?, Cands).
+cands_joined([], Cs, Cs?).
+cands_joined([C|Cs], Ds, [C?|Es?]) :- cands_joined(Cs?, Ds?, Es).
+procedure vols_kept(Kepts?, Vols).
+vols_kept([], []).
+vols_kept([kept(I, _)|Ks], [I?|Is?]) :- vols_kept(Ks?, Is).
+%% The state with the candidates of each volition that the agent is willing, or that the attempt it agreed to has: those that it keeps, and those that it finds.
+procedure keeps_cands(State?, State).
+keeps_cands(st(who(Me, K, U), St, pr(Ws, M, S, R, N, Pr, Rc, By, V, Hd, Rf, Dc), A, sched(C, Wt, L, B, Sd, Mc, Kc)), st(who(Me?, K?, U?), St?, pr(Ws?, M?, S?, R?, N?, Pr?, Rc?, By?, V?, Hd?, Rf?, Dc?), A?, sched(C?, Wt?, L?, B?, Sd?, Mc?, Ks?))) :-
+    ground(Me?), ground(Ws?), ground(Rc?), ground(By?) | agreed(By?, Rc?, Me?, Ws?, Is), kept_each(Is?, Me?, Kc?, Ks).
+procedure kept_each(Vols?, Agent?, Kepts?, Kepts).
+kept_each([], _, _, []).
+kept_each([I|Is], Me, Kc, [kept(I?, Cs?)|Ks?]) :- ground(I?), ground(Me?), ground(Kc?) | kept_of(Kc?, I?, Me?, Cs), kept_each(Is?, Me?, Kc?, Ks).
+procedure kept_of(Kepts?, Vol?, Agent?, Cands).
+kept_of([], I, Me, Cs?) :- cands_of(I?, C), my_cands(C?, Me?, [], Cs).
+kept_of([kept(J, Cs)|_], I, _, Cs?) :- I? =?= J? | true.
+kept_of([_|Kc], I, Me, Cs?) :- otherwise | kept_of(Kc?, I?, Me?, Cs).
 procedure my_cands(Cands?, Agent?, Cands?, Cands).
 my_cands([], _, Cs, Cs?).
 my_cands([cand(P, S, Ls, E)|Cs], Me, C0, [cand(P?, S?, Ls?, E?)|Ds?]) :- P? =?= Me? | my_cands(Cs?, Me?, C0?, Ds).
@@ -1051,7 +1071,7 @@ read(person(cancel(I)), st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A
 read(approval(attempt(E, G), B), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), S1?, O?, O) :- ground(E?) |
     without(E?, As?, As1), approved(B?, E?, G?, st(W?, St?, P?, asks(Sn?, Rv?, As1?, No?, Rq?, Si?), C?), S1).
 read(approval(greeting(Q), yes), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn1?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- greets(Q?, Sn?, Sn1, O, O1?).
-read(report(Rp), st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(_, Ad, Go))), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, Go?))), O?, O).
+read(report(Rp), st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(_, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, Go?), Kc?)), O?, O).
 read(net(msg(Q, hello)), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv1?, As?, No?, Rq?, Si?), C?), O?, O) :- with(Q?, Rv?, Rv1).
 read(net(msg(Q, started)), st(who(Me, Kd, no), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(who(Me?, Kd?, yes), St?, pr(Ws?, M?, Sd?, [Q?|K?], N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- Kd? =?\= is_person | true.
 read(net(msg(_, protocol(att(E, G, R)))), st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
@@ -1227,7 +1247,7 @@ each_greeting([Q|Qs], [greeting(Q?)|As?]) :- each_greeting(Qs?, As).
 Turn   ::= turn(Abouts, Inputs, YesNo, Taken).
 %% turn_of(Qs, S, S1, T): the turn with the questions Qs before the others, and the state with what is asked, the waits of the classes and the seed.
 procedure turn_of(Abouts?, State?, State, Turn).
-turn_of(Qs, S, S2?, T?) :- copy(S?, S3, S4), put_up(S3?, Os), choose(Os?, S4?, S1, Tk, U), turn_with(Tk?, U?, Qs?, S1?, S2, T).
+turn_of(Qs, S, S2?, T?) :- keeps_cands(S?, S5), copy(S5?, S3, S4), put_up(S3?, Os), choose(Os?, S4?, S1, Tk, U), turn_with(Tk?, U?, Qs?, S1?, S2, T).
 %% The approval questions of the attempts wait until no own act is taken.
 procedure turn_with(Taken?, YesNo?, Abouts?, State?, State, Turn).
 turn_with(one(O), U, Qs, S, S?, turn(Qs?, [], U?, one(O?))).
@@ -1237,7 +1257,7 @@ abouts([], Qs, Qs?).
 abouts([Q|Qs], Rs, [Q?|Ss?]) :- abouts(Qs?, Rs?, Ss).
 %% The own act to take, if any, and whether to write an own input.
 procedure choose(Owns?, State?, State, Taken, YesNo).
-choose(Os, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go))), st(W?, St?, P?, A?, sched(N?, Vs?, L?, U1?, Sd1?, mach(Rp?, Ad?, Go1?))), T?, B?) :- ground(Os?), integer(N?), integer(L?), ground(U?), ground(Rp?), ground(Ad?), ground(Go?) |
+choose(Os, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Vs?, L?, U1?, Sd1?, mach(Rp?, Ad?, Go1?), Kc?)), T?, B?) :- ground(Os?), integer(N?), integer(L?), ground(U?), ground(Rp?), ground(Ad?), ground(Go?) |
     waiting(Os?, Ws?, N?, V1), waits_twice(V1?, Vs, V2), goes_on(Go?, Os?, Rp?, Ad?, T0), choose_1(T0?, Go?, Os?, V2?, N?, L?, Sd?, T1, Sd1, Go1), own_due(T1?, Os?, U?, T, B, U1).
 %% An own input is written before the agent goal reads an input, if an own act is put up and each own input written is read.
 procedure own_due(Taken?, Owns?, YesNo?, Taken, YesNo, YesNo).
@@ -1276,7 +1296,7 @@ either_of(yes, _, yes).
 either_of(no, B, B?).
 %% After an own act: it is counted, its class waits no more, and the dispatch goes on after Propose of an act of the machine, or after the commit of one with which it went on.
 procedure counted(Class?, State?, State).
-counted(C, st(W, St, P, A, sched(N, Ws, L, U, Sd, M)), st(W?, St?, P?, A?, sched(N1?, Vs?, L?, U?, Sd?, M?))) :- integer(N?) | N1 := N? + 1, no_wait(C?, Ws?, Vs).
+counted(C, st(W, St, P, A, sched(N, Ws, L, U, Sd, M, Kc)), st(W?, St?, P?, A?, sched(N1?, Vs?, L?, U?, Sd?, M?, Kc?))) :- integer(N?) | N1 := N? + 1, no_wait(C?, Ws?, Vs).
 procedure no_wait(Class?, Waits?, Waits).
 no_wait(_, [], []).
 no_wait(C, [wait(D, _)|Ws], Ws?) :- C? =?= D? | true.
@@ -1287,10 +1307,10 @@ going(commits(_, G), S, S1?) :- facts_of(G?, Xs), going_2(Xs?, S?, S1).
 going(_, S, S?) :- otherwise | true.
 procedure going_1(Ats?, Act?, State?, State).
 going_1([], _, S, S?).
-going_1([_|_], G, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, _))), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, go(G?))))).
+going_1([_|_], G, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, _), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, go(G?)), Kc?))).
 procedure going_2(Ats?, State?, State).
 going_2([], S, S?).
-going_2([X|Xs], st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go))), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad1?, Go1?)))) :- ats_joined([X?|Xs?], Ad?, Ad1), go_more(Go?, Go1).
+going_2([X|Xs], st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad1?, Go1?), Kc?))) :- ats_joined([X?|Xs?], Ad?, Ad1), go_more(Go?, Go1).
 procedure go_more(GoOn?, GoOn).
 go_more(go(_), more).
 go_more(_, stay) :- otherwise | true.
@@ -1300,9 +1320,9 @@ ats_joined([X|Xs], Ys, [X?|Zs?]) :- ats_joined(Xs?, Ys?, Zs).
 
 %% The agent, and the state with the count at the reading, at which no atom of the report is added since; and with no own input unread.
 procedure at_reading(State?, State, Agent).
-at_reading(st(who(Me, Kd, U), St, P, A, sched(N, Ws, _, T, Sd, mach(Rp, _, Go))), st(who(Me?, Kd?, U?), St?, P?, A?, sched(N?, Ws?, N?, T?, Sd?, mach(Rp?, [], Go?))), Me?) :- ground(Me?), integer(N?) | true.
+at_reading(st(who(Me, Kd, U), St, P, A, sched(N, Ws, _, T, Sd, mach(Rp, _, Go), Kc)), st(who(Me?, Kd?, U?), St?, P?, A?, sched(N?, Ws?, N?, T?, Sd?, mach(Rp?, [], Go?), Kc?)), Me?) :- ground(Me?), integer(N?) | true.
 procedure all_read(State?, State).
-all_read(st(W, St, P, A, sched(N, Ws, L, _, Sd, M)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, no, Sd?, M?))).
+all_read(st(W, St, P, A, sched(N, Ws, L, _, Sd, M, Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, no, Sd?, M?, Kc?))).
 procedure me_of(State?, Agent, State).
 me_of(st(who(Me, Kd, U), St, P, A, C), Me?, st(who(Me?, Kd?, U?), St?, P?, A?, C?)) :- ground(Me?) | true.
 
@@ -1332,7 +1352,7 @@ from_net([M|Ms], [net(M?)|Is?]) :- from_net(Ms?, Is).
 
 %% The agent state at the start.
 procedure first_state(Agent?, Kind?, Integer?, State).
-first_state(Me, Kd, Sd, st(who(Me?, Kd?, no), [], pr([], [], [], [], 0, [], [], free, [], [], [], []), asks([], [], [], [], [], []), sched(0, [], 0, no, Sd?, mach([], [], stay)))).
+first_state(Me, Kd, Sd, st(who(Me?, Kd?, no), [], pr([], [], [], [], 0, [], [], free, [], [], [], []), asks([], [], [], [], [], []), sched(0, [], 0, no, Sd?, mach([], [], stay), []))).
 %% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
 procedure int_twice(Integer?, Integer, Integer).
 int_twice(X, X?, X?) :- ground(X?) | true.
