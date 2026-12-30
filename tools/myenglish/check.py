@@ -647,15 +647,13 @@ PERSON_WORD = re.compile(r"\b(?:persons?|people|part(?:y|ies)|agents?|members?|g
                          r"owners?|issuers?|holders?|parents?|child|children|authors?|readers?|writers?|participants?|friends?)\b")
 
 
-def syntax(line, mode='paper', spans=()):
-    """The constructions the line has.  One inside a span of approved_spans does not fail, as a ban does not."""
+def syntax(line, mode='paper'):
     out = []
     for n, rx, a in SYNTAX:
         if mode == 'udi' and n in PAPER_ONLY:
             continue
         for m in rx.finditer(line):
-            if not any(a0 <= m.start() and m.end() <= b0 for a0, b0 in spans):
-                out.append((n, m.group(0).strip(), a))
+            out.append((n, m.group(0).strip(), a))
     return out
 
 
@@ -1068,7 +1066,7 @@ def check(text, mode, fails, checks):
         for kind, name, rx, exempt, alt, cond in checks:
             for m in rx.finditer(line):
                 out_check.append((no, kind, m.group(0), cond + ('; ' + alt if alt else '')))
-        for n, found, a in syntax(line, mode, spans):
+        for n, found, a in syntax(line, mode):
             out_fail.append((no, 'usage: ' + n, found, a))
         for h in HEDGES:
             if h == 'possibly' and mode == 'clause':     # "Carol possibly Alice or Bob": the approved line of the persons of a contract (GFF T11, 2026-12-29)
