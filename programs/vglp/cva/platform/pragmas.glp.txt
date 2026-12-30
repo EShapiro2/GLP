@@ -263,6 +263,29 @@ procedure g_hit_add(GHits?, GHit?, GHits).
 g_hit_add([], H, [H?]).
 g_hit_add([hit(C, Vs, Es)|Hs], hit(_, Ws, Fs), [hit(C?, Vs?, Es?)|Hs?]) :- Vs? =?= Ws?, Es? =?= Fs? | true.
 g_hit_add([H|Hs], G, [H?|Is?]) :- otherwise | g_hit_add(Hs?, G?, Is).
+%% Of the lines of several contracts the act has those of the one that inherits from each of the others.
+procedure g_top(GHits?, GOwners?, GHits).
+g_top([], _, []).
+g_top([H], _, [H?]).
+g_top([H, G|Hs], Os, Is?) :- ground(H?), ground(G?), ground(Hs?) | g_hit_names([H?, G?|Hs?], Ns), g_top_1([H?, G?|Hs?], [H?, G?|Hs?], Ns?, Os?, Is).
+procedure g_hit_names(GHits?, XNames).
+g_hit_names([], []).
+g_hit_names([hit(C, _, _)|Hs], [C?|Cs?]) :- g_hit_names(Hs?, Cs).
+procedure g_top_1(GHits?, GHits?, XNames?, GOwners?, GHits).
+g_top_1([], Hs, _, _, Hs?).
+g_top_1([hit(C, Vs, Es)|Hs], Gs, Ns, Os, Is?) :- ground(C?), ground(Ns?), ground(Os?) | g_above([C?], [], Os?, Cs), n_within(Ns?, Cs?, A), g_top_2(A?, hit(C?, Vs?, Es?), Hs?, Gs?, Ns?, Os?, Is).
+procedure g_top_2(XB?, GHit?, GHits?, GHits?, XNames?, GOwners?, GHits).
+g_top_2(yes, H, _, _, _, _, [H?]).
+g_top_2(no, _, Hs, Gs, Ns, Os, Is?) :- g_top_1(Hs?, Gs?, Ns?, Os?, Is).
+%% The contracts of the list and those that they inherit from.
+procedure g_above(XNames?, XNames?, GOwners?, XNames).
+g_above([], Cs, _, Cs?).
+g_above([C|Cs], Ds, Os, Es?) :- ground(C?), ground(Ds?), ground(Os?) | n_in(C?, Ds?, A), g_parents(A?, Os?, C?, Ps), n_add(C?, Ds?, D1), ns_join(Ps?, Cs?, C1), g_above(C1?, D1?, Os?, Es).
+procedure g_parents(XB?, GOwners?, Constant?, XNames).
+g_parents(yes, _, _, []).
+g_parents(no, [], _, []).
+g_parents(no, [of(C, Ps, _)|_], D, Ps?) :- C? =?= D? | true.
+g_parents(no, [_|Os], D, Ps?) :- otherwise | g_parents(no, Os?, D?, Ps).
 %% The buttons of the act of the name N.
 procedure g_named(GEntries?, Constant?, GEntries).
 g_named([], _, []).
@@ -442,7 +465,7 @@ procedure g_act(GOne?, Constant?, GImp?, GCx?, GOuts?, GOuts).
 g_act(none, _, _, _, Us, Us?).
 g_act(some(act(_, _, N, _, _)), C, imp(_, H, _, [], Ag, _, _, _), gx(_, _, Fp, _, _, _), U0, Us?) :- g_finds(H?, Fp?, [], no, _, A), g_several(Ag?, S), b_and(A?, S?, T), b_not(T?, W), g_wrong_if(W?, C?, N?, 'an act of several agents with no guard adds an atom for the phone to find', [], U0?, Us).
 g_act(some(act(K, _, N, Ty, _)), C, imp(I, H, B, [G|Gs], Ag, Cr, Av, _), gx(Ds, Mo, Fp, Is, Os, Rs), U0, Us?) :- ground(K?), ground(C?), ground(N?), ground(I?), ground(H?), ground(Os?), ground(Rs?) |
-    g_refs([from(C?, K?)], Os?, [], Rf), g_said(Rf?, Rs?, Sd), g_hits([from(C?, K?)], Os?, Rs?, [], Hs), g_finds(H?, Fp?, [], no, Fv, Fa),
+    g_refs([from(C?, K?)], Os?, [], Rf), g_said(Rf?, Rs?, Sd), g_hits([from(C?, K?)], Os?, Rs?, [], H0), g_top(H0?, Os?, Hs), g_finds(H?, Fp?, [], no, Fv, Fa),
     g_act_1(Hs?, Sd?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, [G?|Gs?], Ag?, Cr?, Av?, Ty?), Ds?, Mo?, Is?, Os?, U0?, Us).
 procedure g_several(XNames?, XB).
 g_several([_, _|_], yes).
