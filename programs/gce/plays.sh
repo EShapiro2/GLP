@@ -7,6 +7,8 @@ R=$(cd "$(dirname "$0")/../.." && pwd); G="$R/programs/gce"
 W=$(mktemp -d "${TMPDIR:-/tmp}/plays.XXXXXX"); trap 'rm -r "$W"' EXIT
 python3 "$R/calculus/tools/spheres.py" --tree "$W/tree" > "$W/tree.log" 2>&1 || { cat "$W/tree.log"; exit 1; }
 [ $# -gt 0 ] || set -- $(cd "$G" && ls */*.scene | sed 's|.*/||; s/\.scene$//')
+# The REPL is built once, before four apps ask for it at the same time.
+(cd "$R/glp_runtime" && echo ":quit" | bin/glpc) > "$W/repl.log" 2>&1 || { cat "$W/repl.log"; exit 1; }
 mkdir "$W/plays"; BAD=0
 play() {
   C="Digital $(echo "$1" | tr '-' ' ')"
