@@ -1,7 +1,7 @@
 Digital Auction
 Interface pragmas.
 Look: 🔨, network
-Rides: the persons Alice rides with.
+Rides: Alice rides with Bob on Trip since Then.
 Call: Alice [Call] <ride>
 Bid: Bob [Bid] <bid>
 Award: Alice [Award] [Close]

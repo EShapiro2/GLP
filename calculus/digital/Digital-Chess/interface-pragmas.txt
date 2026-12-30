@@ -1,8 +1,8 @@
 Digital Chess
 Interface pragmas.
 Look: ♟️, social
-Games: the games Alice plays, each at its position.
-Won: the games Alice has won.
+Games: Alice plays Game against Bob at Board since Day.
+Won: Alice has won Game against Bob.
 Start: Alice [Start] <game> <limit>
   Bob: Alice asks you to play a game of chess, with Alice as white.
   Alice [Start as black] <game> <limit>

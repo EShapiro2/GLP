@@ -83,6 +83,10 @@
   [
    "Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]",
    "Consensus: Alice [Pass by consensus] [Reject by consensus]"
+  ],
+  [
+   "Rule: whether Alice holds a DAO as deciding by consensus.",
+   "Rule: Alice holds Delos as deciding by consensus."
   ]
  ],
  "Constitution": [
@@ -117,6 +121,26 @@
   [
    "Deciding: Alice [Pass] <votes> [Reject] <votes>",
    "Deciding: Alice [Pass] [Reject]"
+  ],
+  [
+   "DAOs: the DAOs Alice is a member of.",
+   "DAOs: Alice is a member of Bob's Delos."
+  ],
+  [
+   "Proposals: the proposals Alice sees.",
+   "Proposals: Alice holds Prop of Bob's Delos."
+  ],
+  [
+   "For: each vote for a proposal Alice has seen.",
+   "For: Alice holds Bob's vote for Prop of Carol's Delos."
+  ],
+  [
+   "Against: each vote against a proposal Alice has seen.",
+   "Against: Alice holds Bob's vote against Prop of Carol's Delos."
+  ],
+  [
+   "Passed: what Alice holds as passed.",
+   "Passed: Alice holds Prop of Bob's Delos as passed."
   ]
  ],
  "Financial Organisation": [
@@ -315,12 +339,20 @@
   [
    "Labeled point friend: Alice [Labeled point]\nLabeled unpoint: Alice [Labeled unpoint]",
    "Labeled point friend: Alice [Labeled point friend]\nLabeled point transitive: Alice [Labeled point transitive] [Labeled point transitive friend]\nLabeled unpoint: Alice [Labeled unpoint] [Labeled unpoint self]"
+  ],
+  [
+   "Pointing: those Alice has pointers to, each with the labels of the pointers.",
+   "Pointing: Alice has a Dave-pointer to Bob."
   ]
  ],
  "Overlay": [
   [
    "Point friend: Alice [Point]",
    "Point friend: Alice [Point friend]\nPoint transitive: Alice [Point transitive]"
+  ],
+  [
+   "Pointing: the persons Alice points to.",
+   "Pointing: Alice points to Bob."
   ]
  ],
  "Partnership": [
@@ -349,12 +381,32 @@
   [
    "  Alice [Retire] <act>",
    "  Alice [Retire]"
+  ],
+  [
+   "Shareholdings: the notes Alice holds.",
+   "Shareholdings: Alice holds Sum Dollar-denominated shares of Orga."
   ]
  ],
  "Stays": [
   [
    "Cancel: Alice [Cancel]",
    "Cancel: Alice [Cancel]\n  Bob consented at [Book]"
+  ],
+  [
+   "Places: the places Alice hosts.",
+   "Places: Alice lists Place."
+  ],
+  [
+   "Stays: the stays Alice has.",
+   "Stays: Alice has a stay at Bob's Place on Night for Sum Bob-coins."
+  ],
+  [
+   "Guests: the guests Alice hosts.",
+   "Guests: Alice has Bob as a guest at Place on Night for Sum Alice-coins."
+  ],
+  [
+   "Reviews: the reviews Alice received.",
+   "Reviews: Alice keeps Bob's review of Place on Night."
   ]
  ],
  "Denominated Currencies": [
@@ -379,6 +431,14 @@
   [
    "Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <maturity wanted> <amount wanted> [Swap items] <item wanted>",
    "Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <amount wanted> <maturity wanted> [Swap items] <item wanted>"
+  ],
+  [
+   "Items: the items Alice holds.",
+   "Items: Alice has the item Item."
+  ],
+  [
+   "Markets: the markets Alice is a member of.",
+   "Markets: Alice is a member of the market Mart of Bob."
   ]
  ],
  "Bonds": [
@@ -419,6 +479,10 @@
   [
    "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
    "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
+  ],
+  [
+   "Notes: the notes Alice holds.",
+   "Notes: Alice holds Sum Bob-notes of type Type."
   ]
  ],
  "Shares": [
@@ -435,12 +499,20 @@
   [
    "Sell: Carol [Sell] <denomination> <amount> <good>",
    "Sell: Carol [Sell] <amount> <denomination> <good>"
+  ],
+  [
+   "Goods: the goods sold to Alice.",
+   "Goods: Orga has sold Ware to Bob."
   ]
  ],
  "Websites": [
   [
    "Pages: Alice [Publish] <path> <page> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]",
-   "Pages: Alice [Publish] <page> <path> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]"
+   "Pages: Alice [Publish] <path> <vis> [Supersede] [Supersede homepage] [Retract]"
+  ],
+  [
+   "Website: the pages Alice published.",
+   "Website: Alice has the page Page under Path as Vis."
   ]
  ],
  "Workers' Cooperative": [
@@ -459,6 +531,220 @@
   [
    "  Carol [Arbitrate] <denomination> <to customer> [Arbitrate for the customer] <denomination> [Arbitrate for the provider] <denomination> [Arbitrate without fee] <denomination> <to customer> [Arbitrate for the customer without fee] <denomination> [Arbitrate for the provider without fee] <denomination> [Arbitrate for the fee] <denomination>",
    "  Carol [Arbitrate] <to customer> [Arbitrate for the customer] [Arbitrate for the provider] [Arbitrate without fee] <to customer> [Arbitrate for the customer without fee] [Arbitrate for the provider without fee] [Arbitrate for the fee]"
+  ]
+ ],
+ "AppStore": [
+  [
+   "Stores: Alice trusts stores of her choice.",
+   "Stores: Alice trusts the store Dave."
+  ],
+  [
+   "Listings: Carol's store lists programs.",
+   "Listings: Dave lists Prog of Carol."
+  ]
+ ],
+ "Acquaintance": [
+  [
+   "Contacts: those Alice knows.",
+   "Contacts: Alice knows Bob."
+  ]
+ ],
+ "Auction": [
+  [
+   "Rides: the persons Alice rides with.",
+   "Rides: Alice rides with Bob on Trip since Then."
+  ]
+ ],
+ "Chat": [
+  [
+   "Messages: the received messages of Alice.",
+   "Messages: Alice has received Text from Bob on Today."
+  ],
+  [
+   "Sent: the sent messages of Alice.",
+   "Sent: Alice has sent Text to Bob on Today."
+  ]
+ ],
+ "Chess": [
+  [
+   "Games: the games Alice plays, each at its position.",
+   "Games: Alice plays Game against Bob at Board since Day."
+  ],
+  [
+   "Won: the games Alice has won.",
+   "Won: Alice has won Game against Bob."
+  ]
+ ],
+ "Distrust": [
+  [
+   "Distrusted: those Alice distrusts.",
+   "Distrusted: Alice has declared distrust of Carol."
+  ]
+ ],
+ "Encounters": [
+  [
+   "Encountered: those encountered.",
+   "Encountered: Alice has met Bob at an open place."
+  ]
+ ],
+ "Feeds": [
+  [
+   "Posts: the items Alice holds.",
+   "Posts: Alice has received the item Item of Bob's feed from Carol."
+  ],
+  [
+   "Feeds: the items Alice holds, by feed, each once.",
+   "Feeds: Alice holds the item Item of Bob's feed."
+  ]
+ ],
+ "Friendship": [
+  [
+   "Friends: the friends of Alice.",
+   "Friends: Alice counts Bob as a friend."
+  ]
+ ],
+ "Funded DAO": [
+  [
+   "Treasury: the dao coins Alice keeps.",
+   "Treasury: Alice keeps Sum Bob-coins for Delos."
+  ],
+  [
+   "Grants: the granted ones Alice paid.",
+   "Grants: Alice has granted Prop of Delos."
+  ]
+ ],
+ "Gossip": [
+  [
+   "Posts: the posts Alice holds.",
+   "Posts: Alice holds the post Post."
+  ]
+ ],
+ "Groups": [
+  [
+   "Groups: the groups Alice is a member of.",
+   "Groups: Alice is a member of the group Grupo of Bob."
+  ],
+  [
+   "Messages: the messages Alice received.",
+   "Messages: Alice has the message Text from Bob."
+  ],
+  [
+   "Posts: the group messages Alice received.",
+   "Posts: Alice has the post Text of Bob in Grupo."
+  ]
+ ],
+ "Guardians": [
+  [
+   "Guardianships: those Alice is a guardian of.",
+   "Guardianships: Alice is a guardian of Wendy."
+  ]
+ ],
+ "Joint Accounts": [
+  [
+   "Joint: the joint money Alice shares.",
+   "Joint: Alice keeps Sum Carol-coins in Acct with Bob."
+  ],
+  [
+   "Accounts: the accounts Alice shares.",
+   "Accounts: Alice holds the joint account Acct with Bob."
+  ]
+ ],
+ "Library": [
+  [
+   "Shelf: the things on Alice's shelf.",
+   "Shelf: Alice has Tome on the shelf."
+  ],
+  [
+   "Lent: the things borrowed from Alice.",
+   ""
+  ],
+  [
+   "Borrowed: what Alice borrowed.",
+   "Borrowed: Alice holds Tome of Bob until Day."
+  ]
+ ],
+ "Liquid Cooperative": [
+  [
+   "Delegations: the DAOs in which Alice is delegating.",
+   "Delegations: Alice has a delegate as a member of Orga."
+  ]
+ ],
+ "Liquid DAO": [
+  [
+   "Delegating: whether Alice is delegating in each DAO.",
+   "Delegating: Alice has a delegate in Delos."
+  ],
+  [
+   "Delegations: the delegations Alice records.",
+   "Delegations: Alice holds the delegation of Bob to Carol in Delos."
+  ]
+ ],
+ "Local Overlay": [
+  [
+   "Pointing: the persons Alice points to.",
+   ""
+  ]
+ ],
+ "Organisation": [
+  [
+   "Organisations: those Alice is a participant of.",
+   "Organisations: Alice is a participant of Orga."
+  ]
+ ],
+ "Programs": [
+  [
+   "Programs: those Alice installed.",
+   "Programs: Alice has Prog of Bob installed."
+  ],
+  [
+   "Developers: Alice trusts developers of her choice.",
+   "Developers: Alice trusts Bob as a developer."
+  ],
+  [
+   "Offers: the programs Alice holds.",
+   "Offers: Alice holds Prog of Bob."
+  ]
+ ],
+ "Recommendations": [
+  [
+   "Given: the recommended people Alice vouches for.",
+   "Given: Alice has recommended Bob for Skill."
+  ],
+  [
+   "Received: the recommendations Alice holds.",
+   "Received: Alice holds Bob's recommendation for Skill."
+  ],
+  [
+   "Seen: what Alice sees.",
+   "Seen: Alice sees Bob's recommendation of Carol for Skill."
+  ]
+ ],
+ "Relay": [
+  [
+   "Relays: those Alice relays for.",
+   "Relays: Alice relays for Bob."
+  ],
+  [
+   "Messages: the relayed messages Alice received.",
+   "Messages: Alice has the message Text from Bob through Carol."
+  ]
+ ],
+ "Second-Score Auction": [
+  [
+   "Rides: the persons Alice rides with.",
+   ""
+  ]
+ ],
+ "Signing": [
+  [
+   "Items: the items Alice holds, each with its signatures.",
+   "Items: Alice holds the item Item with the signatures Chain."
+  ]
+ ],
+ "Ward": [
+  [
+   "Wards: those Alice is a guardian of.",
+   "Wards: Alice is a guardian of Wendy."
   ]
  ]
 }

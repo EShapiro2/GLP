@@ -1,5 +1,5 @@
 Digital Liquid Cooperative
 Interface pragmas.
 Look: 🗳️, governance
-Delegations: the DAOs in which Alice is delegating.
+Delegations: Alice has a delegate as a member of Orga.
 Delegating: Bob [Delegate] [Revoke]
