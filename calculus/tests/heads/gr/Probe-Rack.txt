@@ -1,0 +1,10 @@
+Probe Rack
+Probe Rack is a subcontract of Acquaintance.
+A *pet* is a ward that lives with a person.
+Alice is a person, First and Second pets, Low and High numbers.
+1. ■ Pair: Alice may store First beside Second, provided Alice lists First and Alice lists Second.
+2. ■ Range: Alice may set the range from Low to High, provided Alice reads Low and Alice reads High.
+Logic pragmas.
+Vocabulary: x keeps y beside z = kept(x,y,z); x lists y = listed(x,y); x has the range from n to m = range(x,n,m); x reads n = reads(x,n).
+After x stores y beside z: x keeps y beside z.
+After x sets the range from n to m: x has the range from n to m.

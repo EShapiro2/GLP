@@ -66,6 +66,7 @@ sys.path.insert(0, 'tools')
 import names as NM
 import gcsas
 import toglp
+import nameslines
 
 NUM = {'le', 'ge', 'gt', 'lt', 'eq', 'ne', 'sum', 'product', 'difference', 'today', 'author'}    # numbers and constraints, computable (supplied.py)
 WILDS = ('_', gcsas.WILD)
@@ -104,14 +105,23 @@ def VS(l):
 FUNCTIONAL = {'today', 'sum', 'product', 'difference'}    # computable and functional: the value, the first argument as the tools write it
 
 
-def names_of(n, acts):
+def agent_kinds(n, w):
+    """The order of the kinds that the contracts of n define, 'An *organisation* is a ward ...', with nameslines.BASE: a
+    kind under party is a type of agents."""
+    ns = gcsas.order([n], w) + sorted(gcsas.all_supers(w, n))
+    return nameslines.order_of(l for c in dict.fromkeys(ns) for l in gcsas.get('gr', c) if '*' in l)
+
+
+def names_of(n, acts, w):
     """The kinds of each name of the names line of n, the names of agents, and the constants: a name with no kind in the
     names lines that is no agent is a constant the contract names, as the role Arbiter or the currency Dollar, as
-    toglp.py writes the term (val(C))."""
+    toglp.py writes the term (val(C)).  A name is an agent by its type, whether or not it holds an atom or guards an
+    act (ChatGPT's review of 2026-12-30, item 4)."""
     values, _, kinds = toglp.values_of(n, set(), set(), set())
     ag = toglp.agents_of(acts, values)
     ak = {'person'} | {k for x in ag for k in kinds.get(x, ())}
-    ag = ag | {x for x, ks in kinds.items() if ks & ak}
+    up = agent_kinds(n, w)
+    ag = ag | {x for x, ks in kinds.items() if ks & ak or any(nameslines.under(k, 'party', up) for k in ks)}
     return kinds, ag, {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
                        if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in ag}
 
@@ -125,7 +135,7 @@ def check(n, w):
     func, pers, cntd = ({p for t, p in said[k]} for k in ('Functional', 'Persistent', 'Counted'))
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
     acts = acts_of(n)
-    kinds, ag, consts = names_of(n, acts)
+    kinds, ag, consts = names_of(n, acts, w)
     vs = lambda l: VS(l) - consts
     star = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]     # '*Sum', a number of notes, is the variable Sum
     for e in acts:
@@ -150,7 +160,7 @@ def check(n, w):
                 faults.append('%s: Syntax, %s(%s) counts atoms, and no literal does' % (lab, l[1], ','.join(l[2])))
         prim = lambda l: l[1] not in comp and l[1] not in der
         agents = {l[2][0] for l in H + B if l[2] and is_var(l[2][0]) and (prim(l) or gcsas.number_of_agent(l) or l[1] not in NUM and l[2][0] in agentnames)} | set(Q)     # x of each literal x:s, s primitive or computable (Definition Syntax); a computable atom whose first argument is no agent, as one of numbers or of a deal, is of the initiator (given_by)
-        created = {x for x in agents if Q and x not in Q and not any(x in l[2] for l in B)}
+        created = {x for x in agents if Q and x not in Q and not any(x in VS(l) for l in B)}
         bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
         allvars = {x for l in H + B for x in vs(l)} | set(Q)
         fcomp = func & comp           # 'Functional:' of a computable phrase: a functional computable predicate, its value last (the Calculus at 218883b)
@@ -293,7 +303,7 @@ def is_introductory(e):
     """The implication e is introductory: two agents, both guards, body x:person, y:person, head atoms only, each naming the other."""
     Q, H, B = e['guards'], e['head'], e['body']
     return len(Q) == 2 and Q[0] != Q[1] and not any('(' in g for g in Q) and set(B) == {(False, 'person', (x,)) for x in Q} and bool(H) \
-        and all(not l[0] and l[2] and l[2][0] in Q and Q[1 - Q.index(l[2][0])] in l[2] for l in H)
+        and all(not l[0] and l[2] and l[2][0] in Q and Q[1 - Q.index(l[2][0])] in VS((l[0], l[1], l[2][1:])) for l in H)
 
 
 def c3(e, o):
@@ -374,7 +384,7 @@ def introduced(Q, H, B):
     for x in Q:
         for y in Q:
             if x != y and (False, 'person', (x,)) in B and (False, 'person', (y,)) in B \
-                    and any(not l[0] and l[2] and l[2][0] == x and y in l[2][1:] for l in H):
+                    and any(not l[0] and l[2] and l[2][0] == x and y in VS((l[0], l[1], l[2][1:])) for l in H):
                 out |= {x, y}
     return out
 
@@ -447,7 +457,7 @@ def cvars(l):
 
 def atom_faults(basic, said):
     """The faults of the atoms of the phrases (the Calculus at 568615b4, Definition Atoms of a vocabulary): the variables
-    of an atom are the places of its phrase, each once, the last argument of a functional or counted phrase is a place, its
+    of an atom are the places of its phrase, each once, its first argument is the first place, the last argument of a functional or counted phrase is a place, its
     value, and of the atoms of two phrases with a common instance exactly one is an instance of the other, as
     note(x,y,coin,n) of note(x,y,t,n).  The phrases of one predicate are declared alike, with
     said the phrases that each word declares (Definition Predicates of a vocabulary)."""
@@ -459,6 +469,8 @@ def atom_faults(basic, said):
         xs = [x for y in a for x in re.findall(r"(?<![A-Za-z0-9_'])[a-z][0-9']*(?![A-Za-z0-9_'(])", y)]
         if len(set(xs)) < len(xs) or set(xs) != set(gcsas.tvars(t)):
             out.append("the atom of '%s' has not its places" % t)
+        elif not a or a[0] != gcsas.tvars(t)[0]:
+            out.append("the first argument of the atom of '%s' is not its first place" % t)
         for k in ('Functional', 'Counted'):
             if (t, p) in said.get(k, ()) and not (a and isvar(a[-1])):
                 out.append("the value of '%s', which is %s, is not a place of it" % (t, k.lower()))
@@ -515,7 +527,7 @@ def head_of_super(n, w, e, foreign):
     for s in sorted(gcsas.all_supers(w, n)):
         if s not in ORIGINS:
             ORIGINS[s] = acts_of(s)
-        _, agents, consts = names_of(s, ORIGINS[s])
+        _, agents, consts = names_of(s, ORIGINS[s], w)
         for o in ORIGINS[s]:
             H, B = strip(o['head']), strip(o['body'])
             over = {l[2][0] for l in H + B if l[2]} | set(o['guards'])
@@ -536,7 +548,7 @@ def head_of_super(n, w, e, foreign):
 
 def made(Q, H, B):
     """The agents that an implication creates."""
-    return {l[2][0] for l in H if l[2] and Q and l[2][0] not in Q and not any(l[2][0] in b[2] for b in B)}
+    return {l[2][0] for l in H if l[2] and Q and l[2][0] not in Q and not any(l[2][0] in VS(b) for b in B)}
 
 
 def subst(t, env):
@@ -626,7 +638,7 @@ def selftest():
     head (record item 331): the guard X is not given the agent Y of the head, unless a body atom of X has Y, or the
     implication creates Y, or it is or augments an introductory implication of X and Y.  The cases of W5 (record item 345):
     an act with no guard adds an atom that its body requires absent, or removes one and adds none that may be the same; r is reflexive (file 113, 2026-12-29)."""
-    vs = lambda l: {a for a in l[2] if a[:1].isupper()}
+    vs = VS
     value = lambda l: (l[2][-1:], l[2][:-1])
     fnc = {'f', 'g'}
     P = lambda *a: (False, 'p', a)
@@ -643,6 +655,7 @@ def selftest():
         ('head agent created', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'A')], {'Y'}, True),
         ('introduction', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [F('person', 'X'), F('person', 'Y')], {'Y'}, True),
         ('introduction augmented', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('r', 'Y', 'A')], [F('person', 'X'), F('person', 'Y'), P('Y', 'A')], {'Y'}, True),
+        ('introduction in a term', 'X', ['X', 'Y'], [F('q', 'X', 'c(X,o(Y))'), F('q', 'Y', 'c(Y,o(X))')], [F('person', 'X'), F('person', 'Y')], {'Y'}, True),
         ('introduction, a third guard', 'Z', ['X', 'Y', 'Z'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [F('person', 'X'), F('person', 'Y'), P('Z', 'A')], {'X', 'Y'}, False),
         ('two guards, no person', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [P('X', 'A'), P('Y', 'A')], {'Y'}, False),
     ]

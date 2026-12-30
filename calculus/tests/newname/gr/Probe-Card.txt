@@ -1,0 +1,7 @@
+Probe Card
+Probe Card inherits from Acquaintance.
+Alice and Bob are persons.
+1. ■ Exchange: Alice and Bob may jointly exchange cards, provided Alice is a person and Bob is a person.
+Logic pragmas.
+Vocabulary: x has the card of y = has(x,card(y)).
+After x and y exchange cards: x has the card of y and y has the card of x.

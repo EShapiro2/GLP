@@ -1,6 +1,7 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
 Probe Again commute yes; return yes; recover equivalent
+Probe Card commute yes; return yes; recover same
 Probe Pure commute yes; return yes; recover equivalent
 Probe Heir commute yes; return yes; recover equivalent
 Probe Kept commute yes; return yes; recover equivalent
@@ -9,7 +10,7 @@ Probe Meet commute yes; return yes; recover equivalent
 Probe Pair commute yes; return yes; recover equivalent
 Probe Twin commute yes; return yes; recover equivalent
 names: 0 names of two kinds neither of which is under the other
-10 contracts, 0 with a fault
+11 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -30,6 +31,13 @@ Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Probe Again:1 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob), person(Alice) guarded by Alice, Bob.
+--- sasx/Probe-Card.txt
+Probe Card (expanded schemas)
+Probe Card:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Card:1 ■ Exchange: has(Alice,card(Bob)), has(Bob,card(Alice)) <- person(Alice), person(Bob) guarded by Alice, Bob.
 --- sasx/Probe-Heir.txt
 Probe Heir (expanded schemas)
 Probe Heir:0 - | Alice, Bob and Carol are persons.
@@ -88,6 +96,8 @@ no fault
 --- syntax Identity
 no fault
 --- syntax Probe-Again
+no fault
+--- syntax Probe-Card
 no fault
 --- syntax Probe-Heir
 Acquaintance:1+Probe Pure:1+Probe Heir:1 Greet: C3, the act or its origin is introductory, and the act has additions
