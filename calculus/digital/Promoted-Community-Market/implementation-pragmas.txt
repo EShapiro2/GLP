@@ -1,0 +1,6 @@
+Promoted Community Market
+Implementation pragmas.
+Given by the app: Post of Post offer, by new_offer from <rendezvous server> <good> <words to find it by> <delivery> <price> <deposit> <fee> <cancellation>.
+Given by the app: Post of Post request, by new_request from <rendezvous server> <good> <price>.
+Given by the app: Key of Post offer, a new key pair.
+Given by the app: Key of Post request, a new key pair.
