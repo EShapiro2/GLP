@@ -5,7 +5,8 @@
 
 A play runs the implications as gcsas.py writes them (syntax.acts_of), by the operational semantics of the Calculus: an
 instance is ready if its body holds, and it removes and then adds.  No condition comes from toglp.py or from a names line.
-An instance is given by the act and its names; the play takes each computable atom as true.  Any agent may will an act
+An instance is given by the act and its names; the play takes each computable atom as true, but that x is a service only of
+Dave and Dora.  Any agent may will an act
 here, also a ward that nobody operates, so each refusal comes from the body.
 
 Each row of PLAYS is an act with the names of a run in which persons take it.  The names in whose place a ward is to be
@@ -26,8 +27,8 @@ class Play:
     def __init__(self, n):
         self.n, self.acts = n, syntax.acts_of(n)
         lex = W.lexicon(n)
-        self.comp = lex.env_preds() | lex.env_preds('fn') | syntax.NUM
-        self.state = {('person', (x,)) for x in P}
+        self.comp = (lex.env_preds() | lex.env_preds('fn') | syntax.NUM) - {'service'}
+        self.state = {('person', (x,)) for x in P} | {('service', (x,)) for x in ('Dave', 'Dora')}
 
     def act(self, name, clause=None):
         xs = [e for e in self.acts if e['name'] == name and (clause is None or clause in e['label'].split('+'))]
@@ -122,6 +123,10 @@ PLAYS = [
 ]
 
 
+# (contract, the act, the name of its service): "her service Dave".  Alice takes the act with Wendy, her ward, that is no service
+SERVICES = [('Rendezvous', 'Open server', 'Dave'), ('Directory', 'Open directory', 'Dora'), ('AppStore', 'Open store', 'Dave'), ('Public Websites', 'Open mirror', 'Mira')]
+
+
 def main():
     bad = 0
     table = persons.table()
@@ -145,7 +150,15 @@ def main():
             ok = got == ['person(%s)' % who]
             bad += not ok
             print('    a ward in place of %s: %s' % (x, 'refused, since the ward is no person' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
-    print('%d plays, %d faults' % (len(PLAYS), bad))
+    for n, name, x in SERVICES:
+        p = Play(n)
+        setting(p)
+        p.take(name, {x: 'Dave'})
+        got = p.fails(p.act(name), {'Carol': 'Alice', x: 'Wendy'})
+        ok = got == ['service(Wendy)']
+        bad += not ok
+        print('%s: %s: a service of hers, and not another ward of hers: %s' % (n, name, 'refused, since the ward is no service' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
+    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES), bad))
     return 1 if bad else 0
 
 
