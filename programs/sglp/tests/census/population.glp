@@ -28,6 +28,8 @@ imported procedure profiles#village(Integer?, List(Person)).
 exported procedure person(Integer?, Profiles?, Person?, MutualRef?, MutualRef?, Integer?, MutualRef?, Stream(Ask)?).
 person(A, parent(formal, D2), H, Mon, Scr, Seed, Log, [ask('Hello', hello_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -40,6 +42,8 @@ person(A?, parent(formal, D2?), H?, Mon?, Scr?, S?, Log?, As?)
 .
 person(A, parent(D1, kind), H, Mon, Scr, Seed, Log, [ask('Mood', mood_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -52,6 +56,8 @@ person(A?, parent(D1?, kind), H?, Mon?, Scr?, S?, Log?, As?)
 .
 person(A, parent(D1, grumpy), H, Mon, Scr, Seed, Log, [ask('Mood', mood_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -64,6 +70,8 @@ person(A?, parent(D1?, grumpy), H?, Mon?, Scr?, S?, Log?, As?)
 .
 person(A, child(casual), H, Mon, Scr, Seed, Log, [ask('Hello', hello_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -76,6 +84,8 @@ person(A?, child(casual), H?, Mon?, Scr?, S?, Log?, As?)
 .
 person(A, child(casual), H, Mon, Scr, Seed, Log, [ask('Mood', mood_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -92,6 +102,10 @@ person(_, _, _, _, _, _, _, []).
 procedure relay_1(Integer?, Constant?, Hello?, Hello, MutualRef?, MutualRef?).
 relay_1(A, Type, hello(X1?, X2?), hello(Y1, Y2), Mon, Log)
 :-
+integer(A?)
+,
+constant(Type?)
+|
 answer_1(A?, Type?, Y1?, X1, Mon?, Log?)
 ,
 answer_2(A?, Type?, Y2?, X2, Mon?, Log?)
@@ -158,7 +172,7 @@ stream_append(entry(Time?, A?, Type?, mood(Y1?)), Log?, _)
 %% The screen of an agent (sGLP's paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").
 Seen(X) ::= seen(List(X)?).
 exported procedure(X) screen(Integer?, Stream(X)?, List(X)?, Stream(Seen(X))?, MutualRef?, MutualRef?).
-screen(A, [E|O], Os, Rs, Mon, Log) :- ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
+screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
 screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).
 screen(_, [], _, [], _, _).
 
