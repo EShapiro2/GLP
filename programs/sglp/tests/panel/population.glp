@@ -20,6 +20,8 @@ imported procedure profiles#judge_panel(Panel?, Person?, Integer?, MutualRef?).
 exported procedure person(Integer?, Profiles?, Person?, MutualRef?, MutualRef?, Integer?, MutualRef?, Stream(Ask)?).
 person(A, agent(judge), H, Mon, Scr, Seed, Log, [ask('Panel', panel_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -52,6 +54,10 @@ present_1(A, Type, panel([card(Z1, Z2?) | Z4]), panel([card(Z1?, Z3) | Z5?]), pa
 ground(Z1?)
 ,
 integer(C0?)
+,
+integer(A?)
+,
+constant(Type?)
 |
 ':='(N1, '+'(C0?, 1))
 ,
@@ -90,6 +96,10 @@ present_2(A, Type, [card(Z1, Z2?) | Z4], [card(Z1?, Z3) | Z5?], [card(Z1?, '$h'(
 ground(Z1?)
 ,
 integer(C0?)
+,
+integer(A?)
+,
+constant(Type?)
 |
 ':='(N1, '+'(C0?, 1))
 ,
@@ -101,7 +111,7 @@ present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?)
 %% The screen of an agent (sGLP's paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").
 Seen(X) ::= seen(List(X)?).
 exported procedure(X) screen(Integer?, Stream(X)?, List(X)?, Stream(Seen(X))?, MutualRef?, MutualRef?).
-screen(A, [E|O], Os, Rs, Mon, Log) :- ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
+screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
 screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).
 screen(_, [], _, [], _, _).
 

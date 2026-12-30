@@ -83,8 +83,14 @@ run(Ks, C, U, Seed) :- ground(Ks?), number(C?), integer(Seed?) |
 procedure started(Integer?, Stream(Key)?, Number?, Span?, Integer?).
 started(T0, Ks, C, U, Seed) :- integer(T0?), ground(Ks?), number(C?), integer(Seed?) |
     split_random_seed(Seed?, Clock, Base),
-    population # cva_check(Base?, Ks?, Ok),
-    go(Ok?, Base?, Ks?, C?, U?, Clock?).
+    based(Base?, Ks?, C?, U?, Clock?).
+
+%% based(B?, Ks?, C?, U?, Clock?): the run of the seed B of the census, if its
+%% persons are of the roles of the dimensions.
+procedure based(Integer?, Stream(Key)?, Number?, Span?, Integer?).
+based(B, Ks, C, U, Clock) :- integer(B?), ground(Ks?) |
+    population # cva_check(B?, Ks?, Ok),
+    go(Ok?, B?, Ks?, C?, U?, Clock?).
 
 %% go(Ok?, B?, Ks?, C?, U?, Clock?): the run, where the census's draw is not
 %% refused, B the seed the census's, if any, and the agents' are split from,
@@ -198,8 +204,16 @@ tree(Lo, Hi, Ks, Ms, [In?|Rest?], Rest, C0, C?) :-
     nth_key(Lo?, Ks?, K),
     leaf(Ms?, K?, In, 0, C0?, C).
 tree(Lo, Hi, Ks, Ms, Ins?, Rest, C0, C?) :-
-    Lo? < Hi?, ground(Ks?) |
+    Lo? < Hi? |
     Mid := (Lo? + Hi?) // 2,
+    branches(Lo?, Mid?, Hi?, Ks?, Ms?, Ins, Rest?, C0?, C).
+
+%% branches(Lo?, Mid?, Hi?, Ks?, Ms?, Ins, Rest?, C0?, C): the two halves of
+%% the tree over agents Lo..Hi, that over Lo..Mid and that over the others.
+procedure branches(Integer?, Integer?, Integer?, Stream(Key)?, Stream(Net)?,
+                   Stream(Stream(Net)), Stream(Stream(Net))?, Integer?, Integer).
+branches(Lo, Mid, Hi, Ks, Ms, Ins?, Rest, C0, C?) :-
+    integer(Mid?), ground(Ks?) |
     Mid1 := Mid? + 1,
     nth_key(Mid?, Ks?, MK),
     deliver(Ms?, MK?, L, R),

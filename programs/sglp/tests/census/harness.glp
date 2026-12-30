@@ -68,7 +68,7 @@ go(no, _, _, _, _, _, _, []) :- send_to_user([refused]).
 procedure agents(Integer?, List(Person)?, Integer?, Integer?, MutualRef?,
                  MutualRef?).
 agents(A, [H|Hs], B, T1, Mon, Log) :-
-    integer(A?), integer(B?), ground(H?) |
+    integer(A?), integer(B?), integer(T1?), ground(H?) |
     split_random_seed(B?, AS, B2),
     population # stochastic_person(AS?, H?, T1?, P, S),
     split_random_seed(S?, Seed, _),
@@ -94,7 +94,7 @@ draw(Seed, T1, Ds?) :-
     draws(1, Ps?, B?, T1?, Ds).
 procedure draws(Integer?, List(Person)?, Integer?, Integer?, Stream(Drawn)).
 draws(A, [H|Hs], B, T1, [agent(A?, P?)|Ds?]) :-
-    integer(A?), integer(B?), ground(H?) |
+    integer(A?), integer(B?), integer(T1?), ground(H?) |
     split_random_seed(B?, AS, B2),
     population # stochastic_person(AS?, H?, T1?, P, _),
     A1 := A? + 1,
