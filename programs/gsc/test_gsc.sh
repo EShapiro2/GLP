@@ -2993,7 +2993,7 @@ check "syntax: a derived atom is no primitive atom (W7, W9)" "U3 = not_grassroot
 check "syntax: the conditions of a clause" "U4 = not_grassroots([clause_repeated(beyond, 'X'), clause_agent(beyond, atom(further, ['Y', 'X', '_'])), clause_wildcard(beyond, atom(further, ['Y', 'X', '_'])), clause_unbound(beyond, 'Y')])" "$out"
 check "syntax: the anonymous variable for one in a primitive atom of the clause (W4)" "U5 = syntactically_grassroots" "$out"
 
-# W3 of a counted predicate, and W5 with an anonymous variable in the head, at 4ffe763
+# W3 of a counted predicate, and W5 with an anonymous variable in the head, at 29b5f61
 SYN="atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol'])"
 SYZ="and(eq(size(s), num(n)), eq(size(t), num(m)))"
 SYN1="sas(two_effects, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', 'Carol', const(k), set(s)]), atom(coin, ['Bob', 'Carol', const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
@@ -3025,6 +3025,18 @@ check "syntax: and none where the head adds an atom of that kind (W5)" "O3 = not
 check "syntax: the atom of the body is the same, and no instance of it (W5)" "O4 = not_grassroots([no_change(close)])" "$out"
 check "syntax: with a guard, the body need not have what an effect with any ends (W2)" "O5 = syntactically_grassroots" "$out"
 check "syntax: an effect with any is a literal of the head, so a head may have it and no other" "O6 = syntactically_grassroots" "$out"
+SYEND="sas(earn, ['Alice'], [s], [atom(coin, ['Alice', val(a), set(s)])], [$SYT], true, ['Alice'])"
+SYEND2="sas(close, ['Alice', 'Bob'], [s], [not(atom(coin, ['Alice', '_', set(s)])), atom(met, ['Bob', val(a)])], [$SYB, atom(coin, ['Alice', '_', set(s)])], true, [])"
+SYEND3="sas(close, ['Alice', 'Bob'], [s], [not(atom(coin, ['Alice', val(a), set(s)])), atom(met, ['Bob', val(a)])], [$SYB, atom(coin, ['Alice', val(a), set(s)])], true, [])"
+SYEND4="sas(close, ['Alice', 'Bob'], [], [not(atom(coin, ['Alice', val(a), '_'])), atom(met, ['Bob', val(a)])], [$SYB, atom(coin, ['Alice', val(a), '_'])], true, [])"
+SYEND5="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', 'Bob'])), atom(seen, ['Bob'])], [$SYB, atom(met, ['Alice', 'Bob'])], true, [])"
+out=$(run "syntax(reflexive([met], [$SYEA, $SYO2]), [], P1)." "syntax([$SYEA, $SYEND2], [], P2)." "syntax([$SYEA, $SYEND3], [], P3)." "syntax([$SYEA, $SYEND, $SYEND4], [], P4)." "syntax(reflexive([met], [$SYEA, $SYEND5]), [], P5)." "syntax([$SYEA, $SYEND4], [], P6).")
+check "syntax: an effect that ends any fact of a reflexive kind is no change (W5)" "P1 = not_grassroots([no_change(close)])" "$out"
+check "syntax: nor is one that ends a number of coins of any kind (W5)" "P2 = not_grassroots([no_change(close)])" "$out"
+check "syntax: one that ends a number of coins of one kind is (W5)" "P3 = syntactically_grassroots" "$out"
+check "syntax: one that ends any number of coins is no change, coins being counted in another act (W5)" "P4 = not_grassroots([no_change(close)])" "$out"
+check "syntax: one that ends a fact of a reflexive kind of two persons is (W5)" "P5 = syntactically_grassroots" "$out"
+check "syntax: one that ends any fact of a kind that no act counts is (W5)" "P6 = syntactically_grassroots" "$out"
 
 echo "=== $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ]

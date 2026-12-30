@@ -164,20 +164,17 @@ def _schemas(n, d):
         out.append({'label': m.group(1), 'labels': m.group(1).split('+'), 'first': m.group(1).split('+')[0],
                     'mark': m.group(2), 'name': name, 'head': Counter(split_top(head)),
                     'body': Counter(split_top(body)), 'guards': set(split_top(g)), 'src': [n]})
-    tw = twins(n)
+    at = at_origin(n)
     for a in out:
-        t, o = tw.get((a['label'], a['name']), (None, None))
-        if t:
-            a['first'] += '#' + t
+        o = at.get((a['label'], a['name']))
         if o and not DERIVED.match(a['name']):
             a['of'] = o
     return out
 
 
-def twins(n):
-    """{(label, name): (the name of the citation, the name at the origin with the kinds of note and the copy, as gcsas.py's key)} of the acts of n.  The name of the citation is of
-    an act that a second citation of one act gives, in n or in a contract it is written from (gcsas.py, 'twin').  Such an act is an act of its own: its first label has this name
-    too, so that it is compared with none but itself.  None in a publication directory, which has no sas/."""
+def at_origin(n):
+    """{(label, name): the name at the origin with the kinds of note and the copy, as gcsas.py's key} of the acts of n.
+    None in a publication directory, which has no sas/."""
     if published() or not os.path.exists(os.path.join(ROOT, 'sas', NM.file_of(n) + '.txt')):
         return {}
     import gcsas
@@ -187,7 +184,7 @@ def twins(n):
         es = gcsas.expand_schemas(w, n)
     finally:
         gcsas.ROOT = saved
-    return {(e['label'], e['name']): (e.get('twin'), repr(gcsas.key(e)[1:2] + gcsas.key(e)[3:])) for e in es if e.get('kind') == 'act'}
+    return {(e['label'], e['name']): repr(gcsas.key(e)[1:]) for e in es if e.get('kind') == 'act'}
 
 
 def one_act(x, y):
@@ -628,7 +625,7 @@ def puts(base, n):
     put, cites = {}, set()
     for l in open(p, encoding='utf-8'):
         mm = re.match(r'^\S.*?:\d+ \S+ (.+?): (.+?:\d+ [A-Z][A-Za-z ]*?)(?:, ([A-Z]\w*) in place of ([A-Z]\w*).*| <-.*|\.?)$', l.rstrip('\n'))
-        if not mm or mm.group(2) in cites:      # a second citation of one act gives an act of its own, which the base has not (twins)
+        if not mm or mm.group(2) in cites:      # a second citation adds to the act, and gives it no name (the Calculus, Definition Full text)
             continue
         cites.add(mm.group(2))
         if mm.group(3):

@@ -1,5 +1,6 @@
 Labelled Overlay
 Interface pragmas.
 Pointing: those Alice has pointers to, each with the labels of the pointers.
-Labeled point friend: Alice [Labeled point]
-Labeled unpoint: Alice [Labeled unpoint]
+Labeled point friend: Alice [Labeled point friend]
+Labeled point transitive: Alice [Labeled point transitive] [Labeled point transitive friend]
+Labeled unpoint: Alice [Labeled unpoint] [Labeled unpoint self]

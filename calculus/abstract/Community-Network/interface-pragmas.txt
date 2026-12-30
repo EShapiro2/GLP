@@ -5,4 +5,4 @@ Found: Alice [Found] <organisation> <bylaws> <role>
 Set stake: Alice [Set stake] <act>
 Arbitration: Alice [Raise]
   Bob [Provider raise]
-  Carol [Arbitrate] <denomination> <to customer> [Arbitrate for the customer] <denomination> [Arbitrate for the provider] <denomination> [Arbitrate without fee] <denomination> <to customer> [Arbitrate for the customer without fee] <denomination> [Arbitrate for the provider without fee] <denomination> [Arbitrate for the fee] <denomination>
+  Carol [Arbitrate] <to customer> [Arbitrate for the customer] [Arbitrate for the provider] [Arbitrate without fee] <to customer> [Arbitrate for the customer without fee] [Arbitrate for the provider without fee] [Arbitrate for the fee]

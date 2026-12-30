@@ -2,7 +2,7 @@ The contracts of the two spheres, a line a contract: its name, its sphere, and h
 (calculus/tools/spheres.py).  Not in a sphere: Children, is of the Childhood sphere, EShapiro2/Children; Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.
 
 Acquaintance | abstract | held
-Ads | abstract | main
+Ads | abstract | held
 Agora | abstract | main
 Appointments | abstract | main
 Auction | abstract | held
@@ -11,19 +11,19 @@ Backed Community Bank | abstract | held
 Bank | abstract | main
 Basic Democratic Organ | abstract | held
 Bonds | abstract | main
-Booking | abstract | main
-Central Bank | abstract | main
+Booking | abstract | held
+Central Bank | abstract | held
 Charter | abstract | main
 Chat | abstract | main
 Chess | abstract | main
 Coins | abstract | main
-Commercial Bank | abstract | main
+Commercial Bank | abstract | held
 Community Bank | abstract | main
-Community Market | abstract | main
-Community Network | abstract | main
+Community Market | abstract | held
+Community Network | abstract | held
 Consensus DAO | abstract | main
 Constitution | abstract | held
-Consumers' Cooperative | abstract | main
+Consumers' Cooperative | abstract | held
 Cooperative | abstract | main
 Cooperative DAO | abstract | main
 Corporation | abstract | main
@@ -36,10 +36,10 @@ Distrust | abstract | main
 Encounters | abstract | held
 Feeds | abstract | main
 Financial Organisation | abstract | held
-Foundation | abstract | main
+Foundation | abstract | held
 Friendship | abstract | main
 Funded DAO | abstract | main
-Gigs | abstract | main
+Gigs | abstract | held
 Gossip | abstract | main
 Groups | abstract | main
 Guardians | abstract | held
@@ -58,7 +58,7 @@ Nonprofit | abstract | held
 Notes | abstract | main
 Organisation | abstract | held
 Overlay | abstract | main
-Partnership | abstract | main
+Partnership | abstract | held
 Place | abstract | held
 Programs | abstract | main
 Promoted Gossip | abstract | main
@@ -68,20 +68,20 @@ Resilient Feeds | abstract | main
 Rides | abstract | held
 Second-Score Auction | abstract | main
 Separating Distrust | abstract | main
-Shareholding Corporation | abstract | main
+Shareholding Corporation | abstract | held
 Shares | abstract | main
 Short Feeds | abstract | main
 Signing | abstract | main, where it is Forwarding
 Single-Person Company | abstract | main
 Stays | abstract | held
 Time | abstract | held
-Trading Company | abstract | main
+Trading Company | abstract | held
 Ward | abstract | held
 Warded Groups | abstract | main
 Warded Signing | abstract | held
 Warnings | abstract | held
 Websites | abstract | main
-Workers' Cooperative | abstract | main
+Workers' Cooperative | abstract | held
 AI Agents | digital | main
 Anonymous Matching | digital | main
 Anonymous Rendezvous | digital | main
