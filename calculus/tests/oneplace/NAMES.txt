@@ -1,0 +1,31 @@
+The made-up contracts of this case, after the table of NAMES.txt: two contracts that each give the denomination of a note a place, with one name or with two, and the heirs of both; an act of its own with two denominations; and two contracts that give one name of one act two types, and the heir of both.
+
+name on main | name | file name | row and atom | row and atom on main
+Acquaintance | Acquaintance | Acquaintance | acquaintance | acquaintance
+Identity | Identity | Identity | identity | identity
+Notes | Notes | Notes | notes | notes
+Probe Alike | Probe Alike | Probe-Alike | probe_alike | probe_alike
+Probe Exchange | Probe Exchange | Probe-Exchange | probe_exchange | probe_exchange
+Probe First | Probe First | Probe-First | probe_first | probe_first
+Probe Second | Probe Second | Probe-Second | probe_second | probe_second
+Probe Third | Probe Third | Probe-Third | probe_third | probe_third
+Probe Unlike | Probe Unlike | Probe-Unlike | probe_unlike | probe_unlike
+Probe Heir | Probe Heir | Probe-Heir | probe_heir | probe_heir
+Probe Euro | Probe Euro | Probe-Euro | probe_euro | probe_euro
+Ledger | Ledger | Ledger | ledger | ledger
+Ledger Greet | Ledger Greet | Ledger-Greet | ledger_greet | ledger_greet
+Ledger First | Ledger First | Ledger-First | ledger_first | ledger_first
+Ledger Second | Ledger Second | Ledger-Second | ledger_second | ledger_second
+Ledger Both | Ledger Both | Ledger-Both | ledger_both | ledger_both
+Third | Third | Third | third | third
+Fourth | Fourth | Fourth | fourth | fourth
+Probe Gift | Probe Gift | Probe-Gift | probe_gift | probe_gift
+Gift First | Gift First | Gift-First | gift_first | gift_first
+Gift Second | Gift Second | Gift-Second | gift_second | gift_second
+Gift Both | Gift Both | Gift-Both | gift_both | gift_both
+Dave Number | Dave Number | Dave-Number | dave_number | dave_number
+Dave Person | Dave Person | Dave-Person | dave_person | dave_person
+Dave Both | Dave Both | Dave-Both | dave_both | dave_both
+Dave Heir | Dave Heir | Dave-Heir | dave_heir | dave_heir
+Ledger Apart | Ledger Apart | Ledger-Apart | ledger_apart | ledger_apart
+Ledger Union | Ledger Union | Ledger-Union | ledger_union | ledger_union

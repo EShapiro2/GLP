@@ -1,0 +1,3 @@
+Gift Both
+Gift Both inherits from Gift First and Gift Second.
+Logic pragmas.

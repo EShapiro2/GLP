@@ -3,10 +3,11 @@ Acquaintance commute yes; return yes; recover same
 Probe Base commute yes; return yes; recover same
 Probe Super commute yes; return yes; recover same
 Probe Middle commute yes; return yes; recover same
+Probe Sub  commute yes; return yes; recover equivalent
 Probe Two  ERROR Probe Two: its first line has two relations, 'inherits from' and 'is a subcontract of'
 Probe Wave commute yes; return yes; recover equivalent
 names: 0 names of two kinds neither of which is under the other
-7 contracts, 1 with a fault
+8 contracts, 1 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -31,6 +32,15 @@ Probe Base:1 ■ Wave: waved(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
 --- sasx/Probe-Middle.txt
 Probe Middle (expanded schemas)
 Probe Middle:0 - | Alice and Bob are persons.
+Probe Middle:1 ■ Nod: nodded(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+--- sasx/Probe-Sub.txt
+Probe Sub (expanded schemas)
+Probe Sub:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Base:1+Probe Super:1+Probe Sub:1 ■ Greet once: greeted(Alice,Bob) <- knows(Alice,Bob), knows(Bob,Alice), ~greeted(Alice,Bob) guarded by Alice.
+Probe Base:1 ■ Wave: waved(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
 Probe Middle:1 ■ Nod: nodded(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
 --- sasx/Probe-Super.txt
 Probe Super (expanded schemas)

@@ -2154,6 +2154,107 @@ def number(own):
     return own
 
 
+def one_name(n, entries):
+    """No two acts in the full text of n have origins that are acts of one name of one contract (the Calculus, Section
+    3.3, the contracts considered, its file 117, item 4)."""
+    seen = {}
+    for e in entries:
+        if e["kind"] != "act" or any(e.get(x) for x in ("voteact", "party", "generic", "kinds", "taken", "via", "viau")):
+            continue
+        k = key(e)
+        o = (k[0].rsplit(":", 1)[0], k[1])
+        if o in seen and seen[o] != k:
+            raise Err("%s: two acts of the full text are of the name %s of %s (%s and %s)" % (n, o[1], o[0], seen[o][0], k[0]))
+        seen[o] = k
+
+
+def ancestors(w, n):
+    """The contracts that n inherits from, by its first line and by theirs."""
+    c, out = w.contract(n), []
+    for p in [q for q in first_line(c, w.known)[0] if q not in supers(n, c.first)]:
+        out += [q for q in [p] + ancestors(w, p) if q not in out]
+    return out
+
+
+def one_fact(w, n):
+    """A fact of an act of a contract s that n inherits from is one fact in the phrases of n, the same by each contract of
+    the first line of n that is s or inherits from s (the Calculus, Section 3.3, the contracts considered, its file 117,
+    item 4): by two names in the new place of the denomination, the one note of Issue would be two notes."""
+    if not refines_of(w, n):
+        return
+    memo = w.__dict__.setdefault("_images", {})
+    def images(t, s, l):        # the literal l of s in the phrases of t, by each path from s to t
+        if t == s:
+            return [l]
+        k = (t, s, l)
+        if k not in memo:
+            c, rs, out = w.contract(t), refines_of(w, t), []
+            rmap = refine_map(w, t, w.lexicon(t)) if rs else {}
+            for q in first_line(c, w.known)[0]:
+                if q not in supers(t, c.first) and (q == s or s in ancestors(w, q)):
+                    for x in images(q, s, l):
+                        for v in rs.values():
+                            x = refine_lit(x, rmap, v)
+                        out += [x] if x not in out else []
+            memo[k] = out
+        return memo[k]
+    def lifted(t, l):
+        x, rs = (l[0], l[1], tuple(l[2])), refines_of(w, t)
+        for v in rs.values():
+            x = refine_lit(x, refine_map(w, t, w.lexicon(t)), v)
+        return (x[0], x[1], tuple(x[2]))
+    others = lambda s: [p for p in first_line(w.contract(n), w.known)[0] if p not in supers(n, w.contract(n).first) and p != s and s not in ancestors(w, p)]
+    for s in ancestors(w, n):
+        words = set(refines_of(w, n)) - set(refines_of(w, s))
+        for e in expand_schemas(w, s) if words else []:
+            for l in e["head"] + e["body"] if e["kind"] == "act" else []:
+                if l[1] in words or l[1][7:] in words and l[1].startswith("escrow_"):
+                    out = list(images(n, s, (l[0], l[1], tuple(l[2]))))
+                    for p in others(s):       # a contract of the first line that has the act by another path, and the fact by its own citation
+                        for x in [lifted(p, l)]:
+                            if any(key(f) == key(e) and any((y[0], y[1], tuple(y[2])) == x for y in f["head"] + f["body"]) for f in expand_schemas(w, p) if f["kind"] == "act"):
+                                out += [lifted(n, x)] if lifted(n, x) not in out else []
+                    if len(out) > 1:
+                        show = lambda x: "%s(%s)" % (x[1], ",".join(x[2]))
+                        raise Err("%s: a fact of %s %s of %s is two facts: %s" % (n, e["label"], e["name"], s, " and ".join(show(x) for x in out)))
+
+
+def one_type(w, n, own):
+    """Each name has one type in the acts of one origin of the full texts of the contracts of the first line of n and of
+    the contracts of which n cites an act (the Calculus, Section 3.3, the contracts considered, its file 117, item 4)."""
+    memo = w.__dict__.setdefault("_types", {})
+    acts = w.__dict__.setdefault("_acts", {})
+    def of(t):          # the acts of the full text of t, by their origins
+        if t not in acts:
+            acts[t] = {key(e): e for e in expand_schemas(w, t) if e["kind"] == "act"}
+        return acts[t]
+    line = lambda t: [p for p in first_line(w.contract(t), w.known)[0] if p not in supers(t, w.contract(t).first)]
+    def named(t, x):    # the type of the name x in t (Definition Full text)
+        k = (t, x)
+        if k not in memo:
+            ks = kinds_line(w.contract(t)).get(x)
+            memo[k] = frozenset(ks) if ks else next((y for y in (named(p, x) for p in line(t)) if y), frozenset())
+        return memo[k]
+    names = lambda e: {x for l in e["head"] + e["body"] for x in (a.lstrip(MARK) for a in l[2]) if re.fullmatch(NAME, x)} | {g for g in e["guards"] if re.fullmatch(NAME, g)}
+    def cites(t):
+        return sorted({e["target"].rsplit(":", 1)[0] for e in (own if t == n else read_sas(w, t)[4]) if e["kind"] == "cite"})
+    def kind(t, k, x):  # the type of x in the act of t of the origin k: that of the first contract it has the act from with x, else that of the name in t
+        m = (t, k, x)
+        if m not in memo:
+            memo[m] = next((kind(p, k, x) for p in line(t) + cites(t) if p in w.known and k in of(p) and x in names(of(p)[k])), None) or named(t, x)
+        return memo[m]
+    seen = {}
+    for p in line(n) + [c for c in cites(n) if c not in line(n)]:
+        for k, e in of(p).items() if p in w.known else []:
+            for x in sorted(names(e)):
+                t = kind(p, k, x)
+                if not t:
+                    continue
+                q, u = seen.setdefault((k, x), (p, t))
+                if u != t:
+                    raise Err("%s: %s of %s %s is a %s in %s and a %s in %s" % (n, x, k[0], k[1], " and a ".join(sorted(u)), q, " and a ".join(sorted(t)), p))
+
+
 def key(e):
     """An act by the clause it comes from and its name there: two paths to one act, each renaming it at a citation of
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
@@ -2270,7 +2371,6 @@ def inherit(entries, have, new, fields):
             entries[have[k]] = both(entries[have[k]], e, fields)
 
 
-TWICE = {}      # {contract: [(the name of the act, the name that a later citation gives it)]}: an act that a contract cites twice is one act, with the additions of both citations and the first name (the Calculus, Definition Full text)
 
 
 def cited(entries, target, tname, where):
@@ -2600,13 +2700,12 @@ def super_act(w, n, entries, e, text=False):
     of.  An act of a supercontract is not in the full text until n cites it (Maths #42, 2026-12-20 21:06 UTC, item 5)."""
     t = e["target"]            # as 'Digital Acquaintance:1', the contract and the clause
     c = re.sub(r":\d+$", "", t)
-    there = {key(x) for x in entries if x["kind"] == "act" and t in x["label"].split("+")}
-    if c not in all_supers(w, n) or there and e["tname"] is None:
+    if c not in all_supers(w, n):
         return
+    have = {key(x): i for i, x in enumerate(entries) if x["kind"] == "act"}
     src = w.flat.get(c) if text else expand_schemas(w, c)
-    for x in src or []:
-        if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]) and key(x) not in there:
-            entries.append(dict(x))      # also a second act of one clause
+    inherit(entries, have, [dict(x) for x in src or [] if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"])],
+            ("effects", "conds", "persons") if text else ("head", "body", "guards"))      # acts of one origin are one act, also of two clauses that cite one clause (the Calculus, its file 117, item 2)
 
 
 def expand_schemas(w, n):
@@ -2657,8 +2756,8 @@ def expand_schemas(w, n):
                     o["guards"], o["must"] = g2, m2
                 o["must"] = o.get("must", []) + [g for g in (map_guard(g, mp) for g in e.get("must", [])) if g not in o.get("must", [])]
                 o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
-                if name and name != e["name"]:
-                    TWICE.setdefault(n, []).append((o["name"], e["name"]))
+                if name:         # the Calculus, Section 3.3, the contracts considered (its file 117, item 4)
+                    raise Err("%s: %s cites one act twice, as %s and as %s" % (e["label"], n, name, e["name"]))
                 elif one and not name:
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
@@ -2695,6 +2794,9 @@ def expand_schemas(w, n):
     derive_party(w, n, lex, entries)
     decide_party(w, n, lex, entries)
     unclash(entries)
+    one_name(n, entries)
+    one_fact(w, n)
+    one_type(w, n, own)
     for e in entries:       # no head adds and deletes one atom (Udi, 2026-11-24 11:01 UTC; design decision 57)
         if e["kind"] == "act":
             dup = {(p, a) for x, p, a in e["head"] if not x} & {(p, a) for x, p, a in e["head"] if x}
@@ -3659,8 +3761,8 @@ def expand_text(w, n, own):
                     o["persons"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o["persons"]]
                     o["must"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o.get("must", [])]
                 o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
-                if name and name != e["name"]:
-                    TWICE.setdefault(n, []).append((o["name"], e["name"]))
+                if name:         # the Calculus, Section 3.3, the contracts considered (its file 117, item 4)
+                    raise Err("%s: %s cites one act twice, as %s and as %s" % (e["label"], n, name, e["name"]))
                 elif one and not name:
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
@@ -4497,9 +4599,6 @@ def main():
     print("names: %d names of two kinds neither of which is under the other" % len(two))
     for n, x, ks in two:
         print("kinds: %s: %s is %s" % (n, x, " and ".join("%s ('%s')" % k for k in ks)))
-    for n in names:
-        for x, y in dict.fromkeys(TWICE.get(n, [])):
-            print("twice: %s cites one act as %s and as %s: it is one act, %s, with what both citations add" % (n, x, y, x))
     print("%d contracts, %d with a fault" % (len(names), bad))
     return 1 if bad else 0
 

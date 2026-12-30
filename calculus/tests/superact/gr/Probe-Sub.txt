@@ -1,0 +1,5 @@
+Probe Sub
+Probe Sub inherits from Probe Base and Probe Middle.
+Alice and Bob are persons.
+1. ■ Greet once: Probe Super:1, only if Alice has not greeted Bob.
+Logic pragmas.

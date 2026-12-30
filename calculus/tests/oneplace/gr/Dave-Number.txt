@@ -1,0 +1,5 @@
+Dave Number
+Dave Number inherits from Notes.
+Alice, Bob and Carol are persons, Dave a number.
+1. ■ Introduce: Acquaintance:2 Introduce, and then Alice holds Dave Alice-notes.
+Logic pragmas.

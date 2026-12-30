@@ -1,0 +1,7 @@
+Ledger
+Ledger inherits from Acquaintance.
+Alice and Bob are persons, Sum a number.
+1. ■ Greet: Alice may greet Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x has greeted y = greeted(x,y); x holds n y-notes = note(x,y,*n).
+After x greets y: x has greeted y.

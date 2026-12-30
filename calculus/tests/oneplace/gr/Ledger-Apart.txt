@@ -1,0 +1,6 @@
+Ledger Apart
+Ledger Apart inherits from Ledger.
+Alice and Bob are persons, Euro a fiat currency, Sum a number.
+1. ■ Greet: Ledger:1 Greet, only if Alice holds Sum Euro-denominated Bob-notes.
+Logic pragmas.
+Vocabulary: x holds n f-denominated y-notes = note(x,y,f,*n).

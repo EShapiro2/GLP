@@ -1,0 +1,3 @@
+Probe Alike
+Probe Alike inherits from Probe First and Probe Third.
+Logic pragmas.
