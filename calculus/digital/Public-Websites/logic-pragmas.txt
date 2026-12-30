@@ -11,7 +11,7 @@ w is free with d: d does not hold w for any.
 x has not adopted d: x has not adopted d under any.
 After x makes d a mirroring server, which requires that d is not a mirroring server: d is a mirroring server.
 After x adopts d under w with s, which requires that w is free with d and x has not adopted d: d holds w for x, d holds the copy s of x, x has adopted d under w and x has sent the copy s to d.
-After x sends d s in place of r: no longer d holds the copy r of x, no longer x has sent the copy r to d, d holds the copy s of x and x has sent the copy s to d.
+After x sends d s in place of r, which requires that x has not sent the copy s to d: no longer d holds the copy r of x, no longer x has sent the copy r to d, d holds the copy s of x and x has sent the copy s to d.
 After x abandons d under w with s: no longer d holds w for x, no longer d holds the copy s of x, no longer x has adopted d under w and no longer x has sent the copy s to d.
 After d drops x under w with s by judgement: no longer d holds w for x, no longer d holds the copy s of x, no longer x has adopted d under w and no longer x has sent the copy s to d.
 Functional: x has as public pages s.
