@@ -1035,7 +1035,9 @@ class World:
                     pl.origin = {(fp(k[0]), k[1]): v for k, v in pl.__dict__.get("origin", {}).items()}
                     pl.votes = [dict(f, t=ft(f["t"]), P=ft(f["P"]), st={k: dict(v, go=fp(v["go"]), pred=fp(v["pred"]), tpl=ft(v["tpl"])) for k, v in f["st"].items()})
                                 for f in pl.votes]
-            lex.add(pl)
+            own = pl.copy()      # with no phrase of ARITH: one that a contract declares with a predicate of its own, as Signing 'x is the author of t', stands before ARITH's
+            own.basic = [e for e in own.basic if e not in arith().basic]
+            lex.add(own)
             pls.append((p, pl))
         lex.origin = declared(n, c.own, pls)
         lex.add(arith())
@@ -1965,19 +1967,11 @@ def names_of(e, text=False):
 
 
 def cite_map(w, n, cite, hit, text=False):
-    """A citation is written in the names of its own contract: a name of it that the act cited does not have
-    stands for the one name of its kind of that act which the citation does not write; else it is one more name.
+    """The additions of a citation are added to the act cited (the Calculus, Definition Full text, item 3), so a name of
+    the citation is that name in the act: one that the act does not have is one more name, and stands for no other
+    (Lean Paper T2, 2026-12-30 02:17 UTC).
     The holder that a condition does not name is the first of those who take the act."""
-    cn, hn = names_of(cite, text) - {ACTOR}, names_of(hit, text)
-    own, theirs = kinds_from(w, n), kinds_from(w, n, hit["label"].split("+")[0].split(":")[0])
     mp = {}
-    for f in sorted(cn - hn):
-        kf = own.get(f, set())
-        if not kf or "person" in kf:
-            continue
-        cands = [x for x in sorted(hn - cn) if theirs.get(x, set()) & kf and "person" not in theirs.get(x, set())]
-        if len(cands) == 1:
-            mp[f] = cands[0]
     back = {v: k for k, v in (hit.get("taken") or {}).items()}       # an act taken for a party: the party takes it
     first = [back.get(x, x) for x in (hit["persons"] if text else hit["guards"])[:1]]
     if first and not re.fullmatch(NAME, first[0]) and re.search(r"(?<![A-Za-z])%s" % NAME, first[0][1:]):
@@ -2145,14 +2139,25 @@ def instantiate_schemas(entries, items):
     return entries
 
 
+def number(own):
+    """Two acts that a contract adds in one clause with one name are two acts, each its own origin (the Calculus,
+    Definition Full text, item 4): the second and later have their number, which key has."""
+    seen = {}
+    for e in own:
+        if e["kind"] == "act" and not e.get("voteact"):
+            k = (e["label"], e["name"])
+            seen[k] = seen.get(k, 0) + 1
+            if seen[k] > 1:
+                e["nth"] = seen[k]
+    return own
+
+
 def key(e):
     """An act by the clause it comes from and its name there: two paths to one act, each renaming it at a citation of
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
-    Currency:1), are one act (Calculus #9, 2026-11-19).  Two acts of one contract that augment one act of a
-    supercontract under two names are two acts, the second its twin (Calculus, file 78: each augments one act; GO T18,
-    Organisation's Found and Found by an organisation, 2026-12-20)."""
+    Currency:1), are one act (Calculus #9, 2026-11-19)."""
     first = e["label"].split("+")[0]
-    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("twin"), e.get("text"), e.get("kinds"), e.get("via") or e.get("viau"))
+    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("text"), e.get("kinds"), e.get("nth"), e.get("via") or e.get("viau"))
 
 
 def more(a, b):
@@ -2263,23 +2268,7 @@ def inherit(entries, have, new, fields):
             entries[have[k]] = both(entries[have[k]], e, fields)
 
 
-def apart(w, n):
-    """[(act, the act it was cited from, the clauses)]: an act that a contract adds by a citation, beside the act cited, is
-    an act of that contract.  So a union gives it no addition that another contract makes to the act cited (Childhood:
-    Mute's condition on Deliver is not on Class deliver of Classes; CSSN T23, 2026-12-26).  Each is a finding, for the
-    writer of the union, who may cite the act with the addition; it is no fault."""
-    es = [e for e in expand_schemas(w, n) if e["kind"] == "act"]
-    at, out = {key(e): e for e in es}, []
-    for e in es:
-        if e.get("again") and not e.get("party") and not e.get("voteact") and not any(l.startswith(n + ":") for l in e["label"].split("+")):
-            by, k = e["again"]
-            f = at.get(k)
-            ls = [l for l in f["label"].split("+") if l not in e["label"].split("+") and by not in order([l.rsplit(":", 1)[0]], w)] if f else []
-            if ls:
-                out.append((e["name"], f["name"], ls))
-    w.__dict__.setdefault("_apart", {})[n] = {(x, l) for x, _, ls in out for l in ls}
-    old = set().union(*[w._apart.get(p, set()) for p in first_line(w.contract(n), w.known)[0]], set())      # told where it is first so
-    return [(x, y, ls) for x, y, ls in out if any((x, l) not in old for l in ls)]
+TWICE = {}      # {contract: [(the name of the act, the name that a later citation gives it)]}: an act that a contract cites twice is one act, with the additions of both citations and the first name (the Calculus, Definition Full text)
 
 
 def cited(entries, target, tname, where):
@@ -2507,7 +2496,7 @@ def relax_schemas(w, n, e, entries):
     o["name"] = o["oname"] = e["name"]
     o["names"] = {e["label"]: e["name"]}
     o.pop("pid", None)
-    entries.insert(after(entries, i), dict(o, of=key(entries[i]), again=(n, key(entries[i]))))
+    entries.insert(after(entries, i), dict(o, of=key(entries[i])))
 
 
 def relax_text(w, n, e, entries):
@@ -2631,24 +2620,21 @@ def expand_schemas(w, n):
             continue
         entries = instantiate_schemas(entries, derive_atoms([i for i in binds_sas(w, p) if not given_apart(w, n, p, i)], w.lexicon(p).votes))      # for the motions of p's own chain, as expand_text has it (w.binds(p)): the acts another contract of the first line brings on votes keep its rule, or take n's Default (Democratic Community: Community's treasurers do not decide Constitution's Join and Expel)
     entries = kind_forms(w, n, entries)
-    second = {}       # the act of each later citation of an act by this contract
-    first_cite = {}       # an act this contract has augmented already: the act before it, and the name of the citation
-    for e in own:
+    cite_name = {}       # an act this contract has cited by its name: the name that the first such citation gave it (the Calculus, Definition Full text, item 3)
+    for e in number(own):
         if e["kind"] == "cite" and e.get("relax"):
             relax_schemas(w, n, e, entries)
         elif e["kind"] == "cite":
             super_act(w, n, entries, e, False)
             hit = for_kinds(w, n, entries, cited(entries, e["target"], e["tname"], e["label"]), e)
-            hit = [i for i in hit if id(entries[i]) not in second] or hit       # a third citation is of the act before the first, not of the second's act too
             if e.get("taken") or e.get("votes"):
                 hit = own_acts(entries, hit)
                 if len(hit) != 1:
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
             for i in hit:
-                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] not in (None, e["name"])
-                base = first_cite[id(entries[i])][0] if twin else entries[i]
-                o = put_in(dict(base), e)
+                name = cite_name.get(id(entries[i]))
+                o = put_in(dict(entries[i]), e)
                 mp = cite_map(w, n, e, o)
                 then = [(x, p, tuple(mp.get(a, a) for a in args)) for x, p, args in e.get("then", [])]
                 o["head"] = o["head"] + then
@@ -2665,8 +2651,10 @@ def expand_schemas(w, n):
                         raise Err("%s: %s is no role that decides %s" % (e["label"], e["decided"][1], o["name"]))
                     o["guards"], o["must"] = g2, m2
                 o["must"] = o.get("must", []) + [g for g in (map_guard(g, mp) for g in e.get("must", [])) if g not in o.get("must", [])]
-                o["label"], o["mark"] = o["label"] + "+" + e["label"], e["mark"]
-                if one:
+                o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
+                if name and name != e["name"]:
+                    TWICE.setdefault(n, []).append((o["name"], e["name"]))
+                elif one and not name:
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
                 if gen:
@@ -2675,15 +2663,11 @@ def expand_schemas(w, n):
                     o["oname"], o["names"] = o["name"], {e["label"]: o["name"]}
                     j = after(entries, i)
                     entries.insert(j, dict(o, of=key(entries[i])))
-                elif twin:
-                    o["twin"], o["again"] = "%s, %s" % (n, e["name"]), (n, key(entries[i]))       # an act that the contract adds, its own origin (Calculus, Definition Operations on well-formed contracts, item 1; Maths #46, 2026-12-26 16:43 UTC)
-                    second[id(o)] = o
-                    j = after(entries, i)
-                    entries.insert(j, o)
                 else:
                     j = i
                     entries[i] = o
-                    first_cite[id(o)] = (base, e["name"] if one else None)       # a citation of several acts names none of them, and a later one of them has no twin (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
+                    if one or name:       # a citation of several acts names none of them (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
+                        cite_name[id(o)] = o["name"]
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:
@@ -3642,24 +3626,21 @@ def expand_text(w, n, own):
         for item, q in w.binds(p):
             entries = instantiate_text(w, entries, [item], q, n)
     entries = kind_forms(w, n, entries, True)
-    second = {}
-    first_cite = {}       # an act this contract has augmented already: the act before it, and the name of the citation
-    for e in own:
+    cite_name = {}       # an act this contract has cited by its name: the name that the first such citation gave it (the Calculus, Definition Full text, item 3)
+    for e in number(own):
         if e["kind"] == "cite" and e.get("relax"):
             relax_text(w, n, e, entries)
         elif e["kind"] == "cite":
             super_act(w, n, entries, e, True)
             hit = for_kinds(w, n, entries, cited(entries, e["target"], e["tname"], e["label"]), e)
-            hit = [i for i in hit if id(entries[i]) not in second] or hit
             if e.get("taken") or e.get("votes"):
                 hit = own_acts(entries, hit)
                 if len(hit) != 1:
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
             for i in hit:
-                twin = id(entries[i]) in first_cite and first_cite[id(entries[i])][1] not in (None, e["name"])
-                base = first_cite[id(entries[i])][0] if twin else entries[i]
-                o = put_in(dict(base), e, True)
+                name = cite_name.get(id(entries[i]))
+                o = put_in(dict(entries[i]), e, True)
                 mp = cite_map(w, n, e, o, True)
                 o["effects"] = o["effects"] + [(x, map_text(s, mp)) for x, s in e.get("effects", [])]
                 o["conds"] = keep_last(o["conds"] + [(x, map_text(s, mp)) for x, s in e["conds"]])
@@ -3672,8 +3653,10 @@ def expand_text(w, n, own):
                     dn, dold = map_text(e["decided"][0], mp), map_text(e["decided"][1], mp)
                     o["persons"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o["persons"]]
                     o["must"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o.get("must", [])]
-                o["label"], o["mark"] = o["label"] + "+" + e["label"], e["mark"]
-                if one:
+                o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
+                if name and name != e["name"]:
+                    TWICE.setdefault(n, []).append((o["name"], e["name"]))
+                elif one and not name:
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
                 if gen:
@@ -3682,15 +3665,11 @@ def expand_text(w, n, own):
                     o["oname"], o["names"] = o["name"], {e["label"]: o["name"]}
                     j = after(entries, i)
                     entries.insert(j, dict(o, of=key(entries[i])))
-                elif twin:
-                    o["twin"], o["again"] = "%s, %s" % (n, e["name"]), (n, key(entries[i]))       # an act that the contract adds, its own origin (Calculus, Definition Operations on well-formed contracts, item 1; Maths #46, 2026-12-26 16:43 UTC)
-                    second[id(o)] = o
-                    j = after(entries, i)
-                    entries.insert(j, o)
                 else:
                     j = i
                     entries[i] = o
-                    first_cite[id(o)] = (base, e["name"] if one else None)       # a citation of several acts names none of them, and a later one of them has no twin (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
+                    if one or name:       # a citation of several acts names none of them (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
+                        cite_name[id(o)] = o["name"]
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:
@@ -4514,8 +4493,8 @@ def main():
     for n, x, ks in two:
         print("kinds: %s: %s is %s" % (n, x, " and ".join("%s ('%s')" % k for k in ks)))
     for n in names:
-        for x, y, ls in apart(w, n) if n in w.sasx else []:
-            print("apart: %s: %s has not what %s adds to %s" % (n, x, " and ".join(ls), y))
+        for x, y in dict.fromkeys(TWICE.get(n, [])):
+            print("twice: %s cites one act as %s and as %s: it is one act, %s, with what both citations add" % (n, x, y, x))
     print("%d contracts, %d with a fault" % (len(names), bad))
     return 1 if bad else 0
 

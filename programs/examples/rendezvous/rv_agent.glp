@@ -102,9 +102,10 @@
 %%      inviter it names, the link names this agent, its Rv being the agent's own key,
 %%      Id of rv_server/3, and now/1 is before its expiry; the agent then
 %%      reads the address at which the layer observes each of I and R by
-%%      peer_address/2, refusing where it observes none, and accepts only
-%%      where the serial is registered for I and unused, which it marks used,
-%%      used(I_pk, Serial, Expiry), so that a link admits one first contact.
+%%      peer_address/2, refusing where it observes none or where R is I, who
+%%      opened a link of their own, and accepts only where the serial is
+%%      registered for I and unused, which it marks used, used(I_pk, Serial,
+%%      Expiry), so that a link admits one first contact.
 %%   3. The relay: ReplyI = punch(R_pk, AddrR), ReplyR = punch(I_pk, AddrI),
 %%      the key and the address of the other (GNA Section 6, "Invitation
 %%      links": "answers each with punch(Key, Address)").  Each declares the
@@ -573,14 +574,18 @@ exported procedure redeem_addresses(Key?, Key?, Integer?, Integer?,
                                     PeerAddress?, PeerAddress?, SignalReply,
                                     PendingList?, PendingList).
 
-%% The layer observes both: look for the serial, registered for the inviter
-%% and unused.
+%% The recipient is another person than the inviter, and the layer observes
+%% both: look for the serial, registered for the inviter and unused.
 redeem_addresses(I, R, S, E, address(AddrI), address(AddrR), ReplyR?,
                  Pending, Pending1?) :-
+    R? =?\= I? |
     find_invited(I?, R?, S?, E?, AddrI?, AddrR?, ReplyR, Pending?, Pending1).
 
-%% The layer observes no address for one of the two: there is none to relay,
-%% so the redemption is refused and the serial is left as it was.
+%% The recipient is the inviter, who opened a link of their own (Rendezvous:3,
+%% Use link: "Bob may present to Dave an invitation link of Alice's"), or the
+%% layer observes no address for one of the two: there is no other person, or
+%% no address, to relay, so the redemption is refused and the serial is left
+%% as it was, for the person the link is for.
 redeem_addresses(_, _, _, _, _, _, rejected, Pending, Pending?) :-
     otherwise | true.
 
