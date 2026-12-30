@@ -2152,6 +2152,20 @@ def number(own):
     return own
 
 
+def one_name(n, entries):
+    """No two acts in the full text of n have origins that are acts of one name of one contract (the Calculus, Section
+    3.3, the contracts considered, its file 117, item 4)."""
+    seen = {}
+    for e in entries:
+        if e["kind"] != "act" or any(e.get(x) for x in ("voteact", "party", "generic", "kinds", "taken", "via", "viau")):
+            continue
+        k = key(e)
+        o = (k[0].rsplit(":", 1)[0], k[1])
+        if o in seen and seen[o] != k:
+            raise Err("%s: two acts of the full text are of the name %s of %s (%s and %s)" % (n, o[1], o[0], seen[o][0], k[0]))
+        seen[o] = k
+
+
 def key(e):
     """An act by the clause it comes from and its name there: two paths to one act, each renaming it at a citation of
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
@@ -2268,7 +2282,6 @@ def inherit(entries, have, new, fields):
             entries[have[k]] = both(entries[have[k]], e, fields)
 
 
-TWICE = {}      # {contract: [(the name of the act, the name that a later citation gives it)]}: an act that a contract cites twice is one act, with the additions of both citations and the first name (the Calculus, Definition Full text)
 
 
 def cited(entries, target, tname, where):
@@ -2652,8 +2665,8 @@ def expand_schemas(w, n):
                     o["guards"], o["must"] = g2, m2
                 o["must"] = o.get("must", []) + [g for g in (map_guard(g, mp) for g in e.get("must", [])) if g not in o.get("must", [])]
                 o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
-                if name and name != e["name"]:
-                    TWICE.setdefault(n, []).append((o["name"], e["name"]))
+                if name:         # the Calculus, Section 3.3, the contracts considered (its file 117, item 4)
+                    raise Err("%s: %s cites one act twice, as %s and as %s" % (e["label"], n, name, e["name"]))
                 elif one and not name:
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
@@ -2690,6 +2703,7 @@ def expand_schemas(w, n):
     derive_party(w, n, lex, entries)
     decide_party(w, n, lex, entries)
     unclash(entries)
+    one_name(n, entries)
     for e in entries:       # no head adds and deletes one atom (Udi, 2026-11-24 11:01 UTC; design decision 57)
         if e["kind"] == "act":
             dup = {(p, a) for x, p, a in e["head"] if not x} & {(p, a) for x, p, a in e["head"] if x}
@@ -3654,8 +3668,8 @@ def expand_text(w, n, own):
                     o["persons"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o["persons"]]
                     o["must"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o.get("must", [])]
                 o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
-                if name and name != e["name"]:
-                    TWICE.setdefault(n, []).append((o["name"], e["name"]))
+                if name:         # the Calculus, Section 3.3, the contracts considered (its file 117, item 4)
+                    raise Err("%s: %s cites one act twice, as %s and as %s" % (e["label"], n, name, e["name"]))
                 elif one and not name:
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
@@ -4492,9 +4506,6 @@ def main():
     print("names: %d names of two kinds neither of which is under the other" % len(two))
     for n, x, ks in two:
         print("kinds: %s: %s is %s" % (n, x, " and ".join("%s ('%s')" % k for k in ks)))
-    for n in names:
-        for x, y in dict.fromkeys(TWICE.get(n, [])):
-            print("twice: %s cites one act as %s and as %s: it is one act, %s, with what both citations add" % (n, x, y, x))
     print("%d contracts, %d with a fault" % (len(names), bad))
     return 1 if bad else 0
 
