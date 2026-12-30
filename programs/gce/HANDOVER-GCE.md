@@ -1,4 +1,4 @@
-# GCE handover (GCE T8, after its 2nd compaction, 2026-12-30 18:05 UTC)
+# GCE handover (GCE T8, after its 2nd compaction, 2026-12-30 17:54 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.
 
@@ -14,7 +14,7 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade 134a4ed5d.
 
 After Udi's yes the lists go into new-cascade together with IVMAT-cvgi-107 and the lines of the other contracts, `/mnt/project-files/gce/lists-2026-12-30/lists-digital-revision.patch`.
 
-## State, checked 2026-12-30 18:05 UTC
+## State, checked 2026-12-30 17:54 UTC
 
 - All sixteen compile and all twenty plays pass with IVMAT-cvgi-107 7e3139642, digital-revision 380b931c4 with the patch of the persons, and the patch of the lists.  The order of some lines changed with 7e3139642, and five files .seen follow it.
 - Section GCE of the suite: 103 of 103 passed.
@@ -29,7 +29,7 @@ After Udi's yes the lists go into new-cascade together with IVMAT-cvgi-107 and t
 
 ## Open
 
-- For Udi, sent to the coordinator at 18:05 UTC: the issuer of the coins in Funded DAO and Joint Accounts is a party, `/mnt/project-files/gce/persons-2026-12-30/party-for-udi.md`; the patch is beside it.
+- For Udi, sent to the coordinator at 17:54 UTC: the issuer of the coins in Funded DAO and Joint Accounts is a party, `/mnt/project-files/gce/persons-2026-12-30/party-for-udi.md`; the patch is beside it.
 - Marked for Udi, after the four papers: Disputes:1, `docs/marked-disputes.md`; Warnings:3, `docs/marked-warnings.md`.
 - #246 (Chess on packages, Tic-Tac-Toe, Packages) waits for `made(x,g,m,b)` and "parties".
 - #128 (Dial and Plane Governance) waits for Nimrod's new text.
