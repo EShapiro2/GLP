@@ -281,7 +281,7 @@ def check(n, w):
             elif l[1] not in own:
                 faults.append('%s: C1, the head has %s, no predicate of the contract' % (lab, l[1]))
         foreign = [l for l in H if l[1] not in mine and l[1] in own and l[1] not in ('person', 'undertake')]
-        if foreign and not head_of_super(n, w, e, foreign):
+        if foreign and not head_of_super(n, w, e, foreign, agentnames):
             faults.append('%s: C1, the head has %s, and the act augments no act of a supercontract that has it' % (lab, ', '.join('%s(%s)' % (l[1], ','.join(l[2])) for l in foreign)))
         if is_introductory(e):
             intro.append(e)
@@ -520,9 +520,11 @@ def kind_faults(n, w):
     return out
 
 
-def head_of_super(n, w, e, foreign):
+def head_of_super(n, w, e, foreign, agentnames):
     """C1: an act o of a supercontract of n, with a term in place of each variable, that e augments and whose head has
-    the literals foreign.  Two variables over agents that have one term, or terms possibly one in e, are possibly one."""
+    the literals foreign.  The term of a variable over agents is one of agentnames, those of n over agents, and that of
+    each other variable is not, since implications are typed.  Two variables over agents that have one term, or terms
+    possibly one in e, are possibly one."""
     strip = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]
     for s in sorted(gcsas.all_supers(w, n)):
         if s not in ORIGINS:
@@ -537,6 +539,8 @@ def head_of_super(n, w, e, foreign):
                 if not {at(g) for g in o['guards']} <= set(e['guards']):
                     continue
                 if not set(foreign) <= {(l[0], l[1], tuple(at(x) for x in l[2])) for l in H}:
+                    continue
+                if any((at(x) in agentnames) != (x in people) for l in H + B for x in VS(l) if x not in consts):
                     continue
                 if any((at(x) == at(y) or one_with_guard(at(x), [at(y)], e.get('same', []))) and not one_with_guard(x, [y], o.get('same', [])) for x in people for y in people if x < y):
                     continue

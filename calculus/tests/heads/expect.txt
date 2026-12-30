@@ -1,15 +1,16 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
+Probe Rack commute yes; return yes; recover same
+Probe Bin  commute yes; return yes; recover equivalent
 Probe Shelf commute yes; return yes; recover same
 Probe Twin commute yes; return yes; recover same
 Probe Both commute yes; return yes; recover same
 Probe Box  commute yes; return yes; recover equivalent
 Probe Judge commute yes; return yes; recover same
-Probe Rack commute yes; return yes; recover same
 Probe Rule commute yes; return yes; recover same
 Probe Tray commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-10 contracts, 0 with a fault
+11 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -23,6 +24,12 @@ Identity:0 - | A *person* has identity and will, and can create wards, each with
 Identity:0 - | Alice is a person.
 Identity:1 ○ | Accountability.
 Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Bin.txt
+Probe Bin (expanded schemas)
+Probe Bin:0 - | Alice is a person, Red and Blue pets, Low and High numbers.
+Probe Bin:1 ■ File: kept(Alice,Low,High), finished(Alice) <- listed(Alice,Low), listed(Alice,High) guarded by Alice.
+Probe Bin:2 ■ Span: range(Alice,Red,Blue), finished(Alice) <- reads(Alice,Red), reads(Alice,Blue) guarded by Alice.
+Probe Bin:3 ■ House: kept(Alice,Red,Blue), finished(Alice) <- listed(Alice,Red), listed(Alice,Blue) guarded by Alice.
 --- sasx/Probe-Both.txt
 Probe Both (expanded schemas)
 Probe Both:0 - | Alice is a person, Thing a thing.
@@ -79,6 +86,9 @@ Probe Twin:1 ■ Keep: holds(Alice,Thing) <- guarded by Alice.
 no fault
 --- syntax Identity
 no fault
+--- syntax Probe-Bin
+Probe Bin:1 File: C1, the head has kept(Alice,Low,High), and the act augments no act of a supercontract that has it
+Probe Bin:2 Span: C1, the head has range(Alice,Red,Blue), and the act augments no act of a supercontract that has it
 --- syntax Probe-Both
 C3, holds is declared by Probe Shelf and by Probe Twin
 C3, kept is declared by Probe Shelf and by Probe Twin
