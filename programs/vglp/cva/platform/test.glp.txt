@@ -9,14 +9,6 @@ request(_, []).
 %% The reports of the machines of the test are among the requests, so a question to a machine gets no answer.
 procedure machine(Agent?, Inputs).
 machine(_, []).
-%% An approval by a draw from the number of the attempt: a person says yes four times of five, and yes to each hello.
-procedure approve(Agent?, About?, Inputs).
-approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
-approve(_, attempt(e(P, K, A), G), [approval(attempt(e(P?, K?, A?), G?), B?)]) :- integer(K?), integer(A?), ground(P?), ground(G?) |
-    D := (K? * 7) + (A? * 3) + 11, random(D?, 5, V, _), says(V?, B).
-procedure says(Integer?, YesNo).
-says(1, no).
-says(_, yes) :- otherwise | true.
 
 procedure all_done(Done?, Done?, Done).
 all_done(done, done, done).
@@ -62,13 +54,16 @@ check([], _, C, C1?) :- at_end(C?, C1).
 check([X|Sh], D, C, C1?) :- shown(X?, C?, C2), drain(C2?, C3), check(Sh?, D?, C3?, C1).
 check(_, done, C, C1?) :- when_idle | at_end(C?, C1).
 
+%% A state is not checked.
 procedure shown(Show?, Check?, Check).
-shown(X, ck(As, Es, N, Fs), ck(As1?, Es?, N?, Fs?)) :- ground(X?) | shower(X?, P), queued(As?, P?, X?, As1).
+shown(now(_, _), C, C?).
+shown(X, ck(As, Es, N, Fs), ck(As1?, Es?, N?, Fs?)) :- otherwise, ground(X?) | shower(X?, P), queued(As?, P?, X?, As1).
 procedure shower(Show?, Agent).
 shower(read(P, _), P?).
 shower(took(P, _), P?).
 shower(wills(P, _), P?).
 shower(unwills(P, _), P?).
+shower(now(P, _), P?).
 procedure queued(Abs?, Agent?, Show?, Abs).
 queued([], _, _, []).
 queued([ab(Q, K, St, Ws, Vs, Xs)|As], P, X, [ab(Q?, K?, St?, Ws?, Vs?, Ys?)|As?]) :- P? =?= Q? | at_last(Xs?, X?, Ys).

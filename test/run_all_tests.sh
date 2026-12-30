@@ -7607,6 +7607,8 @@ prag_out=$(sh "$CVA/platform/pragmas_test.sh" 2>&1; echo "exit $?")
 check "The reader of the pragmas by Appendix B of IVMAT: four contracts, and each planted fault is found" "^exit 0$" "$prag_out"
 plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
 check "The programs of six contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
+app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
+check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
 echo ""
 
 fi  # Section VG
