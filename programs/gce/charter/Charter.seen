@@ -1,0 +1,12 @@
+look('📜', governance)
+look('📜', governance)
+shows_text('Digital Charter', [4, 9, 9, 6, 6, 4, 7])
+shows_text('Digital Charter', [4, 9, 9, 6, 6, 4, 7])
+committed(alice, digital_identity_0(alice))
+committed(alice, digital_acquaintance_0(alice))
+committed(alice, digital_charter_0(alice))
+committed(alice, digital_charter_25(Chair, bylaws(to share a house, rule(other, officer, majority), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none), alice, orga))
+committed(alice, digital_charter_27(to_have_bylaws(bylaws(to share a garden, rule(other, officer, any), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)), alice, orga))
+committed(alice, digital_charter_28(to_have_bylaws(bylaws(to share a garden, rule(other, officer, any), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)), alice, orga))
+committed(alice, digital_charter_43(to_have_bylaws(bylaws(to share a garden, rule(other, officer, any), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)), bylaws(to share a garden, rule(other, officer, any), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none), alice, orga))
+→ suspended
