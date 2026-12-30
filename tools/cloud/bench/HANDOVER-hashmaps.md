@@ -13,15 +13,12 @@ Written 2026-12-29 23:59 UTC, after the 1st compaction of the thread "Remove has
 4. `a50a7f554` the suspension sets and the guards' notes in arrays (`cells.dart`); tests.
 5. `64a25f3a9` the search of a goal for its readers notes what it passed only from the 256th term on.
 
-**Checked.** Main: 3,036 tests of `dart test` in `glp_runtime`, all pass.  Steps 1 to 4: the same 3,036 and 5 new, all pass.  Reductions, clause tries, cells and statuses are those of main in every run measured.
+6. `098ed12b9` a run's lists of suspended goals and readers made when read; `6828b5909` the record of an ended goal lets go of its arguments.  `26735d4b7` has main `4890421ca`.
 
-**To do.**
-- The full measurement: 5 rounds of 19 programs on main and the five steps, `run_cases.py 5 --tree ... classic|real|platform`.
-- The two lists in a drain's result (`suspendedGoals`, `blockingReaders`) found only when read; measure an agent with many suspended goals and short drains.
-- `dart test` on the last commit; the other sections of `test/run_all_tests.sh`, compared with main.
-- The report, `hashmaps-<date>/REPORT.md` here, and the draft of the suggestion.
+**Results.**  `hashmaps-2026-12-30/REPORT.md` and `SUGGESTION.md`: 42 percent less time than main `77e03f12f` in the mean of 19 programs.  The coordinator of Optimisation Grassroots sends the suggestion.
+
+**To do.**  The tests on `26735d4b7`: `dart test`, the sections of `test/run_all_tests.sh` (not together in one tree), the cascade's records.  Their results go in the report.  The next try that the profile supports is the decision graph for the choice of clause.
 
 **What a reader of the change must know.**
 - `GlpRuntime.suspended` is a getter that builds the map when read.  `clearWaitState`, `setWaitReader`, `getWaitReader`, `startWaitTimer`, `waitTimerFired` are gone; `beginWait`, `armWait`, `releaseWait` take the goal's record.
 - The order in which the readers of a suspended goal are listed can differ from main's when more than 8 other nodes stand on one variable.  Listing only; no run differs.
-- `token` keeps 83 MB in place of 50, the same for 2,500, 10,000 and 30,000 rounds: no leak.
