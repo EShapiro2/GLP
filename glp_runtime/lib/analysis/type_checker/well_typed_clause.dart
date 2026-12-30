@@ -25,7 +25,6 @@ import 'root_scope.dart';
 import 'param_expansion.dart';
 import 'type_identity.dart' show bareInlinedParameters;
 import '../../compiler/ast.dart' as ast;
-import '../../compiler/guard_groundness.dart' show groundedBy, variablesOf;
 import '../../compiler/glp_printer.dart' show constantSource;
 
 // =============================================================================
@@ -177,24 +176,6 @@ class HeadError extends ClauseError {
   @override
   String get message =>
       'Head of $procedureName is not well-typed:\n  ${termErrorLines(termErrors)}';
-
-  @override
-  String toString() => message;
-}
-
-/// A writer that occurs more than once in a clause, where Definition
-/// "Well-Typed Clause", condition 4, does not allow it.
-class RepeatedWriterError extends ClauseError {
-  final String writer;
-  final String where;
-
-  RepeatedWriterError(this.writer, this.where);
-
-  @override
-  String get message =>
-      'The writer $writer occurs more than once, and $where: a repeated writer '
-      'occurs only in the head, with no mode inversion above it (Definition '
-      '"Well-Typed Clause", condition 4)';
 
   @override
   String toString() => message;
@@ -590,10 +571,6 @@ ClauseCheckResult checkClause(
   if (headErrors.isNotEmpty) {
     errors.insert(headErrorsAt, HeadError(clause.headFunctor, headErrors));
   }
-
-  // Definition (Well-Typed Clause), condition 4, on the writers that occur
-  // more than once.
-  errors.addAll(_repeatedWriters(clause, modedHeadTerm));
 
   // Step 3: Check variable pair duality across clause, a head occurrence at
   // the type a guard narrowed it to where one did.
@@ -2364,73 +2341,6 @@ List<WellTypedError> _secondInversions(ModedCompound atom, bool head) {
     if (t is ModedCompound) push(t, above || t.mode != root, link);
   }
   return errors;
-}
-
-/// Condition 4 of TGLP's Definition "Well-Typed Clause", its second sentence:
-/// "A writer that occurs more than once in C occurs only in H, and no path to
-/// it in H' has a mode inversion."  A clause that has it below a mode
-/// inversion, or in its body, would place a value where another party assigns
-/// it: with `R ::= r(Integer?)` and `procedure s(Integer?, R)`, the clause
-/// `s(X, r(X)) :- integer(X?) | true`.
-///
-/// Only a ground-guarded writer may occur more than once at all.  Another one
-/// is the SRSW check's to refuse, which names the missing guard
-/// ([Analyzer.checkSRSWAndGuards]), so none is reported here.
-///
-/// [modedHead] is H', in which the reader X? is in the place of the writer X
-/// of H (Definition "Moded Head").
-List<RepeatedWriterError> _repeatedWriters(
-    TypedClause clause, ModedTerm? modedHead) {
-  final inHead = <String, int>{};
-  final inBody = <String, int>{};
-  void count(ast.Goal goal, Map<String, int> counts) {
-    for (final arg in _unspawned(goal).args) {
-      for (final v in variablesOf(arg)) {
-        if (v.isReader || v.name.startsWith('_')) continue;
-        counts[v.name] = (counts[v.name] ?? 0) + 1;
-      }
-    }
-  }
-
-  count(clause.head, inHead);
-  for (final atom in clause.bodyAtoms) {
-    count(atom, inBody);
-  }
-  final repeated = {
-    for (final x in {...inHead.keys, ...inBody.keys})
-      if ((inHead[x] ?? 0) + (inBody[x] ?? 0) > 1) x
-  };
-  if (repeated.isEmpty) return const [];
-  repeated.retainAll({
-    for (final g in clause.guardAtoms)
-      for (final v in groundedBy(
-          ast.Guard(g.functor, g.args, g.line, g.column), const {}))
-        if (v.isReader) v.name
-  });
-  if (repeated.isEmpty) return const [];
-
-  // The variables below a mode inversion in H'.
-  final inverted = <String>{};
-  final stack = <(ModedTerm, bool)>[if (modedHead != null) (modedHead, false)];
-  while (stack.isNotEmpty) {
-    final (t, above) = stack.removeLast();
-    final below = above || t.mode != Mode.consume;
-    if (t is ModedVariable) {
-      if (below && t.isReader) inverted.add(t.name);
-    } else if (t is ModedCompound) {
-      for (final a in t.args) {
-        stack.add((a, below));
-      }
-    }
-  }
-
-  return [
-    for (final x in repeated)
-      if (inBody.containsKey(x))
-        RepeatedWriterError(x, 'it occurs outside the head')
-      else if (inverted.contains(x))
-        RepeatedWriterError(x, 'a mode inversion is above it in the head')
-  ];
 }
 
 /// Check duality within a term (same logic as well_typed_term.dart).  A pair
