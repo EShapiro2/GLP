@@ -17,7 +17,9 @@ at_least(_, _, unbound) :- otherwise | true.
 
 %% "w sees that the terms of k set the arbiter's fee at n".
 exported procedure arbiter_fee(Value?, Bound).
-arbiter_fee(K, N?) :- terms_of(K?, T), fee(T?, N).
+%% The terms of a call of Rides, ride(...), have no fee, so the arbiter gets none.
+arbiter_fee(ride(_, _, _, _, _, _, _), bound(0)).
+arbiter_fee(K, N?) :- otherwise | terms_of(K?, T), fee(T?, N).
 procedure fee(Terms?, Bound).
 fee(terms(_, _, F, _), N?) :- at_least(F?, 0, N).
 fee(noterms, unbound).
