@@ -4,6 +4,8 @@
 /// binds (audit issue 339).
 library;
 
+import 'dart:math';
+
 import 'package:glp_runtime/runtime/commit.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart';
 import 'package:glp_runtime/runtime/terms.dart';
@@ -106,5 +108,69 @@ void main() {
     expect(seen, ['x']);
     commit(heap, {z: ConstTerm(2)});
     expect(seen, ['x', 'u']);
+  });
+
+  test('over random chains, each commit fires exactly the callbacks whose '
+      'writers it makes bound, each once, and a removed one never', () {
+    for (var seed = 0; seed < 200; seed++) {
+      final r = Random(seed);
+      final heap = HeapFCP();
+      final writers = <HeapCell>[], readers = <HeapCell>[];
+      // What waits, by writer, and what has fired.
+      final waiting = <HeapCell>{};
+      final fired = <HeapCell>[];
+      for (var i = 0; i < 30; i++) {
+        final (w, rd) = heap.allocateVariable();
+        writers.add(w);
+        readers.add(rd);
+      }
+      // A writer is bound at most once, and to the reader of a later one, so
+      // no cycle is made; a reader occurs once.
+      final open = [for (var i = 0; i < 30; i++) i]..shuffle(r);
+      final used = <int>{};
+      while (open.isNotEmpty) {
+        for (var k = r.nextInt(3); k > 0; k--) {
+          // The callback is on the reader's one occurrence, as a link's is.
+          final i = r.nextInt(30);
+          final w = writers[i];
+          if (used.contains(i) || heap.isFullyBound(w)) continue;
+          used.add(i);
+          waiting.add(w);
+          heap.onBind(w, (_) => fired.add(w));
+        }
+        if (waiting.isNotEmpty && r.nextInt(10) == 0) {
+          final w = waiting.elementAt(r.nextInt(waiting.length));
+          // It sits on its writer, or has moved along the chain.
+          final at = heap.bindCallbackTags.any((t) => identical(t.$1, w));
+          if (at) {
+            heap.removeBindCallback(w);
+            waiting.remove(w);
+          }
+        }
+        final sigma = <HeapCell, Object?>{};
+        for (var k = 1 + r.nextInt(3); k > 0 && open.isNotEmpty; k--) {
+          final i = open.removeLast();
+          final later = [
+            for (var j = i + 1; j < 30; j++)
+              if (!used.contains(j)) j
+          ];
+          if (later.isNotEmpty && r.nextInt(3) > 0) {
+            final j = later[r.nextInt(later.length)];
+            used.add(j);
+            sigma[writers[i]] = readers[j].ref;
+          } else {
+            sigma[writers[i]] = ConstTerm(i);
+          }
+        }
+        fired.clear();
+        commit(heap, sigma);
+        final due = {for (final w in waiting) if (heap.isFullyBound(w)) w};
+        expect(fired.toSet(), due, reason: 'seed $seed');
+        expect(fired, hasLength(due.length), reason: 'seed $seed, once each');
+        waiting.removeAll(due);
+      }
+      expect(waiting, isEmpty);
+      expect(heap.bindCallbackTags, isEmpty);
+    }
   });
 }
