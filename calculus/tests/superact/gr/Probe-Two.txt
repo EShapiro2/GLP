@@ -1,0 +1,3 @@
+Probe Two
+Probe Two inherits from Probe Base and is a subcontract of Probe Super.
+Logic pragmas.
