@@ -29,3 +29,8 @@ Dave Both | Dave Both | Dave-Both | dave_both | dave_both
 Dave Heir | Dave Heir | Dave-Heir | dave_heir | dave_heir
 Ledger Apart | Ledger Apart | Ledger-Apart | ledger_apart | ledger_apart
 Ledger Union | Ledger Union | Ledger-Union | ledger_union | ledger_union
+Near First | Near First | Near-First | near_first | near_first
+Near Second | Near Second | Near-Second | near_second | near_second
+Far First | Far First | Far-First | far_first | far_first
+Far Second | Far Second | Far-Second | far_second | far_second
+Far Both | Far Both | Far-Both | far_both | far_both
