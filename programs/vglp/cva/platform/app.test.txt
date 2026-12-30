@@ -36,6 +36,7 @@ procedure actor(Steps?, May_scr?, Others?, Glances?, Events).
 actor(_, _, _, [], []).
 actor(Ss, _, Os, [own(screens(S))|Ls], Xs?) :- ground(Os?) | goes(Ss?, last(S?), Os?, S1, M, Xs, X1?), actor(S1?, M?, Os?, Ls?, X1).
 actor(Ss, M, Os, [of(Q, St)|Ls], Xs?) :- other_now(Os?, Q?, St?, O1), goes_on(Ss?, M?, O1?, O2, S1, M1, Xs, X1?), actor(S1?, M1?, O2?, Ls?, X1).
+actor(Ss, M, Os, [own(no_value(N, X))|Ls], Xs?) :- term_to_string(no_value(N?, X?), T), send_to_user([T?]), actor(Ss?, M?, Os?, Ls?, Xs).
 actor(Ss, M, Os, [own(look(S, W))|Ls], Xs?) :- term_to_string(look(S?, W?), T), send_to_user([T?]), actor(Ss?, M?, Os?, Ls?, Xs).
 actor(Ss, M, Os, [_|Ls], Xs?) :- otherwise | actor(Ss?, M?, Os?, Ls?, Xs).
 procedure other_now(Others?, Agent?, Store?, Others).

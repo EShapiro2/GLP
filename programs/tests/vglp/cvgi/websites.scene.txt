@@ -1,0 +1,8 @@
+
+%% A scene in which the app of Alice signs the texts that she writes: her name is the key of the agent of the test, with which alone the runtime signs.  Her first text is a number, so she has no value for the page.
+exported procedure signs_pages.
+signs_pages :- self_key(K), key_name(K?, A), signs_pages_1(A?).
+procedure key_name(Key?, Agent).
+key_name(K, K?).
+procedure signs_pages_1(Agent?).
+signs_pages_1(A) :- ground(A?) | scene([actor(A?, is_person, [clock(1), undertakes_it, press('Open', [], []), press('Publish', [], ["notes", public, 7]), press('Publish', [], ["notes", public, "Hello"]), press('Supersede', ["notes"], ["Hello again"]), press('Supersede homepage', [], ["My page"])])]).
