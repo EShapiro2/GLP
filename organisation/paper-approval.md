@@ -54,6 +54,7 @@ Papers Grassroots runs the cycle of each paper, and shows the result to Udi.
 6. Udi approves, or rejects items.
 7. A rejected item goes back to the cycle, with every change that rests on it.
 8. At Udi's approval the paper, its code and its proofs merge to their main branches together.
+9. One exception: the new contracts wait on their branch, and go to GLP main together with the new compiler, also after the approval of the Calculus.  Until then the page /next of the site shows them.  (Udi, 2026-12-30 06:12 UTC, "yes", to the coordinator's question.)
 
 ## Udi's edits in Overleaf
 
