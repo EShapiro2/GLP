@@ -1403,9 +1403,9 @@ bool _loadProgram(
 /// maglp.tex, Definition "Multiagent GLP"), the first channel to the person
 /// and the second to the network.  "The runtime holds the writer of the
 /// person-to-machine stream, renders the machine-to-person stream to the
-/// person, holds the writer of the second channel's reader as the index-0 serializer entry, and takes the second channel's
-/// output as the agent's network output" (IGLP, Implementation Notes,
-/// "Boot").  So the goal is posted as
+/// person, holds the writer of the second channel's reader as the index-0
+/// serializer entry, and takes the second channel's output as the agent's
+/// network output" (IGLP, Implementation Notes, "Boot").  So the goal is posted as
 ///
 ///   agent(ch(PIn?, POut), ch(NetIn?, NetOut)), send_to_user(POut?),
 ///   send_to_net(NetOut?)
