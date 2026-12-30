@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-12-29 20:19 UTC, to Maths #52, the Calculus record, item 349).  The paper, GO's main_characterisation_ArXiv.tex, is to print it in a box.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Organisation and Denominated Currencies.
-% Last changed: 2026-12-30, by GO T21: the text of calculus/abstract/Financial-Organisation at GLP 9aafc29ac.
+% Last changed: 2026-12-30, by GO T21: the text of calculus/abstract/Financial-Organisation at GLP calculus-new-cascade 61d054848.
 % Schemas: Financial-Organisation.glp beside this file.
 Financial Organisation
 Financial Organisation inherits from Organisation and Denominated Currencies.

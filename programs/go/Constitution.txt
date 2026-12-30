@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-16, to GO #7).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 7, Grassroots Cooperatives, and cites a clause as Constitution:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Organisation.
-% Last changed: 2026-12-30, by GO T21: the text of calculus/abstract/Constitution at GLP 9aafc29ac.
+% Last changed: 2026-12-30, by GO T21: the text of calculus/abstract/Constitution at GLP calculus-new-cascade 61d054848.
 % Schemas: Constitution.glp beside this file.
 Constitution
 Constitution inherits from Organisation.

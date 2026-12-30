@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 6.3 and cites a clause as Shareholding Corporation:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Corporation and Shares.
-% Last changed: 2026-12-30, by GO T21: the text that Udi approved, with the Logic pragmas of its governance as at GLP 9aafc29ac.  The register of shares of calculus/abstract waits for Udi.
+% Last changed: 2026-12-30, by GO T21: the text of calculus/abstract/Shareholding-Corporation at GLP calculus-new-cascade 61d054848.
 % Schemas: Shareholding-Corporation.glp beside this file.
 Shareholding Corporation
 Shareholding Corporation inherits from Corporation and Shares.
