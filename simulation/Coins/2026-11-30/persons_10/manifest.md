@@ -5,6 +5,7 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 - name: Coins
 - cascade: cascade/Coins/2026-11-30
 - cascade commit: 6631c9e9
+- platform: simulation/platforms/Coins-2026-11-30
 - source: Coins_sglp.glp
 - source path: /tmp/tmp.eEukk24506/Coins_sglp.glp
 - source commit: outside the repository
