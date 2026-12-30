@@ -1,0 +1,70 @@
+%% string_to_characters/2: the list of the characters of a string, each a
+%% string of one character (GLP-Spec appendix-guards, "Text").  words(S, Ws) reads
+%% a text by its characters: Ws is the list of the words of S, a word a
+%% longest sequence of characters that are neither a blank nor an end of line.
+%% kinds(S, Ks) tells the kind of each character by the standard order of
+%% constants, @<, which compares two characters by their codes.  back(S, R)
+%% joins the characters again by string_concat/2.  later(Ws) asks for the
+%% words of a string that is assigned after the goal is posted.
+
+procedure words(String?, List(String)).
+words(S, Ws?) :- string_to_characters(S?, Cs), words_of(Cs?, Ws).
+
+procedure words_of(List(String)?, List(String)).
+words_of([], []).
+words_of([C|Cs], Ws?) :- ground(C?) | blank(C?, B), words_at(B?, C?, Cs?, Ws).
+
+%% words_at(B, C, Cs, Ws): Ws are the words of C and the characters Cs after
+%% it, B telling whether C is a blank.
+Blank ::= blank ; other.
+
+procedure blank(String?, Blank).
+blank(' ', blank).
+blank('\n', blank).
+blank(_, other) :- otherwise | true.
+
+procedure words_at(Blank?, String?, List(String)?, List(String)).
+words_at(blank, _, Cs, Ws?) :- words_of(Cs?, Ws).
+words_at(other, C, Cs, [W?|Ws?]) :-
+  word(Cs?, Cs1, Rest),
+  string_concat([C?|Cs1?], W),
+  words_of(Rest?, Ws).
+
+%% word(Cs, W, Rest): W are the characters of Cs before its first blank, and
+%% Rest those after it.
+procedure word(List(String)?, List(String), List(String)).
+word([], [], []).
+word([C|Cs], W?, Rest?) :- ground(C?) | blank(C?, B), word_at(B?, C?, Cs?, W, Rest).
+
+procedure word_at(Blank?, String?, List(String)?, List(String), List(String)).
+word_at(blank, _, Cs, [], Cs?).
+word_at(other, C, Cs, [C?|W?], Rest?) :- word(Cs?, W, Rest).
+
+Kind ::= digit ; small ; capital ; mark.
+
+procedure kinds(String?, List(Kind)).
+kinds(S, Ks?) :- string_to_characters(S?, Cs), kinds_of(Cs?, Ks).
+
+procedure kinds_of(List(String)?, List(Kind)).
+kinds_of([], []).
+kinds_of([C|Cs], [K?|Ks?]) :- kind(C?, K), kinds_of(Cs?, Ks).
+
+procedure kind(String?, Kind).
+kind(C, digit) :- '/' @< C?, C? @< ':' | true.
+kind(C, small) :- '`' @< C?, C? @< '{' | true.
+kind(C, capital) :- '@' @< C?, C? @< '[' | true.
+kind(_, mark) :- otherwise | true.
+
+procedure back(String?, String).
+back(S, R?) :- string_to_characters(S?, Cs), string_concat(Cs?, R).
+
+procedure later(List(String)).
+later(Ws?) :- words(S?, Ws), string_concat(['Alice knows', ' Bob'], S).
+
+%% The number of the words of a string, for a long text.
+procedure count(String?, Integer).
+count(S, N?) :- words(S?, Ws), length_of(Ws?, 0, N).
+
+procedure length_of(List(String)?, Integer?, Integer).
+length_of([], N, N?).
+length_of([_|Ws], N, M?) :- N1 := N? + 1, length_of(Ws?, N1?, M).
