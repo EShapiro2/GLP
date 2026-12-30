@@ -1,7 +1,6 @@
 /// Tests for the body kernel `'_string_to_term'`/2, behind string_to_term/2:
-/// T is the ground term the reader reads from the string S, the converse of
-/// term_to_string/2 (Udi, 2026-11-25 22:52 UTC, approving it for Chess's
-/// positions as text, Audit #157; GLP-Spec appendix-guards, "Text").
+/// R is term(T) if the string S is the text of one ground term T, and otherwise
+/// none (GLP-Spec appendix-guards, "Text").
 library;
 
 import 'package:glp_runtime/runtime/body_kernels.dart';
@@ -26,6 +25,21 @@ String _text(GlpRuntime rt, Term t) {
   return (s as ConstTerm).value as String;
 }
 
+/// The T of the term(T) that '_string_to_term' assigns of the text [s].
+Term _read(GlpRuntime rt, Object? s) {
+  final (r, t) = _run(rt, '_string_to_term', ConstTerm(s));
+  expect(r, BodyKernelResult.success);
+  expect((t as StructTerm).functor, 'term');
+  return t.args.single;
+}
+
+/// Whether '_string_to_term' assigns none of the text [s].
+void _expectNone(GlpRuntime rt, String s) {
+  final (r, t) = _run(rt, '_string_to_term', ConstTerm(s));
+  expect(r, BodyKernelResult.success, reason: s);
+  expect((t as ConstTerm).value, 'none', reason: s);
+}
+
 void main() {
   group("'_string_to_term'/2", () {
     test('reads back what term_to_string prints: a position of nested lists',
@@ -41,31 +55,24 @@ void main() {
         ConstTerm(2.5),
       ]);
       final s = _text(rt, pos);
-      final (r, t) = _run(rt, '_string_to_term', ConstTerm(s));
-      expect(r, BodyKernelResult.success);
-      expect(_text(rt, t!), s);
+      expect(_text(rt, _read(rt, s)), s);
     });
 
-    test('a list with a tail, and the empty list', () {
+    test('a list with a tail, the empty list, and the constant none', () {
       final rt = GlpRuntime();
-      final (r, t) = _run(rt, '_string_to_term', ConstTerm('[a, b | c]'));
-      expect(r, BodyKernelResult.success);
-      expect(_text(rt, t!), '[a, b | c]');
-      final (r2, t2) = _run(rt, '_string_to_term', ConstTerm(nil));
-      expect(r2, BodyKernelResult.success);
-      expect((t2 as ConstTerm).value, nil);
+      expect(_text(rt, _read(rt, '[a, b | c]')), '[a, b | c]');
+      expect((_read(rt, nil) as ConstTerm).value, nil);
+      expect((_read(rt, 'none') as ConstTerm).value, 'none');
     });
 
-    test('aborts on a text with a variable', () {
-      final (r, _) = _run(GlpRuntime(), '_string_to_term', ConstTerm('f(X)'));
-      expect(r, isNot(BodyKernelResult.success));
+    test('none for a text with a variable', () {
+      _expectNone(GlpRuntime(), 'f(X)');
     });
 
-    test('aborts on a text that is not one term', () {
+    test('none for a text that is not one term', () {
       final rt = GlpRuntime();
-      for (final s in ['a), w(b', 'f(', 'a) :- b, w(c']) {
-        final (r, _) = _run(rt, '_string_to_term', ConstTerm(s));
-        expect(r, isNot(BodyKernelResult.success), reason: s);
+      for (final s in ['', 'pos([1,', 'a), w(b', 'f(', 'a) :- b, w(c']) {
+        _expectNone(rt, s);
       }
     });
 

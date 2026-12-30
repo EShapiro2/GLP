@@ -2111,13 +2111,14 @@ BodyKernelResult termToStringKernel(GlpRuntime rt, List<Object?> args) {
   return bindResult(rt, args[1], text, kernel: "'_term_to_string'/2");
 }
 
-/// `'_string_to_term'(S?, T)` --- assigns T the ground term the reader reads
-/// from the string S, the converse of `'_term_to_string'`: for a ground term
-/// T, `term_to_string(T, S), string_to_term(S?, T1)` gives T1 equal to T.
-/// The kernel aborts where S is not a string or is not the text of one ground
-/// term, a variable in it included ("A body kernel whose precondition fails
-/// --- ... an argument out of its domain --- aborts").  Approved by Udi,
-/// 2026-11-25 22:52 UTC, for Chess's positions as text (Audit #157).
+/// `'_string_to_term'(S?, R)` --- assigns R `term(T)` if the string S is the
+/// text of one ground term T, and otherwise `none`, as for a text with a
+/// variable (GLP-Spec appendix-guards.tex, "Text"): for a ground term T,
+/// `term_to_string(T, S), string_to_term(S?, R)` gives R equal to `term(T)`.
+/// The clause of string_to_term/2 guards S a string; the kernel aborts where it
+/// is not.  Until 2026-12-30 it assigned T and aborted on every other text, so
+/// the goals of a phone that waited for the term of a wrong text waited for ever
+/// (GCE T7, 2026-12-29 23:56 UTC).
 BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
   if (args.length != 2) {
     return kernelAbort(
@@ -2131,7 +2132,7 @@ BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
         "[ABORT] '_string_to_term'/2: the first argument is not a string: $s");
   }
   final text = s.value == nil ? '[]' : s.value as String;
-  final ast.Term read;
+  Term? t;
   try {
     final m = Parser(Lexer('w($text).').tokenize()).parseModule();
     if (m.procedures.length != 1 || m.procedures.single.clauses.length != 1) {
@@ -2146,17 +2147,13 @@ BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
         c.elseBranch != null) {
       throw const FormatException('not one term');
     }
-    read = c.head.args.single;
+    t = _groundTermOf(c.head.args.single);
   } on Object {
-    return kernelAbort(
-        "[ABORT] '_string_to_term'/2: the text is not one term: $text");
+    t = null; // the text is not one term
   }
-  final t = _groundTermOf(read);
-  if (t == null) {
-    return kernelAbort(
-        "[ABORT] '_string_to_term'/2: the text is not a ground term: $text");
-  }
-  return bindResult(rt, args[1], t, kernel: "'_string_to_term'/2");
+  return bindResult(rt, args[1],
+      t == null ? ConstTerm('none') : StructTerm('term', [t]),
+      kernel: "'_string_to_term'/2");
 }
 
 /// `'_string_to_characters'(S?, Cs)` --- assigns Cs the list of the characters

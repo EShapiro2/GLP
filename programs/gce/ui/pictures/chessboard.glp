@@ -218,8 +218,8 @@ procedure as_constant(String?, Constant).
 as_constant(S, S?) :- string(S?) | true.
 
 %% the term read from a constant, checked to be a position or a move
-procedure term_pos(Term?, PosRead).
-term_pos(pos(Cs, S, cas(A, B, C, D), E, H, Ks, N), R?) :-
+procedure term_pos(Parsed?, PosRead).
+term_pos(term(pos(Cs, S, cas(A, B, C, D), E, H, Ks, N)), R?) :-
     integer(S?), integer(A?), integer(B?), integer(C?), integer(D?), integer(E?), integer(H?), integer(N?) |
     term_cells(Cs?, K1, Cs1), term_keys(Ks?, K2, Ks1),
     pos_ok(K1?, K2?, pos(Cs1?, S?, cas(A?, B?, C?, D?), E?, H?, Ks1?, N?), R).
@@ -229,8 +229,8 @@ procedure pos_ok(Integer?, Integer?, Position?, PosRead).
 pos_ok(1, 1, P, read(P?)).
 pos_ok(_, _, _, none) :- otherwise | true.
 
-procedure term_move(Term?, MoveRead).
-term_move(mv(F, T, P), read(mv(F?, T?, P?))) :- integer(F?), integer(T?), integer(P?) | true.
+procedure term_move(Parsed?, MoveRead).
+term_move(term(mv(F, T, P)), read(mv(F?, T?, P?))) :- integer(F?), integer(T?), integer(P?) | true.
 term_move(_, none) :- otherwise | true.
 
 %% a list of integers: 1 and the cells, else 0
