@@ -311,18 +311,6 @@
    "Join: Bob [Join]"
   ]
  ],
- "Labelled Overlay": [
-  [
-   "Labeled point friend: Alice [Labeled point]\nLabeled unpoint: Alice [Labeled unpoint]",
-   "Labeled point friend: Alice [Labeled point friend]\nLabeled point transitive: Alice [Labeled point transitive] [Labeled point transitive friend]\nLabeled unpoint: Alice [Labeled unpoint] [Labeled unpoint self]"
-  ]
- ],
- "Overlay": [
-  [
-   "Point friend: Alice [Point]",
-   "Point friend: Alice [Point friend]\nPoint transitive: Alice [Point transitive]"
-  ]
- ],
  "Partnership": [
   [
    "Join: Bob [Join] <act>",
@@ -387,12 +375,6 @@
    "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
   ]
  ],
- "Booking": [
-  [
-   "Book: Alice [Book] <resource> <slot>",
-   "Book: Alice [Book] <slot> <resource>"
-  ]
- ],
  "Coins": [
   [
    "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
@@ -425,28 +407,6 @@
   [
    "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
    "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
-  ]
- ],
- "Trading Company": [
-  [
-   "Buy: Alice [Buy] <denomination> <amount> <good>",
-   "Buy: Alice [Buy] <amount> <denomination> <good>"
-  ],
-  [
-   "Sell: Carol [Sell] <denomination> <amount> <good>",
-   "Sell: Carol [Sell] <amount> <denomination> <good>"
-  ]
- ],
- "Websites": [
-  [
-   "Pages: Alice [Publish] <path> <page> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]",
-   "Pages: Alice [Publish] <page> <path> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]"
-  ]
- ],
- "Workers' Cooperative": [
-  [
-   "Pay for work: Alice [Pay for work] <denomination> <amount>",
-   "Pay for work: Alice [Pay for work] <amount> <denomination>"
   ]
  ],
  "Tennis Courts": [
