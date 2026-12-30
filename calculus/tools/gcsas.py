@@ -1537,6 +1537,8 @@ def natural(s, lex, agents=frozenset()):
 def compile_contract(w, n):
     """gr/n -> the entries of sas/n and the entries of its own flat text."""
     c, lex = w.contract(n), w.lexicon(n)
+    if " inherits from " in (c.first or "") and " is a subcontract of " in c.first:      # the Calculus, Section 2.1: a first line has one of the two
+        raise Err("%s: its first line has two relations, 'inherits from' and 'is a subcontract of'" % n)
     agents = frozenset(x for x, ks in kinds_from(w, n, n).items() if any(AGENT_KIND.search(k) for k in ks)) | frozenset(PRON)
     sas, own = [], []
     for kind, l in c.header:
@@ -2632,12 +2634,13 @@ def super_act(w, n, entries, e, text=False):
     of.  An act of a supercontract is not in the full text until n cites it (Maths #42, 2026-12-20 21:06 UTC, item 5)."""
     t = e["target"]            # as 'Digital Acquaintance:1', the contract and the clause
     c = re.sub(r":\d+$", "", t)
-    if any(x["kind"] == "act" and t in x["label"].split("+") for x in entries) or c not in all_supers(w, n):
+    there = {key(x) for x in entries if x["kind"] == "act" and t in x["label"].split("+")}
+    if c not in all_supers(w, n) or there and e["tname"] is None:
         return
     src = w.flat.get(c) if text else expand_schemas(w, c)
     for x in src or []:
-        if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]):
-            entries.append(dict(x))
+        if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]) and key(x) not in there:
+            entries.append(dict(x))      # also a second act of one clause
 
 
 def expand_schemas(w, n):
