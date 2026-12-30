@@ -6,7 +6,7 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 
 1. **`main`** has everything that owners released on 29 December until 18:00 UTC, 52b8c808e.  All tests passed but four that need IPv6 and the four records of `simulation/CSSN/2026-10-25`, which wait for CSSN's new runs.
 2. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`. Propose the IPv6 addresses that it prints for `services.json` to GSA T15 (issue 227).
-3. **The checker** on `main` has the Calculus with files 107 to 114, 29b5f61; its verdicts on the 185 contracts of `spheres` 79da703c3 are those of the Calculus's `syntax.py`.
+3. **The checker** on `main` has the Calculus with files 107 to 114, 29b5f61; its verdicts on the 185 contracts of `spheres` f3a7e8404 are those of the Calculus's `syntax.py`.
 4. **Code's two rule files**, proposed without the helpers that no longer run: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  At Udi's yes, merge both.
 5. The previous cascade is the commit 52b8c808e, with no tag, as GitHub refuses one from here.
 6. Udi, 20:01 UTC: IVMAT is finished and implemented fully before anything else.  A request of IVMAT T3 comes first.
@@ -24,10 +24,10 @@ Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres 
 
 - `calculus/contracts` keeps the texts of today, with the owners' changes; the owners' files take the printed Logic pragmas of `spheres` where they are behind (Calculus T32, 17:30 UTC).
 - GO `claude/project-thread-1qhwaq` 71930c40e, with `docs/w7-2026-12-28/contracts.patch` of its paper repo; Currencies `claude/project-thread-bus81m`.
-- GCE `claude/project-thread-1gjma6` 550f8856e; GUI `claude/project-thread-m9hj8o` ae58e8df2, four cards.
-- GW `claude/gw-t7-w7-conditions` 0adc48319; GFF `claude/project-thread-cayr2n` 69b2a1ecc.
-- GM `claude/project-thread-qlnybi` cb2e5a9f9, its `Matching.txt` on the conflict; write "meeting key" in `Anonymous-Rendezvous.txt`.
-- GRH `GRH`; GSA acdaff571.
+- GCE `claude/project-thread-1gjma6` 216d2196b; GUI `claude/project-thread-m9hj8o` ae58e8df2, four cards.
+- GW `claude/gw-t7-w7-conditions` 59e362a50; GFF `claude/project-thread-cayr2n` 69b2a1ecc.
+- GM `claude/project-thread-qlnybi` 7f0d449eb, its `Matching.txt` on the conflict; write "meeting key" in `Anonymous-Rendezvous.txt`.
+- GRH `GRH`; GSA b8eb121ef.
 - GGGA `claude/ggga-t6-distrust`; the rule of Distrust in `IFP_RULES` goes.
 - `IVMAT-buttons`, `IVMAT-cvgi`, CSSN `claude/cssn-children-app-1798350706`, `Website-site`.
 - `IVMAT-envkinds` only after the owners have written the pragmas of the phrases from outside their contracts.
