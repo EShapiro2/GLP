@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term | --terms] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at 1b3d719, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 96d8479, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -49,7 +49,7 @@ CONTRACTS) that cvgi.glp reads, on one line, and on a second line the recipients
 implication with a literal written >=N, of a tree before file 107 of the Calculus, is left out, with a line on standard error.
 With --terms it prints also an empty line, for what the pragmas say, and on a fourth line the contracts that each contract
 inherits from, a list of heir(M, MS), as ../platform/compile.sh reads them, and on a fifth line whose lines of the pragmas
-each act has, a term acts(..) (Mapping.lines).
+each act has, a term acts(..) (Mapping.lines), and on a sixth line the texts of the contracts (Mapping.texts).
 """
 import contextlib, functools, io, itertools, os, re, sys
 
@@ -206,7 +206,7 @@ class Mapping:
         for c in self.contracts:
             for k, d in enumerate([d for d in self.acts if d['contract'] == c], 1):
                 d['N'] = '%s_%d' % (self.text[c], k)
-        # the implied undertaking of each contract (the Calculus, Definition "Syntax", "Sets of contracts")
+        # the implied undertaking of each contract (the Calculus, Definition "Set of contracts")
         for c in self.contracts:
             H = [L(False, 'undertake', 'Alice', self.text[c])]
             B = [L(False, 'person', 'Alice')] + [L(False, 'undertake', 'Alice', self.text[s]) for s in self.supers[c]]
@@ -255,7 +255,7 @@ class Mapping:
 
     def choices(self, d):
         """The choices of sets of variables over agents of the implication that may be one agent (the Calculus, Definition
-        "Contracts", C3, and "Acts": each two variables with one value are possibly one), the choice of no set first.  A
+        "Well-formed contract", C3, and Definition "Act": each two variables with one value are possibly one), the choice of no set first.  A
         choice is the map of each variable of a set but the first, in the order of the tuple, to the first."""
         names = [x for x in d['tvars'] if x in d['agentnames']]
         pairs = {frozenset(p) for p in d['one']}
@@ -268,7 +268,7 @@ class Mapping:
     def merged(self, d, one):
         """The implication with one variable in place of each set, and with no head atom x:phi(x) of a reflexive predicate,
         or None if no act is an instance of it: it is not well-formed, or does not create the agents that the implication
-        creates (the Calculus, "Acts")."""
+        creates (the Calculus, Definition "Act")."""
         H, B = (list(dict.fromkeys(self.put(ls, one))) for ls in d['source'])
         own = lambda l: l[1] in d['refl'] and len(l[2]) == 2 and l[2][0] == l[2][1]
         H = [l for l in H if l[0] or not own(l)]
@@ -290,7 +290,7 @@ class Mapping:
         if any(l[1] == 'undertake' and l[2][0] in Q for l in H):                                                                # C4
             return None
         prim = lambda l: self.prim(d, l)
-        if not Q and (agents != {l[2][0] for l in H} or not self.syntax['changes'](H, B, prim, isvar)):    # W5
+        if not Q and (agents != {l[2][0] for l in H} or not self.syntax['changes'](H, B, prim, isvar, d['refl'] | count)):    # W5
             return None
         inits = [x for x in (Q or sorted(agents)) if (set(vars_of([a for l in H + B for a in l[2]], d['consts'])) | set(Q)) - {x} <= self.given(d, H, B, Q, created, names | agents, x)]
         if not inits:                                                                                                           # W7
@@ -816,7 +816,7 @@ class Mapping:
                 imps.append('vgi(%s,%s,%s,%s,%s,[%s])' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames'])), ','.join('one(%s,%s)' % (q(x), q(y)) for x, y in self.pairs(d))))
             contracts.append('contract(%s,%s,[%s])' % (q(self.text[c]), qs(self.text[x] for x in self.supers[c]), ','.join(imps)))
         recs = ['recipient(%s,%s)' % (q(d['N']), q(x)) for d in self.acts for x in d['recs']]
-        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)] + (['', self.heirs(), self.lines()] if heirs else [])
+        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)] + (['', self.heirs(), self.lines(), self.texts()] if heirs else [])
 
     def heirs(self):
         """Each contract of the set, and each that one of them inherits from, with those that it inherits from, by the names of
@@ -835,6 +835,16 @@ class Mapping:
         for c in sorted(set().union(*up.values()) - set(up)):
             up[c] = parents(c, set())
         return '[%s]' % ','.join("heir('%s',[%s])" % (module(c), ','.join("'%s'" % x for x in sorted({module(p) for p in up[c]} - {module(c)}))) for c in sorted(up))
+
+    def texts(self):
+        """texts([text(Name, Lines), ...]): the text of the contract that is named first, which a person undertakes (Appendix B,
+        "Undertaking"), and those of the contracts that it inherits from and of its supercontracts, each after one that names it."""
+        q = lambda x: "'%s'" % x.replace('\\', '\\\\').replace("'", "\\'")
+        todo, out = [self.contracts[0]], []
+        for c in todo:
+            out.append(open('rev/%s.txt' % self.syntax['NM'].file_of(c), encoding='utf-8').read().split('\n'))
+            todo += [p for p in self.syntax['gcsas'].read_sas(self.w, c)[2] if p not in todo]
+        return 'texts([%s])' % ','.join('text(%s,[%s])' % (q(ls[0]), ','.join(q(l) for l in ls[1:] if l)) for ls in out)
 
     def lines(self):
         """acts([of(C, Parents, Acts), ...]): each contract of the set, and each whose lines of the pragmas they may have (Appendix B,

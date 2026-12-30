@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """cvgi_voters.py TERM [--why] --- the check of the voters, the test of voters(SET) of cvgi.glp.
 
-The paper: EShapiro2/IVMAT at 1b3d719, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
+The paper: EShapiro2/IVMAT at 96d8479, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
 cvgi.py --term prints, its first line.  The program finds the voters of each implication of the set by the four steps of
 "Finding the voters", with the check on the implications, and prints the recipients as the list of recipient(N, X) that
 cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.
 
 The parts of the check, each by the paper:
-  - cases (the Calculus, "Acts"): an implication has a case for each choice of sets of its variables over agents that may
+  - cases (the Calculus, Definition "Act"): an implication has a case for each choice of sets of its variables over agents that may
     be one agent, with one variable in place of each set.  The voters of an act are the variables of N that are voters,
     and a set with a voter votes;
-  - conditions (Definition "Requires, Forbids, Plain"): what a case requires, forbids, adds and removes at each of its
+  - conditions (Definitions "Requires, Forbids" and "Plain"): what a case requires, forbids, adds and removes at each of its
     agents, the undertakings by R2 to R4 of the Calculus with them, and the predicates that it derives from;
   - direct and rests (Definition "Rests On", and "The check on the implications"): two atoms unify with one agent for the
     two, no variable over agents gets a value that is no agent, and two of one case get two values.
@@ -111,7 +111,7 @@ def well_formed(H, B, Q, names, dec):
         if set(ags) != {l[1] for l in H}:
             return False
         if not any(s == 'pos' and any((s1, x1, p1) == ('neg', x, p) and prim(p) and instance(ts, us) for s1, x1, p1, us in B)
-                   or s == 'neg' and ('pos', x, p, ts) in B and not any((s1, x1, p1) == ('pos', x, p) and common(ts, us) for s1, x1, p1, us in H)
+                   or s == 'neg' and ('pos', x, p, ts) in B and not (has_any(ts) and (p in dec.refl or p in dec.count)) and not any((s1, x1, p1) == ('pos', x, p) and common(ts, us) for s1, x1, p1, us in H)
                    for s, x, p, ts in H):
             return False
     every = set().union(*(vs(ts) | {x} for s, x, p, ts in H + B)) | set(Q)

@@ -1,5 +1,7 @@
 look('📶', network)
 look('📶', network)
+shows_text('Digital Encounters', [5, 4, 5, 7, 5])
+shows_text('Digital Encounters', [5, 4, 5, 7, 5])
 committed(alice, digital_identity_0(alice))
 committed(bob, digital_identity_0(bob))
 committed(alice, digital_time_0(alice))

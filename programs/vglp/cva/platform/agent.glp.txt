@@ -3,13 +3,13 @@
 %% ============================================================================
 
 %% --- Terms ------------------------------------------------------------------
-%% An agent, a value of an argument, and the arguments of an atom.  A pattern is a value, the anonymous variable, a variable whose value is found in the agent state, or a compound term of patterns.
+%% An agent, a value of an argument, and the arguments of an atom.  A pattern is a value, the anonymous variable, a variable whose value is found in the agent state, a compound term of patterns, or in a motion the hash of the agent of a pattern.
 Agent  ::= Constant.
 Values ::= [] ; [Value | Values].
 %% A value with parts, as the bylaws of an organisation: each part has its name and its value.
 Part   ::= part(Constant, Value).
 Parts  ::= [] ; [Part | Parts].
-Pat    ::= v(Value) ; any ; x(Integer) ; t(Constant, Pats).
+Pat    ::= v(Value) ; any ; x(Integer) ; t(Constant, Pats) ; h(Pat).
 Pats   ::= [] ; [Pat | Pats].
 YesNo  ::= yes ; no.
 
@@ -21,6 +21,9 @@ Lit    ::= has(Constant, Pats) ; lacks(Constant, Pats)
          ; computed(Constant, Pats) ; notcomputed(Constant, Pats) ; value(Constant, Pats, Pat) ; notvalue(Constant, Pats, Pat)
          ; derived(Constant, Pats) ; notderived(Constant, Pats).
 Lits   ::= [] ; [Lit | Lits].
+%% What an argument of a motion phrase is.
+Arg_is    ::= an_agent ; a_value.
+Args_are  ::= [] ; [Arg_is | Args_are].
 %% A change of the head of an act at an agent.
 Chg    ::= del(Constant, Pats) ; take(Constant, Pats, Pat) ; add(Constant, Values) ; put(Constant, Values, Value).
 Chgs   ::= [] ; [Chg | Chgs].
@@ -93,22 +96,25 @@ Proto  ::= pr(Vols, Agents, Agents, Agents, Integer, Props, Msgs, Busy, Atts, He
 %% What the agent is; whether it has undertaken the contract of the protocol.
 Kind   ::= is_person ; is_operated ; is_other.
 Owner    ::= who(Agent, Kind, YesNo).
-%% The agents that it sent hello to and received hello from; the attempts that its person is asked to approve, and those that the person refused; the requests that the person refused, the last of each proposer with each volition; and, for the volitions that it is willing, the number of its proposals when it became willing.
+%% The agents that it sent hello to and received hello from; the attempts that its person is asked to approve, and those that the person refused; the requests that the person refused; and the number of times that it became willing each volition.
 %% A request is the attempts of one proposer with one volition and one such number.
 Req    ::= req(Agent, Vol, Integer).
 Reqs   ::= [] ; [Req | Reqs].
-Will_number  ::= since(Vol, Integer).
+Will_number  ::= times(Vol, Integer).
 Will_numbers ::= [] ; [Will_number | Will_numbers].
 Asks   ::= asks(Agents, Agents, Atts, Atts, Reqs, Will_numbers).
-%% The own acts taken, the count at which each class began to wait, the count at the last reading of an input, whether an own input is unread, and the seed.
+%% The own acts taken, the count at which each class began to wait, the count at the last reading of an input, whether an own input is unread, the seed, what it keeps of the machine, and the candidates of the volitions that it is willing.
 Wait   ::= wait(Class, Integer).
 Waits  ::= [] ; [Wait | Waits].
-Sched  ::= sched(Integer, Waits, Integer, YesNo, Integer, Mach).
+Sched  ::= sched(Integer, Waits, Integer, YesNo, Integer, Mach, Kepts).
 %% Of the machine: its last report; the atoms of the report that acts of the machine added since the last reading of an input; and whether the dispatch goes on, with an act of the machine that is proposed, or with another.
 At     ::= at(Constant, Values).
 Ats    ::= [] ; [At | Ats].
 GoOn   ::= stay ; go(Act) ; more.
 Mach   ::= mach(Report, Ats, GoOn).
+%% The candidates of a volition, of which the agent is the initiator.  They depend only on the volition, so the agent finds them once.
+Kept   ::= kept(Vol, Cands).
+Kepts  ::= [] ; [Kept | Kepts].
 State  ::= st(Owner, Store, Proto, Asks, Sched).
 
 %% --- Own acts ---------------------------------------------------------------
@@ -168,7 +174,26 @@ fits([v(U)|Ps], [V|Vs], E, F?) :- U? =?= V? | fits(Ps?, Vs?, E?, F).
 fits([any|Ps], [_|Vs], E, F?) :- fits(Ps?, Vs?, E?, F).
 fits([x(K)|Ps], [V|Vs], E, F?) :- ground(K?), ground(E?) | value_of(K?, E?, B), fits_x(B?, K?, V?, Ps?, Vs?, E?, F).
 fits([t(F, Qs)|Ps], [V|Vs], E, R?) :- parts_of(V?, G, Us), fits_t(F?, G?, Qs?, Us?, Ps?, Vs?, E?, R).
+fits([h(P)|Ps], [V|Vs], E, F?) :- ground(P?), ground(E?) | pat_value(P?, E?, B), hash_bound(B?, C), fits_h(C?, V?, Ps?, Vs?, E?, F).
 fits(_, _, _, no_fit) :- otherwise | true.
+%% A hash is that of an agent only if the agent has a value: the agent is not computed from the hash.
+procedure fits_h(Bound?, Value?, Pats?, Values?, Env?, Fit).
+fits_h(bound(H), V, Ps, Vs, E, F?) :- H? =?= V? | fits(Ps?, Vs?, E?, F).
+fits_h(_, _, _, _, _, no_fit) :- otherwise | true.
+procedure hash_bound(Bound?, Bound).
+hash_bound(unbound, unbound).
+hash_bound(bound(A), bound(H?)) :- hash_of(A?, H).
+%% The hash of an agent, by which a motion names it (IVMAT, Appendix B, Motions).
+procedure hash_of(Value?, Value).
+hash_of(A, H?) :- string(A?) | hash(A?, H).
+hash_of(A, H?) :- otherwise, ground(A?) | term_to_string(A?, S), hash(S?, H).
+%% The motion of a phrase, with the hash of each agent in place of the agent.
+procedure motion_term(Constant?, Values?, Value).
+motion_term(P, Vs, M?) :- ground(P?) | args_are(P?, As), hashed(As?, Vs?, Us), made(P?, Us?, M).
+procedure hashed(Args_are?, Values?, Values).
+hashed([an_agent|As], [V|Vs], [H?|Us?]) :- hash_of(V?, H), hashed(As?, Vs?, Us).
+hashed([a_value|As], [V|Vs], [V?|Us?]) :- hashed(As?, Vs?, Us).
+hashed(_, Vs, Vs?) :- otherwise | true.
 procedure fits_t(Constant?, Constant?, Pats?, Values?, Pats?, Values?, Env?, Fit).
 fits_t(F, G, Qs, Us, Ps, Vs, E, R?) :- F? =?= G? | fits(Qs?, Us?, E?, E1), fits_more(E1?, Ps?, Vs?, R).
 fits_t(_, _, _, _, _, _, _, no_fit) :- otherwise | true.
@@ -230,6 +255,7 @@ pat_value(v(V), _, bound(V?)).
 pat_value(any, _, unbound).
 pat_value(x(K), E, B?) :- value_of(K?, E?, B).
 pat_value(t(F, Ps), E, B?) :- ground(Ps?), ground(E?) | pats_valued(Ps?, E?, A), term_value(A?, F?, Ps?, E?, B).
+pat_value(h(P), E, B?) :- pat_value(P?, E?, C), hash_bound(C?, B).
 procedure term_value(YesNo?, Constant?, Pats?, Env?, Bound).
 term_value(no, _, _, _, unbound).
 term_value(yes, F, Ps, E, bound(V?)) :- value_at(t(F?, Ps?), E?, V).
@@ -245,14 +271,14 @@ rows_at([E|Es], Qs, R0, Rs?) :- ground(Qs?) | values_at(Qs?, E?, Vs), with(Vs?, 
 procedure by_rows(YesNo?, Rows?, Pats?, Env?, Envs?, Envs).
 by_rows(yes, Rs, Ps, E, Es, Fs?) :- rows_fit(Rs?, Ps?, E?, Es?, Fs).
 by_rows(no, Rs, Ps, E, Es, Fs?) :- ground(E?) | rows_fit(Rs?, Ps?, E?, [], F), keep_if(F?, E?, Es?, Fs).
-%% A computable atom, by the algorithm of its predicate: decides(P, Vs, Me, St, B) computes whether the atom is true at the agent, and finds(P, Vs, Me, St, V) the last argument of a functional one from the others, or that there is none.  A motion phrase is true if its first argument is the term of the others.
+%% A computable atom, by the algorithm of its predicate: decides(P, Vs, Me, St, B) computes whether the atom is true at the agent, and finds(P, Vs, Me, St, V) the last argument of a functional one from the others, or that there is none.  A motion phrase is true if its first argument is the term of the others, with the hash of each agent.
 procedure each_computed(Envs?, Constant?, Pats?, YesNo?, Agent?, Store?, Envs).
 each_computed([], _, _, _, _, _, []).
 each_computed([E|Es], P, Ps, B, Me, St, Fs?) :- ground(E?), ground(P?), ground(Ps?), ground(B?), ground(Me?), ground(St?) |
     values_at(Ps?, E?, Vs), is_motion(P?, M), decided(M?, P?, Vs?, Me?, St?, A), if_same(A?, B?, E?, F1?, Fs), each_computed(Es?, P?, Ps?, B?, Me?, St?, F1).
 procedure decided(YesNo?, Constant?, Values?, Agent?, Store?, YesNo).
 decided(no, P, Vs, Me, St, A?) :- decides(P?, Vs?, Me?, St?, A).
-decided(yes, P, [M|Vs], _, _, A?) :- made(P?, Vs?, N), same_value(M?, N?, A).
+decided(yes, P, [M|Vs], _, _, A?) :- motion_term(P?, Vs?, N), same_value(M?, N?, A).
 decided(yes, _, [], _, _, no).
 procedure same_value(Value?, Value?, YesNo).
 same_value(V, W, yes) :- V? =?= W? | true.
@@ -274,7 +300,7 @@ value_fits(bound(V), X, E, F?) :- fits([X?], [V?], E?, F).
 %% The last argument of a functional atom: of a motion phrase, that of the motion, if it is a term of the phrase with the other arguments.
 procedure found(YesNo?, Constant?, Values?, Agent?, Store?, Bound).
 found(no, P, Vs, Me, St, V?) :- finds(P?, Vs?, Me?, St?, V).
-found(yes, P, [M|Vs], _, _, V?) :- parts_of(M?, F, Us), found_in(F?, P?, Us?, Vs?, V).
+found(yes, P, [M|Vs], _, _, V?) :- ground(P?) | args_are(P?, As), hashed(As?, Vs?, Ws), parts_of(M?, F, Us), found_in(F?, P?, Us?, Ws?, V).
 found(yes, _, [], _, _, unbound).
 procedure found_in(Constant?, Constant?, Values?, Values?, Bound).
 found_in(F, P, Us, Vs, V?) :- F? =?= P? | after_those(Us?, Vs?, V).
@@ -296,6 +322,7 @@ value_at(v(V), _, V?).
 value_at(any, _, none).
 value_at(x(K), E, V?) :- value_of(K?, E?, B), bound_value(B?, V).
 value_at(t(F, Ps), E, V?) :- values_at(Ps?, E?, Vs), made(F?, Vs?, V).
+value_at(h(P), E, H?) :- value_at(P?, E?, A), hash_of(A?, H).
 procedure bound_value(Bound?, Value).
 bound_value(unbound, none).
 bound_value(bound(V), V?).
@@ -545,9 +572,9 @@ none_pending_1(yes, _, _, _, no).
 none_pending_1(no, Ps, Me, E, B?) :- none_pending(Ps?, Me?, E?, B).
 
 %% --- The own acts that the agent puts up ------------------------------------
-%% Each procedure puts its own acts before those of a list.
+%% Each procedure puts its own acts before those of a list.  An agent that has not undertaken the contract of the protocol takes none: a person before the undertaking, and another before it reads the message started.
 procedure put_up(State?, Owns).
-put_up(st(who(_, is_other, no), _, _, _, _), []).
+put_up(st(who(_, _, no), _, _, _, _), []).
 put_up(S, Os?) :- otherwise, ground(S?) |
     up_meet(S?, O1?, Os), up_propose(S?, O2?, O1), up_try(S?, O3?, O2), up_record(S?, O4?, O3), up_wound(S?, O5?, O4), up_refused(S?, O6?, O5), up_declined(S?, [], O6).
 
@@ -565,9 +592,9 @@ put_own(no, _, Os, Os?).
 
 %% Propose: the acts that the agent guards with a volition that it is willing, or that an attempt it agreed to has, and those with no guard of which it is an initiator.
 procedure up_propose(State?, Owns?, Owns).
-up_propose(st(who(Me, K, _), St, pr(Ws, _, _, _, _, Pr, Rc, By, _, Hd, Rf, Dc), _, sched(_, _, _, _, _, mach(Rp, _, _))), O0, Os?) :-
+up_propose(st(who(Me, K, _), St, pr(_, _, _, _, _, Pr, _, _, _, Hd, Rf, Dc), _, sched(_, _, _, _, _, mach(Rp, _, _), Kc)), O0, Os?) :-
     ground(Me?), ground(K?), ground(St?) |
-    agreed(By?, Rc?, Me?, Ws?, Is), all_cands(Is?, Me?, Hd?, F?, Cs, Gs), frees(Me?, F),
+    all_cands(Kc?, Hd?, F?, Cs, Gs), frees(Me?, F),
     acts_of(Cs?, Me?, K?, St?, Gs?, G1), up_acts(G1?, Pr?, Rf?, Dc?, Rp?, O0?, Os).
 %% The volitions, with that of the attempt that the agent agreed to if it guards the act.
 procedure agreed(Busy?, Msgs?, Agent?, Vols?, Vols).
@@ -578,12 +605,29 @@ agreed(busy(E), [_|Ms], Me, Is, Js?) :- otherwise | agreed(busy(E?), Ms?, Me?, I
 procedure agreed_1(YesNo?, Act?, Vols?, Vols).
 agreed_1(no, _, Is, Is?).
 agreed_1(yes, G, Is, Js?) :- vol_of(G?, I), with(I?, Is?, Js).
-%% The candidates of the volitions of which the agent is the initiator, before those of a list; and the acts that it heard of with one of the volitions, that it guards.
-procedure all_cands(Vols?, Agent?, Heards?, Cands?, Cands, Acts).
-all_cands(Is, Me, Hs, C0, Cs?, Gs?) :- ground(Is?), ground(Me?) | cands_each(Is?, Me?, C0?, Cs), heard_acts(Hs?, Is?, [], Gs).
-procedure cands_each(Vols?, Agent?, Cands?, Cands).
-cands_each([], _, Cs, Cs?).
-cands_each([I|Is], Me, C0, Cs?) :- ground(Me?) | cands_of(I?, C), my_cands(C?, Me?, C1?, Cs), cands_each(Is?, Me?, C0?, C1).
+%% The candidates that the agent keeps, before those of a list; and the acts that it heard of with one of the volitions, that it guards.
+procedure all_cands(Kepts?, Heards?, Cands?, Cands, Acts).
+all_cands(Kc, Hs, C0, Cs?, Gs?) :- ground(Kc?) | cands_kept(Kc?, C0?, Cs), vols_kept(Kc?, Is), heard_acts(Hs?, Is?, [], Gs).
+procedure cands_kept(Kepts?, Cands?, Cands).
+cands_kept([], Cs, Cs?).
+cands_kept([kept(_, Ds)|Ks], C0, Cs?) :- cands_joined(Ds?, C1?, Cs), cands_kept(Ks?, C0?, C1).
+procedure cands_joined(Cands?, Cands?, Cands).
+cands_joined([], Cs, Cs?).
+cands_joined([C|Cs], Ds, [C?|Es?]) :- cands_joined(Cs?, Ds?, Es).
+procedure vols_kept(Kepts?, Vols).
+vols_kept([], []).
+vols_kept([kept(I, _)|Ks], [I?|Is?]) :- vols_kept(Ks?, Is).
+%% The state with the candidates of each volition that the agent is willing, or that the attempt it agreed to has: those that it keeps, and those that it finds.
+procedure keeps_cands(State?, State).
+keeps_cands(st(who(Me, K, U), St, pr(Ws, M, S, R, N, Pr, Rc, By, V, Hd, Rf, Dc), A, sched(C, Wt, L, B, Sd, Mc, Kc)), st(who(Me?, K?, U?), St?, pr(Ws?, M?, S?, R?, N?, Pr?, Rc?, By?, V?, Hd?, Rf?, Dc?), A?, sched(C?, Wt?, L?, B?, Sd?, Mc?, Ks?))) :-
+    ground(Me?), ground(Ws?), ground(Rc?), ground(By?) | agreed(By?, Rc?, Me?, Ws?, Is), kept_each(Is?, Me?, Kc?, Ks).
+procedure kept_each(Vols?, Agent?, Kepts?, Kepts).
+kept_each([], _, _, []).
+kept_each([I|Is], Me, Kc, [kept(I?, Cs?)|Ks?]) :- ground(I?), ground(Me?), ground(Kc?) | kept_of(Kc?, I?, Me?, Cs), kept_each(Is?, Me?, Kc?, Ks).
+procedure kept_of(Kepts?, Vol?, Agent?, Cands).
+kept_of([], I, Me, Cs?) :- cands_of(I?, C), my_cands(C?, Me?, [], Cs).
+kept_of([kept(J, Cs)|_], I, _, Cs?) :- I? =?= J? | true.
+kept_of([_|Kc], I, Me, Cs?) :- otherwise | kept_of(Kc?, I?, Me?, Cs).
 procedure my_cands(Cands?, Agent?, Cands?, Cands).
 my_cands([], _, Cs, Cs?).
 my_cands([cand(P, S, Ls, E)|Cs], Me, C0, [cand(P?, S?, Ls?, E?)|Ds?]) :- P? =?= Me? | my_cands(Cs?, Me?, C0?, Ds).
@@ -601,7 +645,16 @@ acts_of([cand(_, S, Ls, E)|Cs], Me, K, St, G0, Gs?) :- ground(Me?), ground(K?), 
     solve(Ls?, Me?, K?, St?, [E?], Es), shaped(Es?, S?, G0?, G1), acts_of(Cs?, Me?, K?, St?, G1?, Gs).
 procedure shaped(Envs?, Shape?, Acts?, Acts).
 shaped([], _, Gs, Gs?).
-shaped([E|Es], S, G0, Gs?) :- ground(S?) | filled(S?, E?, G), first_of(G?, H), with(H?, G0?, G1), shaped(Es?, S?, G1?, Gs).
+shaped([E|Es], S, G0, Gs?) :- ground(S?) | filled(S?, E?, G), proposed_as(G?, H), with_each(H?, G0?, G1), shaped(Es?, S?, G1?, Gs).
+%% The act with the first of its tuples.  If the act has no guard, one agent of the first tuple is its proposer (IVMAT, Section 3, "The proposer"), so an agent that has the act with another tuple does not propose it.
+procedure proposed_as(Act?, Acts).
+proposed_as(G, Hs?) :- ground(G?) | first_of(G?, H), sides_of(G?, S), proposed_as_1(S?, G?, H?, Hs).
+procedure proposed_as_1(Sides?, Act?, Act?, Acts).
+proposed_as_1(sides([], _, _), G, H, []) :- G? =?\= H? | true.
+proposed_as_1(_, _, H, [H?]) :- otherwise | true.
+procedure with_each(Acts?, Acts?, Acts).
+with_each([], Gs, Gs?).
+with_each([H|Hs], Gs, Js?) :- with(H?, Gs?, Is), with_each(Hs?, Is?, Js).
 %% The act with the first of its tuples.
 procedure first_act(Tuple?, Tuples?, Act).
 first_act(tuple(_, G), [], G?).
@@ -670,14 +723,14 @@ is_ready(st(who(Me, K, J), St, P, A, C), G, B?) :- ground(Me?) | conds(G?, Me?, 
 procedure my_attempt(State?, Integer?, Integer?, Att).
 my_attempt(st(who(Me, _, _), _, _, _, _), K, A, e(Me?, K?, A?)).
 procedure up_try_1(YesNo?, Integer?, Integer?, Act?, State?, Owns?, Owns).
-up_try_1(no, K, _, _, _, Os, [own(c_try(K?), drops(K?))|Os?]).
-up_try_1(yes, K, A, G, S, O0, Os?) :- ground(S?), integer(A?) | B := A? + 1, my_attempt(S?, K?, B?, E), is_first(S?, E?, F), up_try_2(F?, K?, A?, G?, S?, O0?, Os).
+up_try_1(no, K, _, _, _, Os, [own(c_try(K?), drops(K?))|Os?]) :- ground(K?) | true.
+up_try_1(yes, K, A, G, S, O0, Os?) :- ground(S?), integer(A?), ground(K?) | B := A? + 1, my_attempt(S?, K?, B?, E), is_first(S?, E?, F), up_try_2(F?, K?, A?, G?, S?, O0?, Os).
 procedure up_try_2(YesNo?, Integer?, Integer?, Act?, State?, Owns?, Owns).
 up_try_2(no, _, _, _, _, Os, Os?).
 up_try_2(yes, K, A, G, S, O0, Os?) :- ground(G?) | is_ready(S?, G?, B), up_try_3(B?, K?, A?, G?, O0?, Os).
 procedure up_try_3(YesNo?, Integer?, Integer?, Act?, Owns?, Owns).
-up_try_3(yes, K, A, G, Os, [own(c_try(K?), attempts(K?, A?, G?))|Os?]).
-up_try_3(no, K, A, G, Os, [own(c_try(K?), drops_refused(K?, A?, G?))|Os?]).
+up_try_3(yes, K, A, G, Os, [own(c_try(K?), attempts(K?, A?, G?))|Os?]) :- ground(K?) | true.
+up_try_3(no, K, A, G, Os, [own(c_try(K?), drops_refused(K?, A?, G?))|Os?]) :- ground(K?) | true.
 
 %% What the record puts up: votes, decisions, closings, the removal of late votes and wounds, and retractions.
 procedure up_record(State?, Owns?, Owns).
@@ -848,14 +901,14 @@ my_decs([declined(I, _, E, X)|Ds], Ws, O0, Os?) :- ground(Ws?), ground(E?) |
 procedure do(Deed?, State?, State, Nets, Nets?).
 do(stays, S, S?, O?, O).
 do(meets(Q), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, [Q?|M?], S?, K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O).
-do(proposes(G), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N1?, [prop(N1?, 0, G?)|Pr?], Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- integer(N?) | N1 := N? + 1.
+do(proposes(G), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N1_1?, [prop(N1_2?, 0, G?)|Pr?], Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- integer(N?) | N1 := N? + 1, int_twice(N1?, N1_1, N1_2).
 do(drops(J), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N?, Pr1?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- no_number(Pr?, J?, Pr1).
 do(drops_refused(J, B, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C),
    st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, Pr1?, Rc?, By?, V?, H?, [refused(G?, e(Me?, J?, B1?), Me?)|R?], D?), A?, C?), O?, O) :- integer(B?), integer(J?), ground(Me?) |
     B1 := B? + 1, no_number(Pr?, J?, Pr1).
 do(attempts(J, B, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, _, V, H, R, D), asks(Sn, Rv, As, No, Rq, Si), C),
-   st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, [prop(J?, B1?, G?)|Pr1?], [L?|Rc?], busy(e(Me?, J?, B1?)), V?, H?, R?, D?), asks(Sn?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- integer(B?), integer(J?), ground(Me?), ground(G?), ground(Si?) |
-    B1 := B? + 1, no_number(Pr?, J?, Pr1), voters_but(G?, Me?, Ys), vol_of(G?, I), number_since(Si?, I?, Nr), attempt_twice(att(e(Me?, J?, B1?), G?, Nr?), L, L1), to_all(Ys?, L1?, O, O1?).
+   st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, [prop(J?, B1_1?, G?)|Pr1?], [L?|Rc?], busy(e(Me?, J?, B1_2?)), V?, H?, R?, D?), asks(Sn?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- integer(B?), integer(J?), ground(Me?), ground(G?), ground(Si?) |
+    B1 := B? + 1, no_number(Pr?, J?, Pr1), voters_but(G?, Me?, Ys), vol_of(G?, I), times_willing(Si?, I?, Nr), attempt_twice(att(e(Me?, J?, B1_3?), G?, Nr?), L, L1), to_all(Ys?, L1?, O, O1?), int_twice(B1?, B1_1, B1_r1), int_twice(B1_r1?, B1_2, B1_3).
 do(votes_yes(E, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, _, V, H, R, D), A, C),
    st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, Pr?, [yes(E?, G?, Me?)|Rc?], busy(E?), V?, H?, R?, D?), A?, C?), O?, O1) :- ground(E?), ground(G?), ground(Me?) |
     to_proposer(E?, yes(E?, G?, Me?), O, O1?).
@@ -899,11 +952,11 @@ do(unrefuse(E, X), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), 
 do(undecline(E, X), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N?, Pr?, Rc?, By?, V?, H?, R?, D1?), A?, C?), O?, O) :- no_decline(D?, E?, X?, D1).
 do(removes(L), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N?, Pr?, Rc1?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- without(L?, Rc?, Rc1).
 
-%% The number of proposals that the agent had when it last became willing the volition; 0 for an act that it does not guard.
-procedure number_since(Will_numbers?, Vol?, Integer).
-number_since([], _, 0).
-number_since([since(J, N)|_], I, N?) :- I? =?= J? | true.
-number_since([_|Ss], I, N?) :- otherwise | number_since(Ss?, I?, N).
+%% The number of times that the agent became willing the volition; 0 for an act that it does not guard.
+procedure times_willing(Will_numbers?, Vol?, Integer).
+times_willing([], _, 0).
+times_willing([times(J, N)|_], I, N?) :- I? =?= J? | true.
+times_willing([_|Ss], I, N?) :- otherwise | times_willing(Ss?, I?, N).
 procedure attempt_twice(Msg?, Msg, Msg).
 attempt_twice(L, L?, L?) :- ground(L?) | true.
 procedure number_of(Att?, Integer).
@@ -1018,7 +1071,7 @@ read(person(cancel(I)), st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A
 read(approval(attempt(E, G), B), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), S1?, O?, O) :- ground(E?) |
     without(E?, As?, As1), approved(B?, E?, G?, st(W?, St?, P?, asks(Sn?, Rv?, As1?, No?, Rq?, Si?), C?), S1).
 read(approval(greeting(Q), yes), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn1?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- greets(Q?, Sn?, Sn1, O, O1?).
-read(report(Rp), st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(_, Ad, Go))), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, Go?))), O?, O).
+read(report(Rp), st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(_, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, Go?), Kc?)), O?, O).
 read(net(msg(Q, hello)), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv1?, As?, No?, Rq?, Si?), C?), O?, O) :- with(Q?, Rv?, Rv1).
 read(net(msg(Q, started)), st(who(Me, Kd, no), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(who(Me?, Kd?, yes), St?, pr(Ws?, M?, Sd?, [Q?|K?], N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- Kd? =?\= is_person | true.
 read(net(msg(_, protocol(att(E, G, R)))), st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
@@ -1044,15 +1097,10 @@ approved_1(sent_with(_), yes, _, G, S, S1?) :- ground(S?) | vol_of(G?, I), may_w
 procedure refuses(Consent?, Att?, Act?, Integer?, State?, State).
 refuses(by(_, _), E, _, _, st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv?, As?, [E?|No?], Rq?, Si?), C?)).
 refuses(asks, e(P, _, _), G, R, st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
-        st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, [Q1?|Rq1?], Si?), C?)) :- ground(Rc?), ground(Me?) |
-    vol_of(G?, I), request_twice(req(P?, I?, R?), Q1, Q2), no_request(Rq?, Q2?, Rq1, Q3), refused_all(Rc?, Me?, Q3?, No?, No1).
+        st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, Rq1?, Si?), C?)) :- ground(Rc?), ground(Me?) |
+    vol_of(G?, I), request_twice(req(P?, I?, R?), Q1, Q2), with(Q1?, Rq?, Rq1), refused_all(Rc?, Me?, Q2?, No?, No1).
 procedure request_twice(Req?, Req, Req).
 request_twice(Q, Q?, Q?) :- ground(Q?) | true.
-%% The requests without that of the proposer with the volition; and the request again.
-procedure no_request(Reqs?, Req?, Reqs, Req).
-no_request([], Q, [], Q?).
-no_request([req(P, I, _)|Qs], req(P1, J, R), Qs?, req(P1?, J?, R?)) :- P? =?= P1?, I? =?= J? | true.
-no_request([Q|Qs], Q1, [Q?|Rs?], Q2?) :- otherwise | no_request(Qs?, Q1?, Rs, Q2).
 %% The attempts in the record of a request that the person refused.
 procedure refused_all(Msgs?, Agent?, Req?, Atts?, Atts).
 refused_all([], _, _, No, No?).
@@ -1071,18 +1119,14 @@ procedure copy_vol(Vol?, Vol, Vol).
 copy_vol(I, I?, I?) :- ground(I?) | true.
 procedure willing_now(YesNo?, Vol?, State?, State).
 willing_now(no, _, S, S?).
-willing_now(yes, I, st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, pr(Ws1?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), asks(Sn?, Rv?, As?, No?, Rq?, Si1?), C?)) :- ground(I?), ground(Ws?), integer(N?) |
-    in(I?, Ws?, B), became(B?, I?, N?, Ws?, Si?, Si1), with(I?, Ws?, Ws1).
-%% The numbers of the volitions that the agent is willing, with that of the volition if it becomes willing it.
-procedure became(YesNo?, Vol?, Integer?, Vols?, Will_numbers?, Will_numbers).
-became(yes, _, _, _, Si, Si?).
-became(no, I, N, Ws, Si, [since(I?, N?)|Sj?]) :- still_willed(Si?, Ws?, Sj).
-procedure still_willed(Will_numbers?, Vols?, Will_numbers).
-still_willed([], _, []).
-still_willed([since(I, N)|Ss], Ws, Ts?) :- ground(I?), ground(Ws?) | in(I?, Ws?, B), kept_since(B?, since(I?, N?), T1?, Ts), still_willed(Ss?, Ws?, T1).
-procedure kept_since(YesNo?, Will_number?, Will_numbers?, Will_numbers).
-kept_since(yes, S, Ss, [S?|Ss?]).
-kept_since(no, _, Ss, Ss?).
+willing_now(yes, I, st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, pr(Ws1?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), asks(Sn?, Rv?, As?, No?, Rq?, Si1?), C?)) :- ground(I?), ground(Ws?) |
+    in(I?, Ws?, B), became(B?, I?, Si?, Si1), with(I?, Ws?, Ws1).
+%% The numbers of times, with one more for the volition if the agent becomes willing it.
+procedure became(YesNo?, Vol?, Will_numbers?, Will_numbers).
+became(yes, _, Si, Si?).
+became(no, I, [], [times(I?, 1)]).
+became(no, I, [times(J, N)|Ss], [times(J?, N1?)|Ss?]) :- I? =?= J?, ground(J?) | N1 := N? + 1.
+became(no, I, [S|Ss], [S?|Rs?]) :- otherwise | became(no, I?, Ss?, Rs).
 
 %% Willing: the agent has undertaken the contract of the protocol, is present, and has no decline with the volition.  It is a person, or it is operated and has undertaken a contract.  An agent that a Willing started is present once the act that creates it is taken at it.
 procedure may_will(State?, Vol?, YesNo).
@@ -1188,10 +1232,10 @@ unasked_2(ask(asks), _, E, G, _, As, [E?|As?], Qs, [attempt(E?, G?)|Qs?], An, An
 unasked_2(ask(by(P, Vs)), free, E, G, St, As, [E?|As?], Qs, Qs?, An, [approval(attempt(E?, G?), B?)|An?]) :- ground(E?) | rows(P?, St?, Rs), in(Vs?, Rs?, B).
 unasked_2(_, _, _, _, _, As, As?, Qs, Qs?, An, An?) :- otherwise | true.
 %% The hellos to ask about: that which was read, and at the undertaking each that came before it.
-procedure greetings(Input?, State?, Abouts).
-greetings(net(msg(Q, hello)), st(who(_, is_person, yes), _, _, asks(Sn, _, _, _, _, _), _), Qs?) :- ground(Q?) | in(Q?, Sn?, B), greeting_1(B?, Q?, Qs).
-greetings(person(undertake), st(who(_, is_person, yes), _, _, asks([], Rv, _, _, _, _), _), Qs?) :- each_greeting(Rv?, Qs).
-greetings(_, _, []) :- otherwise | true.
+procedure greetings(Input?, State?, State?, Abouts).
+greetings(net(msg(Q, hello)), _, st(who(_, is_person, yes), _, _, asks(Sn, _, _, _, _, _), _), Qs?) :- ground(Q?) | in(Q?, Sn?, B), greeting_1(B?, Q?, Qs).
+greetings(person(undertake), st(who(_, _, no), _, _, _, _), st(who(_, is_person, yes), _, _, asks([], Rv, _, _, _, _), _), Qs?) :- each_greeting(Rv?, Qs).
+greetings(_, _, _, []) :- otherwise | true.
 procedure greeting_1(YesNo?, Agent?, Abouts).
 greeting_1(yes, _, []).
 greeting_1(no, Q, [greeting(Q?)]).
@@ -1203,7 +1247,7 @@ each_greeting([Q|Qs], [greeting(Q?)|As?]) :- each_greeting(Qs?, As).
 Turn   ::= turn(Abouts, Inputs, YesNo, Taken).
 %% turn_of(Qs, S, S1, T): the turn with the questions Qs before the others, and the state with what is asked, the waits of the classes and the seed.
 procedure turn_of(Abouts?, State?, State, Turn).
-turn_of(Qs, S, S2?, T?) :- copy(S?, S3, S4), put_up(S3?, Os), choose(Os?, S4?, S1, Tk, U), turn_with(Tk?, U?, Qs?, S1?, S2, T).
+turn_of(Qs, S, S2?, T?) :- keeps_cands(S?, S5), copy(S5?, S3, S4), put_up(S3?, Os), choose(Os?, S4?, S1, Tk, U), turn_with(Tk?, U?, Qs?, S1?, S2, T).
 %% The approval questions of the attempts wait until no own act is taken.
 procedure turn_with(Taken?, YesNo?, Abouts?, State?, State, Turn).
 turn_with(one(O), U, Qs, S, S?, turn(Qs?, [], U?, one(O?))).
@@ -1213,7 +1257,7 @@ abouts([], Qs, Qs?).
 abouts([Q|Qs], Rs, [Q?|Ss?]) :- abouts(Qs?, Rs?, Ss).
 %% The own act to take, if any, and whether to write an own input.
 procedure choose(Owns?, State?, State, Taken, YesNo).
-choose(Os, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go))), st(W?, St?, P?, A?, sched(N?, Vs?, L?, U1?, Sd1?, mach(Rp?, Ad?, Go1?))), T?, B?) :- ground(Os?), integer(N?), integer(L?), ground(U?), ground(Rp?), ground(Ad?), ground(Go?) |
+choose(Os, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Vs?, L?, U1?, Sd1?, mach(Rp?, Ad?, Go1?), Kc?)), T?, B?) :- ground(Os?), integer(N?), integer(L?), ground(U?), ground(Rp?), ground(Ad?), ground(Go?) |
     waiting(Os?, Ws?, N?, V1), waits_twice(V1?, Vs, V2), goes_on(Go?, Os?, Rp?, Ad?, T0), choose_1(T0?, Go?, Os?, V2?, N?, L?, Sd?, T1, Sd1, Go1), own_due(T1?, Os?, U?, T, B, U1).
 %% An own input is written before the agent goal reads an input, if an own act is put up and each own input written is read.
 procedure own_due(Taken?, Owns?, YesNo?, Taken, YesNo, YesNo).
@@ -1252,7 +1296,7 @@ either_of(yes, _, yes).
 either_of(no, B, B?).
 %% After an own act: it is counted, its class waits no more, and the dispatch goes on after Propose of an act of the machine, or after the commit of one with which it went on.
 procedure counted(Class?, State?, State).
-counted(C, st(W, St, P, A, sched(N, Ws, L, U, Sd, M)), st(W?, St?, P?, A?, sched(N1?, Vs?, L?, U?, Sd?, M?))) :- integer(N?) | N1 := N? + 1, no_wait(C?, Ws?, Vs).
+counted(C, st(W, St, P, A, sched(N, Ws, L, U, Sd, M, Kc)), st(W?, St?, P?, A?, sched(N1?, Vs?, L?, U?, Sd?, M?, Kc?))) :- integer(N?) | N1 := N? + 1, no_wait(C?, Ws?, Vs).
 procedure no_wait(Class?, Waits?, Waits).
 no_wait(_, [], []).
 no_wait(C, [wait(D, _)|Ws], Ws?) :- C? =?= D? | true.
@@ -1263,10 +1307,10 @@ going(commits(_, G), S, S1?) :- facts_of(G?, Xs), going_2(Xs?, S?, S1).
 going(_, S, S?) :- otherwise | true.
 procedure going_1(Ats?, Act?, State?, State).
 going_1([], _, S, S?).
-going_1([_|_], G, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, _))), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, go(G?))))).
+going_1([_|_], G, st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, _), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, go(G?)), Kc?))).
 procedure going_2(Ats?, State?, State).
 going_2([], S, S?).
-going_2([X|Xs], st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go))), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad1?, Go1?)))) :- ats_joined([X?|Xs?], Ad?, Ad1), go_more(Go?, Go1).
+going_2([X|Xs], st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(Rp, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad1?, Go1?), Kc?))) :- ats_joined([X?|Xs?], Ad?, Ad1), go_more(Go?, Go1).
 procedure go_more(GoOn?, GoOn).
 go_more(go(_), more).
 go_more(_, stay) :- otherwise | true.
@@ -1276,9 +1320,9 @@ ats_joined([X|Xs], Ys, [X?|Zs?]) :- ats_joined(Xs?, Ys?, Zs).
 
 %% The agent, and the state with the count at the reading, at which no atom of the report is added since; and with no own input unread.
 procedure at_reading(State?, State, Agent).
-at_reading(st(who(Me, Kd, U), St, P, A, sched(N, Ws, _, T, Sd, mach(Rp, _, Go))), st(who(Me?, Kd?, U?), St?, P?, A?, sched(N?, Ws?, N?, T?, Sd?, mach(Rp?, [], Go?))), Me?) :- ground(Me?), integer(N?) | true.
+at_reading(st(who(Me, Kd, U), St, P, A, sched(N, Ws, _, T, Sd, mach(Rp, _, Go), Kc)), st(who(Me?, Kd?, U?), St?, P?, A?, sched(N?, Ws?, N?, T?, Sd?, mach(Rp?, [], Go?), Kc?)), Me?) :- ground(Me?), integer(N?) | true.
 procedure all_read(State?, State).
-all_read(st(W, St, P, A, sched(N, Ws, L, _, Sd, M)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, no, Sd?, M?))).
+all_read(st(W, St, P, A, sched(N, Ws, L, _, Sd, M, Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, no, Sd?, M?, Kc?))).
 procedure me_of(State?, Agent, State).
 me_of(st(who(Me, Kd, U), St, P, A, C), Me?, st(who(Me?, Kd?, U?), St?, P?, A?, C?)) :- ground(Me?) | true.
 
@@ -1287,7 +1331,7 @@ procedure input(Input?, State?, State, Shows, Shows?, Nets, Nets?, Turn).
 input(I, S, S2?, [read(Me?, I?)|Sh?], Sh1, Out?, Out1, T?) :- ground(I?), ground(S?) |
     me_of(S?, Me, _), read(I?, S?, S1, Out, Out1?), input_1(I?, S?, S1?, S2, Sh, Sh1?, T).
 procedure input_1(Input?, State?, State?, State, Shows, Shows?, Turn).
-input_1(I, S0, S, S1?, Sh?, Sh1, T?) :- ground(S?) | greetings(I?, S?, Qs), new_wills(S0?, S?, Sh, Sh2?), turn_of(Qs?, S?, S2, T), copy(S2?, S1, S3), shows_state(S3?, Sh2, Sh1?).
+input_1(I, S0, S, S1?, Sh?, Sh1, T?) :- ground(S0?), ground(S?) | greetings(I?, S0?, S?, Qs), new_wills(S0?, S?, Sh, Sh2?), turn_of(Qs?, S?, S2, T), copy(S2?, S1, S3), shows_state(S3?, Sh2, Sh1?).
 %% The volitions that the person of the agent comes to be willing by the input, or no more.
 procedure new_wills(State?, State?, Shows, Shows?).
 new_wills(st(_, _, pr(Ws, _, _, _, _, _, _, _, _, _, _, _), _, _), st(who(Me, _, _), _, pr(Vs, _, _, _, _, _, _, _, _, _, _, _), _, _), Sh?, Sh1) :- ground(Ws?), ground(Vs?), ground(Me?) |
@@ -1308,4 +1352,7 @@ from_net([M|Ms], [net(M?)|Is?]) :- from_net(Ms?, Is).
 
 %% The agent state at the start.
 procedure first_state(Agent?, Kind?, Integer?, State).
-first_state(Me, Kd, Sd, st(who(Me?, Kd?, no), [], pr([], [], [], [], 0, [], [], free, [], [], [], []), asks([], [], [], [], [], []), sched(0, [], 0, no, Sd?, mach([], [], stay)))).
+first_state(Me, Kd, Sd, st(who(Me?, Kd?, no), [], pr([], [], [], [], 0, [], [], free, [], [], [], []), asks([], [], [], [], [], []), sched(0, [], 0, no, Sd?, mach([], [], stay), []))).
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure int_twice(Integer?, Integer, Integer).
+int_twice(X, X?, X?) :- ground(X?) | true.

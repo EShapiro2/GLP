@@ -1,0 +1,5 @@
+committed(alice, p_0(alice))
+committed(alice, q_0(alice))
+committed(alice, p_1(1, 6, 5, cup, alice))
+committed(alice, q_2(cup, alice))
+→ suspended

@@ -1,6 +1,7 @@
 #!/bin/sh
 # compile.sh TERM OUT [FILE ...] --- the program of the contracts of TERM, by Section 8 of the IVMAT paper.
-# TERM is what term.sh prints, six lines: the set of the contracts, [] or for a test their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, and their pragmas.
+# TERM is what term.sh prints, seven lines: the set of the contracts, [] or for a test their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, their pragmas, and their texts.
+# The app shows the texts before the person undertakes the contract.  A term with no seventh line, for a test, has none.
 # The third line is empty: pragmas.glp.txt reads the sixth, and prints it.  A line of a pragma, or an act, of which Appendix B of the paper does not hold is named, and there is no program.
 # So is an act of which the type of a value is not as W6 and W8 of the Calculus have it, which types.sh finds.
 # A term with no fifth and sixth line has it for a test: says(MOTIONS, FACTS, CONSENTS), and says([],[],[]) where it is empty.  MOTIONS are the computable predicates that
@@ -40,13 +41,19 @@ SAYS=$(sed -n 3p "$T"); [ -n "$SAYS" ] || SAYS='says([],[],[])'
 if [ -n "$(sed -n 6p "$T")" ]; then
   if ! sh "$D/pragmas.sh" "$T" > "$W/pragmas"; then grep '^%% Wrong' "$W/pragmas" >&2; exit 1; fi
   SAYS=$(sed -n '/^says(/p' "$W/pragmas")
+  # The motion phrases that no act has go into the set of the contracts, with what the pragmas say of each.
+  DECLS=$(sed -n 's/^declares(\(.*\))$/\1/p' "$W/pragmas")
+  if [ -n "$DECLS" ]; then
+    FIELDS="[$(echo "$DECLS" | sed 's/^computable(\([^,]*\),.*/\1/' | while read -r p; do grep "^motion($p," "$W/pragmas"; done | paste -sd, -)]"
+    { printf 'set([%s,' "$(echo "$DECLS" | paste -sd, -)"; sed '1s/^set(\[//' "$T"; } > "$W/term"; T="$W/term"
+  fi
   # The procedures that the pragmas give fields, and the types of their arguments.
   FROM=$(sed -n 's/^give(.*, by(\([a-z][A-Za-z0-9_]*\), \[[^]].*/\1/p' "$W/pragmas" | sort -u)
   if [ -n "$FROM" ]; then sh "$D/exports.sh" --takes $FROM >> "$W/pragmas"; TYPES="[$(sed -n '$s/takes([^[]*\[\([^]]*\)\])/\1/gp' "$W/pragmas")]"; fi
 fi
 KINDS='kinds([],[])'
 if [ -n "$(sed -n 5p "$T")" ]; then
-  if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" "$TYPES" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
+  if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" "$TYPES" "$FIELDS" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
   KINDS=$(sed -n '/^kinds(/p' "$W/types"); grep -v '^kinds(' "$W/types" > "$W/t"; mv "$W/t" "$W/types"
 fi
 print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
@@ -62,7 +69,7 @@ print tables "$RECS,$SAYS,$KINDS" 'The values' as_shown &
 P=$!
 if [ -n "$OFFERS" ]; then print offers "$RECS,$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
-if [ -n "$APP" ]; then wait $B; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
+if [ -n "$APP" ]; then wait $B; TEXTS=$(sed -n '7s/^texts(\(.*\))$/\1/p' "$T"); printf '%%%% The texts of the contracts.\nprocedure texts(Texts).\ntexts(%s).\n' "${TEXTS:-[]}" > "$W/texts"; cat "$W/types" "$W/texts" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
 fi
 # The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.
