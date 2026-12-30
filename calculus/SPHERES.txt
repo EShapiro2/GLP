@@ -1,5 +1,5 @@
 The contracts of the two spheres, a line a contract: its name, its sphere, and how its files are written
-(calculus/tools/spheres.py).  Not in a sphere: Children, is of the Childhood sphere, EShapiro2/Children; Knowledge, Identity is held in its place; Secure Friendship, waits for SPM, Securing People and their Machines.
+(calculus/tools/spheres.py).  Not in a sphere: Children, is of the Childhood sphere, EShapiro2/Children; Knowledge, Identity is held in its place; Relay, is suspended; Secure Friendship, waits for SPM, Securing People and their Machines.
 
 Acquaintance | abstract | held
 Ads | abstract | held
@@ -63,7 +63,6 @@ Place | abstract | held
 Programs | abstract | main
 Promoted Gossip | abstract | main
 Recommendations | abstract | main
-Relay | abstract | main
 Resilient Feeds | abstract | main
 Rides | abstract | held
 Second-Score Auction | abstract | main
@@ -151,7 +150,6 @@ Digital Place | digital | digital of Place
 Digital Programs | digital | digital of Programs
 Digital Promoted Gossip | digital | digital of Promoted Gossip
 Digital Recommendations | digital | digital of Recommendations
-Digital Relay | digital | digital of Relay
 Digital Resilient Feeds | digital | digital of Resilient Feeds
 Digital Rides | digital | digital of Rides
 Digital Second-Score Auction | digital | digital of Second-Score Auction

@@ -51,6 +51,7 @@ FILES = ('contract.txt', 'logic-pragmas.txt')
 SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvous', 'Anonymous Matching']
 GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
+        'Relay': 'is suspended',     # Udi, 2026-12-30 06:36 UTC: "no, I suggest suspend this contract and mail Dan of the problem"; its text is in contracts/Relay and in GSA's programs/examples/rendezvous/Relay.txt
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
 HELD_ABS = ['Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', "Consumers' Cooperative", 'Shareholding Corporation', "Workers' Cooperative", 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Stays, Warnings: GCE T7, GLP claude/project-thread-1gjma6 at 3559e8ac1 (2026-12-29 20:29 UTC)
