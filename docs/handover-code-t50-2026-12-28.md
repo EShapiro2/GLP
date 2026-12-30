@@ -16,7 +16,7 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 1. A phone with a saved agent needs a fresh install at its next build (GSA T15).
 2. **Pull requests 269, 270** (Yuval) wait on his answer to GFF T11's findings, and on Udi's yes.  Texts on 230, 237, 245 and 246 are with Audit.
 3. Known faults: `/mnt/project-files/code/known-faults-2026-12-29.md`.
-4. The four records of `simulation/CSSN/2026-10-25` fail until CSSN's new runs.
+4. The records of `simulation/CSSN/2026-10-25` fail until CSSN's new runs.
 
 ## Held
 
@@ -27,13 +27,11 @@ Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres 
 - Then run `app_test.sh` and `types_test.sh` of `programs/vglp/cva/platform`, `test.sh` of `programs/vglp/cva/algorithms`, and `calculus/tools/spheres.py --check --ref HEAD` with `GLP_DIR` set; push.
 - Three checks of Section K fail there, of the older compiler; they go when the super-app has an app of the new compiler.
 - Not joined yet: `Website-site`.  At GCE's commit that prints Warnings, delete the three checks of `deadline_control.py` in Section GCE (GCE T7, 30 December, 03:57 UTC).
-- Compile no app from `spheres` with the older compiler.
 
 All of it goes to `main` in one step, together with the new compiler, when Udi approves the IVMAT paper, also if he approves the Calculus before (Udi, 30 December, 06:12 UTC: "yes").
 
 ## Rules that came
 
-- Udi, 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses."
 - Udi, 21:45 UTC: new code is in GLP; a reason for another language goes to the coordinator first.
 - Code puts no question to Udi, but to the coordinator, sources in the project files first.
 - `organisation/paper-approval.md`: in the cycle of a paper, Code checks the contracts, the tools and the programs against the commit that is named, and confirms it or sends the fault.
