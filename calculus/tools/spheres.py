@@ -715,6 +715,10 @@ RULES_DIG = [
     ('Directory', 'logic-pragmas.txt', 'which requires d holds n of x: no longer d holds n of x and', 'which requires d holds n supplied by x by e under m: no longer d holds n supplied by x by e under m and'),
     # Provenance Groups: with no Renaming in AI Agents, "Alf is an AI agent" is no state; an AI agent is a ward (AI Agents, its definition)
     ('Provenance Groups', 'logic-pragmas.txt', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is an AI agent, Alf is not retired,', 'Agent message: Alf sends Text to Bob by judgement, provided Alf is a ward, Alf is not retired,'),
+    # and it is an AI agent, by the clause: the developer gives it, as `x is a service' of Services (Calculus T33, 2026-12-30; Lean Paper T3's proposal, 17:07 UTC)
+    ('Provenance Groups', 'logic-pragmas.txt', 'provided Alf is a ward, Alf is not retired,', 'provided Alf is a ward, Alf is an AI agent, Alf is not retired,'),
+    ('Provenance Groups', 'logic-pragmas.txt', 'Vocabulary: z judges to send t to y = judges_message(z,t,y);', 'Vocabulary: x is an AI agent = ai_agent(x); z judges to send t to y = judges_message(z,t,y);'),
+    ('Provenance Groups', 'logic-pragmas.txt', 'Computable: z judges to send t to y.', 'Computable: x is an AI agent; z judges to send t to y.'),
     # Directory: Supply's W7 (GSA T13, 18:46 UTC, /mnt/project-files/gsa/t13-2026-12-17/recheck-301-2026-12-20/supply-w7.txt): Alice's own fact gives her Dave, and Mail and Name are in the head
     ('Directory', 'logic-pragmas.txt', 'After x supplies d with n, which requires', 'After x supplies d with n by e under m, which requires'),
     ('Directory', 'logic-pragmas.txt', 'Supply: Alice may supply Dora with Link, provided Alice knows Dora, Dora lists Alice by Mail under Name on its page and Dave has Link registered for Alice.', 'Supply: Alice may supply Dora with Link by Mail under Name, provided Alice knows Dora, Alice has signed Link as an invitation link that names Dave and Dora lists Alice by Mail under Name on its page.'),
@@ -746,6 +750,7 @@ RULES_DIG = [
     # The Calculus, Section 2.1: a condition that no name is in a place is written `not ... any' (Calculus T32, 2026-12-29)
     ('Public Websites', 'logic-pragmas.txt', 'w is free with d: d holds w for no one.', 'w is free with d: d does not hold w for any.'),
     ('Public Websites', 'logic-pragmas.txt', 'x has not adopted d: x has adopted d under no one.', 'x has not adopted d: x has not adopted d under any.'),
+    ('Public Websites', 'logic-pragmas.txt', 'After x sends d s in place of r:', 'After x sends d s in place of r, which requires that x has not sent the copy s to d:'),     # clause 2, 'after she changed them' (GW T8, 89aa8e5cc)
     ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one', 'Club does not have Slot of Court partnered by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'provided Club has Slot of Court booked by no one', 'provided Club does not have Slot of Court booked by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Carol has fewer outstanding bookings in Club than the bound', 'Club sees that Carol has fewer outstanding bookings than the bound'),     # as Booking (GO T20, 2026-12-29 21:24 UTC)
@@ -1184,6 +1189,7 @@ IMP_RULES = {
     # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
     # whoever sets up the machine of a service gives it, as the app of a rider is given (Maths #54, 2026-12-30 16:59 UTC)
     'Services': [(None, 'Given by the developer: x is a service.')],
+    'Provenance Groups': [(None, 'Given by the developer: x is an AI agent.')],
     'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
     'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
                       (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
