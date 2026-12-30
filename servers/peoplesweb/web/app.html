@@ -176,6 +176,7 @@ function words(ws){
     : isS(w,'named') ? ' · '+esc(w.a[0])+': <b>'+esc(show(w.a[1]))+'</b>' : isS(w,'valued') ? ' · '+esc(w.a[0])+': '+esc(w.a[1]) : esc(show(w))).join('');
 }
 async function act(p, id, path, value){
+  if (ST && ST.status.startsWith('stopped')) return;
   used[p+':'+id] = true; if (ST) ST.status = 'working'; render();
   await fetch(api('act'), {method:'POST', body: JSON.stringify({person: p, id, path, value})});
 }
@@ -324,9 +325,9 @@ const mmss = n => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 let startedAt = null;
 function header(){
   if (!ST) return;
-  const st = $('#status'), working = ST.status === 'working', ready = ST.status === 'ready', failed = ST.status.startsWith('failed');
-  st.className = 'status' + (ready ? '' : failed ? ' bad' : ' busy');
-  $('#stxt').textContent = ready ? 'Ready' : working ? 'Agents working…' : failed ? 'Failed to start' : 'Starting…';
+  const st = $('#status'), working = ST.status === 'working', ready = ST.status === 'ready', failed = ST.status.startsWith('failed'), stopped = ST.status.startsWith('stopped');
+  st.className = 'status' + (ready ? '' : failed || stopped ? ' bad' : ' busy');
+  $('#stxt').textContent = ready ? 'Ready' : working ? 'Agents working…' : failed ? 'Failed to start' : stopped ? 'Stopped' : 'Starting…';
   $('#day').innerHTML = ST.day !== undefined ? `Day ${ST.day} <button class="hb" id="nextday">Next day ›</button>` : '';
   if ($('#nextday')) $('#nextday').onclick = () => fetch(api('day'), {method: 'POST'});
   if (ST.status === 'starting'){
@@ -335,8 +336,10 @@ function header(){
     $('#banner').innerHTML = `<div class="in"><span class="spin"></span><span>Starting the four agents: the server loads the compiled platform; a first start takes a minute or two. <b>${mmss(secs)}</b></span></div>`;
   } else if (failed){
     $('#banner').innerHTML = `<div class="in">Could not start: ${esc(ST.status.slice(8))}</div>`;
+  } else if (stopped){
+    $('#banner').innerHTML = `<div class="in"><span>The server stopped this app: its agents worked for ${esc(ST.status.slice(9))} seconds and did not finish. Press <b>Start over</b> to begin again.</span></div>`;
   } else if (ready && !PHONES().some(p => screen(p).identity)){
-    $('#banner').innerHTML = `<div class="in">👋 Everyone starts with no identity. Tap <b>Establish</b> on a phone, then meet each other. Each tap is a real act of the compiled platform, so give it a moment.</div>`;
+    $('#banner').innerHTML = `<div class="in"><span>👋 Everyone starts with no identity. Tap <b>Establish</b> on a phone, then meet each other. Each tap is a real act of the compiled platform, so give it a moment.</span></div>`;
   } else $('#banner').innerHTML = '';
 }
 setInterval(() => { if (ST && ST.status === 'starting') header(); }, 1000);
