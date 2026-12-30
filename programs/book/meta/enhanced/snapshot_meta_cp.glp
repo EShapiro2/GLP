@@ -16,9 +16,9 @@ Goal ::= true ; (Goal, Goal)
       ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
 %% Chain carries the shots, each with the goals taken so far.
 Shot ::= shot(Stream(Goal)).
-Chain ::= chain(Stream(Shot)?, Stream(Shot)).
+Chain ::= chain(Stream(Shot), Stream(Shot)?).
 
-procedure run(Goal?, Chain).
+procedure run(Goal?, Chain?).
 run(true, chain(Chain, Chain?)).                 %% halt - close circuit
 run((A, B), chain(Left, Right?)) :-              %% fork - split chain
     run(A?, chain(Left?, Middle)),
