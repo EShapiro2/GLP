@@ -65,7 +65,6 @@ void worker(List<Object?> args) async {
     rootSelfGlpPath: '$root/programs/self.glp',
     compiled: StoredProgram.fromBytes(File(compiledPath).readAsBytesSync()),
   );
-  agent.maxQuiescenceCycles = 20000000;
   // send_to_user's elements arrive ground, dereferenced by the _output kernel.
   agent.onUserOutput = (t) => out.send({'k': 'out', 'j': toJson(t)});
   final calendar = File('$worldsDir/live_$contract/self.glp')
@@ -144,7 +143,6 @@ void personWorker(List<Object?> args) async {
     directory: directory,
     compiled: StoredProgram.fromBytes(File(compiledPath).readAsBytesSync()),
   );
-  agent.maxQuiescenceCycles = 20000000;
   agent.onUserOutput = (t) => out.send({'k': 'out', 'j': toJson(t)});
   agent.onSendMadMessage = (to, payload) async =>
       out.send({'k': 'mad', 'from': person, 'to': to, 'payload': payload});
