@@ -1,0 +1,5 @@
+#!/bin/bash
+# a REPL that logs its time: the goal's name and the file loaded are read from the input
+E=${GLPEXE:?}; I=$(mktemp); cat > $I
+L=$(grep -m1 -E '^(load |\.\./|/|:emit)' $I | sed 's/^load //; s|/tmp\.[A-Za-z0-9]*||; s|.*programs/|programs/|' | cut -c1-80); G=$(grep -m1 -E '^[a-z_0-9]+\(' $I | cut -d'(' -f1)
+python3 -I /root/perf/bin/timed.py "repl:${G:-none}:$L" "$E" < $I; S=$?; rm $I; exit $S

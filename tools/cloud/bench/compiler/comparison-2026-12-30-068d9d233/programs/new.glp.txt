@@ -1,0 +1,22 @@
+
+%% ============================================================================
+%% The driver of the comparison of 2026-12-30: the script of script.glp.txt, with no check of the run; the messages are counted, and the acts taken.
+%% ============================================================================
+exported procedure bench(Agents?, Script?).
+bench(As, Ls) :- players(As?, is_person, [], P), scripted_agents(P?, 1, Hs, Ss, Sh, Ps, _), reads(Ls?, Hs?, D), split_done(D?, D1, D2), bench_switch(Ss?, Ps?, 0, D1?), bench_acts(Sh?, 0, D2?).
+procedure split_done(Done?, Done, Done).
+split_done(done, done, done).
+BenchLine ::= messages(Integer) ; acts(Integer) ; act(Act).
+procedure bench_switch(Sents?, Ports?, Integer?, Done?).
+bench_switch([from(P, msg(Q, W))|Ss], Ps, N, D) :- N1 := N? + 1, deliver(Ps?, P?, Q?, W?, Ps1), bench_switch(Ss?, Ps1?, N1?, D?).
+bench_switch([], Ps, _, _) :- close_all(Ps?).
+bench_switch(_, _, N, done) :- when_idle, integer(N?) | send_to_user([messages(N?)]).
+procedure bench_acts(Shows?, Integer?, Done?).
+bench_acts([took(_, commits(_, G))|Xs], N, D) :- N1 := N? + 1, send_to_user([act(G?)]), bench_acts(Xs?, N1?, D?).
+bench_acts([_|Xs], N, D) :- otherwise | bench_acts(Xs?, N?, D?).
+bench_acts([], _, _).
+bench_acts(_, N, done) :- when_idle, integer(N?) | send_to_user([acts(N?)]).
+%% Each person says yes.
+procedure approve(Agent?, About?, Inputs).
+approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
+approve(_, attempt(E, G), [approval(attempt(E?, G?), yes)]).
