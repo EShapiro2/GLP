@@ -2,9 +2,10 @@ Anonymous Rendezvous
 Anonymous Rendezvous inherits from Rendezvous.
 A *meeting key* is a key pair its maker uses for anonymous meetings.
 Alice and Bob are persons, Dave a service, Key and Pair meeting keys.
-1. ■ Meet. Present: Alice may present to Dave the keys Key and Pair signed with Key, provided Alice holds the meeting key Key, Alice knows the public key of Pair, Alice knows Dave and Dave is a rendezvous server. Match: Dave matches Alice and Bob on Key and Pair.
+1. ■ Meet. Make key: Alice may make the meeting key Key. Key is a new key pair. Learn key: Alice may record the public key of Pair. Present: Alice may present to Dave the keys Key and Pair signed with Key, provided Alice holds the meeting key Key, Alice knows the public key of Pair, Alice knows Dave and Dave is a rendezvous server. Match: Dave matches Alice and Bob on Key and Pair.
 Logic pragmas.
 Vocabulary: x holds the meeting key k = meeting_key(x,k); x knows the public key of k = knows_key(x,k); d has the keys k and l presented by x = presented_keys(d,k,l,x); x has the address of y by k and l from d = address_by(x,y,k,l,d).
+After x makes the meeting key k, which requires that x does not hold the meeting key k: x holds the meeting key k.
+After x records the public key of k, which requires that x does not know the public key of k: x knows the public key of k.
 After x presents to d the keys k and l signed with k, which requires that d does not have the keys k and l presented by x: d has the keys k and l presented by x.
 After d matches x and y on k and l, which requires that d has the keys k and l presented by x and d has the keys l and k presented by y: no longer d has the keys k and l presented by x, no longer d has the keys l and k presented by y, x has the address of y by k and l from d and y has the address of x by l and k from d.
-Computable: x holds the meeting key k; x knows the public key of k.

@@ -1,0 +1,7 @@
+Probe Heir
+Probe Heir inherits from Probe Twin.
+Alice is a person, Orga a party, Slot a slot.
+1. ■ Leave: Alice may leave Slot in Orga, provided Alice knows Orga.
+Logic pragmas.
+Vocabulary: x left s in z = left(x,z,s).
+After x leaves s in z: x left s in z.

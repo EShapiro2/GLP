@@ -1,0 +1,13 @@
+--- adopt.py digital: Public Websites, Public Websites: exit 0
+--- adopt.py digital: Public Websites, --adopted-check: exit 0
+1 adopted files, 0 that differ from the Calculus's texts
+Public Websites inherits from Digital Websites and Services: holds
+--- adopt.py abstract: Websites, Websites: exit 0
+--- adopt.py abstract: Websites, --adopted-check: exit 0
+1 adopted files, 0 that differ from the Calculus's texts
+
+--- adopt.py lunar: Websites, Websites: exit 2
+adopt.py: Websites: "% Sphere: lunar."; a sphere is abstract or digital, named once
+--- adopt.py lunar: Websites, --adopted-check: exit 2
+adopt.py: Websites: "% Sphere: lunar."; a sphere is abstract or digital, named once
+nothing printed
