@@ -1,0 +1,10 @@
+Library
+Interface pragmas.
+Look: 📚, sharing
+Shelf: the things on Alice's shelf.
+Lent: the things borrowed from Alice.
+Borrowed: what Alice borrowed.
+Shelve: Alice [Shelve] <tome>
+Lend: Alice [Lend] <day>
+  Bob: Alice offers to lend you a thing.
+Return: Bob [Return]

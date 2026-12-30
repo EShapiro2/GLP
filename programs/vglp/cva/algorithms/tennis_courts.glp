@@ -1,0 +1,8 @@
+%% tennis_courts.glp --- the algorithm of the test of Tennis Courts, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% "The activity is tennis, the place is a *club*, an organisation that has a fixed number of courts, and the time is a slot."
+%% A post is that of Partners.  Its place is the hash of the public key of the club, as posts.glp has it for an agent.
+imported procedure partners#match(Value?, Value?, YesNo).
+
+exported procedure match(Value?, Value?, YesNo).
+match(post(K, D, plan(tennis, P, T, W, S)), Q, B?) :- partners # match(post(K?, D?, plan(tennis, P?, T?, W?, S?)), Q?, B).
+match(_, _, no) :- otherwise | true.

@@ -1,0 +1,8 @@
+Digital Community Network
+Interface pragmas.
+Look: 🕸️, network
+Found: Alice [Found] <organisation> <bylaws> <role>
+Set stake: Alice [Set stake] <act>
+Arbitration: Alice [Raise]
+  Bob [Provider raise]
+  Carol [Arbitrate] <to customer> [Arbitrate for the customer] [Arbitrate for the provider] [Arbitrate without fee] <to customer> [Arbitrate for the customer without fee] [Arbitrate for the provider without fee] [Arbitrate for the fee]

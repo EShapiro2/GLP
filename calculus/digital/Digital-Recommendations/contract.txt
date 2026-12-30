@@ -1,0 +1,2 @@
+Digital Recommendations
+Digital Recommendations inherits Recommendations, and is a subcontract of Digital Acquaintance.

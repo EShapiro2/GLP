@@ -1,0 +1,2 @@
+Digital Warded Groups
+Digital Warded Groups inherits Warded Groups, and inherits from Digital Groups and Digital Guardians.

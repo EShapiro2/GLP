@@ -1,0 +1,12 @@
+P: Pointers
+Alice, Bob and Carol are persons.
+1. ■ Point: Alice may point to Bob, provided Alice knows Bob and not Alice points beyond Bob.
+2. ■ Unpoint: Alice may unpoint Bob, provided Alice points beyond Carol and Alice knows Carol.
+3. ■ Settle: Alice may settle with Bob, provided Alice knows Bob and not Alice points beyond anyone.
+Logic pragmas.
+Vocabulary: x knows y = knows(x,y); x points to y = points(x,y); x is further from z than from y = further(x,z,y); x points beyond y = beyond(x,y); x has settled with y = settled(x,y).
+Computable: x is further from z than from y.
+x points beyond y if x points to z and x is further from z than from y.
+After x points to y: x points to y.
+After x unpoints y: no longer x points to y.
+After x settles with y: x has settled with y.

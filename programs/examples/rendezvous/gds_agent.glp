@@ -136,8 +136,24 @@ tag_host([C | Cs], [host(C?) | Es?]) :- tag_host(Cs?, Es).
 tag_host([], []).
 
 procedure tag_net(DirNetIn?, Stream(DirEvent)).
-tag_net([msg(_, M) | Ms], [net(M?) | Es?]) :- tag_net(Ms?, Es).
+tag_net([M | Ms], Es?) :-
+    whole_message(M?, Es1),
+    tag_net(Ms?, Es2),
+    merge(Es1?, Es2?, Es).
 tag_net([], []).
+
+%% whole_message(M, Es): M an element of the network input.  Es is the event of
+%% the message that M carries, once the message's key and signed terms have
+%% arrived, and is empty where M carries no message of this agent's.  Any agent may send this one a cold call, an older or a newer
+%% version of the Grassroots App among them, whose messages may differ, so
+%% the agent does not rest on the sender's program: a message that is not
+%% whole waits here, and one that is not this agent's ends here, and the
+%% agent goes on to the messages of others.
+exported procedure whole_message(DirNetMsg?, Stream(DirEvent)).
+whole_message(msg(_, list(A, S, Supply?, R?)), [net(list(A?, S?, Supply, R))]) :- string(A?), ground(S?) | true.
+whole_message(msg(_, supply(A, Ls)), [net(supply(A?, Ls?))]) :- string(A?), ground(Ls?) | true.
+whole_message(msg(_, unlist(A, S, R?)), [net(unlist(A?, S?, R))]) :- string(A?), ground(S?) | true.
+whole_message(_, []) :- otherwise | true.
 
 %% =============================================================================
 %% MAIN LOOP
@@ -327,6 +343,13 @@ check_links(A, [L | Ls], Kept?) :-
     keep_link(A?, L?, S?, Kept, Kept1?),
     check_links(A?, Ls?, Kept1).
 check_links(_, [], []).
+%% A term that is no signed term is left out, and what is no list ends the
+%% links: the list is the sender's, whatever its program.
+check_links(A, [_ | Ls], Kept?) :-
+    otherwise |
+    check_links(A?, Ls?, Kept).
+check_links(_, _, []) :-
+    otherwise | true.
 
 %% keep_link(A, L, S, Kept, Kept1): link(L, Expiry) written on Kept, followed
 %% by Kept1, where S reports L signed by A over an invitation naming A; Kept

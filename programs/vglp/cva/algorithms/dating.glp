@@ -1,0 +1,8 @@
+%% dating.glp --- the algorithm of the test of Dating, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% "A post is a *profile*, stating who its maker is and whom they seek. Two profiles match when each states whom the other seeks."
+imported procedure posts#serves(Eight_words?, Eight_words?, YesNo).
+imported procedure posts#both(YesNo?, YesNo?, YesNo).
+
+exported procedure match(Value?, Value?, YesNo).
+match(post(_, _, profile(P, S)), post(_, _, profile(Q, R)), B?) :- posts # serves(P?, R?, X), posts # serves(Q?, S?, Y), posts # both(X?, Y?, B).
+match(_, _, no) :- otherwise | true.

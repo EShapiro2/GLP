@@ -1,0 +1,2 @@
+Digital Library
+Digital Library inherits Library, and is a subcontract of Digital Acquaintance and Digital Time.

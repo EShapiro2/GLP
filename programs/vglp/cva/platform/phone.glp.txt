@@ -1,0 +1,92 @@
+
+%% ============================================================================
+%% The phone of an agent: the agent goal, whose questions are goals of volitional procedures, the dispatcher of vGLP, and the app, which answers the questions for the person (IVMAT, Section 8 and Appendix B).
+%% ============================================================================
+%% The questions, and what the dispatcher shows and reads, by the compilation of the module agents.
+Ask(Q)   ::= ask(Constant, Q).
+Question ::= answer_r(Answer?) ; approval_w(Approval) ; shown_r(Shown?).
+Drawn    ::= answer_r(View_answer) ; approval_w(View_approval) ; shown_r(View_shown) ; Answer ; YesNo ; Shown.
+View_answer   ::= Answer ; input(Path).
+View_shown    ::= Shown ; input(Path).
+View_yes_no   ::= YesNo ; input(Path).
+View_approval ::= on_attempt(Constant, Integer, Integer, View_yes_no) ; on_hello(Constant, View_yes_no).
+imported procedure agents#starts_up(Agent?, Kind?, Integer?, Inputs?, Nets, Shows, Stream(Ask(Question))).
+imported procedure agents#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Draw(Drawn)))).
+
+%% --- The answers to the questions -------------------------------------------
+%% What comes to the hands: a question that is drawn, what the app does, and a report of the machine.
+Shown_s  ::= [] ; [Shown | Shown_s].
+Handed   ::= Draw(Drawn) ; Deed_a ; reports(Shown).
+Handeds  ::= [Handed | Handeds].
+Answers_q ::= [] ; [Answer | Answers_q].
+%% A question that is open, by its number and the place of its answer; and one on an attempt or on a hello.
+Place    ::= none ; place(Integer, Path).
+Open_a   ::= open_a(Asked, Integer, Path).
+Open_as  ::= [] ; [Open_a | Open_as].
+May_shown ::= none ; a_report(Shown).
+%% hand(R, As, Qs, M, S): the open request question, the answers that wait for one, the open approval questions, the open question of the machine, and the last report, if the machine did not give it.
+Hand     ::= hand(Place, Answers_q, Open_as, Place, May_shown).
+%% hands(Hs, H, Gs, Xs): the answers Gs to the questions, by the app and by the machine, and each approval question Xs, for the app.
+procedure hands(Handeds?, Hand?, PersonIn(Drawn), Events).
+hands([draw(Id, _, answer_r(input(P)))|Hs], hand(_, [], Qs, M, S), Gs?, Xs?) :- hands(Hs?, hand(place(Id?, P?), [], Qs?, M?, S?), Gs, Xs).
+hands([draw(Id, _, answer_r(input(P)))|Hs], hand(_, [A|As], Qs, M, S), [input(Id?, P?, A?)|Gs?], Xs?) :- hands(Hs?, hand(none, As?, Qs?, M?, S?), Gs, Xs).
+hands([draw(Id, _, shown_r(input(P)))|Hs], hand(R, As, Qs, _, none), Gs?, Xs?) :- hands(Hs?, hand(R?, As?, Qs?, place(Id?, P?), none), Gs, Xs).
+hands([draw(Id, _, shown_r(input(P)))|Hs], hand(R, As, Qs, _, a_report(S)), [input(Id?, P?, S?)|Gs?], Xs?) :- hands(Hs?, hand(R?, As?, Qs?, none, none), Gs, Xs).
+hands([draw(Id, _, approval_w(on_attempt(Q, K, A, input(P))))|Hs], hand(R, As, Qs, M, S), Gs?, [asks(of(e(Q?, K?, A?)))|Xs?]) :- ground(Q?), integer(K?), integer(A?) | hands(Hs?, hand(R?, As?, [open_a(of(e(Q?, K?, A?)), Id?, P?)|Qs?], M?, S?), Gs, Xs).
+hands([draw(Id, _, approval_w(on_hello(Q, input(P))))|Hs], hand(R, As, Qs, M, S), Gs?, [asks(greeting(Q?))|Xs?]) :- ground(Q?) | hands(Hs?, hand(R?, As?, [open_a(greeting(Q?), Id?, P?)|Qs?], M?, S?), Gs, Xs).
+hands([requests(R)|Hs], H, Gs?, Xs?) :- as_answer(R?, A), handed_1(A?, H?, H1, Gs, G1?), hands(Hs?, H1?, G1, Xs).
+hands([approves(Q, B)|Hs], hand(R, As, Qs, M, S), Gs?, Xs?) :- asked_by(Q?, E), given_to(Qs?, E?, B?, Q1, Gs, G1?), hands(Hs?, hand(R?, As?, Q1?, M?, S?), G1, Xs).
+hands([reports(T)|Hs], hand(R, As, Qs, none, _), Gs?, Xs?) :- hands(Hs?, hand(R?, As?, Qs?, none, a_report(T?)), Gs, Xs).
+hands([reports(T)|Hs], hand(R, As, Qs, place(Id, P), _), [input(Id?, P?, T?)|Gs?], Xs?) :- hands(Hs?, hand(R?, As?, Qs?, none, none), Gs, Xs).
+hands([_|Hs], H, Gs?, Xs?) :- otherwise | hands(Hs?, H?, Gs, Xs).
+%% An answer is given to the open request question, or waits for the next, after those that wait.
+procedure handed_1(May_answer?, Hand?, Hand, PersonIn(Drawn), PersonIn(Drawn)?).
+handed_1(no_answer, H, H?, Gs?, Gs).
+handed_1(may_answer(A), hand(place(Id, P), As, Qs, M, S), hand(none, As?, Qs?, M?, S?), [input(Id?, P?, A?)|Gs?], Gs).
+handed_1(may_answer(A), hand(none, As, Qs, M, S), hand(none, Bs?, Qs?, M?, S?), Gs?, Gs) :- answer_last(As?, A?, Bs).
+procedure answer_last(Answers_q?, Answer?, Answers_q).
+answer_last([], A, [A?]).
+answer_last([B|Bs], A, [B?|Cs?]) :- answer_last(Bs?, A?, Cs).
+%% An attempt is by its three numbers.
+procedure asked_by(Asked?, Asked).
+asked_by(attempt(E, _), of(E?)).
+asked_by(of(E), of(E?)).
+asked_by(greeting(Q), greeting(Q?)).
+%% The answer goes to the question on it, which is then open no more.
+procedure given_to(Open_as?, Asked?, YesNo?, Open_as, PersonIn(Drawn), PersonIn(Drawn)?).
+given_to([], _, _, [], Gs?, Gs).
+given_to([open_a(Q, Id, P)|Qs], R, B, Qs?, [input(Id?, P?, B?)|Gs?], Gs) :- Q? =?= R? | true.
+given_to([Q|Qs], R, B, [Q?|Rs?], Gs?, G1) :- otherwise | given_to(Qs?, R?, B?, Rs, Gs, G1?).
+
+%% What the dispatcher draws, what the app does and the reports of the machine, as they come.  The first never ends.
+procedure handed_of(PersonOut(Drawn)?, Stream(Handed)?, Handeds).
+handed_of([D|Ds], Hs, [D?|Js?]) :- handed_of_1(Ds?, Hs?, Js).
+handed_of(Ds, [H|Hs], [H?|Js?]) :- handed_of(Ds?, Hs?, Js).
+procedure handed_of_1(PersonOut(Drawn)?, Stream(Handed)?, Handeds).
+handed_of_1(Ds, [H|Hs], [H?|Js?]) :- handed_of(Ds?, Hs?, Js).
+handed_of_1([D|Ds], Hs, [D?|Js?]) :- handed_of_1(Ds?, Hs?, Js).
+procedure deeds_handed(Deeds_a?, Stream(Handed)).
+deeds_handed([], []).
+deeds_handed([D|Ds], [D?|Hs?]) :- deeds_handed(Ds?, Hs).
+procedure reports_handed(Shown_s?, Stream(Handed)).
+reports_handed([], []).
+reports_handed([S|Ss], [reports(S?)|Hs?]) :- reports_handed(Ss?, Hs).
+
+%% --- The phone --------------------------------------------------------------
+%% phone(Me, Kind, Seed, Xs, Rs, In, Out, Ds, Sh): what the person and the phone do, Xs, the reports of the machine, Rs, the messages In and Out, what the app does, Ds, with each screen, and what the agent goal shows, Sh, for a test.
+procedure phone(Agent?, Kind?, Integer?, Events?, Shown_s?, Nets?, Nets, Deeds_a, Shows).
+phone(Me, Kd, Sd, Xs, Rs, In, Out?, Ds?, Sh?) :- ground(Me?), ground(Kd?) |
+    from_net(In?, I1), agents # starts_up(Me?, Kd?, Sd?, I1?, Out, S0, As), agents # dispatch(As?, ch(Gs?, Dr), _), shows_twice(S0?, S1, Sh), seen_by_app(S1?, X1),
+    merge(X1?, Xs?, X2), merge(Q1?, X2?, X3), app_of(Me?, Kd?, X3?, D0), deeds_twice(D0?, D1, Ds), deeds_handed(D1?, H1), reports_handed(Rs?, H2), merge(H1?, H2?, H3), handed_of(Dr?, H3?, Hs), hands(Hs?, hand(none, [], [], none, none), Gs, Q1).
+procedure deeds_twice(Deeds_a?, Deeds_a, Deeds_a).
+deeds_twice([], [], []).
+deeds_twice([D|Ds], [D?|Es?], [D?|Fs?]) :- ground(D?) | deeds_twice(Ds?, Es, Fs).
+procedure shows_twice(Shows?, Shows, Shows).
+shows_twice([], [], []).
+shows_twice([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | shows_twice(Xs?, Ys, Zs).
+%% The app reads the states of the agent goal and the acts that it takes.
+procedure seen_by_app(Shows?, Events).
+seen_by_app([], []).
+seen_by_app([now(Me, S)|Sh], [sees(now(Me?, S?))|Xs?]) :- seen_by_app(Sh?, Xs).
+seen_by_app([took(Me, D)|Sh], [sees(took(Me?, D?))|Xs?]) :- seen_by_app(Sh?, Xs).
+seen_by_app([_|Sh], Xs?) :- otherwise | seen_by_app(Sh?, Xs).

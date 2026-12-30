@@ -1,0 +1,7 @@
+Digital Websites
+Interface pragmas.
+Look: 📄, social
+Website: the pages Alice published.
+Open: Alice [Open]
+Pages: Alice [Publish] <page> <path> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]
+Read: Bob [Read] <path> [Read homepage]

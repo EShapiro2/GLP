@@ -13,7 +13,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Currencies | GC, Grassroots Currencies | GC-Grassroots-Currencies | main_Grassroots_Currencies.tex | shapiro2024gc | docs/decisions.md |
 | Currencies | SGC, Sovereign Grassroots Currencies | SGC-Sovereign-Grassroots-Currencies | main_SGC.tex | shapiro2026sgc | docs/decisions.md |
 | Currencies | GCC, Grassroots Community Currencies | GCC-Grassroots-Commmunity-Currencies | main_SGC.tex | | docs/decisions.md |
-| GSA | GSA, Grassroots Super-App and App Store | GSG-Grassroots-Social-Graph | main_SGSG.tex | shapiro2026gsg | docs/design-decisions.md |
+| GSA | GSA, Grassroots Super-App and App Store; it owns the contracts Time and Place, and it is frozen until everything else is finished (Udi, 2026-12-29 22:32 UTC, to the question whether GSA owns them: "yes, but GSA is frosen till we finish everything else; I suspect it will need a major revision", reported by Maths #53) | GSG-Grassroots-Social-Graph | main_SGSG.tex | shapiro2026gsg | docs/design-decisions.md |
 | GSA | GNA, GLP Networking API | GLP-Networking-API | main.tex | bachar2026networking | docs/decisions.md |
 | CSSN | CSSN | SGLP | main_CSSN.tex | shapiro2026cssn | docs/design-decisions.md |
 | GLP | GLP, the GLP paper (GLP-Spec) | GLP-ICLP-2026 | main-GLP-ICLP-2026.tex | shapiro2025glp | docs/decisions.md |
@@ -24,7 +24,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | vGLP | OSPM, the old vGLP paper (VEUI) | VEUI-Volition-Elicitation-Rationalizing-the-GLP-Smartphone-User-Interface | main_UIVE.tex | shapiro2026volition | docs/decisions.md |
 | sGLP | sGLP, Stochastic GLP | svGLP-Stochastic-Volitional-GLP | main_svGLP.tex | shapiro2026sglp | docs/decisions.md |
 | VMAT | VMAT, volition-guarded multiagent atomic transactions | Grassroots-atomic-transactions | main VMAT.tex | lewis2026volitional | docs/decisions.md |
-| IVMAT | IVMAT, Implementing Grassroots Contracts with Volitional Two-Phase Commit; its Cowork sessions are Distributed #n, for the fault-resilient implementation of the digital sphere (Udi, 2026-12-21 15:20 UTC); it has the compiler of contracts to vGLP, GLP programs/vglp/cva/compiler, and cites the vGLP paper (Udi, 2026-12-26 14:28 UTC) | IVMAT | main_UIVE.tex | keidar2026ivmat | docs/decisions.md |
+| IVMAT | IVMAT, Implementing Grassroots Contracts with Volition-Guarded Two-Phase Commit; its Cowork sessions are Distributed #n, for the fault-resilient implementation of the digital sphere (Udi, 2026-12-21 15:20 UTC); it has the compiler of contracts to vGLP, GLP programs/vglp/cva/compiler, and cites the vGLP paper (Udi, 2026-12-26 14:28 UTC) | IVMAT | main_UIVE.tex | keidar2026ivmat | docs/decisions.md |
 | GO | GO, Grassroots Organisations | GO-Grassroots-Organisations | main_characterisation_ArXiv.tex | | docs/decisions.md |
 | GM | GM, Grassroots Matching | GM-Grassroots-Matching | main_characterisation_ArXiv.tex | | docs/decisions.md |
 | GAI | GAI, Grassroots Corrals AI Risks | GAI-Grassroots-Building-AI-Resilience-with-AI | main_characterisation_ArXiv.tex | | docs/decisions.md |
@@ -39,7 +39,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | GFWC | GFWC, Grassroots Federation Without Consensus | GFWC-Grassroots-Federation-Without-Consensus | main.tex | | docs/decisions.md |
 | CDWC | CDWC, Constitutional Democracy Without Consensus | CDWC-Constitutional-Democracy-Without-Consensus | main.tex | | docs/decisions.md |
 | CCDG | CCDG, Constitutional Consensus | Grassroots-Constitutional-Consensus-2026 | mainConstitutionalConsensus.tex | keidar2025constitutional | docs/decisions.md |
-| Villagers | Village Life: A Grassroots Contract for Villagers, the Villages world | Villagers | main.tex | | docs/decisions.md |
+| Villagers | Village Life: A Grassroots Contract for Villagers, the Villages world; a thread of Papers Grassroots revises the paper to the current Calculus, and the thread of the project codes its sphere, before Udi approves the paper (Udi, 2026-12-29 22:44 UTC: "coding of villagers can commence assuming retrospective approval of villagers paper") | Villagers | main.tex | | docs/decisions.md |
 | CSSN | Childhood: A Grassroots Sphere for Children's Digital Life, the Childhood sphere; the project Children until 2026-12-05 (Udi, 10:57 UTC, "yes" to one project CSSN, with the two papers, one thread and one Cowork session); its mail goes to the inbox CSSN | Children | main.tex | | docs/decisions.md |
 | Monotonic | Monotonic Grassroots Contracts (Monotonic #N) | MonotonicGC | main.tex | | docs/decisions.md |
 | CCDG | Constitutional Consensus, OPODIS version | Constitutional-Consensus | mainConstitutionalConsensus_OPODIS.tex | | docs/decisions.md |
@@ -50,6 +50,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Legal | the former GSC paper, with James Golike | GSC-Grassroots-Social-Contracts | main.tex | golike2026gsc | docs/decisions.md |
 | P99 | P99, the ninety-nine Prolog problems in GLP | P99 | main.tex | shapiro2026p99 | docs/decisions.md |
 | Lean Paper | the Lean formalisations of the grassroots theory, and in what sense they are valid; its mail goes to the inbox Lean-Paper | Lean-Grassrooots-Paper | main.tex | | docs/decisions.md |
+| Optimisation | the side project Optimisation Grassroots, which tries to make the implementation faster or smaller, or to write a part of it in GLP, and sends what succeeds to Coordination Grassroots as a suggestion (Udi, 2026-12-29 22:04 UTC); its coordinator is Optimisation, and a thread is Optimisation Tn | GLP, branches `opt/…` only; Grassroots-Project-Overview | | | docs/optimisation.md, which it makes; docs/languages-2026-12-29.md |
 | Meta_Coop | Meta Coop | Meta_Coop | main_meta_coop.tex | caselli2025metacoop | docs/decisions.md |
 | EIC | EIC proposal, Grassroots Cooperatives | EIC-Proposal--Grassroots-Cooperatives | main.tex | | docs/decisions.md |
 | EIC | LSE EIC Pathfinder Open | LSE-EIC-Pathfinder-Open | main.tex | | docs/decisions.md |
@@ -57,6 +58,6 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
 | Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
-| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf with no GitHub copy | GLP, programs/gce/ui | | | programs/gce/ui/docs/decisions.md |
+| GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf; GLP pull request 237 has a copy of 2026-12-17, 46013fb38, not merged, and the paper has no repo yet | GLP, programs/gce/ui | | | programs/gce/ui/docs/decisions.md |
 
 Shared repos: GLP, the code and these rules; Grassroots-Mail, private, the mail; Bib-Grassroots, the bibliography.  `danbachar/grassroots-networking` is Dan Bachar's.

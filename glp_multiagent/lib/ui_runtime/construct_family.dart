@@ -113,6 +113,7 @@ import 'typed_before.dart';
 import 'bridge.dart';
 import 'named_widgets.dart';
 import 'plain_look.dart';
+import 'shown_value.dart';
 import 'tab_screen.dart';
 import 'term.dart';
 
@@ -360,7 +361,7 @@ class _ConstructViewState extends State<ConstructView> {
               children: items,
             ));
       case 'shown' when ws.isEmpty:
-        return _keyed('shown', at, Text(displayText(v)));
+        return _keyed('shown', at, ShownValue(displayText(v)));
       case 'thread' when ws.isEmpty:
         // Its elements so far, each shown, or pending where the program has
         // not yet written it whole, at the position it carries.
@@ -376,7 +377,7 @@ class _ConstructViewState extends State<ConstructView> {
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: pendingAt(e) != null
                         ? _pending(const GAtom('shown'), pendingAt(e)!)
-                        : Text(displayText(e)),
+                        : ShownValue(displayText(e)),
                   ),
               ],
             ));
@@ -481,15 +482,15 @@ class _ConstructViewState extends State<ConstructView> {
           }
         }
         if (alts.any((a) => a is GAtom && a.name == 'shown')) {
-          return _keyed('menu', at, Text(displayText(v)));
+          return _keyed('menu', at, ShownValue(displayText(v)));
         }
       // A position the person has answered, inside a form whose answer left
       // a question of its own open: the answer, shown and no more edited.
       case 'text' || 'number' || 'peer' when ws.isEmpty:
-        return _keyed('shown', at, Text(displayText(v)));
+        return _keyed('shown', at, ShownValue(displayText(v)));
       case 'button' || 'buttons' || 'input_box' || 'input_list'
           when ws.length == 1:
-        return _keyed('shown', at, Text(displayText(v)));
+        return _keyed('shown', at, ShownValue(displayText(v)));
     }
     return _undrawable(w, at);
   }

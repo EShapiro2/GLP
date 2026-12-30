@@ -1,0 +1,8 @@
+listing_payment(listing("a bicycle", "", 40, 10, 0, 35), R1). %% bound(40)
+listing_deposit(listing("a bicycle", "", 40, 10, 0, 35), R2). %% bound(10)
+listing_cancel_customer(listing("a bicycle", "", 40, 10, 0, 35), R3). %% bound(35)
+listing_cancel_provider(listing("a bicycle", "", 40, 10, 0, 35), R4). %% bound(15)
+listing_cancel_customer(listing("", "", 40, 10, 0, 51), R5). %% unbound
+listing_cancel_provider(listing("", "", 40, 10, 0, 0), R6). %% bound(50)
+listing_payment(listing("", "", 0, 0, 0, 0), R7). %% unbound
+listing_payment("a bicycle", R8). %% unbound

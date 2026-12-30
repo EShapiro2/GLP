@@ -1,0 +1,2 @@
+majority_dividend(5, orga, [rel(has_role,[[a,'Director'],[b,'Director'],[c,'Director']]), rel(vote_dividend,[[a,5],[b,5]])], R1). %% yes
+majority_dividend(5, orga, [rel(has_role,[[a,'Director'],[b,'Director']]), rel(vote_dividend,[[a,5],[b,6]])], R2). %% no

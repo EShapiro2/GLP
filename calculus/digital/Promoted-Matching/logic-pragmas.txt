@@ -1,0 +1,2 @@
+Promoted Matching
+Promoted Matching inherits from Anonymous Matching and Digital Promoted Gossip.

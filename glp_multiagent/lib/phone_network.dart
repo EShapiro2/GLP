@@ -25,7 +25,9 @@
 /// its application with ... its key made the same way"): read from the
 /// platform's secure store, where the layer's embedding keeps it
 /// ([IdentityStore]), or, at the first start, made from that seed
-/// ([PersonIdentity.forPersona]) and kept there.
+/// ([PersonIdentity.forPersona]) and kept there.  Where the app refuses the
+/// identity saved, it asks the person whether to delete it and make a new one
+/// (saved_identity.dart).
 ///
 /// The layer (GNA, Section "Instantiation"): the key pair, the underlays it
 /// runs, PAN, LAN and WAN, and the platform's attestation, the native producer
@@ -37,15 +39,12 @@
 /// "Nearby").
 library;
 
-import 'dart:typed_data';
-
-import 'package:cryptography/cryptography.dart' show Ed25519;
 import 'package:glp_runtime/multiagent/glp_network.dart' as glp;
-import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:grassroots_networking/grassroots_networking.dart';
 import 'package:grassroots_networking_glue/grassroots_glp_network.dart';
 import 'package:redux/redux.dart';
 import 'app_identity.dart' show RunningAppAttestation;
+import 'saved_identity.dart' show keptIdentity;
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
 /// The layer on the phone, the runtime's interface over it, and the agent's
@@ -76,11 +75,15 @@ class PhoneNetwork {
   /// pair, and start it.  The store the layer reduces its actions in runs
   /// [middleware] on each action before it is reduced: in a debuggable build
   /// the reporter's (lib/debuglog/app_reporting.dart), and none otherwise.
+  /// Where the app refuses the saved identity, [askNewIdentity] tells the
+  /// person and asks for a new one, and on any answer but yes this throws
+  /// `SavedIdentityRefused` ([keptIdentity]).
   static Future<PhoneNetwork> open(
       {required String persona,
+      required Future<bool> Function() askNewIdentity,
       List<Middleware<AppState>> middleware = const []}) async {
     final sodium = await SodiumSumoInit.init();
-    final identity = await _identity(persona);
+    final identity = await keptIdentity(persona, askNew: askNewIdentity);
     final attestation = RunningAppAttestation(NativePlatformAttestation(
         verifier: const AttestationVerifier(allowAppAttestDevelopment: true)));
     final layer = GrassrootsNetwork(
@@ -108,19 +111,6 @@ class PhoneNetwork {
       transports,
       attestation,
     );
-  }
-
-  /// The agent's key pair: the one kept, or, at the first start, one made
-  /// from the seed of the clock, the device and [persona], and kept.
-  static Future<GrassrootsIdentity> _identity(String persona) async {
-    final kept = await IdentityStore.getIdentity();
-    if (kept != null) return kept;
-    final seed =
-        Uint8List.sublistView(PersonIdentity.forPersona(persona).priv, 0, 32);
-    final identity = await GrassrootsIdentity.create(
-        keyPair: await Ed25519().newKeyPairFromSeed(seed));
-    await IdentityStore.putIdentity(identity);
-    return identity;
   }
 
   Future<void> dispose() => layer.dispose();

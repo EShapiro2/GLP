@@ -1,0 +1,8 @@
+rows(vote, [rel(time,[[5]]), rel(vote,[[alice, m],[bob, m]])], A1). %% [[alice, m], [bob, m]]
+rows(note, [rel(time,[[5]])], A2). %% []
+firsts([[alice, m],[bob, n],[carol, m]], [m], A3). %% [alice, carol]
+among(bob, [alice, bob], A4). %% yes
+each_among([alice, bob], [bob, carol, alice], A5). %% yes
+each_among([alice, dave], [bob, carol, alice], A6). %% no
+count_among([alice, dave, bob], [bob, carol, alice], A7). %% 2
+count([alice, bob, bob], A8). %% 3

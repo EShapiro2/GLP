@@ -10,8 +10,9 @@
 ///    each time; the first examines the 10,000 list cells and marks them, and
 ///    each later test examines one.
 /// 2. A term not yet ground is not marked: a ground guard on [1, 2 | Xs?]
-///    waits, examining two cells, and once Xs is assigned [3] it is tested
-///    again from its head, examining three, and succeeds.
+///    waits, examining two cells, and once Xs is assigned [3] the later test
+///    examines the first cell and the one Xs is assigned, finds the list
+///    ground, marks the two cells that have no mark, and succeeds.
 /// 3. A structure found ground through a binding the clause tried makes
 ///    tentatively (σ̂) is not marked: the clause fails, its binding is
 ///    abandoned, and the next clause's ground guard on the same structure
@@ -20,6 +21,16 @@
 ///    what holds it: a second ground test of a list of 1,000 elements
 ///    pr(X?, X?), and of one such element, examines one structure (audit
 ///    issue 339).
+/// 5. A ground test that waits does not repeat its work (audit issue 339, item
+///    5): a list of N elements written one at a time, and tested by a waiting
+///    goal, has its cells examined three times each at most in all, at N = 50
+///    and 200, and each cell is marked at the end, so a test of each of its
+///    tails examines one structure.
+/// 6. A term with two open places, filled in either order, is tested ground
+///    once both are filled.
+/// 7. A ground test that meets an unassigned writer fails and keeps nothing,
+///    and one that waits keeps nothing it found through a binding a clause
+///    tried and abandoned.
 library;
 
 import 'dart:io';
@@ -30,6 +41,7 @@ import 'package:glp_runtime/compiler/compiler.dart';
 import 'package:glp_runtime/engine/glp_engine.dart';
 import 'package:glp_runtime/engine_v2/code_image.dart';
 import 'package:glp_runtime/engine_v2/interp.dart';
+import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 import 'package:glp_runtime/runtime/machine_state.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/scheduler.dart';
@@ -69,6 +81,16 @@ five(5).
 
 exported procedure tq(Constant).
 tq(R?) :- q(f(W?), W, R).
+
+procedure q2(Box?, Integer, Integer?, Constant).
+q2(T, 5, _, yes) :- ground(T?), 1 > 2 | true.
+q2(T, W?, N, no) :- ground(N?) | five(W), box(T?).
+
+procedure box(Box?).
+box(T) :- ground(T?) | true.
+
+exported procedure tq2(Constant).
+tq2(R?) :- q2(f(W?), W, 1, R).
 ''';
 
 GlpEngine _engine() {
@@ -110,7 +132,7 @@ void main() {
     expect(r.error, isNull);
     expect(r.status, ExecutionStatus.succeeded);
     expect('${r.bindings['R']}', 'Const(1)');
-    expect(counts, [2, 3]);
+    expect(counts, [2, 4]);
   });
 
   test('a structure ground through a tentative binding is not marked',
@@ -160,4 +182,126 @@ void main() {
       expect(counts, [2 * n, 1], reason: 'the list cells and their elements');
     }
   });
+
+  // A ground test of [term] made on [rt] by a goal g/1, which waits where the
+  // term is not yet ground.
+  (GlpRuntime, void Function(Term), Scheduler) tester() {
+    final rt = GlpRuntime();
+    final image = codeImageFromProgram(
+        GlpCompiler().compile('g(T) :- ground(T?) | true.\n'));
+    final sched = Scheduler(rt: rt, runner: ByteRunner(image));
+    void test(Term term) {
+      final id = rt.nextGoalId++;
+      var arg = term;
+      if (arg is! VarRef) {
+        final (writer, reader) = rt.heap.allocateVariable();
+        rt.heap.bindWriter(writer, term);
+        arg = VarRef(reader);
+      }
+      rt.setGoalEnv(id, CallEnv(args: {0: arg}));
+      rt.gq.enqueue(GoalRef(id, image.entryOffsetOf('g/1')!));
+    }
+
+    return (rt, test, sched);
+  }
+
+  // Runs [body] with the structures each ground test examined added to the
+  // list it is given.
+  void counting(void Function(List<int>) body) {
+    final counts = <int>[];
+    groundTestObserver = counts.add;
+    try {
+      body(counts);
+    } finally {
+      groundTestObserver = null;
+    }
+  }
+
+  test('a list written one element at a time and tested by a waiting goal is '
+      'not walked again at each element, and each of its cells is marked', () {
+    for (final n in [50, 200]) {
+      final (rt, test, sched) = tester();
+      final cells = <StructTerm>[];
+      var (tail, reader) = rt.heap.allocateVariable();
+      final list = VarRef(reader);
+      counting((counts) {
+        test(list);
+        expect(sched.drainWithStatus().status, ExecutionStatus.suspended);
+        for (var i = 0; i <= n; i++) {
+          final (next, nextReader) = rt.heap.allocateVariable();
+          final cell = StructTerm('.', [ConstTerm(i), VarRef(nextReader)]);
+          final woken =
+              rt.heap.bindWriter(tail, i < n ? cell : ConstTerm(nil));
+          if (i < n) cells.add(cell);
+          expect(woken, hasLength(1), reason: 'the goal waits on the tail');
+          woken.forEach(rt.enqueueReactivatedGoal);
+          tail = next;
+          final status = sched.drainWithStatus().status;
+          expect(status,
+              i < n ? ExecutionStatus.suspended : ExecutionStatus.succeeded);
+        }
+        expect(counts.fold<int>(0, (a, b) => a + b), lessThanOrEqualTo(3 * n + 1));
+        counts.clear();
+        for (final cell in cells) {
+          test(cell);
+        }
+        expect(sched.drainWithStatus().status, ExecutionStatus.succeeded);
+        expect(counts, List.filled(n, 1));
+      });
+    }
+  });
+
+  test('a term with two open places, filled in either order', () {
+    for (final order in [
+      [0, 1],
+      [1, 0]
+    ]) {
+      final (rt, test, sched) = tester();
+      final vars = [rt.heap.allocateVariable(), rt.heap.allocateVariable()];
+      test(StructTerm('pr', [
+        for (final v in vars) StructTerm('f', [VarRef(v.$2)])
+      ]));
+      expect(sched.drainWithStatus().status, ExecutionStatus.suspended);
+      final inner = rt.heap.allocateVariable();
+      void assign(HeapVar v, Term t, ExecutionStatus then) {
+        rt.heap.bindWriter(v.$1, t).forEach(rt.enqueueReactivatedGoal);
+        expect(sched.drainWithStatus().status, then, reason: '$order');
+      }
+
+      assign(vars[order[0]], StructTerm('h', [VarRef(inner.$2)]),
+          ExecutionStatus.suspended);
+      assign(vars[order[1]], ConstTerm(1), ExecutionStatus.suspended);
+      assign(inner, ConstTerm(2), ExecutionStatus.succeeded);
+    }
+  });
+
+  test('a ground test that meets an unassigned writer fails and keeps nothing; '
+      'once the writer is assigned the term is walked from its start', () {
+    final (rt, test, sched) = tester();
+    final (writer, _) = rt.heap.allocateVariable();
+    final (open, openReader) = rt.heap.allocateVariable();
+    final term = StructTerm('pr', [VarRef(openReader), VarRef(writer)]);
+    test(term);
+    expect(sched.drainWithStatus().status, ExecutionStatus.failed);
+    expect(term.groundWait, isNull);
+    rt.heap.bindWriter(writer, ConstTerm(1));
+    rt.heap.bindWriter(open, ConstTerm(2));
+    test(term);
+    expect(sched.drainWithStatus().status, isNot(ExecutionStatus.suspended));
+    expect(term.groundMark, isTrue);
+  });
+
+  test('a ground test keeps nothing it found through a tentative binding',
+      () async {
+    // The first clause's head assigns W tentatively, its ground test succeeds
+    // and it fails; the second's test waits, and the goal is then reduced once
+    // W is assigned.
+    final (r, _) = await _run('tq2(R)');
+    expect(r.error, isNull);
+    expect(r.status, ExecutionStatus.succeeded);
+    expect('${r.bindings['R']}', 'Const(no)');
+  });
 }
+
+/// A variable, its writer's cell and its reader's.
+typedef HeapVar = (HeapCell, HeapCell);

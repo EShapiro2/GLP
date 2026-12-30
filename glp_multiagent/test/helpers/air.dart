@@ -19,6 +19,16 @@
 /// ([airApp]), so `self_app/2` gives it and `peer_app/2` gives it of every
 /// peer, as the operating system needs before it adopts a channel (GSA paper,
 /// Appendix "The Operating System", "The channel to a person one knows").
+///
+/// An air made with [Air.sessionsByRecognition] true has a session between
+/// two phones only once each recognises the other --- both have declared the
+/// other a known peer --- or both have the trust of a proximity underlay
+/// open: until then what one sends the other waits, as the layer's queue
+/// holds it (GNA, "Networking Assumptions", fair delivery).  While
+/// [Air.held] is true no session is made, and [Air.release] makes those due:
+/// so a test has two persons consent to an introduction while their phones
+/// have no session yet, as on two phones, which find each other seconds
+/// later.
 library;
 
 import 'dart:async';
@@ -40,7 +50,55 @@ const Application airApp =
 /// tells two phones of each other once both have opened the trust of a
 /// proximity underlay.
 class Air {
-  Air({this.application = airApp});
+  Air({this.application = airApp, this.sessionsByRecognition = false});
+
+  /// Whether a session between two phones waits until each recognises the
+  /// other, or both are open.
+  final bool sessionsByRecognition;
+
+  /// Whether the sessions due are held back, until [release].
+  bool held = false;
+
+  void release() {
+    held = false;
+    _settle();
+  }
+
+  /// What waits for a session, in order: the sender, the recipient and the
+  /// delivery.
+  final List<(String, String, void Function())> _queued = [];
+
+  bool _due(AirNetwork a, AirNetwork b) =>
+      (a.known.contains(b.keyPair.pub.hex) &&
+          b.known.contains(a.keyPair.pub.hex)) ||
+      ProximityUnderlay.values.any((u) =>
+          a.trust[u] == TrustLevel.open && b.trust[u] == TrustLevel.open);
+
+  /// Make every session due, each phone told the other is connected, and
+  /// deliver what waited for it.
+  void _settle() {
+    if (!sessionsByRecognition || held) return;
+    final all = _at.values.toList();
+    for (var i = 0; i < all.length; i++) {
+      for (var j = i + 1; j < all.length; j++) {
+        final a = all[i], b = all[j];
+        if (a._connected.containsKey(b.keyPair.pub.hex) || !_due(a, b)) {
+          continue;
+        }
+        a._connect(b.keyPair.pub);
+        b._connect(a.keyPair.pub);
+        final pair = {a.keyPair.pub.hex, b.keyPair.pub.hex};
+        final ready = [
+          for (final q in _queued)
+            if (pair.contains(q.$1) && pair.contains(q.$2)) q
+        ];
+        _queued.removeWhere(ready.contains);
+        for (final q in ready) {
+          Timer.run(q.$3);
+        }
+      }
+    }
+  }
 
   /// The app every phone in the air is attested with; null, unattested.
   final Application? application;
@@ -49,6 +107,7 @@ class Air {
 
   /// [n] joined: it and every phone in the air are told of each other.
   void _joined(AirNetwork n) {
+    if (sessionsByRecognition) return;
     for (final o in _at.values) {
       if (identical(o, n)) continue;
       o._connect(n.keyPair.pub);
@@ -73,15 +132,22 @@ class Air {
     final n = _next++;
     final id = 'm$n';
     final sent = 's$n';
-    Timer.run(() => _at[to.hex]
+    void deliver() => _at[to.hex]
         ?.onMessageReceived
-        ?.call(from, payload, id, sent, Underlay.pan));
+        ?.call(from, payload, id, sent, Underlay.pan);
+    if (sessionsByRecognition &&
+        !(_at[from.hex]?._connected.containsKey(to.hex) ?? false)) {
+      _queued.add((from.hex, to.hex, deliver));
+    } else {
+      Timer.run(deliver);
+    }
     return sent;
   }
 
   /// [n]'s trust on [u] changed: every pair now open at both is told of
   /// each other, once.
   void trustChanged(AirNetwork n, ProximityUnderlay u) {
+    Timer.run(_settle);
     for (final o in _at.values) {
       if (identical(o, n)) continue;
       if (n.trust[u] != TrustLevel.open || o.trust[u] != TrustLevel.open) {
@@ -220,14 +286,20 @@ class AirNetwork extends GlpNetwork {
   @override
   void acknowledge(String messageId) {}
   @override
-  void putKnownPeer(PubKey pk) => known.add(pk.hex);
+  void putKnownPeer(PubKey pk) {
+    known.add(pk.hex);
+    Timer.run(air._settle);
+  }
+
   @override
   void removeKnownPeer(PubKey pk) {
     known.remove(pk.hex);
     forgotten.add(pk.hex);
   }
   @override
-  bool isPeerReachable(PubKey pk) => air._at.containsKey(pk.hex);
+  bool isPeerReachable(PubKey pk) => air.sessionsByRecognition
+      ? _connected.containsKey(pk.hex)
+      : air._at.containsKey(pk.hex);
   @override
   List<Underlay> peerUnderlays(PubKey pk) => const [Underlay.pan];
   @override

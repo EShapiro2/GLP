@@ -1,0 +1,5 @@
+Nonprofit
+Nonprofit inherits from Corporation.
+A *nonprofit* is a corporation that pays none of its coins, notes or bonds to its officers.
+Bob is a person, Orga a nonprofit.
+1. ■ Nondistribution. Financial Organisation:1 Pay, only if Bob is not an officer of Orga.

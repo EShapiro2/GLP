@@ -1,0 +1,2 @@
+Digital Partnership
+Digital Partnership inherits Partnership, and inherits from Digital Corporation.

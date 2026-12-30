@@ -1,0 +1,21 @@
+offer(post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), A1). %% yes
+offer(post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 0, 2, 1, 5))), A2). %% no
+offer(post("b", "e788103ee15318fcd2af9b73b4ebbb33a903b020de7b307d71f5fed0f433e548", request(words(bread, '', '', '', '', '', '', ''), 7)), A3). %% no
+request(post("b", "e788103ee15318fcd2af9b73b4ebbb33a903b020de7b307d71f5fed0f433e548", request(words(bread, '', '', '', '', '', '', ''), 7)), A4). %% yes
+request(post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), A5). %% no
+request(post("b", "e788103ee15318fcd2af9b73b4ebbb33a903b020de7b307d71f5fed0f433e548", request(words(bread, '', '', '', '', '', '', ''), 0)), A6). %% no
+match(post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), post("b", "e788103ee15318fcd2af9b73b4ebbb33a903b020de7b307d71f5fed0f433e548", request(words(bread, '', '', '', '', '', '', ''), 7)), A7). %% yes
+match(post("b", "e788103ee15318fcd2af9b73b4ebbb33a903b020de7b307d71f5fed0f433e548", request(words(bread, '', '', '', '', '', '', ''), 9)), post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), A8). %% yes
+match(post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), post("b", "e788103ee15318fcd2af9b73b4ebbb33a903b020de7b307d71f5fed0f433e548", request(words(bread, '', '', '', '', '', '', ''), 6)), A9). %% no
+match(post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), post("b", "e788103ee15318fcd2af9b73b4ebbb33a903b020de7b307d71f5fed0f433e548", request(words(cake, '', '', '', '', '', '', ''), 9)), A10). %% no
+match(post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), post("a", "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", offer(words(bread, rye, '', '', '', '', '', ''), listing("rye bread", "pickup", 7, 2, 1, 5))), A11). %% no
+new_budget(10, A12). %% yes
+covers(0, A13). %% no
+protocol(p, bob, 12, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A14). %% bound(3)
+leaves(12, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A15). %% bound(3)
+protocol(p, bob, 2, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A16). %% bound(0)
+leaves(2, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A17). %% bound(2)
+protocol(p, bob, 0, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A18). %% unbound
+leaves(0, alice, [rel(knows, [[bob],[dan]]), rel(friend, [[bob],[carol],[dave]])], A19). %% bound(0)
+leaves(5, alice, [rel(knows, [[bob]])], A20). %% bound(5)
+protocol(p, bob, 5, alice, [], A21). %% unbound

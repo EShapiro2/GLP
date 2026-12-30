@@ -1,0 +1,5 @@
+Probe Club
+Probe Club inherits from Probe Hall.
+Alice and Carol are persons, Club a party, Slot a slot.
+1. ■ Book: Probe Hall:1, only if Club does not have Slot with any, and then Club has Slot with Carol.
+Logic pragmas.

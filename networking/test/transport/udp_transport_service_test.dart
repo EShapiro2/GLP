@@ -227,6 +227,63 @@ void main() {
         expect(service.getRemoteAddress(tempId), isNotNull);
         expect(service.peerIdForAddress(tempId), id);
       });
+
+      // A cached LAN address of a peer, dropped once three handshakes in a
+      // row reached it unanswered, has what of the peer's stands at it
+      // closed (Dan, 2026-12-20: "delete addresses that do not work
+      // anymore, perhaps after a number of times").
+      //
+      // Changed in round 1 (review M2): this test asserted that a temp path
+      // at the address was closed, whoever's it was, and that the peer's own
+      // path standing there was left; the method now closes only the peer's
+      // own path and reverse entry, so a contact not yet identified, or
+      // another peer, at that address is left.
+      test(
+          'closeLeftAddress closes the peer\'s reverse entry left at an '
+          'address, and its path standing there, and leaves another peer\'s '
+          'path and an unidentified contact there',
+          timeout: Timeout.none, () async {
+        final service = build();
+        addTearDown(service.dispose);
+        await service.initialize();
+        await service.start();
+        final loopback = _loopbackFor(service);
+        final peerHex = _hex(Uint8List.fromList(List.filled(32, 5)));
+        final otherHex = _hex(Uint8List.fromList(List.filled(32, 6)));
+        final left = AddressInfo(loopback, 40011).toAddressString();
+        final held = AddressInfo(loopback, 40012);
+        final stray = AddressInfo(loopback, 40013);
+        final other = AddressInfo(loopback, 40014);
+
+        // Dialed at the address it left; the reply from the one it holds
+        // keys the path there, and the reverse entry at the first stays.
+        final id = await service.connectToPeer(peerHex, loopback, 40011);
+        expect(await service.connectToAddress(held), isTrue);
+        expect(service.mapIncomingConnectionToPubkey(
+                held.toAddressString(), peerHex),
+            id);
+        expect(service.getRemoteAddress(id!)!.port, 40012);
+        expect(service.peerIdForAddress(left), id);
+
+        service.closeLeftAddress(left, id);
+        expect(service.peerIdForAddress(left), isNull);
+        expect(service.getRemoteAddress(id)!.port, 40012);
+
+        // Another peer's path, and a contact not yet identified, at an
+        // address the peer has left are left.
+        final otherId =
+            await service.connectToPeer(otherHex, loopback, 40014);
+        service.closeLeftAddress(other.toAddressString(), id);
+        expect(service.peerIdForAddress(other.toAddressString()), otherId);
+        expect(await service.connectToAddress(stray), isTrue);
+        service.closeLeftAddress(stray.toAddressString(), id);
+        expect(service.peerIdForAddress(stray.toAddressString()),
+            stray.toAddressString());
+
+        // The peer's own path, standing at an address it has left, goes.
+        service.closeLeftAddress(held.toAddressString(), id);
+        expect(service.getRemoteAddress(id), isNull);
+      });
     });
 
     group('send / receive', () {

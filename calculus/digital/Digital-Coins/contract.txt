@@ -1,0 +1,2 @@
+Digital Coins
+Digital Coins inherits Coins, and inherits from Digital Notes.

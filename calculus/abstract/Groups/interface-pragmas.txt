@@ -1,0 +1,13 @@
+Groups
+Interface pragmas.
+Groups: the groups Alice is a member of.
+Messages: the messages Alice received.
+Posts: the group messages Alice received.
+Message: Alice [Message] <text>
+Group: Alice [Create] <name> [Close]
+Joining and Leaving: Alice [Join]
+  Bob: Alice asks you to join her group.
+  Alice [Remove]
+  Bob [Leave]
+Group messaging: Bob [Post] <text>
+  Alice [Post own] <text>

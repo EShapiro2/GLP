@@ -24,7 +24,7 @@
 #   APPS - The apps of the contracts (programs/apps), mini-apps compiled down the cascade: GKK's, GSG's, GSN's, GSNP's, GAI's, GC's and GB's
 #   TY - The tight typing discipline: no untyped procedure and no open type off test/OPEN_TYPES
 #   NET - networking's own tests (GNA): flutter test in networking/ and networking/glue, dart test in networking/core, flutter test in servers/directory
-#   DL - the debugging log service of the phones (servers/debuglog): dart test there
+#   DL - two servers, the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service): dart test in each
 #   OR - Udi's rules kept (tools/myenglish/rules_guard.py) and check.py --test
 #
 # Every section runs unless GLP_SECTIONS names a subset ("Section selection"
@@ -68,7 +68,7 @@ MODED="$GLP_DIR/programs/tests/moded_types"
 # red nor a rot, and Section Q's rot guard reads only the KNOWN_RED entries of
 # the half that ran.  Every section stands alone: the REPL build below is made
 # for every run, and the asset step is QF's own.
-ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR"
+ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR LOAD"
 FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE OR"
 GLP_SECTIONS="${GLP_SECTIONS:-all}"
 RUN_FAST=0
@@ -146,37 +146,6 @@ KNOWN_RED_CHECKS=(
 # UTC); each entry comes off with that rewrite.  GAI on GnW, GLP 6154e1e6,
 # certifies (Section GSC's line, off at GSC-instnames); the cascade's wait on
 # GAI.txt's [Agent end] field and on the records (Cloud #15, 2026-11-10).
-# The super-app's hosting of CSSN's ported mini-app (CSSN's port of
-# 2026-10-09): GSG's to port, as it hosts the currency's mini-app at its
-# person channel; each entry comes off with that port.
-    "SG two mini-apps at once: bob connected and greeted under it"
-    "SG two mini-apps on two smartphones: and its message arrives"
-    "SG super-app hosts the child-safe platform: alice connected to bob"
-    "SG super-app hosts the child-safe platform: bob connected and greeted"
-    "SG super-app hosts the child-safe platform: no failed play"
-    "SG two mini-apps at once: alice connected under the child-safe platform"
-    "SG two mini-apps on two smartphones: the child-safe friendship holds"
-    "SG child-safe platform on two smartphones: alice is connected to bob"
-    "SG child-safe platform on two smartphones: bob is connected to alice"
-    "SG child-safe platform on two smartphones: alice's message reaches bob"
-    "SG two mini-apps at once: no failed play"
-# The super-app's checks of CSSN's hand-written program, programs/cssn as it
-# stood (its artefact refused a certificate, given as text) and its childsafe/
-# (its artefact certified; the two mini-apps at once and on two smartphones),
-# which CSSN's compiled platform replaced and deleted (CSSN #5, Code_inbox
-# 2026-10-18 21:52 UTC).  GSG's to port; GSG is dormant (Udi, 2026-10-19:
-# "mark GSG's checks of CSSN's deleted hand-written program known red, owner
-# GSG, as for the dormant Currencies and GFWC").  Each entry comes off with
-# GSG's port.
-    "SG super-app: cssn's artefact is refused a certificate"
-    "SG super-app: load_file gives cssn's artefact as text"
-    "SG super-app: the super-app installs no text"
-    "SG super-app: the child-safe platform's artefact is certified"
-    "SG two mini-apps at once: alice's swap settles"
-    "SG two mini-apps at once: bob's swap settles"
-    "SG two mini-apps on two smartphones: the currency's conversation opens"
-    "SG two mini-apps on two smartphones: alice's swap settles"
-    "SG two mini-apps on two smartphones: bob's swap settles"
 )
 KR_CHECKS=0
 
@@ -232,6 +201,9 @@ boot_person() { # boot_person <person> <output>
 }
 boot_person_sorted() { # boot_person_sorted <person> <output>
     echo "$2" | sed -e 's/^\(GLP> \)*//' | awk -v p="[$1] " 'index($0, p) == 1 && index(substr($0, length(p) + 1), "sg(") != 1 { print substr($0, length(p) + 1) }' | sort | awk '{ s = s (n++ ? ", " : "") $0 } END { print "[" s "]" }'
+}
+boot_person_but() { # boot_person_but <ERE> <person> <output>: the person's lines but those that match
+    echo "$3" | sed -e 's/^\(GLP> \)*//' | awk -v p="[$2] " 'index($0, p) == 1 { print substr($0, length(p) + 1) }' | grep -Ev "$1" | awk '{ s = s (n++ ? ", " : "") $0 } END { print "[" s "]" }'
 }
 boot_same() { # boot_same <name> <expected> <actual>
     if [ "$3" = "$2" ]; then _check_pass "$1"; else _check_fail "$1" "expected: $2; got: $3"; fi
@@ -7561,6 +7533,59 @@ rm -f "$CVA_NAMES"
 unset CONTRACT_NAMES
 echo ""
 
+# =============================================================================
+# Section VG, continued: the mapping from volition-guarded implications to
+# communicating ones (IVMAT, Section 3), and the check of the voters (Section
+# 6), cvgi.glp, held to what its test in
+# Python printed (programs/tests/vglp/cvgi/README.md), with the check of each
+# implication and random runs by the propositions of IVMAT, Section 4.
+# =============================================================================
+echo "=== Section VG: The mapping to communicating implications ==="
+echo ""
+
+CVGI="$GLP_DIR/programs/tests/vglp/cvgi"
+cvgi_tmp=$(mktemp -d "${TMPDIR:-/tmp}/cvgi.XXXXXX")
+for cvgi_n in friendship no_guard recipient coins; do
+    { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
+    cvgi_same=$(python3 "$CVA/compiler/cvgi_compare.py" "$CVGI/$cvgi_n.cvgi" "$cvgi_tmp/$cvgi_n.out" 2>&1 | tail -3)
+    check "CVGI $cvgi_n: cvgi.glp prints what cvgi.py printed" "; 0 differences; 0 literals printed twice" "$cvgi_same"
+    cvgi_ok=$(python3 "$CVA/compiler/cvgi_check.py" "$CVGI/$cvgi_n.cvgi" 2>&1 | tail -3)
+    check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
+done
+check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
+for cvgi_n in friendship payment overdue renewed computed counted one_agent message; do
+    { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
+    cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
+    cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
+    check "CVGI $cvgi_n: the check of the voters in GLP finds the recipients that its test in Python finds" "^<$cvgi_py>$" "<$cvgi_glp>"
+    check "CVGI $cvgi_n: the check of the voters succeeds" "succeeds" "$(cat "$cvgi_tmp/$cvgi_n.voters")"
+done
+check "CVGI friendship: the person introduced is a recipient of an introduction" "recipient(digital_acquaintance_2, Carol)" "$(cat "$cvgi_tmp/friendship.voters")"
+check "CVGI payment: the payee is a recipient of the payment" "recipient(payment_2, Bob)" "$(cat "$cvgi_tmp/payment.voters")"
+check_not "CVGI overdue: the payee votes on the payment, which a mark of his forbids" "recipient(payment_2" "$(cat "$cvgi_tmp/overdue.voters")"
+check_not "CVGI renewed: the payee votes on the payment, since a renewal adds the payer's atom again" "recipient(payment_2" "$(cat "$cvgi_tmp/renewed.voters")"
+check_not "CVGI computed: the payee votes on the payment, since a phrase of his act is computed from his credits" "recipient(payment_2" "$(cat "$cvgi_tmp/computed.voters")"
+check_not "CVGI counted: the payee votes on the payment, since it requires a counted atom of him" "recipient(payment_2" "$(cat "$cvgi_tmp/counted.voters")"
+check_not "CVGI one_agent: the person who joins votes, since the invited may be one agent with the inviter" "recipient(q_3" "$(cat "$cvgi_tmp/one_agent.voters")"
+check "CVGI message: the receiver of a message is its recipient, though the sender may be the receiver" "recipient(p_2, Bob)" "$(cat "$cvgi_tmp/message.voters")"
+rm -rf "$cvgi_tmp"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
+check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/no_guard.cvgi" no_guard --runs 10 --seed 1 2>&1 | tail -3)
+check "CVGI no_guard: 10 random runs, an act with no guard removes the wills of its volition" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 3 --seed 1 2>&1 | tail -3)
+check "CVGI coins: 3 random runs, with counted atoms and one agent for several variables" "3 runs of coins, 0 with a failure" "$cvgi_runs"
+algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")
+check "The algorithms of the computable phrases: each goal of each NAME.test.txt gives its value (IVMAT, Appendix B)" "^exit 0$" "$algs_out"
+prag_out=$(sh "$CVA/platform/pragmas_test.sh" 2>&1; echo "exit $?")
+check "The reader of the pragmas by Appendix B of IVMAT: four contracts, and each planted fault is found" "^exit 0$" "$prag_out"
+type_out=$(sh "$CVA/platform/types_test.sh" 2>&1; echo "exit $?")
+check "The types of the values in the acts, by W6 and W8 of the Calculus: a wrong type is named with its act" "^exit 0$" "$type_out"
+plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
+check "The programs of six contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
+app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
+check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
+echo ""
 
 fi  # Section VG
 
@@ -8958,6 +8983,18 @@ check "MB8 nearby: remove(nearby(pan)) closes the stream" "\[alice\] closed$" "$
 check_not "MB8 nearby: nothing is gone while the adjacency stands" "\[alice\] gone(" "$mb8"
 check_not "MB8 no failed goal" "→ failed" "$mb8"
 
+# MB9: a fired timer wakes its agent (GLP Task 5a, 2026-12-17; IGLP, Implementation Notes, "Event-driven execution", which lists the start, a delivered message, the person's act and a place event as an agent's events: a fired timer is one more, a point for the paper's owner).  alice alone, with no peer, no person's act and no message, arms wait_until(T + 500) at her start and tells her person armed(T); when the timer fires her waiter runs and tells her person fired(T2) (timer_wake_boot.glp).  The play's horizon is :timers 2000: the boot settles once every timer due within 2000 ms of its call to settle, made as soon as the agents are started, has fired and its work is done, and the play's one timer, 500 ms, falls well inside it.  Until 2026-12-17 the firing woke the waiter and nothing ran it, and the boot settled at once with armed(T) alone.
+mb9=$("$REPL_RUN" <<HEREDOC
+:timers 2000
+:boot $GLP_DIR/programs/tests/multiagent/timer_wake_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "MB9 timer wake: the boot settles with one agent" "Boot settled: 1 agents" "$mb9"
+check "MB9 timer wake: alice arms the timer at her start" "\[alice\] armed([0-9]*)$" "$mb9"
+check "MB9 timer wake: the fired timer runs alice's waiter with no other event, the boot settling only after it" "\[alice\] fired([0-9]*)$" "$mb9"
+check_not "MB9 no failed goal" "→ failed" "$mb9"
+
 echo ""
 fi  # Section MB
 
@@ -9093,54 +9130,39 @@ if _section RV; then
 # self.glp, which exports it; each check holds the goal to the answer the
 # test's own comment states.  _rv_answer N is the REPL's answer to the Nth
 # goal posted: the text from the (N+1)th prompt to the next, the first prompt
-# answering the load.  The agent admits by key: each request carries the
-# other party's signature over the pair attest(PkA, PkB), checked by its
-# signer and its term, and no source identity is read (GSA, "Distribution and
-# Activation", "Reconnection"; GSA #2's task of 2026-11-07).  Under the plain
-# REPL the tests' own signatures are the only ones that verify, so a
-# present carrying a made-up one is rejected; what
-# peer_address/2 reports, address(S) or none, is given to the agent's
-# dispatch on it directly.  Tests 22 and 25 have their test program sign the
-# pair under its own key, so a present is admitted and reaches
-# peer_address/2, which with no networking layer bound assigns none (IGLP,
-# "One interface"); tests 23 and 24 give the dispatch on what signature/2
-# reports its forms directly, the two of a pair made under different
-# programs admitted and every other refused.  punch_udp/1 is the root's,
-# which there returns having done nothing; rv_client.glp and fmrv.glp carried
-# stubs of it until 2026-10-10.
+# answering the load.  Reconnection is Rendezvous:4 as Udi approved it,
+# 2026-12-05 21:00 UTC (GSA paper 977f9eb, Section 4.2, "Reconnection"),
+# its terms those of GNA, Section 6, "Reconnection": Permit, a permission of B's, permission(B, A, Rv,
+# RvAddr, Serial) signed by B; Reach, A presenting it, reach(A, Signed,
+# Reply), Signed reach(A, Perm) signed by A, admitted where B signed the
+# permission, it names A and the agent, and B has not withdrawn it, and
+# answered with B's key and address while B is given A's over its session,
+# punch(A, AddrA); Withdraw, withdraw(B, Signed, Reply), Signed withdraw(B,
+# Perm) signed by B, admitted where the permission is B's, once, the agent
+# then holding permission_withdrawn(Id, Perm), the Logic pragmas' predicate
+# (GLP 382927ac7).  The agent admits by key and reads no source identity.  Under
+# the plain REPL the tests' own signatures are the only ones that verify;
+# what peer_address/2 reports, address(S) or none, is given to the agent's
+# dispatch on it directly, and with no networking layer bound it assigns
+# none (IGLP, "One interface").  punch_udp/1 is the root's, which there
+# returns having done nothing.
 echo "=== Section RV: Rendezvous example (GNA) ==="
 echo ""
 
 rv_out=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/examples/rendezvous
-test1_presented_stored(P1).
-test2_other_presented_stored(P2).
-test3_match_a_second(RA3, RB3, P3).
-test4_match_b_second(RA4, RB4, P4).
-test5_find_presented_no_match(P5).
-test6_find_presented_skip_then_match(RA6, RB6, P6).
-test7_agent_single_present(R7).
-test8_b_then_a_rejected(RA8, RB8).
-test9_two_presents_rejected(R91, R92).
-test10_a_then_b_rejected(RA10, RB10).
-test11_present_rejected(R11).
-test12_rejected_does_not_block_stream(R121, R122, RB12).
-test13_dispatch_refuses(R131, R132, R133, R134).
-test14_own_signature_rejected(R14).
-test15_match_on_none(R15, P15).
-test16_match_on_address(RA16, RB16, P16).
-test17_other_dispatch_refuses(R171, R172, R173, R174).
-test18_unverified_present_not_matched(RB18, RA18).
-test19_present_pair_out_of_order(R19).
-test20_match_other_on_none(RB20, P20).
-test21_match_other_on_address(RA21, RB21, P21).
-client1_make_present(M1, CR1).
-client2_make_present_other(M2, CR2).
-client3_full_scenario_a_first(CA3, CB3).
-client4_full_scenario_b_first(CA4, CB4).
-client5_full_scenario_with_handlers.
-client6_bad_signature(CA6, CB6).
-client7_handle_reply_punch.
+reach1_addresses(RA1, O1).
+reach2_no_address(R21, O21, R22, O22).
+reach6_lookup(W61, W62, W63).
+reach7_withdraw(R71, R72, P7).
+reach8_withdraw_refused(R81, R82, R83, R84, R85, P8).
+reach9_withdrawer_refused(R91, R92, R93, R94, P9).
+client1_make_reach(M1, CR1).
+client2_make_withdraw(M2, CR2).
+client3_through_agent(CA3, CB3, CO3).
+client4_with_handlers.
+client5_handle_reply_punch.
+client6_handle_punch.
 fmrv1_addr_update.
 fmrv2_mediate(FA2, FC2).
 fmrv3_punch_to.
@@ -9149,10 +9171,12 @@ fmrv5_mediate_unknown(FA5).
 fmrv6_punch_to_not_found.
 fmrv7_mediate_unknown_from(FA7).
 :trace
-test22_present_admitted_no_layer(S22, RB22, RA22).
-test23_admitted_under_any_program(RA23, RB23).
-test24_refused(R241, R242, R243, R244, R245, R246, R247, R248).
-test25_server_admits_by_key(RA25, RR25).
+reach3_refused(R31, R32, R33, R34, R35, R36, O3).
+reach4_withdrawn_refused(R4, P4, O4).
+reach5_admitted_no_layer(R5, P5, O5).
+reach10_through_agent(S10, R101, R102, W10, R103, W102, O10).
+reach11_refused_through_agent(R111, R112, W11).
+reach12_server(W12, R12).
 test26_register(RI26, P26).
 test27_register_refused(R271, R272, R273, R274, P27).
 test28_register_once(R280, R281, R282, R283, P281, P282, P283).
@@ -9171,8 +9195,8 @@ test40_prune_used(RI40, P401, P402).
 test41_used_dropped_through_agent(RD41, RK41).
 test42_redeem_not_signed_by_recipient(RI42, R421, R422).
 test43_redeemer_refused(R431, R432, R433, R434, R435, RI43, P43).
-test44_present_twice_replaces(R442, R441, P44).
-test45_replaced_then_matched(R451, R452, RB45, P45).
+reach13_reacher_refused(R131, R132, R133, R134, O13).
+test44_redeem_own_link(RI44, R441, R442, P44).
 :quit
 HEREDOC
 2>&1)
@@ -9181,156 +9205,115 @@ _rv_answer() {
 }
 check "RV rendezvous loads as a program" "Loaded program" "$(_rv_answer 0)"
 
-# rv_agent_test.glp
-check "RV agent test1 succeeds" "^→ succeeds$" "$(_rv_answer 1)"
-check "RV agent test1: A presents first, its present is held" "^P1 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 1)"
-check "RV agent test2 succeeds" "^→ succeeds$" "$(_rv_answer 2)"
-check "RV agent test2: B presents first, its present is held with B's address" "^P2 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 2)"
-check "RV agent test3 succeeds" "^→ succeeds$" "$(_rv_answer 3)"
-check "RV agent test3: A after B, A punches to B's key and address" "^RA3 = punch(bob, addr_b)$" "$(_rv_answer 3)"
-check "RV agent test3: A after B, B punches to A's key and address" "^RB3 = punch(alice, addr_a)$" "$(_rv_answer 3)"
-check "RV agent test3: A after B, nothing left pending" "^P3 = \[\]$" "$(_rv_answer 3)"
-check "RV agent test4 succeeds" "^→ succeeds$" "$(_rv_answer 4)"
-check "RV agent test4: B after A, A punches to B's key and address" "^RA4 = punch(bob, addr_b)$" "$(_rv_answer 4)"
-check "RV agent test4: B after A, B punches to A's key and address" "^RB4 = punch(alice, addr_a)$" "$(_rv_answer 4)"
-check "RV agent test4: B after A, nothing left pending" "^P4 = \[\]$" "$(_rv_answer 4)"
-check "RV agent test5 succeeds" "^→ succeeds$" "$(_rv_answer 5)"
-check "RV agent test5: another pair's present passes, A's is held after it" "^P5 = \[presented(carol, dave, addr_c, X[0-9]*), presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 5)"
-check "RV agent test6 succeeds" "^→ succeeds$" "$(_rv_answer 6)"
-check "RV agent test6: past another pair's entry, A punches to B's key and address" "^RA6 = punch(bob, addr_b)$" "$(_rv_answer 6)"
-check "RV agent test6: past another pair's entry, B punches to A's key and address" "^RB6 = punch(alice, addr_a)$" "$(_rv_answer 6)"
-check "RV agent test6: the other pair's entry is left pending" "^P6 = \[presented(carol, dave, addr_c, X[0-9]*)\]$" "$(_rv_answer 6)"
-check "RV agent test7: the agent terminates on the empty stream" "^→ succeeds$" "$(_rv_answer 7)"
-check "RV agent test7: an unsigned present is rejected" "^R7 = rejected$" "$(_rv_answer 7)"
-check "RV agent test8 succeeds" "^→ succeeds$" "$(_rv_answer 8)"
-check "RV agent test8: B presents then A, the unsigned present of A is rejected" "^RA8 = rejected$" "$(_rv_answer 8)"
-check "RV agent test8: B presents then A, the unsigned present of B is rejected" "^RB8 = rejected$" "$(_rv_answer 8)"
-check "RV agent test9 succeeds" "^→ succeeds$" "$(_rv_answer 9)"
-check "RV agent test9: two presents of unrelated pairs, the first is rejected" "^R91 = rejected$" "$(_rv_answer 9)"
-check "RV agent test9: two presents of unrelated pairs, the second is rejected" "^R92 = rejected$" "$(_rv_answer 9)"
-check "RV agent test10 succeeds" "^→ succeeds$" "$(_rv_answer 10)"
-check "RV agent test10: A presents then B, the unsigned present of A is rejected" "^RA10 = rejected$" "$(_rv_answer 10)"
-check "RV agent test10: A presents then B, the unsigned present of B is rejected" "^RB10 = rejected$" "$(_rv_answer 10)"
-check "RV agent test11 succeeds" "^→ succeeds$" "$(_rv_answer 11)"
-check "RV agent test11: an invalid signature is rejected" "^R11 = rejected$" "$(_rv_answer 11)"
-check "RV agent test12 succeeds" "^→ succeeds$" "$(_rv_answer 12)"
-check "RV agent test12: the first present is rejected" "^R121 = rejected$" "$(_rv_answer 12)"
-check "RV agent test12: the present behind B's is rejected" "^R122 = rejected$" "$(_rv_answer 12)"
-check "RV agent test12: B's present behind a rejection is consumed and rejected" "^RB12 = rejected$" "$(_rv_answer 12)"
-check "RV agent test13 succeeds" "^→ succeeds$" "$(_rv_answer 13)"
-check "RV agent test13: unsigned is refused" "^R131 = rejected$" "$(_rv_answer 13)"
-check "RV agent test13: another signer is refused" "^R132 = rejected$" "$(_rv_answer 13)"
-check "RV agent test13: another term is refused" "^R133 = rejected$" "$(_rv_answer 13)"
-check "RV agent test13: the requester's own signature is refused" "^R134 = rejected$" "$(_rv_answer 13)"
-check "RV agent test14 succeeds" "^→ succeeds$" "$(_rv_answer 14)"
-check "RV agent test14: a verified signature of the requester's own is rejected" "^R14 = rejected$" "$(_rv_answer 14)"
-check "RV agent test15 succeeds" "^→ succeeds$" "$(_rv_answer 15)"
-check "RV agent test15: the layer observes no address for A, the present is rejected" "^R15 = rejected$" "$(_rv_answer 15)"
-check "RV agent test15: the layer observes no address for A, B's present is left held" "^P15 = \[presented(bob, alice, addr_b, X[0-9]*)\]$" "$(_rv_answer 15)"
-check "RV agent test16 succeeds" "^→ succeeds$" "$(_rv_answer 16)"
-check "RV agent test16: the layer observes A's address, A punches to B's key and address" "^RA16 = punch(bob, addr_b)$" "$(_rv_answer 16)"
-check "RV agent test16: the layer observes A's address, B punches to it" "^RB16 = punch(alice, addr_a)$" "$(_rv_answer 16)"
-check "RV agent test16: the layer observes A's address, nothing left pending" "^P16 = \[\]$" "$(_rv_answer 16)"
-check "RV agent test17 succeeds" "^→ succeeds$" "$(_rv_answer 17)"
-check "RV agent test17: an unsigned present of B's is refused" "^R171 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: a present of B's signed by B itself is refused" "^R172 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: a present of B's over the pair out of order is refused" "^R173 = rejected$" "$(_rv_answer 17)"
-check "RV agent test17: a present of B's signed by a third party is refused" "^R174 = rejected$" "$(_rv_answer 17)"
-check "RV agent test18 succeeds" "^→ succeeds$" "$(_rv_answer 18)"
-check "RV agent test18: an unverified present is rejected" "^RB18 = rejected$" "$(_rv_answer 18)"
-check "RV agent test18: an unverified present leaves A, whose present is held, untold" "^RA18 = <unbound>$" "$(_rv_answer 18)"
-check "RV agent test19 succeeds" "^→ succeeds$" "$(_rv_answer 19)"
-check "RV agent test19: a present over the pair out of order is refused" "^R19 = rejected$" "$(_rv_answer 19)"
-check "RV agent test20 succeeds" "^→ succeeds$" "$(_rv_answer 20)"
-check "RV agent test20: the layer observes no address for B, its present is rejected" "^RB20 = rejected$" "$(_rv_answer 20)"
-check "RV agent test20: the layer observes no address for B, A's present is left held" "^P20 = \[presented(alice, bob, addr_a, X[0-9]*)\]$" "$(_rv_answer 20)"
-check "RV agent test21 succeeds" "^→ succeeds$" "$(_rv_answer 21)"
-check "RV agent test21: the layer observes B's address, A punches to it" "^RA21 = punch(bob, addr_b)$" "$(_rv_answer 21)"
-check "RV agent test21: the layer observes B's address, B punches to A's key and address" "^RB21 = punch(alice, addr_a)$" "$(_rv_answer 21)"
-check "RV agent test21: the layer observes B's address, nothing left pending" "^P21 = \[\]$" "$(_rv_answer 21)"
+# rv_agent_test.glp, reach1 to reach9: the dispatch given its forms directly
+check "RV agent reach1 succeeds" "^→ succeeds$" "$(_rv_answer 1)"
+check "RV agent reach1: the layer observes both, A is given B's key and address" "^RA1 = punch(bob, addr_b)$" "$(_rv_answer 1)"
+check "RV agent reach1: and B is given A's key and address over its session (Rendezvous:4, Reach)" "^O1 = \[msg(bob, punch(alice, addr_a))\]$" "$(_rv_answer 1)"
+check "RV agent reach2 succeeds" "^→ succeeds$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for A, refused" "^R21 = rejected$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for A, nothing sent to B" "^O21 = \[\]$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for B, refused" "^R22 = rejected$" "$(_rv_answer 2)"
+check "RV agent reach2: no address observed for B, nothing sent" "^O22 = \[\]$" "$(_rv_answer 2)"
+check "RV agent reach6 succeeds" "^→ succeeds$" "$(_rv_answer 3)"
+check "RV agent reach6: the permission withdrawn is found by the whole term, another serial beside it" "^W61 = yes$" "$(_rv_answer 3)"
+check "RV agent reach6: a permission of another serial is another" "^W62 = no$" "$(_rv_answer 3)"
+check "RV agent reach6: nothing withdrawn, none found" "^W63 = no$" "$(_rv_answer 3)"
+check "RV agent reach7 succeeds" "^→ succeeds$" "$(_rv_answer 4)"
+check "RV agent reach7: B withdraws his permission, answered withdrawn (Rendezvous:4, Withdraw)" "^R71 = withdrawn$" "$(_rv_answer 4)"
+check "RV agent reach7: a second withdrawal of it, under another program, refused, the permission held withdrawn" "^R72 = rejected$" "$(_rv_answer 4)"
+check "RV agent reach7: held withdrawn once, the other entries kept" "^P7 = \[invited(carol, 7, X[0-9]*), permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1))\]$" "$(_rv_answer 4)"
+check "RV agent reach8 succeeds" "^→ succeeds$" "$(_rv_answer 5)"
+check "RV agent reach8: an unsigned permission is not withdrawn" "^R81 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: a permission signed by the person it names, not the withdrawer, is not withdrawn" "^R82 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: a permission naming another first is not withdrawn" "^R83 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: a term with no serial is not withdrawn" "^R84 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: another term is not withdrawn" "^R85 = rejected$" "$(_rv_answer 5)"
+check "RV agent reach8: nothing held withdrawn" "^P8 = \[\]$" "$(_rv_answer 5)"
+check "RV agent reach9 succeeds" "^→ succeeds$" "$(_rv_answer 6)"
+check "RV agent reach9: an unsigned withdrawal is refused" "^R91 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: a withdrawal signed by another than the withdrawer is refused" "^R92 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: a withdrawal naming another withdrawer is refused" "^R93 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: another term is refused" "^R94 = rejected$" "$(_rv_answer 6)"
+check "RV agent reach9: nothing held withdrawn" "^P9 = \[\]$" "$(_rv_answer 6)"
 
 # rv_client_test.glp
-check "RV client test1 succeeds" "^→ succeeds$" "$(_rv_answer 22)"
-check "RV client test1: make_present builds present(A, B, Sig, Reply)" "^M1 = present(alice, bob, sig_ab, X[0-9]*)$" "$(_rv_answer 22)"
-check "RV client test1: make_present leaves the reply unbound" "^CR1 = <unbound>$" "$(_rv_answer 22)"
-check "RV client test2 succeeds" "^→ succeeds$" "$(_rv_answer 23)"
-check "RV client test2: the other friend's present is the same request, present(B, A, Sig, Reply)" "^M2 = present(bob, alice, sig_ba, X[0-9]*)$" "$(_rv_answer 23)"
-check "RV client test2: make_present leaves the other's reply unbound" "^CR2 = <unbound>$" "$(_rv_answer 23)"
-check "RV client test3 succeeds" "^→ succeeds$" "$(_rv_answer 24)"
-check "RV client test3: A first, A's unsigned present is rejected" "^CA3 = rejected$" "$(_rv_answer 24)"
-check "RV client test3: A first, B's unsigned present is rejected" "^CB3 = rejected$" "$(_rv_answer 24)"
-check "RV client test4 succeeds" "^→ succeeds$" "$(_rv_answer 25)"
-check "RV client test4: B first, A's unsigned present is rejected" "^CA4 = rejected$" "$(_rv_answer 25)"
-check "RV client test4: B first, B's unsigned present is rejected" "^CB4 = rejected$" "$(_rv_answer 25)"
-check "RV client test5: both rejected replies take handle_reply's rejected arm" "^→ succeeds$" "$(_rv_answer 26)"
-check "RV client test6 succeeds" "^→ succeeds$" "$(_rv_answer 27)"
-check "RV client test6: a bad signature is rejected" "^CA6 = rejected$" "$(_rv_answer 27)"
-check "RV client test6: B's unsigned present is rejected" "^CB6 = rejected$" "$(_rv_answer 27)"
-check "RV client test7: handle_reply dispatches punch(Key, Addr) to declare and punch_udp" "^→ succeeds$" "$(_rv_answer 28)"
+check "RV client test1 succeeds" "^→ succeeds$" "$(_rv_answer 7)"
+check "RV client test1: make_reach builds reach(A, Signed, Reply)" "^M1 = reach(alice, signed_r, X[0-9]*)$" "$(_rv_answer 7)"
+check "RV client test1: make_reach leaves the reply unbound" "^CR1 = <unbound>$" "$(_rv_answer 7)"
+check "RV client test2 succeeds" "^→ succeeds$" "$(_rv_answer 8)"
+check "RV client test2: make_withdraw builds withdraw(B, Signed, Reply)" "^M2 = withdraw(bob, signed_w, X[0-9]*)$" "$(_rv_answer 8)"
+check "RV client test2: make_withdraw leaves the reply unbound" "^CR2 = <unbound>$" "$(_rv_answer 8)"
+check "RV client test3 succeeds" "^→ succeeds$" "$(_rv_answer 9)"
+check "RV client test3: a Reach with no signed term is refused" "^CA3 = rejected$" "$(_rv_answer 9)"
+check "RV client test3: a withdrawal with no signed term is refused" "^CB3 = rejected$" "$(_rv_answer 9)"
+check "RV client test3: nothing is sent to the person named" "^CO3 = \[\]$" "$(_rv_answer 9)"
+check "RV client test4: both rejected replies take handle_reply's rejected arm" "^→ succeeds$" "$(_rv_answer 10)"
+check "RV client test5: handle_reply dispatches punch(Key, Addr) to declare and punch_udp, and takes withdrawn" "^→ succeeds$" "$(_rv_answer 11)"
+check "RV client test6: handle_punch dispatches the server's punch(Key, Addr) to declare and punch_udp" "^→ succeeds$" "$(_rv_answer 12)"
 
 # friend_mediated_rendezvous_test.glp
-check "RV fmrv test1: an addr_update is consumed" "^→ succeeds$" "$(_rv_answer 29)"
-check "RV fmrv test2 succeeds" "^→ succeeds$" "$(_rv_answer 30)"
-check "RV fmrv test2: alice is sent carol's address" "^FA2 = \[msg(bob, alice, punch_to(found(addr_carol))) | X[0-9]*\]$" "$(_rv_answer 30)"
-check "RV fmrv test2: carol is sent alice's address" "^FC2 = \[msg(bob, carol, punch_to(found(addr_alice))) | X[0-9]*\]$" "$(_rv_answer 30)"
-check "RV fmrv test3: punch_to(found(Addr)) calls punch_udp" "^→ succeeds$" "$(_rv_answer 31)"
-check "RV fmrv test4: the empty stream terminates" "^→ succeeds$" "$(_rv_answer 32)"
-check "RV fmrv test5 succeeds" "^→ succeeds$" "$(_rv_answer 33)"
-check "RV fmrv test5: mediation to an unknown peer sends alice not_found" "^FA5 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 33)"
-check "RV fmrv test6: punch_to(not_found) is a no-op" "^→ succeeds$" "$(_rv_answer 34)"
-check "RV fmrv test7 succeeds" "^→ succeeds$" "$(_rv_answer 35)"
-check "RV fmrv test7: an unknown requester sends alice not_found" "^FA7 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 35)"
+check "RV fmrv test1: an addr_update is consumed" "^→ succeeds$" "$(_rv_answer 13)"
+check "RV fmrv test2 succeeds" "^→ succeeds$" "$(_rv_answer 14)"
+check "RV fmrv test2: alice is sent carol's address" "^FA2 = \[msg(bob, alice, punch_to(found(addr_carol))) | X[0-9]*\]$" "$(_rv_answer 14)"
+check "RV fmrv test2: carol is sent alice's address" "^FC2 = \[msg(bob, carol, punch_to(found(addr_alice))) | X[0-9]*\]$" "$(_rv_answer 14)"
+check "RV fmrv test3: punch_to(found(Addr)) calls punch_udp" "^→ succeeds$" "$(_rv_answer 15)"
+check "RV fmrv test4: the empty stream terminates" "^→ succeeds$" "$(_rv_answer 16)"
+check "RV fmrv test5 succeeds" "^→ succeeds$" "$(_rv_answer 17)"
+check "RV fmrv test5: mediation to an unknown peer sends alice not_found" "^FA5 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 17)"
+check "RV fmrv test6: punch_to(not_found) is a no-op" "^→ succeeds$" "$(_rv_answer 18)"
+check "RV fmrv test7 succeeds" "^→ succeeds$" "$(_rv_answer 19)"
+check "RV fmrv test7: an unknown requester sends alice not_found" "^FA7 = \[msg(bob, alice, punch_to(not_found)) | X[0-9]*\]$" "$(_rv_answer 19)"
 
-# rv_agent_test.glp test 22, posted under :trace (answer 36 is the :trace
-# command's): the admitting path.  The test program signs the pair of
-# self_key's K and bob under K, so bob's present for K verifies and is
-# admitted, under the test program, which is no social graph's; the trace
-# shows the agent's peer_address/2 call, which only an admitted request
-# makes, and with no layer bound it assigns none (IGLP, "One interface"), so
-# bob is rejected and K, waiting, is told nothing.
+# rv_agent_test.glp reach3 to reach5 and reach10 to reach12, posted under
+# :trace (answer 20 is the :trace command's): a refused Reach reads no
+# address, and an admitted one reads the addresses of the presenter and of
+# the person whose permission it is, none with no layer bound, so it is
+# refused there.
+_rv_pa() { printf '%s\n' "$1" | grep -c '^:peer_address('; }
 rv_key="\('[0-9][0-9a-f]\{63\}'\|[a-f][0-9a-f]\{63\}\)"
-check "RV agent test22 succeeds" "^→ succeeds$" "$(_rv_answer 37)"
-check "RV agent test22: the present's signature verifies, A's own over the pair in the fixed order" "^S22 = signed($rv_key, $rv_key, attest(\(\1, bob\|bob, \1\)))$" "$(_rv_answer 37)"
-check "RV agent test22: the admitted present reaches the layer, which observes no address for B" "^:peer_address(bob, none) :- true$" "$(_rv_answer 37)"
-check "RV agent test22: no address observed for B, the admitted present is rejected" "^RB22 = rejected$" "$(_rv_answer 37)"
-check "RV agent test22: no address observed for B, A, whose present is held, is told nothing" "^RA22 = <unbound>$" "$(_rv_answer 37)"
-
-# rv_agent_test.glp test 23, under :trace: alice's present for bob carrying
-# bob's signature over the pair made under one program, and bob's present
-# for alice carrying alice's made under another; both admitted, each reading
-# its requester's address, none with no layer bound, so both rejected there.
-rv_23=$(_rv_answer 38)
-check "RV agent test23 succeeds" "^→ succeeds$" "$rv_23"
-check "RV agent test23: alice's present, bob's signature made under one program, is admitted and reaches the layer" "^:peer_address(alice, none) :- true$" "$rv_23"
-check "RV agent test23: bob's present, alice's signature made under another, is admitted and reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_23"
-check "RV agent test23: alice's admitted present is rejected, the layer observing no address" "^RA23 = rejected$" "$rv_23"
-check "RV agent test23: bob's admitted present is rejected, the layer observing no address" "^RB23 = rejected$" "$rv_23"
-
-# rv_agent_test.glp test 24, under :trace: unsigned, another signer, another
-# term and the pair out of order, each on alice's present and on bob's,
-# refused before any address is read.
-rv_24=$(_rv_answer 39)
-check "RV agent test24 succeeds" "^→ succeeds$" "$rv_24"
-check "RV agent test24: no refused request reaches the layer" "^0$" "$(printf '%s\n' "$rv_24" | grep -c '^:peer_address(')"
-check "RV agent test24: an unsigned present of alice's is refused" "^R241 = rejected$" "$rv_24"
-check "RV agent test24: a present of alice's signed by another key is refused" "^R242 = rejected$" "$rv_24"
-check "RV agent test24: a present of alice's signed over another term is refused" "^R243 = rejected$" "$rv_24"
-check "RV agent test24: a present of alice's over the pair out of order is refused" "^R244 = rejected$" "$rv_24"
-check "RV agent test24: an unsigned present of bob's is refused" "^R245 = rejected$" "$rv_24"
-check "RV agent test24: a present of bob's signed by another key is refused" "^R246 = rejected$" "$rv_24"
-check "RV agent test24: a present of bob's signed over another term is refused" "^R247 = rejected$" "$rv_24"
-check "RV agent test24: a present of bob's over the pair out of order is refused" "^R248 = rejected$" "$rv_24"
-
-# rv_agent_test.glp test 25, under :trace: through rv_server/2, given no
-# program identity, bob's present for K carrying K's verified signature is
-# admitted and reads bob's address; K's present for bob carrying the same,
-# K's own, is refused without reading one.
-rv_25=$(_rv_answer 40)
-check "RV agent test25 succeeds" "^→ succeeds$" "$rv_25"
-check "RV agent test25: only the present signed by the key it names reaches the layer" "^1$" "$(printf '%s\n' "$rv_25" | grep -c '^:peer_address(')"
-check "RV agent test25: the present signed by the key it names reaches the layer" "^:peer_address(bob, none) :- true$" "$rv_25"
-check "RV agent test25: the admitted present is rejected for the address none" "^RA25 = rejected$" "$rv_25"
-check "RV agent test25: the present carrying the presenter's own signature is rejected" "^RR25 = rejected$" "$rv_25"
+rv_r3=$(_rv_answer 21)
+check "RV agent reach3 succeeds" "^→ succeeds$" "$rv_r3"
+check "RV agent reach3: no refused Reach reaches the layer" "^0$" "$(_rv_pa "$rv_r3")"
+check "RV agent reach3: an unsigned permission is refused" "^R31 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission signed by another than the key it names first is refused" "^R32 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission naming another than the presenter is refused" "^R33 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission naming another server is refused" "^R34 = rejected$" "$rv_r3"
+check "RV agent reach3: a term with no serial is refused" "^R35 = rejected$" "$rv_r3"
+check "RV agent reach3: a permission presented by its own signer is refused" "^R36 = rejected$" "$rv_r3"
+check "RV agent reach3: nothing is sent" "^O3 = \[\]$" "$rv_r3"
+rv_r4=$(_rv_answer 22)
+check "RV agent reach4 succeeds" "^→ succeeds$" "$rv_r4"
+check "RV agent reach4: a permission held withdrawn does not reach the layer" "^0$" "$(_rv_pa "$rv_r4")"
+check "RV agent reach4: a permission held withdrawn is refused" "^R4 = rejected$" "$rv_r4"
+check "RV agent reach4: the withdrawal is kept" "^P4 = \[permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1))\]$" "$rv_r4"
+rv_r5=$(_rv_answer 23)
+check "RV agent reach5 succeeds" "^→ succeeds$" "$rv_r5"
+check "RV agent reach5: an admitted permission, under any program, reads the presenter's address" "^:peer_address(alice, none) :- true$" "$rv_r5"
+check "RV agent reach5: and the address of the person whose permission it is" "^:peer_address(bob, none) :- true$" "$rv_r5"
+check "RV agent reach5: no address observed, refused there" "^R5 = rejected$" "$rv_r5"
+check "RV agent reach5: a permission given again, of a new serial, admitted though the earlier is withdrawn; the withdrawals kept, and the admitted Reach adds nothing, a permission not spent by use" "^P5 = \[permission_withdrawn(rv, permission(bob, alice, rv, rv_addr, 1)), permission_withdrawn(rv, permission(dave, alice, rv, rv_addr, 2))\]$" "$rv_r5"
+check "RV agent reach5: nothing is sent" "^O5 = \[\]$" "$rv_r5"
+rv_r10=$(_rv_answer 24)
+check "RV agent reach10 succeeds" "^→ succeeds$" "$rv_r10"
+check "RV agent reach10: the permission made by sign/3 names its signer twice, the server and the serial" "^S10 = signed($rv_key, $rv_key, permission(\1, \1, rv, rv_addr, 1))$" "$rv_r10"
+check "RV agent reach10: the two Reaches before the withdrawal are both admitted, a permission not spent by use, each reading two addresses" "^4$" "$(_rv_pa "$rv_r10")"
+check "RV agent reach10: the first Reach, no address observed, refused there" "^R101 = rejected$" "$rv_r10"
+check "RV agent reach10: the second Reach, no address observed, refused there" "^R102 = rejected$" "$rv_r10"
+check "RV agent reach10: the signer withdraws the permission" "^W10 = withdrawn$" "$rv_r10"
+check "RV agent reach10: the Reach after the withdrawal is refused" "^R103 = rejected$" "$rv_r10"
+check "RV agent reach10: a second withdrawal is refused" "^W102 = rejected$" "$rv_r10"
+check "RV agent reach10: nothing is sent" "^O10 = \[\]$" "$rv_r10"
+rv_r11=$(_rv_answer 25)
+check "RV agent reach11 succeeds" "^→ succeeds$" "$rv_r11"
+check "RV agent reach11: no request reaches the layer" "^0$" "$(_rv_pa "$rv_r11")"
+check "RV agent reach11: a permission naming another server is refused" "^R111 = rejected$" "$rv_r11"
+check "RV agent reach11: a permission presented by another than the person it names is refused" "^R112 = rejected$" "$rv_r11"
+check "RV agent reach11: the withdrawal of a permission naming another server is admitted, the permission the withdrawer's" "^W11 = withdrawn$" "$rv_r11"
+rv_r12=$(_rv_answer 26)
+check "RV agent reach12 succeeds" "^→ succeeds$" "$rv_r12"
+check "RV agent reach12: through rv_server/3, the envelope taken off, the permission withdrawn" "^W12 = withdrawn$" "$rv_r12"
+check "RV agent reach12: and a Reach with it then refused" "^R12 = rejected$" "$rv_r12"
+check "RV agent reach12: without reading an address" "^0$" "$(_rv_pa "$rv_r12")"
 
 # rv_agent_test.glp tests 26 to 37, under :trace: invitation links (GNA
 # Section 6, "Invitation links").  A link is invitation(I, Rv, RvAddr,
@@ -9347,19 +9330,18 @@ check "RV agent test25: the present carrying the presenter's own signature is re
 # layer bound, assigns none.
 # A key as the trace prints it, unquoted whatever its first character.
 rv_tkey="\('\?[0-9a-f]\{64\}'\?\)"
-_rv_pa() { printf '%s\n' "$1" | grep -c '^:peer_address('; }
-rv_26=$(_rv_answer 41)
+rv_26=$(_rv_answer 27)
 check "RV agent test26 succeeds" "^→ succeeds$" "$rv_26"
 check "RV agent test26: a registration signed by the inviter it names enters the serial as unused" "^P26 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_26"
 check "RV agent test26: the registered inviter waits for the redemption" "^RI26 = <unbound>$" "$rv_26"
-rv_27=$(_rv_answer 42)
+rv_27=$(_rv_answer 28)
 check "RV agent test27 succeeds" "^→ succeeds$" "$rv_27"
 check "RV agent test27: an unsigned registration is refused" "^R271 = rejected$" "$rv_27"
 check "RV agent test27: a registration signed by another key is refused" "^R272 = rejected$" "$rv_27"
 check "RV agent test27: a registration over another term is refused" "^R273 = rejected$" "$rv_27"
 check "RV agent test27: a link naming another inviter than its signer is refused" "^R274 = rejected$" "$rv_27"
 check "RV agent test27: nothing refused is registered" "^P27 = \[\]$" "$rv_27"
-rv_28=$(_rv_answer 43)
+rv_28=$(_rv_answer 29)
 check "RV agent test28 succeeds" "^→ succeeds$" "$rv_28"
 check "RV agent test28: a serial registered and unused is not registered again" "^R281 = rejected$" "$rv_28"
 check "RV agent test28: the registration standing still waits" "^R280 = <unbound>$" "$rv_28"
@@ -9368,18 +9350,18 @@ check "RV agent test28: a used serial is not registered again" "^R282 = rejected
 check "RV agent test28: the used entry is left as it was" "^P282 = \[used(alice, 7, 1000)\]$" "$rv_28"
 check "RV agent test28: another serial of the inviter is registered" "^R283 = <unbound>$" "$rv_28"
 check "RV agent test28: the other serial is entered after the used one" "^P283 = \[used(alice, 7, 1000), invited(alice, 8, X[0-9]*)\]$" "$rv_28"
-rv_29=$(_rv_answer 44)
+rv_29=$(_rv_answer 30)
 check "RV agent test29 succeeds" "^→ succeeds$" "$rv_29"
 check "RV agent test29: a valid redemption, the inviter told the recipient's key and address" "^RI29 = punch(bob, addr_b)$" "$rv_29"
 check "RV agent test29: a valid redemption, the recipient told the inviter's key and address" "^RR29 = punch(alice, addr_a)$" "$rv_29"
-check "RV agent test29: the serial is marked used, the other pair's entry left pending" "^P29 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 7, 1000)\]$" "$rv_29"
-rv_30=$(_rv_answer 45)
+check "RV agent test29: the serial is marked used, the withdrawal held left in place" "^P29 = \[permission_withdrawn(rv, permission(dave, carol, rv, rv_addr, 1)), used(alice, 7, 1000)\]$" "$rv_29"
+rv_30=$(_rv_answer 31)
 check "RV agent test30 succeeds" "^→ succeeds$" "$rv_30"
 check "RV agent test30: no address observed for the inviter, the redemption is refused" "^R301 = rejected$" "$rv_30"
 check "RV agent test30: no address observed for the recipient, the redemption is refused" "^R302 = rejected$" "$rv_30"
 check "RV agent test30: no address observed, the inviter is told nothing" "^RI30 = <unbound>$" "$rv_30"
 check "RV agent test30: no address observed, the serial is left unused" "^P30 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_30"
-rv_31=$(_rv_answer 46)
+rv_31=$(_rv_answer 32)
 check "RV agent test31 succeeds" "^→ succeeds$" "$rv_31"
 check "RV agent test31: a serial the inviter did not register is refused" "^R311 = rejected$" "$rv_31"
 check "RV agent test31: a serial registered for another inviter is refused" "^R312 = rejected$" "$rv_31"
@@ -9387,17 +9369,17 @@ check "RV agent test31: the inviter's other serial is left waiting" "^RA31 = <un
 check "RV agent test31: the other inviter's serial is left waiting" "^RC31 = <unbound>$" "$rv_31"
 check "RV agent test31: the inviter's other entry is left as it was" "^P311 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_31"
 check "RV agent test31: the other inviter's entry is left as it was" "^P312 = \[invited(carol, 7, X[0-9]*)\]$" "$rv_31"
-rv_32=$(_rv_answer 47)
+rv_32=$(_rv_answer 33)
 check "RV agent test32 succeeds" "^→ succeeds$" "$rv_32"
 check "RV agent test32: a used serial is refused" "^R32 = rejected$" "$rv_32"
 check "RV agent test32: the used entry is left as it was" "^P32 = \[used(alice, 7, 1000)\]$" "$rv_32"
-rv_33=$(_rv_answer 48)
+rv_33=$(_rv_answer 34)
 check "RV agent test33 succeeds" "^→ succeeds$" "$rv_33"
 check "RV agent test33: the first redemption, the inviter told the recipient's key and address" "^RI33 = punch(bob, addr_b)$" "$rv_33"
 check "RV agent test33: the first redemption, the recipient told the inviter's key and address" "^R331 = punch(alice, addr_a)$" "$rv_33"
 check "RV agent test33: a second redemption of the link is refused" "^R332 = rejected$" "$rv_33"
 check "RV agent test33: the serial stays used" "^P33 = \[used(alice, 7, 1000)\]$" "$rv_33"
-rv_34=$(_rv_answer 49)
+rv_34=$(_rv_answer 35)
 check "RV agent test34 succeeds" "^→ succeeds$" "$rv_34"
 check "RV agent test34: no refused redemption reaches the layer" "^0$" "$(_rv_pa "$rv_34")"
 check "RV agent test34: an unsigned redemption is refused" "^R341 = rejected$" "$rv_34"
@@ -9406,45 +9388,45 @@ check "RV agent test34: a redemption over another term is refused" "^R343 = reje
 check "RV agent test34: a link past its expiry is refused" "^R344 = rejected$" "$rv_34"
 check "RV agent test34: a link at its expiry is refused" "^R345 = rejected$" "$rv_34"
 check "RV agent test34: the serial is left unused" "^P34 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_34"
-rv_35=$(_rv_answer 50)
+rv_35=$(_rv_answer 36)
 check "RV agent test35 succeeds" "^→ succeeds$" "$rv_35"
 check "RV agent test35: the admitted redemption reads the inviter's address" "^:peer_address(alice, none) :- true$" "$rv_35"
 check "RV agent test35: the admitted redemption reads the recipient's address" "^:peer_address(bob, none) :- true$" "$rv_35"
 check "RV agent test35: no address observed, the admitted redemption is refused" "^RR35 = rejected$" "$rv_35"
 check "RV agent test35: the inviter is told nothing" "^RI35 = <unbound>$" "$rv_35"
 check "RV agent test35: the serial is left unused" "^P35 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_35"
-rv_36=$(_rv_answer 51)
+rv_36=$(_rv_answer 37)
 check "RV agent test36 succeeds" "^→ succeeds$" "$rv_36"
 check "RV agent test36: the link made by sign/3 verifies as the inviter's, carrying its key, the server, the serial and the expiry" "^S36 = signed($rv_key, $rv_key, invitation(\1, rv, rv_addr, 7, [0-9]*))$" "$rv_36"
 check "RV agent test36: through the agent, the link's serial is registered as unused" "^examples/rendezvous/rv_agent:register_serial($rv_tkey, 7, RI36, \[\], \[invited(\1, 7, RI36)\]) :- true$" "$rv_36"
 check "RV agent test36: through the agent, the redemption signed by its recipient reads both addresses, the REPL's one key being the inviter's and the recipient's" "^2$" "$(printf '%s\n' "$rv_36" | grep -c "^:peer_address($rv_tkey, none) :- true\$")"
 check "RV agent test36: no address observed, the redemption is refused" "^RR36 = rejected$" "$rv_36"
 check "RV agent test36: the inviter is told nothing" "^RI36 = <unbound>$" "$rv_36"
-rv_37=$(_rv_answer 52)
+rv_37=$(_rv_answer 38)
 check "RV agent test37 succeeds" "^→ succeeds$" "$rv_37"
 check "RV agent test37: an expired link's redemption does not reach the layer" "^0$" "$(_rv_pa "$rv_37")"
 check "RV agent test37: an expired link's redemption is refused" "^RR37 = rejected$" "$rv_37"
 check "RV agent test37: the inviter is told nothing" "^RI37 = <unbound>$" "$rv_37"
-rv_38=$(_rv_answer 53)
+rv_38=$(_rv_answer 39)
 check "RV agent test38 succeeds" "^→ succeeds$" "$rv_38"
 check "RV agent test38: a link naming another server does not reach the layer" "^0$" "$(_rv_pa "$rv_38")"
 check "RV agent test38: a link naming another server is refused" "^RR38 = rejected$" "$rv_38"
 check "RV agent test38: the inviter is told nothing" "^RI38 = <unbound>$" "$rv_38"
 check "RV agent test38: the serial is left unused" "^P38 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_38"
-rv_39=$(_rv_answer 54)
+rv_39=$(_rv_answer 40)
 check "RV agent test39 succeeds" "^→ succeeds$" "$rv_39"
-check "RV agent test39: through rv_server/2, only the link naming the server's own key reaches the layer" "^2$" "$(_rv_pa "$rv_39")"
+check "RV agent test39: through rv_server/3, only the link naming the server's own key reaches the layer" "^2$" "$(_rv_pa "$rv_39")"
 check "RV agent test39: the redemption of the link naming the server reads the inviter's and the recipient's address, the REPL's one key" "^2$" "$(printf '%s\n' "$rv_39" | grep -c "^:peer_address($rv_tkey, none) :- true\$")"
 check "RV agent test39: the link naming the server, no address observed, is refused" "^RR3910 = rejected$" "$rv_39"
 check "RV agent test39: the link naming another server is refused" "^RR3911 = rejected$" "$rv_39"
 check "RV agent test39: the inviter of the link naming the server is told nothing" "^RI3910 = <unbound>$" "$rv_39"
 check "RV agent test39: the link naming another server is registered all the same" "^RI3911 = <unbound>$" "$rv_39"
-rv_40=$(_rv_answer 55)
+rv_40=$(_rv_answer 41)
 check "RV agent test40 succeeds" "^→ succeeds$" "$rv_40"
-check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[presented(carol, dave, addr_c, X[0-9]*), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
+check "RV agent test40: used serials at or past their links' expiry are dropped, every other entry kept in its order" "^P401 = \[permission_withdrawn(rv, permission(dave, carol, rv, rv_addr, 1)), used(alice, 8, 1001), invited(alice, 9, X[0-9]*)\]$" "$rv_40"
 check "RV agent test40: the registered inviter still waits" "^RI40 = <unbound>$" "$rv_40"
 check "RV agent test40: a used serial before its link's expiry is kept" "^P402 = \[used(alice, 7, 1000)\]$" "$rv_40"
-rv_41=$(_rv_answer 56)
+rv_41=$(_rv_answer 42)
 check "RV agent test41 succeeds" "^→ succeeds$" "$rv_41"
 check "RV agent test41: through the agent, a used serial past its link's expiry is dropped and the serial registered again" "^RD41 = <unbound>$" "$rv_41"
 check "RV agent test41: through the agent, a used serial before its link's expiry is kept and the registration refused" "^RK41 = rejected$" "$rv_41"
@@ -9453,13 +9435,13 @@ check "RV agent test41: through the agent, a used serial before its link's expir
 # the recipient it names, or the link presented bare, is refused before the
 # layer is asked, and admit_redeemer/7 refuses every form but R's signature
 # over redeem(R, Link).
-rv_42=$(_rv_answer 57)
+rv_42=$(_rv_answer 43)
 check "RV agent test42 succeeds" "^→ succeeds$" "$rv_42"
 check "RV agent test42: a redemption not signed by its recipient, or the link presented bare, does not reach the layer" "^0$" "$(_rv_pa "$rv_42")"
 check "RV agent test42: a redemption signed by another than its recipient is refused" "^R421 = rejected$" "$rv_42"
 check "RV agent test42: the link presented bare, the form before GNA 0147658, is refused" "^R422 = rejected$" "$rv_42"
 check "RV agent test42: the inviter is told nothing" "^RI42 = <unbound>$" "$rv_42"
-rv_43=$(_rv_answer 58)
+rv_43=$(_rv_answer 44)
 check "RV agent test43 succeeds" "^→ succeeds$" "$rv_43"
 check "RV agent test43: no refused redemption reaches the layer" "^0$" "$(_rv_pa "$rv_43")"
 check "RV agent test43: unsigned is refused" "^R431 = rejected$" "$rv_43"
@@ -9469,28 +9451,37 @@ check "RV agent test43: another term is refused" "^R434 = rejected$" "$rv_43"
 check "RV agent test43: a redemption whose link is no signed term is refused" "^R435 = rejected$" "$rv_43"
 check "RV agent test43: the serial is left unused" "^P43 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_43"
 
-rv_44=$(_rv_answer 59)
+# rv_agent_test.glp reach13, posted after the redemptions: admit_reacher refuses every Reach
+# but one signed by the presenter it names.
+rv_r13=$(_rv_answer 45)
+check "RV agent reach13 succeeds" "^→ succeeds$" "$rv_r13"
+check "RV agent reach13: an unsigned Reach is refused" "^R131 = rejected$" "$rv_r13"
+check "RV agent reach13: a Reach signed by another than the presenter is refused" "^R132 = rejected$" "$rv_r13"
+check "RV agent reach13: a Reach naming another presenter is refused" "^R133 = rejected$" "$rv_r13"
+check "RV agent reach13: another term is refused" "^R134 = rejected$" "$rv_r13"
+check "RV agent reach13: nothing is sent" "^O13 = \[\]$" "$rv_r13"
+check "RV agent reach13: no Reach refused so reaches the layer" "^0$" "$(_rv_pa "$rv_r13")"
+
+# rv_agent_test.glp test44: a person's own link does not admit its maker, and
+# stays unused for another (Rendezvous:3, "an invitation link of Alice's").
+rv_44=$(_rv_answer 46)
 check "RV agent test44 succeeds" "^→ succeeds$" "$rv_44"
-check "RV agent test44: a second present of A's for B while the first is held is held in its place, its reply unbound (GSA, Section 4.2, Reconnection; audit issue 341)" "^R442 = <unbound>$" "$rv_44"
-check "RV agent test44: the first present is answered rejected" "^R441 = rejected$" "$rv_44"
-check "RV agent test44: the second present is held with the address the layer observes now" "^P44 = \[presented(alice, bob, addr_a2, X[0-9]*)\]$" "$rv_44"
+check "RV agent test44: the maker of a link who redeems it is refused" "^R441 = rejected$" "$rv_44"
+check "RV agent test44: another then redeems it, and is given the maker's address" "^R442 = punch(alice, addr_a)$" "$rv_44"
+check "RV agent test44: and the maker is given the other's" "^RI44 = punch(bob, addr_b)$" "$rv_44"
+check "RV agent test44: the serial is used once" "^P44 = \[used(alice, 7, 1000)\]$" "$rv_44"
 
-rv_45=$(_rv_answer 60)
-check "RV agent test45 succeeds" "^→ succeeds$" "$rv_45"
-check "RV agent test45: A's first present, replaced, is answered rejected" "^R451 = rejected$" "$rv_45"
-check "RV agent test45: A's second present is matched with B's, A punches to B's key and address" "^R452 = punch(bob, addr_b)$" "$rv_45"
-check "RV agent test45: B is given the address the layer observed for A at A's second present" "^RB45 = punch(alice, addr_a2)$" "$rv_45"
-check "RV agent test45: nothing left pending" "^P45 = \[\]$" "$rv_45"
-
-# rv_server/2, the entry the rendezvous server boots the agent on
-# (networking/glue/bin/rendezvous_server.dart): the module loaded as the
-# program, and a network input of one msg(Id, M) envelope, whose M reaches the
-# agent; an unsigned present is refused.  The server itself, over the layer,
-# is networking/glue/test/rendezvous_server_test.dart's.
-rv_server_out=$(printf 'load %s\nrv_server(rv, [msg(rv, present(alice, bob, sig, RS))]).\n:quit\n' \
+# rv_server/3, the entry the rendezvous server boots the agent on
+# (networking/glue/bin/rendezvous_server.dart, which still calls rv_server/2,
+# GNA's to change): the module loaded as the program, and a network input of
+# one msg(Id, M) envelope, whose M reaches the agent; a reach whose permission
+# is no signed term is refused, and nothing is sent.  The server itself, over
+# the layer, is networking/glue/test/rendezvous_server_test.dart's.
+rv_server_out=$(printf 'load %s\nrv_server(rv, [msg(rv, reach(alice, sig, RS))], O).\n:quit\n' \
     "$GLP_DIR/programs/examples/rendezvous/rv_agent.glp" | "$REPL_RUN" 2>&1)
 check "RV rv_server loads as the server's program" "Loaded: .*rv_agent.glp" "$rv_server_out"
-check "RV rv_server: the envelope is taken off, and an unsigned present refused" "^GLP> RS = rejected$" "$rv_server_out"
+check "RV rv_server: the envelope is taken off, and a reach with an unsigned permission refused" "^GLP> RS = rejected$" "$rv_server_out"
+check "RV rv_server: nothing is sent" "^O = \[\]$" "$rv_server_out"
 echo ""
 
 fi  # Section RV
@@ -9542,8 +9533,9 @@ check_not "SG spm no failed play" "→ failed" "$sg_spm"
 # programs/social/graph/core is the agent and the plays; the certified
 # mini-apps are programs of their own --- graph/pingapp, coins/currency ---
 # whose artefacts :artefact writes into core, where the agent's load_file/2
-# reads them; cssn's artefact carries no certificate (its boot glue reaches the
-# person) and loads as text, which the super-app does not install.  Each
+# reads them; the artefact of programs/tests/cert_refused, which reaches the
+# network and the person, carries no certificate and loads as text, which the
+# super-app does not install.  Each
 # mini-app is the instance of the root's entry template miniapp/3 at its own
 # type, activated at the template's opaque instance, and each person of a
 # mini-app is its own scripted person, the second template miniapp_person/5's
@@ -9558,14 +9550,13 @@ SG_CORE="$GLP_DIR/programs/social/graph/core"
 rm -f "$SG_CORE"/*.glpw
 sg_core=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/social/graph/pingapp $SG_CORE
-:artefact $GLP_DIR/programs/cssn $SG_CORE
+:artefact $GLP_DIR/programs/tests/cert_refused $SG_CORE
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
 $SG_CORE
 :limit 5000000
-play_load("cssn.glpw", K1, Key1).
+play_load("cert_refused.glpw", K1, Key1).
 play_load("currency.glpw", K2, Key2).
-play_install(alice, "cssn.glpw", cssn, I1).
+play_install(alice, "cert_refused.glpw", refused, I1).
 play_install(alice, "currency.glpw", currency, I2).
 play_install(alice, "pingapp.glpw", ping, I3).
 play_forged_cert(alice, I4).
@@ -9590,10 +9581,10 @@ play_handshake(alice, bob, version(1, 1), other, H5).
 HEREDOC
 2>&1)
 check "SG super-app: pingapp's artefact is certified" "pingapp.glpw --- certified under" "$sg_core"
-check "SG super-app: cssn's artefact is refused a certificate" "cssn.glpw --- no certificate: refused" "$sg_core"
+check "SG super-app: a program that reaches the network and the person is refused a certificate" "cert_refused.glpw --- no certificate: refused" "$sg_core"
 check "SG super-app: currency's artefact is certified" "currency.glpw --- certified under" "$sg_core"
 check "SG super-app core loads" "Loaded program" "$sg_core"
-check "SG super-app: load_file gives cssn's artefact as text" "K1 = text" "$sg_core"
+check "SG super-app: load_file gives the refused program's artefact as text" "K1 = text" "$sg_core"
 check "SG super-app: load_file gives currency's artefact as a Module" "K2 = module" "$sg_core"
 check "SG super-app: the super-app installs no text" "I1 = \[\]" "$sg_core"
 check "SG super-app: the super-app installs the certified currency" "I2 = \[currency\]" "$sg_core"
@@ -9635,24 +9626,27 @@ check "SG handshake: ranges 1..1 and 0..0 do not intersect: no answer" "H4 = \[i
 check "SG handshake: another root channel type identity: no answer" "H5 = \[invited\]$" "$sg_core"
 check_not "SG super-app no failed play" "→ failed" "$sg_core"
 
-# The signatures of a friendship (GSA paper, Appendix "The Operating System",
-# "The channel to a person one knows": "On Friendship:1 the two are friends,
-# and the channel is their friend channel: each signs attest(PkA, PkB) with
-# sign/3, PkA the smaller key, and gives the signature to the other, for
-# reconnection"), on two smartphones (attest_boot.glp): the operating
-# system's channels alone, the two knowing each other at the start, each peer
-# attested with the app the harness names (:app); each commits Friendship:1
-# once the channel is open and is shown the other's signature taken apart,
-# the term signed and the signer's key, which under the boot harness is the
-# agent's name (IGLP, Remark "Agent Names").
+# The permissions of a friendship (GSA paper 977f9eb, Appendix "The Operating
+# System", "The channel to a person one knows": "On Friendship:1 the two are
+# friends, and the channel is their friend channel: each signs a permission
+# with sign/3 and gives it to the other, for reconnection"; Section 4.2,
+# "Reconnection": "a term naming itself, the other and its rendezvous
+# server"; Rendezvous:4, Permit; the term permission(B, A, Rv, RvAddr,
+# Serial), of GNA, Section 6, "Reconnection"), on two smartphones (permit_boot.glp): the
+# operating system's channels alone, with the rendezvous server rv at
+# rv_addr, the two knowing each other at the start, each peer attested with
+# the app the harness names (:app); each commits Friendship:1 once the
+# channel is open and is shown the other's permission taken apart, the term
+# signed, its serial the clock at the signing, and the signer's key, which
+# under the boot harness is the agent's name (IGLP, Remark "Agent Names").
 sg_attest=$("$REPL_RUN" <<HEREDOC
 :app TEAM app.grassroots 7
-:boot $GLP_DIR/programs/social/attest_boot.glp $SG_CORE
+:boot $GLP_DIR/programs/social/permit_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
-check "SG super-app: on Friendship:1 each signs attest(PkA, PkB), PkA the smaller key, and alice holds bob's signature" "\[alice\] attestation(attest(alice, bob), bob)" "$sg_attest"
-check "SG super-app: and bob holds alice's, signed under her key" "\[bob\] attestation(attest(alice, bob), alice)" "$sg_attest"
+check "SG super-app: on Friendship:1 each signs a permission naming itself, the other, its rendezvous server and a serial, and alice holds bob's" "\[alice\] permission(permission(bob, alice, rv, rv_addr, [0-9][0-9]*), bob)" "$sg_attest"
+check "SG super-app: and bob holds alice's, signed under her key" "\[bob\] permission(permission(alice, bob, rv, rv_addr, [0-9][0-9]*), alice)" "$sg_attest"
 
 # A message the person addresses to someone who is not their friend is not
 # sent, and the agent tells the person so (GSG paper, Section 5.1), on two
@@ -9773,48 +9767,62 @@ check "SG links: a link made and opened is redeemed at the server it names" "^N4
 check "SG links: a link whose expiry has passed is refused and told" "O5 = \[msg(agent, person, rejected(open_link))\]$" "$sg_links"
 check_not "SG links: no failed goal" "→ failed" "$sg_links"
 
-# The operating system's reconnection of a friend channel through a
-# rendezvous server (core/reconnect.glp; GSA paper, Section 4.2,
-# "Reconnection"; Rendezvous:4, Present; GNA Section 6, "Reconnection"),
-# under the plain REPL, no layer bound, the seam doing nothing.  The layer
-# loses a friend over the WAN, lost(K): the signature the friend gave over
-# attest(PkA, PkB) is presented to the first rendezvous server the person's
-# first act names, present(Me, K, Sig, Reply), the reply awaiting the
-# friend's present; a peer lost whose signature is not held, and a peer
-# connected, do nothing; with no server named nothing is sent; a friend's
-# later signature replaces the earlier.  At a new public address of the
-# person, address(A), which the channels pass to the reconnection, the
-# signature of each friend that the layer has not connected is presented
-# likewise (GSA, Section 4.2, "Reconnection": "When an agent's address
-# changes ... for a friend it cannot reach it presents"; audit issue 341).
-# On the server's answer, punch(K,
-# Addr), the address is declared to the layer and punched towards, no
-# volition elicited.  The two friends' presents matched by the server are
-# Section RV's (programs/examples/rendezvous, tests 3, 4, 16 and 21); the
-# path through the layer on two phones is Phones' p2-two-phones-wan.
+# The operating system's permissions and its reconnection of a friend
+# channel through a rendezvous server (core/reconnect.glp; GSA paper
+# 977f9eb, Section 4.2, "Reconnection"; Rendezvous:4, its Logic pragmas' predicate permission(x, y, n, d);
+# the terms as GNA Section 6, "Reconnection", gives them), under the plain REPL, no layer bound,
+# the seam doing nothing, the REPL's one key K the person and the friend
+# both.  The layer loses a friend over the WAN, lost(K): the permission the
+# friend gave, permission(K, Me, rv, rv_addr, 1) signed by K, is presented
+# to the server it names, reach(Me, Signed, Reply), Signed reach(Me, P)
+# signed by the person, the reply awaited; a peer lost whose permission is
+# not held, and a peer connected, do nothing; a permission that is no signed
+# term is not held, and presents nothing; a friendship ended drops the
+# permission, so a later loss presents nothing.  At a new public address of
+# the person, address(A), which the channels pass to the reconnection, the
+# permission of each friend that the layer has not connected is presented
+# likewise (GNA Section 6, "Reconnection": "when the agent's address changes
+# while Bob is out of reach"; audit issue 341).  On the server's answer,
+# punch(K, Addr), the address is declared to the layer and punched towards,
+# no volition elicited.  A permission the person gave bob at rv is withdrawn
+# with rv when the friendship with bob ends, withdraw(Me, Signed, Reply);
+# rv's punch over the person's session giving bob's address is taken,
+# declared and punched towards, and rv's giving carol's, to whom the person
+# gave none, and rv2's giving bob's, at which the person gave bob none, do
+# nothing.  The server's side is Section RV's (programs/examples/rendezvous,
+# reach1 to reach13); the path through the layer on two phones is Phones'
+# p2-two-phones-wan.
 sg_rc=$("$REPL_RUN" <<HEREDOC
 $SG_CORE
-play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sig_b"), connected(bob), lost(carol), lost(bob)], N1).
-play_reconnect([], [sig(bob, "sig_b"), lost(bob)], N2).
-play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "s1"), sig(bob, "s2"), lost(bob)], N3).
-play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sb"), sig(carol, "sc"), connected(bob), address("1.1.1.1:1")], N4).
-play_reconnect([rendezvous(rv, rv_addr)], [sig(bob, "sb"), connected(bob), lost(bob), address("1.1.1.1:1"), address("2.2.2.2:2")], N5).
-play_reconnect([], [sig(bob, "sb"), address("1.1.1.1:1")], N6).
+play_reconnect_lost(N1).
+play_reconnect([perm(bob, "sig_b"), lost(bob)], N2).
+play_reconnect_unfriended(N3).
+play_reconnect_withdrawn(N4).
+play_reconnect_address(N5).
+play_reconnect_connected(N6).
+play_reconnect_lost_address(N7).
 play_address_passed(E1).
 :trace
 play_reconnect_answered.
+play_reconnect_punched.
 :quit
 HEREDOC
 2>&1)
-check "SG reconnect: a friend lost over the WAN, its signature is presented to the first server named, the reply awaited, and nothing for a peer connected or a peer whose signature is not held" "^GLP> N1 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sig_b, X[0-9]*))\]$" "$sg_rc"
-check "SG reconnect: with no rendezvous server named, nothing is sent" "^GLP> N2 = \[\]$" "$sg_rc"
-check "SG reconnect: a friend's later signature replaces the earlier" "^GLP> N3 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, s2, X[0-9]*))\]$" "$sg_rc"
-check "SG reconnect: at a new address of the person, the signature of a friend that the layer has not connected is presented, and nothing for a friend connected (GSA, Section 4.2, Reconnection; audit issue 341)" "^GLP> N4 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, carol, sc, X[0-9]*))\]$" "$sg_rc"
-check "SG reconnect: a friend lost is presented for on the loss, and again at each new address while the layer has not connected it" "^GLP> N5 = \[msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sb, X[0-9]*)), msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sb, X[0-9]*)), msg(rv, present('\{0,1\}[0-9a-f]*'\{0,1\}, bob, sb, X[0-9]*))\]$" "$sg_rc"
-check "SG reconnect: at a new address with no rendezvous server named, nothing is sent" "^GLP> N6 = \[\]$" "$sg_rc"
+check "SG reconnect: a friend lost over the WAN, its permission is presented to the server it names in a Reach the person signs, the reply awaited, and nothing for a peer connected or a peer whose permission is not held" "^GLP> N1 = \[msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: a permission that is no signed term presents nothing" "^GLP> N2 = \[\]$" "$sg_rc"
+check "SG reconnect: a friendship ended drops the permission, and a later loss presents nothing" "^GLP> N3 = \[\]$" "$sg_rc"
+check "SG reconnect: a friendship ended, the permission the person gave is withdrawn with the server it names, its answer awaited" "^GLP> N4 = \[msg(rv, withdraw('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: the server the permission names is declared to the layer" "^:declare(rendezvous(rv, rv_addr)) :- true$" "$sg_rc"
+check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address([0-9a-f]*, 1.2.3.4:5)) :- true$" "$sg_rc"
+check "SG reconnect: at a new address of the person, the permission of a friend that the layer has not connected is presented (GNA, Section 6, Reconnection; audit issue 341)" "^GLP> N5 = \[msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\]$" "$sg_rc"
+check "SG reconnect: at a new address of the person, nothing is presented for a friend connected" "^GLP> N6 = \[\]$" "$sg_rc"
+check "SG reconnect: a friend lost is presented for on the loss, and again at each new address while the layer has not connected it" "^GLP> N7 = \[msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*)), msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*)), msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\]$" "$sg_rc"
 check "SG channels: each new public address of the person is passed to the reconnection, and none is not" "^GLP> E1 = \[address('1.1.1.1:1'), address('2.2.2.2:2')\]$" "$sg_rc"
-check "SG reconnect: on the server's answer the friend's address is declared to the layer" "^:declare(address(bob, 1.2.3.4:5)) :- true$" "$sg_rc"
 check "SG reconnect: and punched towards (Rendezvous's implementation pragma, Reconnection)" "^:punch_udp(1.2.3.4:5) :- true$" "$sg_rc"
+check "SG reconnect: the server's punch over the person's session, for one the person gave a permission at that server, declared" "^:declare(address(bob, 5.6.7.8:9)) :- true$" "$sg_rc"
+check "SG reconnect: and punched towards" "^:punch_udp(5.6.7.8:9) :- true$" "$sg_rc"
+check "SG reconnect: a punch for one the person gave no permission does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*9\.9\.9\.9')"
+check "SG reconnect: a punch from a server at which the person gave that one no permission does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*1\.1\.1\.1')"
 check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
@@ -9849,58 +9857,37 @@ check "SG directory: Unlist sends the signed unlisting to the directory" "^N4 = 
 check "SG directory: Unlist with no directory is refused and told the reason" "O5 = \[msg(agent, person, rejected(no_directory))\]$" "$sg_dir"
 check_not "SG directory: no failed goal" "→ failed" "$sg_dir"
 
-# The child-safe platform hosted, in its own session: a play that has run the
-# currency's mini-app leaves the session such that the next play's invitation
-# opens nothing --- play_invite after play_coins returns [] as well --- so the
-# plays are not run one after another in one REPL (SGSG Code, 2026-09-08).
-sg_cs=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
-$SG_CORE
-:limit 5000000
-play_cssn(alice, bob, N1, N2).
-:quit
-HEREDOC
-2>&1)
-check "SG super-app: the child-safe platform's artefact is certified" "childsafe.glpw --- certified under" "$sg_cs"
-check "SG super-app hosts the child-safe platform: alice connected to bob" "N1 = \[connected(bob) | " "$sg_cs"
-check "SG super-app hosts the child-safe platform: bob connected and greeted" "N2 = \[connected(alice), received(alice, hello) | " "$sg_cs"
-check_not "SG super-app hosts the child-safe platform: no failed play" "→ failed" "$sg_cs"
-
-# BOTH mini-apps under one super-app, in one heap (paper Section 7, Theorem
-# 6.5): each person installs the currency and the child-safe platform, each
-# with its own user-interface grant; the friend is invited to both, both
-# handshakes open, both entries are activated by run/3 with their own
-# conversations, and the two protocols proceed over the one friendship.
-sg_two=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
-$SG_CORE
-:limit 5000000
-play_both(alice, bob, A, B, C, D).
-:quit
-HEREDOC
-2>&1)
-check "SG two mini-apps at once: alice's swap settles" "A = \[opened(bob), minted(2), holdings(\[lot(alice, 2)\]), holdings(\[\]), swap_done(bob), holdings(\[lot(bob, 2)\]) | " "$sg_two"
-check "SG two mini-apps at once: bob's swap settles" "B = \[opened(alice), minted(2), holdings(\[lot(bob, 2)\]), swap_done(alice), holdings(\[lot(alice, 2)\]) | " "$sg_two"
-check "SG two mini-apps at once: alice connected under the child-safe platform" "C = \[connected(bob) | " "$sg_two"
-check "SG two mini-apps at once: bob connected and greeted under it" "D = \[connected(alice), received(alice, hello) | " "$sg_two"
-check_not "SG two mini-apps at once: no failed play" "→ failed" "$sg_two"
-
-# The same on two smartphones: one isolate per person, both mini-apps hosted by
-# each super-app, both protocols over the one friendship.
+# BOTH mini-apps under one super-app, on two smartphones (GSA paper, Section 7;
+# both_boot.glp): each person installs the currency and the
+# child-safe platform, CSSN's program compiled from its contract
+# (programs/cssn), each with its own person channel; the friend is invited to
+# both, both handshakes open, both entries are activated by run/3 with their
+# own conversations, and the two protocols proceed over the one friendship.
+# The two mini-apps' lines of one person interleave, so each mini-app's are
+# held by themselves, in order.
 sg_two_boot=$("$REPL_RUN" <<HEREDOC
 :artefact $GLP_DIR/programs/currencies/coins/currency $SG_CORE
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
+:artefact $GLP_DIR/programs/cssn $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/both_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
+SG_CSSN_LINES="^(sg|view|did|gave)\\("
+SG_COINS_LINES="^(sg|view|opened|minted|holdings|swap_done)\\("
+SG_CSSN_ALICE="[did(propose(establish(alice))), did(propose(acquaint(alice, bob))), did(propose(befriend(alice, bob))), did(propose(message(bob, alice, speech(utterance(hello), alice))))]"
+SG_CSSN_BOB="[did(propose(establish(bob))), gave(acquaint(alice, bob), yes), gave(befriend(alice, bob), yes)]"
 check "SG two mini-apps on two smartphones: the boot settles" "Boot settled: 2 agents" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: the currency's conversation opens" "\[alice\] opened(bob)" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: alice's swap settles" "\[alice\] swap_done(bob)" "$sg_two_boot"
 check "SG two mini-apps on two smartphones: bob's swap settles" "\[bob\] swap_done(alice)" "$sg_two_boot"
-check "SG two mini-apps on two smartphones: the child-safe friendship holds" "\[alice\] connected(bob)" "$sg_two_boot"
-check "SG two mini-apps on two smartphones: and its message arrives" "\[bob\] received(alice, hello)" "$sg_two_boot"
+check "SG two mini-apps on two smartphones: the child-safe friendship holds" "\[alice\] view(alice, \[friend(bob), knows(bob), identity, person\], \[bob\]" "$sg_two_boot"
+check "SG two mini-apps on two smartphones: and its message arrives" "\[bob\] view(bob, \[message(alice, speech(utterance(hello), alice)), friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_two_boot"
+boot_same "SG two mini-apps at once: alice's swap settles" "[opened(bob), minted(2), holdings([lot(alice, 2)]), holdings([]), swap_done(bob), holdings([lot(bob, 2)])]" "$(boot_person_but "$SG_CSSN_LINES" alice "$sg_two_boot")"
+boot_same "SG two mini-apps at once: bob's swap settles" "[opened(alice), minted(2), holdings([lot(bob, 2)]), swap_done(alice), holdings([lot(alice, 2)])]" "$(boot_person_but "$SG_CSSN_LINES" bob "$sg_two_boot")"
+boot_same "SG two mini-apps at once: alice's acts under the child-safe platform" "$SG_CSSN_ALICE" "$(boot_person_but "$SG_COINS_LINES" alice "$sg_two_boot")"
+boot_same "SG two mini-apps at once: bob's answers under it" "$SG_CSSN_BOB" "$(boot_person_but "$SG_COINS_LINES" bob "$sg_two_boot")"
+check_not "SG two mini-apps at once: no failed play" "→ failed" "$sg_two_boot"
 
 # Under the boot harness: two isolates, each its own person with its own key,
 # running the super-app of core/ with its operating system around it
@@ -10073,20 +10060,26 @@ HEREDOC
     boot_same "SG activation alone on a smartphone, $sg_mint_name play_mint: alice's lines are play_mint's screen" "$sg_mint_lines" "$(boot_person alice "$sg_mint_out")"
 done
 
-# The child-safe platform on two smartphones (paper Section 7): the same
-# super-app hosting CSSN's mini-app from its certified artefact; adopting the
-# conversation the handshake opens is the friendship under that platform's
-# contract, and one message of it crosses between the isolates.
+# The child-safe platform on two smartphones (paper Section 7; cssn_boot.glp):
+# the same super-app hosting CSSN's mini-app, compiled from its contract, from
+# its certified artefact.  Over the conversation that the handshake opens,
+# alice comes to know bob, befriends him and sends him one message, all under
+# CSSN's contract, and bob's person says yes to the two requests.
 sg_cssn=$("$REPL_RUN" <<HEREDOC
-:artefact $GLP_DIR/programs/cssn/childsafe $SG_CORE
+:artefact $GLP_DIR/programs/cssn $SG_CORE
+:app TEAM app.grassroots 7
 :boot $GLP_DIR/programs/social/cssn_boot.glp $SG_CORE
 :quit
 HEREDOC
 2>&1)
+check "SG super-app: the child-safe platform's artefact is certified" "cssn.glpw --- certified under" "$sg_cssn"
 check "SG child-safe platform on two smartphones: the boot settles" "Boot settled: 2 agents" "$sg_cssn"
-check "SG child-safe platform on two smartphones: alice is connected to bob" "\[alice\] connected(bob)" "$sg_cssn"
-check "SG child-safe platform on two smartphones: bob is connected to alice" "\[bob\] connected(alice)" "$sg_cssn"
-check "SG child-safe platform on two smartphones: alice's message reaches bob" "\[bob\] received(alice, hello)" "$sg_cssn"
+check "SG child-safe platform on two smartphones: alice is connected to bob" "\[alice\] view(alice, \[friend(bob), knows(bob), identity, person\], \[bob\]" "$sg_cssn"
+check "SG child-safe platform on two smartphones: bob is connected to alice" "\[bob\] view(bob, \[friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_cssn"
+check "SG child-safe platform on two smartphones: alice's message reaches bob" "\[bob\] view(bob, \[message(alice, speech(utterance(hello), alice)), friend(alice), knows(alice), identity, person\], \[alice\]" "$sg_cssn"
+boot_same "SG super-app hosts the child-safe platform: alice's acts, in order" "$SG_CSSN_ALICE" "$(boot_person_but "^(sg|view)\\(" alice "$sg_cssn")"
+boot_same "SG super-app hosts the child-safe platform: bob's answers, in order" "$SG_CSSN_BOB" "$(boot_person_but "^(sg|view)\\(" bob "$sg_cssn")"
+check_not "SG super-app hosts the child-safe platform: no failed play" "→ failed" "$sg_cssn"
 rm -f "$SG_CORE"/*.glpw
 
 # Physical encounters (GSA paper, Section 4, the box GPE; Appendix "The
@@ -10528,6 +10521,40 @@ check "APPS gb bonds: alice redeems the Bob-bond bb1 due day 5 once the current 
 check "APPS gb bonds: ... and bob holds the bond presented, bb1, and the Alice-coin a2" "view(bob, \[note(bob, bond(5), bb1), note(alice, coin, a2), knows(alice), note(bob, bond(5), bb4), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
 check "APPS gb bonds: carol answers yes to alice's deposit of the Alice-coins a3 and a4 for bob on the condition day 10, and holds them in escrow from alice for bob, each an escrow note (Coins, Deposit: escrow_note(Carol,Dave,Type,Alice,Bob,Cond,*SumSet))" "gave(deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice)), yes), view(carol, \[knows(alice), identity, person\], \[alice\], \[deposit(alice, carol, alice, coin, \[a3, a4\], 2, bob, speech(utterance('day 10'), alice))\]), view(carol, \[escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a3), escrow_note(alice, coin, alice, bob, speech(utterance('day 10'), alice), a4), knows(alice), identity, person\], \[alice\], \[\])" "$apps_gb_flat"
 
+# The app of Denominated Currencies, programs/apps/dgc: the same host on the platform of Currencies' contract programs/currencies/sovereign/Denominated-Currencies.txt, its wrapper the same file as GSG's, the agent reading the current date from the machine's clock by now/1, each person setting the clock to day 1; two executions over one conversation (play_denominated), in the denomination usd: each establishes their identity, alice meets bob, each issues two coins of their own, their first issue, and alice three bonds due day 10; alice swaps her coins for bob's; bob accepts one more Alice-coin in payment and pays alice her coin a1; and alice pays it back to him, nobody asked, which uses up his acceptance (Denominated Currencies:1 to :4) (Currencies T29).
+check "APPS dgc: platform.vglp is what vGLP's compiler prints from Denominated-Currencies.glp and .txt" "^dgc/platform.vglp: as printed$" "$apps_print"
+check "APPS dgc: the types written again hold the atoms of the platform, a note with its denomination, note(Peer, CValue, CValue, CValue), and the acceptances, accepts(Peer, CValue, CValue) (Denominated-Currencies.txt, Vocabulary)" "^Atom     ::= identity ; person ; knows(Peer) ; note(Peer, CValue, CValue, CValue) ; issued_in(CValue) ; escrow_note(Peer, CValue, CValue, Peer, Peer, Speech, CValue) ; escrow_denomination(Peer, Peer, Speech, CValue) ; issued_bond_in(CValue, Integer) ; accepts(Peer, CValue, CValue)\.$" "$(cat "$GLP_DIR/programs/apps/dgc/self.glp")"
+if cmp -s "$GLP_DIR/programs/apps/gsg/miniapp.glp" "$GLP_DIR/programs/apps/dgc/miniapp.glp"; then
+    _check_pass "APPS dgc: miniapp.glp is the same file as GSG's app's"
+else
+    _check_fail "APPS dgc: miniapp.glp is the same file as GSG's app's" "programs/apps/dgc/miniapp.glp differs from programs/apps/gsg/miniapp.glp"
+fi
+APPS_ART=$(mktemp -d)
+apps_dgc=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/dgc $APPS_ART
+$GLP_DIR/programs/apps/dgc
+:limit 60000000
+play_denominated(A, B).
+:quit
+HEREDOC
+2>&1)
+rm -rf "$APPS_ART"
+apps_dgc_flat=$(echo "$apps_dgc" | sed -e "s/, \[tab('Contacts', knows), tab('Notes', note)\])/)/g")
+check "APPS dgc: the mini-app's artefact is certified" "dgc.glpw --- certified under" "$apps_dgc"
+check "APPS dgc loads" "Loaded program: .*programs/apps/dgc$" "$apps_dgc"
+check_not "APPS dgc: no failed play" "→ failed" "$apps_dgc"
+check_not "APPS dgc: no error" "Error" "$apps_dgc"
+check "APPS dgc: the run suspends, no agent left with an own transaction or a trigger" "→ suspended" "$apps_dgc"
+check_not "APPS dgc: ... and is not stopped at the limit" "capped" "$apps_dgc"
+check_not "APPS dgc: no attempt refused" "refused(" "$apps_dgc"
+check "APPS dgc: alice's first issue, two usd-denominated Alice-coins, records the denomination, issued_in(usd) (Denominated Coins, First issue)" "\[first_issue(alice, usd, \[a1, a2\], 2)\]), view(alice, \[note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), knows(bob), identity, person\], \[bob\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice issues three usd-denominated Alice-bonds due day 10, on record, later than day 1, the current date (Denominated Currencies:1)" "\[issue_denominated_bond(alice, 10, usd, \[ab1, ab2, ab3\], 3)\]), view(alice, \[note(alice, bond(10), usd, ab1), note(alice, bond(10), usd, ab2), note(alice, bond(10), usd, ab3), issued_bond_in(usd, 10)," "$apps_dgc_flat"
+check "APPS dgc: bob answers yes to the swap of two Alice-coins for two Bob-coins, of the one denomination usd (Denominated Currencies:2, Swap)" "gave(swap(alice, bob, alice, bob, coin, usd, \[a1, a2\], 2, coin, 2), yes)" "$apps_dgc_flat"
+check "APPS dgc: bob, who holds an Alice-coin, accepts one more in payment, the acceptance l1 (Denominated Currencies:3, Accept)" "\[accept(bob, alice, usd, \[l1\], 1)\]), view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a1), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check "APPS dgc: alice pays bob the Alice-coin a1, which he accepts (Denominated Currencies:4, Pay own accepted coins)" "\[pay_own_accepted_coins(alice, bob, usd, \[a1\])\]), view(alice, \[knows(bob), note(bob, coin, usd, b1), note(bob, coin, usd, b2), note(alice, bond(10), usd, ab1)" "$apps_dgc_flat"
+check "APPS dgc: ... and bob holds it, his acceptance l1 used up" "view(bob, \[accepts(alice, usd, l1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\]), view(bob, \[note(alice, coin, usd, a1), knows(alice), note(alice, coin, usd, a2), issued_in(usd), identity, person\], \[alice\], \[\])" "$apps_dgc_flat"
+check_not "APPS dgc: ... and nobody asks bob of the payment" "gave(pay_own_accepted_coins" "$apps_dgc_flat"
+
 # Each app on two smartphones: the super-app of programs/social/graph/core on two isolates, each person with its own key pair, hosting the app from its certified artefact, gsg.glpw or gsn.glpw, which :artefact writes beside the super-app and load_file/2 reads there (programs/apps/gsg_boot.glp, gsn_boot.glp).  The two persons' lines interleave as the isolates run; each person's lines, their prefix stripped, are held exactly, in order: what the super-app told the person, sg(...), and the mini-app's screen, the steps of play_friends and play_network.
 # A boot prints each line an agent sends its person in GLP syntax, as the REPL prints a binding, a quoted constant quoted, so that the line reads back as the term: utterance('Flood on Main Street') (GLP #9 Cowork, Code_inbox 2026-10-20 09:22 UTC, item 4.2).
 apps_person() { # apps_person <person> <output>: the person's lines in order, as a list
@@ -10714,6 +10741,40 @@ apps_same "APPS gc village on six smartphones: frank's answers and looks, in ord
 apps_same "APPS gc village on six smartphones: frank's screen has play_village's 36 lines" "36" "$(apps_person_screen frank "$apps_gc_village_boot" | apps_count)"
 apps_same "APPS gc village on six smartphones: frank's last view is play_village's" "$(printf '%s\n' "view(frank, [identity, knows(alice), knows(diana), knows(eve), knows(frank), note(diana, coin, d29), note(diana, coin, d30), note(diana, coin, d31), note(diana, coin, d32), note(diana, coin, d33), note(diana, coin, d34), note(diana, coin, d35), note(eve, coin, e11), note(eve, coin, e12), note(eve, coin, e13), note(eve, coin, e14), note(eve, coin, e15), note(eve, coin, e16), note(eve, coin, e17), note(eve, coin, e18), note(eve, coin, e19), note(eve, coin, e20), note(frank, coin, f1), note(frank, coin, f2), note(frank, coin, f3), note(frank, coin, f4), note(frank, coin, f5), person], [alice, diana, eve], [], [tab('Contacts', knows), tab('Notes', note)])" | apps_view_sorted)" "$(apps_person_last_view frank "$apps_gc_village_boot" | apps_view_sorted)"
 
+# The app of Bonds on three smartphones (programs/apps/gb_boot.glp) and the app of Denominated Currencies on two (programs/apps/dgc_boot.glp): the super-app of programs/social/graph/core on an isolate per person, each with its own key pair and its own phone's clock, hosting the app from its certified artefact.  Each person's screen is held to be their screen in the play with no super-app, play_bonds or play_denominated, line for line, and the super-app's lines to be the connections (Currencies T29).
+apps_play_screen() { # apps_play_screen <variable> <output>: the screen a play bound to the variable, as a list, its open end left out
+    echo "$2" | sed -e 's/^\(GLP> \)*//' | grep "^$1 = " | sed -e "s/^$1 = //" -e 's/ | X[0-9]*\]$/]/'
+}
+apps_gb_boot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/gb $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/gb_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/gb.glpw"
+check "APPS gb on three smartphones: the mini-app's artefact is certified" "gb.glpw --- certified under" "$apps_gb_boot"
+check "APPS gb on three smartphones: the boot settles" "Boot settled: 3 agents (alice, bob, carol)" "$apps_gb_boot"
+check_not "APPS gb on three smartphones: no event stopped at the cap" "did not quiesce" "$apps_gb_boot"
+apps_same "APPS gb on three smartphones: alice's super-app lines, one connection each" "[sg(connected(bob)), sg(connected(carol))]" "$(apps_person_sg_sorted alice "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: alice's screen is play_bonds's" "$(apps_play_screen A "$apps_gb")" "$(apps_person_screen alice "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: bob's screen is play_bonds's" "$(apps_play_screen B "$apps_gb")" "$(apps_person_screen bob "$apps_gb_boot")"
+apps_same "APPS gb on three smartphones: carol's screen is play_bonds's" "$(apps_play_screen C "$apps_gb")" "$(apps_person_screen carol "$apps_gb_boot")"
+apps_dgc_boot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/dgc $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/dgc_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/dgc.glpw"
+check "APPS dgc on two smartphones: the mini-app's artefact is certified" "dgc.glpw --- certified under" "$apps_dgc_boot"
+check "APPS dgc on two smartphones: the boot settles" "Boot settled: 2 agents (alice, bob)" "$apps_dgc_boot"
+check_not "APPS dgc on two smartphones: no event stopped at the cap" "did not quiesce" "$apps_dgc_boot"
+apps_same "APPS dgc on two smartphones: alice's super-app lines" "[sg(connected(bob))]" "$(apps_person_sg_sorted alice "$apps_dgc_boot")"
+apps_same "APPS dgc on two smartphones: alice's screen is play_denominated's" "$(apps_play_screen A "$apps_dgc")" "$(apps_person_screen alice "$apps_dgc_boot")"
+apps_same "APPS dgc on two smartphones: bob's screen is play_denominated's" "$(apps_play_screen B "$apps_dgc")" "$(apps_person_screen bob "$apps_dgc_boot")"
+
 # The village market of GB's paper, Section 7.1, on GB's app (play_village): six villagers and the escrow agent, ten conversations, alice's with frank among them (GKK:2), the seven operations at the paper's amounts; diana's premature presentation of a frank-bond, against a diana-coin frank holds, is refused by frank's machine, the issuer's, the bond not mature by the current date at frank (Bonds:1, Redeem bond); frank redeems five diana-coins against frank-bonds diana holds (Bonds:1, Redeem coin against bond), the escrow agent and frank release charlie's deposit to him (Coins, Release), and once frank has set the clock to day 28 she redeems a mature frank-bond against a frank-coin he holds (Bonds:1, Redeem bond).  Each note is named by its identifier, alice's coins a1 to a30, bob's b1 to b15 and his bonds bb1 to bb24, charlie's c1 to c25, diana's d1 to d35, eve's e1 to e20, frank's coins f1 to f10 and his bonds fb1 to fb18 (person.glp).  Each villager's last view held: Frank 7 diana-coins, 10 eve-coins, 6 frank-bonds due day 28 and 4 frank-coins.
 apps_gbv=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/apps/gb
@@ -10733,6 +10794,22 @@ check "APPS gb village: the escrow agent releases the deposit, the frank-coins f
 apps_same "APPS gb village: frank's holdings, the 7 diana-coins d29 to d35, the 10 eve-coins e11 to e20, the 6 frank-bonds due day 28 fb1 to fb5 and fb18, and the 4 frank-coins f2 to f5; knows of the issuer added at the role that receives notes in each swap, redemption and release (GC:2, Bonds:1, Coins: knows(Alice,Dave), knows(Alice,Carol), knows(Bob,Dave)): alice by meeting, whom she comes to know before she asks eve for frank-coins (GKK:2), diana and eve by meeting and by a swap, and himself by five redemptions against frank-bonds and by the release of charlie's deposit of frank-coins, each held once, a state being a set (Audit #128)" " 1 identity; 1 knows(alice); 1 knows(diana); 1 knows(escrow); 1 knows(eve); 1 knows(frank); 1 note(diana,coin,d29); 1 note(diana,coin,d30); 1 note(diana,coin,d31); 1 note(diana,coin,d32); 1 note(diana,coin,d33); 1 note(diana,coin,d34); 1 note(diana,coin,d35); 1 note(eve,coin,e11); 1 note(eve,coin,e12); 1 note(eve,coin,e13); 1 note(eve,coin,e14); 1 note(eve,coin,e15); 1 note(eve,coin,e16); 1 note(eve,coin,e17); 1 note(eve,coin,e18); 1 note(eve,coin,e19); 1 note(eve,coin,e20); 1 note(frank,bond(28),fb1); 1 note(frank,bond(28),fb18); 1 note(frank,bond(28),fb2); 1 note(frank,bond(28),fb3); 1 note(frank,bond(28),fb4); 1 note(frank,bond(28),fb5); 1 note(frank,coin,f2); 1 note(frank,coin,f3); 1 note(frank,coin,f4); 1 note(frank,coin,f5); 1 person;" "$(apps_gbv_last F)"
 apps_same "APPS gb village: the escrow agent holds nothing in escrow once it has released, knowing charlie and frank by meeting, a deposit adding at it the escrow atom alone (GB:4, Deposit and Release)" " 1 identity; 1 knows(charlie); 1 knows(frank); 1 person;" "$(apps_gbv_last G)"
 apps_same "APPS gb village: diana's holdings, the 24 bob-bonds bb1 to bb24, the 12 frank-bonds fb6 to fb17, the 8 diana-coins d21 to d28 and the frank-coin f1, knowing bob and frank each once, a state being a set (Audit #128), though meeting, the bonds of her swap and the frank-coin her redemption takes each add it (GC:2, Bonds:1)" " 1 identity; 1 knows(bob); 1 knows(frank); 1 note(bob,bond(25),bb1); 1 note(bob,bond(25),bb10); 1 note(bob,bond(25),bb11); 1 note(bob,bond(25),bb12); 1 note(bob,bond(25),bb13); 1 note(bob,bond(25),bb14); 1 note(bob,bond(25),bb15); 1 note(bob,bond(25),bb16); 1 note(bob,bond(25),bb17); 1 note(bob,bond(25),bb18); 1 note(bob,bond(25),bb19); 1 note(bob,bond(25),bb2); 1 note(bob,bond(25),bb20); 1 note(bob,bond(25),bb21); 1 note(bob,bond(25),bb22); 1 note(bob,bond(25),bb23); 1 note(bob,bond(25),bb24); 1 note(bob,bond(25),bb3); 1 note(bob,bond(25),bb4); 1 note(bob,bond(25),bb5); 1 note(bob,bond(25),bb6); 1 note(bob,bond(25),bb7); 1 note(bob,bond(25),bb8); 1 note(bob,bond(25),bb9); 1 note(diana,coin,d21); 1 note(diana,coin,d22); 1 note(diana,coin,d23); 1 note(diana,coin,d24); 1 note(diana,coin,d25); 1 note(diana,coin,d26); 1 note(diana,coin,d27); 1 note(diana,coin,d28); 1 note(frank,bond(28),fb10); 1 note(frank,bond(28),fb11); 1 note(frank,bond(28),fb12); 1 note(frank,bond(28),fb13); 1 note(frank,bond(28),fb14); 1 note(frank,bond(28),fb15); 1 note(frank,bond(28),fb16); 1 note(frank,bond(28),fb17); 1 note(frank,bond(28),fb6); 1 note(frank,bond(28),fb7); 1 note(frank,bond(28),fb8); 1 note(frank,bond(28),fb9); 1 note(frank,coin,f1); 1 person;" "$(apps_gbv_last D)"
+
+# The village market of GB on seven smartphones (programs/apps/gb_village_boot.glp): each person's last holdings are play_village's; the isolates' order is not held (Currencies T29).
+apps_gb_vboot=$("$REPL_RUN" <<HEREDOC
+:artefact $GLP_DIR/programs/apps/gb $APPS_CORE
+:app TEAM app.grassroots 7
+:boot $GLP_DIR/programs/apps/gb_village_boot.glp $APPS_CORE
+:quit
+HEREDOC
+2>&1)
+rm -f "$APPS_CORE/gb.glpw"
+check "APPS gb village on seven smartphones: the boot settles" "Boot settled: 7 agents (alice, bob, charlie, diana, eve, frank, escrow)" "$apps_gb_vboot"
+check_not "APPS gb village on seven smartphones: no event stopped at the cap" "did not quiesce" "$apps_gb_vboot"
+for apps_gbv_who in alice:A bob:B charlie:C diana:D eve:E frank:F escrow:G; do
+    apps_gbv_p=${apps_gbv_who%:*}; apps_gbv_v=${apps_gbv_who#*:}
+    apps_same "APPS gb village on seven smartphones: $apps_gbv_p's last holdings are play_village's" "$(apps_gbv_last "$apps_gbv_v")" "$(apps_gbv=$(echo "$apps_gb_vboot" | sed -e 's/^\(GLP> \)*//' -e "s/^\[$apps_gbv_p\] /$apps_gbv_v = /"); apps_gbv_last "$apps_gbv_v")"
+done
 
 # The village market of GC's paper, Appendix "Village Market Demonstration", on GC's app (play_village): the six villagers, eight conversations, alice's with frank among them (GKK:2), the six operations at the paper's amounts, each villager's coins issued once; each villager's last view holds the holdings of the paper's Table 1 (Currencies #11 Cowork, Code_inbox.md, 2026-10-21 07:25 UTC, item 6).
 apps_gcv=$("$REPL_RUN" <<HEREDOC
@@ -11522,7 +11599,11 @@ fi  # Section SGLP
 # each section's head.  Until 2026-11-03 every run wrote the same files in
 # tmp/, so two runs at once in two worktrees each wrote the other's lines into
 # its file, and the json reader of one could count the other's tests.
-SUITE_RUN_DIR="/Users/udi/Grassroots/tmp/suite-$(git -C "$GLP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')-$$"
+# On Udi's Mac the directory is Grassroots/tmp, beside the clone; elsewhere tmp/ of
+# the checkout, which git ignores (Code T50, 2026-12-29: in a container the Mac's
+# path cannot be made, and Section NET ran no test there).
+SUITE_TMP=/Users/udi/Grassroots/tmp; [ -d "$SUITE_TMP" ] && [ -w "$SUITE_TMP" ] || SUITE_TMP="$GLP_DIR/tmp"
+SUITE_RUN_DIR="$SUITE_TMP/suite-$(git -C "$GLP_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-')-$$"
 
 # The watchdog (Code #22's authorisation, 2026-11-03; IGLP-coop), Section Q's
 # and Section NET's.  A test's verdict does not depend on how loaded the
@@ -12153,6 +12234,11 @@ gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "ex
 for gce_n in App Friendship Groups Chess; do
     check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
 done
+# The tools that print them, on small contracts made up in the test: a subcontract has the acts of its supercontracts,
+# a functional phrase gives its last value, and a start screen has the questions (programs/gce/ui/tools/checks.py).
+gce_uic=$(python3 "$GLP_DIR/programs/gce/ui/tools/checks.py" 2>&1; echo "exit $?")
+check_not "GCE: the tools of the UI layer on made-up contracts" "FAILED" "$gce_uic"
+check "GCE: checks.py of the UI layer exits 0" "^exit 0$" "$gce_uic"
 echo ""
 fi  # Section GCE
 
@@ -12261,23 +12347,23 @@ fi  # Section NET
 
 if _section DL; then
 # =============================================================================
-# Section DL: the debugging log service of the phones (servers/debuglog)
+# Section DL: the debugging log service of the phones (servers/debuglog) and the name service (servers/gpw/name_service)
 # =============================================================================
 #
 # GLP/phones/docs/debugging.md, "The log service": `dart test` in
-# servers/debuglog, as Section NET runs networking/core: under the watchdog,
-# the raw output and json report in the run's directory (dl.txt and dl.json),
-# each failing test a FAIL line "servers/debuglog/test/<file>: <test name>",
+# servers/debuglog, and in servers/gpw/name_service (GW T7, 2026-12-29 14:26 UTC), as Section NET runs networking/core: under the watchdog,
+# the raw output and json report in the run's directory (dl-<server>.txt and .json),
+# each failing test a FAIL line "<server>/test/<file>: <test name>",
 # a missing dart or a run that exits non-zero naming no failing test a hard
 # failure.  No known-red list: a red test fails it.
-echo "=== Section DL: the debugging log service (servers/debuglog) ==="
+echo "=== Section DL: the debugging log service and the name service ==="
 echo ""
 DL_RAW_DIR="$SUITE_RUN_DIR"
 mkdir -p "$DL_RAW_DIR" 2>/dev/null || true
-DL_REL="servers/debuglog"
-DL_RAW="$DL_RAW_DIR/dl.txt"
-DL_JSON="$DL_RAW_DIR/dl.json"
-echo "  (raw output and json report in $DL_RAW_DIR: dl.txt and dl.json)"
+for DL_REL in servers/debuglog servers/gpw/name_service; do
+DL_RAW="$DL_RAW_DIR/dl-$(basename "$DL_REL").txt"
+DL_JSON="$DL_RAW_DIR/dl-$(basename "$DL_REL").json"
+echo "  $DL_REL (raw output and json report: $DL_RAW and .json)"
 DL_PASSED=0
 DL_FAILED=0
 if ! command -v dart >/dev/null 2>&1; then
@@ -12319,8 +12405,9 @@ fi
 PASS=$((PASS + DL_PASSED))
 FAIL=$((FAIL + DL_FAILED))
 if [ $DL_FAILED -eq 0 ]; then
-    echo "  PASS: All $DL_PASSED debugging log service tests passed"
+    echo "  PASS: all $DL_PASSED tests of $DL_REL passed"
 fi
+done
 
 echo ""
 
@@ -12343,8 +12430,64 @@ or_guard=$(cd "$GLP_DIR" && python3 -I tools/myenglish/rules_guard.py 2>&1; echo
 check "OR: no commit removes or rewords a line of Udi's rules without his approval" "^exit 0$" "$or_guard"
 or_test=$(cd "$GLP_DIR" && python3 -I tools/myenglish/check.py --test 2>&1; echo "exit $?")
 check "OR: check.py --test, every wrong text fails and every right text passes" "^exit 0$" "$or_test"
+# GFF T11, 2026-12-29 14:16 UTC, item 5: the text of each contract passes check.py --clause, but for those of
+# tools/myenglish/contracts-known.tsv, a list that may only get shorter.
+or_contracts=$(cd "$GLP_DIR" && python3 -I tools/myenglish/contracts_check.py 2>&1; echo "exit $?")
+check "OR: no contract has more failures of the text check than contracts-known.tsv gives it" "^exit 0$" "$or_contracts"
 echo ""
 fi  # Section OR
+
+if _section LOAD; then
+# =============================================================================
+# Section LOAD: every program directory of programs/ loads, and the corrected programs of P99 answer
+# =============================================================================
+#
+# No test loaded programs/p99 until 2026-12-29: seven of its programs named a
+# variable that they did not use, or read one twice with no guard that grounds
+# it, and did not load since the check of SRSW ran on each linked program
+# (36974729f, 2026-09-18).  So each directory under programs/ whose self.glp
+# exports a procedure is loaded here, four at a time.  Left out: programs/tests,
+# whose directories have their own sections and some of which are to be refused,
+# and the platforms and plays of programs/social/spm, which are parts of the
+# program programs/social/spm and call its modules.
+echo "=== Section LOAD: every program directory loads ==="
+echo ""
+load_dirs=$(cd "$GLP_DIR" && git ls-files programs | grep '/self\.glp$' | grep -v -e '^programs/self\.glp$' -e '^programs/tests/' -e '^programs/social/spm/gsg/' -e '^programs/social/spm/secure_gsg/' | while IFS= read -r f; do grep -q '^exported procedure' "$f" && dirname "$f"; done)
+load_out=$(printf '%s\n' "$load_dirs" | xargs -P 4 -I DIR sh -c 'o=$(printf "%s\n:quit\n" "$1/DIR" | "$2" 2>&1); case $o in *"Loaded program"*) echo "loaded DIR" ;; *) echo "refused DIR" ;; esac' sh "$GLP_DIR" "$REPL_RUN")
+for d in $load_dirs; do check "LOAD $d loads" "^loaded $d\$" "$load_out"; done
+
+load_misc=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/misc
+knights_tour(5, 1, 1, R).
+von_koch([a, b, c], [e(a, b), e(b, c)], N).
+:limit 20000000
+sudoku([5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9], S).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P91, a knight's tour of 25 squares" "R = found(\[k(1, 1), k(2, 3)\(, k([1-5], [1-5])\)\{23\}\])" "$load_misc"
+check "LOAD P92, the graceful numbers of a path of three" "N = found(\[nn(a, 2), nn(b, 1), nn(c, 3)\])" "$load_misc"
+check "LOAD P97, a sudoku" "S = found(\[5, 3, 4, 6, 7, 8, 9, 1, 2, 6, 7, 2, 1, 9, 5, 3, 4, 8, 1, 9, 8, 3, 4, 2, 5, 6, 7, 8, 5, 9, 7, 6, 1, 4, 2, 3, 4, 2, 6, 8, 5, 3, 7, 9, 1, 7, 1, 3, 9, 2, 4, 8, 5, 6, 9, 6, 1, 5, 3, 7, 2, 8, 4, 2, 8, 7, 4, 1, 9, 6, 3, 5, 3, 4, 5, 2, 8, 6, 1, 7, 9\])" "$load_misc"
+load_graphs=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/graphs
+paths(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), a, c, P).
+spanning_trees(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), S).
+mst(wgraph([a, b, c], [we(a, b, 3), we(b, c, 1), we(a, c, 2)]), T).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P81, the two paths of a triangle" "P = \[\[a, c\], \[a, b, c\]\]" "$load_graphs"
+check "LOAD P83, the three spanning trees of a triangle" "S = \[\[e(a, b), e(b, c)\], \[e(a, b), e(a, c)\], \[e(a, c), e(b, c)\]\]" "$load_graphs"
+check "LOAD P84, the lightest spanning tree" "T = \[we(b, c, 1), we(a, c, 2)\]" "$load_graphs"
+load_btrees=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/btrees
+hbal_tree_nodes(4, H).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P60, the four height-balanced trees of four nodes" "H = \[t(x, t(x, t(x, nil, nil), nil), t(x, nil, nil)), t(x, t(x, nil, t(x, nil, nil)), t(x, nil, nil)), t(x, t(x, nil, nil), t(x, t(x, nil, nil), nil)), t(x, t(x, nil, nil), t(x, nil, t(x, nil, nil)))\]" "$load_btrees"
+echo ""
+fi  # Section LOAD
 
 # =============================================================================
 # SUMMARY

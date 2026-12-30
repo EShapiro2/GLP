@@ -1,0 +1,28 @@
+%% The algorithms of the computable phrases of Consensus DAO (GCE T7): "x sees that every member of the DAO d voted for p", "x sees that p asks x's d to decide by consensus", and "by a majority".
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+exported procedure dao_all_for(Value?, Value?, Agent?, Store?, YesNo).
+dao_all_for(P, D, X, St, B?) :- ground(St?), ground(D?) |
+    atoms # rows(vote_for, St?, Vs), atoms # firsts(Vs?, [P?, D?, X?], Xs), atoms # rows(listed, St?, Ms), atoms # firsts(Ms?, [D?], Ys), atoms # each_among(Ys?, Xs?, B).
+
+%% The text of the proposal P is "Decide by consensus", or begins with "Decide by consensus, ".  So the members may propose the same change again, with another text after the comma.  The texts that begin with S and a blank are those from it to S and the next character, "!", in the order @<.
+exported procedure asks_consensus(Value?, Value?, YesNo).
+asks_consensus(P, _, B?) :- string(P?) | asks(P?, "Decide by consensus", "Decide by consensus, ", "Decide by consensus,!", B).
+asks_consensus(_, _, no) :- otherwise | true.
+
+exported procedure asks_majority(Value?, Value?, YesNo).
+asks_majority(P, _, B?) :- string(P?) | asks(P?, "Decide by a majority", "Decide by a majority, ", "Decide by a majority,!", B).
+asks_majority(_, _, no) :- otherwise | true.
+
+%% The text P is S, or is from L on and before H.
+procedure asks(String?, String?, String?, String?, YesNo).
+asks(P, S, _, _, yes) :- P? =?= S? | true.
+asks(P, _, L, H, B?) :- otherwise | from(P?, L?, H?, B).
+procedure from(String?, String?, String?, YesNo).
+from(P, L, _, no) :- P? @< L? | true.
+from(P, _, H, B?) :- otherwise | before(P?, H?, B).
+procedure before(String?, String?, YesNo).
+before(P, H, yes) :- P? @< H? | true.
+before(_, _, no) :- otherwise | true.

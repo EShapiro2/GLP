@@ -1,0 +1,4 @@
+Interface pragmas
+Majority: Alice [Pass] <votes> [Reject] <votes>
+Consensus: Alice [Pass by consensus] <votes> [Reject by consensus]
+Amending: Alice [Decide by consensus] [Decide by a majority]

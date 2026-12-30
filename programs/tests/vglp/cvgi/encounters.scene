@@ -1,0 +1,1 @@
+scene([actor(alice,is_person,[clock(1),undertakes_it,finding(is_at,[cafe,1]),press('Open place',[],[]),till(knows),press('Close place',[],[])]),actor(bob,is_person,[clock(1),undertakes_it,finding(is_at,[cafe,1]),press('Open place',[],[]),till(knows),press('Close place',[],[])])]).
