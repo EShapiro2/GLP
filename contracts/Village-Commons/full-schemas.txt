@@ -105,8 +105,10 @@ Rendezvous:4 ■ Reach: permission_received(Dave,Perm,Alice,Req), address(Alice,
 Rendezvous:4 ■ | Req is a new request.
 Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- permission_of(Dave,Perm,Bob,Dave), knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
 Anonymous Rendezvous:0 - | A *meeting key* is a key pair its maker uses for anonymous meetings.
-Anonymous Rendezvous:0 - | Computable: x holds the meeting key k; x knows the public key of k.
 Anonymous Rendezvous:1 ■ | Meet.
+Anonymous Rendezvous:1 ■ Make key: meeting_key(Alice,Key) <- ~meeting_key(Alice,Key) guarded by Alice.
+Anonymous Rendezvous:1 ■ | Key is a new key pair.
+Anonymous Rendezvous:1 ■ Learn key: knows_key(Alice,Pair) <- ~knows_key(Alice,Pair) guarded by Alice.
 Anonymous Rendezvous:1+Anonymous Matching:1 ■ Present: presented_keys(Dave,Key,Pair,Alice) <- meeting_key(Alice,Key), knows_key(Alice,Pair), knows(Alice,Dave), rendezvous_server(Dave), ~presented_keys(Dave,Key,Pair,Alice), made(Alice,Post), post(Alice,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), pair_server(Alice,Post,Reply,Dave) guarded by Alice.
 Anonymous Rendezvous:1 ■ Match: ~presented_keys(Dave,Key,Pair,Alice), ~presented_keys(Dave,Pair,Key,Bob), address_by(Alice,Bob,Key,Pair,Dave), address_by(Bob,Alice,Pair,Key,Dave) <- presented_keys(Dave,Key,Pair,Alice), presented_keys(Dave,Pair,Key,Bob).
 Anonymous Matching:0 - | Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
