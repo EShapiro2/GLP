@@ -1,0 +1,16 @@
+%% The algorithm of the computable phrase of Resilient Feeds (GFF T11, 2026-12-30; IVMAT, Appendix B, "Computable phrases", kind 2).
+%% The state of x has, for each w-pointer of x to y, the atom "x has a w-pointer to y" = pointer(x,y,w), of Labelled Overlay: the row [Y, W].  A pointer to a friend is one of them: x has a y-pointer to y for each friend y.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#count(Values?, Integer).
+
+%% The integer d > 1 of the contract.  It is a parameter, and the developer writes its value here; 3 is for the tests.
+procedure bound(Integer).
+bound(3).
+
+%% "x has a w-pointer to fewer than d persons".
+exported procedure few_pointers(Agent?, Agent?, Store?, YesNo).
+few_pointers(W, _, St, B?) :- bound(D), atoms # rows(pointer, St?, Rs), atoms # firsts(Rs?, [W?], Ys), atoms # count(Ys?, N), fewer(N?, D?, B).
+procedure fewer(Integer?, Integer?, YesNo).
+fewer(N, D, yes) :- integer(N?), integer(D?), N? < D? | true.
+fewer(_, _, no) :- otherwise | true.
