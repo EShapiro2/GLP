@@ -52,10 +52,11 @@ SEEDS = ['AI Agents', 'Services', 'Rendezvous', 'Directory', 'Anonymous Rendezvo
 GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', "Consumers' Cooperative", 'Shareholding Corporation', "Workers' Cooperative", 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', "Consumers' Cooperative", 'Shareholding Corporation', "Workers' Cooperative", 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters', 'Local Overlay']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
 #      # Stays, Warnings: GCE T7, GLP claude/project-thread-1gjma6 at 3559e8ac1 (2026-12-29 20:29 UTC)
 #      # Time, Place: Calculus T32, docs/time-and-place-2026-12-29.md of the Calculus (Udi, 2026-12-29 20:19 UTC, record item 349); Auction, Rides: GRH T5, docs/auction-place-2026-12-29/ of its repo at 440a3f4; Lodging: GO T20, docs/place-2026-12-29/ of its repo
 #      # Ads to Trading Company: each predicate with a name of its own, GO T20, docs/names-2026-12-29/ of its repo (Currencies T29, 2026-12-29 21:48 UTC)
+#      # Local Overlay: clause 4, Share location (Udi, 2026-12-30 06:39 UTC: "yes"); its Logic pragmas are GRH T5's, docs/algorithms-2026-12-30/ of its repo at 79b1f5a
 #      # Encounters: GSA T14, GSG 3235c70, docs/pending-2026-12-26/encounters/ (Digital Grassroots Contracts 8fcd0eb, record item 52)
 #      # Basic Democratic Organ: approved-2026-12-20-wards.md step 4 (Udi 09:21 UTC; his yes to write it, 17:58 UTC); its Logic pragmas GO T18 2026-12-21 14:40 UTC
 # A contract of calculus/contracts that a sphere has under another name: its title, and each place that names it.
@@ -539,11 +540,7 @@ RULES = [
     ('Shareholding Corporation', 'logic-pragmas.txt', '; x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n)', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'Bob holds a share of Orga, Bob holds Held shares of Orga', 'Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga'),
     ('Programs', 'logic-pragmas.txt', '= participant(x,p,z,y)', '= program_participant(x,p,z,y)'),     # Organisation has participant (GCE T7, 2026-12-29 22:24 UTC; GSA T15)
-    # no literal of the Calculus (Definition Syntax) counts atoms, so "x points to more than d persons" is computable, with d a number of the contract (GRH T5, 2026-12-30 03:42 UTC)
-    ('Local Overlay', 'logic-pragmas.txt', 'only if the bound is d, Alice points to more than d persons', 'only if Alice points to more than d persons'),
-    ('Local Overlay', 'logic-pragmas.txt', 'Vocabulary: the bound is n, for x = bound(x,n);', 'Vocabulary: x points to more than d persons = over_bound(x);'),
-    ('Local Overlay', 'logic-pragmas.txt', 'Environment: the bound is n, for x;', 'Environment: x points to more than d persons;'),
-    # and so of the two other contracts printed here that counted atoms, each in the words that it had
+    # no literal of the Calculus counts atoms (Definition Syntax): in each contract that did, the words that it had are of a computable phrase or of one fact (GRH T5, 2026-12-30 03:42 UTC)
     ('Consensus DAO', 'logic-pragmas.txt', "Alice holds the votes of more than 0 persons against Prop of Alice's Delos", "Alice holds any's vote against Prop of Alice's Delos"),
     ('Resilient Feeds', 'logic-pragmas.txt', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w).', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w); x has a w-pointer to fewer than d persons = few_pointers(x,w).\nEnvironment: x has a w-pointer to fewer than d persons.'),
 ]
