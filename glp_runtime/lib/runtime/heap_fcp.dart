@@ -101,18 +101,27 @@ class WriterContent {
 /// which goes round for ever, is found within one lap of the set's start.
 const int _derefShortChain = 16;
 
+/// An observer of a writer's binding and its registrar's tag ([HeapFCP.onBind]).
+typedef _BindCallback = ({void Function(Term) fn, HeapCell? tag});
+
 class HeapFCP {
   /// The serial counter: the [HeapCell.id] the next cell gets, and the number
   /// of cells allocated so far.  No cell is found by it.
   int HP = 0;
 
   /// Callbacks for external observation of a writer's binding.
-  /// Keyed by the writer cell.  Each carries the tag its registrar gave it,
+  /// Keyed by the unbound writer at the end of the chain of the writer
+  /// observed, where the suspensions of a goal on it would be, so the bind of
+  /// that writer reaches them and no other bind examines them ([onBind],
+  /// [bindWriterToReader]).  Each carries the tag its registrar gave it,
   /// by which the registrar makes it again for a restarted agent: a callback
   /// is code, and the agent's saved state holds its tag and the cell it sits
   /// on (IGLP, Implementation Notes, "Persistence"; [bindCallbackTags]).
-  final Map<HeapCell, ({void Function(Term) fn, HeapCell? tag})>
-      _bindCallbacks = {};
+  final Map<HeapCell, List<_BindCallback>> _bindCallbacks = {};
+
+  /// The cells of the callbacks a restart put back ([restoreBindCallback]),
+  /// which the next commit resolves ([fireRestoredCallbacks]).
+  final List<HeapCell> _restoredCallbacks = [];
 
   // ==========================================================================
   // Variable Allocation (IGLP app:in-heap, Variable pairs)
@@ -408,39 +417,44 @@ class HeapFCP {
 
     // Notify external observer if registered
     if (fireCallback) {
-      final callback = _bindCallbacks.remove(writerAddr);
-      if (callback != null) {
-        callback.fn(value);
-      }
+      _fire(_bindCallbacks.remove(writerAddr), value);
     }
 
     return activations;
   }
 
-  /// Fire every registered callback whose writer has become bound.
-  ///
-  /// An observer registered with [onBind] is fired by the bind that binds its
-  /// writer. A writer can also become bound without such a call: a commit
-  /// binds a writer to a reader, leaving a chain, and the chain is resolved to
-  /// a value by rewriting cells (`applySigmaHatFCP`). Nothing fires the
-  /// observers on the cells so rewritten, and they are never fired again.
+  static void _fire(List<_BindCallback>? callbacks, Term value) {
+    if (callbacks == null) return;
+    for (final callback in callbacks) {
+      callback.fn(value);
+    }
+  }
+
+  /// Resolve the callbacks a restart put back: fire each whose writer is
+  /// bound, and put each other at the end of its writer's chain, where
+  /// [onBind] would have put it.
   ///
   /// The observer that matters is a `global_send` goal, which the madGLP
   /// specification puts in the resolvent (Definition global_send) and which
-  /// this runtime realises as a callback instead: as a goal it would be woken
-  /// by the ordinary suspension machinery, which follows chains, and as a
-  /// callback it is not. Calling this at the end of a commit — where suspended
-  /// goals are activated — is that waking. Until 2026-09-08 it was absent, and
-  /// a value written into the tail of a stream whose reader had already
-  /// crossed a link was produced and never sent (SGSG's linkprobe10 and 12,
-  /// and with them the warm call of their Section 5.2).
-  ///
-  /// The map holds one entry per open global link, so the pass is over a few
-  /// entries and each fires at most once.
-  void fireBoundCallbacks() {
-    if (_bindCallbacks.isEmpty) return;
-    for (final addr in _bindCallbacks.keys.toList()) {
-      if (isFullyBound(addr)) firePendingCallback(addr);
+  /// this runtime realises as a callback: like a suspended goal it is woken by
+  /// the bind of the writer its reader's chain ends at, and by no other.
+  /// From 2026-09-08 to 2026-12-30 a callback stayed on a writer bound to a
+  /// reader, and each commit examined every callback, one for each open global
+  /// link, so a reduction took time in the number of open links (audit issue
+  /// 339).
+  void fireRestoredCallbacks() {
+    if (_restoredCallbacks.isEmpty) return;
+    final cells = List.of(_restoredCallbacks);
+    _restoredCallbacks.clear();
+    for (final at in cells) {
+      final callbacks = _bindCallbacks.remove(at);
+      if (callbacks == null) continue;
+      final end = derefAddr(at);
+      if (end is VarRef) {
+        (_bindCallbacks[end.addr] ??= []).addAll(callbacks);
+      } else {
+        _fire(callbacks, end as Term);
+      }
     }
   }
 
@@ -448,13 +462,10 @@ class HeapFCP {
   ///
   /// Used after all bindings complete to fire deferred callbacks.
   void firePendingCallback(HeapCell writerAddr) {
-    final callback = _bindCallbacks.remove(writerAddr);
-    if (callback != null) {
-      final value = getValue(writerAddr);
-      if (value != null) {
-        callback.fn(value);
-      }
-    }
+    final callbacks = _bindCallbacks.remove(writerAddr);
+    if (callbacks == null) return;
+    final value = getValue(writerAddr);
+    if (value != null) _fire(callbacks, value);
   }
 
   /// Bind a writer to another variable (via its reader)
@@ -507,12 +518,12 @@ class HeapFCP {
     // Tag remains WrtTag
 
     // An external callback follows the chain like the suspensions do
-    final callback = _bindCallbacks.remove(writerAddr);
-    if (callback != null) {
+    final callbacks = _bindCallbacks.remove(writerAddr);
+    if (callbacks != null) {
       if (chainEnd is VarRef) {
-        _bindCallbacks[chainEnd.addr] = callback;
+        (_bindCallbacks[chainEnd.addr] ??= []).addAll(callbacks);
       } else {
-        callback.fn(chainEnd as Term);
+        _fire(callbacks, chainEnd as Term);
       }
     }
 
@@ -645,38 +656,44 @@ class HeapFCP {
     return term;
   }
 
-  /// Register callback for when variable is bound.  [tag] names the
+  /// Register callback for when variable is bound, at the unbound writer its
+  /// chain ends at.  [tag] names the
   /// callback to its registrar, which makes it again from the tag for a
   /// restarted agent ([bindCallbackTags], [restoreBindCallback]).
   void onBind(HeapCell writerAddr, void Function(Term) callback,
       {HeapCell? tag}) {
-    if (isFullyBound(writerAddr)) {
-      final value = getValue(writerAddr);
-      if (value != null) {
-        callback(value);
-      }
-      return;
+    final end = derefAddr(writerAddr);
+    if (end is VarRef) {
+      (_bindCallbacks[end.addr] ??= []).add((fn: callback, tag: tag));
+    } else {
+      callback(end as Term);
     }
-    _bindCallbacks[writerAddr] = (fn: callback, tag: tag);
   }
 
   /// The registered callbacks, in order of registration: the cell each sits
   /// on, and its tag, null for a callback registered with none.  The agent's
   /// saved state holds them (IGLP, Implementation Notes, "Persistence").
-  Iterable<(HeapCell, HeapCell?)> get bindCallbackTags =>
-      _bindCallbacks.entries.map((e) => (e.key, e.value.tag));
+  Iterable<(HeapCell, HeapCell?)> get bindCallbackTags => _bindCallbacks.entries
+      .expand((e) => e.value.map((callback) => (e.key, callback.tag)));
 
   /// Put back, on [at], the callback a restarted agent's registrar made from
-  /// [tag], where the saved state had it, bound or not: a callback whose cell
-  /// was bound to a reader whose chain has since been bound is fired at the
-  /// end of the next commit ([fireBoundCallbacks]), as it would have been.
+  /// [tag], where the saved state had it, bound or not: the next commit
+  /// resolves it ([fireRestoredCallbacks]).
   void restoreBindCallback(
       HeapCell at, void Function(Term) callback, HeapCell tag) {
-    _bindCallbacks[at] = (fn: callback, tag: tag);
+    (_bindCallbacks[at] ??= []).add((fn: callback, tag: tag));
+    _restoredCallbacks.add(at);
   }
 
-  /// Remove a registered callback
-  void removeBindCallback(HeapCell writerAddr) {
+  /// Remove the callbacks on [writerAddr], the unbound writer at the end of
+  /// the chain; where [tag] is given, only the one registered with it.
+  void removeBindCallback(HeapCell writerAddr, {HeapCell? tag}) {
+    final callbacks = _bindCallbacks[writerAddr];
+    if (callbacks == null) return;
+    if (tag != null) {
+      callbacks.removeWhere((callback) => identical(callback.tag, tag));
+      if (callbacks.isNotEmpty) return;
+    }
     _bindCallbacks.remove(writerAddr);
   }
 
