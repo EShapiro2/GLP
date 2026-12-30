@@ -332,33 +332,55 @@ found_cases([act_case(Sp, L0, _, Fp, Sr, L1, Gs, L2, L3)|Cs], Vs, S, M, N, Is?) 
 procedure found_cases_1(Vols?, ActCases?, Values?, State?, Integer?, Integer?, Vols).
 found_cases_1([], Cs, Vs, S, M, N, Is?) :- found_cases(Cs?, Vs?, S?, M?, N?, Is).
 found_cases_1([I|_], _, _, _, _, _, [I?]).
-%% The app requests the acts that are standing, with each agent whose phone the phone of the person meets, when each condition of the act holds.
+%% The app requests the acts that are standing when each condition of the act holds.  If an act needs the value of an agent, it requests it with each agent whose phone the phone of the person meets.
 procedure stands_now(State?, Table?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
 stands_now(_, _, _, auto(Rq, Wa, Fo, [], So), auto(Rq?, Wa?, Fo?, [], So?), Ds?, Ds).
 stands_now(S, T, P, auto(Rq, Wa, Fo, [N|Ns], So), A1?, Ds?, D1) :- btns_of(T?, Bs), stands_each(Bs?, S?, P?, auto(Rq?, Wa?, Fo?, [N?|Ns?], So?), A1, Ds, D1?).
 procedure stands_each(Btns?, State?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
 stands_each([], _, _, A, A?, Ds?, Ds).
-stands_each([btn(_, N, _, _, _, stands(_, _), Cs)|Bs], S, ph(Ne, Ks, M, Se, Nm), auto(Rq, Wa, Fo, Sd, So), A2?, Ds?, D2) :- ground(N?), ground(S?), ground(Ne?), ground(M?), ground(Se?), ground(Sd?) |
+stands_each([btn(_, N, _, _, [], stands(_, _), Cs)|Bs], S, ph(Ne, Ks, M, Se, Nm), auto(Rq, Wa, Fo, Sd, So), A2?, Ds?, D2) :- ground(N?), ground(S?), ground(M?), ground(Se?), ground(Sd?) |
+    in(N?, Sd?, B), stands_alone(B?, N?, Cs?, S?, M?, Se?, auto(Rq?, Wa?, Fo?, Sd?, So?), A1, Ds, D1?), stands_each(Bs?, S?, ph(Ne?, Ks?, M?, Se?, Nm?), A1?, A2, D1, D2?).
+stands_each([btn(_, N, _, _, [_|_], stands(_, _), Cs)|Bs], S, ph(Ne, Ks, M, Se, Nm), auto(Rq, Wa, Fo, Sd, So), A2?, Ds?, D2) :- ground(N?), ground(S?), ground(Ne?), ground(M?), ground(Se?), ground(Sd?) |
     in(N?, Sd?, B), stands_with(B?, Ne?, N?, Cs?, S?, M?, Se?, auto(Rq?, Wa?, Fo?, Sd?, So?), A1, Ds, D1?), stands_each(Bs?, S?, ph(Ne?, Ks?, M?, Se?, Nm?), A1?, A2, D1, D2?).
 stands_each([_|Bs], S, P, A, A1?, Ds?, D1) :- otherwise | stands_each(Bs?, S?, P?, A?, A1, Ds, D1?).
 procedure stands_with(YesNo?, Agents?, Constant?, ActCases?, State?, Integer?, Integer?, Auto?, Auto, Deeds_a, Deeds_a?).
 stands_with(no, _, _, _, _, _, _, A, A?, Ds?, Ds).
 stands_with(yes, [], _, _, _, _, _, A, A?, Ds?, Ds).
 stands_with(yes, [Q|Qs], N, Cs, S, M, Se, A, A2?, Ds?, D2) :- ground(Q?), ground(N?), ground(Cs?), ground(S?), ground(M?), ground(Se?) |
-    found_cases(Cs?, [Q?], S?, M?, Se?, Is), stands_one(Is?, Q?, N?, S?, A?, A1, Ds, D1?), stands_with(yes, Qs?, N?, Cs?, S?, M?, Se?, A1?, A2, D1, D2?).
-procedure stands_one(Vols?, Agent?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
+    found_cases(Cs?, [Q?], S?, M?, Se?, Is), stands_one(Is?, [Q?], N?, S?, A?, A1, Ds, D1?), stands_with(yes, Qs?, N?, Cs?, S?, M?, Se?, A1?, A2, D1, D2?).
+%% A standing act whose needed variables have their values by the state is requested for each way of it.
+procedure stands_alone(YesNo?, Constant?, ActCases?, State?, Integer?, Integer?, Auto?, Auto, Deeds_a, Deeds_a?).
+stands_alone(no, _, _, _, _, _, A, A?, Ds?, Ds).
+stands_alone(yes, N, Cs, S, M, Se, A, A1?, Ds?, D1) :- ground(S?) | ways_of(Cs?, S?, M?, Se?, Is), stands_ways(Is?, N?, S?, A?, A1, Ds, D1?).
+procedure stands_ways(Vols?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
+stands_ways([], _, _, A, A?, Ds?, Ds).
+stands_ways([I|Is], N, S, A, A2?, Ds?, D2) :- ground(N?), ground(S?) | stands_one([I?], [], N?, S?, A?, A1, Ds, D1?), stands_ways(Is?, N?, S?, A1?, A2, D1, D2?).
+%% The volitions of all the ways of the cases, with each condition of the act true.
+procedure ways_of(ActCases?, State?, Integer?, Integer?, Vols).
+ways_of([], _, _, _, []).
+ways_of([act_case(Sp, L0, _, _, Sr, L1, Gs, L2, L3)|Cs], st(who(Me, Kd, U), St, P, As, C), M, N, Is?) :- ground(Me?), ground(Kd?), ground(St?), ground(M?), ground(N?) |
+    filled_in(L0?, [], [], Sr?, L1?, [], [], Me?, Kd?, St?, N?, E4), givens(Gs?, Me?, N?, M?, E4?, E5), solve(L2?, Me?, Kd?, St?, E5?, E6), solve(L3?, Me?, Kd?, St?, E6?, E7),
+    ways_of(Cs?, st(who(Me?, Kd?, U?), St?, P?, As?, C?), M?, N?, I1), ways_vols(E7?, Sp?, I1?, Is).
+procedure ways_vols(Envs?, Shape?, Vols?, Vols).
+ways_vols([], _, Is, Is?).
+ways_vols([E|Es], Sp, Js, [I?|Is?]) :- ground(Sp?) | filled(Sp?, E?, G), vol_of(G?, I), ways_vols(Es?, Sp?, Js?, Is).
+%% The other that a request waits for, if it needs a meeting, is in a list.
+procedure stands_one(Vols?, Agents?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
 stands_one([], _, _, _, A, A?, Ds?, Ds).
 stands_one([I|_], Q, N, st(W, St, pr(Ws, Mt, Sd, K, Cn, Pr, Rc, By, V, H, R, D), As, C), auto(Rq, Wa, Fo, Sn, So), A?, Ds?, D1) :- ground(I?), ground(Ws?), ground(Wa?), ground(Q?), ground(N?) |
-    in(I?, Ws?, A1), in(want(Q?, I?, N?), Wa?, A2), in_stood(So?, stood(N?, I?), A3, So1), stands_new(A1?, A2?, A3?, B), stands_ask(B?, Q?, I?, N?, st(W?, St?, pr(Ws?, Mt?, Sd?, K?, Cn?, Pr?, Rc?, By?, V?, H?, R?, D?), As?, C?), auto(Rq?, Wa?, Fo?, Sn?, So1?), A, Ds, D1?).
+    in(I?, Ws?, A1), in_wants(Q?, I?, N?, Wa?, A2), in_stood(So?, stood(N?, I?), A3, So1), stands_new(A1?, A2?, A3?, B), stands_ask(B?, Q?, I?, N?, st(W?, St?, pr(Ws?, Mt?, Sd?, K?, Cn?, Pr?, Rc?, By?, V?, H?, R?, D?), As?, C?), auto(Rq?, Wa?, Fo?, Sn?, So1?), A, Ds, D1?).
 %% A volition that was requested before is requested again only once it is taken.
 procedure in_stood(Stoods?, Stood?, YesNo, Stoods).
 in_stood(So, X, B?, So?) :- ground(So?) | in(X?, So?, B).
 procedure stands_new(YesNo?, YesNo?, YesNo?, YesNo).
 stands_new(no, no, no, yes).
 stands_new(_, _, _, no) :- otherwise | true.
-procedure stands_ask(YesNo?, Agent?, Vol?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
+procedure in_wants(Agents?, Vol?, Constant?, Wants?, YesNo).
+in_wants([], _, _, _, no).
+in_wants([Q|_], I, N, Wa, B?) :- in(want(Q?, I?, N?), Wa?, B).
+procedure stands_ask(YesNo?, Agents?, Vol?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
 stands_ask(no, _, _, _, _, A, A?, Ds?, Ds).
-stands_ask(yes, Q, I, N, S, A, A1?, Ds?, D1) :- wants([Q?], I?, N?, S?, A?, A1, Ds, D1?).
+stands_ask(yes, Q, I, N, S, A, A1?, Ds?, D1) :- wants(Q?, I?, N?, S?, A?, A1, Ds, D1?).
 %% The answer yes to a hello of an agent whose phone the phone of the person meets, and to an attempt of an act that is standing.
 procedure answered(Askeds?, Phone?, Auto?, Askeds, Deeds_a, Deeds_a?).
 answered([], _, _, [], Ds?, Ds).

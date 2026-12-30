@@ -561,12 +561,18 @@ g_some_way(_, _, _, _, _, Us, Us?) :- otherwise | true.
 %% The values of an act that the app requests with no button: each has a value, or is that of the atom, or of the agent met.
 procedure g_alone_acts(XB?, XB?, XNames?, Constant?, Constant?, GImp?, XNames?, XDecls?, XNames?, GOuts?, GOuts).
 g_alone_acts(no, no, _, _, _, _, _, _, _, Us, Us?).
-g_alone_acts(St, Fa, Fv, C, N, imp(I, H, B, [G|Gs], Ag, Cr, Av, Ty), Ap, Ds, Mo, U0, Us?) :- otherwise, ground(I?), ground(G?), ground(Gs?), ground(H?), ground(B?), ground(C?), ground(N?), ground(Ag?), ground(Fa?) |
-    n_union(Ap?, Fv?, Kn), introduced([G?|Gs?], [G?|Gs?], H?, B?, In), g_met_of(St?, In?, Ag?, Mt), n_union(Mt?, Kn?, K1),
-    g_vals(imp(I?, H?, B?, [G?], Ag?, Cr?, Av?, Ty?), G?, K1?, [], Ds?, Mo?, V), g_open(V?, C?, N?, U1?, Us), g_found_out(Fa?, I?, U0?, U1).
+g_alone_acts(St, Fa, Fv, C, N, imp(I, H, B, [G|Gs], Ag, Cr, Av, Ty), Ap, Ds, Mo, U0, Us?) :- otherwise, ground(I?), ground(G?), ground(Gs?), ground(H?), ground(B?), ground(C?), ground(N?), ground(Ag?), ground(Fa?), ground(St?), ground(Cr?), ground(Av?), ground(Ty?), ground(Ds?), ground(Mo?) |
+    n_union(Ap?, Fv?, Kn), introduced([G?|Gs?], [G?|Gs?], H?, B?, In), g_met_of(St?, In?, Ag?, Mt), n_union(Mt?, Kn1?, K1), n_two(Kn?, Kn1, Kn2),
+    g_vals(imp(I?, H?, B?, [G?], Ag?, Cr?, Av?, Ty?), G?, K1?, [], Ds?, Mo?, V), g_vals_two(V?, V2, V3), g_open(V2?, C?, N?, U1?, U2), g_vals(imp(I?, H?, B?, [G?], Ag?, Cr?, Av?, Ty?), G?, Kn2?, [], Ds?, Mo?, V1), g_one_met(V3?, V1?, C?, N?, U2?, Us), g_found_out(Fa?, I?, U0?, U1).
 procedure g_found_out(XB?, Constant?, GOuts?, GOuts).
 g_found_out(yes, N, Us, [found_by(N?)|Us?]).
 g_found_out(no, _, Us, Us?).
+procedure g_vals_two(GVals?, GVals, GVals).
+g_vals_two(V, V?, V?) :- ground(V?) | true.
+%% An act that is standing may take from the meeting of the phones the value of one agent.
+procedure g_one_met(GVals?, GVals?, Constant?, Constant?, GOuts?, GOuts).
+g_one_met(vals([], _), vals([F, F1|Fs], _), C, N, Us, [wrong(C?, N?, 'the act is standing, and several agents have a value only by a meeting', [F?, F1?|Fs?])|Us?]).
+g_one_met(_, _, _, _, Us, Us?) :- otherwise | true.
 procedure g_met_of(XB?, XNames?, XNames?, XNames).
 g_met_of(yes, _, Ag, Ag?).
 g_met_of(no, In, _, In?).

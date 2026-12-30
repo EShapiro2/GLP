@@ -1,0 +1,13 @@
+committed(alice, p_0(alice))
+committed(bob, p_0(bob))
+committed(alice, p_2(cafe, alice))
+committed(bob, p_1(bob, alice))
+committed(alice, p_3(bob, alice))
+committed(alice, p_4(cafe, alice, bob))
+committed(alice, p_2(beach, alice))
+committed(alice, p_4(beach, alice, bob))
+committed(alice, p_2(cafe, alice))
+committed(alice, p_4(cafe, alice, bob))
+committed(alice, p_5(bob, alice))
+committed(alice, p_2(park, alice))
+→ suspended
