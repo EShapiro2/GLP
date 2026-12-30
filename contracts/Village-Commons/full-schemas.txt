@@ -125,7 +125,7 @@ Tennis Courts:3 ■ Withdraw as partner: ~partnered(Orga,Res,Slot,Carol), ~booki
 Tennis Courts:4 ■ Partner: partnered(Orga,Res,Slot,Carol), booking(Carol,Orga,Res,Slot) <- booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~partnered(Orga,Res,Slot,_), knows(Alice,Carol), participant(Carol,Orga), has_participant(Orga,Carol), under_bound(Orga,Carol) guarded by Alice, Carol.
 Rehearsal Rooms:0 - | The activity is music, the place is a *studio*, an organisation that has rehearsal rooms, and the time is a slot.
 Tools:0 - | A resource is a *tool*, a thing that the organisation owns and its participants use. A tool is *withdrawn* while it cannot be used.
-Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
+Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), person(Alice), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
 Tools:2 ○ | Return.
 Tools:2 ○ | Alice will return the tool to an officer of Orga by the end of her slot, as she took it, also if she cancels her booking or leaves Orga.
 Tools:3 ◆ Take back: ~tool_held(Orga,Res,Alice), tool_returned(Orga,Res,Alice,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), tool_held(Orga,Res,Alice) guarded by Carol.

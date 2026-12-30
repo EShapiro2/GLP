@@ -70,7 +70,7 @@ Digital Booking:0 - | Computable: z has the slot s of the resource r; z sees tha
 Digital Booking:1+Tools:5 ■ Book: booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice) <- participant(Alice,Orga), has_participant(Orga,Alice), under_bound(Orga,Alice), slot(Orga,Res,Slot), ~slot_booked(Orga,Res,Slot,_), ~tool_withdrawn(Orga,Res) guarded by Alice.
 Digital Booking:2 ■ Cancel: ~booking(Alice,Orga,Res,Slot), ~slot_booked(Orga,Res,Slot,Alice) <- booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice) guarded by Alice.
 Tools:0 - | A resource is a *tool*, a thing that the organisation owns and its participants use. A tool is *withdrawn* while it cannot be used.
-Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
+Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), person(Alice), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
 Tools:2 ○ | Return.
 Tools:2 ○ | Alice will return the tool to an officer of Orga by the end of her slot, as she took it, also if she cancels her booking or leaves Orga.
 Tools:3 ◆ Take back: ~tool_held(Orga,Res,Alice), tool_returned(Orga,Res,Alice,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), tool_held(Orga,Res,Alice) guarded by Carol.

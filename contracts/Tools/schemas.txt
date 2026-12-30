@@ -8,7 +8,7 @@ After y restores r of z: no longer z has r withdrawn and no longer z has r repor
 After x attests r of z broken, which requires that z does not have r reported broken by x: z has r reported broken by x.
 Tools:0 - | A resource is a *tool*, a thing that the organisation owns and its participants use. A tool is *withdrawn* while it cannot be used.
 Tools:0 - | Alice and Carol are persons, Orga an organisation, Res a resource, Slot a slot.
-Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
+Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), person(Alice), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
 Tools:2 ○ | Return.
 Tools:2 ○ | Alice will return the tool to an officer of Orga by the end of her slot, as she took it, also if she cancels her booking or leaves Orga.
 Tools:3 ◆ Take back: ~tool_held(Orga,Res,Alice), tool_returned(Orga,Res,Alice,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), tool_held(Orga,Res,Alice) guarded by Carol.

@@ -9,5 +9,5 @@ Broadcast:0 - | A *broadcast* is a message with a unique identifier, which its m
 Broadcast:0 - | Alice and Bob are persons, Cast a broadcast, Made, Now and Last times, Span a number.
 Broadcast:0 - | Computable: x sees that a broadcast is live for n minutes.
 Broadcast:0 - | Functional: x sees that a broadcast is live for n minutes.
-Broadcast:1 ■ Forward: broadcast(Bob,Cast,Made), forwarded_broadcast(Alice,Cast,Bob) <- friend(Alice,Bob), friend(Bob,Alice), broadcast(Alice,Cast,Made), time(Alice,Now), live_minutes(Alice,Span), sum(Alice,Made,Span,Last), le(Alice,Now,Last), ~broadcast(Bob,Cast,_), ~forwarded_broadcast(Alice,Cast,Bob).
+Broadcast:1 ■ Forward: broadcast(Bob,Cast,Made), forwarded_broadcast(Alice,Cast,Bob) <- person(Alice), person(Bob), friend(Alice,Bob), friend(Bob,Alice), broadcast(Alice,Cast,Made), time(Alice,Now), live_minutes(Alice,Span), sum(Alice,Made,Span,Last), le(Alice,Now,Last), ~broadcast(Bob,Cast,_), ~forwarded_broadcast(Alice,Cast,Bob).
 Broadcast:2 ■ Expire: ~broadcast(Alice,Cast,Made) <- time(Alice,Now), live_minutes(Alice,Span), sum(Alice,Made,Span,Last), gt(Alice,Now,Last), broadcast(Alice,Cast,Made).

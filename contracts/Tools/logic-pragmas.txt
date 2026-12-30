@@ -2,7 +2,7 @@ Tools
 Tools inherits from Digital Booking.
 A resource is a *tool*, a thing that the organisation owns and its participants use. A tool is *withdrawn* while it cannot be used.
 Alice and Carol are persons, Orga an organisation, Res a resource, Slot a slot.
-1. ◆ Hand over: Carol and Alice may jointly attest the handover of Res of Orga for Slot, provided Carol is an officer of Orga, Orga has Carol as an officer, Carol knows Alice, Alice has a booking of Slot of Res in Orga, Orga has Slot of Res booked by Alice and Orga does not have Res withdrawn.
+1. ◆ Hand over: Carol and Alice may jointly attest the handover of Res of Orga for Slot, provided Carol is an officer of Orga, Orga has Carol as an officer, Alice is a person, Carol knows Alice, Alice has a booking of Slot of Res in Orga, Orga has Slot of Res booked by Alice and Orga does not have Res withdrawn.
 2. ○ Return. Alice will return the tool to an officer of Orga by the end of her slot, as she took it, also if she cancels her booking or leaves Orga.
 3. ◆ Take back: Carol may attest the return of Res of Orga by Alice, provided Carol is an officer of Orga, Orga has Carol as an officer and Carol knows Alice.
 4. ■ Withdraw: Carol may withdraw Res of Orga, provided Carol is an officer of Orga and Orga has Carol as an officer. Restore: Carol may restore Res of Orga, provided Carol is an officer of Orga and Orga has Carol as an officer. A booking of a withdrawn tool stays until Alice cancels it or its slot passes.
