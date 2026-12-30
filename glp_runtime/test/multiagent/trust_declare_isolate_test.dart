@@ -41,9 +41,10 @@ start([alice | _], N) :- agent_init(alice, N?).
 start([bob | _], N) :- agent_init(bob, N?).
 start(_, _) :- otherwise | true.
 
-procedure agent_init(_?, _?).
+procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
 agent_init(bob, _) :- declare(trust(pan, open)), declare(trust(lan, open)).
 agent_init(alice, _).
+agent_init(_, _) :- otherwise | true.
 ''';
 
 void main() {

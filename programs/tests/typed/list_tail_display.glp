@@ -6,19 +6,19 @@
 %% [holding('G', 'H') | 'W'], and send_to_user's output to the person stays
 %% [holding(G, H) | W] (GLP #3 Cowork, 2026-10-04 09:06 UTC, "23:49. Q1").
 
-procedure holding_tail(_).
+procedure holding_tail(Term).
 holding_tail(T?) :- T = [holding('G', 'H')|'W'].
 
-procedure two_and_constant(_).
+procedure two_and_constant(Term).
 two_and_constant(T?) :- T = [a, b|c].
 
-procedure structure_tail(_).
+procedure structure_tail(Term).
 structure_tail(T?) :- T = [a|f(b)].
 
-procedure nested(_).
+procedure nested(Term).
 nested(T?) :- T = w([x|y], [[p|q]|r]).
 
-procedure proper(_).
+procedure proper(Term).
 proper(T?) :- T = [a, b, c].
 
 %% send_to_user shows the same term, one element of its stream.

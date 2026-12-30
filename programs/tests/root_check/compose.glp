@@ -4,5 +4,5 @@
 %% 2 with it (TGLP modules.tex, Compilation, second step), so the program is
 %% refused naming the root's file.  Under the root self.glp, compose(T) gives
 %% T = f(a).
-procedure compose(_).
+procedure compose(Term).
 compose(T?) :- T =.. [f, a].

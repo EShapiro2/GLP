@@ -274,7 +274,7 @@ h1(same(To), To) :- true.
     late GlpEngine two;
     setUpAll(() {
       two = _engineWith('''
-procedure two(_?, _?).
+procedure two(Term?, Term?).
 two(R, R) :- ground(R?) | true.
 ''', 'two.glp');
     });
@@ -329,9 +329,14 @@ h1(same(To), To) :- ground(To?) | true.
 
     test('nested twice, and in a list', () async {
       final e = _engineWith('''
-procedure p(_?, _?).
+F ::= f(Integer).
+G ::= g(Integer).
+Two ::= [Integer|One].
+One ::= [Integer|None].
+None ::= [].
+procedure p(F?, G?).
 p(f(X), g(X)) :- integer(X?) | true.
-procedure q(_?).
+procedure q(Two?).
 q([X, X]) :- X? > 0 | true.
 ''', 'nested.glp');
       expect((await e.runGoal('p(f(1), g(1))')).status,
@@ -349,12 +354,20 @@ q([X, X]) :- X? > 0 | true.
     late GlpEngine e;
     setUpAll(() {
       e = _engineWith('''
-procedure dups(_?, _, _).
+Asked ::= s(Term?).
+procedure dups(Term?, Asked, Asked).
 dups(X, Y?, Z?) :- ground(X?) | Y = s(X), Z = s(X).
-procedure dupt(_?, _, _).
-dupt(X, Y?, Z?) :- ground(X?) | Y = X, Z = X.
 ''', 'dup.glp');
     });
+
+    // A writer at a consumed argument of a body goal is well-typed at no type
+    // (TGLP well-typing.tex), so the program is compiled and posted here
+    // without the type checker.
+    final program = GlpCompiler().compile('''
+dupt(X, Y?, Z?) :- ground(X?) | eq(Y, X), eq(Z, X).
+eq(A?, A).
+later(Y?, Z?) :- dupt(X?, Y, Z), eq(X, 7).
+''');
 
     test('in a structure', () async {
       final r = await e.runGoal('dups(f(1, [a]), Y, Z)');
@@ -364,17 +377,25 @@ dupt(X, Y?, Z?) :- ground(X?) | Y = X, Z = X.
     });
 
     test('at a goal\'s argument', () async {
-      final r = await e.runGoal('dupt(g(h), Y, Z)');
-      expect(r.succeeded, isTrue, reason: '${r.error}');
-      expect(_show(e, r.bindings['Y']), 'g(h)');
-      expect(_show(e, r.bindings['Z']), 'g(h)');
+      final (status, args, runtime) = _post(
+          program,
+          'dupt/3',
+          (r) => [
+                _term(r, _s('g', [_c('h')])),
+                _writer(r),
+                _writer(r)
+              ]);
+      expect(status, ExecutionStatus.succeeded);
+      expect(_shown(runtime, args[1]), 'g(h)');
+      expect(_shown(runtime, args[2]), 'g(h)');
     });
 
     test('after the goal\'s reader is assigned', () async {
-      final r = await e.runGoal('dupt(X?, Y, Z), X = 7');
-      expect(r.succeeded, isTrue, reason: '${r.error}');
-      expect(_show(e, r.bindings['Y']), '7');
-      expect(_show(e, r.bindings['Z']), '7');
+      final (status, args, runtime) =
+          _post(program, 'later/2', (r) => [_writer(r), _writer(r)]);
+      expect(status, ExecutionStatus.succeeded);
+      expect(_shown(runtime, args[0]), '7');
+      expect(_shown(runtime, args[1]), '7');
     });
   });
 

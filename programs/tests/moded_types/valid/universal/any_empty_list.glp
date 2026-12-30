@@ -1,11 +1,11 @@
-%% Empty list at _? position - VALID
-%% Per spec v0.7: _? is a FINAL STATE requiring NO coverage checking.
-%% The type _? means "accept any consumed term" - it does NOT mean
-%% "clauses must cover all possible terms".
-%%
-%% Covariance: [] at _? position is accepted (wildcard accepts any term)
-%% Contravariance: No coverage check needed for _? (final state)
-%%
-%% Expected: PASS
-procedure test1(_?).
+% Empty list at a Term? (input) position - VALID
+%
+% Term? is the type of every consumed term (TGLP typed-glp.tex, "Type
+% Declarations"), so [] is of it, and the clauses must cover every term: the
+% second clause has the others.  Until 2026-12-29 this file declared `_?`,
+% which a program may not write.
+%
+% Expected: PASS
+procedure test1(Term?).
 test1([]).
+test1(_) :- otherwise | true.

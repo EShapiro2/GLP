@@ -82,14 +82,10 @@ head = f"""%% The live harness of the canonical CVA platform of {name} (platform
 """
 
 body = f"""
-%% Question and Drawn restate the compiled platform's, as the apps' self.glp
-%% restate them (programs/apps/*/self.glp): an import must agree with the
-%% export, and Drawn's `_` is the compilation's own --- "every other drawn
-%% value is typed _" (vGLP, Section 6.3, "The construct process"; the
-%% restatements are on test/OPEN_TYPES).
-Question ::= request_r(Request?) ; approval_w(Approval).
-Drawn    ::= request_r(_) ; approval_w(_) ; output(List(Output)) ; Request ; YesNo.
-Ask(Q)   ::= ask(Constant, Q).
+%% The types Question, Drawn and Ask, and the views Drawn names, are the
+%% compiled platform's: the compilation writes them into this module, which
+%% imports the platform's procedures (TGLP, modules.tex, "Sources compiled to
+%% GLP").
 HostAct  ::= me(Peer) ; world ; in(Peer, Input(Drawn)) ; cal(Peer, Integer) ; g(Input(Drawn)) ; cal(Integer).
 HostIn   ::= [HostAct | HostIn].
 Shown    ::= d(Peer, Draw(Drawn)) ; net(Sent(Cargo)).

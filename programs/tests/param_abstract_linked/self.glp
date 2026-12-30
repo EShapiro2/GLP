@@ -11,7 +11,7 @@
 %% expansion of pass/2's Stream(X)? accepts, so the call had no instantiation
 %% (TGLP parameterized-types.tex, Definition "Instantiation").
 
-imported procedure code#run(Stream(_)?).
+imported procedure code#run(Stream(Term)?).
 
-exported procedure run(Stream(_)?).
+exported procedure run(Stream(Term)?).
 run(Xs) :- code # run(Xs?).

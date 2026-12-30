@@ -14,11 +14,11 @@ names([mod, procedure, +, -, *, /, //, <, >, =<, >=, =, =:=, =\=, =?=, =?\=,
        @<, =.., ..=, :-, :=, ::=, ;, :, ~, #, \, @]).
 
 %% mod and procedure in a structure, at the end of a list and on the right of =.
-procedure words(_).
+procedure words(Term).
 words(T?) :- T = w(mod, procedure, [mod|procedure]).
 
 %% procedure and an operator name as the functor of a compound term.
-procedure functors(_).
+procedure functors(Term).
 functors(T?) :- T = f(procedure(a), =(b, c), mod(d, e)).
 
 %% A constant alternative of a type definition.

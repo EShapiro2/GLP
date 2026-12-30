@@ -29,11 +29,11 @@ List<Guard> _guards(String source) =>
         .guards!;
 
 const _source = r'''
-procedure w2(_?, _?, Constant).
+procedure w2(Term?, Term?, Constant).
 w2(X, Y, R?) :- w(X?) =?= Y? | R = yes.
 w2(_, _, R?) :- otherwise | R = no.
 
-procedure w3(_?, _?, Constant).
+procedure w3(Term?, Term?, Constant).
 w3(X, Y, R?) :- f(X?, g(a)) =?\= Y? | R = yes.
 w3(_, _, R?) :- otherwise | R = no.
 

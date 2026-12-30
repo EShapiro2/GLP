@@ -10,7 +10,9 @@
 % NOTE: Only one clause — no fallback [] clause that would mask the bug
 % by providing an alternative suspension path through Commit.
 
-exported procedure wait_ground(_?).
+Datum ::= data(Term).
+
+exported procedure wait_ground(OpenStream(Datum)?).
 wait_ground([data(X)|_]) :- ground(X?) | done.
 
 exported procedure done.

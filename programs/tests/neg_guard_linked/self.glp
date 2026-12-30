@@ -7,6 +7,6 @@
 %% a conjunction of guard predicates"; true is no guard predicate of the
 %% catalogue (GLP-Spec appendix-guards.tex) and no unit clause defines it.
 
-imported procedure m#p(_?, _).
-exported procedure p(_?, _).
+imported procedure m#p(Term?, Term).
+exported procedure p(Term?, Term).
 p(X, Y?) :- m # p(X?, Y).

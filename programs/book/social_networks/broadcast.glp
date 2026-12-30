@@ -2,11 +2,11 @@
 %% Sends a message to all followers
 
 %% Type definitions
-FollowerEntry ::= (Constant, Stream(_)).
+FollowerEntry ::= (Constant, Stream(Term)).
 FollowerList ::= [] ; [FollowerEntry | FollowerList].
 
 %% Procedure type declarations
-procedure broadcast(_?, FollowerList?, FollowerList).
+procedure broadcast(Term?, FollowerList?, FollowerList).
 
 broadcast(_, [], []).
 broadcast(Post, [(Name, Out)|Fs], [(Name?, [Post?|Out?])|Fs1?]) :-

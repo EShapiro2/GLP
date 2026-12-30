@@ -64,15 +64,15 @@ const _outOfDomain = <(String, String)>[
 /// f(X?) > L?; ne_f(X, L, R), R = yes where f(X?) =\= L?; eq_f(X, L, R),
 /// R = yes where f(X?) =:= L?; R = no otherwise.
 String _of(String f) => '''
-procedure gt_$f(_?, _?, Constant).
+procedure gt_$f(Term?, Term?, Constant).
 gt_$f(X, L, yes) :- $f(X?) > L? | true.
 gt_$f(_, _, no) :- otherwise | true.
 
-procedure ne_$f(_?, _?, Constant).
+procedure ne_$f(Term?, Term?, Constant).
 ne_$f(X, L, yes) :- $f(X?) =\\= L? | true.
 ne_$f(_, _, no) :- otherwise | true.
 
-procedure eq_$f(_?, _?, Constant).
+procedure eq_$f(Term?, Term?, Constant).
 eq_$f(X, L, yes) :- $f(X?) =:= L? | true.
 eq_$f(_, _, no) :- otherwise | true.
 ''';
@@ -80,27 +80,27 @@ eq_$f(_, _, no) :- otherwise | true.
 /// pow, the negation of X written 0 - X, / and functions nested in
 /// expressions.
 const _rest = r'''
-procedure gt_pow(_?, _?, _?, Constant).
+procedure gt_pow(Term?, Term?, Term?, Constant).
 gt_pow(X, Y, L, yes) :- pow(X?, Y?) > L? | true.
 gt_pow(_, _, _, no) :- otherwise | true.
 
-procedure eq_pow(_?, _?, _?, Constant).
+procedure eq_pow(Term?, Term?, Term?, Constant).
 eq_pow(X, Y, L, yes) :- pow(X?, Y?) =:= L? | true.
 eq_pow(_, _, _, no) :- otherwise | true.
 
-procedure gt_neg(_?, _?, Constant).
+procedure gt_neg(Term?, Term?, Constant).
 gt_neg(X, L, yes) :- 0 - X? > L? | true.
 gt_neg(_, _, no) :- otherwise | true.
 
-procedure gt_div(_?, _?, _?, Constant).
+procedure gt_div(Term?, Term?, Term?, Constant).
 gt_div(X, Y, L, yes) :- X? / Y? > L? | true.
 gt_div(_, _, _, no) :- otherwise | true.
 
-procedure gt_nest(_?, _?, Constant).
+procedure gt_nest(Term?, Term?, Constant).
 gt_nest(X, L, yes) :- sqrt(abs(X?) + 1) > L? | true.
 gt_nest(_, _, no) :- otherwise | true.
 
-procedure eq_halves(_?, _?, Constant).
+procedure eq_halves(Term?, Term?, Constant).
 eq_halves(X, L, yes) :- floor(X? / 2) =:= L? | true.
 eq_halves(_, _, no) :- otherwise | true.
 ''';

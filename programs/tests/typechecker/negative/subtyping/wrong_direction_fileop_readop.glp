@@ -5,8 +5,8 @@
 %   FileOp has alternatives not in ReadOp, so FileOp <: ReadOp fails.
 %   Body-body pair: writer X at FileOpStream, reader X? at ReadOpStream?.
 
-FileOp ::= read(_?,_) ; write(_?,_?) ; delete(_?).
-ReadOp ::= read(_?,_).
+FileOp ::= read(Term?,Term) ; write(Term?,Term?) ; delete(Term?).
+ReadOp ::= read(Term?,Term).
 
 FileOpStream ::= [] ; [FileOp|FileOpStream].
 ReadOpStream ::= [] ; [ReadOp|ReadOpStream].

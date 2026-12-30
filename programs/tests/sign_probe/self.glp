@@ -7,14 +7,14 @@
 %% signer/2 takes a signed term from the caller and reports its signer, or
 %% unsigned where it is not a signed term whose signature verifies.
 
-imported procedure probe#roundtrip(_?, _).
-imported procedure probe#signer(_?, _).
+imported procedure probe#roundtrip(Term?, Term).
+imported procedure probe#signer(Term?, Term).
 imported procedure probe#identities(Key, Hash, Hash).
 
-exported procedure roundtrip(_?, _).
+exported procedure roundtrip(Term?, Term).
 roundtrip(T, R?) :- probe # roundtrip(T?, R).
 
-exported procedure signer(_?, _).
+exported procedure signer(Term?, Term).
 signer(S, K?) :- probe # signer(S?, K).
 
 exported procedure identities(Key, Hash, Hash).

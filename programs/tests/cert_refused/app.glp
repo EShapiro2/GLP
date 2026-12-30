@@ -1,8 +1,8 @@
-exported procedure leak(Stream(NetMsg(_))?).
+exported procedure leak(Stream(NetMsg(Term))?).
 leak(S) :- send_to_net(S?).
 
-exported procedure shout(Stream(_)?).
+exported procedure shout(Stream(Term)?).
 shout(S) :- wrapper(S?).
 
-procedure wrapper(Stream(_)?).
+procedure wrapper(Stream(Term)?).
 wrapper(S) :- send_to_user(S?).

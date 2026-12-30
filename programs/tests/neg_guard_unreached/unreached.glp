@@ -2,5 +2,5 @@
 %% it; its one clause has true in guard position (GLP-Spec glp.tex,
 %% Definition "Guarded Clause").  See self.glp.
 
-exported procedure q(_?, _).
+exported procedure q(Term?, Term).
 q(X, Y?) :- true | Y = X?.
