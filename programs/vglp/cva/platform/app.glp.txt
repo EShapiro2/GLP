@@ -3,14 +3,14 @@
 %% The app of a contract (IVMAT, Appendix B).
 %% ============================================================================
 %% --- The tables of the buttons, which buttons.glp.txt prints ----------------
-%% A row is of a button, of an act that is standing, or of an act that adds an atom that the phone finds: the contract, the implication, the title, the names of the needed variables with a value by the state, the fields, what it is, and the cases.
+%% A row is of a button, of an act that is standing, or of an act that adds an atom that the phone finds: the contract, the implication, the title, the names of the needed variables with a value by the state, the fields, what it is, and the cases.  A field of key_pair is the public key of a pair that the app makes, and the button does not show it.
 Names    ::= [] ; [Constant | Names].
-FieldOf  ::= created ; met ; agent ; value.
+FieldOf  ::= created ; met ; agent ; value ; key_pair.
 Field    ::= fld(Constant, FieldOf, Constant).
 Fields   ::= [] ; [Field | Fields].
 RowIs    ::= pressed ; stands(Constant, Constant) ; finds(Constant).
 %% A case is of an act: its shape, the literals of its ways, the patterns of the needed variables and of the fields, the serials, the literals that compute a value from a field, the values by a procedure of the owner, the literals after them, and the other conditions.
-Given    ::= by(Pat, Constant, Pats).
+Given    ::= by(Constant, Pat, Constant, Pats).
 Givens   ::= [] ; [Given | Givens].
 ActCase  ::= act_case(Shape, Lits, Pats, Pats, Pats, Lits, Givens, Lits, Lits).
 ActCases ::= [] ; [ActCase | ActCases].
@@ -50,8 +50,8 @@ Events   ::= [] ; [Event | Events].
 %% The icon of the app and its family of colours: one, or none if its contract has no line "Look".
 Look     ::= look(Constant, Constant).
 Looks    ::= [] ; [Look | Looks].
-%% What the app does: it gives its icon and its colours at its start, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= Look ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+%% What the app does: it gives its icon and its colours at its start, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
+Deed_a   ::= Look ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 Deeds_a  ::= [] ; [Deed_a | Deeds_a].
 
 %% --- The state of the app ---------------------------------------------------
@@ -185,16 +185,20 @@ stood_other([S|Ss], M, [S?|Rs?], Is?) :- otherwise | stood_other(Ss?, M?, Rs, Is
 %% The volition of the first case with the values that the button shows and those of the fields, if there is one.
 procedure presses(Btns?, Constant?, Values?, Values?, App?, App, Deeds_a, Deeds_a?).
 presses([], _, _, _, A, A?, Ds?, Ds).
-presses([btn(_, N, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(S?), integer(Se?), ground(Mi?) |
-    makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, wish_of(Cs?, Sh?, U1?, S?, Mi?, Se1?, no, Is), met_field(Fs?, U2?, Q),
-    pressed_1(Is?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1?, Nm?), A?, Qs?), A1, Ds, D1?).
+presses([btn(_, N, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(Cs?), ground(Sh?), ground(S?), integer(Se?), ground(Mi?) |
+    makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, ground_twice(U1?, U3, U4), wish_of(Cs?, Sh?, U3?, S?, Mi?, Se1?, no, Is), met_field(Fs?, U2?, Q),
+    wished_or(Is?, I1, M?, Cs?, Sh?, U4?, S?, Mi?, Se1?, Ds, D0?), pressed_1(I1?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1?, Nm?), A?, Qs?), A1, D0, D1?).
 presses([_|Bs], M, Sh, Vs, A, A1?, Ds?, D1) :- otherwise | presses(Bs?, M?, Sh?, Vs?, A?, A1, Ds, D1?).
+procedure wished_or(Vols?, Vols, Constant?, ActCases?, Values?, Values?, State?, Integer?, Integer?, Deeds_a, Deeds_a?).
+wished_or([], [], I, Cs, Sh, Vs, S, M, N, Ds?, D1) :- lacks_of(I?, Cs?, Sh?, Vs?, S?, M?, N?, Ds, D1?).
+wished_or([I|Is], [I?|Is?], _, _, _, _, _, _, _, Ds?, Ds).
 procedure ground_twice(Values?, Values, Values).
 ground_twice(V, V?, V?) :- ground(V?) | true.
-%% An agent that the act creates has the next key, and the name that the person gives.
+%% An agent that the act creates has the next key, and the name that the person gives.  So has the public key of a new pair, and no name.
 procedure makes(Fields?, Values?, Agents?, Values, Agents, Nameds).
 makes([fld(_, created, _)|Fs], [V|Vs], [K|Ks], [K?|Us?], K1?, [named(K?, V?)|Ms?]) :- ground(K?) | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
-makes([fld(_, O, _)|Fs], [V|Vs], Ks, [V?|Us?], K1?, Ms?) :- O? =?\= created | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
+makes([fld(_, key_pair, _)|Fs], Vs, [K|Ks], [K?|Us?], K1?, Ms?) :- makes(Fs?, Vs?, Ks?, Us, K1, Ms).
+makes([fld(_, O, _)|Fs], [V|Vs], Ks, [V?|Us?], K1?, Ms?) :- O? =?\= created, O? =?\= key_pair | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
 makes(_, _, Ks, [], Ks?, []) :- otherwise | true.
 %% The agent of the field with a menu of the agents whose phones the phone meets.
 procedure met_field(Fields?, Values?, Agents).
@@ -225,8 +229,27 @@ procedure wish_of(ActCases?, Values?, Values?, State?, Integer?, Integer?, YesNo
 wish_of([], _, _, _, _, _, _, []).
 wish_of([act_case(Sp, L0, Ps, Fp, Sr, L1, Gs, L2, L3)|Cs], Sh, Vs, st(who(Me, Kd, U), St, P, As, C), M, N, All, Is?) :-
     ground(Sh?), ground(Vs?), ground(Me?), ground(Kd?), ground(St?), ground(M?), ground(N?), ground(All?) |
-    solve(L0?, Me?, Kd?, St?, [[]], E0), with_values(E0?, Ps?, Sh?, E1), with_values(E1?, Fp?, Vs?, E2), serials(Sr?, N?, E2?, E3), solve(L1?, Me?, Kd?, St?, E3?, E4), givens(Gs?, Me?, N?, M?, E4?, E5), solve(L2?, Me?, Kd?, St?, E5?, E6),
+    filled_in(L0?, Ps?, Fp?, Sr?, L1?, Sh?, Vs?, Me?, Kd?, St?, N?, E4), givens(Gs?, Me?, N?, M?, E4?, E5), solve(L2?, Me?, Kd?, St?, E5?, E6),
     if_all(All?, L3?, L4), solve(L4?, Me?, Kd?, St?, E6?, E7), wish_with(E7?, Sp?, Cs?, Sh?, Vs?, st(who(Me?, Kd?, U?), St?, P?, As?, C?), M?, N?, All?, Is).
+%% The ways of a case with the values that the button shows, those of the fields and the serial, and what is computed from them.
+procedure filled_in(Lits?, Pats?, Pats?, Pats?, Lits?, Values?, Values?, Agent?, Kind?, Store?, Integer?, Envs).
+filled_in(L0, Ps, Fp, Sr, L1, Sh, Vs, Me, Kd, St, N, E4?) :- ground(Me?), ground(Kd?), ground(St?) |
+    solve(L0?, Me?, Kd?, St?, [[]], E0), with_values(E0?, Ps?, Sh?, E1), with_values(E1?, Fp?, Vs?, E2), serials(Sr?, N?, E2?, E3), solve(L1?, Me?, Kd?, St?, E3?, E4).
+%% lacks_of(N, Cases, Shown, Fields, State, Minute, Serial, Ds, Ds1): the app tells the variable of the implication N for which a procedure of the owner finds no value.
+procedure lacks_of(Constant?, ActCases?, Values?, Values?, State?, Integer?, Integer?, Deeds_a, Deeds_a?).
+lacks_of(_, [], _, _, _, _, _, Ds?, Ds).
+lacks_of(I, [act_case(_, L0, Ps, Fp, Sr, L1, Gs, _, _)|Cs], Sh, Vs, st(who(Me, Kd, U), St, P, As, C), M, N, Ds?, D1) :- ground(Sh?), ground(Vs?), ground(Me?), ground(Kd?), ground(St?), ground(M?), ground(N?) |
+    filled_in(L0?, Ps?, Fp?, Sr?, L1?, Sh?, Vs?, Me?, Kd?, St?, N?, E4), lack_in(Gs?, Me?, N?, M?, E4?, X), lacks_1(X?, I?, Cs?, Sh?, Vs?, st(who(Me?, Kd?, U?), St?, P?, As?, C?), M?, N?, Ds, D1?).
+procedure lacks_1(Names?, Constant?, ActCases?, Values?, Values?, State?, Integer?, Integer?, Deeds_a, Deeds_a?).
+lacks_1([X|_], I, _, _, _, _, _, _, [no_value(I?, X?)|Ds?], Ds).
+lacks_1([], I, Cs, Sh, Vs, S, M, N, Ds?, D1) :- lacks_of(I?, Cs?, Sh?, Vs?, S?, M?, N?, Ds, D1?).
+procedure lack_in(Givens?, Agent?, Integer?, Integer?, Envs?, Names).
+lack_in(_, _, _, _, [], []).
+lack_in([], _, _, _, [_|_], []).
+lack_in([by(X, P, F, Ps)|Gs], Me, N, M, [E|Es], Xs?) :- ground(Me?), ground(N?), ground(M?) | each_given([E?|Es?], P?, F?, Ps?, Me?, N?, M?, E1), lack_in_1(E1?, X?, Gs?, Me?, N?, M?, Xs).
+procedure lack_in_1(Envs?, Constant?, Givens?, Agent?, Integer?, Integer?, Names).
+lack_in_1([], X, _, _, _, _, [X?]).
+lack_in_1([E|Es], _, Gs, Me, N, M, Xs?) :- lack_in(Gs?, Me?, N?, M?, [E?|Es?], Xs).
 procedure if_all(YesNo?, Lits?, Lits).
 if_all(yes, Ls, Ls?).
 if_all(no, _, []).
@@ -243,7 +266,7 @@ serials([P|Ps], N, Es, Fs?) :- ground(N?) | with_values(Es?, [P?], [N?], E1), se
 %% The values that a procedure of the owner computes from the agent, the other values of the request, the serial and the minute.
 procedure givens(Givens?, Agent?, Integer?, Integer?, Envs?, Envs).
 givens([], _, _, _, Es, Es?).
-givens([by(P, F, Ps)|Gs], Me, N, M, Es, Fs?) :- ground(Me?), ground(N?), ground(M?) | each_given(Es?, P?, F?, Ps?, Me?, N?, M?, E1), givens(Gs?, Me?, N?, M?, E1?, Fs).
+givens([by(_, P, F, Ps)|Gs], Me, N, M, Es, Fs?) :- ground(Me?), ground(N?), ground(M?) | each_given(Es?, P?, F?, Ps?, Me?, N?, M?, E1), givens(Gs?, Me?, N?, M?, E1?, Fs).
 procedure each_given(Envs?, Pat?, Constant?, Pats?, Agent?, Integer?, Integer?, Envs).
 each_given([], _, _, _, _, _, _, []).
 each_given([E|Es], P, F, Ps, Me, N, M, Fs?) :- ground(E?), ground(P?), ground(F?), ground(Ps?), ground(Me?), ground(N?), ground(M?) |
@@ -352,8 +375,13 @@ screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), 
 %% The buttons: one for all the ways of an act with the same values of its needed variables.
 procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered([], _, _, _, []).
-offered([btn(C, N, T, Ns, Fs, pressed, Cs)|Rs], Me, Kd, St, Bs?) :- ground(Me?), ground(Kd?), ground(St?) | shown_values(Cs?, Me?, Kd?, St?, [], Vs), offered(Rs?, Me?, Kd?, St?, B1), a_button_each(Vs?, C?, N?, T?, Ns?, Fs?, B1?, Bs).
+offered([btn(C, N, T, Ns, Fs, pressed, Cs)|Rs], Me, Kd, St, Bs?) :- ground(Me?), ground(Kd?), ground(St?) | shown_values(Cs?, Me?, Kd?, St?, [], Vs), offered(Rs?, Me?, Kd?, St?, B1), to_fill(Fs?, F1), a_button_each(Vs?, C?, N?, T?, Ns?, F1?, B1?, Bs).
 offered([_|Rs], Me, Kd, St, Bs?) :- otherwise | offered(Rs?, Me?, Kd?, St?, Bs).
+%% The fields that the person fills in.
+procedure to_fill(Fields?, Fields).
+to_fill([], []).
+to_fill([fld(_, key_pair, _)|Fs], Gs?) :- to_fill(Fs?, Gs).
+to_fill([F|Fs], [F?|Gs?]) :- otherwise | to_fill(Fs?, Gs).
 procedure shown_values(ActCases?, Agent?, Kind?, Store?, Rows?, Rows).
 shown_values([], _, _, _, Vs, Vs?).
 shown_values([act_case(_, L0, Ps, _, _, _, _, _, _)|Cs], Me, Kd, St, V0, Vs?) :- ground(Me?), ground(Kd?), ground(St?) | solve(L0?, Me?, Kd?, St?, [[]], Es), rows_at(Es?, Ps?, V0?, V1), shown_values(Cs?, Me?, Kd?, St?, V1?, Vs).

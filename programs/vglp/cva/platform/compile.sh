@@ -40,10 +40,13 @@ SAYS=$(sed -n 3p "$T"); [ -n "$SAYS" ] || SAYS='says([],[],[])'
 if [ -n "$(sed -n 6p "$T")" ]; then
   if ! sh "$D/pragmas.sh" "$T" > "$W/pragmas"; then grep '^%% Wrong' "$W/pragmas" >&2; exit 1; fi
   SAYS=$(sed -n '/^says(/p' "$W/pragmas")
+  # The procedures that the pragmas give fields, and the types of their arguments.
+  FROM=$(sed -n 's/^give(.*, by(\([a-z][A-Za-z0-9_]*\), \[[^]].*/\1/p' "$W/pragmas" | sort -u)
+  if [ -n "$FROM" ]; then sh "$D/exports.sh" --takes $FROM >> "$W/pragmas"; TYPES="[$(sed -n '$s/takes([^[]*\[\([^]]*\)\])/\1/gp' "$W/pragmas")]"; fi
 fi
 KINDS='kinds([],[])'
 if [ -n "$(sed -n 5p "$T")" ]; then
-  if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
+  if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" "$TYPES" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
   KINDS=$(sed -n '/^kinds(/p' "$W/types"); grep -v '^kinds(' "$W/types" > "$W/t"; mv "$W/t" "$W/types"
 fi
 print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
@@ -63,7 +66,7 @@ if [ -n "$APP" ]; then wait $B; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
 fi
 # The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.
-sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables")" > "$W/values"
+sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables")" "$TYPES" > "$W/values"
 { grep -v '^Value ::=' "$W/tables"; cat "$W/values"; } > "$W/t"; mv "$W/t" "$W/tables"
 mkdir "$O"
 cat "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$@" > "$O/self.glp"
