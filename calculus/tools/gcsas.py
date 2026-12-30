@@ -2634,13 +2634,12 @@ def super_act(w, n, entries, e, text=False):
     of.  An act of a supercontract is not in the full text until n cites it (Maths #42, 2026-12-20 21:06 UTC, item 5)."""
     t = e["target"]            # as 'Digital Acquaintance:1', the contract and the clause
     c = re.sub(r":\d+$", "", t)
-    there = {key(x) for x in entries if x["kind"] == "act" and t in x["label"].split("+")}
-    if c not in all_supers(w, n) or there and e["tname"] is None:
+    if c not in all_supers(w, n):
         return
+    have = {key(x): i for i, x in enumerate(entries) if x["kind"] == "act"}
     src = w.flat.get(c) if text else expand_schemas(w, c)
-    for x in src or []:
-        if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"]) and key(x) not in there:
-            entries.append(dict(x))      # also a second act of one clause
+    inherit(entries, have, [dict(x) for x in src or [] if x["kind"] == "act" and t in x["label"].split("+") and (e["tname"] is None or x["name"] == e["tname"])],
+            ("effects", "conds", "persons") if text else ("head", "body", "guards"))      # acts of one origin are one act, also of two clauses that cite one clause (the Calculus, its file 117, item 2)
 
 
 def expand_schemas(w, n):
