@@ -18,9 +18,11 @@
  ],
  "Anonymous Matching": [
   "Look: 🎭, social",
-  "Meet: Alice [Meet]",
+  "Meet: Alice [Post] <budget>",
+  "  Alice [Meet]",
   "  Carol: Alice asks to meet you.",
-  "  Alice [Present]"
+  "  Alice [Present]",
+  "No button: Make key, Learn key."
  ],
  "Free Matching": [
   "Look: 🆓, social"
@@ -50,11 +52,12 @@
   "Look: 🏡, sharing"
  ],
  "Promoted Matching": [
-  "Look: 🏷️, social"
+  "Look: 🏷️, social",
+  "Meet: Alice [Post] <budget>"
  ],
  "Promoted Community Market": [
   "Look: 🛍️, network",
-  "Post: Alice [Post offer] <post> <budget> [Post request] <post> <budget>"
+  "Post: Alice [Post offer] <budget> [Post request] <budget>"
  ],
  "Tennis Courts": [
   "Look: 🎾, sharing",
