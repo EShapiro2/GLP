@@ -1,6 +1,7 @@
 #!/bin/sh
 # compile.sh TERM OUT [FILE ...] --- the program of the contracts of TERM, by Section 8 of the IVMAT paper.
-# TERM is what term.sh prints, six lines: the set of the contracts, [] or for a test their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, and their pragmas.
+# TERM is what term.sh prints, seven lines: the set of the contracts, [] or for a test their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, their pragmas, and their texts.
+# The app shows the texts before the person undertakes the contract.  A term with no seventh line, for a test, has none.
 # The third line is empty: pragmas.glp.txt reads the sixth, and prints it.  A line of a pragma, or an act, of which Appendix B of the paper does not hold is named, and there is no program.
 # So is an act of which the type of a value is not as W6 and W8 of the Calculus have it, which types.sh finds.
 # A term with no fifth and sixth line has it for a test: says(MOTIONS, FACTS, CONSENTS), and says([],[],[]) where it is empty.  MOTIONS are the computable predicates that
@@ -62,7 +63,7 @@ print tables "$RECS,$SAYS,$KINDS" 'The values' as_shown &
 P=$!
 if [ -n "$OFFERS" ]; then print offers "$RECS,$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
-if [ -n "$APP" ]; then wait $B; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
+if [ -n "$APP" ]; then wait $B; TEXTS=$(sed -n '7s/^texts(\(.*\))$/\1/p' "$T"); printf '%%%% The texts of the contracts.\nprocedure texts(Texts).\ntexts(%s).\n' "${TEXTS:-[]}" > "$W/texts"; cat "$W/types" "$W/texts" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
 fi
 # The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.

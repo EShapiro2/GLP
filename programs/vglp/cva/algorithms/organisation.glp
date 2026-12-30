@@ -123,9 +123,13 @@ procedure copies(Rule?, Rule, Rule).
 copies(R, R?, R?) :- ground(R?) | true.
 procedure alone_or_voted(YesNo?, Rule?, Constant?, Value?, Store?, YesNo).
 alone_or_voted(yes, rule(_, any), _, _, _, yes).
-alone_or_voted(yes, rule(_, _), K, Y, St, B?) :- otherwise, ground(St?) | atoms # rows(proposed, St?, Ms), some_decided(Ms?, K?, Y?, St?, B).
+alone_or_voted(yes, rule(_, _), K, Y, St, B?) :- otherwise, ground(St?) | atoms # rows(proposed, St?, Ms), hash_of(Y?, H), some_decided(Ms?, K?, H?, St?, B).
 alone_or_voted(_, _, _, _, _, no) :- otherwise | true.
-%% Some motion of the act K on Y is decided.
+%% The hash of an agent, by which a motion names it (IVMAT, Appendix B, Motions).
+procedure hash_of(Value?, Value).
+hash_of(Y, H?) :- string(Y?) | hash(Y?, H).
+hash_of(Y, Y?) :- otherwise | true.
+%% Some motion of the act K on the agent whose hash is Y is decided.
 procedure some_decided(Rows?, Constant?, Value?, Store?, YesNo).
 some_decided([[M]|Ms], K, Y, St, B?) :- ground(M?), ground(K?), ground(Y?), ground(St?) |
     act_of(M?, F, S), is_on(F?, K?, S?, Y?, A), if_decided(A?, M?, St?, D), one_more(D?, Ms?, K?, Y?, St?, B).
