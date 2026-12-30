@@ -56,7 +56,7 @@ def minutes(c):
 ALGORITHMS = {
     'all_agreed_guardian': lambda c, a, x, y: each_guardian(c, x, y, 'agreed_guardian', ()),
     'all_agreed_end': lambda c, a, x, y: each_guardian(c, x, y, 'agreed_end', (y,)),
-    'judges_end': lambda c, a, x: False,            # no contract of the test makes the judgement
+    'judges_end': lambda c, a, x: 'JUDGES' in os.environ,   # the algorithm judges no friendship to end; with JUDGES=1 the program of the test has one that judges each so
     'rich': lambda c, a: True,                      # it has no algorithm, and compile.sh with ANY=1 makes it true
     'has_come': lambda c, a, d: any(t // DAY >= int(d[1]) for t in minutes(c)),
     'gt': lambda c, a, n, m: int(n[1]) > int(m[1]),
