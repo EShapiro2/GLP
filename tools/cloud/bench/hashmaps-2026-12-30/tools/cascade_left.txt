@@ -1,0 +1,27 @@
+running at the stop:
+backed_community_bank
+bank
+not begun:
+cooperative
+corporation
+cooperative_dao
+liquid_cooperative
+gigs
+lodging
+community_market
+community_network
+organisation
+mutual_credit
+rides
+notes
+app
+constitution
+shares
+shareholding_corporation
+central_bank
+single_person_company
+trading_company
+workers_cooperative
+local_overlay
+second_score_auction
+secure_friendship

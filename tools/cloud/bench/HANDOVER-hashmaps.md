@@ -1,31 +1,32 @@
 # Handover: remove the hash maps from the GLP engine (branch opt/hashmaps)
 
-Written 2026-12-30 06:20 UTC, after the 3rd compaction of the thread "Remove hash maps from GLP engine".
+Written 2026-12-30 06:58 UTC by the thread "Remove hash maps from GLP engine" of Optimisation Grassroots, on hold at the coordinator's word: the account is near its weekly limit.
 
-**Task.** Replace the hash maps of the runtime with cheaper structures, one at a time, and measure each with this directory's harness against main `2172ffc` on the same machine.  No change of the language, the instruction format or a paper.  The result is reported in the thread, with a draft of the suggestion to Coordination Grassroots, which the coordinator of the project sends.
+**Task.** Make the runtime of the GLP engine faster without its hash maps, with code no longer than main's (Udi, 2026-12-30 05:56 UTC).  No change of the language, the instruction format or a paper.  The coordinator of the project sends the suggestion; the thread does not.
 
-**Base.** `opt/baseline` `e62938c9a`; its engine is that of main `2172ffc`.
+**The engine.**  Branch `opt/hashmaps`, main `99356dc60` merged in.  It was written again from main's, in two steps.  Lines of code in `glp_runtime/lib`, without comments and blank lines (`python3 -I tools/loc.py <tree> <base> <head>`, in `hashmaps-2026-12-30/`):
 
-**Steps, each a commit.**
-1. `f1f580464` the tentative bindings in arrays, the commit with no second map.
-2. `1dc57b4db` a goal in the queue is its own record; no table of goals by number.
-3. `47ed5a982` suspended goals found by the lists on the variables; the two maps of suspensions gone.
-4. `a50a7f554` the suspension sets and the guards' notes in arrays (`cells.dart`); tests.
-5. `64a25f3a9` the search of a goal for its readers notes what it passed only from the 256th term on.
+| step | commit | added | removed | net |
+|---|---|---|---|---|
+| A: a goal is its own record in the queue and in the suspension lists | `cbb49c45e` | 180 | 211 | -31 |
+| C: one array table (`cells.dart`) for the tentative bindings, the suspension sets and the guards' sets; one procedure `_valueOf` reads a variable; the scheduler has no table of suspended goals | `25ac7a39f` | 277 | 406 | -129 |
+| both, against main | `8aedf6adc` | 440 | 600 | -160 |
 
-6. `098ed12b9` a run's lists of suspended goals and readers made when read; `6828b5909` the record of an ended goal lets go of its arguments.  `26735d4b7` has main `4890421ca`.
+Tests: 211 lines added, 43 removed.  The first form of the engine, 523 lines longer than main, is at `26735d4b7`.  `REPORT.md` and `SUGGESTION.md` are still of that form: do not send them.
 
-**Results.**  `hashmaps-2026-12-30/REPORT.md` and `SUGGESTION.md`: 42 percent less time than main `77e03f12f` in the mean of 19 programs.  The coordinator of Optimisation Grassroots sends the suggestion.
+**Measured so far**, 3 rounds, against main `99356dc60`: nrev -33%, chain -39%; before two last small changes token -36%.  The first form, with main's present compiler: nrev -39 to -42%, chain -39 to -40%, token -45%.  Reductions and tries are equal.  Main `99356dc60` itself runs chain 17% and token 11% slower than main `77e03f12f`, with the same engine: the collector finds another heap after loading.  So always measure against main `99356dc60`.
 
-**To do.**  Udi, 2026-12-30 05:56 UTC, made simpler and shorter code a key criterion.  At `afd75497d` the branch adds 983 lines of code in `glp_runtime/lib` and removes 460, 523 net (754 with comments and blank lines).  Net by step: 1, 83; 2, 150; 3, 102; 4, 187; 5, 0; 6, 1.
-The engine is being written again from main's (`99356dc60`), each step as short as possible; the engine of steps 1 to 6 is at `26735d4b7`.
-- A, `cbb49c45e`, done: a goal is its own record in the queue and in the suspension lists.  32 lines of code fewer than main.
-- C, being written: one array table, `CellTable` (`lib/runtime/cells.dart`), for the tentative bindings, the suspension sets and the guards' sets; the guards read a variable by one procedure, `_valueOf`; the scheduler keeps no table of suspended goals.
+**Tests at `25ac7a39f`.**
+- `dart test` in `glp_runtime`: 3,074 pass, none fails.
+- Fast tier and VG: 1,116 checks passed, none failed, not finished (2,378 are expected).
+- SGLP: 23 passed, not finished (79 are expected).  The 16 that failed are of the four CSSN records of 2026-10-25, which fail on main too.
+- Cascade: 41 of 67 records as recorded, none differs.  GFWC cannot run: its contract file is missing, on main too.  `tools/cascade_left.txt` has the 25 that are left.
 
-What remains: the tests of C (`restart_clause1_test`, `suspended_map_test`, `suspended_restore_test` to be adapted, a short one for `CellTable`); `dart test`, the sections of `test/run_all_tests.sh` (not together in one tree) and the cascade's records; the measurement of the 19 programs; then in the thread a table of each step, with its lines added, removed and net, and its gain.  Bring the report and the suggestion up to date; the coordinator of Optimisation Grassroots sends the suggestion.
+**Next step.**
+1. Finish these sections and the 25 records, each tree at `25ac7a39f` or later, no commit in a tree while the suite runs there.
+2. Measure the 19 programs, 5 rounds, nothing else running: `run_cases.py 5 --tree <main 99356dc60> --tree <cbb49c45e> --tree <the branch> --tree <26735d4b7 with main's compiler files>` for each of classic, real and platform, then `table.py`, `profile_cases.py` and `events_bench.dart`.  The main tree needs this directory and `programs/tests/bench` copied in.
+3. Post in the thread a table of each step with its lines and its gain; write REPORT.md and SUGGESTION.md anew.
 
-The next try that the profile supports is the decision graph for the choice of clause.
+**What a reader must know.**  `GlpRuntime.suspended` is made when read.  A run's `suspendedGoals` and `blockingReaders` must be read before the machine goes on.  `goalEnded` clears the record's arguments.  The waits' methods take a goal's record.
 
-**What a reader of the change must know.**
-- `GlpRuntime.suspended` is a getter that builds the map when read.  `clearWaitState`, `setWaitReader`, `getWaitReader`, `startWaitTimer`, `waitTimerFired` are gone; `beginWait`, `armWait`, `releaseWait` take the goal's record.
-- The order in which the readers of a suspended goal are listed can differ from main's when more than 8 other nodes stand on one variable.  Listing only; no run differs.
+After that, the next try that the profile supports is the decision graph for the choice of clause.

@@ -1,5 +1,7 @@
 # Draft of the suggestion to the coordinator of Coordination Grassroots
 
+**Out of date, do not send**: it is of the first form of the engine, 523 lines longer than main.  The shorter form is described in `../HANDOVER-hashmaps.md`.
+
 Not sent.  The coordinator of Optimisation Grassroots sends it.
 
 **The runtime of the GLP engine without hash maps takes 42 percent less time.**

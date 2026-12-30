@@ -1,0 +1,1 @@
+cd /home/user/GLP-s2; GLP_SECTIONS="fast VG" bash test/run_all_tests.sh > /home/user/tmp/su_fastvg.txt 2>&1; echo "exit $?" >> /home/user/tmp/su_fastvg.txt; bash /home/user/tmp/cas.sh /home/user/GLP-s2
