@@ -13,6 +13,14 @@
 //     procedure (T)*p(T1, ..., Tn).
 //     (A)*p(S1, ..., Sn) :- G | B.
 //
+// Two languages have this syntax.  In the vGLP of IVMAT, Section 7, and of
+// vGLP, Section 2, T is an ANSWER TYPE, a type with no recursion, no
+// parameters and no reader, and a question is reduced once it has an answer:
+// such a program is compiled as IVMAT, Appendix B, "The questions in GLP",
+// has it (below, "The questions of an answer type").  What follows here is
+// the vGLP of c994328, whose T is an interactive type.  A program is of one
+// of the two.
+//
 // T is the interactive type, in writer or reader mode as an argument type is;
 // A, the interactive term, "is a term of type T, possibly a variable but not
 // the anonymous variable": `_`, `_?`, `_Name` and `_Name?` are refused in
@@ -123,6 +131,8 @@ import '../analysis/type_checker/type_ast.dart'
     show
         DiffListAlt,
         ListConsAlt,
+        PrimitiveModeAlt,
+        ProcArgTypeExpr,
         ProcDecl,
         StructAlt,
         TypeDef,
@@ -172,9 +182,22 @@ class VolitionalProcedure {
 
   final int line, column;
 
+  /// Where T is an answer type ([_isAnswerType]), its question, the term
+  /// q(T1, ..., Tk, T?) of its inputs and its answer; null where T is an
+  /// interactive type.
+  final StructAlt? question;
+
+  /// Where T is an answer type, the name q2 of the procedure that has the
+  /// clauses of q.
+  final String? answeredName;
+
   VolitionalProcedure(this.name, this.arity, this.interactiveType,
       this.readerMode, this.guardedName, this.typeParams, this.line,
-      this.column);
+      this.column, {this.question, this.answeredName});
+
+  /// The type of what the procedure sends on its stream: its question, or its
+  /// interactive type.
+  TypeExpr get sentType => question ?? interactiveType;
 
   /// The name of the asking clause.
   String get askingName => name;
@@ -207,10 +230,19 @@ class DeclaredInteractive {
   final String? functor;
   final Map<String, String>? widgets;
 
+  /// The volitional procedure that declares it and its question, as they are
+  /// where the type is an answer type ([_questionOf]).
+  final StructAlt? question;
+
   DeclaredInteractive(
       this.type, this.readerMode, this.params, this.line, this.column,
-      {TypeExpr? named, this.functor, this.widgets})
+      {TypeExpr? named, this.functor, this.widgets, this.question})
       : named = named ?? type;
+
+  /// Whether the type is an answer type, [resolve] the scope that it is
+  /// declared in.
+  bool isAnswerType(TypeDef? Function(String name) resolve) =>
+      question != null && _isAnswerType(type, params, resolve, line, column);
 }
 
 /// An interactive type of the linked program, as the program's order gives
@@ -244,9 +276,13 @@ class ProgramInteractive {
   /// those of the source compiled.
   final Map<String, String>? widgets;
 
+  /// Whether the volitional procedure has an answer type, and [type] is its
+  /// question, the term q(T1, ..., Tk, T?).
+  final bool answered;
+
   ProgramInteractive(this.type, this.readerMode, this.params, this.line,
       this.column, this.resolve,
-      {this.source, this.functor, this.widgets});
+      {this.source, this.functor, this.widgets, this.answered = false});
 }
 
 /// What the compilation of one source takes from the linked program it is a
@@ -437,8 +473,14 @@ CanonicalProgram compileCanonical(String text,
   };
   final procsByKey = {for (final p in m.procedures) p.signature: p};
   final taken = _namesUsed(m)..addAll(context?.reservedProcedures ?? const {});
-  final volitional =
-      _volitionalProcedures(parsed, declsByKey, procsByKey, taken);
+  final ownTypes = {for (final td in m.typeDefs) td.name: td};
+  TypeDef? resolveHere(String name) =>
+      ownTypes[name] ??
+      context?.resolveSelf?.call(name) ??
+      scope?.typeTemplates[name] ??
+      scope?.types[name];
+  final volitional = _volitionalProcedures(
+      parsed, declsByKey, procsByKey, taken, resolveHere);
 
   // The volitional procedures the source imports, `imported procedure
   // (T)*N#p(T1, ..., Tn)`, by N#p/n: each the import of its asking clause.
@@ -449,9 +491,15 @@ CanonicalProgram compileCanonical(String text,
     for (final v in volitional.values) '${v.name}/${v.arity}',
   });
 
+  final answers = _ofAnswers(volitional, importedVolitional, context,
+      resolveHere);
   _checkNoAskedCall(m, volitional);
-  _checkNoAnonymousTerm(m, volitional);
-  _checkLaterClausesRead(m, volitional, declsByKey);
+  if (answers) {
+    _checkInputsGround(volitional, declsByKey, resolveHere);
+  } else {
+    _checkNoAnonymousTerm(m, volitional);
+    _checkLaterClausesRead(m, volitional, declsByKey);
+  }
   _checkWritersAtOutputs(m, volitional, declsByKey,
       imported: {
         for (final e in importedVolitional.entries) e.key: e.value.$1
@@ -461,10 +509,9 @@ CanonicalProgram compileCanonical(String text,
           if (e.value != null && !outer.own.contains(e.key)) e.key: e.value!
       });
 
-  final ownTypes = {for (final td in m.typeDefs) td.name: td};
   final (:copies, :emittedTypes) = _copyQuestionTypes(context, ownTypes);
-  final questions =
-      _questions(context, emittedTypes, volitional, importedVolitional);
+  final questions = _questions(
+      context, emittedTypes, volitional, importedVolitional, answers);
 
   // The (n+1)-ary procedures of the volitional procedures, by their parsed
   // signature q/(n+1).
@@ -474,14 +521,17 @@ CanonicalProgram compileCanonical(String text,
   final reaching = _reaching(m, volitional, askedProcs, outer.external);
   bool reaches(Goal g) => _reachesBy(g, reaching, outer.external);
 
+  // The app reads the questions of answer types: the program has no
+  // dispatcher.
+  final generic = answers ? null : dispatcher;
   final names = _namesAdded(
-      m, dispatcher, context, ownTypes, copies, questions, taken);
+      m, generic, context, ownTypes, copies, questions, taken, answers);
   final added = names.added;
   final out = _compiledProcedures(
       m, askedProcs, declsByKey, reaching, reaches, added);
   final bare =
       _bareDeclarations(m, importedVolitional, outer.importReaches, added);
-  final elicitation = _part2(dispatcher, names, m, questions.interactive,
+  final elicitation = _part2(generic, names, m, questions.interactive,
       scopeWidgets, widgetDecls, scope, copies, context?.layer ?? false);
 
   final source =
@@ -504,7 +554,8 @@ Map<String, VolitionalProcedure> _volitionalProcedures(
     _Parsed parsed,
     Map<String, ProcDecl> declsByKey,
     Map<String, Procedure> procsByKey,
-    Set<String> taken) {
+    Set<String> taken,
+    TypeDef? Function(String name) resolve) {
   final volitional = <String, VolitionalProcedure>{};
   for (final v in parsed.declarations) {
     if (v.module != null) continue;  // an imported one: below
@@ -519,8 +570,12 @@ Map<String, VolitionalProcedure> _volitionalProcedures(
     }
     final t = decl.argTypes.last;
     final guarded = _fresh('${v.name}1', taken);
+    final answered =
+        _isAnswerType(t, decl.typeParams, resolve, v.line, v.column);
     volitional[sig] = VolitionalProcedure(v.name, v.arity, t,
-        decl.isInputArg(v.arity), guarded, decl.typeParams, v.line, v.column);
+        decl.isInputArg(v.arity), guarded, decl.typeParams, v.line, v.column,
+        question: answered ? _questionOf(decl) : null,
+        answeredName: answered ? _fresh('${v.name}2', taken) : null);
   }
 
   // Every clause written (A)*p is of a procedure declared (T)*p, and every
@@ -712,7 +767,8 @@ _Questions _questions(
     CanonicalContext? context,
     List<TypeExpr> emittedTypes,
     Map<String, VolitionalProcedure> volitional,
-    Map<String, (VolitionalCall, ProcDecl)> importedVolitional) {
+    Map<String, (VolitionalCall, ProcDecl)> importedVolitional,
+    bool answers) {
   final seeds = <DeclaredInteractive>[
     if (context != null)
       for (var i = 0; i < context.interactive.length; i++)
@@ -730,10 +786,12 @@ _Questions _questions(
   for (final s in <DeclaredInteractive>[
     for (final v in volitional.values)
       DeclaredInteractive(
-          v.interactiveType, v.readerMode, v.typeParams, v.line, v.column),
+          v.sentType, v.readerMode, v.typeParams, v.line, v.column,
+          functor: answers ? v.name : null),
     for (final e in importedVolitional.values)
-      DeclaredInteractive(e.$2.argTypes.last, e.$2.isInputArg(e.$1.arity),
-          e.$2.typeParams, e.$2.line, e.$2.column),
+      DeclaredInteractive(answers ? _questionOf(e.$2) : e.$2.argTypes.last,
+          e.$2.isInputArg(e.$1.arity), e.$2.typeParams, e.$2.line, e.$2.column,
+          functor: answers ? e.$1.name : null),
   ]) {
     if (context == null || seen.add(typeSource(s.type))) seeds.add(s);
   }
@@ -779,8 +837,8 @@ _Questions _questions(
         if (pi.source == context.self) typeSource(pi.type): pi.functor,
   };
   for (final v in volitional.values) {
-    v.functor = functorOf(v.interactiveType, v.interactiveType, v.readerMode,
-        ownStem[typeSource(v.interactiveType)]);
+    v.functor = functorOf(v.sentType, v.sentType, v.readerMode,
+        ownStem[typeSource(v.sentType)] ?? (answers ? v.name : null));
   }
   return _Questions(seeds, interactive, functors);
 }
@@ -816,7 +874,8 @@ _Names _namesAdded(
     Map<String, TypeDef> ownTypes,
     Map<String, TypeDef> copies,
     _Questions questions,
-    Set<String> taken) {
+    Set<String> taken,
+    bool answers) {
   final typeNames = {
     ...ownTypes.keys,
     ...copies.keys,
@@ -843,7 +902,8 @@ _Names _namesAdded(
   final added = _addedTypes(questions.interactive,
       ask: inst?.type(askTypeName) ?? _fresh('Ask', typeNames),
       question: question,
-      emitAsk: inst == null);
+      emitAsk: inst == null && !answers,
+      answers: answers);
   return _Names(drawn, procTaken, typeNames, inst, added);
 }
 
@@ -875,6 +935,10 @@ List<_Emitted> _compiledProcedures(
       continue;
     }
     final decl = declsByKey[p.signature]!;
+    if (v.question != null) {
+      out.addAll(_answeredProcedures(p, decl, v, reaches, added));
+      continue;
+    }
     out.add(_Emitted(_askingDeclaration(decl, v, added), _askingClause(decl, v)));
     out.add(_Emitted(_withAskStream(decl, v.guardedName, added),
         _guardedProcedure(p, v, reaches)));
@@ -1158,14 +1222,16 @@ class VglpFront {
       volitional[sig] = VolitionalCall.of(v.name, v.arity, decl);
       guarded[sig] = _fresh('${v.name}1', taken);
       interactive.add(DeclaredInteractive(decl.argTypes.last,
-          decl.isInputArg(v.arity), decl.typeParams, v.line, v.column));
+          decl.isInputArg(v.arity), decl.typeParams, v.line, v.column,
+          question: _questionOf(decl)));
     }
     final imported = <String, VolitionalCall>{};
     for (final e in _importedVolitional(parsed).entries) {
       imported[e.key] = e.value.$1;
       final d = e.value.$2;
       interactive.add(DeclaredInteractive(d.argTypes.last,
-          d.isInputArg(e.value.$1.arity), d.typeParams, d.line, d.column));
+          d.isInputArg(e.value.$1.arity), d.typeParams, d.line, d.column,
+          question: _questionOf(d)));
     }
     final calls = <String, List<Goal>>{};
     for (final p in m.procedures) {
@@ -2697,11 +2763,13 @@ class _AddedTypes {
   final bool emitAsk;
   final List<String> params;
 
-  /// Each moded interactive type, once, with its functor.
+  /// Each moded interactive type, once, with its functor; where the types are
+  /// answer types, [answers], each question, of the functor.
   final List<(TypeExpr, String)> interactiveTypes;
+  final bool answers;
 
   _AddedTypes(this.ask, this.question, this.emitAsk, this.params,
-      this.interactiveTypes);
+      this.interactiveTypes, this.answers);
 
   List<TypeRef> _paramRefs(int l, int c) =>
       [for (final p in params) TypeRef(p, l, c)];
@@ -2711,9 +2779,12 @@ class _AddedTypes {
   TypeRef questionRef(int l, int c) =>
       TypeRef(question, l, c, typeArgs: _paramRefs(l, c));
 
-  /// Stream(Ask(Question)), the type of an ask stream.
+  /// Stream(Ask(Question)), the type of an ask stream; Stream(Question) where
+  /// the types are answer types.
   TypeRef stream(int l, int c) => TypeRef('Stream', l, c, typeArgs: [
-        TypeRef(ask, l, c, typeArgs: [questionRef(l, c)])
+        answers
+            ? questionRef(l, c)
+            : TypeRef(ask, l, c, typeArgs: [questionRef(l, c)])
       ]);
 
   /// A declaration's type parameters with the questions' added.
@@ -2728,7 +2799,8 @@ class _AddedTypes {
         TypeDef(
             question,
             [
-              for (final (t, f) in interactiveTypes) StructAlt(f, [t], 0, 0)
+              for (final (t, f) in interactiveTypes)
+                StructAlt(f, t is StructAlt ? t.args : [t], 0, 0)
             ],
             0,
             0,
@@ -2752,7 +2824,10 @@ class _AddedTypes {
 /// the order of their declarations, each with the
 /// type parameters of its declaration.
 _AddedTypes _addedTypes(Iterable<InteractiveType> interactive,
-    {required String ask, required String question, required bool emitAsk}) {
+    {required String ask,
+    required String question,
+    required bool emitAsk,
+    required bool answers}) {
   final types = <(TypeExpr, String)>[];
   final seen = <String>{};
   final params = <String>[];
@@ -2763,7 +2838,7 @@ _AddedTypes _addedTypes(Iterable<InteractiveType> interactive,
     }
     if (seen.add(v.functor)) types.add((t, v.functor));
   }
-  return _AddedTypes(ask, question, emitAsk, params, types);
+  return _AddedTypes(ask, question, emitAsk, params, types, answers);
 }
 
 // ---------------------------------------------------------------------------
@@ -2844,6 +2919,256 @@ Procedure _guardedProcedure(
     for (final c in p.clauses) _extended(c, v.guardedName, c.head.args, reaches)
   ];
   return Procedure(v.guardedName, v.arity + 2, clauses, p.line, p.column);
+}
+
+// ---------------------------------------------------------------------------
+// The questions of an answer type
+// ---------------------------------------------------------------------------
+//
+// IVMAT, Section 7, Definitions "Volitional Procedure, Clause of a Volitional
+// Procedure", "Question, Total" and "Answer", and Appendix B, "The questions
+// in GLP".  A volitional procedure q of arity n, `procedure (T)*q(T1, ...,
+// Tn)`, T an answer type, becomes three procedures.  With X1, ..., Xk its
+// inputs, and an output X3 as in the paper's example:
+//
+//     q(X1, X2, X3?, [q(X1?, X2?, A)|Qs?]) :-
+//         ground(X1?), ground(X2?) | q1(X1?, X2?, X3, A?, Qs).
+//     q1(X1, X2, X3?, A, Qs?) :- ground(A?) | q2(X1?, X2?, X3, A?, Qs).
+//     q2(S1, ..., Sn, A, Qs?) :- G | B.
+//
+// the last a clause for each clause (A)*q(S1, ..., Sn) :- G | B, in order, Qs
+// the stream of the questions of B.  The first sends the question once no
+// reader occurs in it, the second waits until the answer is ground, and the
+// reduction by q2 is the Answer.
+
+/// Whether [t], the T of a declaration `(T)*q`, is an answer type: "a type
+/// with no recursion or parameters", whose "ground terms are its answers"
+/// (IVMAT, Section 7), so in writer mode and with no reader in it.  A type in
+/// reader mode, or with a reader in it, is an interactive type of the earlier
+/// vGLP.  One that is neither, with no reader and with recursion or a
+/// parameter, is refused.  A name that [resolve] does not define, and that is
+/// no primitive type, is an undefined type, which the checker reports.
+bool _isAnswerType(TypeExpr t, List<String> params,
+    TypeDef? Function(String name) resolve, int line, int column) {
+  if (t is! TypeRef || t.isInput || _hasReader(t, resolve)) return false;
+  String? why;
+  var unknown = false;
+  final under = <String>[];
+  final done = <String>{};
+  bool open(TypeExpr e) =>
+      e is PrimitiveModeAlt ||
+      (e is StructAlt && e.args.any(open)) ||
+      (e is ListConsAlt && (open(e.head) || open(e.tail)));
+  void walk(TypeExpr e) {
+    if (open(e)) why ??= '${typeSource(e)} has the open type _';
+    if (e is TypeRef && e.typeArgs.isNotEmpty) {
+      why ??= '${typeSource(e)} has a parameter';
+    }
+    for (final n in typeNamesOf(e)) {
+      if (params.contains(n)) why ??= '$n is a parameter';
+      if (under.contains(n)) why ??= '$n is recursive';
+      if (why != null || !done.add(n)) continue;
+      final td = resolve(n);
+      if (td == null) {
+        if (!const {'Integer', 'Real', 'String', 'Module'}.contains(n)) {
+          unknown = true;
+        }
+        continue;
+      }
+      if (td.typeParams.isNotEmpty) why ??= '$n has a parameter';
+      under.add(n);
+      done.remove(n);
+      td.alternatives.forEach(walk);
+      done.add(n);
+      under.removeLast();
+    }
+  }
+
+  walk(t);
+  if (unknown) return false;
+  if (why == null) return true;
+  throw CompileError(
+      'The type ${typeSource(t)} of the answers of a volitional procedure is '
+      'no answer type: $why (IVMAT, Section 7: "An answer type is a type with '
+      'no recursion or parameters")',
+      line, column, phase: 'analyzer');
+}
+
+/// Whether a reader occurs in a term of the type [t], its own mode apart.
+bool _hasReader(TypeExpr t, TypeDef? Function(String name) resolve) {
+  final seen = <String>{};
+  var found = false;
+  void walk(TypeExpr e, bool top) {
+    if (found) return;
+    if (!top && e.isInputMode) {
+      found = true;
+      return;
+    }
+    if (e is TypeRef) {
+      for (final a in e.typeArgs) {
+        walk(a, false);
+      }
+      if (!seen.add(e.name)) return;
+      for (final a in resolve(e.name)?.alternatives ?? const <TypeExpr>[]) {
+        walk(a, false);
+      }
+    } else if (e is StructAlt) {
+      for (final a in e.args) {
+        walk(a, false);
+      }
+    } else if (e is ListConsAlt) {
+      walk(e.head, false);
+      walk(e.tail, false);
+    } else if (e is DiffListAlt) {
+      walk(e.content, false);
+      walk(e.hole, false);
+    }
+  }
+
+  walk(t, true);
+  return found;
+}
+
+/// The question of the volitional procedure declared by [decl], T last: the
+/// term q(T1, ..., Tk, T?) of its inputs and the place of its answer, which
+/// the app writes.
+StructAlt _questionOf(ProcDecl decl) {
+  final n = decl.arity - 1;
+  TypeExpr mode(TypeExpr t, bool input) => t is TypeRef
+      ? TypeRef(t.name, t.line, t.column, isInput: input, typeArgs: t.typeArgs)
+      : t;
+  return StructAlt(
+      decl.name,
+      [
+        for (var k = 0; k < n; k++)
+          if (decl.isInputArg(k)) mode(decl.argTypes[k], false),
+        mode(decl.argTypes[n], true),
+      ],
+      decl.line,
+      decl.column);
+}
+
+/// Whether the volitional procedures of the program, the source's own, those
+/// it imports and those of the program's other modules, have answer types.
+/// All have, or none has.
+bool _ofAnswers(
+    Map<String, VolitionalProcedure> volitional,
+    Map<String, (VolitionalCall, ProcDecl)> importedVolitional,
+    CanonicalContext? context,
+    TypeDef? Function(String name) resolve) {
+  final each = <(String, bool, int, int)>[
+    for (final v in volitional.values)
+      (v.name, v.question != null, v.line, v.column),
+    if (context == null)
+      for (final (v, d) in importedVolitional.values)
+        (
+          v.name,
+          _isAnswerType(
+              d.argTypes.last, d.typeParams, resolve, d.line, d.column),
+          d.line,
+          d.column
+        ),
+    for (final p in context?.interactive ?? const <ProgramInteractive>[])
+      ('${p.source}: ${typeSource(p.type)}', p.answered, p.line, p.column),
+  ];
+  if (each.isEmpty) return false;
+  final first = each.first;
+  for (final e in each) {
+    if (e.$2 == first.$2) continue;
+    final (a, b) = e.$2 ? (e, first) : (first, e);
+    throw CompileError(
+        'The volitional procedure ${a.$1} has an answer type, and ${b.$1} has '
+        'none: every volitional procedure of a program has an answer type, or '
+        'none has (IVMAT, Section 7, Definition "Volitional Procedure, Clause '
+        'of a Volitional Procedure")',
+        b.$3, b.$4, phase: 'analyzer');
+  }
+  return first.$2;
+}
+
+/// An argument of a volitional procedure with an answer type is an input,
+/// "ground once it has its value", or an output (IVMAT, Appendix B, "The
+/// questions in GLP"): the type of an input has no reader in it, which would
+/// be a writer of the question.
+void _checkInputsGround(Map<String, VolitionalProcedure> volitional,
+    Map<String, ProcDecl> declsByKey, TypeDef? Function(String name) resolve) {
+  for (final v in volitional.values) {
+    final decl = declsByKey['${v.name}/${v.arity + 1}']!;
+    for (var k = 0; k < v.arity; k++) {
+      if (!decl.isInputArg(k) || !_hasReader(decl.argTypes[k], resolve)) {
+        continue;
+      }
+      throw CompileError(
+          'The input ${k + 1} of the volitional procedure ${v.name}/${v.arity} '
+          'has the type ${typeSource(decl.argTypes[k])}, whose terms have '
+          'writers: an input is ground once it has its value (IVMAT, Appendix '
+          'B, "The questions in GLP")',
+          v.line, v.column, phase: 'analyzer');
+    }
+  }
+}
+
+/// The three procedures of the volitional procedure [p], whose answer type is
+/// that of [v].
+List<_Emitted> _answeredProcedures(Procedure p, ProcDecl decl,
+    VolitionalProcedure v, bool Function(Goal) reaches, _AddedTypes added) {
+  final l = decl.line, c = decl.column;
+  final n = v.arity;
+  VarTerm x(int k, bool reader) => VarTerm('X${k + 1}', reader, l, c);
+  VarTerm w(String name) => VarTerm(name, false, l, c);
+  VarTerm rd(String name) => VarTerm(name, true, l, c);
+  Guard ground(Term t) => Guard('ground', [t], l, c);
+  final head = [for (var k = 0; k < n; k++) x(k, !decl.isInputArg(k))];
+  final passed = [for (var k = 0; k < n; k++) x(k, decl.isInputArg(k))];
+  final inputs = [
+    for (var k = 0; k < n; k++)
+      if (decl.isInputArg(k)) k
+  ];
+  final answer = _questionOf(decl).args.last;
+  ProcDecl declared(String name, bool answered) => ProcDecl(
+      name,
+      [
+        ...decl.argTypes.sublist(0, n),
+        if (answered) answer,
+        added.stream(l, c)
+      ],
+      l,
+      c,
+      typeParams: added.paramsFor(decl.typeParams),
+      exported: decl.exported && !answered);
+  Procedure one(String name, List<Term> args, List<Guard> guards, Goal goal) =>
+      Procedure(name, args.length, [
+        Clause(Atom(name, args, l, c),
+            guards: guards.isEmpty ? null : guards,
+            body: [goal],
+            line: l,
+            column: c)
+      ], l, c);
+  final asks = one(
+      v.askingName,
+      [
+        ...head,
+        ListTerm(
+            StructTerm(v.functor, [for (final k in inputs) x(k, true), w('A')],
+                l, c),
+            rd('Qs'), l, c)
+      ],
+      [for (final k in inputs) ground(x(k, true))],
+      Goal(v.guardedName, [...passed, rd('A'), w('Qs')], l, c));
+  final waits = one(
+      v.guardedName,
+      [...head, w('A'), rd('Qs')],
+      [ground(rd('A'))],
+      Goal(v.answeredName!, [...passed, rd('A'), w('Qs')], l, c));
+  final clauses = Procedure(v.answeredName!, n + 2, [
+    for (final cl in p.clauses)
+      _extended(cl, v.answeredName!, cl.head.args, reaches)
+  ], p.line, p.column);
+  return [
+    _Emitted(declared(v.askingName, false), asks),
+    _Emitted(declared(v.guardedName, true), waits),
+    _Emitted(declared(v.answeredName!, true), clauses),
+  ];
 }
 
 /// Whether [t] is an anonymous variable, in either mode: `_`, `_?`, or a

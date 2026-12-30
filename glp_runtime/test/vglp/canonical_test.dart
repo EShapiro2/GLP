@@ -338,9 +338,9 @@ procedure (YesNo?)*ask(Integer?, Integer).
 ''';
       const writer = '''
 YesNo ::= yes ; no.
-Note ::= note(YesNo).
-procedure (Note)*tell(YesNo?).
-(note(A?))*tell(A).
+Note ::= note(YesNo, YesNo?).
+procedure (Note)*tell(YesNo?, YesNo).
+(note(A?, B))*tell(A, B?).
 ''';
 
       test('in reader mode, (_)', () {
@@ -384,33 +384,34 @@ procedure (T?)*p(Integer?, Integer).
       });
 
       test('in writer mode, (_)', () {
-        expect(() => compile('$writer(_)*tell(no).\n'),
-            refusal('(_)*tell(no)', 'writer', 5));
+        expect(() => compile('$writer(_)*tell(no, yes).\n'),
+            refusal('(_)*tell(no, yes)', 'writer', 5));
       });
 
       test('in writer mode, (_?)', () {
-        expect(() => compile('$writer(_?)*tell(no).\n'),
-            refusal('(_?)*tell(no)', 'writer', 5));
+        expect(() => compile('$writer(_?)*tell(no, yes).\n'),
+            refusal('(_?)*tell(no, yes)', 'writer', 5));
       });
 
       test('in writer mode, (_Name)', () {
-        expect(() => compile('$writer(_Note)*tell(no).\n'),
-            refusal('(_Note)*tell(no)', 'writer', 5));
+        expect(() => compile('$writer(_Note)*tell(no, yes).\n'),
+            refusal('(_Note)*tell(no, yes)', 'writer', 5));
       });
 
       test('in writer mode, (_Name?)', () {
-        expect(() => compile('$writer(_Note?)*tell(no).\n'),
-            refusal('(_Note?)*tell(no)', 'writer', 5));
+        expect(() => compile('$writer(_Note?)*tell(no, yes).\n'),
+            refusal('(_Note?)*tell(no, yes)', 'writer', 5));
       });
 
       test('a nullary procedure\'s (_) clause is named too, in either mode',
           () {
         expect(() => compile('''
-Note ::= note.
+YesNo ::= yes ; no.
+Note ::= note(YesNo?).
 procedure (Note)*tell.
-(note)*tell.
+(note(_))*tell.
 (_)*tell :- true | true.
-'''), refusal('(_)*tell', 'writer', 4));
+'''), refusal('(_)*tell', 'writer', 5));
         expect(() => compile('''
 Note ::= note.
 procedure (Note?)*hear.
