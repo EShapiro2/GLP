@@ -1,0 +1,120 @@
+%% The algorithms of the computable phrases of Local Overlay (GRH T5, 2026-12-30; IVMAT, Appendix B, "Computable phrases", kind 2).
+%% The phrases that compare distances wait for a text that Udi has not approved: clause 4 of Local Overlay, "Share location", by which a person tells another where the person is.  By it the state of x has, for each y that shares its location with x, the atom "x has y at the place p" = located(x,y,p), the row [Y, P].  Before it the state of x has no location of another person, and each of them is false.
+%% The location of x is the place where x is, is_at(x,p,t) of Place.  A place has its position in millionths of a degree.  A person whose location x does not have, or whose place has no position, is not compared.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#among(Value?, Values?, YesNo).
+imported procedure atoms#count(Values?, Integer).
+
+%% The numbers d > 0 and e > 0, e in metres.  They are parameters of the contract, and the developer writes their values here; 8 and 500 are for the tests.
+procedure bound(Integer).
+bound(8).
+procedure nearer_by(Number).
+nearer_by(500).
+
+%% The persons with a known location, each with its distance from x.
+Far     ::= far(Value, Number).
+Fars    ::= [] ; [Far | Fars].
+Point    ::= nowhere ; point(Integer, Integer).
+Metres  ::= unknown ; metres(Number).
+
+%% "x sees that y is closer to x by more than e than some person pointed to by x".
+exported procedure closer(Value?, Agent?, Store?, YesNo).
+closer(Y, _, St, B?) :- ground(St?) | distances(St?, Fs), pointed(St?, Ps), closer_than_one(Y?, Fs?, Ps?, B).
+procedure closer_than_one(Value?, Fars?, Values?, YesNo).
+closer_than_one(Y, Fs, Ps, B?) :- ground(Fs?) | nearer_by(E), distance_of(Y?, Fs?, M), of_these(Fs?, Ps?, Qs), one_beyond(M?, E?, Qs?, B).
+procedure one_beyond(Metres?, Number?, Fars?, YesNo).
+one_beyond(metres(M), E, [far(_, N)|_], yes) :- number(M?), number(E?), number(N?), M? + E? < N? | true.
+one_beyond(metres(M), E, [_|Fs], B?) :- otherwise | one_beyond(metres(M?), E?, Fs?, B).
+one_beyond(_, _, _, no) :- otherwise | true.
+
+%% "either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x".
+exported procedure may_point_friend(Value?, Agent?, Store?, YesNo).
+may_point_friend(Y, X, St, B?) :- ground(St?), ground(Y?) |
+    bound(D), pointed(St?, Ps), room(D?, Ps?, R), first_closest(R?, Y?, St?, A), or_closer(A?, Y?, X?, St?, B).
+procedure room(Integer?, Values?, YesNo).
+room(D, Ps, R?) :- count_of(Ps?, N), fewer(N?, D?, R).
+procedure count_of(Values?, Integer).
+count_of(Ps, N?) :- atoms # count(Ps?, N).
+procedure fewer(Integer?, Integer?, YesNo).
+fewer(N, D, yes) :- integer(N?), integer(D?), N? < D? | true.
+fewer(_, _, no) :- otherwise | true.
+procedure first_closest(YesNo?, Value?, Store?, YesNo).
+first_closest(no, _, _, no).
+first_closest(yes, Y, St, B?) :- ground(St?) | distances(St?, Fs), pointed(St?, Ps), friends(St?, Gs), less(Gs?, Ps?, Us), closest(Y?, Fs?, Us?, B).
+procedure closest(Value?, Fars?, Values?, YesNo).
+closest(Y, Fs, Us, B?) :- ground(Fs?), ground(Y?), ground(Us?) | atoms # among(Y?, Us?, A), distance_of(Y?, Fs?, M), of_these(Fs?, Us?, Qs), none_nearer(A?, M?, Qs?, B).
+procedure none_nearer(YesNo?, Metres?, Fars?, YesNo).
+none_nearer(yes, metres(_), [], yes).
+none_nearer(yes, metres(M), [far(_, N)|Fs], B?) :- number(M?), number(N?), M? =< N? | none_nearer(yes, metres(M?), Fs?, B).
+none_nearer(_, _, _, no) :- otherwise | true.
+procedure or_closer(YesNo?, Value?, Agent?, Store?, YesNo).
+or_closer(yes, _, _, _, yes).
+or_closer(no, Y, X, St, B?) :- closer(Y?, X?, St?, B).
+
+%% "x points to more than d persons".
+exported procedure over_bound(Agent?, Store?, YesNo).
+over_bound(_, St, B?) :- bound(D), pointed(St?, Ps), count_of(Ps?, N), fewer(D?, N?, B).
+
+%% "x sees that y is furthest from x among the persons x points to".
+exported procedure furthest(Value?, Agent?, Store?, YesNo).
+furthest(Y, _, St, B?) :- ground(St?) | distances(St?, Fs), pointed(St?, Ps), furthest_of(Y?, Fs?, Ps?, B).
+procedure furthest_of(Value?, Fars?, Values?, YesNo).
+furthest_of(Y, Fs, Ps, B?) :- ground(Fs?), ground(Y?), ground(Ps?) | atoms # among(Y?, Ps?, A), distance_of(Y?, Fs?, M), of_these(Fs?, Ps?, Qs), none_beyond(A?, M?, Qs?, B).
+procedure none_beyond(YesNo?, Metres?, Fars?, YesNo).
+none_beyond(yes, metres(_), [], yes).
+none_beyond(yes, metres(M), [far(_, N)|Fs], B?) :- number(M?), number(N?), M? >= N? | none_beyond(yes, metres(M?), Fs?, B).
+none_beyond(_, _, _, no) :- otherwise | true.
+
+%% --- The state ---------------------------------------------------------------
+procedure pointed(Store?, Values).
+pointed(St, Ps?) :- atoms # rows(points_to, St?, Rs), ones(Rs?, Ps).
+procedure friends(Store?, Values).
+friends(St, Ps?) :- atoms # rows(friend, St?, Rs), ones(Rs?, Ps).
+procedure ones(Rows?, Values).
+ones([], []).
+ones([[X]|Rs], [X?|Xs?]) :- ones(Rs?, Xs).
+ones([_|Rs], Xs?) :- otherwise | ones(Rs?, Xs).
+%% The values of the first list that are not in the second.
+procedure less(Values?, Values?, Values).
+less([], _, []).
+less([X|Xs], Ys, Zs?) :- ground(X?), ground(Ys?) | atoms # among(X?, Ys?, A), less_next(A?, X?, Xs?, Ys?, Zs).
+procedure less_next(YesNo?, Value?, Values?, Values?, Values).
+less_next(yes, _, Xs, Ys, Zs?) :- less(Xs?, Ys?, Zs).
+less_next(no, X, Xs, Ys, [X?|Zs?]) :- less(Xs?, Ys?, Zs).
+%% The persons of the list, with their distances.
+procedure of_these(Fars?, Values?, Fars).
+of_these([], _, []).
+of_these([far(X, M)|Fs], Ps, Gs?) :- ground(X?), ground(Ps?) | atoms # among(X?, Ps?, A), of_next(A?, far(X?, M?), Fs?, Ps?, Gs).
+procedure of_next(YesNo?, Far?, Fars?, Values?, Fars).
+of_next(yes, F, Fs, Ps, [F?|Gs?]) :- of_these(Fs?, Ps?, Gs).
+of_next(no, _, Fs, Ps, Gs?) :- of_these(Fs?, Ps?, Gs).
+procedure distance_of(Value?, Fars?, Metres).
+distance_of(_, [], unknown).
+distance_of(Y, [far(X, M)|_], metres(M?)) :- Y? =?= X? | true.
+distance_of(Y, [_|Fs], M?) :- otherwise | distance_of(Y?, Fs?, M).
+
+%% --- The distances --------------------------------------------------------------
+procedure distances(Store?, Fars).
+distances(St, Fs?) :- ground(St?) | atoms # rows(is_at, St?, Here), atoms # rows(located, St?, Rs), here(Here?, S), all_from(S?, Rs?, Fs).
+procedure here(Rows?, Point).
+here([[P, _]|_], S?) :- position(P?, S).
+here(_, nowhere) :- otherwise | true.
+procedure position(Value?, Point).
+position(place(_, Lat, Lon, _), point(Lat?, Lon?)).
+position(_, nowhere) :- otherwise | true.
+procedure all_from(Point?, Rows?, Fars).
+all_from(nowhere, _, []).
+all_from(point(_, _), [], []).
+all_from(point(A, O), [[Y, P]|Rs], Fs?) :- integer(A?), integer(O?) | position(P?, S), metres_between(point(A?, O?), S?, M), with(Y?, M?, Gs?, Fs), all_from(point(A?, O?), Rs?, Gs).
+all_from(S, [_|Rs], Fs?) :- otherwise | all_from(S?, Rs?, Fs).
+procedure with(Value?, Metres?, Fars?, Fars).
+with(Y, metres(M), Fs, [far(Y?, M?)|Fs?]).
+with(_, unknown, Fs, Fs?).
+%% The distance on the sphere of radius 6371000 metres, by the haversine formula.  A millionth of a degree is 0.000000017453292519943295 radians.
+procedure metres_between(Point?, Point?, Metres).
+metres_between(point(A1, O1), point(A2, O2), metres(M?)) :- integer(A1?), integer(O1?), integer(A2?), integer(O2?) |
+    F1 := A1? * 0.000000017453292519943295, F2 := A2? * 0.000000017453292519943295, G := (O2? - O1?) * 0.000000017453292519943295, haversine(F1?, F2?, G?, M).
+metres_between(_, _, unknown) :- otherwise | true.
+procedure haversine(Number?, Number?, Number?, Number).
+haversine(F1, F2, G, M?) :- number(F1?), number(F2?), number(G?) |
+    H := pow(sin((F2? - F1?) / 2), 2) + cos(F1?) * cos(F2?) * pow(sin(G? / 2), 2), M := 12742000 * asin(sqrt(H?)).

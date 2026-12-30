@@ -677,12 +677,13 @@ if [ "$COMPILED" = 1 ]; then
             say "the plays' platform.vglp in $PLAYS is not the one printed now; run its compile.sh first (programs/vglp/cva/compile.sh, or the owner's)"
             exit 1
         fi
-        # One goal per play the plays export, a fresh variable per argument.
+        # One goal per play the plays export, a fresh variable per argument; a play with an input, as Children's play_four(Constant?, ...), which takes each person's answer, is not run, a fresh variable being no input.
         # A declaration may run over several lines.
         GOALS=$(perl -0777 -ne '
             while (/^exported procedure (play_[a-z0-9_]*)\((.*?)\)\.[ \t]*$/msg) {
-            my ($p, $args) = ($1, $2); my $d = 0; my $n = 1;
-            for my $ch (split //, $args) { $d++ if $ch eq "("; $d-- if $ch eq ")"; $n++ if $ch eq "," && $d == 0 }
+            my ($p, $args) = ($1, $2); my $d = 0; my $n = 1; my $in = 0;
+            for my $ch (split //, $args) { $d++ if $ch eq "("; $d-- if $ch eq ")"; $n++ if $ch eq "," && $d == 0; $in = 1 if $ch eq "?" && $d == 0 }
+            next if $in;
             print "$p(", join(", ", map { "V$_" } 1 .. $n), ").\n";
             }
         ' "$PLAYS/self.glp")

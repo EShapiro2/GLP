@@ -1,0 +1,62 @@
+
+%% ============================================================================
+%% A test by a script: each line is what one agent has on its input, and is read once nothing else is left to do.
+%% ============================================================================
+%% A line: an agent, and a request of its person, or a report of its machine; or an agent and an act whose volition its person requests; or the same with a number K, and the person cancels the request K inputs later.
+Line   ::= by(Agent, Input) ; wills(Agent, Act) ; cancels(Agent, Act, Integer).
+Script ::= [] ; [Line | Script].
+%% The inputs of the agents.
+Hand   ::= hand(Agent, Inputs?).
+Hands  ::= [] ; [Hand | Hands].
+%% The next line is read when nothing else is left to do; the end closes each input.
+procedure reads(Script?, Hands?, Done).
+reads([], Hs, done) :- when_idle | close_hands(Hs?).
+reads([by(A, I)|Ls], Hs, D?) :- when_idle | handed(Hs?, A?, I?, Hs1), reads(Ls?, Hs1?, D).
+reads([wills(A, G)|Ls], Hs, D?) :- when_idle | vol_of(G?, V), handed(Hs?, A?, person(request(V?)), Hs1), reads(Ls?, Hs1?, D).
+reads([cancels(A, G, K)|Ls], Hs, D?) :- when_idle | vol_of(G?, V), until_cancel(K?, V?, Is), all_handed(Is?, Hs?, A?, Hs1), reads(Ls?, Hs1?, D).
+%% A request, K inputs that change nothing, and its cancel.
+procedure until_cancel(Integer?, Vol?, Inputs).
+until_cancel(K, V, [person(request(V?))|Is?]) :- ground(V?) | idle_inputs(K?, V?, Is).
+procedure idle_inputs(Integer?, Vol?, Inputs).
+idle_inputs(0, V, [person(cancel(V?))]).
+idle_inputs(K, V, [approval(greeting(nobody), no)|Is?]) :- K? > 0 | K1 := K? - 1, idle_inputs(K1?, V?, Is).
+procedure all_handed(Inputs?, Hands?, Agent?, Hands).
+all_handed([], Hs, _, Hs?).
+all_handed([I|Is], Hs, A, Js?) :- ground(A?) | handed(Hs?, A?, I?, H1), all_handed(Is?, H1?, A?, Js).
+procedure close_hands(Hands?).
+close_hands([]).
+close_hands([hand(_, [])|Hs]) :- close_hands(Hs?).
+procedure handed(Hands?, Agent?, Input?, Hands).
+handed([], _, _, []).
+handed([hand(X, [I?|In?])|Hs], A, I, [hand(X?, In)|Hs?]) :- X? =?= A? | true.
+handed([hand(X, In?)|Hs], A, I, [hand(X?, In)|Js?]) :- otherwise | handed(Hs?, A?, I?, Js).
+%% The agents, each a person or an operated agent, with a seed.
+Player  ::= player(Agent, Kind).
+Players ::= [] ; [Player | Players].
+procedure players(Agents?, Kind?, Players?, Players).
+players([], _, Ps, Ps?).
+players([A|As], K, Ps, [player(A?, K?)|Qs?]) :- ground(K?) | players(As?, K?, Ps?, Qs).
+procedure scripted_agents(Players?, Integer?, Hands, Sents, Shows, Ports, Abs).
+scripted_agents([], _, [], [], [], [], []).
+scripted_agents([player(A, K)|As], Sd, [hand(A?, Rq)|Hs?], Ss?, Sh?, [port(A?, In)|Ps?], [ab(A?, K?, [], [], [], [])|Cs?]) :- ground(A?), ground(K?) |
+    split_random_seed(Sd?, S1, S2), agent_of(A?, K?, S1?, Rq?, In?, Out, Sa), tagged(Out?, A?, T),
+    scripted_agents(As?, S2?, Hs, T1, Sb, Ps, Cs), merge(T?, T1?, Ss), merge(Sa?, Sb?, Sh).
+%% A run by the script: each act that is committed and each answer on an attempt, of a person or by the consent at an earlier act, in their order, and then the number of the acts and the faults.
+exported procedure script(Agents?, Script?, Integer?).
+script(As, Ls, Sd) :- script_of(As?, [], Ls?, Sd?).
+%% The same with operated agents, each of which an act of the script creates.
+exported procedure script_of(Agents?, Agents?, Script?, Integer?).
+script_of(As, Os, Ls, Sd) :- players(Os?, is_operated, [], P1), players(As?, is_person, P1?, P2), scripted_agents(P2?, Sd?, Hs, Ss, Sh, Ps, Cs), reads(Ls?, Hs?, D), switch(Ss?, Ps?), two_shows(Sh?, Sh1, Sh2),
+    check(Sh1?, D?, ck(Cs?, [], 0, []), C), happened(Sh2?), ended(C?).
+procedure two_shows(Shows?, Shows, Shows).
+two_shows([], [], []).
+two_shows([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | two_shows(Xs?, Ys, Zs).
+procedure happened(Shows?).
+happened([]).
+happened([took(_, commits(_, G))|Xs]) :- send_to_user([G?]), happened(Xs?).
+happened([read(A, approval(attempt(_, G), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
+happened([_|Xs]) :- otherwise | happened(Xs?).
+%% What a person answered, and what the run ends with.
+Event  ::= answered(Agent, YesNo, Act) ; ended(Integer, Faults).
+procedure ended(Check?).
+ended(ck(_, _, N, Fs)) :- send_to_user([ended(N?, Fs?)]).

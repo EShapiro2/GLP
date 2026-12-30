@@ -1,0 +1,2 @@
+judges_sign("hello", "wendy", [rel(ward, [[]]), rel(has_guardian, [["alice"]]), rel(friend, [["alice"], ["bob"]]), rel(allowed, [['WardEnd'], ['WardSign'], ['WardForward'], ['AgentMessage']]), rel(item, [["hello"]])], J1). %% unbound
+judges_forward("hello", "bob", "wendy", [rel(ward, [[]]), rel(has_guardian, [["alice"]]), rel(friend, [["alice"], ["bob"]]), rel(allowed, [['WardEnd'], ['WardSign'], ['WardForward'], ['AgentMessage']]), rel(item, [["hello"]])], J2). %% no

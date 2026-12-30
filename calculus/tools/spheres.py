@@ -1019,10 +1019,6 @@ IFP_RULES = {
     'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
     'Constitution': [('Join: Bob [Join] <organisation> <officer> <votes>', 'Join: Bob [Join] <votes>'), ('  Proposer [Proposal of Orga for Join] <person>', '  Proposer [Proposal of Orga for Join]'), ('Leave, Expel: Decider [Expel] <person> <votes>', 'Leave, Expel: Decider [Expel] <votes>'), ('  Proposer [Proposal of Orga for Expel] <person>', '  Proposer [Proposal of Orga for Expel]'), ('  Decider [Officer expel] <person> <votes>', '  Decider [Officer expel] <votes>'), ('  Proposer [Proposal of Orga for Officer expel] <person>', '  Proposer [Proposal of Orga for Officer expel]'), ('  Proposer [Proposal of Orga for Amend] <amender> <amendment>', '  Proposer [Proposal of Orga for Amend] <amendment>')],
     # a name that a condition binds has no field (GO T20's branch at de967a3e5, 2026-12-28 19:45 UTC; IVMAT T3, 19:48 UTC)
-    'Trading Company': [('Buy: Alice [Buy] <issuer> <denomination> <amount> <good>', 'Buy: Alice [Buy] <denomination> <amount> <good>'), ('Sell: Carol [Sell] <issuer> <denomination> <amount> <good>', 'Sell: Carol [Sell] <denomination> <amount> <good>')],
-    "Workers' Cooperative": [('Pay for work: Alice [Pay for work] <member> <issuer> <denomination> <amount> <votes>', 'Pay for work: Alice [Pay for work] <denomination> <amount> <votes>'), ('  Carol [Vote to pay] <member> <issuer> <amount>', '  Carol [Vote to pay] <amount>'),
-                             ('Distribute: Alice [Distribute] <member> <issuer> <denomination> <votes>', 'Distribute: Alice [Distribute] <denomination> <votes>'), ('  Carol [Vote to distribute] <member> <issuer>', '  Carol [Vote to distribute]')],
-    'Labelled Overlay': [('Labeled point friend: Alice [Labeled point] <label>', 'Labeled point friend: Alice [Labeled point]')],
     'Coins': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem] <issuer wanted>', 'Redeem: Alice [Redeem]\nAsk: Alice [Ask]')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
     'Bonds': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', 'Redeem: Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
     'Denominated Currencies': [('Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>', 'Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('  Alice [Redeem] <issuer wanted>', '  Alice [Redeem]'), ('  Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', '  Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
@@ -1121,39 +1117,10 @@ IMP = 'implementation-pragmas.txt'
 # Implementation pragmas of the owner's text on GLP main, carried into the digital contract, with the owner's changes:
 # GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
 IMP_RULES = {
-    # Directory:2 Ask to verify and Verify (GSA T15, 2026-12-29 23:56 UTC, GSG-Grassroots-Social-Graph docs/pending-2026-12-29/directory; the condition of Verify by Maths #53, 2026-12-30 00:20 UTC)
-    'Directory': [("Listing: the directory verifies an email address by sending it a message with a link, which Alice opens.",
-                   "Listing: once Alice asks Dora to verify an email address, Dora sends it a message with a link that has the code, and Dora receives the code from the address when the link is opened."),
-                  (None, 'Given by the app: Code of Ask to verify, by new_code.'),
-                  (None, 'Kept by the phone: d has received the code c from e.')],
-    'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
-                    "Use link: Dave holds Link expired if his current time is after the expiry that Link names."),
-                   # Appendix B of the IVMAT paper, "Requests", item 2 (GSA T15, 2026-12-29, answering vGLP T42 of 22:35 UTC): the app gives the link, the permission and the request
-                   (None, "Given by the app: Link of Sign link, by new_link."),
-                   (None, "Given by the app: Perm of Permit, by new_permission."),
-                   (None, "Given by the app: Req of Reach, a new serial."),
-                   (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
-                   ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
-                    "Invite by link: Alice's app makes the link with its serial and its expiry, and signs it.\nInvite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
-    # `x is nearby y' is no phrase of Encounters since Place: `nearby each other at p' is of the places of the two (Udi, 2026-12-29 20:19 UTC; vGLP T42, 20:41 UTC, item 6)
-    'Digital Encounters': [("Encounter: Alice stands on [Open place] until [Close place]; the two phones exchange keys (GNA, open trust).",
-                            "Encounter: Alice stands on [Open place] until [Close place].\nEncounter: the two phones exchange keys (GNA, open trust)."),     # a standing act has a line of its own (IVMAT, Appendix B; vGLP T42, 22:36 UTC)
-                           ("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
-                           ("Found by the phone: x is nearby y.", None),
-                           (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."),
-                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.'),
-                           (None, "Encounter: Alice's phone takes the place of another such person only while it reaches the phone of each such person at that place."),
-                           (None, "Encounter: if Alice's phone reaches several such persons with smaller keys, it takes the places of those she has not met, one after the other, and stays at each until the two have met or their phones no longer reach each other.  It then stays where it is."),
-                           (None, 'Encounter: let Alice have met each such person with a smaller key that her phone reaches, and each such person at her place that it reaches.  If a person with a larger key whom she has not met cannot take her place, since their phone does not reach another person there, her phone makes a new place at her position.')],
-    # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
-    # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
-    'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
+    # the owner's text has them all: GLP branch claude/project-thread-4dxepw 543d25b85 (GSA T15, 2026-12-30)
+    'Directory': [], 'Rendezvous': [], 'Digital Encounters': [], 'Digital Time': [], 'Digital Place': [],
     # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
     'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
-    'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
-                      (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
-                      (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
-                      (None, 'Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.')],
 }
 
 

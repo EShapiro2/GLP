@@ -1,0 +1,12 @@
+s/act('Book'),s,label('place')/act('Bok'),s,label('place')/|digital_stays: Bok: the contract has no such act.
+s/act('Book'),s,label('place')/act('Bok'),s,label('place')/|digital_stays: Book: the act has no button, is not standing, and adds no atom for the phone to find.
+s/act('Book'),s,label('place'),s,/act('Book'),s,/|digital_stays: Book: the labels of the button are not one for each field Bob has night sum of Place Night Sum.
+s/line(yes,\[w('Alice'),p(':'),s,w('Bob'),s,w('asks'),s,w('to'),s,w('stay')[^]]*\]),*//|digital_stays: Book: the button has no line for the guard Alice.
+s/w('Bob'),s,w('consented')/w('Carol'),s,w('consented')/|digital_stays: Cancel: a line under the button is of no other guard, or of one that has a line Carol.
+s/w('at'),s,act('Book')/w('at'),s,act('Review')/|digital_stays: Cancel: no atom of the guard shows its consent at the earlier act Bob Review.
+s/w('Bob'),s,w('consented')/w('Bob'),s,w('agreed')/|digital_stays: Bob agreed at [Book]: a line of no form.
+s/w('Bob'),s,act('Review')/w('Alice'),s,act('Review')/|digital_stays: Review: the button is of no guard of the act Alice.
+s/w('Kept'),s,w('by'),s,w('the'),s,w('phone')/w('Kept'),s,w('by'),s,w('a'),s,w('phone')/|digital_time: Kept by a phone: x has the current time t.: a line of no form.
+s/w('Kept'),s,w('by'),s,w('the'),s,w('phone'),p(':'),s,w('x')/w('Kept'),s,w('by'),s,w('the'),s,w('phone'),p(':'),s,w('x'),s,w('never')/|digital_time: x never has the current time t: the phrase that the phone keeps is no phrase of the vocabulary.
+s/w('🛏️'),p(','),s,w('sharing')/w('🛏️')/|digital_stays: Look: the line has no family of colours.
+s/w('🛏️'),p(','),s,w('sharing')/p(','),s,w('sharing')/|digital_stays: Look: the line has no icon.

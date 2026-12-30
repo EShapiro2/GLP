@@ -1,0 +1,69 @@
+%% The algorithms of the computable phrases of Public Websites, whose owner is GW (IVMAT, Appendix B, "Computable phrases", kind 2): "x has as public pages s", and the two judgements of a mirroring server.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% The public pages of x are one text, which string_to_term/2 reads as the list of the pages, at(Path, Page) each, with Page the text that x signed, in the order of their paths.  The homepage is public, and has the empty path, so it is the first.  One website has one text, whatever the order of its atoms.  A person who has not opened a website has none.
+Entry   ::= at(Value, Value).
+Entries ::= [] ; [Entry | Entries].
+
+exported procedure public_pages(Agent?, Store?, Bound).
+public_pages(_, St, B?) :- ground(St?) |
+    atoms # rows(homepage, St?, Hs), atoms # rows(page, St?, Ps), with_homepage(Hs?, Ps?, B).
+
+procedure with_homepage(Rows?, Rows?, Bound).
+with_homepage([[H]|_], Ps, bound(S?)) :- in_order(Ps?, [], Es), term_to_string([at("", H?)|Es?], S).
+with_homepage(_, _, unbound) :- otherwise | true.
+
+%% The public pages of the rows, page(x,t,p,v) with no x, put in order.
+procedure in_order(Rows?, Entries?, Entries).
+in_order([], Es, Es?).
+in_order([[T, P, public]|Ps], Es, Fs?) :- place(P?, T?, Es?, Gs), in_order(Ps?, Gs?, Fs).
+in_order([_|Ps], Es, Fs?) :- otherwise | in_order(Ps?, Es?, Fs).
+
+procedure place(Value?, Value?, Entries?, Entries).
+place(P, T, [], [at(P?, T?)]).
+place(P, T, [at(Q, U)|Es], [at(Q?, U?)|Fs?]) :- Q? @< P? | place(P?, T?, Es?, Fs).
+place(P, T, [at(Q, U)|Es], [at(P?, T?), at(Q?, U?)|Es?]) :- otherwise | true.
+
+%% "d judges by m to adopt x under w": the judgement of a service is its code, and this is the code of a mirroring server.  Anyone may read the copy "on the web at the web address", so w is a name that the web can have: one label of a host name, in the domain of d.  That w is free with d is a condition of Adopt, and is not tested again here.  Carol, the guardian of d, may give it another code.
+exported procedure judges_adopt(Value?, Value?, Value?, Agent?, Store?, YesNo).
+judges_adopt(_, _, W, _, _, B?) :- web_label(W?, B).
+
+%% "d judges by m to drop x under w": a mirroring server drops nobody.
+exported procedure judges_drop(Value?, Value?, Value?, Agent?, Store?, YesNo).
+judges_drop(_, _, _, _, _, no).
+
+%% A label: 1 to 63 characters, each a small letter, a digit or a hyphen, and neither the first nor the last a hyphen (the rule of validLabel of servers/gpw/name_service).
+exported procedure web_label(Value?, YesNo).
+web_label(W, B?) :- string(W?) | read_label(W?, "", "", 63, B).
+web_label(_, no) :- otherwise | true.
+
+%% GLP has no procedure that gives the characters of a string, so they are found by the order of strings.  W begins with P, and L is the last character of P.  The character of W after P is C if P and C is W or before it, and W is before P and D, with D the character after C.
+Next  ::= next(String, String).
+Nexts ::= [] ; [Next | Nexts].
+procedure read_label(String?, String?, String?, Integer?, YesNo).
+read_label(W, P, L, _, B?) :- W? =?= P? | may_end(L?, B).
+read_label(W, P, L, N, B?) :- otherwise, N? > 0 | M := N? - 1, characters(L?, Cs), next_character(Cs?, W?, P?, M?, B).
+read_label(_, _, _, _, no) :- otherwise | true.
+
+procedure may_end(String?, YesNo).
+may_end("", no).
+may_end("-", no).
+may_end(_, yes) :- otherwise | true.
+
+procedure next_character(Nexts?, String?, String?, Integer?, YesNo).
+next_character([], _, _, _, no).
+next_character([next(C, D)|Cs], W, P, N, B?) :- ground(P?), ground(C?) | string_concat([P?, C?], Q), string_concat([P?, D?], R), read_next(Q?, R?, C?, Cs?, W?, P?, N?, B).
+procedure read_next(String?, String?, String?, Nexts?, String?, String?, Integer?, YesNo).
+read_next(Q, _, _, _, W, _, _, no) :- W? @< Q? | true.
+read_next(Q, R, C, _, W, _, N, B?) :- otherwise, W? @< R? | read_label(W?, Q?, C?, N?, B).
+read_next(_, _, _, Cs, W, P, N, B?) :- otherwise | next_character(Cs?, W?, P?, N?, B).
+
+%% The characters that may come after L, in the order of their codes, each with the next one.  The first is no hyphen.
+procedure characters(String?, Nexts).
+characters("", Ds?) :- label_characters(Cs), rest(Cs?, Ds).
+characters(_, Cs?) :- otherwise | label_characters(Cs).
+procedure rest(Nexts?, Nexts).
+rest([_|Cs], Cs?).
+rest([], []).
+procedure label_characters(Nexts).
+label_characters([next("-", "."), next("0", "1"), next("1", "2"), next("2", "3"), next("3", "4"), next("4", "5"), next("5", "6"), next("6", "7"), next("7", "8"), next("8", "9"), next("9", ":"), next("a", "b"), next("b", "c"), next("c", "d"), next("d", "e"), next("e", "f"), next("f", "g"), next("g", "h"), next("h", "i"), next("i", "j"), next("j", "k"), next("k", "l"), next("l", "m"), next("m", "n"), next("n", "o"), next("o", "p"), next("p", "q"), next("q", "r"), next("r", "s"), next("s", "t"), next("t", "u"), next("u", "v"), next("v", "w"), next("w", "x"), next("x", "y"), next("y", "z"), next("z", "{")]).

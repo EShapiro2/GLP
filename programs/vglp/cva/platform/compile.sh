@@ -1,0 +1,76 @@
+#!/bin/sh
+# compile.sh TERM OUT [FILE ...] --- the program of the contracts of TERM, by Section 8 of the IVMAT paper.
+# TERM is what term.sh prints, six lines: the set of the contracts, [] or for a test their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, and their pragmas.
+# The third line is empty: pragmas.glp.txt reads the sixth, and prints it.  A line of a pragma, or an act, of which Appendix B of the paper does not hold is named, and there is no program.
+# So is an act of which the type of a value is not as W6 and W8 of the Calculus have it, which types.sh finds.
+# A term with no fifth and sixth line has it for a test: says(MOTIONS, FACTS, CONSENTS), and says([],[],[]) where it is empty.  MOTIONS are the computable predicates that
+# make a motion, FACTS the predicates that a machine finds, and CONSENTS the acts to which a person consented at an earlier act.
+# The fourth line is a list with heir(M, MS) for each contract of the set and each that one of them inherits from: M is the name of
+# the module of its algorithms, and MS those of the contracts that it inherits from.
+# The program is the directory OUT, which is made.  Its self.glp has decides/5 and finds/5, which algorithms.glp.txt prints, the
+# tables that tables.glp.txt prints from the acts of the mapping, the agent goal of agent.glp.txt, and the files that are named, as
+# test.glp.txt, approves.test.txt and minutes.test.txt.  Beside it are the modules of ../algorithms that it calls, and those that these call.
+# With OFFERS=1 it has also the table of offers of offers.glp.txt, which the test persons of persons.glp.txt need.
+# With APP=1 it has also the table of the buttons, of buttons.glp.txt, the app of app.glp.txt, the answers to the questions, of answers.glp.txt, and the
+# phone of phone.glp.txt.  Then the goal of an agent, goal.glp.txt, is in the module agents.vglp beside it, with the three volitional procedures of
+# questions.vglp.txt.  With no APP the goal is in self.glp, and the files that are named have request/2, approve/3 and machine/2.
+# A computable phrase with no algorithm is named, and there is no program.  With ANY=1, for a test, such a phrase is true, and a
+# functional one has the value 1.  With DAY=4, for a test, a day has 4 minutes.
+set -e
+D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); A="$D/../algorithms"; T=$1; O=$2; shift 2
+W=$(mktemp -d "$D/tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
+cat "$D/../compiler/cvgi.glp" "$D/tables.glp.txt" "$D/offers.glp.txt" "$D/algorithms.glp.txt" > "$W/tables.glp"
+HEIRS=$(sed -n 4p "$T"); [ -n "$HEIRS" ] || HEIRS="[]"
+# print GOAL ARGUMENTS FROM LAST: what GOAL prints for the set of the contracts and ARGUMENTS, from the line FROM; LAST starts a line that it must have
+print() {
+  { echo "load ../${W#"$R/"}/tables.glp"; echo ":limit 2000000000"
+    printf '%s(%s,%s).\n' "$1" "$(sed -n 1p "$T")" "$2"; echo ":quit"; } |
+    (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$1.out"
+  sed 's/^GLP> //' "$W/$1.out" | sed -n "/^%% $3/,\$p" | { grep -v '^→\|^GLP\|^$\|^red\|Goodbye' || true; } > "$W/$1"
+  if ! grep -q "^$4(" "$W/$1"; then cat "$W/$1.out" >&2; exit 1; fi
+}
+EXPORTS=$(sh "$D/exports.sh")
+# The recipients are those that the check of Section 6 finds, unless the second line of TERM names some, for a test.
+RECS=$(sed -n 2p "$T")
+if [ -z "$RECS" ] || [ "$RECS" = "[]" ]; then
+  { echo "load ../programs/vglp/cva/compiler/cvgi.glp"; echo ":limit 2000000000"; printf 'voters(%s).\n' "$(sed -n 1p "$T")"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/voters.out" &
+  V=$!
+fi
+SAYS=$(sed -n 3p "$T"); [ -n "$SAYS" ] || SAYS='says([],[],[])'
+if [ -n "$(sed -n 6p "$T")" ]; then
+  if ! sh "$D/pragmas.sh" "$T" > "$W/pragmas"; then grep '^%% Wrong' "$W/pragmas" >&2; exit 1; fi
+  SAYS=$(sed -n '/^says(/p' "$W/pragmas")
+fi
+KINDS='kinds([],[])'
+if [ -n "$(sed -n 5p "$T")" ]; then
+  if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
+  KINDS=$(sed -n '/^kinds(/p' "$W/types"); grep -v '^kinds(' "$W/types" > "$W/t"; mv "$W/t" "$W/types"
+fi
+print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
+if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
+# The table of the buttons needs neither the recipients nor the other tables, and is made at the same time.
+if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons" & B=$!; fi
+if [ -n "$V" ]; then
+  wait $V
+  if ! grep -q '→ succeeds' "$W/voters.out"; then cat "$W/voters.out" >&2; exit 1; fi
+  RECS="[$(sed -n "s/^\(GLP> \)*recipient(\([^,]*\), \([^)]*\))\$/recipient('\2','\3')/p" "$W/voters.out" | paste -sd, -)]"
+fi
+print tables "$RECS,$SAYS,$KINDS" 'The values' as_shown &
+P=$!
+if [ -n "$OFFERS" ]; then print offers "$RECS,$SAYS" 'What a person' offers; else : > "$W/offers"; fi
+wait $P
+if [ -n "$APP" ]; then wait $B; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
+  sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
+fi
+# The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.
+sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables")" > "$W/values"
+{ grep -v '^Value ::=' "$W/tables"; cat "$W/values"; } > "$W/t"; mv "$W/t" "$W/tables"
+mkdir "$O"
+cat "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$@" > "$O/self.glp"
+TWO=$(sed -n 's/^\([A-Z][A-Za-z_0-9]*\) *::=.*/\1/p' "$O/self.glp" | sort | uniq -d | paste -sd' ' -)
+if [ -n "$TWO" ]; then echo "%% Wrong: two types of one name: $TWO." >&2; exit 1; fi
+if [ -n "$APP" ]; then sed 's/^procedure starts_up(/exported procedure starts_up(/' "$D/goal.glp.txt" | cat - "$D/questions.vglp.txt" > "$O/agents.vglp"; fi
+# The modules that the files of OUT import, until each is there.
+while M=$(sed -n 's/^imported procedure \([a-z_0-9]*\)#.*/\1/p' "$O"/*.glp | sort -u | while read -r m; do [ -f "$O/$m.glp" ] || [ -f "$O/$m.vglp" ] || echo "$m"; done); [ -n "$M" ]; do
+  for m in $M; do sed "s|// 1440|// ${DAY:-1440}|" "$A/$m.glp" > "$O/$m.glp"; done
+done

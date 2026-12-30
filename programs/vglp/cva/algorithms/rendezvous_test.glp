@@ -1,0 +1,37 @@
+%% The test of rendezvous.glp on a link and a permission that the agent of the test signs with its own key, for the server rv at the address "1.2.3.4:5".
+imported procedure rendezvous#link_at(PeerAddress?, Agent?, Value?, Value?, Integer?, Bound).
+imported procedure rendezvous#permission_at(PeerAddress?, Agent?, Value?, Value?, Value?, Bound).
+imported procedure rendezvous#serial(Value?, Bound).
+imported procedure rendezvous#expired(Value?, Agent?, Store?, YesNo).
+imported procedure rendezvous#permission_of(Value?, Value?, Value?, YesNo).
+imported procedure rendezvous#recipient(Value?, Agent?, Store?, YesNo).
+
+%% The serial of a link made with the serial S.
+exported procedure link_serial(Integer?, Bound).
+link_serial(S, V?) :- self_key(K), rendezvous # link_at(address("1.2.3.4:5"), K?, "rv", S?, 100, L), serial_of(L?, V).
+procedure serial_of(Bound?, Bound).
+serial_of(bound(L), V?) :- rendezvous # serial(L?, V).
+serial_of(unbound, unbound).
+
+%% A link made at the minute M is expired at the minute T.
+exported procedure link_expired(Integer?, Integer?, YesNo).
+link_expired(M, T, B?) :- self_key(K), rendezvous # link_at(address("1.2.3.4:5"), K?, "rv", 7, M?, L), expired_of(L?, T?, B).
+procedure expired_of(Bound?, Integer?, YesNo).
+expired_of(bound(L), T, B?) :- rendezvous # expired(L?, "rv", [rel(friend, [["bob"]]), rel(time, [[T?]])], B).
+expired_of(unbound, _, no).
+
+%% A permission of the agent, for alice at the server rv, is read as one of the agent at the server D.
+exported procedure permission_at_server(Value?, YesNo).
+permission_at_server(D, B?) :- self_key(K), permission_by(K?, D?, B).
+procedure permission_by(Key?, Value?, YesNo).
+permission_by(K, D, B?) :- ground(K?) | rendezvous # permission_at(address("1.2.3.4:5"), K?, "alice", "rv", 7, P), permission_read(P?, K?, D?, B).
+procedure permission_read(Bound?, Key?, Value?, YesNo).
+permission_read(bound(P), K, D, B?) :- rendezvous # permission_of(P?, K?, D?, B).
+permission_read(unbound, _, _, no).
+
+%% The recipient of that permission is X.
+exported procedure permission_for(Agent?, YesNo).
+permission_for(X, B?) :- self_key(K), rendezvous # permission_at(address("1.2.3.4:5"), K?, "alice", "rv", 7, P), recipient_of(P?, X?, B).
+procedure recipient_of(Bound?, Agent?, YesNo).
+recipient_of(bound(P), X, B?) :- rendezvous # recipient(P?, X?, [], B).
+recipient_of(unbound, _, no).

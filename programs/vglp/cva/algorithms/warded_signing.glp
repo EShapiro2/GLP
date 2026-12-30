@@ -1,0 +1,10 @@
+%% The algorithms of the computable phrases of Warded Signing (GAI; IVMAT, Appendix B, "Computable phrases", kind 2).  The form is in ../compiler/README.md.
+%% "The judgement of a ward follows from its facts by a rule" (Guardians).  Warded Signing has no rule for a signature or for forwarding, so a ward judges to sign nothing and to forward nothing, unless the contract of its kind has another rule.  AI Agents has: its module is ai_agents.glp.
+
+%% "z judges to answer s with t": judges_sign(S, Z, St, bound(T)).
+exported procedure judges_sign(Value?, Agent?, Store?, Bound).
+judges_sign(_, _, _, unbound).
+
+%% "z judges to forward t to y": judges_forward(T, Y, Z, St, yes).
+exported procedure judges_forward(Value?, Value?, Agent?, Store?, YesNo).
+judges_forward(_, _, _, _, no).

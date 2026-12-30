@@ -1,0 +1,402 @@
+
+%% ============================================================================
+%% The app of a contract (IVMAT, Appendix B).
+%% ============================================================================
+%% --- The tables of the buttons, which buttons.glp.txt prints ----------------
+%% A row is of a button, of an act that is standing, or of an act that adds an atom that the phone finds: the contract, the implication, the title, the names of the needed variables with a value by the state, the fields, what it is, and the cases.
+Names    ::= [] ; [Constant | Names].
+FieldOf  ::= created ; met ; agent ; value.
+Field    ::= fld(Constant, FieldOf, Constant).
+Fields   ::= [] ; [Field | Fields].
+RowIs    ::= pressed ; stands(Constant, Constant) ; finds(Constant).
+%% A case is of an act: its shape, the literals of its ways, the patterns of the needed variables and of the fields, the serials, the literals that compute a value from a field, the values by a procedure of the owner, the literals after them, and the other conditions.
+Given    ::= by(Pat, Constant, Pats).
+Givens   ::= [] ; [Given | Givens].
+ActCase  ::= act_case(Shape, Lits, Pats, Pats, Pats, Lits, Givens, Lits, Lits).
+ActCases ::= [] ; [ActCase | ActCases].
+Btn      ::= btn(Constant, Constant, Constant, Names, Fields, RowIs, ActCases).
+Btns     ::= [] ; [Btn | Btns].
+Shapes   ::= [] ; [Shape | Shapes].
+Word     ::= word(Constant) ; shown(Value).
+Words    ::= [] ; [Word | Words].
+%% A motion phrase `z is to F by m', for the menu of a field for a motion: the words of F, with the number of each argument in its place, and a field for each argument.  The value of the field is the motion of made(P, Vs, M).
+MWord    ::= word(Constant) ; hole(Integer).
+MWords   ::= [] ; [MWord | MWords].
+Motion   ::= motion(Constant, MWords, Fields).
+Motions  ::= [] ; [Motion | Motions].
+%% The question of the proposer to a guard.
+Approval_q  ::= question(Agent, Agent, Words).
+Approval_qs ::= [] ; [Approval_q | Approval_qs].
+
+%% --- What the app shows and reads -------------------------------------------
+%% A button has the contract, the implication, the title, the values that it shows with their names, and its fields.
+Named    ::= named(Constant, Value).
+Nameds   ::= [] ; [Named | Nameds].
+Button   ::= button(Constant, Constant, Constant, Nameds, Fields).
+Buttons  ::= [] ; [Button | Buttons].
+%% An approval question: on an attempt, whose act the app reads in the record of the agent, or on a hello.  of(E) is on an attempt that the app did not yet see in the record.
+Asked    ::= attempt(Att, Act) ; greeting(Agent) ; of(Att).
+Askeds   ::= [] ; [Asked | Askeds].
+%% An approval question that is open, with the implication of its act, and its words.
+Open_q   ::= open_q(Asked, Constant, Words).
+Open_qs  ::= [] ; [Open_q | Open_qs].
+%% A screen: whether the person has undertaken the contract, the atoms of the agent, the buttons, the volitions with a button Cancel, the declines, the refusals, the questions, the menu of the motions, and the names of the agents that the person made.
+Screen   ::= screen(YesNo, Store, Buttons, Vols, Decs, Refs, Open_qs, Motions, Nameds).
+%% What the person does: a button is pressed with the values that it shows and those of its fields, where an agent that the act creates has a name.
+Tap      ::= undertakes ; presses(Constant, Values, Values) ; cancels(Vol) ; answers(Asked, YesNo).
+%% What the app reads: what the agent goal shows, an approval question, what the phone finds, a new key, the minute, and a tap.
+Event    ::= sees(Show) ; asks(Asked) ; meets(Agent) ; parts(Agent) ; finds(Constant, Values) ; key(Agent) ; minute(Integer) ; taps(Tap).
+Events   ::= [] ; [Event | Events].
+%% The icon of the app and its family of colours: one, or none if its contract has no line "Look".
+Look     ::= look(Constant, Constant).
+Looks    ::= [] ; [Look | Looks].
+%% What the app does: it gives its icon and its colours at its start, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
+Deed_a   ::= Look ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+Deeds_a  ::= [] ; [Deed_a | Deeds_a].
+
+%% --- The state of the app ---------------------------------------------------
+%% A volition that waits until the agent has met another, and the implication that it is for, if that is standing.
+Want     ::= want(Agent, Vol, Constant).
+Wants    ::= [] ; [Want | Wants].
+%% An atom that the phone found, and the volition that the app requested for it.
+FoundAt  ::= found_at(Constant, Values, Vols).
+FoundAts ::= [] ; [FoundAt | FoundAts].
+%% The volitions that the app requested for an act that is standing.
+Stood    ::= stood(Constant, Vol).
+Stoods   ::= [] ; [Stood | Stoods].
+%% ph(Near, Keys, Minute, Serial, Named): what the app has of the phone: the agents whose phones it meets, the new keys, the minute, the last serial, and the names of the agents that the person made.
+Phone    ::= ph(Agents, Agents, Integer, Integer, Nameds).
+%% auto(Requested, Wants, Found, Standing, Stoods): the answers that the app gives: the undertakings that it requested, the volitions that wait, the atoms found, the implications that are standing, and their volitions.
+Auto     ::= auto(Vols, Wants, FoundAts, Names, Stoods).
+App      ::= app(State, Phone, Auto, Askeds).
+
+%% The table of the buttons and the menu of the motions, for the agent.  The app makes them once, at its start.
+Table    ::= table(Btns, Motions).
+%% What a screen is made of.  The app shows a screen only if this is not as in the last one.
+Key_s    ::= key_s(YesNo, Store, Vols, Decs, Refs, Phone, Auto, Askeds).
+%% app_goal(Events, Table, Key, App, Deeds): the app reads an event, gives the answers that it leads to, and shows a screen if no other event is there yet.  Key is that of the last screen.
+procedure app_goal(Events?, Table?, Key_s?, App?, Deeds_a).
+app_goal([], _, _, _, []).
+app_goal([X, Y|Xs], T, K, A, Ds?) :- ground(T?) | reads(X?, T?, A?, A1, Ds, D1?), automatic(A1?, T?, A2, D1, D2?), app_goal([Y?|Xs?], T?, K?, A2?, D2).
+app_goal([X|Xs], T, K, A, Ds?) :- ground(T?) | reads(X?, T?, A?, A1, Ds, D1?), automatic(A1?, T?, A2, D1, D2?), app_shows(A2?, T?, K?, A3, K1, D2, D3?), app_goal(Xs?, T?, K1?, A3?, D3).
+procedure app_shows(App?, Table?, Key_s?, App, Key_s, Deeds_a, Deeds_a?).
+app_shows(A, T, K, A?, K1?, Ds?, D1) :- ground(A?) | key_of(A?, K0), app_shows_1(K0?, K?, A?, T?, K1, Ds, D1?).
+procedure app_shows_1(Key_s?, Key_s?, App?, Table?, Key_s, Deeds_a, Deeds_a?).
+app_shows_1(K, L, _, _, K?, Ds?, Ds) :- K? =?= L? | true.
+app_shows_1(K, _, A, T, K?, [screens(S?)|Ds?], Ds) :- otherwise | screen_of(A?, T?, S).
+procedure key_of(App?, Key_s).
+key_of(app(st(who(_, _, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), P, A, Qs), key_s(U?, St?, Ws?, De?, Rf?, P?, A?, Qs?)).
+%% The app of an agent at its start.
+procedure app_of(Agent?, Kind?, Events?, Deeds_a).
+app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), app_looks(Lk?, [screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), app_starts(table(Bs?, Mn?), S0?, Xs?, S, D1).
+procedure app_looks(Looks?, Deeds_a?, Deeds_a).
+app_looks([], Ds, Ds?).
+app_looks([L|Ls], Ds, [L?|Es?]) :- app_looks(Ls?, Ds?, Es).
+procedure app_starts(Table?, State?, Events?, Screen, Deeds_a).
+app_starts(T, S0, Xs, S?, Ds?) :- ground(T?) | app_shows_first(S0?, T?, A, S), app_starts_1(A?, T?, Xs?, Ds).
+procedure app_starts_1(App?, Table?, Events?, Deeds_a).
+app_starts_1(A, T, Xs, Ds?) :- ground(A?) | key_of(A?, K), app_goal(Xs?, T?, K?, A?, Ds).
+procedure app_shows_first(State?, Table?, App, Screen).
+app_shows_first(S0, T, app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), []), S?) :- ground(S0?) | screen_of(app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), []), T?, S).
+
+%% --- An event ---------------------------------------------------------------
+procedure reads(Event?, Table?, App?, App, Deeds_a, Deeds_a?).
+reads(sees(now(_, S)), _, app(_, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, Ds) :- copy(S?, S1, S2), still_open(Qs?, S2?, Q1).
+reads(sees(took(_, commits(_, G))), T, A, A1?, Ds?, D1) :- taken(G?, T?, A?, A1, Ds, D1?).
+reads(sees(took(_, closes(_, G))), T, A, A1?, Ds?, D1) :- taken(G?, T?, A?, A1, Ds, D1?).
+reads(asks(Q), _, app(S, P, A, Qs), app(S2?, P?, A?, Q1?), Ds?, Ds) :- copy(S?, S1, S2), still_open([Q?|Qs?], S1?, Q1).
+reads(meets(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(Q?, Ne?, Ne1).
+reads(parts(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- without(Q?, Ne?, Ne1).
+reads(key(K), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne?, Ks1?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(K?, Ks?, Ks1).
+reads(minute(M), _, app(S, ph(Ne, Ks, _, N, Nm), A, Qs), app(S?, ph(Ne?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds).
+reads(finds(P, Vs), _, app(S, Ph, auto(Rq, Wa, Fo, Sd, So), Qs), app(S?, Ph?, auto(Rq?, Wa?, Fo1?, Sd?, So?), Qs?), Ds?, D1) :- finds_new(Fo?, P?, Vs?, Fo1, Ds, D1?).
+reads(taps(undertakes), _, A, A?, [requests(undertake)|Ds?], Ds).
+reads(taps(cancels(I)), _, A, A?, [requests(cancel(I?))|Ds?], Ds).
+reads(taps(answers(Q, B)), _, app(S, P, A, Qs), app(S?, P?, A?, Q1?), [approves(Q?, B?)|Ds?], Ds) :- ground(Q?) | without(Q?, Qs?, Q1).
+reads(taps(presses(N, Sh, Fs)), T, A, A1?, Ds?, D1) :- btns_of(T?, Bs), presses(Bs?, N?, Sh?, Fs?, A?, A1, Ds, D1?).
+reads(_, _, A, A?, Ds?, Ds) :- otherwise | true.
+procedure btns_of(Table?, Btns).
+btns_of(table(Bs, _), Bs?).
+procedure me_of_app(App?, Agent).
+me_of_app(app(st(who(Me, _, _), _, _, _, _), _, _, _), Me?).
+%% A question on an attempt is open while the attempt is in the record of the agent; and one on a hello until its answer.
+procedure still_open(Askeds?, State?, Askeds).
+still_open(Qs, st(_, _, pr(_, _, _, _, _, _, Rc, _, _, _, _, _), _, _), Rs?) :- still_open_1(Qs?, Rc?, Rs).
+procedure still_open_1(Askeds?, Msgs?, Askeds).
+still_open_1([], _, []).
+still_open_1([attempt(E, G)|Qs], Rc, Rs?) :- ground(Rc?), ground(E?), ground(G?) | in(att(E?, G?), Rc?, A), still_open_1(Qs?, Rc?, R1), kept_q(A?, attempt(E?, G?), R1?, Rs).
+still_open_1([of(E)|Qs], Rc, [Q?|Rs?]) :- ground(Rc?) | in_the_record(Rc?, E?, Q), still_open_1(Qs?, Rc?, Rs).
+still_open_1([Q|Qs], Rc, [Q?|Rs?]) :- otherwise | still_open_1(Qs?, Rc?, Rs).
+procedure kept_q(YesNo?, Asked?, Askeds?, Askeds).
+kept_q(yes, Q, Qs, [Q?|Qs?]).
+kept_q(no, _, Qs, Qs?).
+procedure in_the_record(Msgs?, Att?, Asked).
+in_the_record([], E, of(E?)).
+in_the_record([att(E, G)|_], F, attempt(E?, G?)) :- E? =?= F?, ground(E?) | true.
+in_the_record([_|Rc], E, Q?) :- otherwise | in_the_record(Rc?, E?, Q).
+%% An atom that the phone finds is in place of that which it found before of the predicate: a request for that one is cancelled.
+procedure finds_new(FoundAts?, Constant?, Values?, FoundAts, Deeds_a, Deeds_a?).
+finds_new([], P, Vs, [found_at(P?, Vs?, [])], Ds?, Ds).
+finds_new([found_at(P, Us, Is)|Fs], Q, Vs, Gs?, Ds?, D1) :- P? =?= Q?, ground(P?), ground(Us?), ground(Vs?) | same_values(Us?, Vs?, A), finds_other(A?, P?, Us?, Vs?, Is?, Fs?, Gs, Ds, D1?).
+finds_new([F|Fs], Q, Vs, [F?|Gs?], Ds?, D1) :- otherwise | finds_new(Fs?, Q?, Vs?, Gs, Ds, D1?).
+procedure same_values(Values?, Values?, YesNo).
+same_values(Us, Vs, yes) :- Us? =?= Vs? | true.
+same_values(_, _, no) :- otherwise | true.
+procedure finds_other(YesNo?, Constant?, Values?, Values?, Vols?, FoundAts?, FoundAts, Deeds_a, Deeds_a?).
+finds_other(yes, P, Us, _, Is, Fs, [found_at(P?, Us?, Is?)|Fs?], Ds?, Ds).
+finds_other(no, P, _, Vs, Is, Fs, [found_at(P?, Vs?, [])|Fs?], Ds?, D1) :- cancels_all(Is?, Ds, D1?).
+procedure cancels_all(Vols?, Deeds_a, Deeds_a?).
+cancels_all([], Ds?, Ds).
+cancels_all([I|Is], [requests(cancel(I?))|Ds?], D1) :- cancels_all(Is?, Ds, D1?).
+
+%% An act of the agent: from an act of M the acts of N are standing, until an act of M1.
+procedure taken(Act?, Table?, App?, App, Deeds_a, Deeds_a?).
+taken(G, Tb, A, A1?, Ds?, D1) :- ground(G?) | implication(G?, N), vol_of(G?, I), no_stood(A?, I?, A0), btns_of(Tb?, Bs), titled(Bs?, N?, Bs1, C, T), standing(Bs1?, C?, T?, A0?, A1, Ds, D1?).
+%% The contract and the title of an implication, and the rows again.
+procedure titled(Btns?, Constant?, Btns, Constant, Constant).
+titled(Bs, N, Bs?, C?, T?) :- ground(Bs?) | title_of(Bs?, N?, C, T).
+procedure title_of(Btns?, Constant?, Constant, Constant).
+title_of([], _, none, none).
+title_of([btn(C, N, T, _, _, _, _)|_], M, C?, T?) :- N? =?= M? | true.
+title_of([_|Bs], M, C?, T?) :- otherwise | title_of(Bs?, M?, C, T).
+%% A volition that is taken may be requested again for an act that is standing.
+procedure no_stood(App?, Vol?, App).
+no_stood(app(S, P, auto(Rq, Wa, Fo, Sd, So), Qs), I, app(S?, P?, auto(Rq?, Wa?, Fo?, Sd?, So1?), Qs?)) :- stood_without(So?, I?, So1).
+procedure stood_without(Stoods?, Vol?, Stoods).
+stood_without([], _, []).
+stood_without([stood(_, I)|Ss], J, Rs?) :- I? =?= J? | stood_without(Ss?, J?, Rs).
+stood_without([S|Ss], J, [S?|Rs?]) :- otherwise | stood_without(Ss?, J?, Rs).
+procedure standing(Btns?, Constant?, Constant?, App?, App, Deeds_a, Deeds_a?).
+standing([], _, _, A, A?, Ds?, Ds).
+standing([btn(C, N, _, _, _, stands(M, _), _)|Bs], D, K, app(S, P, auto(Rq, Wa, Fo, Sd, So), Qs), A?, Ds?, D1) :- C? =?= D?, M? =?= K?, ground(D?) | with(N?, Sd?, Sd1), standing(Bs?, D?, K?, app(S?, P?, auto(Rq?, Wa?, Fo?, Sd1?, So?), Qs?), A, Ds, D1?).
+standing([btn(C, N, _, _, _, stands(M, M1), _)|Bs], D, K, app(S, P, auto(Rq, Wa, Fo, Sd, So), Qs), A?, Ds?, D2) :- C? =?= D?, M? =?\= K?, M1? =?= K?, ground(D?), ground(N?) |
+    without(N?, Sd?, Sd1), wants_other(Wa?, N?, Wa1), stood_other(So?, N?, So1, Is), cancels_all(Is?, Ds, D1?), standing(Bs?, D?, K?, app(S?, P?, auto(Rq?, Wa1?, Fo?, Sd1?, So1?), Qs?), A, D1, D2?).
+standing([_|Bs], D, K, A, A1?, Ds?, D1) :- otherwise | standing(Bs?, D?, K?, A?, A1, Ds, D1?).
+procedure wants_other(Wants?, Constant?, Wants).
+wants_other([], _, []).
+wants_other([want(_, _, N)|Ws], M, Vs?) :- N? =?= M? | wants_other(Ws?, M?, Vs).
+wants_other([W|Ws], M, [W?|Vs?]) :- otherwise | wants_other(Ws?, M?, Vs).
+procedure stood_other(Stoods?, Constant?, Stoods, Vols).
+stood_other([], _, [], []).
+stood_other([stood(N, I)|Ss], M, Rs?, [I?|Is?]) :- N? =?= M? | stood_other(Ss?, M?, Rs, Is).
+stood_other([S|Ss], M, [S?|Rs?], Is?) :- otherwise | stood_other(Ss?, M?, Rs, Is).
+
+%% --- A button that is pressed -----------------------------------------------
+%% The volition of the first case with the values that the button shows and those of the fields, if there is one.
+procedure presses(Btns?, Constant?, Values?, Values?, App?, App, Deeds_a, Deeds_a?).
+presses([], _, _, _, A, A?, Ds?, Ds).
+presses([btn(_, N, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(S?), integer(Se?), ground(Mi?) |
+    makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, wish_of(Cs?, Sh?, U1?, S?, Mi?, Se1?, no, Is), met_field(Fs?, U2?, Q),
+    pressed_1(Is?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1?, Nm?), A?, Qs?), A1, Ds, D1?).
+presses([_|Bs], M, Sh, Vs, A, A1?, Ds?, D1) :- otherwise | presses(Bs?, M?, Sh?, Vs?, A?, A1, Ds, D1?).
+procedure ground_twice(Values?, Values, Values).
+ground_twice(V, V?, V?) :- ground(V?) | true.
+%% An agent that the act creates has the next key, and the name that the person gives.
+procedure makes(Fields?, Values?, Agents?, Values, Agents, Nameds).
+makes([fld(_, created, _)|Fs], [V|Vs], [K|Ks], [K?|Us?], K1?, [named(K?, V?)|Ms?]) :- ground(K?) | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
+makes([fld(_, O, _)|Fs], [V|Vs], Ks, [V?|Us?], K1?, Ms?) :- O? =?\= created | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
+makes(_, _, Ks, [], Ks?, []) :- otherwise | true.
+%% The agent of the field with a menu of the agents whose phones the phone meets.
+procedure met_field(Fields?, Values?, Agents).
+met_field([fld(_, met, _)|_], [V|_], [Q?]) :- as_agent(V?, Q).
+met_field([fld(_, O, _)|Fs], [_|Vs], Qs?) :- O? =?\= met | met_field(Fs?, Vs?, Qs).
+met_field(_, _, []) :- otherwise | true.
+procedure pressed_1(Vols?, Agents?, Nameds?, App?, App, Deeds_a, Deeds_a?).
+pressed_1([], _, _, A, A?, Ds?, Ds).
+pressed_1([I|_], Qs, Ms, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Os), app(S1?, ph(Ne?, Ks?, Mi?, Se?, Nm1?), A1?, Os?), Ds?, D2) :-
+    copy(S?, S1, S2), nameds_joined(Ms?, Nm?, Nm1, Ds, D1?), wants(Qs?, I?, none, S2?, A?, A1, D1, D2?).
+procedure nameds_joined(Nameds?, Nameds?, Nameds, Deeds_a, Deeds_a?).
+nameds_joined([], Ns, Ns?, Ds?, Ds).
+nameds_joined([named(K, V)|Ms], Ns, [named(K?, V?)|Os?], [starts(K1?, K?)|Ds?], D1) :- ground(K?), ground(V?) | as_agent(V?, K1), nameds_joined(Ms?, Ns?, Os, Ds, D1?).
+%% A request, at once or once the agent has met the other; N is the implication if it is standing.
+procedure wants(Agents?, Vol?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
+wants([], I, N, _, A, A1?, [requests(request(I?))|Ds?], Ds) :- ground(I?) | stood_with(N?, I?, A?, A1).
+wants([Q|_], I, N, st(_, _, pr(_, Mt, _, _, _, _, _, _, _, _, _, _), _, _), A, A1?, Ds?, D1) :- ground(Q?) | in(Q?, Mt?, B), wants_1(B?, Q?, I?, N?, A?, A1, Ds, D1?).
+procedure wants_1(YesNo?, Agent?, Vol?, Constant?, Auto?, Auto, Deeds_a, Deeds_a?).
+wants_1(yes, _, I, N, A, A1?, [requests(request(I?))|Ds?], Ds) :- ground(I?) | stood_with(N?, I?, A?, A1).
+wants_1(no, Q, I, N, auto(Rq, Wa, Fo, Sd, So), auto(Rq?, [want(Q?, I?, N?)|Wa?], Fo?, Sd?, So?), [requests(meet(Q?))|Ds?], Ds) :- ground(Q?) | true.
+procedure stood_with(Constant?, Vol?, Auto?, Auto).
+stood_with(none, _, A, A?).
+stood_with(N, I, auto(Rq, Wa, Fo, Sd, So), auto(Rq?, Wa?, Fo?, Sd?, [stood(N?, I?)|So?])) :- N? =?\= none | true.
+
+%% --- The volition of a request ----------------------------------------------
+%% wish_of(Cases, Shown, Fields, State, Minute, Serial, All, Is): the volition of the first case and way with these values, in a list; All is yes if each condition of the act must hold.
+procedure wish_of(ActCases?, Values?, Values?, State?, Integer?, Integer?, YesNo?, Vols).
+wish_of([], _, _, _, _, _, _, []).
+wish_of([act_case(Sp, L0, Ps, Fp, Sr, L1, Gs, L2, L3)|Cs], Sh, Vs, st(who(Me, Kd, U), St, P, As, C), M, N, All, Is?) :-
+    ground(Sh?), ground(Vs?), ground(Me?), ground(Kd?), ground(St?), ground(M?), ground(N?), ground(All?) |
+    solve(L0?, Me?, Kd?, St?, [[]], E0), with_values(E0?, Ps?, Sh?, E1), with_values(E1?, Fp?, Vs?, E2), serials(Sr?, N?, E2?, E3), solve(L1?, Me?, Kd?, St?, E3?, E4), givens(Gs?, Me?, N?, M?, E4?, E5), solve(L2?, Me?, Kd?, St?, E5?, E6),
+    if_all(All?, L3?, L4), solve(L4?, Me?, Kd?, St?, E6?, E7), wish_with(E7?, Sp?, Cs?, Sh?, Vs?, st(who(Me?, Kd?, U?), St?, P?, As?, C?), M?, N?, All?, Is).
+procedure if_all(YesNo?, Lits?, Lits).
+if_all(yes, Ls, Ls?).
+if_all(no, _, []).
+procedure wish_with(Envs?, Shape?, ActCases?, Values?, Values?, State?, Integer?, Integer?, YesNo?, Vols).
+wish_with([], _, Cs, Sh, Vs, S, M, N, All, Is?) :- wish_of(Cs?, Sh?, Vs?, S?, M?, N?, All?, Is).
+wish_with([E|_], Sp, _, _, _, _, _, _, _, [I?]) :- filled(Sp?, E?, G), vol_of(G?, I).
+%% The environments in which the patterns have the values.
+procedure with_values(Envs?, Pats?, Values?, Envs).
+with_values([], _, _, []).
+with_values([E|Es], Ps, Vs, Fs?) :- ground(Ps?), ground(Vs?) | fits(Ps?, Vs?, E?, F), rows_add(F?, F1?, Fs), with_values(Es?, Ps?, Vs?, F1).
+procedure serials(Pats?, Integer?, Envs?, Envs).
+serials([], _, Es, Es?).
+serials([P|Ps], N, Es, Fs?) :- ground(N?) | with_values(Es?, [P?], [N?], E1), serials(Ps?, N?, E1?, Fs).
+%% The values that a procedure of the owner computes from the agent, the other values of the request, the serial and the minute.
+procedure givens(Givens?, Agent?, Integer?, Integer?, Envs?, Envs).
+givens([], _, _, _, Es, Es?).
+givens([by(P, F, Ps)|Gs], Me, N, M, Es, Fs?) :- ground(Me?), ground(N?), ground(M?) | each_given(Es?, P?, F?, Ps?, Me?, N?, M?, E1), givens(Gs?, Me?, N?, M?, E1?, Fs).
+procedure each_given(Envs?, Pat?, Constant?, Pats?, Agent?, Integer?, Integer?, Envs).
+each_given([], _, _, _, _, _, _, []).
+each_given([E|Es], P, F, Ps, Me, N, M, Fs?) :- ground(E?), ground(P?), ground(F?), ground(Ps?), ground(Me?), ground(N?), ground(M?) |
+    values_at(Ps?, E?, Vs), given(F?, Me?, Vs?, N?, M?, V), value_fits(V?, P?, E?, Ft), rows_add(Ft?, F1?, Fs), each_given(Es?, P?, F?, Ps?, Me?, N?, M?, F1).
+
+%% --- The answers that the app gives -----------------------------------------
+%% The implied undertakings, the requests that waited for a meeting, those for what the phone found, those of the acts that are standing, and the answers to the approval questions.
+procedure automatic(App?, Table?, App, Deeds_a, Deeds_a?).
+automatic(app(S, P, A, Qs), T, app(S1?, P1?, A4?, Q1?), Ds?, D5) :- ground(S?), ground(P?), ground(T?) |
+    copy(S?, S1, S2), copy(S2?, S3, S4), copy(S4?, S5, S6), phone_twice(P?, P1, P2), implied_now(S3?, A?, A1, Ds, D1?), wanted_now(S5?, A1?, A2, D1, D2?), found_now(S6?, T?, P2?, A2?, A3, D2, D3?), stands_now(S?, T?, P?, A3?, A4b, D3, D4?), autos_twice(A4b?, A4, A5), answered(Qs?, P?, A5?, Q1, D4, D5?).
+procedure phone_twice(Phone?, Phone, Phone).
+phone_twice(P, P?, P?) :- ground(P?) | true.
+procedure autos_twice(Auto?, Auto, Auto).
+autos_twice(A, A?, A?) :- ground(A?) | true.
+%% The app requests each implied undertaking once, when its conditions hold: so each supercontract is before its subcontracts.
+procedure implied_now(State?, Auto?, Auto, Deeds_a, Deeds_a?).
+implied_now(st(who(Me, Kd, yes), St, _, _, _), auto(Rq, Wa, Fo, Sd, So), auto(Rq1?, Wa?, Fo?, Sd?, So?), Ds?, D1) :- ground(Me?) | implied_acts(Me?, Ss), implied_each(Ss?, Me?, Kd?, St?, Rq?, Rq1, Ds, D1?).
+implied_now(st(who(_, _, no), _, _, _, _), A, A?, Ds?, Ds).
+procedure implied_each(Shapes?, Agent?, Kind?, Store?, Vols?, Vols, Deeds_a, Deeds_a?).
+implied_each([], _, _, _, Rq, Rq?, Ds?, Ds).
+implied_each([S|Ss], Me, Kd, St, Rq, Rq2?, Ds?, D2) :- ground(S?), ground(Me?), ground(Kd?), ground(St?), ground(Rq?) |
+    filled(S?, [], G), act_vol(G?, G1, I), in(I?, Rq?, A), conds(G1?, Me?, Ls), solve(Ls?, Me?, Kd?, St?, [[]], Es), some_env(Es?, B), implied_one(A?, B?, S?, Rq?, Rq1, Ds, D1?), implied_each(Ss?, Me?, Kd?, St?, Rq1?, Rq2, D1, D2?).
+procedure act_vol(Act?, Act, Vol).
+act_vol(G, G?, I?) :- ground(G?) | vol_of(G?, I).
+procedure implied_one(YesNo?, YesNo?, Shape?, Vols?, Vols, Deeds_a, Deeds_a?).
+implied_one(no, yes, S, Rq, Rq1?, Ds?, D1) :- filled(S?, [], G), vol_of(G?, I), requests_all([I?], Rq?, Rq1, Ds, D1?).
+implied_one(_, _, _, Rq, Rq?, Ds?, Ds) :- otherwise | true.
+%% A request that waited for a meeting is made once the agent has met the other.
+procedure wanted_now(State?, Auto?, Auto, Deeds_a, Deeds_a?).
+wanted_now(st(_, _, pr(_, Mt, _, _, _, _, _, _, _, _, _, _), _, _), auto(Rq, Wa, Fo, Sd, So), A?, Ds?, D1) :- wanted_each(Wa?, Mt?, auto(Rq?, [], Fo?, Sd?, So?), A, Ds, D1?).
+procedure wanted_each(Wants?, Agents?, Auto?, Auto, Deeds_a, Deeds_a?).
+wanted_each([], _, A, A?, Ds?, Ds).
+wanted_each([want(Q, I, N)|Ws], Mt, A, A2?, Ds?, D2) :- ground(Q?), ground(Mt?) | in(Q?, Mt?, B), wanted_one(B?, Q?, I?, N?, A?, A1, Ds, D1?), wanted_each(Ws?, Mt?, A1?, A2, D1, D2?).
+procedure wanted_one(YesNo?, Agent?, Vol?, Constant?, Auto?, Auto, Deeds_a, Deeds_a?).
+wanted_one(yes, _, I, N, A, A1?, [requests(request(I?))|Ds?], Ds) :- ground(I?) | stood_with(N?, I?, A?, A1).
+wanted_one(no, Q, I, N, auto(Rq, Wa, Fo, Sd, So), auto(Rq?, [want(Q?, I?, N?)|Wa?], Fo?, Sd?, So?), Ds?, Ds).
+%% The app requests the act that adds what the phone found, once, when each condition of the act holds.
+procedure found_now(State?, Table?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
+found_now(_, _, _, auto(Rq, Wa, [], Sd, So), auto(Rq?, Wa?, [], Sd?, So?), Ds?, Ds).
+found_now(S, T, P, auto(Rq, Wa, Fo, Sd, So), auto(Rq?, Wa?, Fo1?, Sd?, So?), Ds?, D1) :- otherwise | btns_of(T?, Bs), found_each(Fo?, Bs?, S?, P?, Fo1, Ds, D1?).
+procedure found_each(FoundAts?, Btns?, State?, Phone?, FoundAts, Deeds_a, Deeds_a?).
+found_each([], _, _, _, [], Ds?, Ds).
+found_each([found_at(P, Vs, [])|Fs], Bs, S, Ph, [found_at(P?, Vs?, Is?)|Gs?], Ds?, D2) :- ground(P?), ground(Vs?), ground(Bs?), ground(S?), ground(Ph?) | found_wish(Bs?, P?, Vs?, S?, Ph?, I0), requests_all(I0?, [], Is, Ds, D1?), found_each(Fs?, Bs?, S?, Ph?, Gs, D1, D2?).
+found_each([F|Fs], Bs, S, Ph, [F?|Gs?], Ds?, D1) :- otherwise | found_each(Fs?, Bs?, S?, Ph?, Gs, Ds, D1?).
+%% A request for each volition, and the volitions with those before.
+procedure requests_all(Vols?, Vols?, Vols, Deeds_a, Deeds_a?).
+requests_all([], Js, Js?, Ds?, Ds).
+requests_all([I|Is], Js, Ks?, [requests(request(I?))|Ds?], D1) :- ground(I?) | requests_all(Is?, [I?|Js?], Ks, Ds, D1?).
+procedure found_wish(Btns?, Constant?, Values?, State?, Phone?, Vols).
+found_wish([], _, _, _, _, []).
+found_wish([btn(_, _, _, _, _, finds(P), Cs)|Bs], Q, Vs, S, ph(Ne, Ks, M, N, Nm), Is?) :- P? =?= Q?, ground(Vs?), ground(S?), ground(M?), ground(N?) | found_cases(Cs?, Vs?, S?, M?, N?, I0), found_wish_1(I0?, Bs?, Q?, Vs?, S?, ph(Ne?, Ks?, M?, N?, Nm?), Is).
+found_wish([_|Bs], Q, Vs, S, Ph, Is?) :- otherwise | found_wish(Bs?, Q?, Vs?, S?, Ph?, Is).
+procedure found_wish_1(Vols?, Btns?, Constant?, Values?, State?, Phone?, Vols).
+found_wish_1([], Bs, Q, Vs, S, Ph, Is?) :- found_wish(Bs?, Q?, Vs?, S?, Ph?, Is).
+found_wish_1([I|_], _, _, _, _, _, [I?]).
+%% The volition of the first case and way with these values of the fields, whatever the button shows.
+procedure found_cases(ActCases?, Values?, State?, Integer?, Integer?, Vols).
+found_cases([], _, _, _, _, []).
+found_cases([act_case(Sp, L0, _, Fp, Sr, L1, Gs, L2, L3)|Cs], Vs, S, M, N, Is?) :- ground(Vs?), ground(S?), ground(M?), ground(N?) | wish_of([act_case(Sp?, L0?, [], Fp?, Sr?, L1?, Gs?, L2?, L3?)], [], Vs?, S?, M?, N?, yes, I0), found_cases_1(I0?, Cs?, Vs?, S?, M?, N?, Is).
+procedure found_cases_1(Vols?, ActCases?, Values?, State?, Integer?, Integer?, Vols).
+found_cases_1([], Cs, Vs, S, M, N, Is?) :- found_cases(Cs?, Vs?, S?, M?, N?, Is).
+found_cases_1([I|_], _, _, _, _, _, [I?]).
+%% The app requests the acts that are standing, with each agent whose phone the phone of the person meets, when each condition of the act holds.
+procedure stands_now(State?, Table?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
+stands_now(_, _, _, auto(Rq, Wa, Fo, [], So), auto(Rq?, Wa?, Fo?, [], So?), Ds?, Ds).
+stands_now(S, T, P, auto(Rq, Wa, Fo, [N|Ns], So), A1?, Ds?, D1) :- btns_of(T?, Bs), stands_each(Bs?, S?, P?, auto(Rq?, Wa?, Fo?, [N?|Ns?], So?), A1, Ds, D1?).
+procedure stands_each(Btns?, State?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
+stands_each([], _, _, A, A?, Ds?, Ds).
+stands_each([btn(_, N, _, _, _, stands(_, _), Cs)|Bs], S, ph(Ne, Ks, M, Se, Nm), auto(Rq, Wa, Fo, Sd, So), A2?, Ds?, D2) :- ground(N?), ground(S?), ground(Ne?), ground(M?), ground(Se?), ground(Sd?) |
+    in(N?, Sd?, B), stands_with(B?, Ne?, N?, Cs?, S?, M?, Se?, auto(Rq?, Wa?, Fo?, Sd?, So?), A1, Ds, D1?), stands_each(Bs?, S?, ph(Ne?, Ks?, M?, Se?, Nm?), A1?, A2, D1, D2?).
+stands_each([_|Bs], S, P, A, A1?, Ds?, D1) :- otherwise | stands_each(Bs?, S?, P?, A?, A1, Ds, D1?).
+procedure stands_with(YesNo?, Agents?, Constant?, ActCases?, State?, Integer?, Integer?, Auto?, Auto, Deeds_a, Deeds_a?).
+stands_with(no, _, _, _, _, _, _, A, A?, Ds?, Ds).
+stands_with(yes, [], _, _, _, _, _, A, A?, Ds?, Ds).
+stands_with(yes, [Q|Qs], N, Cs, S, M, Se, A, A2?, Ds?, D2) :- ground(Q?), ground(N?), ground(Cs?), ground(S?), ground(M?), ground(Se?) |
+    found_cases(Cs?, [Q?], S?, M?, Se?, Is), stands_one(Is?, Q?, N?, S?, A?, A1, Ds, D1?), stands_with(yes, Qs?, N?, Cs?, S?, M?, Se?, A1?, A2, D1, D2?).
+procedure stands_one(Vols?, Agent?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
+stands_one([], _, _, _, A, A?, Ds?, Ds).
+stands_one([I|_], Q, N, st(W, St, pr(Ws, Mt, Sd, K, Cn, Pr, Rc, By, V, H, R, D), As, C), auto(Rq, Wa, Fo, Sn, So), A?, Ds?, D1) :- ground(I?), ground(Ws?), ground(Wa?), ground(Q?), ground(N?) |
+    in(I?, Ws?, A1), in(want(Q?, I?, N?), Wa?, A2), in_stood(So?, stood(N?, I?), A3, So1), stands_new(A1?, A2?, A3?, B), stands_ask(B?, Q?, I?, N?, st(W?, St?, pr(Ws?, Mt?, Sd?, K?, Cn?, Pr?, Rc?, By?, V?, H?, R?, D?), As?, C?), auto(Rq?, Wa?, Fo?, Sn?, So1?), A, Ds, D1?).
+%% A volition that was requested before is requested again only once it is taken.
+procedure in_stood(Stoods?, Stood?, YesNo, Stoods).
+in_stood(So, X, B?, So?) :- ground(So?) | in(X?, So?, B).
+procedure stands_new(YesNo?, YesNo?, YesNo?, YesNo).
+stands_new(no, no, no, yes).
+stands_new(_, _, _, no) :- otherwise | true.
+procedure stands_ask(YesNo?, Agent?, Vol?, Constant?, State?, Auto?, Auto, Deeds_a, Deeds_a?).
+stands_ask(no, _, _, _, _, A, A?, Ds?, Ds).
+stands_ask(yes, Q, I, N, S, A, A1?, Ds?, D1) :- wants([Q?], I?, N?, S?, A?, A1, Ds, D1?).
+%% The answer yes to a hello of an agent whose phone the phone of the person meets, and to an attempt of an act that is standing.
+procedure answered(Askeds?, Phone?, Auto?, Askeds, Deeds_a, Deeds_a?).
+answered([], _, _, [], Ds?, Ds).
+answered([Q|Qs], P, A, Rs?, Ds?, D2) :- ground(Q?), ground(P?), ground(A?) | by_app(Q?, P?, A?, B), answered(Qs?, P?, A?, R1, D1, D2?), answered_1(B?, Q?, R1?, Rs, Ds, D1?).
+procedure answered_1(YesNo?, Asked?, Askeds?, Askeds, Deeds_a, Deeds_a?).
+answered_1(yes, Q, Qs, Qs?, [approves(Q?, yes)|Ds?], Ds).
+answered_1(no, Q, Qs, [Q?|Qs?], Ds?, Ds).
+procedure by_app(Asked?, Phone?, Auto?, YesNo).
+by_app(greeting(Q), ph(Ne, _, _, _, _), _, B?) :- in(Q?, Ne?, B).
+by_app(attempt(_, G), _, auto(_, _, _, Sd, _), B?) :- implication(G?, N), in(N?, Sd?, B).
+by_app(of(_), _, _, no).
+
+%% --- The screen -------------------------------------------------------------
+procedure screen_of(App?, Table?, Screen).
+screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), ph(_, _, _, _, Nm), _, Qs), table(Rs, Mn), screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?)) :- ground(Me?), ground(St?), ground(Mn?) |
+    offered(Rs?, Me?, Kd?, St?, Bs), open_words(Qs?, Me?, Mn?, Os).
+%% The buttons: one for all the ways of an act with the same values of its needed variables.
+procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
+offered([], _, _, _, []).
+offered([btn(C, N, T, Ns, Fs, pressed, Cs)|Rs], Me, Kd, St, Bs?) :- ground(Me?), ground(Kd?), ground(St?) | shown_values(Cs?, Me?, Kd?, St?, [], Vs), offered(Rs?, Me?, Kd?, St?, B1), a_button_each(Vs?, C?, N?, T?, Ns?, Fs?, B1?, Bs).
+offered([_|Rs], Me, Kd, St, Bs?) :- otherwise | offered(Rs?, Me?, Kd?, St?, Bs).
+procedure shown_values(ActCases?, Agent?, Kind?, Store?, Rows?, Rows).
+shown_values([], _, _, _, Vs, Vs?).
+shown_values([act_case(_, L0, Ps, _, _, _, _, _, _)|Cs], Me, Kd, St, V0, Vs?) :- ground(Me?), ground(Kd?), ground(St?) | solve(L0?, Me?, Kd?, St?, [[]], Es), rows_at(Es?, Ps?, V0?, V1), shown_values(Cs?, Me?, Kd?, St?, V1?, Vs).
+procedure a_button_each(Rows?, Constant?, Constant?, Constant?, Names?, Fields?, Buttons?, Buttons).
+a_button_each([], _, _, _, _, _, Bs, Bs?).
+a_button_each([Vs|Rs], C, N, T, Ns, Fs, B0, [button(C?, N?, T?, Nv?, Fs?)|Bs?]) :- ground(C?), ground(N?), ground(T?), ground(Ns?), ground(Fs?) | names_values(Ns?, Vs?, Nv), a_button_each(Rs?, C?, N?, T?, Ns?, Fs?, B0?, Bs).
+procedure names_values(Names?, Values?, Nameds).
+names_values([N|Ns], [V|Vs], [named(N?, V?)|Ms?]) :- names_values(Ns?, Vs?, Ms).
+names_values(_, _, []) :- otherwise | true.
+%% The words of the open questions.
+procedure open_words(Askeds?, Agent?, Motions?, Open_qs).
+open_words([], _, _, []).
+open_words([of(_)|Qs], Me, Mn, Os?) :- open_words(Qs?, Me?, Mn?, Os).
+open_words([greeting(Q)|Qs], Me, Mn, [open_q(greeting(Q?), none, [shown(Q?), word(' '), word(is), word(' '), word(here), word('.')])|Os?]) :- ground(Q?) | open_words(Qs?, Me?, Mn?, Os).
+open_words([attempt(e(P, K, A), G)|Qs], Me, Mn, [open_q(attempt(e(P?, K?, A?), G?), N?, Ws?)|Os?]) :- ground(P?), ground(G?), ground(Me?), ground(Mn?) | implication(G?, N), questions(G?, Rs), question_of(Rs?, P?, Me?, W0), phrased(W0?, Mn?, Ws), open_words(Qs?, Me?, Mn?, Os).
+procedure question_of(Approval_qs?, Agent?, Agent?, Words).
+question_of([], _, _, []).
+question_of([question(P, Q, Ws)|_], R, Me, Ws?) :- P? =?= R?, Q? =?= Me? | true.
+question_of([_|Rs], R, Me, Ws?) :- otherwise | question_of(Rs?, R?, Me?, Ws).
+%% The words with each motion as its phrase.
+procedure phrased(Words?, Motions?, Words).
+phrased([], _, []).
+phrased([shown(V)|Ws], Mn, Us?) :- ground(V?), ground(Mn?) | phrased(Ws?, Mn?, U1), words_of(V?, Mn?, U1?, Us).
+phrased([W|Ws], Mn, [W?|Us?]) :- otherwise | phrased(Ws?, Mn?, Us).
+%% The words of a value, before others: those of its phrase if it is a motion.
+procedure words_of(Value?, Motions?, Words?, Words).
+words_of(V, _, Ws, [shown(V?)|Ws?]) :- constant(V?) | true.
+words_of(V, Mn, Ws, Us?) :- otherwise, ground(V?) | parts_of(V?, F, Vs), motion_of(Mn?, F?, Ms), motion_words(Ms?, V?, Vs?, Ws?, Us).
+procedure motion_of(Motions?, Constant?, MWords).
+motion_of([], _, []).
+motion_of([motion(P, Ms, _)|_], F, Ms?) :- P? =?= F? | true.
+motion_of([_|Mn], F, Ms?) :- otherwise | motion_of(Mn?, F?, Ms).
+procedure motion_words(MWords?, Value?, Values?, Words?, Words).
+motion_words([], V, _, Ws, [shown(V?)|Ws?]).
+motion_words([M|Ms], _, Vs, Ws, [word('to ')|Us?]) :- holes_filled([M?|Ms?], Vs?, Ws?, Us).
+procedure holes_filled(MWords?, Values?, Words?, Words).
+holes_filled([], _, Ws, Ws?).
+holes_filled([word(C)|Ms], Vs, Ws, [word(C?)|Us?]) :- holes_filled(Ms?, Vs?, Ws?, Us).
+holes_filled([hole(K)|Ms], Vs, Ws, [shown(V?)|Us?]) :- ground(Vs?) | nth_value(Vs?, K?, V), holes_filled(Ms?, Vs?, Ws?, Us).
+procedure nth_value(Values?, Integer?, Value).
+nth_value([V|_], K, V?) :- K? =< 1 | true.
+nth_value([_|Vs], K, V?) :- K? > 1 | K1 := K? - 1, nth_value(Vs?, K1?, V).
+nth_value([], _, '').
+%% What the agent goal shows to the app: its state after each input and each own act.
+procedure shows_state(State?, Shows, Shows?).
+shows_state(S, [now(Me?, S1?)|Sh?], Sh) :- me_of(S?, Me, S1).

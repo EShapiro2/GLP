@@ -1,0 +1,11 @@
+all_agreed_guardian(carol, bob, wendy, [rel(has_guardian, [[carol]])], A1). %% yes
+all_agreed_guardian(carol, bob, wendy, [rel(has_guardian, [[carol], [alice]])], A2). %% no
+all_agreed_guardian(carol, bob, wendy, [rel(has_guardian, [[carol], [alice]]), rel(agreed_guardian, [[alice, bob]])], A3). %% yes
+all_agreed_guardian(carol, bob, wendy, [rel(has_guardian, [[carol], [alice]]), rel(agreed_guardian, [[alice, eve]])], A4). %% no
+all_agreed_guardian(carol, bob, wendy, [rel(has_guardian, [[carol], [alice], [dan]]), rel(agreed_guardian, [[alice, bob], [carol, bob]])], A5). %% no
+all_agreed_guardian(carol, bob, wendy, [rel(agreed_end, [[alice, bob]]), rel(has_guardian, [[alice], [carol]])], A6). %% no
+all_agreed_end(carol, bob, wendy, [rel(has_guardian, [[carol], [bob]])], E1). %% yes
+all_agreed_end(carol, bob, wendy, [rel(has_guardian, [[carol], [bob], [alice]])], E2). %% no
+all_agreed_end(carol, bob, wendy, [rel(has_guardian, [[carol], [bob], [alice]]), rel(agreed_end, [[alice, bob]])], E3). %% yes
+all_agreed_end(carol, bob, wendy, [rel(has_guardian, [[carol], [bob], [alice]]), rel(agreed_end, [[alice, carol]])], E4). %% no
+all_agreed_end(carol, bob, wendy, [rel(has_guardian, [[carol], [bob], [alice]]), rel(agreed_guardian, [[alice, bob]])], E5). %% no

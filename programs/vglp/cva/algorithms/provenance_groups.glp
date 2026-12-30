@@ -1,0 +1,6 @@
+%% The part of the code of an AI agent that Provenance Groups adds (GAI; IVMAT, Appendix B, "Computable phrases", kind 2).  The rest of its code is in ai_agents.glp, whose head says who writes it.
+%% The code below is of an agent that judges to send no message.
+
+%% "z judges to send t to y": judges_message(T, Y, Z, St, yes).
+exported procedure judges_message(Value?, Value?, Agent?, Store?, YesNo).
+judges_message(_, _, _, _, no).

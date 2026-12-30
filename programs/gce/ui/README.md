@@ -12,8 +12,8 @@ shown).
   refuses a UI style that loses an option the contract allows, such as a slider narrower than the values allowed.
 - `Groups.ui`, `Groups.style` and `Groups.ui.json`: Groups (GSN's app, `programs/apps/gsn`), conversations first:
   the person's groups and contacts on the start screen, a chat with each contact, a screen for each group.
-- `tools/reprint.sh` prints App, Friendship, Groups and Chess again (`--check`: compares); GCE's own contract
-  (Chess) is read from its file under `programs/gce`, which its platform was printed from.
+- `tools/reprint.sh` prints App, Friendship, Groups and Chess again (`--check`: compares), each contract
+  read from `calculus/contracts`.
 - `App.ui`, `App.style` and `App.ui.json`: the Grassroots App's own screens, home, from its contract App
   (`programs/social/graph/App.txt`, platform `cascade/App/platform.vglp`), laid out as a phone: the start screen
   the person's apps as icons, each started with a tap (`LIST Apps: ... STARTS App OPENS App`) and its sheet (invite
@@ -66,10 +66,15 @@ shown).
 
 - `build.py CALC NAME OUT.json`: the contract as the tools read it, from a scratch copy of `calculus/` made as
   `calculus/tools/SAS-WRITING.txt` says (gr/, rev/, then `gcsas.py` and `toglp.py`).
+  It has the acts of the contract and of each of its supercontracts, as a run of a contract does (the Calculus,
+  Definition "Operational semantics", Runs); `--supercontracts CALC NAME` prints their names.
+- `checks.py`: tests of `build.py` and `uic.js` on small contracts made up in it; Section GCE runs it.
 - `ui.js`: the UI language's reader and the checker of the paper's two propositions; `emit.js` writes it.
 - `mechanical.js OUT.json`: a UI structure any contract has, complete and visible.
 - `uic.js CONTRACT.json NAME.ui cascade/NAME/platform.vglp [--style NAME.style]`: the compiler; it refuses a
   UI structure with errors or not complete, and a UI style that loses an option.  `platform.js` reads the platform's requests.
+  It prints on stderr what the checkers warn of: an IMPORTANT act that needs a fact no act adds, and an act about a
+  person that no screen about a person offers.  `reprint.sh` shows these lines.
 - `mkapp.py . NAME dir`: an app directory for a contract's cascade platform, for the walk below.
 
 The app draws a description in place of its tabs where it is given one
