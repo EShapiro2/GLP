@@ -362,7 +362,7 @@ b_v_args([X|Xs], A0, [in(var(X?))|As?]) :- b_v_args(Xs?, A0?, As).
 procedure b_v_types(Integer?, PArgs).
 b_v_types(N, [in(var('Agent'))|As?]) :- b_v_types_1(N?, As).
 procedure b_v_types_1(Integer?, PArgs).
-b_v_types_1(N, [in(var('Integer')), in(var('Integer')), out(var('Bound'))]) :- N? =< 0 | true.
+b_v_types_1(N, [in(var('Value')), in(var('Integer')), out(var('Bound'))]) :- N? =< 0 | true.
 b_v_types_1(N, [in(var('Value'))|As?]) :- N? > 0 | N1 := N? - 1, b_v_types_1(N1?, As).
 
 exported procedure buttons(XSet?, XRecs?, XSays?, GActsOf?, GOuts?, XExports?).

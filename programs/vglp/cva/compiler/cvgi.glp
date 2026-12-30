@@ -1293,7 +1293,7 @@ chk_of(act(N, G, H, B, Q, Ag, Cr, Av, _, _, _, _, _, _, _, _, Of), Us, Ds, chk(N
     n_union(Ag?, Av?, Aw0), n_twice(Aw0?, Aw, Aw1), ls_added(H?, Ad), ls_removed(H?, Rm),
     all_conditions(Ag?, G?, H?, B?, Q?, Cr?, Us?, C), l_twice(C?, C1, C2), ls_prim(C1?, Ds?, Rq), ls_compl(C2?, C3), ls_prim(C3?, Ds?, F1), l_twice(F1?, Fb, F2),
     not_plain(B?, H?, F2?, Aw1?, Ds?, X1), n_union(Cr?, X1?, X2), n_minus(Ag?, X2?, Pl),
-    must_first(Q?, Cr?, Ag?, H?, Ds?, M1), of_all(Of?, M1?, Mu), derives(B?, Ds?, De).
+    must_first(Q?, Cr?, Ag?, H?, Ds?, M1), of_whole(Of?, M1?, Mu), derives(B?, Ds?, De).
 procedure ls_removed(XLits?, XLits).
 ls_removed([], []).
 ls_removed([neg(A)|Ls], [pos(A?)|Ms?]) :- ls_removed(Ls?, Ms).
@@ -1303,10 +1303,20 @@ procedure all_conditions(XNames?, Constant?, XLits?, XLits?, XNames?, XNames?, X
 all_conditions([], _, _, _, _, _, _, []).
 all_conditions([X|Xs], G, H, B, Q, Cr, Us, C?) :- ground(G?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Us?) |
     conditions(X?, G?, H?, B?, Q?, Cr?, Us?, C1), all_conditions(Xs?, G?, H?, B?, Q?, Cr?, Us?, C2), l_app(C1?, C2?, C).
-%% The agents of N in whose place the agents Xs of the case are.
-procedure of_all(XOfs?, XNames?, XNames).
-of_all([], _, []).
-of_all([of(X, Ys)|Os], Xs, Zs?) :- ground(Xs?) | n_in(X?, Xs?, A), n_when_yes(A?, Ys?, Y1), of_all(Os?, Xs?, Z1), n_union(Y1?, Z1?, Zs).
+%% The definition of the voters is of the implication N, and so of its case with no set: another case has none by it.
+procedure of_whole(XOfs?, XNames?, XNames).
+of_whole(Of, M, V?) :- ground(Of?) | of_sets(Of?, A), of_whole1(A?, M?, V).
+procedure of_whole1(XB?, XNames?, XNames).
+of_whole1(yes, _, []).
+of_whole1(no, M, M?).
+procedure of_sets(XOfs?, XB).
+of_sets([], no).
+of_sets([of(_, [_])|Os], R?) :- of_sets(Os?, R).
+of_sets([_|_], yes) :- otherwise | true.
+%% Those of the agents Xs of the case that do not vote: Vn are the voters of N.
+procedure of_new(XOfs?, XNames?, XNames?, XNames).
+of_new([], _, _, []).
+of_new([of(X, Ys)|Os], Xs, Vn, Zs?) :- ground(Xs?), ground(Vn?), ground(Ys?) | n_in(X?, Xs?, A), n_meet(Ys?, Vn?, B), b_not(B?, B1), b_and(A?, B1?, C), n_when_yes(C?, Ys?, Y1), of_new(Os?, Xs?, Vn?, Z1), n_union(Y1?, Z1?, Zs).
 procedure n_when_yes(XB?, XNames?, XNames).
 n_when_yes(yes, Xs, Xs?).
 n_when_yes(no, _, []).
@@ -1584,7 +1594,7 @@ share0(V, W, _, W?) :- V? =?= W? | true.
 share0(_, W, Ts, Vu?) :- otherwise | share(W?, Ts?, Vu).
 procedure share_pass(XTwinss?, XVots?, XVots).
 share_pass([], Vt, Vt?).
-share_pass([twins(N, Of, Ps)|Ts], Vt, Vu?) :- ground(Vt?) | from_twins(Ps?, Vt?, [], V), of_all(Of?, V?, W), vot_add(Vt?, N?, [], W?, V1), share_pass(Ts?, V1?, Vu).
+share_pass([twins(N, Of, Ps)|Ts], Vt, Vu?) :- ground(Vt?), ground(N?) | from_twins(Ps?, Vt?, [], V), voters_in(N?, Vt?, Vn), of_new(Of?, V?, Vn?, W), vot_add(Vt?, N?, [], W?, V1), share_pass(Ts?, V1?, Vu).
 procedure from_twins(XPairs?, XVots?, XNames?, XNames).
 from_twins([], _, V, V?).
 from_twins([pair(N, Of, Xs)|Ps], Vt, V, W?) :- ground(Vt?) | voters_in(N?, Vt?, Vn), carried(Of?, Xs?, Vn?, V?, V1), from_twins(Ps?, Vt?, V1?, W).

@@ -392,7 +392,7 @@ class Check:
             grew = False
             for i, d, th in self.pairs:
                 for x in i.ags:
-                    if not i.of[x] <= self.voters[i.N] and any(self.votes(d, y) and walk(('var', new(y)), th) == walk(('var', x), th) for y in d.ags):
+                    if not self.votes(i, x) and any(self.votes(d, y) and walk(('var', new(y)), th) == walk(('var', x), th) for y in d.ags):
                         self.voters[i.N] |= i.of[x]
                         grew = True
 
@@ -418,6 +418,8 @@ class Check:
 
     def find(self):
         for i in self.imps:
+            if any(len(i.of[x]) > 1 for x in i.ags):         # the definition is of the implication, and so of its case with no set
+                continue
             must = i.ags if not i.Q or i.created else [x for x in i.ags if x in i.Q or i.rems[x] or any(p in self.func | self.count for p, ts in i.adds[x])]
             self.voters.setdefault(i.N, set()).update(y for x in must for y in i.of[x])
         self.pairs = [(i, d, th) for i in self.imps for d in self.imps for th in self.one_volition(i, d)]

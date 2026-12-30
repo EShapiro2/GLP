@@ -7581,7 +7581,7 @@ for cvgi_n in friendship no_guard recipient coins; do
     check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
 done
 check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
-for cvgi_n in friendship payment overdue renewed computed counted; do
+for cvgi_n in friendship payment overdue renewed computed counted one_agent message; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
     cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
     cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
@@ -7594,6 +7594,8 @@ check_not "CVGI overdue: the payee votes on the payment, which a mark of his for
 check_not "CVGI renewed: the payee votes on the payment, since a renewal adds the payer's atom again" "recipient(payment_2" "$(cat "$cvgi_tmp/renewed.voters")"
 check_not "CVGI computed: the payee votes on the payment, since a phrase of his act is computed from his credits" "recipient(payment_2" "$(cat "$cvgi_tmp/computed.voters")"
 check_not "CVGI counted: the payee votes on the payment, since it requires a counted atom of him" "recipient(payment_2" "$(cat "$cvgi_tmp/counted.voters")"
+check_not "CVGI one_agent: the person who joins votes, since the invited may be one agent with the inviter" "recipient(q_3" "$(cat "$cvgi_tmp/one_agent.voters")"
+check "CVGI message: the receiver of a message is its recipient, though the sender may be the receiver" "recipient(p_2, Bob)" "$(cat "$cvgi_tmp/message.voters")"
 rm -rf "$cvgi_tmp"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
 check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"

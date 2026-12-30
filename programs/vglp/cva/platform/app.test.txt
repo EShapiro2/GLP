@@ -3,7 +3,7 @@
 %% A test of the app: persons who press buttons, by a list of steps, on phones that meet.
 %% ============================================================================
 %% A step waits until the screen has what it is for: a button with the title, that shows each of the values, pressed with the values of its fields; an open question on an act of the implication; a button Cancel.  till(P) waits until the agent has an atom of P, and gone(P) until it has none; lacks_button(T) goes on only if there is no button T.  clock(M) is the minute M of the phone, which its machine reports.
-Step   ::= undertakes_it ; press(Constant, Values, Values) ; say(Constant, YesNo) ; cancel_one ; till(Constant) ; gone(Constant) ; lacks_button(Constant) ; clock(Integer) ; finding(Constant, Values) ; leaving(Agent) ; meeting(Agent).
+Step   ::= undertakes_it ; press(Constant, Values, Values) ; say(Constant, YesNo) ; cancel_one ; till(Constant) ; gone(Constant) ; lacks_button(Constant) ; clock(Integer) ; finding(Constant, Values) ; leaving(Agent) ; meeting(Agent) ; new_key(Agent).
 Steps  ::= [] ; [Step | Steps].
 Actor  ::= actor(Agent, Kind, Steps).
 Actors ::= [] ; [Actor | Actors].
@@ -21,6 +21,7 @@ acts_on([lacks_button(T)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Nm), S1?, Xs?, X
 acts_on([clock(M)|Ss], _, Ss?, [minute(M?)|Xs?], Xs).
 acts_on([finding(P, Vs)|Ss], _, Ss?, [finds(P?, Vs?)|Xs?], Xs).
 acts_on([meeting(Q)|Ss], _, Ss?, [meets(Q?)|Xs?], Xs).
+acts_on([new_key(K)|Ss], _, Ss?, [key(K?)|Xs?], Xs).
 acts_on([leaving(Q)|Ss], _, Ss?, [parts(Q?)|Xs?], Xs).
 acts_on([say(N, B)|Ss], screen(_, _, _, _, _, _, Os, _), S1?, Xs?, X1) :- ground(N?) | asked_on(Os?, N?, Q), acts_say(Q?, say(N?, B?), Ss?, S1, Xs, X1?).
 acts_on([cancel_one|Ss], screen(_, _, _, [I|_], _, _, _, _), Ss?, [taps(cancels(I?))|Xs?], Xs).
