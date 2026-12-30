@@ -1,0 +1,5 @@
+Probe Second
+Probe Second inherits from Notes.
+Euro is a fiat currency.
+Logic pragmas.
+Vocabulary: x holds n f-denominated y-notes = note(x,y,f,*n).

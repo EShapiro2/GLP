@@ -1,0 +1,90 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Notes      commute yes; return yes; recover same
+Probe First commute yes; return yes; recover same
+Probe Third commute yes; return yes; recover same
+Probe Alike commute yes; return yes; recover equivalent
+Probe Exchange commute yes; return yes; recover same
+Probe Heir commute yes; return yes; recover equivalent
+Probe Second commute yes; return yes; recover same
+Probe Unlike ERROR Probe Unlike: Notes:1 Issue has the names Dollar and Euro in the new place of note
+names: 0 names of two kinds neither of which is under the other
+10 contracts, 1 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Notes.txt
+Notes (expanded schemas)
+Notes:0 - | Alice, Bob and Carol are persons, Sum a number.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,*Sum), note(Bob,Carol,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+--- sasx/Probe-Alike.txt
+Probe Alike (expanded schemas)
+Probe Alike:0 - | Alice, Bob and Carol are persons, Sum a number, Dollar a fiat currency.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Dollar,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Dollar,*Sum), note(Bob,Carol,Dollar,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Dollar,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+--- sasx/Probe-Exchange.txt
+Probe Exchange (expanded schemas)
+Probe Exchange:0 - | Alice, Bob and Carol are persons, Sum and Total numbers, Dollar and Euro fiat currencies.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Dollar,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Dollar,*Sum), note(Bob,Carol,Dollar,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Dollar,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+Probe Exchange:1 ■ Exchange: ~note(Alice,Alice,Dollar,*Sum), note(Bob,Alice,Dollar,*Sum), ~note(Bob,Alice,Euro,*Total), note(Alice,Alice,Euro,*Total) <- knows(Alice,Bob), knows(Bob,Alice), note(Alice,Alice,Dollar,*Sum), note(Bob,Alice,Euro,*Total) guarded by Alice, Bob.
+--- sasx/Probe-First.txt
+Probe First (expanded schemas)
+Probe First:0 - | Alice, Bob and Carol are persons, Sum a number, Dollar a fiat currency.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Dollar,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Dollar,*Sum), note(Bob,Carol,Dollar,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Dollar,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+--- sasx/Probe-Heir.txt
+Probe Heir (expanded schemas)
+Probe Heir:0 - | Alice, Bob and Carol are persons, Sum and Total numbers, Dollar and Euro fiat currencies.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Dollar,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Dollar,*Sum), note(Bob,Carol,Dollar,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Dollar,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+Probe Exchange:1 ■ Exchange: ~note(Alice,Alice,Dollar,*Sum), note(Bob,Alice,Dollar,*Sum), ~note(Bob,Alice,Euro,*Total), note(Alice,Alice,Euro,*Total) <- knows(Alice,Bob), knows(Bob,Alice), note(Alice,Alice,Dollar,*Sum), note(Bob,Alice,Euro,*Total) guarded by Alice, Bob.
+--- sasx/Probe-Second.txt
+Probe Second (expanded schemas)
+Probe Second:0 - | Alice, Bob and Carol are persons, Sum a number, Euro a fiat currency.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Euro,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Euro,*Sum), note(Bob,Carol,Euro,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Euro,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+--- sasx/Probe-Third.txt
+Probe Third (expanded schemas)
+Probe Third:0 - | Alice, Bob and Carol are persons, Sum a number, Dollar a fiat currency.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Dollar,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Dollar,*Sum), note(Bob,Carol,Dollar,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Dollar,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.

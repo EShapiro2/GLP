@@ -2166,6 +2166,27 @@ def one_name(n, entries):
         seen[o] = k
 
 
+def one_place(w, n, entries):
+    """In each act of the full text of n, a place that the phrases of one predicate have in n and not in the origin of the
+    act has one name (the Calculus, Section 3.3, the contracts considered, its file 117, item 4): two contracts that n
+    inherits from may give the place of the denomination a name each, and Issue would then issue in both."""
+    rs = refines_of(w, n)
+    if not rs:
+        return
+    pl = {(pb, len(spec)): i for pb, spec in refine_map(w, n, w.lexicon(n)).values() for i, x in enumerate(spec) if x[0] == "x"}
+    for e in entries:
+        o = key(e)[0].rsplit(":", 1)[0]
+        if e["kind"] != "act" or not set(rs) - set(refines_of(w, o)):
+            continue
+        by = {}
+        for _, p, a in e["head"] + e["body"]:
+            if (p, len(a)) in pl and a[pl[p, len(a)]].lstrip(MARK) != WILD:
+                by.setdefault(p, []).append(a[pl[p, len(a)]].lstrip(MARK))
+        for p, vs in by.items():
+            if len(set(vs)) > 1:
+                raise Err("%s: %s %s has the names %s in the new place of %s" % (n, e["label"], e["name"], " and ".join(dict.fromkeys(vs)), p))
+
+
 def key(e):
     """An act by the clause it comes from and its name there: two paths to one act, each renaming it at a citation of
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
@@ -2706,6 +2727,7 @@ def expand_schemas(w, n):
     decide_party(w, n, lex, entries)
     unclash(entries)
     one_name(n, entries)
+    one_place(w, n, entries)
     for e in entries:       # no head adds and deletes one atom (Udi, 2026-11-24 11:01 UTC; design decision 57)
         if e["kind"] == "act":
             dup = {(p, a) for x, p, a in e["head"] if not x} & {(p, a) for x, p, a in e["head"] if x}

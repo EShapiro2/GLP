@@ -1,0 +1,13 @@
+The made-up contracts of this case, after the table of NAMES.txt: two contracts that each give the denomination of a note a place, with one name or with two, and a heir of both; and an act of a contract's own with two denominations.
+
+name on main | name | file name | row and atom | row and atom on main
+Acquaintance | Acquaintance | Acquaintance | acquaintance | acquaintance
+Identity | Identity | Identity | identity | identity
+Notes | Notes | Notes | notes | notes
+Probe Alike | Probe Alike | Probe-Alike | probe_alike | probe_alike
+Probe Exchange | Probe Exchange | Probe-Exchange | probe_exchange | probe_exchange
+Probe First | Probe First | Probe-First | probe_first | probe_first
+Probe Second | Probe Second | Probe-Second | probe_second | probe_second
+Probe Third | Probe Third | Probe-Third | probe_third | probe_third
+Probe Unlike | Probe Unlike | Probe-Unlike | probe_unlike | probe_unlike
+Probe Heir | Probe Heir | Probe-Heir | probe_heir | probe_heir

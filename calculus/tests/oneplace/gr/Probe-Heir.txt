@@ -1,0 +1,3 @@
+Probe Heir
+Probe Heir inherits from Probe Exchange.
+Logic pragmas.
