@@ -889,6 +889,11 @@ class _TermVariables {
 /// null otherwise.
 void Function(int structures)? groundTestObserver;
 
+/// Called, where set, with the number of structures each search of a goal for
+/// the readers it holds examined ([_readersOfGoal]).  For tests of the ground
+/// mark; null otherwise.
+void Function(int structures)? goalSearchObserver;
+
 /// A structure being walked by [_termVariables]: [args], its arguments, the
 /// next to examine at [next]; [struct], the structure to mark, null for a
 /// tentative structure, which is never marked; [ground], whether every
@@ -1341,9 +1346,24 @@ Set<Object> _readersOfGoal(RunnerContext cx, Set<Object> variables) {
       // were: a goal waiting on a ground guard over a term in the making
       // searched the whole of its arguments at each try, and the checker of
       // speech-act schemas ran past an hour on a contract of 550 schemas.
-      if (!t.groundMark && seenStructs.add(t)) pending.addAll(t.args);
+      // Of a structure a ground test suspended on, only what its kept readers
+      // ([StructTerm.groundWait]) are assigned holds a variable, so they are
+      // searched in place of its arguments.  Until 2026-12-30 its arguments
+      // were: a goal waiting until a list that grows is ground searched the
+      // whole list at each new element, the reader it waits on at the list's
+      // end (IVMAT T3, 2026-12-30 05:09 UTC).
+      if (!seenStructs.add(t) || t.groundMark) continue;
+      final wait = t.groundWait;
+      if (wait == null) {
+        pending.addAll(t.args);
+      } else {
+        for (final r in wait.readers) {
+          pending.add(VarRef(r));
+        }
+      }
     }
   }
+  goalSearchObserver?.call(seenStructs.length);
   return found;
 }
 
