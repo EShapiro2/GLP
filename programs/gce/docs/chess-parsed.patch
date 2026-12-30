@@ -1,0 +1,30 @@
+diff --git a/programs/vglp/cva/algorithms/chess.glp b/programs/vglp/cva/algorithms/chess.glp
+index ba9795c11..e2392d366 100644
+--- a/programs/vglp/cva/algorithms/chess.glp
++++ b/programs/vglp/cva/algorithms/chess.glp
+@@ -137,8 +137,8 @@ plies_r(read(P), V?) :- plies_pos(P?, V).
+ plies_r(none, 0).
+ 
+ %% the term read from a constant, checked to be a position
+-procedure term_pos(Term?, PosRead).
+-term_pos(pos(Cs, S, cas(A, B, C, D), E, H, Ks, N), R?) :-
++procedure term_pos(Parsed?, PosRead).
++term_pos(term(pos(Cs, S, cas(A, B, C, D), E, H, Ks, N)), R?) :-
+     integer(S?), integer(A?), integer(B?), integer(C?), integer(D?), integer(E?), integer(H?), integer(N?) |
+     term_cells(Cs?, K1, Cs1), term_keys(Ks?, K2, Ks1),
+     pos_ok(K1?, K2?, pos(Cs1?, S?, cas(A?, B?, C?, D?), E?, H?, Ks1?, N?), R).
+diff --git a/programs/vglp/cva/algorithms/chess.test.txt b/programs/vglp/cva/algorithms/chess.test.txt
+index cc35f94c9..36d5856ee 100644
+--- a/programs/vglp/cva/algorithms/chess.test.txt
++++ b/programs/vglp/cva/algorithms/chess.test.txt
+@@ -45,3 +45,10 @@ mate('pos([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0,
+ autodraw('pos([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 26], 2, cas(0, 0, 0, 0), -1, 0, [], 40)', T45). %% yes
+ mate('pos([0, 0, 0, 0, 0, 0, 0, 0, 22, 0, 0, 16, 23, 0, 13, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 14, 11, 11, 11, 0, 21, 21, 0, 0, 21, 0, 0, 0, 0, 25, 0, 12, 0, 21, 0, 26, 0, 0, 0, 0, 0, 0, 24, 0, 13, 0, 0, 0, 0], 2, cas(0, 0, 0, 0), -1, 9, [], 113)', T46). %% no
+ autodraw('pos([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0], 2, cas(0, 0, 0, 0), -1, 0, [], 40)', T47). %% yes
++side('pos([', T8). %% unbound
++side('no position', T9). %% unbound
++side('', T10). %% unbound
++side('pos(X)', T11). %% unbound
++mate('pos([', T12). %% no
++follows('pos([', 'pos([', T13). %% no
++mature('a b', T14). %% no
