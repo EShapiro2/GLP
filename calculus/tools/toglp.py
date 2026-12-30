@@ -38,12 +38,24 @@ def ident(s):
     return re.sub(r' +', '_', s.lower().strip().replace("'", ''))   # no apostrophe in a name: Redeem member's coin
 
 
+def entry_of(n, l):
+    """The entry of the line l of sasx/n; a line that is not read, or that says something the entry does not have, is a
+    fault, so that no act goes unchecked (ChatGPT's review of 2026-12-30, item 4: an act with a damaged arrow)."""
+    try:
+        e = gcsas.read_schema_line(l) if gcsas.ENTRY.match(l) else None
+    except (ValueError, IndexError):
+        e = None
+    if e is None or gcsas.schema_line(e) != l:
+        raise gcsas.Err("%s: a line of its expanded schemas is not read: '%s'" % (n, l))
+    return e
+
+
 def schemas(n, agents=False):
     """The entries of the contract's expanded schemas (sasx/), but for the acts no binding enables (unenabled): an act
     whose requirements no binding can meet is no act of the contract, and every tool that reads the contract's acts
     through this leaves it out alike (the term, cascade.py's Interface pragmas, ifadopt.py, possibly.py, supplied.py).
     A fact of numbers has no agent and its value first, as the term has it; with agents, it is as the contract has it."""
-    es = [gcsas.read_schema_line(l) for l in gcsas.get('sasx', n) if gcsas.ENTRY.match(l)]
+    es = [entry_of(n, l) for l in gcsas.get('sasx', n)[1:]]      # after the title
     if not agents:
         es = [dict(e, **{k: [gcsas.bare_number(l) for l in e[k]] for k in ('head', 'body') if e.get(k)}) for e in es]
     out = unenabled(n, [e for e in es if e['kind'] == 'act'])

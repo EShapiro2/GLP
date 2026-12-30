@@ -736,7 +736,25 @@ def selftest():
     w4 = any(a in WILDS for a in F('f', 'X', '_', 'K')[2])
     print('%-24s %s' % ('computable wildcard', 'W4 fault' if w4 else 'no fault'))
     bad += not w4
-    print('%d cases, %d that differ' % (len(cases) + len(w5) + len(w3) + len(w_c3) + len(w_c4) + 1, bad))
+    # A line of an act that is not read is a fault; the plural of two kinds is a fault (ChatGPT's review of 2026-12-30, item 4).
+    line = 'Box:1 ■ File: kept(Alice,Low) <- listed(Alice,Low) guarded by Alice.'
+    reads = [('a line read', line, True), ('a damaged arrow', line.replace('<-', '->'), False), ('no label', line[6:], False), ('a bracket too many', line.replace('Low) g', 'Low)) g'), False)]
+    for name, l, holds in reads:
+        try:
+            got = bool(toglp.entry_of('Box', l))
+        except gcsas.Err:
+            got = False
+        print('%-24s %s' % (name, 'read' if got else 'not read'))
+        bad += got != holds
+    plurals = [('branches', {'branch', 'ward'}, 'branch'), ('caches', {'cache'}, 'cache'), ('caches', {'cache', 'cach'}, None), ('foxes', set(), 'fox')]
+    for k, known, one in plurals:
+        try:
+            got = gcsas.nameslines.singular(k, known)
+        except ValueError:
+            got = None
+        print('%-24s %s' % (k, got or 'the plural of two kinds'))
+        bad += got != one
+    print('%d cases, %d that differ' % (len(cases) + len(w5) + len(w3) + len(w_c3) + len(w_c4) + len(reads) + len(plurals) + 1, bad))
     return bad
 
 

@@ -1,0 +1,7 @@
+Probe Branch Counted
+Probe Branch Counted is a subcontract of Probe Branch.
+Alice is a person, Low and High numbers.
+1. ■ File: Alice may file Low beside High, provided Alice lists Low and Alice lists High.
+Logic pragmas.
+Vocabulary: x has finished = finished(x).
+After x files y beside z: x keeps y beside z and x has finished.

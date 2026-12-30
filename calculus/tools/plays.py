@@ -8,13 +8,15 @@ instance is ready if its body holds, and it removes and then adds.  No condition
 An instance is given by the act and its names; the play takes each computable atom as true.  Any agent may will an act
 here, also a ward that nobody operates, so each refusal comes from the body.
 
-Each row of PLAYS is an act with the names of a run in which persons take it, then the names in whose place a ward is to be
-refused.  The state before it is that of SETTING and of the row's own steps, each an act that must be ready.  The play of
-the ward passes if the only conditions of the body that fail are that the ward is a person.
+Each row of PLAYS is an act with the names of a run in which persons take it.  The names in whose place a ward is to be
+refused are those that the table persons.txt has for the act with the condition 'x is a person' (persons.py), but for those
+that another row of the act plays, OTHER.  The state before it is that of SETTING and of the row's own steps, each an act
+that must be ready, or facts that are given.  The play of the ward passes if the only conditions of the body that fail are
+that the ward is a person.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gcsas, names as NM, syntax
+import gcsas, names as NM, persons, syntax
 
 P = ('Alice', 'Bob', 'Carol')
 W = gcsas.World(NM.names_in('gr'))
@@ -46,6 +48,9 @@ class Play:
         return out
 
     def take(self, name, of, clause=None):
+        if name == 'given':
+            self.state |= set(of)
+            return
         e = self.act(name, clause)
         bad = self.fails(e, of)
         if bad:
@@ -77,39 +82,50 @@ def setting(p):
         p.take('Make ward guardian', {'Wendy': w, 'Will': 'Wendy', 'Alice': 'Carol', 'Bob': 'Alice'})
 
 
+ORGA = [('Found', {}), ('Ward acquaint', {'Alice': 'Alice', 'Wendy': 'Orga', 'Bob': 'Bob'}),
+        ('Propose', {'Bob': 'Alice'}), ('given', [('knows', ('Wendy', 'Orga'))])]
+MEMBER = [('given', [('participant', (x, 'Orga')) for x in ('Bob', 'Wendy')] + [('has_participant', ('Orga', x)) for x in ('Bob', 'Wendy')])]
 SERVER = [('Open server', {})]
 DIR = [('Open directory', {}), ('Allow', {'Alice': 'Carol', 'Wendy': 'Dora', 'Act': 'ListMe'})]
 LINK = SERVER + [('Sign link', {}), ('Invite by link', {})]
-# (contract, the steps before, the act, its names, the names in whose place the ward is refused)
+# (contract, the steps before, the act, its names[, the names that another row of the act plays])
 PLAYS = [
-    ('Rendezvous', [], 'Open server', {}, ['Carol']),
-    ('Rendezvous', SERVER, 'Sign link', {}, ['Alice']),
-    ('Rendezvous', LINK, 'Use link', {}, ['Bob']),
-    ('Rendezvous', SERVER, 'Permit', {}, ['Alice', 'Bob']),
-    ('Rendezvous', SERVER, 'Withdraw', {}, ['Bob']),
-    ('Directory', [], 'Open directory', {}, ['Carol']),
-    ('Directory', DIR, 'Ask to verify', {}, ['Alice']),
-    ('Directory', DIR, 'List me', {}, ['Alice']),
-    ('Directory', DIR, 'List me unshown', {}, ['Alice']),
-    ('Directory', DIR, 'Lookup', {}, ['Bob']),
-    ('Directory', DIR, 'Lookup by address', {}, ['Bob']),
-    ('Anonymous Rendezvous', [], 'Make key', {}, ['Alice']),
-    ('Anonymous Rendezvous', [], 'Learn key', {}, ['Alice']),
-    ('Anonymous Matching', SERVER, 'Post', {}, ['Alice']),
-    ('Anonymous Matching', SERVER + [('Post', {})], 'Tell', {}, ['Bob']),
-    ('Digital Warded Groups', [('Ward create', {})], 'Ward add', {}, ['Bob']),
-    ('Digital Warded Groups', [('Create', {'Alice': 'Carol'}, 'Digital Groups:2')], 'Join', {'Alice': 'Carol'}, ['Bob']),
-    ('Digital Warded Signing', [], 'Sign', {}, ['Alice']),
-    ('Digital Warded Signing', [('Sign', {})], 'Forward', {}, ['Bob']),
+    ('Rendezvous', [], 'Open server', {}),
+    ('Rendezvous', SERVER, 'Sign link', {}),
+    ('Rendezvous', LINK, 'Use link', {}),
+    ('Rendezvous', SERVER, 'Permit', {}),
+    ('Rendezvous', SERVER, 'Withdraw', {}),
+    ('Directory', [], 'Open directory', {}),
+    ('Directory', DIR, 'Ask to verify', {}),
+    ('Directory', DIR, 'List me', {}),
+    ('Directory', DIR, 'List me unshown', {}),
+    ('Directory', DIR, 'Lookup', {}),
+    ('Directory', DIR, 'Lookup by address', {}),
+    ('Anonymous Rendezvous', [], 'Make key', {}),
+    ('Anonymous Rendezvous', [], 'Learn key', {}),
+    ('Anonymous Matching', SERVER, 'Post', {}),
+    ('Anonymous Matching', SERVER + [('Post', {})], 'Tell', {}),
+    ('Digital Warded Groups', [('Ward create', {})], 'Ward add', {}),
+    ('Digital Warded Groups', [('Create', {'Alice': 'Carol'}, 'Digital Groups:2'), ('given', [('leader', ('Wendy', 'Grupo'))])], 'Join', {'Alice': 'Carol'}),
+    ('Digital Warded Signing', [], 'Sign', {}),
+    ('Digital Warded Signing', [('Sign', {})], 'Forward', {}, ['Alice']),
     ('Digital Warded Signing', [('Sign', {'Alice': 'Carol'}), ('Forward to a ward', {'Alice': 'Carol'}), ('Carry own', {'Dave': 'Carol', 'Erin': 'Wendy'})],
-     'Forward', {'Alice': 'Carol'}, ['Alice']),
-    ('Digital Encounters', [], 'Open place', {}, ['Alice']),
+     'Forward', {'Alice': 'Carol'}, ['Bob']),
+    ('Digital Organisation', [], 'Found', {}),
+    ('Digital Organisation', ORGA, 'Join', {}),
+    ('Digital Organisation', ORGA + MEMBER, 'Vote', {}),
+    ('Digital Organisation', MEMBER, 'Leave', {}),
+    ('AppStore', [], 'Open store', {}),
+    ('AppStore', [('Open store', {})], 'Trust store', {}),
+    ('Public Websites', [], 'Open mirror', {'Mira': 'Dave'}),
+    ('Digital Encounters', [], 'Open place', {}),
 ]
 
 
 def main():
     bad = 0
-    for n, before, name, of, wards in PLAYS:
+    table = persons.table()
+    for n, before, name, of, *other in PLAYS:
         def fresh():
             p = Play(n)
             setting(p)
@@ -117,7 +133,11 @@ def main():
                 p.take(*s)
             return p
         fresh().take(name, of)
+        wards = sorted(persons.checked(fresh().act(name), table) - set(other[0] if other else ()))
         print('%s: %s: a person takes it' % (n, name))
+        if not wards:
+            bad += 1
+            print('    FAULT: the table has no person of this act with a condition')
         for x in wards:
             p = fresh()
             who = 'Wendy' if name != 'Ward add' else 'Dora'      # Wendy is in Ward add already

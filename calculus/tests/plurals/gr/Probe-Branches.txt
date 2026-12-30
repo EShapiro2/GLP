@@ -1,0 +1,8 @@
+Probe Branches
+Probe Branches is a subcontract of Acquaintance.
+A *branch* is a ward.
+Alice is a person, First and Second branches.
+1. ■ Pair: Alice may store First beside Second, provided Alice lists First and Alice lists Second.
+Logic pragmas.
+Vocabulary: x keeps y beside z = kept(x,y,z); x lists y = listed(x,y).
+After x stores y beside z: x keeps y beside z.

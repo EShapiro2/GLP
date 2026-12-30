@@ -1778,6 +1778,23 @@ def get(d, n):
 
 # ---- the kinds of names; a citation in the names of its own contract -----------------
 
+SINGULAR = {}      # ROOT/gr -> the kinds that its contracts name in the singular
+
+
+def singular_kinds():
+    """The kinds that the contracts of gr/ define, 'A *branch* is a ward.', or give one name, 'First a branch'."""
+    d = os.path.join(ROOT, "gr")
+    if d not in SINGULAR:
+        out = set(nameslines.BASE)
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            for l in open(os.path.join(d, f), encoding="utf-8"):
+                out |= {m for m in re.findall(r"\b[Aa]n? \*([^*]+)\* is ", l)}
+                if "*" not in l and re.match(r"%s(?:, %s)*(?: and %s)? (?:is|are|an?) " % (NAME, NAME, NAME), l):
+                    out |= set(re.findall(r"\b[A-Z][A-Za-z]* (?:is )?an? ([a-z][A-Za-z' -]*?)(?=, | and [A-Z]|[.;]|$)", l))
+        SINGULAR[d] = out
+    return SINGULAR[d]
+
+
 def kinds_line(c):
     """The kinds the names line of a contract declares: {name: {kind}}."""
     out = {}
@@ -1790,7 +1807,10 @@ def kinds_line(c):
             if k.startswith("possibly"):
                 continue
             if len(names) > 1:
-                k = "child" if k == "children" else "list" + k[5:] if k.startswith("lists of ") else k[:-3] + "y" if k.endswith("ies") else k[:-1] if k.endswith("s") else k
+                try:
+                    k = "list" + k[5:] if k.startswith("lists of ") else nameslines.singular(k, singular_kinds())
+                except ValueError as ex:
+                    raise Err("%s: the names line has two kinds for one word: %s" % (c.title, ex))
             for x in names:
                 out.setdefault(x, set()).add(k)
     return out
