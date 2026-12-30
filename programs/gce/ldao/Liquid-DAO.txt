@@ -22,8 +22,8 @@ After x counts y as voting for p of d, which requires that y has not voted on p 
 After x counts y as voting against p of d, which requires that y has not voted on p of x's d and x does not hold y's vote against p of x's d: y has voted on p of x's d and x holds y's vote against p of x's d.
 Interface pragmas
 Look: 💧, governance
-Delegating: whether Alice is delegating in each DAO.
-Delegations: the delegations Alice records.
+Delegating: Alice has a delegate in Delos.
+Delegations: Alice holds the delegation of Bob to Carol in Delos.
 Delegate: Carol [Delegate]
   Alice [Delegate own]
   Carol [Delegate to the steward]

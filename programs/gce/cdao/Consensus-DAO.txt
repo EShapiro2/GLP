@@ -25,7 +25,7 @@ After x makes d decide by a majority by p, which requires that x holds d as deci
 Computable: x sees that every member of the DAO d voted for p; x sees that p asks x's d to decide by consensus; x sees that p asks x's d to decide by a majority.
 Interface pragmas
 Look: 🙌, governance
-Rule: whether Alice holds a DAO as deciding by consensus.
+Rule: Alice holds Delos as deciding by consensus.
 Majority: Alice [Pass] [Reject]
 Consensus: Alice [Pass by consensus] [Reject by consensus]
 Amending: Alice [Decide by consensus] [Decide by a majority]

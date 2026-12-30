@@ -16,6 +16,6 @@ Logic pragmas.
 Vocabulary: x has sent t to y on e = sent_message(x,y,t,e); y has received t from x on e = received_message(y,x,t,e).
 Interface pragmas
 Look: 💬, social
-Messages: the received messages of Alice.
-Sent: the sent messages of Alice.
+Messages: Alice has received Text from Bob on Today.
+Sent: Alice has sent Text to Bob on Today.
 Message: Alice [Message] <text>
