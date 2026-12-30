@@ -15,7 +15,7 @@ Alice, Bob, Carol, Dave and Erin are persons, Orga a trading company.
 Logic pragmas
 Trading Company inherits from Corporation.
 A *trading company* is a corporation whose bylaws name three roles, *buyer*, *keeper* and *seller*, each held at first by its first officer. A *good* is a thing it buys and sells.
-Alice, Bob, Carol, Dave, Erin and Frank are persons, Orga a trading company, Ware a good, Sum a number; Frank is possibly any of the others or Orga.
+Alice, Bob, Carol, Dave and Erin are persons, Frank a party, Orga a trading company, Ware a good, Sum a number; Frank is possibly any of the others or Orga.
 1. ■ Buy: Alice and Dave may jointly decide that Orga pays Dave Sum Frank-coins for Ware, provided Dave is a person, Alice is a buyer of Orga, Alice knows Frank and Alice and Dave know each other. Ware is a good Dave delivers to Orga.
 2. ◆ Receive: Bob may record the receipt of Ware by Orga, provided Bob is a keeper of Orga and Orga has paid any coins for Ware. Orga then holds it.
 3. ■ Sell: Carol and Erin may jointly decide that Erin pays Orga Sum Frank-coins for Ware, provided Erin is a person, Carol is a seller of Orga, Carol knows Frank and Carol and Erin know each other. Ware is then sold to Erin and Orga holds it no more.
