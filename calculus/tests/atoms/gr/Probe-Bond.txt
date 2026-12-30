@@ -1,0 +1,8 @@
+Probe Bond
+Probe Bond inherits from Acquaintance.
+Alice and Bob are persons, Day a day.
+1. ■ Take. Take bond: Alice may take the bond of Day, provided Alice is a person. Take fifth: Alice may take the fifth bond, provided Alice is a person.
+Logic pragmas.
+Vocabulary: x holds the bond of e = holding(x,bond(e)); x holds the fifth bond = holding(x,bond(5)).
+After x takes the bond of e: x holds the bond of e.
+After x takes the fifth bond: x holds the fifth bond.

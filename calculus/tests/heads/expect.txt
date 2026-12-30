@@ -32,6 +32,7 @@ Probe Box:1 ■ Empty: ~holds(Alice,_) <- holds(Alice,Thing) guarded by Alice.
 Probe Box:2 ■ Lend: ~holds(Alice,Thing), holds(Bob,Thing), lent(Alice,Thing,Bob) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob.
 Probe Box:3 ■ Find: holds(Bob,Thing) <- knows(Alice,Bob) guarded by Bob, Alice.
 Probe Box:4 ■ Pass: ~holds(Alice,Thing), holds(Bob,Thing), lent(Alice,Thing,Bob) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob possibly Alice=Bob.
+Probe Box:5 ■ Twice: kept(Alice,Bob,Bob), lent(Alice,Bob,Bob) <- knows(Alice,Bob) guarded by Alice.
 --- sasx/Probe-Judge.txt
 Probe Judge (expanded schemas)
 Probe Judge:0 - | Alice, Bob and Carol are persons, Thing a thing.
@@ -50,14 +51,16 @@ Probe Rule:0 - | Computable: x judges t.
 Probe Rule:1 ■ Leave: ~has(Alice,Thing) <- has(Alice,Thing) guarded by Alice.
 --- sasx/Probe-Shelf.txt
 Probe Shelf (expanded schemas)
-Probe Shelf:0 - | Alice and Bob are persons, Thing a thing.
+Probe Shelf:0 - | Alice, Bob and Carol are persons, Thing a thing.
 Probe Shelf:1 ■ Drop: ~holds(Alice,Thing) <- holds(Alice,Thing) guarded by Alice.
 Probe Shelf:2 ■ Give: ~holds(Alice,Thing), holds(Bob,Thing) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob.
+Probe Shelf:3 ■ Store: kept(Alice,Bob,Carol) <- knows(Alice,Bob), knows(Alice,Carol) guarded by Alice.
 --- sasx/Probe-Twin.txt
 Probe Twin (expanded schemas)
-Probe Twin:0 - | Alice and Bob are persons, Thing a thing.
+Probe Twin:0 - | Alice, Bob and Carol are persons, Thing a thing.
 Probe Shelf:1 ■ Drop: ~holds(Alice,Thing) <- holds(Alice,Thing) guarded by Alice.
 Probe Shelf:2 ■ Give: ~holds(Alice,Thing), holds(Bob,Thing) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob.
+Probe Shelf:3 ■ Store: kept(Alice,Bob,Carol) <- knows(Alice,Bob), knows(Alice,Carol) guarded by Alice.
 Probe Twin:1 ■ Keep: holds(Alice,Thing) <- guarded by Alice.
 --- syntax Acquaintance
 no fault
@@ -65,10 +68,12 @@ no fault
 no fault
 --- syntax Probe-Both
 C3, holds is declared by Probe Shelf and by Probe Twin
+C3, kept is declared by Probe Shelf and by Probe Twin
 --- syntax Probe-Box
 Probe Box:1 Empty: C1, the head has holds(Alice,_), and the act augments no act of a supercontract that has it
 Probe Box:3 Find: C1, the head has holds(Bob,Thing), and the act augments no act of a supercontract that has it
 Probe Box:4 Pass: C1, the head has holds(Alice,Thing), holds(Bob,Thing), and the act augments no act of a supercontract that has it
+Probe Box:5 Twice: C1, the head has kept(Alice,Bob,Bob), and the act augments no act of a supercontract that has it
 --- syntax Probe-Judge
 no fault
 --- syntax Probe-Rule

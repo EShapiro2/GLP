@@ -292,14 +292,13 @@ def one_with_guard(x, guards, same):
 def is_introductory(e):
     """The implication e is introductory: two agents, both guards, body x:person, y:person, head atoms only, each naming the other."""
     Q, H, B = e['guards'], e['head'], e['body']
-    return len(Q) == 2 and not any('(' in g for g in Q) and sorted(B) == sorted((False, 'person', (x,)) for x in Q) and bool(H) \
+    return len(Q) == 2 and Q[0] != Q[1] and not any('(' in g for g in Q) and set(B) == {(False, 'person', (x,)) for x in Q} and bool(H) \
         and all(not l[0] and l[2] and l[2][0] in Q and Q[1 - Q.index(l[2][0])] in l[2] for l in H)
 
 
 def c3(e, o):
-    """C3: if the implication e or its origin o is introductory, e is o.  As e augments o, it is o if it adds nothing."""
-    adds = any(len(set(e[f])) != len(set(o[f])) for f in ('head', 'body', 'guards'))
-    return not (adds and (is_introductory(e) or is_introductory(o)))
+    """C3: if the implication e or its origin o is introductory, e is o: its head, its body and its guards are the same sets."""
+    return all(set(e[f]) == set(o[f]) for f in ('head', 'body', 'guards')) or not (is_introductory(e) or is_introductory(o))
 
 
 def acts_of(n):
@@ -447,9 +446,10 @@ def cvars(l):
 
 
 def atom_faults(basic, said):
-    """The faults of the atoms of the phrases (the Calculus at 4859b649, Definition Atoms of a vocabulary): the variables
-    of an atom are places of its phrase, each once, and of the atoms of two phrases with a common instance exactly one is
-    an instance of the other, as note(x,y,coin,n) of note(x,y,t,n).  The phrases of one predicate are declared alike, with
+    """The faults of the atoms of the phrases (the Calculus at 568615b4, Definition Atoms of a vocabulary): the variables
+    of an atom are the places of its phrase, each once, the last argument of a functional or counted phrase is a place, its
+    value, and of the atoms of two phrases with a common instance exactly one is an instance of the other, as
+    note(x,y,coin,n) of note(x,y,t,n).  The phrases of one predicate are declared alike, with
     said the phrases that each word declares (Definition Predicates of a vocabulary)."""
     isvar = lambda t: re.fullmatch(r"[a-z][0-9']*", t) is not None
     anon = lambda ts: tuple(re.sub(r"(?<![A-Za-z0-9_'])[a-z][0-9']*(?![A-Za-z0-9_'(])", '_', t) for t in ts)
@@ -457,8 +457,11 @@ def atom_faults(basic, said):
     out = []
     for i, (p, t, a) in enumerate(atoms):
         xs = [x for y in a for x in re.findall(r"(?<![A-Za-z0-9_'])[a-z][0-9']*(?![A-Za-z0-9_'(])", y)]
-        if len(set(xs)) < len(xs) or not all(re.search(r'(?<![A-Za-z0-9])%s(?![A-Za-z0-9])' % x, t) for x in xs):
+        if len(set(xs)) < len(xs) or set(xs) != set(gcsas.tvars(t)):
             out.append("the atom of '%s' has not its places" % t)
+        for k in ('Functional', 'Counted'):
+            if (t, p) in said.get(k, ()) and not (a and isvar(a[-1])):
+                out.append("the value of '%s', which is %s, is not a place of it" % (t, k.lower()))
         for q, u, b in atoms[i + 1:]:
             if p == q and len(a) == len(b):
                 out += ["'%s' is %s and '%s' is not, of one predicate" % ((t, k.lower(), u) if (t, p) in ps else (u, k.lower(), t))
@@ -512,17 +515,18 @@ def head_of_super(n, w, e, foreign):
     for s in sorted(gcsas.all_supers(w, n)):
         if s not in ORIGINS:
             ORIGINS[s] = acts_of(s)
-        consts = names_of(s, ORIGINS[s])[2]
+        _, agents, consts = names_of(s, ORIGINS[s])
         for o in ORIGINS[s]:
             H, B = strip(o['head']), strip(o['body'])
             over = {l[2][0] for l in H + B if l[2]} | set(o['guards'])
+            people = over | {x for l in H + B for x in VS(l) if x in agents} - consts     # each variable over agents, also one that is only an argument
             for env in instances(H + B, len(H), e['head'], e['body'], {c: c for c in consts}):
                 at = lambda t: subst(t, env)
                 if not {at(g) for g in o['guards']} <= set(e['guards']):
                     continue
                 if not set(foreign) <= {(l[0], l[1], tuple(at(x) for x in l[2])) for l in H}:
                     continue
-                if any((at(x) == at(y) or one_with_guard(at(x), [at(y)], e.get('same', []))) and not one_with_guard(x, [y], o.get('same', [])) for x in over for y in over if x < y):
+                if any((at(x) == at(y) or one_with_guard(at(x), [at(y)], e.get('same', []))) and not one_with_guard(x, [y], o.get('same', [])) for x in people for y in people if x < y):
                     continue
                 if {at(x) for x in made(o['guards'], H, B)} != made(e['guards'], e['head'], e['body']) & {at(x) for x in over}:
                     continue
@@ -692,6 +696,9 @@ def selftest():
         ('introductory, a condition', act(meet['head'], persons + [F('p', 'A')], both), meet, False),
         ('introductory, an effect', act(meet['head'] + [F('knows', 'B', 'A')], persons, both), meet, False),
         ('origin not introductory', act(meet['head'], persons, both), act(meet['head'], persons[:1], both), False),
+        ('introductory, a condition twice', act(meet['head'], persons + persons[:1], both), meet, True),
+        ('a condition twice, a condition', act(meet['head'], persons + persons[:1] + [F('p', 'A')], both), act(meet['head'], persons + persons[:1], both), False),
+        ('one guard twice, a condition', act(meet['head'], persons[:1] + [F('p', 'A')], ['A', 'A']), act(meet['head'], persons[:1], ['A', 'A']), True),
         ('neither, a condition', act([F('p', 'A')], persons, both), act([F('p', 'A')], persons[:1], both), True),
     ]
     for name, e, o, holds in w_c3:

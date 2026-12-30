@@ -1,0 +1,5 @@
+Probe Late
+Probe Late inherits from Acquaintance.
+Alice and Bob are persons.
+1. ■ Greet: Acquaintance:1 Acquaint. Greet: Acquaintance:9 Meet.
+Logic pragmas.
