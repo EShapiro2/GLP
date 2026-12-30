@@ -60,6 +60,7 @@ const Set<String> builtinProcedures = {
   'number/1',
   'real/1',
   'string/1',
+  'term_text/1',
   'constant/1',
   'compound/1',
   'list/1',

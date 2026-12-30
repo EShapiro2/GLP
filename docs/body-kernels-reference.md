@@ -71,7 +71,7 @@ Body kernels are the mechanism by which GLP system-mode code (in `programs/self.
 | Kernel | Arity | Description |
 |--------|-------|-------------|
 | `_hash` | 2 | `_hash(S?, H)` — H is the SHA-256 of the UTF-8 bytes of the string S, lowercase hex (`Hash`); the program-level `hash/2` guards S ground (GLP-Spec appendix-guards, "Text") |
-| `_string_to_term` | 2 | `_string_to_term(S?, R)` — R is `term(T)` if the string S is the text of one ground term T, and otherwise `none` (`Parsed`); the program-level `string_to_term/2` guards S a string |
+| `_string_to_term` | 2 | `_string_to_term(S?, T)` — T is the ground term the reader reads from the string S (`Term`); the program-level `string_to_term/2` guards S by `term_text` |
 | `_string_to_characters` | 2 | `_string_to_characters(S?, Cs)` — Cs is the list of the characters of the string S in their order, each a string of one character (`List(String)`); the program-level `string_to_characters/2` guards S a string |
 
 ### Time

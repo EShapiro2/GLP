@@ -50,3 +50,15 @@ compare(A, B, no) :- ground(A?), ground(B?), A? =?\= B? | true.
 %% The text of one sample, for the REPL to show.
 procedure text(Integer?, String).
 text(I, T?) :- sample(I?, S), term_to_string(S?, T).
+
+%% A text that a program receives, tested by term_text/1 before string_to_term/2
+%% reads it: read(T), or none for a text that is not one ground term.  In
+%% read_late the text is assigned after read_text is called.
+TextRead ::= read(Term) ; none.
+
+procedure read_text(String?, TextRead).
+read_text(S, read(T?)) :- term_text(S?) | string_to_term(S?, T).
+read_text(_, none) :- otherwise | true.
+
+procedure read_late(TextRead).
+read_late(R?) :- read_text(S?, R), string_concat(['g(1, ', '[b])'], S).

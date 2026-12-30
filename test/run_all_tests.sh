@@ -1603,15 +1603,23 @@ text(1, X1).
 shown(14).
 string_to_term('pos([[1, 2], [3]], w, castle(k, q), e2)', T1).
 string_to_term('[a, b | c]', T2).
-string_to_term('pos([1,', T3).
+read_text('pos([1,', T3).
+read_text('f(X)', T4).
+read_text('f(a)', T5).
+read_late(T6).
+string_to_term('pos([1,', T7).
 :quit
 HEREDOC
 2>&1)
 check "text: the fixture loads" "Loaded: .*text_test.glp" "$a42"
-# string_to_term/2, the converse of term_to_string/2, and none for a text that is not a term (GCE T7, 2026-12-29 23:56 UTC); more texts are in the Dart test (glp_runtime/test/runtime/string_to_term_kernel_test.dart).
-check "text: string_to_term reads a position" "T1 = term(pos(\[\[1, 2\], \[3\]\], w, castle(k, q), e2))" "$a42"
-check "text: string_to_term reads a list with a tail" "T2 = term(\[a, b | c\])" "$a42"
-check "text: string_to_term gives none for a text that is not a term" "T3 = none" "$a42"
+# string_to_term/2, the converse of term_to_string/2, its clause guarded by term_text (Udi, 2026-12-30 12:16 UTC: "follow design of system predicates, hidden, called once from the body after the guard checks a precondition"); more texts are in the Dart test (glp_runtime/test/runtime/string_to_term_kernel_test.dart).
+check "text: string_to_term reads a position" "T1 = pos(\[\[1, 2\], \[3\]\], w, castle(k, q), e2)" "$a42"
+check "text: string_to_term reads a list with a tail" "T2 = \[a, b | c\]" "$a42"
+check "text: term_text fails on a text that is not a term" "T3 = none" "$a42"
+check "text: term_text fails on a text with a variable" "T4 = none" "$a42"
+check "text: term_text succeeds on the text of a ground term" "T5 = read(f(a))" "$a42"
+check "text: term_text suspends on a reader and succeeds on its value" "T6 = read(g(1, \[b\]))" "$a42"
+check_not "text: string_to_term assigns nothing for a text that is not a term" "T7 = [^<_]" "$a42"
 check "text: string_concat(['Menu', '?'], S)" "C1 = 'Menu?'" "$a42"
 check "text: string_concat of []" "C2 = ''" "$a42"
 check "text: string_concat of one string" "C3 = one" "$a42"

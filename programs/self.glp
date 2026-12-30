@@ -100,10 +100,6 @@ NetMsg(X) ::= msg(Key, X).
 % "Held links").
 Answer ::= authorise ; refuse.
 
-% What string_to_term/2 assigns (GLP-Spec appendix-guards, "Text"): term(T), T
-% the ground term the string is the text of, or none.
-Parsed ::= term(Term) ; none.
-
 % What compile/2 assigns (GLP-Spec appendix-guards, "Compilation and file
 % reading"): the compiled module, or the stream of diagnostics that rejected
 % the program.  compile/2 itself is not yet implemented.
@@ -393,6 +389,8 @@ procedure integer(Integer?).
 procedure number(Number?).
 procedure real(Real?).
 procedure string(String?).
+% term_text(S?): the reader reads the string S as one ground term.
+procedure term_text(String?).
 procedure constant(Constant?).
 procedure compound(_?).
 procedure list(_?).
@@ -506,7 +504,7 @@ procedure '_tuple_to_list'(_?, Stream(_)).
 procedure '_string_concat'(List(String)?, String).
 procedure '_term_to_string'(_?, String).
 procedure '_hash'(String?, Hash).
-procedure '_string_to_term'(String?, Parsed).
+procedure '_string_to_term'(String?, Term).
 procedure '_string_to_characters'(String?, List(String)).
 
 % Time and random
@@ -986,14 +984,15 @@ hash(S, H?) :-
   ground(S?) |
   '_hash'(S?, H).
 
-% string_to_term(S, R): R is term(T) if S is the text of one ground term T, and
-% otherwise none, so for a ground term T, term_to_string(T, S),
-% string_to_term(S?, R) gives R equal to term(T) (GLP-Spec appendix-guards,
-% "Text").
-procedure string_to_term(String?, Parsed).
-string_to_term(S, R?) :-
-  string(S?) |
-  '_string_to_term'(S?, R).
+% string_to_term(S, T): T is the ground term the reader reads from the string S,
+% so for a ground term T, term_to_string(T, S), string_to_term(S?, T1) gives T1
+% equal to T.  A program that receives a text tests it by term_text, and has a
+% clause guarded by otherwise for a text that is not a term (GLP-Spec
+% appendix-guards, "Text").
+procedure string_to_term(String?, Term).
+string_to_term(S, T?) :-
+  term_text(S?) |
+  '_string_to_term'(S?, T).
 
 % string_to_characters(S, Cs): Cs is the list of the characters of the string
 % S in their order, each a string of one character, so that

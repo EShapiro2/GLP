@@ -248,6 +248,7 @@ The catalogue (GLP-Spec appendix-guards.tex, "Guard predicates", `ef658d5`): "Th
 | ✅ `real(X?)` | Yes | ✅ Yes |
 | ✅ `number(X?)` | Yes | ✅ Yes |
 | ✅ `string(X?)` | Yes | ✅ Yes |
+| ✅ `term_text(X?)` | Yes | ✅ Yes |
 | ✅ `module(X?)` | Yes | ✅ Yes |
 | ✅ `X? < Y?` | Yes (both operands, when succeeds) | ✅ Yes |
 | ✅ `X? =< Y?` | Yes (both operands, when succeeds) | ✅ Yes |
@@ -348,6 +349,24 @@ This feature enables essential concurrent patterns:
 ```prolog
 % Process string messages
 handle(X, Y) :- string(X?) | process_message(X?, Y).
+```
+
+---
+
+### ✅ `term_text(X?)`
+**Test for the text of one ground term**
+
+**Semantics** (GLP-Spec appendix-guards, the guard table):
+- Success: the reader reads the string X? as one ground term
+- Suspend: X? is unbound reader
+- Fail: X? is bound to any other string, as `f(` or `f(X)`, or to no string
+
+**SRSW Relaxation**: Yes. Its success implies that X? is ground.
+
+**Example**:
+```prolog
+read_text(S, T?) :- term_text(S?) | string_to_term(S?, T).
+read_text(_, none) :- otherwise | true.
 ```
 
 ---

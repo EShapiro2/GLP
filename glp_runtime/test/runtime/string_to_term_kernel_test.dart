@@ -1,6 +1,7 @@
 /// Tests for the body kernel `'_string_to_term'`/2, behind string_to_term/2:
-/// R is term(T) if the string S is the text of one ground term T, and otherwise
-/// none (GLP-Spec appendix-guards, "Text").
+/// T is the ground term the reader reads from the string S; and for
+/// [termOfText], by which the guard term_text and the kernel both read
+/// (GLP-Spec appendix-guards, "Text").
 library;
 
 import 'package:glp_runtime/runtime/body_kernels.dart';
@@ -25,19 +26,19 @@ String _text(GlpRuntime rt, Term t) {
   return (s as ConstTerm).value as String;
 }
 
-/// The T of the term(T) that '_string_to_term' assigns of the text [s].
+/// The term '_string_to_term' assigns of the text [s].
 Term _read(GlpRuntime rt, Object? s) {
   final (r, t) = _run(rt, '_string_to_term', ConstTerm(s));
   expect(r, BodyKernelResult.success);
-  expect((t as StructTerm).functor, 'term');
-  return t.args.single;
+  return t!;
 }
 
-/// Whether '_string_to_term' assigns none of the text [s].
-void _expectNone(GlpRuntime rt, String s) {
-  final (r, t) = _run(rt, '_string_to_term', ConstTerm(s));
-  expect(r, BodyKernelResult.success, reason: s);
-  expect((t as ConstTerm).value, 'none', reason: s);
+/// Whether [s] is the text of no ground term: the guard term_text fails on it,
+/// and '_string_to_term' aborts.
+void _expectNoTerm(GlpRuntime rt, Object? s) {
+  expect(termOfText(s), isNull, reason: '$s');
+  final (r, _) = _run(rt, '_string_to_term', ConstTerm(s));
+  expect(r, isNot(BodyKernelResult.success), reason: '$s');
 }
 
 void main() {
@@ -65,20 +66,19 @@ void main() {
       expect((_read(rt, 'none') as ConstTerm).value, 'none');
     });
 
-    test('none for a text with a variable', () {
-      _expectNone(GlpRuntime(), 'f(X)');
+    test('no term for a text with a variable', () {
+      _expectNoTerm(GlpRuntime(), 'f(X)');
     });
 
-    test('none for a text that is not one term', () {
+    test('no term for a text that is not one term', () {
       final rt = GlpRuntime();
       for (final s in ['', 'pos([1,', 'a), w(b', 'f(', 'a) :- b, w(c']) {
-        _expectNone(rt, s);
+        _expectNoTerm(rt, s);
       }
     });
 
-    test('aborts on a number', () {
-      final (r, _) = _run(GlpRuntime(), '_string_to_term', ConstTerm(3));
-      expect(r, isNot(BodyKernelResult.success));
+    test('no term for a number, which is no string', () {
+      _expectNoTerm(GlpRuntime(), 3);
     });
   });
 }

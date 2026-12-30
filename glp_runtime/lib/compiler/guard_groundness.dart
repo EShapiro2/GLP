@@ -3,7 +3,14 @@
 import 'ast.dart';
 
 /// The type-checking guards whose success implies the argument is ground.
-const _typeCheckOps = ['number', 'integer', 'real', 'string', 'constant'];
+const _typeCheckOps = [
+  'number',
+  'integer',
+  'real',
+  'string',
+  'term_text',
+  'constant',
+];
 
 /// The comparison guards, which ground both operands.
 const _comparisonOps = ['<', '>', '=<', '>=', '=:=', '=\\=', '@<'];
