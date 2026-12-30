@@ -11,8 +11,8 @@
 /// The semantics live once, in `OpExecutors`. This file is only the byte driver:
 /// it decodes operands (mirroring `wire/instruction_codec.dart` `decodeInstruction`
 /// case-for-case), calls `execX`, and maps the returned [StepOutcome] to a
-/// byte-offset PC — `advance` → the byte after the operands; `nextClause` → a
-/// scan to the next clause-control opcode within the procedure; `suspended`/
+/// byte-offset PC — `advance` → the byte after the operands; `nextClause` → the
+/// next clause of the procedure; `suspended`/
 /// `proceed`/`halt` → a [RunResult]. The loop-divergent control ops
 /// (`ClauseTry`/`Commit`/`NoMoreClauses`/`Proceed`/`Spawn`/`Requeue`) are handled
 /// here, resolving `proc` indices to entry byte offsets via the [CodeImage]
@@ -26,16 +26,6 @@ library;
 import 'dart:typed_data';
 
 import 'package:glp_runtime/bytecode/runner.dart';
-import 'package:glp_runtime/bytecode/opcodes.dart'
-    show
-        HeadStructure,
-        HeadConstant,
-        HeadNil,
-        HeadList,
-        HeadVariable,
-        GetVariable,
-        GetValue,
-        UnifyVariable;
 import 'package:glp_runtime/engine_v2/code_image.dart';
 import 'package:glp_runtime/engine_v2/step_outcome.dart';
 import 'package:glp_runtime/runtime/terms.dart';
@@ -75,73 +65,7 @@ Uint8List codeArtefactFromProgram(BytecodeProgram prog,
 class ByteRunner with OpExecutors implements GoalRunner {
   final CodeImage image;
 
-  /// Byte offsets of every clause-control opcode (`clause_try`/`clause_next`/
-  /// `no_more_clauses`) in the code section, ascending: where the next clause
-  /// boundary is found.  Built once by a length-aware decode pass over the
-  /// whole code section.
-  late final List<int> _controlOffsets = _scanControlOffsets();
-
   ByteRunner(this.image);
-
-  List<int> _scanControlOffsets() {
-    final offs = <int>[];
-    final r = WireReader(image.code);
-    while (!r.atEnd) {
-      final off = r.offset;
-      final opcode = image.code[off];
-      // Decode-to-advance; the returned Op is discarded, we only need the
-      // reader to step past this instruction's operands. Use the real symbol
-      // resolver: the `guard` decode derives a bare name by stripping `/arity`,
-      // which needs a valid `name/arity` signature (a placeholder would throw).
-      decodeInstruction(r,
-          procNameOf: (i) => image.symbolAt(i).signature,
-          ctargetLabelOf: (i) => '#$i');
-      if (opcode == Opcode.clauseTry ||
-          opcode == Opcode.clauseNext ||
-          opcode == Opcode.noMoreClauses) {
-        offs.add(off);
-      }
-    }
-    return offs;
-  }
-
-  /// First clause-control opcode strictly after [fromStart], or the code end if
-  /// none: the next clause boundary in the code section, found by binary
-  /// search in [_controlOffsets], which is ascending.  Until 2026-10-02 the
-  /// list was walked from its start at every clause that failed or suspended,
-  /// so a clause try cost in the number of clauses linked before it: the
-  /// linked sGLP program has 429 boundaries, `:=/2` starts at the 315th and
-  /// has some forty clauses, and the walk was half the run's time.
-  int nextClauseByte(int fromStart) {
-    final offs = _controlOffsets;
-    var lo = 0, hi = offs.length;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if (offs[mid] > fromStart) {
-        hi = mid;
-      } else {
-        lo = mid + 1;
-      }
-    }
-    return lo < offs.length ? offs[lo] : image.code.length;
-  }
-
-  /// Byte-loop routing for `StepOutcome.nextClause`: leave the clause (clear its
-  /// state) and return the next clause's byte offset.  A clause that SUSPENDED
-  /// --- the commit added readers to U ([SuspensionSet.touched]) ---
-  /// also gives U its own suspension set Si; one that FAILED gives nothing,
-  /// whatever it suspended on before failing: "The writer mgu is the union of
-  /// all writer assignments if no fail was encountered and the suspension set
-  /// is empty" (GLP-Spec appendix-term-matching.tex, Definition "Term
-  /// Matching"), so a fail anywhere is a fail.  Until 2026-10-02 Si was merged
-  /// on every next clause, and a goal whose every clause failed suspended if
-  /// one of them had met an unbound reader first (GLP 2026-10-01 23:58 UTC
-  /// item 4).
-  int _applyNextClauseByte(RunnerContext cx, int opStart) {
-    if (cx.U.touched) cx.U.addCells(cx.Si);
-    cx.clearClause();
-    return nextClauseByte(opStart);
-  }
 
   /// The signature of the first compiled symbol at each entry offset, made
   /// once: [procNameForPc] is asked for every goal the scheduler takes, and
@@ -157,177 +81,34 @@ class ByteRunner with OpExecutors implements GoalRunner {
   @override
   String? procNameForPc(int pc) => _procNameByPc[pc];
 
-  /// For each clause of an indexed procedure, by the byte offset of its
-  /// `clause_try`: the argument and the functor and arity of the
-  /// `head_structure` its head matches that argument against
-  /// ([_buildClauseIndex]).  A goal whose argument there is bound to anything
-  /// but such a structure fails the clause at that instruction, whatever the
-  /// rest of the head, and a failed clause leaves nothing behind, so the clause
-  /// is passed over without being tried (GLP-Spec appendix-term-matching.tex,
-  /// Definition "Term Matching": a mismatch fails the clause; IGLP
-  /// Implementation Notes, "Clause try": a failed clause leaves no trace).
-  /// Until 2026-10-02 every clause was tried: a goal of `:=/2`, whose some
-  /// forty clauses each match its second argument against an operator, tried
-  /// them all.
-  late final List<_ClauseKey?> _clauseKeys = _buildClauseIndex();
-
-  /// The procedures indexed: those of at least [_indexMinClauses] clauses
-  /// with some argument matched against a structure by at least
-  /// [_indexMinKeys] of them, on the argument so matched by the most.
-  static const int _indexMinClauses = 6;
-  static const int _indexMinKeys = 4;
-
-  List<_ClauseKey?> _buildClauseIndex() {
+  /// The clause whose `clause_try` ends at [at], read off its instructions the
+  /// first time it is tried ([_Clause]).
+  _Clause _clauseFrom(int at) {
     final code = image.code;
-    final keys = List<_ClauseKey?>.filled(code.length, null);
-    for (final sym in image.symbols) {
-      if (!sym.compiled || sym.arity == 0) continue;
-      final end = sym.codeOffset + sym.codeLength;
-      // Each clause's clause_try offset and, per argument, the functor and
-      // arity of the first head instruction for it, where that is a
-      // head_structure.
-      final clauses = <(int, Map<int, (String, int)>)>[];
-      Map<int, (String, int)>? current;
-      final firstSeen = <int>{};
-      var inHead = false;
-      var off = sym.codeOffset;
-      while (off < end) {
-        final opcode = code[off];
-        final rr = WireReader(Uint8List.sublistView(code, off));
-        final op = decodeInstruction(rr,
-            procNameOf: (i) => image.symbolAt(i).signature,
-            ctargetLabelOf: (i) => '#$i');
-        if (opcode == Opcode.clauseTry) {
-          current = <int, (String, int)>{};
-          clauses.add((off, current));
-          firstSeen.clear();
-          inHead = true;
-        } else if (inHead && current != null) {
-          final isHead = opcode >= Opcode.headConstant &&
-              opcode <= Opcode.pop;
-          if (!isHead) {
-            inHead = false;
-          } else {
-            int? slot;
-            if (op is HeadStructure) slot = op.argSlot;
-            if (op is HeadConstant) slot = op.argSlot;
-            if (op is HeadNil) slot = op.argSlot;
-            if (op is HeadList) slot = op.argSlot;
-            if (op is GetVariable) slot = op.argSlot;
-            if (op is GetValue) slot = op.argSlot;
-            if (slot != null && slot < sym.arity && firstSeen.add(slot)) {
-              if (op is HeadStructure) current[slot] = (op.functor, op.arity);
-            }
-          }
-        }
-        off += rr.offset;
-      }
-      if (clauses.length < _indexMinClauses) continue;
-      var best = -1, bestCount = 0;
-      for (var k = 0; k < sym.arity; k++) {
-        var n = 0;
-        for (final (_, m) in clauses) {
-          if (m.containsKey(k)) n++;
-        }
-        if (n > bestCount) {
-          best = k;
-          bestCount = n;
-        }
-      }
-      if (bestCount < _indexMinKeys) continue;
-      for (final (at, m) in clauses) {
-        final key = m[best];
-        if (key != null) keys[at] = _ClauseKey(best, key.$1, key.$2);
+    _Ins? key;
+    final writers = <int>{}, repeated = <int>{};
+    var inHead = true;
+    while (at < code.length &&
+        code[at] != Opcode.clauseTry &&
+        code[at] != Opcode.clauseNext &&
+        code[at] != Opcode.noMoreClauses) {
+      final ins = _decoded[at] ??= _decodeAt(at);
+      at = ins.next;
+      inHead &= ins.op >= Opcode.headConstant && ins.op <= Opcode.pop;
+      if (!inHead) continue;
+      switch (ins.op) {
+        case Opcode.headConstant:
+        case Opcode.headNil:
+        case Opcode.headStructure:
+          key ??= ins;
+        case Opcode.getVariable:
+        case Opcode.getValue:
+        case Opcode.unifyVariable:
+        case Opcode.headVariable:
+          if (!ins.pol && !writers.add(ins.a)) repeated.add(ins.a);
       }
     }
-    return keys;
-  }
-
-  /// For each clause whose head repeats a writer, by the byte offset of its
-  /// `clause_try`: the clause variables whose writer occurs more than once
-  /// among the head's instructions (`get_variable`, `get_value`,
-  /// `unify_variable`, `head_variable` in writer mode), which the runner
-  /// matches as the writer mgu does ([RunnerContext.repeatedHeadWriters]).  A
-  /// head writer occurs more than once only under a guard whose success
-  /// implies its reader ground (GLP-Spec glp.tex, Remark "Guards and SRSW"),
-  /// and its first occurrence must know it is not the only one: a goal writer
-  /// it meets is assigned what a later occurrence meets (Definition "Writer
-  /// MGU"), where at a writer occurring once it fails the clause
-  /// (appendix-term-matching.tex, row "Writer X1", column "Writer X2").
-  late final List<Set<int>?> _repeatedHeadWriters =
-      _buildRepeatedHeadWriters();
-
-  List<Set<int>?> _buildRepeatedHeadWriters() {
-    final code = image.code;
-    final sets = List<Set<int>?>.filled(code.length, null);
-    for (final sym in image.symbols) {
-      if (!sym.compiled) continue;
-      final end = sym.codeOffset + sym.codeLength;
-      var clauseAt = -1;
-      final writers = <int, int>{};
-      var inHead = false;
-      void close() {
-        if (clauseAt < 0) return;
-        final repeated = {
-          for (final e in writers.entries)
-            if (e.value > 1) e.key,
-        };
-        if (repeated.isNotEmpty) sets[clauseAt] = repeated;
-        clauseAt = -1;
-      }
-
-      var off = sym.codeOffset;
-      while (off < end) {
-        final opcode = code[off];
-        final rr = WireReader(Uint8List.sublistView(code, off));
-        final op = decodeInstruction(rr,
-            procNameOf: (i) => image.symbolAt(i).signature,
-            ctargetLabelOf: (i) => '#$i');
-        if (opcode == Opcode.clauseTry) {
-          close();
-          clauseAt = off;
-          writers.clear();
-          inHead = true;
-        } else if (inHead) {
-          if (opcode < Opcode.headConstant || opcode > Opcode.pop) {
-            inHead = false;
-            close();
-          } else {
-            int? writer;
-            if (op is GetVariable && !op.isReader) writer = op.varIndex;
-            if (op is GetValue && !op.isReader) writer = op.varIndex;
-            if (op is UnifyVariable && !op.isReader) writer = op.varIndex;
-            if (op is HeadVariable && !op.isReader) writer = op.varIndex;
-            if (writer != null) writers[writer] = (writers[writer] ?? 0) + 1;
-          }
-        }
-        off += rr.offset;
-      }
-      close();
-    }
-    return sets;
-  }
-
-  /// Whether the goal's argument [key.slot] --- [value], as dereferenced ---
-  /// fails the clause [key] names at its head_structure: bound, and not a
-  /// structure of the functor and arity matched against (as
-  /// [OpExecutors.execHeadStructure] decides it).  An unbound variable, which
-  /// the clause may assign or suspend on, does not.
-  static bool _clauseFails(_ClauseKey key, Object? value) {
-    if (value == null || value is VarRef || value is! Term) return false;
-    if (value is StructTerm) {
-      return value.functor != key.functor || value.args.length != key.arity;
-    }
-    return true;
-  }
-
-  /// The goal's argument [slot] dereferenced, for [_clauseFails]: null where
-  /// the goal holds no variable there or it is unbound.
-  static Object? _indexedArg(RunnerContext cx, int slot) {
-    final arg = cx.env.arg(slot);
-    if (arg is! VarRef) return null;
-    final d = cx.rt.heap.derefAddr(arg.addr);
-    return d is Term && d is! VarRef ? d : null;
+    return _Clause(at, key, repeated.isEmpty ? null : repeated);
   }
 
   /// The decoded operands of each instruction executed, by its byte offset:
@@ -355,6 +136,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
 
     switch (opcode) {
       case Opcode.clauseTry:
+        final at = pc + r.offset;
+        return _Ins(opcode, at, clause: _clauseFrom(at));
       case Opcode.clauseNext:
       case Opcode.noMoreClauses:
       case Opcode.commit:
@@ -438,6 +221,10 @@ class ByteRunner with OpExecutors implements GoalRunner {
     return (op: ins.op, next: ins.next, a: ins.a, b: ins.b, pol: ins.pol, k: ins.k);
   }
 
+  /// Where the run goes from the clause whose `clause_try` is at [pc] when it
+  /// fails or suspends.
+  int nextClauseOf(int pc) => (_decoded[pc] ??= _decodeAt(pc)).clause!.next;
+
   /// A constant operand as the instruction carries it: a byte string copied,
   /// as each decode once made it afresh, the rest shared, being immutable.
   static Object? _k(Object? k) => k is Uint8List ? Uint8List.fromList(k) : k;
@@ -445,27 +232,29 @@ class ByteRunner with OpExecutors implements GoalRunner {
   RunResult runWithStatus(RunnerContext cx) {
     final code = image.code;
     final decoded = _decoded;
-    final clauseKeys = _clauseKeys;
-    final repeatedHeadWriters = _repeatedHeadWriters;
     var pc = cx.kappa; // byte offset of the goal's entry instruction
-    // The indexed argument of the goal, dereferenced, for the procedure being
-    // tried: read at its first indexed clause, and again after a tail call,
-    // which gives the goal new arguments.
-    var indexedSlot = -1;
-    Object? indexedValue;
-    // The byte offset of the instruction being executed, and of the one after
-    // its operands.
-    var opStart = 0;
+    // The clause being tried, and the argument its key names, dereferenced:
+    // kept for the clauses after it whose keys name the same, and read again
+    // after a tail call, which gives the goal new arguments.
+    var clause = const _Clause(0, null, null);
+    var keySlot = -1;
+    Object? keyValue;
+    // The byte offset of the instruction after the one being executed.
     var after = 0;
-    // Where the loop goes on after an executor's outcome: the next clause
-    // where it soft-failed this one ([_applyNextClauseByte]), the next
-    // instruction otherwise.
-    int route(StepOutcome o) => o.kind == StepKind.nextClause
-        ? _applyNextClauseByte(cx, opStart)
-        : after;
+    // Where the loop goes on after an executor's outcome: the next instruction,
+    // or, where it soft-failed the clause, the next clause.  A clause that
+    // SUSPENDED --- the commit added readers to U ([SuspensionSet.touched]) ---
+    // gives U its suspension set Si; one that FAILED gives nothing, whatever it
+    // suspended on before: "The writer mgu is the union of all writer
+    // assignments if no fail was encountered and the suspension set is empty"
+    // (GLP-Spec appendix-term-matching.tex, Definition "Term Matching").
+    int route(StepOutcome o) {
+      if (o.kind != StepKind.nextClause) return after;
+      if (cx.U.touched) cx.U.addCells(cx.Si);
+      return clause.next;
+    }
 
     while (pc < code.length) {
-      opStart = pc;
       final ins = decoded[pc] ??= _decodeAt(pc);
       // Byte offset of the next instruction (after this opcode's operands).
       after = ins.next;
@@ -473,20 +262,22 @@ class ByteRunner with OpExecutors implements GoalRunner {
       switch (ins.op) {
         // ===== Clause control =====
         case Opcode.clauseTry:
-          final key = clauseKeys[opStart];
+          clause = ins.clause!;
+          final key = clause.key;
           if (key != null) {
-            if (indexedSlot != key.slot) {
-              indexedSlot = key.slot;
-              indexedValue = _indexedArg(cx, key.slot);
+            final slot = key.op == Opcode.headStructure ? key.b : key.a;
+            if (slot != keySlot) {
+              keySlot = slot;
+              final arg = cx.env.arg(slot);
+              keyValue = arg is VarRef ? cx.rt.heap.derefAddr(arg.addr) : null;
             }
-            if (_clauseFails(key, indexedValue)) {
-              pc = nextClauseByte(opStart);
+            if (_mismatch(key, keyValue)) {
+              pc = clause.next;
               continue;
             }
           }
-          execClauseTry(cx); // advance
-          final repeated = repeatedHeadWriters[opStart];
-          if (repeated != null) cx.repeatedHeadWriters = repeated;
+          execClauseTry(cx);
+          cx.repeatedHeadWriters = clause.repeatedWriters;
           pc = after;
           continue;
 
@@ -668,7 +459,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
             final (result, nextPc) = _requeue(cx, ins.a, ins.b);
             if (result != null) return result;
             if (nextPc != null) {
-              indexedSlot = -1;
+              keySlot = -1;
               pc = nextPc;
               continue;
             }
@@ -678,7 +469,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
 
         default:
           throw WireFormatException(
-              'unknown opcode 0x${ins.op.toRadixString(16)} at byte $opStart');
+              'unknown opcode 0x${ins.op.toRadixString(16)} at byte $pc');
       }
     }
     return RunResult.terminated;
@@ -819,13 +610,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
     if (tracing) cx.goalHead = newHeadGoalStr;
 
     // Reset clause state for the new procedure.
-    cx.sigmaHat.clear();
     cx.U.clear();
-    cx.clauseVars.clear();
-    cx.inBody = false;
-    cx.mode = UnifyMode.read;
-    cx.S = 0;
-    cx.currentStructure = null;
 
     cx.kappa = entryByte;
 
@@ -840,7 +625,6 @@ class ByteRunner with OpExecutors implements GoalRunner {
   }
 }
 
-
 /// An instruction's decoded operands ([ByteRunner._decodeAt]): its opcode,
 /// the byte offset after its operands, and the operands by kind --- clen
 /// operands in [a] and [b] in their order, a polarity in [pol], a constant, a
@@ -852,15 +636,42 @@ final class _Ins {
   final int b;
   final bool pol;
   final Object? k;
+
+  /// Of a `clause_try`, its clause.
+  final _Clause? clause;
   const _Ins(this.op, this.next,
-      {this.a = 0, this.b = 0, this.pol = false, this.k});
+      {this.a = 0, this.b = 0, this.pol = false, this.k, this.clause});
 }
 
-/// A clause's index key ([ByteRunner._clauseKeys]): the argument [slot] its
-/// head matches against the structure [functor]/[arity].
-final class _ClauseKey {
-  final int slot;
-  final String functor;
-  final int arity;
-  const _ClauseKey(this.slot, this.functor, this.arity);
+/// What the loop reads off a clause's instructions once, the operand of its
+/// `clause_try` ([ByteRunner._clauseFrom]).
+final class _Clause {
+  /// The byte offset of the next clause, or of `no_more_clauses`.
+  final int next;
+
+  /// The first instruction of its head that matches an argument against a
+  /// constant or a structure, null for none.  A goal whose argument there is
+  /// bound to anything else fails the clause, whatever the rest of its head
+  /// (GLP-Spec appendix-term-matching.tex, Definition "Term Matching"), and a
+  /// failed clause leaves no trace (IGLP Implementation Notes, "Clause try"),
+  /// so the clause is passed over.
+  final _Ins? key;
+
+  /// The clause variables whose writer occurs more than once in its head, null
+  /// for none ([RunnerContext.repeatedHeadWriters]).
+  final Set<int>? repeatedWriters;
+  const _Clause(this.next, this.key, this.repeatedWriters);
+}
+
+/// Whether [value], what an argument of the goal is bound to, is not what the
+/// head instruction [key] matches there.  False where the argument is unbound.
+bool _mismatch(_Ins key, Object? value) {
+  if (value is StructTerm) {
+    return key.op != Opcode.headStructure ||
+        value.functor != key.k ||
+        value.args.length != key.a;
+  }
+  if (value is! ConstTerm) return value != null && value is! VarRef;
+  return key.op == Opcode.headStructure ||
+      value.value != (key.op == Opcode.headNil ? nil : key.k);
 }

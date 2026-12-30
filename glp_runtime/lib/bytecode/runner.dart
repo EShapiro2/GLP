@@ -246,7 +246,7 @@ class _ParentContext {
 /// (GLP-Spec appendix-term-matching.tex, Definition "Term Matching": "The writer
 /// mgu is the union of all writer assignments if no fail was encountered and
 /// the suspension set is empty"), so its own suspension set Si reaches U only
-/// when it suspended ([ByteRunner]'s `_applyNextClauseByte`).
+/// when it suspended (`ByteRunner.runWithStatus`, `route`).
 class SuspensionSet extends CellSet {
   /// Whether a reader was added since the clause attempt began.
   bool touched = false;
@@ -331,7 +331,7 @@ class RunnerContext {
   /// The REPEATED HEAD WRITERS of the clause being tried: the clause variables
   /// whose writer occurs more than once in its head, which the byte runner
   /// reads off the head's instructions at `clause_try`
-  /// (`ByteRunner._repeatedHeadWriters`).  A head writer occurs more than once
+  /// (`ByteRunner._clauseFrom`).  A head writer occurs more than once
   /// only where the success of a guard implies that its reader is bound to a
   /// ground term (GLP-Spec glp.tex, Remark "Guards and SRSW": "both X and X?
   /// may occur multiple times in the clause"), and the goal reduces with the
@@ -2493,8 +2493,8 @@ void _completeGuardStructure(RunnerContext cx) {
 /// method for its opcode, which returns a [StepOutcome] the loop maps to a
 /// byte-offset PC.  Each method holds one opcode's semantics once.  The mixin
 /// lives in this library so it can reach the private clause and structure
-/// state types; the routing from an outcome to the next instruction or clause
-/// (`_applyNextClauseByte`, `nextClauseByte`) is the loop's.
+/// state types; the routing from an outcome to the next instruction or clause is
+/// the loop's.
 /// The writer a body structure being built is bound to when complete, held
 /// in `clauseVars[-1]` as a bare cell or a VarRef; null where none is held.
 HeapCell? _structureTargetWriter(RunnerContext cx) {

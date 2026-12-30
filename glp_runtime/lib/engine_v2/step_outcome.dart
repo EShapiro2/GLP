@@ -14,9 +14,8 @@ enum StepKind {
   /// Continue to the next instruction in sequence.
   advance,
 
-  /// Soft-fail the current clause: merge Si into U, clear clause state, and go
-  /// to the next clause (the byte loop's `_applyNextClauseByte`, which finds
-  /// the next clause-control byte offset).
+  /// Soft-fail the current clause: merge Si into U where it suspended, and go to
+  /// the next clause (the byte loop's `route`).
   nextClause,
 
   /// `proceed`: the goal's clause body is launched / the goal terminates.

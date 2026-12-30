@@ -1,6 +1,6 @@
-/// The byte runner's clause navigation: [ByteRunner.nextClauseByte], the
-/// next clause boundary after a byte offset, where a clause that fails or
-/// suspends sends the run; and [ByteRunner.procNameForPc], the procedure a
+/// The byte runner's clause navigation: [ByteRunner.nextClauseOf], the
+/// next clause boundary after a clause's `clause_try`, where a clause that
+/// fails or suspends sends the run; and [ByteRunner.procNameForPc], the procedure a
 /// goal's entry offset names.
 ///
 /// Until 2026-10-02 both walked a list from its start each time they were
@@ -9,9 +9,10 @@
 /// clauses linked before it, and a goal of `:=/2`, which starts some three
 /// hundred boundaries in and has some forty clauses, cost thousands of steps
 /// to suspend --- half the time of a year of sGLP's 100-agent social graph.
-/// The boundary is now found by binary search and the name by a table.  These
-/// tests hold both to the walk's answer at every byte offset of a linked
-/// program that carries the whole root scope.
+/// The boundary was then found by binary search; since 2026-12-30 it is read off
+/// the clause once, at its first try.  The name is found by a table.  These
+/// tests hold both to the walk's answer, at every clause and at every byte
+/// offset of a linked program that carries the whole root scope.
 library;
 
 import 'dart:io';
@@ -68,7 +69,7 @@ void main() {
   });
 
   test(
-      'the next clause boundary after every byte offset is the first '
+      'the next clause boundary after every clause_try is the first '
       'boundary past it, as a walk from the start finds it, or the code end',
       () {
     int walk(int from) {
@@ -78,8 +79,9 @@ void main() {
       return image.code.length;
     }
 
-    for (var off = -1; off <= image.code.length; off++) {
-      expect(runner.nextClauseByte(off), walk(off), reason: 'offset $off');
+    for (final off in boundaries) {
+      if (image.code[off] != Opcode.clauseTry) continue;
+      expect(runner.nextClauseOf(off), walk(off), reason: 'offset $off');
     }
   });
 
