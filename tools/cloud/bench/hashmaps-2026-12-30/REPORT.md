@@ -43,7 +43,7 @@ The time is the median of the five runs, without loading.  Each step includes th
 2. `1dc57b4db`: a goal in the queue is its own record, so no goal is found in a table by its number.
 3. `47ed5a982`: a suspended goal is found by the lists on the variables, and the two maps of suspensions are gone.
 4. `a50a7f554` and `64a25f3a9`: the suspension sets and the notes of the guards are in arrays, with an index past 16 entries; a search of a goal for its readers takes notes from the 256th term on.
-5. `098ed12b9`: a run's lists of suspended goals and of the readers they wait for are made when they are read.  It came after the measurement above; the next table and the last one measure it.
+5. `098ed12b9`: a run's lists of suspended goals and of the readers they wait for are made when they are read.  It came after the measurement above; the next two tables measure it.
 
 The gain is more than the 22 to 25 percent that the hash maps had in the baseline's profile, since the maps also made garbage and the collector's work.
 
@@ -58,6 +58,18 @@ The gain is more than the 22 to 25 percent that the hash maps had in the baselin
 | 10,000 | 447.7 | 6,042 | 4.3 |
 
 On main each event costs time for every goal that waits.  Steps 1 to 4 without step 5 are slower than main here, so step 5 is needed.
+
+## The last commit, `098ed12b9`
+
+Five rounds of five programs, main and the last commit side by side (`last.json`):
+
+| program | main, s | now, s | change |
+|---|---|---|---|
+| nrev | 0.76 | 0.45 | −41% |
+| qsort | 2.65 | 1.28 | −52% |
+| compile | 2.73 | 1.53 | −44% |
+| transform | 5.41 | 2.92 | −46% |
+| simulate | 3.79 | 2.30 | −39% |
 
 ## What changes in the code
 
@@ -77,3 +89,8 @@ On main each event costs time for every goal that waits.  Steps 1 to 4 without s
 ## Tests
 
 - `dart test` in `glp_runtime`, on `098ed12b9`: 3,041 tests, all pass.  On main: 3,036, all pass.
+- The fast tier of `test/run_all_tests.sh`: 3,155 checks, 3,154 pass, on the branch and on main.  The one that failed, in Section OR, reads old commits that the clone did not have; it passes since they were fetched.  The tier called the branch's run invalid, since this report was committed during it; no code changed.
+- Section VG, the canonical compilation and the compiler of contracts: 1,547 checks, all pass.
+- Section CAS, the 96 records of the cascade: 43 checked so far, each printed as recorded; the others run.
+- Section SGLP: the four records of CSSN of 2026-10-25 fail their check, on main and on the branch alike, since their printed programs are out of date; the other records checked so far pass, and the rest run.
+- Not run: the Flutter tests and the network's (Sections QF and NET), since this machine has no Flutter, and Section DL.
