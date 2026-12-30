@@ -37,7 +37,7 @@ def plural(k):
     *pre, w = k.split(' ')
     if w in IRREGULAR:
         p = IRREGULAR[w]
-    elif re.search(r'(?:s|x|ch|sh)$', w):
+    elif re.search(r'(?:s|x|z|ch|sh)$', w):
         p = w + 'es'
     elif re.search(r'[^aeiou]y$', w):
         p = w[:-1] + 'ies'
@@ -46,14 +46,22 @@ def plural(k):
     return ' '.join(pre + [p])
 
 
-def singular(k):
+def singular(k, known=()):
+    """The kind that the plural k names: of the known kinds, singulars all, the one whose plural k is; with none, by the
+    rules of English.  Two known kinds with one plural are an error (ChatGPT's review of 2026-12-30, item 4: 'branches' was
+    read as the kind branche, so a name so declared had no kind of agent)."""
+    ks = sorted({x for x in known if plural(x) == k})
+    if len(ks) > 1:
+        raise ValueError("'%s' is the plural of %s" % (k, ' and of '.join(ks)))
+    if ks:
+        return ks[0]
     *pre, w = k.split(' ')
     inv = {v: s for s, v in IRREGULAR.items()}
     if w in inv:
         s = inv[w]
     elif w.endswith('ies'):
         s = w[:-3] + 'y'
-    elif re.search(r'(?:s|x|ch|sh)es$', w):
+    elif re.search(r'(?:ss|x|zz|ch|sh|[^ao]us)es$', w):      # classes, boxes, branches, statuses; but houses, leases, prizes
         s = w[:-2]
     elif w.endswith('s') and not w.endswith('ss'):
         s = w[:-1]

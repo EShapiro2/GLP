@@ -1,0 +1,7 @@
+Identity
+An *identity* is unique, and its party is known by it.
+A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Alice is a person.
+1. ○ Accountability. Alice is known by her identity and will be accountable for every act taken under it.
+Logic pragmas.
+Vocabulary: x is a person = person(x).

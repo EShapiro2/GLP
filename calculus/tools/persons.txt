@@ -1,0 +1,903 @@
+# The persons that each act requires (tools/persons.py).  A name before "by a fact" has the condition "x is a person".
+# A name after it is a person since only persons are in the fact of a condition.  Both spheres are here: the names of
+# their contracts are different.
+Acquaintance:1 Acquaint: Alice, Bob
+Acquaintance:2 Introduce: Alice, Bob, Carol
+Ads:1 Post: by a fact: Bob
+Ads:1 Send ad: by a fact: Alice, Bob
+Ads:1 Pass: by a fact: Alice, Bob, Carol
+Ads:2 Set profile: by a fact: Alice
+Ads:2 Show: by a fact: Alice, Bob
+Ads:3 View: by a fact: Alice, Bob
+Ads:3 Click: by a fact: Alice, Bob
+Anonymous Matching:1 Post: Alice
+Anonymous Matching:1 Tell: Bob; by a fact: Alice
+Anonymous Matching:1 Return: by a fact: Alice, Bob
+Anonymous Matching:1 Meet: Alice, Carol
+Anonymous Matching:1 Present: by a fact: Alice
+Anonymous Rendezvous:1 Make key: Alice
+Anonymous Rendezvous:1 Learn key: Alice
+Anonymous Rendezvous:1 Present: by a fact: Alice
+Anonymous Rendezvous:1 Match: by a fact: Alice, Bob
+AppStore:1 Open store: Carol
+AppStore:3 Trust store: Alice
+AppStore:3 Untrust store: by a fact: Alice
+AppStore:4 Install from store: by a fact: Alice
+AppStore:4 Give program: by a fact: Alice
+Auction:1 Send call: by a fact: Alice, Bob
+Auction:1 Forward call: by a fact: Alice, Bob, Carol
+Auction:2 Bid: by a fact: Alice, Bob
+Auction:3 Award: by a fact: Alice, Bob
+Auction:4 Pickup: by a fact: Alice, Bob
+Auction:5 Arrive: by a fact: Alice, Bob
+Auction:5 Driver arrive: by a fact: Alice, Bob
+Auction:6 Cancel: by a fact: Alice, Bob
+Backchannel Feeds:1 Back forward: by a fact: Alice, Bob, Carol, Dave
+Backed Community Bank:1 Leave: Bob
+Backed Community Bank:1 Officer leave: by a fact: Bob
+Backed Community Bank:1 Expel: by a fact: Alice, Bob
+Backed Community Bank:1 Officer expel: by a fact: Bob, Carol
+Backed Community Bank:1 Appoint: Bob; by a fact: Carol
+Backed Community Bank:1 Resign: by a fact: Bob
+Backed Community Bank:1 End officer: by a fact: Bob, Carol
+Backed Community Bank:1 Officer unfriend: by a fact: Bob
+Backed Community Bank:1 Swap for Orga: by a fact: Alice
+Backed Community Bank:1 Swap between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Pay for Orga: by a fact: Alice
+Backed Community Bank:1 Pay between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Deposit for Orga: by a fact: Alice
+Backed Community Bank:1 Deposit between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Deposit more for Orga: by a fact: Alice
+Backed Community Bank:1 Deposit more between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Deposit own coins for Orga: by a fact: Alice
+Backed Community Bank:1 Deposit own coins between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Deposit with the issuer for Orga: by a fact: Alice
+Backed Community Bank:1 Deposit with the issuer between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Deposit bond more for Orga: by a fact: Alice
+Backed Community Bank:1 Deposit bond more between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Deposit own bonds for Orga: by a fact: Alice
+Backed Community Bank:1 Deposit own bonds between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Deposit bond with the issuer for Orga: by a fact: Alice
+Backed Community Bank:1 Deposit bond with the issuer between organisations: by a fact: Alice, Bob
+Backed Community Bank:1 Pay issuer for Orga: by a fact: Alice
+Backed Community Bank:1 Redeem for Orga: by a fact: Alice
+Backed Community Bank:1 Redeem coin against bond for Orga: by a fact: Alice
+Backed Community Bank:1 Redeem bond for Orga: by a fact: Alice
+Backed Community Bank:1 Redeem bond against bond for Orga: by a fact: Alice
+Backed Community Bank:1 Pay accepted coins for Orga: by a fact: Alice
+Backed Community Bank:1 Pay own accepted coins for Orga: by a fact: Alice
+Backed Community Bank:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Backed Community Bank:2 Draw: by a fact: Alice
+Backed Community Bank:3 Record: by a fact: Alice
+Backed Community Bank:3 Record payment: by a fact: Alice
+Backed Community Bank:5 Insolvency: by a fact: Alice, Carol
+Backed Community Bank:5 End insolvency: by a fact: Carol
+Backed Community Bank:6 Ward acquaint: Alice, Bob
+Backed Community Bank:6 Ward befriend: Bob
+Backed Community Bank:6 Wards acquaint: Alice, Bob
+Backed Community Bank:6 Found by an organisation: Alice; by a fact: Carol
+Backed Community Bank:6 Propose: by a fact: Bob
+Backed Community Bank:6 Vote: Bob
+Backed Community Bank:6 Act: by a fact: Alice
+Backed Community Bank:6 Join: Bob; by a fact: Alice
+Backed Community Bank:6 Establish: by a fact: Alice
+Backed Community Bank:6 Amend: by a fact: Alice
+Backed Community Bank:6 Pay to Orga: by a fact: Alice
+Backed Community Bank:6 Deposit with Orga: by a fact: Alice
+Backed Community Bank:6 Deposit more with Orga: by a fact: Alice
+Backed Community Bank:6 Deposit own coins with Orga: by a fact: Alice
+Backed Community Bank:6 Deposit with the issuer with Orga: by a fact: Alice
+Backed Community Bank:6 Deposit bond more with Orga: by a fact: Alice
+Backed Community Bank:6 Deposit own bonds with Orga: by a fact: Alice
+Backed Community Bank:6 Deposit bond with the issuer with Orga: by a fact: Alice
+Backed Community Bank:6 Release for Orga: by a fact: Alice
+Backed Community Bank:6 Release to Orga: by a fact: Alice
+Backed Community Bank:6 Release between organisations: by a fact: Alice, Bob
+Backed Community Bank:6 Return for Orga: by a fact: Alice
+Backed Community Bank:6 Return to Orga: by a fact: Alice
+Backed Community Bank:6 Return between organisations: by a fact: Alice, Bob
+Backed Community Bank:6 Ask for Orga: by a fact: Alice
+Backed Community Bank:6 Accept for Orga: by a fact: Alice
+Backed Community Bank:6 Accept by bond for Orga: by a fact: Alice
+Backed Community Bank:7 Issue for Orga: by a fact: Alice
+Backed Community Bank:7 First issue for Orga: by a fact: Alice
+Backed Community Bank:7 Issue denominated bond for Orga: by a fact: Alice
+Basic Democratic Organ:1 Create: Alice
+Basic Democratic Organ:1 Found: Alice
+Basic Democratic Organ:5 Make guardian: Bob
+Basic Democratic Organ:5 Admit: Bob
+Booking:1 Book: by a fact: Alice
+Booking:2 Cancel: by a fact: Alice
+Central Bank:1 Leave: Bob
+Central Bank:1 Officer leave: by a fact: Bob
+Central Bank:1 Expel: by a fact: Alice, Bob
+Central Bank:1 Officer expel: by a fact: Bob, Carol
+Central Bank:2 Set policy rate: by a fact: Alice
+Central Bank:2 Vote on policy rate: by a fact: Carol
+Central Bank:2 Send policy rate: by a fact: Alice
+Central Bank:3 Lend: by a fact: Alice, Bob
+Central Bank:3 Vote to lend: by a fact: Bob, Carol
+Charter:1 Amend: by a fact: Alice
+Chat:1 Message: by a fact: Alice, Bob
+Chess:1 Start: by a fact: Alice, Bob
+Chess:1 Start as black: by a fact: Alice, Bob
+Chess:2 Move: by a fact: Alice, Bob
+Chess:2 Drawing move: by a fact: Alice, Bob
+Chess:3 Win: by a fact: Alice, Bob
+Chess:4 Time: by a fact: Alice, Bob
+Chess:5 Resign: by a fact: Alice, Bob
+Chess:6 Draw: by a fact: Alice, Bob
+Chess:6 Claim draw: by a fact: Alice, Bob
+Commercial Bank:1 Leave: Bob
+Commercial Bank:1 Officer leave: by a fact: Bob
+Commercial Bank:1 Expel: by a fact: Alice, Bob
+Commercial Bank:1 Officer expel: by a fact: Bob, Carol
+Commercial Bank:2 Bank deposit: by a fact: Bob
+Commercial Bank:2 Bank deposit own coins: by a fact: Bob
+Commercial Bank:3 Loan: by a fact: Alice, Bob
+Commercial Bank:3 Loan by the directors: by a fact: Alice, Bob
+Commercial Bank:3 Vote to lend: by a fact: Bob, Erin
+Commercial Bank:4 Set lending limit: by a fact: Alice, Carol
+Commercial Bank:4 Vote on lending limit: by a fact: Carol, Erin
+Community Bank:1 Draw: by a fact: Alice
+Community Market:1 Post listing: by a fact: Bob
+Community Market:1 Send listing: by a fact: Alice, Bob
+Community Market:1 Pass: by a fact: Alice, Bob, Carol
+Community Market:1 Withdraw listing: by a fact: Bob
+Community Market:2 Order: by a fact: Alice, Bob
+Community Market:3 Deliver: by a fact: Alice, Bob
+Community Market:4 Cancel: by a fact: Alice, Bob
+Community Market:4 Cancel for the buyer: by a fact: Alice, Bob
+Community Market:4 Cancel for the seller: by a fact: Alice, Bob
+Community Market:4 Seller cancel: by a fact: Alice, Bob
+Community Market:4 Seller cancel for the buyer: by a fact: Alice, Bob
+Community Market:4 Seller cancel for the seller: by a fact: Alice, Bob
+Community Market:5 Recommend: by a fact: Alice, Bob
+Community Network:1 Set stake: by a fact: Alice
+Community Network:1 Send stake: by a fact: Bob
+Community Network:2 Send arbiter: by a fact: Bob, Carol
+Community Network:2 Raise: by a fact: Alice, Carol
+Community Network:2 Provider raise: by a fact: Bob, Carol
+Community Network:2 Arbitrate: by a fact: Carol
+Community Network:2 Arbitrate for the customer: by a fact: Carol
+Community Network:2 Arbitrate for the provider: by a fact: Carol
+Community Network:2 Arbitrate without fee: by a fact: Carol
+Community Network:2 Arbitrate for the customer without fee: by a fact: Carol
+Community Network:2 Arbitrate for the provider without fee: by a fact: Carol
+Community Network:2 Arbitrate for the fee: by a fact: Carol
+Community Network:3 Found: Alice
+Community Network:3 Join: Bob; by a fact: Alice
+Constitution:1 Join: Bob; by a fact: Alice
+Constitution:2 Expel: by a fact: Alice, Bob
+Constitution:2 Officer expel: by a fact: Bob, Carol
+Constitution:3 Amend: by a fact: Alice
+Consumers' Cooperative:1 Join: Bob; by a fact: Alice
+Consumers' Cooperative:1 Set fee: by a fact: Bob
+Consumers' Cooperative:1 Pay fee: Bob
+Consumers' Cooperative:2 Sell: Erin; by a fact: Carol
+DAO:2 Join: by a fact: Alice, Bob
+Digital Acquaintance:1 Acquaint: Alice, Bob
+Digital Acquaintance:2 Introduce: Alice, Bob, Carol
+Digital Ads:1 Post: by a fact: Bob
+Digital Ads:1 Send ad: by a fact: Alice, Bob
+Digital Ads:1 Pass: by a fact: Alice, Bob, Carol
+Digital Ads:2 Set profile: by a fact: Alice
+Digital Ads:2 Show: by a fact: Alice, Bob
+Digital Ads:3 View: by a fact: Alice, Bob
+Digital Ads:3 Click: by a fact: Alice, Bob
+Digital Auction:1 Send call: by a fact: Alice, Bob
+Digital Auction:1 Forward call: by a fact: Alice, Bob, Carol
+Digital Auction:2 Bid: by a fact: Alice, Bob
+Digital Auction:3 Award: by a fact: Alice, Bob
+Digital Auction:4 Pickup: by a fact: Alice, Bob
+Digital Auction:5 Arrive: by a fact: Alice, Bob
+Digital Auction:5 Driver arrive: by a fact: Alice, Bob
+Digital Auction:6 Cancel: by a fact: Alice, Bob
+Digital Backchannel Feeds:1 Back forward: by a fact: Alice, Bob, Carol, Dave
+Digital Backed Community Bank:1 Leave: Bob
+Digital Backed Community Bank:1 Officer leave: by a fact: Bob
+Digital Backed Community Bank:1 Expel: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Officer expel: by a fact: Bob, Carol
+Digital Backed Community Bank:1 Appoint: Bob; by a fact: Carol
+Digital Backed Community Bank:1 Resign: by a fact: Bob
+Digital Backed Community Bank:1 End officer: by a fact: Bob, Carol
+Digital Backed Community Bank:1 Officer unfriend: by a fact: Bob
+Digital Backed Community Bank:1 Swap for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Swap between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Pay for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Pay between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Deposit for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Deposit between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Deposit more for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Deposit more between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Deposit own coins for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Deposit own coins between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Deposit with the issuer for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Deposit with the issuer between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Deposit bond more for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Deposit bond more between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Deposit own bonds for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Deposit own bonds between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Deposit bond with the issuer for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Deposit bond with the issuer between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:1 Pay issuer for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Redeem for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Redeem coin against bond for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Redeem bond for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Redeem bond against bond for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Pay accepted coins for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Pay own accepted coins for Orga: by a fact: Alice
+Digital Backed Community Bank:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Digital Backed Community Bank:2 Draw: by a fact: Alice
+Digital Backed Community Bank:3 Record: by a fact: Alice
+Digital Backed Community Bank:3 Record payment: by a fact: Alice
+Digital Backed Community Bank:5 Insolvency: by a fact: Alice, Carol
+Digital Backed Community Bank:5 End insolvency: by a fact: Carol
+Digital Backed Community Bank:6 Ward acquaint: Alice, Bob
+Digital Backed Community Bank:6 Ward befriend: Bob
+Digital Backed Community Bank:6 Wards acquaint: Alice, Bob
+Digital Backed Community Bank:6 Found by an organisation: Alice; by a fact: Carol
+Digital Backed Community Bank:6 Propose: by a fact: Bob
+Digital Backed Community Bank:6 Vote: Bob
+Digital Backed Community Bank:6 Act: by a fact: Alice
+Digital Backed Community Bank:6 Join: Bob; by a fact: Alice
+Digital Backed Community Bank:6 Establish: by a fact: Alice
+Digital Backed Community Bank:6 Amend: by a fact: Alice
+Digital Backed Community Bank:6 Pay to Orga: by a fact: Alice
+Digital Backed Community Bank:6 Deposit with Orga: by a fact: Alice
+Digital Backed Community Bank:6 Deposit more with Orga: by a fact: Alice
+Digital Backed Community Bank:6 Deposit own coins with Orga: by a fact: Alice
+Digital Backed Community Bank:6 Deposit with the issuer with Orga: by a fact: Alice
+Digital Backed Community Bank:6 Deposit bond more with Orga: by a fact: Alice
+Digital Backed Community Bank:6 Deposit own bonds with Orga: by a fact: Alice
+Digital Backed Community Bank:6 Deposit bond with the issuer with Orga: by a fact: Alice
+Digital Backed Community Bank:6 Release for Orga: by a fact: Alice
+Digital Backed Community Bank:6 Release to Orga: by a fact: Alice
+Digital Backed Community Bank:6 Release between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:6 Return for Orga: by a fact: Alice
+Digital Backed Community Bank:6 Return to Orga: by a fact: Alice
+Digital Backed Community Bank:6 Return between organisations: by a fact: Alice, Bob
+Digital Backed Community Bank:6 Ask for Orga: by a fact: Alice
+Digital Backed Community Bank:6 Accept for Orga: by a fact: Alice
+Digital Backed Community Bank:6 Accept by bond for Orga: by a fact: Alice
+Digital Backed Community Bank:7 Issue for Orga: by a fact: Alice
+Digital Backed Community Bank:7 First issue for Orga: by a fact: Alice
+Digital Backed Community Bank:7 Issue denominated bond for Orga: by a fact: Alice
+Digital Basic Democratic Organ:1 Create: Alice
+Digital Basic Democratic Organ:1 Found: Alice
+Digital Basic Democratic Organ:5 Make guardian: Bob
+Digital Basic Democratic Organ:5 Admit: Bob
+Digital Booking:1 Book: by a fact: Alice
+Digital Booking:2 Cancel: by a fact: Alice
+Digital Central Bank:1 Leave: Bob
+Digital Central Bank:1 Officer leave: by a fact: Bob
+Digital Central Bank:1 Expel: by a fact: Alice, Bob
+Digital Central Bank:1 Officer expel: by a fact: Bob, Carol
+Digital Central Bank:2 Set policy rate: by a fact: Alice
+Digital Central Bank:2 Vote on policy rate: by a fact: Carol
+Digital Central Bank:2 Send policy rate: by a fact: Alice
+Digital Central Bank:3 Lend: by a fact: Alice, Bob
+Digital Central Bank:3 Vote to lend: by a fact: Bob, Carol
+Digital Charter:1 Amend: by a fact: Alice
+Digital Chat:1 Message: by a fact: Alice, Bob
+Digital Chess:1 Start: by a fact: Alice, Bob
+Digital Chess:1 Start as black: by a fact: Alice, Bob
+Digital Chess:2 Move: by a fact: Alice, Bob
+Digital Chess:2 Drawing move: by a fact: Alice, Bob
+Digital Chess:3 Win: by a fact: Alice, Bob
+Digital Chess:4 Time: by a fact: Alice, Bob
+Digital Chess:5 Resign: by a fact: Alice, Bob
+Digital Chess:6 Draw: by a fact: Alice, Bob
+Digital Chess:6 Claim draw: by a fact: Alice, Bob
+Digital Commercial Bank:1 Leave: Bob
+Digital Commercial Bank:1 Officer leave: by a fact: Bob
+Digital Commercial Bank:1 Expel: by a fact: Alice, Bob
+Digital Commercial Bank:1 Officer expel: by a fact: Bob, Carol
+Digital Commercial Bank:2 Bank deposit: by a fact: Bob
+Digital Commercial Bank:2 Bank deposit own coins: by a fact: Bob
+Digital Commercial Bank:3 Loan: by a fact: Alice, Bob
+Digital Commercial Bank:3 Loan by the directors: by a fact: Alice, Bob
+Digital Commercial Bank:3 Vote to lend: by a fact: Bob, Erin
+Digital Commercial Bank:4 Set lending limit: by a fact: Alice, Carol
+Digital Commercial Bank:4 Vote on lending limit: by a fact: Carol, Erin
+Digital Community Bank:1 Draw: by a fact: Alice
+Digital Community Market:1 Post listing: by a fact: Bob
+Digital Community Market:1 Send listing: by a fact: Alice, Bob
+Digital Community Market:1 Pass: by a fact: Alice, Bob, Carol
+Digital Community Market:1 Withdraw listing: by a fact: Bob
+Digital Community Market:2 Order: by a fact: Alice, Bob
+Digital Community Market:3 Deliver: by a fact: Alice, Bob
+Digital Community Market:4 Cancel: by a fact: Alice, Bob
+Digital Community Market:4 Cancel for the buyer: by a fact: Alice, Bob
+Digital Community Market:4 Cancel for the seller: by a fact: Alice, Bob
+Digital Community Market:4 Seller cancel: by a fact: Alice, Bob
+Digital Community Market:4 Seller cancel for the buyer: by a fact: Alice, Bob
+Digital Community Market:4 Seller cancel for the seller: by a fact: Alice, Bob
+Digital Community Market:5 Recommend: by a fact: Alice, Bob
+Digital Community Network:1 Set stake: by a fact: Alice
+Digital Community Network:1 Send stake: by a fact: Bob
+Digital Community Network:2 Send arbiter: by a fact: Bob, Carol
+Digital Community Network:2 Raise: by a fact: Alice, Carol
+Digital Community Network:2 Provider raise: by a fact: Bob, Carol
+Digital Community Network:2 Arbitrate: by a fact: Carol
+Digital Community Network:2 Arbitrate for the customer: by a fact: Carol
+Digital Community Network:2 Arbitrate for the provider: by a fact: Carol
+Digital Community Network:2 Arbitrate without fee: by a fact: Carol
+Digital Community Network:2 Arbitrate for the customer without fee: by a fact: Carol
+Digital Community Network:2 Arbitrate for the provider without fee: by a fact: Carol
+Digital Community Network:2 Arbitrate for the fee: by a fact: Carol
+Digital Community Network:3 Found: Alice
+Digital Community Network:3 Join: Bob; by a fact: Alice
+Digital Constitution:1 Join: Bob; by a fact: Alice
+Digital Constitution:2 Expel: by a fact: Alice, Bob
+Digital Constitution:2 Officer expel: by a fact: Bob, Carol
+Digital Constitution:3 Amend: by a fact: Alice
+Digital Consumers' Cooperative:1 Join: Bob; by a fact: Alice
+Digital Consumers' Cooperative:1 Set fee: by a fact: Bob
+Digital Consumers' Cooperative:1 Pay fee: Bob
+Digital Consumers' Cooperative:2 Sell: Erin; by a fact: Carol
+Digital DAO:2 Join: by a fact: Alice, Bob
+Digital Disputes:1 Raise: by a fact: Alice, Bob, Carol
+Digital Disputes:2 Decide: by a fact: Alice, Bob, Carol
+Digital Distrust:1 Distrust: Alice, Carol
+Digital Distrust:1 Distrust friend: Alice, Carol
+Digital Distrust:2 Cease: by a fact: Alice, Carol
+Digital Encounters:1 Open place: Alice
+Digital Encounters:1 Close place: by a fact: Alice
+Digital Encounters:2 Encounter: Alice, Bob
+Digital Feeds:2 Deliver: by a fact: Alice, Bob, Carol
+Digital Feeds:3 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
+Digital Feeds:3 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
+Digital Financial Organisation:1 Issue for Orga: by a fact: Alice
+Digital Financial Organisation:1 First issue for Orga: by a fact: Alice
+Digital Financial Organisation:1 Issue denominated bond for Orga: by a fact: Alice
+Digital Financial Organisation:1 Swap for Orga: by a fact: Alice
+Digital Financial Organisation:1 Swap between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Pay for Orga: by a fact: Alice
+Digital Financial Organisation:1 Pay to Orga: by a fact: Alice
+Digital Financial Organisation:1 Pay between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Deposit for Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit with Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Deposit more for Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit more with Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit more between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Deposit own coins for Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit own coins with Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit own coins between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Deposit with the issuer for Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit with the issuer with Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit with the issuer between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Deposit bond more for Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit bond more with Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit bond more between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Deposit own bonds for Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit own bonds with Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit own bonds between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Deposit bond with the issuer for Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit bond with the issuer with Orga: by a fact: Alice
+Digital Financial Organisation:1 Deposit bond with the issuer between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Release for Orga: by a fact: Alice
+Digital Financial Organisation:1 Release to Orga: by a fact: Alice
+Digital Financial Organisation:1 Release between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Return for Orga: by a fact: Alice
+Digital Financial Organisation:1 Return to Orga: by a fact: Alice
+Digital Financial Organisation:1 Return between organisations: by a fact: Alice, Bob
+Digital Financial Organisation:1 Pay issuer for Orga: by a fact: Alice
+Digital Financial Organisation:1 Redeem for Orga: by a fact: Alice
+Digital Financial Organisation:1 Redeem coin against bond for Orga: by a fact: Alice
+Digital Financial Organisation:1 Redeem bond for Orga: by a fact: Alice
+Digital Financial Organisation:1 Redeem bond against bond for Orga: by a fact: Alice
+Digital Financial Organisation:1 Ask for Orga: by a fact: Alice
+Digital Financial Organisation:1 Accept for Orga: by a fact: Alice
+Digital Financial Organisation:1 Accept by bond for Orga: by a fact: Alice
+Digital Financial Organisation:1 Pay accepted coins for Orga: by a fact: Alice
+Digital Financial Organisation:1 Pay own accepted coins for Orga: by a fact: Alice
+Digital Financial Organisation:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Digital Foundation:1 Join: Bob; by a fact: Alice
+Digital Foundation:2 Amend: by a fact: Alice
+Digital Friendship:1 Befriend: Alice, Bob
+Digital Friendship:2 Unfriend: Alice, Bob
+Digital Gigs:1 Post job: by a fact: Alice
+Digital Gigs:1 Send job: by a fact: Alice, Bob
+Digital Gigs:1 Pass: by a fact: Alice, Bob, Carol
+Digital Gigs:1 Withdraw job: by a fact: Alice
+Digital Gigs:2 Engage: by a fact: Alice, Bob
+Digital Gigs:3 Deliver: by a fact: Alice, Bob
+Digital Gigs:4 Accept work: by a fact: Alice, Bob
+Digital Gigs:4 Reject: by a fact: Alice, Bob, Carol
+Digital Gigs:5 Cancel: by a fact: Alice, Bob
+Digital Gigs:5 Cancel for the client: by a fact: Alice, Bob
+Digital Gigs:5 Cancel for the worker: by a fact: Alice, Bob
+Digital Gigs:5 Worker cancel: by a fact: Alice, Bob
+Digital Gigs:5 Worker cancel for the client: by a fact: Alice, Bob
+Digital Gigs:5 Worker cancel for the worker: by a fact: Alice, Bob
+Digital Gigs:5 Lapse: by a fact: Alice, Bob
+Digital Gigs:6 Recommend: by a fact: Alice, Bob
+Digital Gossip:1 Post: Alice
+Digital Gossip:2 Tell: Bob; by a fact: Alice
+Digital Groups:1 Message: by a fact: Alice, Bob
+Digital Groups:3 Unfriend: Alice, Bob
+Digital Groups:3 Join: by a fact: Alice, Bob
+Digital Groups:4 Post: by a fact: Alice, Bob
+Digital Groups:4 Deliver: by a fact: Alice, Carol
+Digital Guardians:1 Create: Alice
+Digital Guardians:2 Make guardian: Bob
+Digital Guardians:3 Person unfriend: Alice, Bob
+Digital Guardians:3 Ward acquaint: Alice, Bob
+Digital Guardians:3 Ward befriend: Bob
+Digital Guardians:3 Unfriend: Bob
+Digital Guardians:4 Wards acquaint: Alice, Bob
+Digital Labelled Overlay:1 Labeled point friend: by a fact: Alice, Bob, Dave
+Digital Labelled Overlay:2 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
+Digital Labelled Overlay:2 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
+Digital Labelled Overlay:3 Labeled unpoint: by a fact: Alice, Carol, Dave
+Digital Labelled Overlay:3 Labeled unpoint self: by a fact: Alice, Dave
+Digital Labelled Overlay:4 Point friend: by a fact: Alice, Bob
+Digital Labelled Overlay:4 Unpoint friend: by a fact: Alice, Bob
+Digital Library:2 Lend: by a fact: Alice, Bob
+Digital Library:3 Return: by a fact: Alice, Bob
+Digital Liquid Cooperative:1 Delegate: by a fact: Bob, Carol
+Digital Liquid Cooperative:1 Revoke: by a fact: Bob, Carol
+Digital Liquid Cooperative:2 Count: by a fact: Bob, Carol
+Digital Liquid DAO:1 Delegate: by a fact: Carol, Dave
+Digital Liquid DAO:1 Delegate own: by a fact: Alice, Dave
+Digital Liquid DAO:1 Delegate to the steward: by a fact: Alice, Carol
+Digital Liquid DAO:2 Revoke: by a fact: Carol, Dave
+Digital Liquid DAO:2 Revoke own: by a fact: Alice, Dave
+Digital Liquid DAO:3 Count for: by a fact: Carol, Dave
+Digital Liquid DAO:3 Count own for: by a fact: Alice, Dave
+Digital Liquid DAO:3 Count against: by a fact: Carol, Dave
+Digital Liquid DAO:3 Count own against: by a fact: Alice, Dave
+Digital Local Overlay:1 Point friend: by a fact: Alice, Bob
+Digital Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
+Digital Local Overlay:3 Unpoint: by a fact: Alice, Bob
+Digital Local Overlay:4 Share: by a fact: Alice, Bob
+Digital Local Overlay:4 Send location: by a fact: Alice, Bob
+Digital Local Overlay:4 Stop sharing: by a fact: Alice, Bob
+Digital Lodging:1 Post listing: by a fact: Bob
+Digital Lodging:1 Send listing: by a fact: Alice, Bob
+Digital Lodging:1 Pass: by a fact: Alice, Bob, Carol
+Digital Lodging:1 Withdraw listing: by a fact: Bob
+Digital Lodging:2 Book: by a fact: Alice, Bob
+Digital Lodging:3 Check in: by a fact: Alice, Bob
+Digital Lodging:3 Check out: by a fact: Alice, Bob
+Digital Lodging:4 Cancel: by a fact: Alice, Bob
+Digital Lodging:4 Cancel for the traveller: by a fact: Alice, Bob
+Digital Lodging:4 Cancel for the host: by a fact: Alice, Bob
+Digital Lodging:4 Host cancel: by a fact: Alice, Bob
+Digital Lodging:4 Host cancel for the traveller: by a fact: Alice, Bob
+Digital Lodging:4 Host cancel for the host: by a fact: Alice, Bob
+Digital Lodging:4 No-show: by a fact: Alice, Bob
+Digital Lodging:5 Raise: by a fact: Alice, Bob, Carol
+Digital Lodging:5 Provider raise: by a fact: Alice, Bob, Carol
+Digital Lodging:6 Recommend: by a fact: Alice, Bob
+Digital Matching:1 Return: by a fact: Alice, Bob
+Digital Matching:2 Meet: Alice, Carol
+Digital Mutual Credit:1 Leave: Bob
+Digital Mutual Credit:1 Officer leave: by a fact: Bob
+Digital Mutual Credit:1 Leave owed nothing: by a fact: Bob
+Digital Mutual Credit:1 Officer leave owed nothing: by a fact: Bob
+Digital Mutual Credit:2 Redeem member's coin: by a fact: Alice, Bob
+Digital Mutual Credit:3 Swap for Orga: by a fact: Alice
+Digital Mutual Credit:3 Pay to Orga: by a fact: Alice
+Digital Mutual Credit:3 Deposit with Orga: by a fact: Alice
+Digital Mutual Credit:3 Deposit more with Orga: by a fact: Alice
+Digital Mutual Credit:3 Deposit own coins with Orga: by a fact: Alice
+Digital Mutual Credit:3 Redeem bond for Orga: by a fact: Alice
+Digital Nonprofit:1 Pay for Orga: by a fact: Alice
+Digital Nonprofit:1 Pay issuer for Orga: by a fact: Alice
+Digital Nonprofit:1 Pay accepted coins for Orga: by a fact: Alice
+Digital Nonprofit:1 Pay own accepted coins for Orga: by a fact: Alice
+Digital Nonprofit:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Digital Organisation:1 Create: Alice
+Digital Organisation:1 Found: Alice
+Digital Organisation:1 Found by an organisation: Alice; by a fact: Carol
+Digital Organisation:2 Propose: by a fact: Bob
+Digital Organisation:2 Vote: Bob
+Digital Organisation:2 Act: by a fact: Alice
+Digital Organisation:3 Join: Bob; by a fact: Alice
+Digital Organisation:3 Leave: Bob
+Digital Organisation:3 Officer leave: by a fact: Bob
+Digital Organisation:3 Expel: by a fact: Alice, Bob
+Digital Organisation:3 Officer expel: by a fact: Bob, Carol
+Digital Organisation:4 Make guardian: Bob
+Digital Organisation:4 Appoint: Bob; by a fact: Carol
+Digital Organisation:4 Establish: by a fact: Alice
+Digital Organisation:4 Resign: by a fact: Bob
+Digital Organisation:4 End officer: by a fact: Bob, Carol
+Digital Organisation:4 Officer unfriend: by a fact: Bob
+Digital Organisation:4 Retired officer: by a fact: Bob
+Digital Organisation:5 Amend: by a fact: Alice
+Digital Overlay:1 Point friend: by a fact: Alice, Bob
+Digital Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
+Digital Overlay:3 Unpoint: by a fact: Alice, Bob
+Digital Partnership:1 Join: Bob; by a fact: Alice
+Digital Programs:2 Trust: by a fact: Alice, Carol
+Digital Programs:2 Untrust: by a fact: Alice, Carol
+Digital Programs:3 Offer: by a fact: Alice, Carol
+Digital Programs:3 Carry own: by a fact: Frank, Grace
+Digital Programs:3 Carry: by a fact: Carol, Frank, Grace
+Digital Programs:4 Install: by a fact: Alice, Carol
+Digital Programs:5 Invite: by a fact: Alice, Bob, Carol
+Digital Programs:6 Leave participant: by a fact: Alice, Bob, Carol
+Digital Promoted Gossip:1 Post: Alice
+Digital Promoted Gossip:2 Tell: Bob; by a fact: Alice
+Digital Promoted Gossip:3 Keep: by a fact: Alice
+Digital Recommendations:1 Recommend: by a fact: Alice, Bob
+Digital Recommendations:2 Show: by a fact: Alice, Bob, Carol
+Digital Recommendations:3 Withdraw: by a fact: Alice, Bob
+Digital Recommendations:3 Withdraw shown: by a fact: Alice, Bob, Carol
+Digital Resilient Feeds:1 Redundant point: by a fact: Alice, Bob, Carol
+Digital Rides:1 Award: by a fact: Alice, Bob
+Digital Rides:1 Arrive: by a fact: Alice, Bob
+Digital Rides:1 Driver arrive: by a fact: Alice, Bob
+Digital Rides:1 Cancel: by a fact: Alice, Bob
+Digital Rides:1 Arrive in full: by a fact: Alice, Bob
+Digital Rides:1 Driver arrive in full: by a fact: Alice, Bob
+Digital Rides:1 Cancel for the rider: by a fact: Alice, Bob
+Digital Second-Score Auction:1 Point transitive: by a fact: Alice, Bob, Carol
+Digital Second-Score Auction:2 Award: by a fact: Alice, Bob
+Digital Second-Score Auction:3 Arrive: by a fact: Alice, Bob
+Digital Second-Score Auction:3 Driver arrive: by a fact: Alice, Bob
+Digital Second-Score Auction:4 Cancel: by a fact: Alice, Bob
+Digital Separating Distrust:1 Befriend: Alice, Bob
+Digital Shareholding Corporation:1 Set dividend: by a fact: Alice
+Digital Shareholding Corporation:1 Vote on dividend: by a fact: Erin
+Digital Shareholding Corporation:1 Claim: by a fact: Bob
+Digital Shareholding Corporation:1 Claim own coins: by a fact: Bob
+Digital Shareholding Corporation:1 Claim coins of the corporation: by a fact: Bob
+Digital Shareholding Corporation:2 Officer expel: by a fact: Bob, Carol
+Digital Shareholding Corporation:2 Appoint: Bob; by a fact: Carol
+Digital Shareholding Corporation:2 Establish: by a fact: Alice
+Digital Shareholding Corporation:2 End officer: by a fact: Bob, Carol
+Digital Shareholding Corporation:2 Amend: by a fact: Alice
+Digital Shareholding Corporation:3 Register: Alice
+Digital Shareholding Corporation:3 Register more: by a fact: Alice
+Digital Shareholding Corporation:3 Withdraw: by a fact: Alice
+Digital Shareholding Corporation:4 Issue for Orga: by a fact: Alice
+Digital Short Feeds:1 Shorten: by a fact: Alice, Bob, Carol, Dave
+Digital Signing:1 Sign: Alice
+Digital Signing:2 Forward: Alice, Bob
+Digital Signing:2 Carry own: by a fact: Dave, Erin
+Digital Signing:2 Carry: by a fact: Dave, Erin
+Digital Single-Person Company:1 Join: Bob; by a fact: Alice
+Digital Trading Company:1 Buy: Dave; by a fact: Alice
+Digital Trading Company:2 Receive: by a fact: Bob
+Digital Trading Company:3 Sell: Erin; by a fact: Carol
+Digital Ward:1 Create: Alice
+Digital Ward:2 Retire: by a fact: Alice
+Digital Ward:3 Undertake: by a fact: Alice
+Digital Warded Groups:1 Message: Alice
+Digital Warded Groups:1 Post: Bob
+Digital Warded Groups:1 Post own: Alice
+Digital Warded Groups:2 Create: Alice
+Digital Warded Groups:2 Close: Alice
+Digital Warded Groups:3 Join: Alice, Bob
+Digital Warded Groups:3 Unfriend: Bob
+Digital Warded Groups:3 Ward join: Alice, Bob
+Digital Warded Groups:3 Guardian join: Alice
+Digital Warded Groups:3 Ward add: Bob
+Digital Warded Signing:3 Forward to a ward: Alice
+Digital Warnings:1 Warn: by a fact: Alice, Bob
+Digital Warnings:2 Answer: Bob; by a fact: Alice
+Digital Warnings:3 Withdraw: Alice; by a fact: Bob
+Digital Warnings:3 Annul: by a fact: Alice, Bob, Carol
+Digital Warnings:4 Expel: by a fact: Alice, Bob
+Digital Warnings:4 Officer expel: by a fact: Bob, Carol
+Digital Websites:1 Open: Alice
+Digital Websites:2 Publish: Alice
+Digital Websites:2 Supersede: Alice
+Digital Websites:2 Supersede homepage: Alice
+Digital Websites:2 Retract: Alice
+Digital Websites:3 Read: Bob; by a fact: Alice
+Digital Websites:3 Send: by a fact: Alice, Bob
+Digital Websites:3 Read homepage: Bob; by a fact: Alice
+Digital Websites:3 Send homepage: by a fact: Alice, Bob
+Digital Workers' Cooperative:1 Pay for work: by a fact: Alice, Bob
+Digital Workers' Cooperative:1 Vote to pay: by a fact: Bob, Carol
+Digital Workers' Cooperative:2 Distribute: by a fact: Alice, Bob
+Digital Workers' Cooperative:2 Vote to distribute: by a fact: Bob, Carol
+Directory:1 Open directory: Carol
+Directory:2 Ask to verify: Alice
+Directory:2 List me: Alice
+Directory:2 List me unshown: Alice
+Directory:2 Supply: by a fact: Alice
+Directory:2 Supply unshown: by a fact: Alice
+Directory:2 Delist me: by a fact: Alice
+Directory:2 Delist me unshown: by a fact: Alice
+Directory:3 Lookup: Bob
+Directory:3 Give link: by a fact: Alice, Bob
+Directory:3 Lookup by address: Bob
+Directory:3 Give link by address: by a fact: Alice, Bob
+Disputes:1 Raise: by a fact: Alice, Bob, Carol
+Disputes:2 Decide: by a fact: Alice, Bob, Carol
+Distrust:1 Distrust: Alice, Carol
+Distrust:1 Distrust friend: Alice, Carol
+Distrust:2 Cease: by a fact: Alice, Carol
+Encounters:1 Open place: Alice
+Encounters:1 Close place: by a fact: Alice
+Encounters:2 Encounter: Alice, Bob
+Feeds:2 Deliver: by a fact: Alice, Bob, Carol
+Feeds:3 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
+Feeds:3 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
+Financial Organisation:1 Issue for Orga: by a fact: Alice
+Financial Organisation:1 First issue for Orga: by a fact: Alice
+Financial Organisation:1 Issue denominated bond for Orga: by a fact: Alice
+Financial Organisation:1 Swap for Orga: by a fact: Alice
+Financial Organisation:1 Swap between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Pay for Orga: by a fact: Alice
+Financial Organisation:1 Pay to Orga: by a fact: Alice
+Financial Organisation:1 Pay between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Deposit for Orga: by a fact: Alice
+Financial Organisation:1 Deposit with Orga: by a fact: Alice
+Financial Organisation:1 Deposit between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Deposit more for Orga: by a fact: Alice
+Financial Organisation:1 Deposit more with Orga: by a fact: Alice
+Financial Organisation:1 Deposit more between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Deposit own coins for Orga: by a fact: Alice
+Financial Organisation:1 Deposit own coins with Orga: by a fact: Alice
+Financial Organisation:1 Deposit own coins between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Deposit with the issuer for Orga: by a fact: Alice
+Financial Organisation:1 Deposit with the issuer with Orga: by a fact: Alice
+Financial Organisation:1 Deposit with the issuer between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Deposit bond more for Orga: by a fact: Alice
+Financial Organisation:1 Deposit bond more with Orga: by a fact: Alice
+Financial Organisation:1 Deposit bond more between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Deposit own bonds for Orga: by a fact: Alice
+Financial Organisation:1 Deposit own bonds with Orga: by a fact: Alice
+Financial Organisation:1 Deposit own bonds between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Deposit bond with the issuer for Orga: by a fact: Alice
+Financial Organisation:1 Deposit bond with the issuer with Orga: by a fact: Alice
+Financial Organisation:1 Deposit bond with the issuer between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Release for Orga: by a fact: Alice
+Financial Organisation:1 Release to Orga: by a fact: Alice
+Financial Organisation:1 Release between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Return for Orga: by a fact: Alice
+Financial Organisation:1 Return to Orga: by a fact: Alice
+Financial Organisation:1 Return between organisations: by a fact: Alice, Bob
+Financial Organisation:1 Pay issuer for Orga: by a fact: Alice
+Financial Organisation:1 Redeem for Orga: by a fact: Alice
+Financial Organisation:1 Redeem coin against bond for Orga: by a fact: Alice
+Financial Organisation:1 Redeem bond for Orga: by a fact: Alice
+Financial Organisation:1 Redeem bond against bond for Orga: by a fact: Alice
+Financial Organisation:1 Ask for Orga: by a fact: Alice
+Financial Organisation:1 Accept for Orga: by a fact: Alice
+Financial Organisation:1 Accept by bond for Orga: by a fact: Alice
+Financial Organisation:1 Pay accepted coins for Orga: by a fact: Alice
+Financial Organisation:1 Pay own accepted coins for Orga: by a fact: Alice
+Financial Organisation:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Foundation:1 Join: Bob; by a fact: Alice
+Foundation:2 Amend: by a fact: Alice
+Friendship:1 Befriend: Alice, Bob
+Friendship:2 Unfriend: Alice, Bob
+Gigs:1 Post job: by a fact: Alice
+Gigs:1 Send job: by a fact: Alice, Bob
+Gigs:1 Pass: by a fact: Alice, Bob, Carol
+Gigs:1 Withdraw job: by a fact: Alice
+Gigs:2 Engage: by a fact: Alice, Bob
+Gigs:3 Deliver: by a fact: Alice, Bob
+Gigs:4 Accept work: by a fact: Alice, Bob
+Gigs:4 Reject: by a fact: Alice, Bob, Carol
+Gigs:5 Cancel: by a fact: Alice, Bob
+Gigs:5 Cancel for the client: by a fact: Alice, Bob
+Gigs:5 Cancel for the worker: by a fact: Alice, Bob
+Gigs:5 Worker cancel: by a fact: Alice, Bob
+Gigs:5 Worker cancel for the client: by a fact: Alice, Bob
+Gigs:5 Worker cancel for the worker: by a fact: Alice, Bob
+Gigs:5 Lapse: by a fact: Alice, Bob
+Gigs:6 Recommend: by a fact: Alice, Bob
+Gossip:1 Post: Alice
+Gossip:2 Tell: Bob; by a fact: Alice
+Groups:1 Message: by a fact: Alice, Bob
+Groups:3 Unfriend: Alice, Bob
+Groups:3 Join: by a fact: Alice, Bob
+Groups:4 Post: by a fact: Alice, Bob
+Groups:4 Deliver: by a fact: Alice, Carol
+Guardians:1 Create: Alice
+Guardians:2 Make guardian: Bob
+Guardians:3 Person unfriend: Alice, Bob
+Guardians:3 Ward acquaint: Alice, Bob
+Guardians:3 Ward befriend: Bob
+Guardians:3 Unfriend: Bob
+Guardians:4 Wards acquaint: Alice, Bob
+Labelled Overlay:1 Labeled point friend: by a fact: Alice, Bob, Dave
+Labelled Overlay:2 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
+Labelled Overlay:2 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
+Labelled Overlay:3 Labeled unpoint: by a fact: Alice, Carol, Dave
+Labelled Overlay:3 Labeled unpoint self: by a fact: Alice, Dave
+Labelled Overlay:4 Point friend: by a fact: Alice, Bob
+Labelled Overlay:4 Unpoint friend: by a fact: Alice, Bob
+Library:2 Lend: by a fact: Alice, Bob
+Library:3 Return: by a fact: Alice, Bob
+Liquid Cooperative:1 Delegate: by a fact: Bob, Carol
+Liquid Cooperative:1 Revoke: by a fact: Bob, Carol
+Liquid Cooperative:2 Count: by a fact: Bob, Carol
+Liquid DAO:1 Delegate: by a fact: Carol, Dave
+Liquid DAO:1 Delegate own: by a fact: Alice, Dave
+Liquid DAO:1 Delegate to the steward: by a fact: Alice, Carol
+Liquid DAO:2 Revoke: by a fact: Carol, Dave
+Liquid DAO:2 Revoke own: by a fact: Alice, Dave
+Liquid DAO:3 Count for: by a fact: Carol, Dave
+Liquid DAO:3 Count own for: by a fact: Alice, Dave
+Liquid DAO:3 Count against: by a fact: Carol, Dave
+Liquid DAO:3 Count own against: by a fact: Alice, Dave
+Local Overlay:1 Point friend: by a fact: Alice, Bob
+Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
+Local Overlay:3 Unpoint: by a fact: Alice, Bob
+Local Overlay:4 Share: by a fact: Alice, Bob
+Local Overlay:4 Send location: by a fact: Alice, Bob
+Local Overlay:4 Stop sharing: by a fact: Alice, Bob
+Lodging:1 Post listing: by a fact: Bob
+Lodging:1 Send listing: by a fact: Alice, Bob
+Lodging:1 Pass: by a fact: Alice, Bob, Carol
+Lodging:1 Withdraw listing: by a fact: Bob
+Lodging:2 Book: by a fact: Alice, Bob
+Lodging:3 Check in: by a fact: Alice, Bob
+Lodging:3 Check out: by a fact: Alice, Bob
+Lodging:4 Cancel: by a fact: Alice, Bob
+Lodging:4 Cancel for the traveller: by a fact: Alice, Bob
+Lodging:4 Cancel for the host: by a fact: Alice, Bob
+Lodging:4 Host cancel: by a fact: Alice, Bob
+Lodging:4 Host cancel for the traveller: by a fact: Alice, Bob
+Lodging:4 Host cancel for the host: by a fact: Alice, Bob
+Lodging:4 No-show: by a fact: Alice, Bob
+Lodging:5 Raise: by a fact: Alice, Bob, Carol
+Lodging:5 Provider raise: by a fact: Alice, Bob, Carol
+Lodging:6 Recommend: by a fact: Alice, Bob
+Matching:1 Return: by a fact: Alice, Bob
+Matching:2 Meet: Alice, Carol
+Mutual Credit:1 Leave: Bob
+Mutual Credit:1 Officer leave: by a fact: Bob
+Mutual Credit:1 Leave owed nothing: by a fact: Bob
+Mutual Credit:1 Officer leave owed nothing: by a fact: Bob
+Mutual Credit:2 Redeem member's coin: by a fact: Alice, Bob
+Mutual Credit:3 Swap for Orga: by a fact: Alice
+Mutual Credit:3 Pay to Orga: by a fact: Alice
+Mutual Credit:3 Deposit with Orga: by a fact: Alice
+Mutual Credit:3 Deposit more with Orga: by a fact: Alice
+Mutual Credit:3 Deposit own coins with Orga: by a fact: Alice
+Mutual Credit:3 Redeem bond for Orga: by a fact: Alice
+Nonprofit:1 Pay for Orga: by a fact: Alice
+Nonprofit:1 Pay issuer for Orga: by a fact: Alice
+Nonprofit:1 Pay accepted coins for Orga: by a fact: Alice
+Nonprofit:1 Pay own accepted coins for Orga: by a fact: Alice
+Nonprofit:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Organisation:1 Create: Alice
+Organisation:1 Found: Alice
+Organisation:1 Found by an organisation: Alice; by a fact: Carol
+Organisation:2 Propose: by a fact: Bob
+Organisation:2 Vote: Bob
+Organisation:2 Act: by a fact: Alice
+Organisation:3 Join: Bob; by a fact: Alice
+Organisation:3 Leave: Bob
+Organisation:3 Officer leave: by a fact: Bob
+Organisation:3 Expel: by a fact: Alice, Bob
+Organisation:3 Officer expel: by a fact: Bob, Carol
+Organisation:4 Make guardian: Bob
+Organisation:4 Appoint: Bob; by a fact: Carol
+Organisation:4 Establish: by a fact: Alice
+Organisation:4 Resign: by a fact: Bob
+Organisation:4 End officer: by a fact: Bob, Carol
+Organisation:4 Officer unfriend: by a fact: Bob
+Organisation:4 Retired officer: by a fact: Bob
+Organisation:5 Amend: by a fact: Alice
+Overlay:1 Point friend: by a fact: Alice, Bob
+Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
+Overlay:3 Unpoint: by a fact: Alice, Bob
+Partnership:1 Join: Bob; by a fact: Alice
+Programs:2 Trust: by a fact: Alice, Carol
+Programs:2 Untrust: by a fact: Alice, Carol
+Programs:3 Offer: by a fact: Alice, Carol
+Programs:3 Carry own: by a fact: Frank, Grace
+Programs:3 Carry: by a fact: Carol, Frank, Grace
+Programs:4 Install: by a fact: Alice, Carol
+Programs:5 Invite: by a fact: Alice, Bob, Carol
+Programs:6 Leave participant: by a fact: Alice, Bob, Carol
+Promoted Community Market:1 Post offer: Alice
+Promoted Community Market:1 Post request: by a fact: Alice
+Promoted Gossip:1 Post: Alice
+Promoted Gossip:2 Tell: Bob; by a fact: Alice
+Promoted Gossip:3 Keep: by a fact: Alice
+Provenance Groups:1 Message: Alice
+Provenance Groups:1 Create: Alice
+Provenance Groups:1 Close: Alice
+Provenance Groups:1 Join: Alice, Bob
+Provenance Groups:1 Remove: Alice; by a fact: Bob
+Provenance Groups:1 Leave: Bob; by a fact: Alice
+Provenance Groups:1 Post: Bob; by a fact: Alice
+Provenance Groups:1 Post own: Alice
+Provenance Groups:1 Deliver: by a fact: Alice, Bob, Carol
+Provenance Groups:2 Post forward: Bob; by a fact: Alice
+Public Websites:1 Open mirror: Carol
+Public Websites:2 Adopt: Alice
+Public Websites:2 Push: Alice
+Public Websites:2 Abandon: Alice
+Public Websites:2 Drop: by a fact: Alice
+Recommendations:1 Recommend: by a fact: Alice, Bob
+Recommendations:2 Show: by a fact: Alice, Bob, Carol
+Recommendations:3 Withdraw: by a fact: Alice, Bob
+Recommendations:3 Withdraw shown: by a fact: Alice, Bob, Carol
+Rendezvous:1 Open server: Carol
+Rendezvous:2 Sign link: Alice
+Rendezvous:2 Invite by link: by a fact: Alice
+Rendezvous:3 Use link: Bob
+Rendezvous:3 Give addresses: by a fact: Alice, Bob
+Rendezvous:4 Permit: Alice, Bob
+Rendezvous:4 Reach: by a fact: Alice, Bob
+Rendezvous:4 Withdraw: Bob
+Resilient Feeds:1 Redundant point: by a fact: Alice, Bob, Carol
+Rides:1 Award: by a fact: Alice, Bob
+Rides:1 Arrive: by a fact: Alice, Bob
+Rides:1 Driver arrive: by a fact: Alice, Bob
+Rides:1 Cancel: by a fact: Alice, Bob
+Rides:1 Arrive in full: by a fact: Alice, Bob
+Rides:1 Driver arrive in full: by a fact: Alice, Bob
+Rides:1 Cancel for the rider: by a fact: Alice, Bob
+Second-Score Auction:1 Point transitive: by a fact: Alice, Bob, Carol
+Second-Score Auction:2 Award: by a fact: Alice, Bob
+Second-Score Auction:3 Arrive: by a fact: Alice, Bob
+Second-Score Auction:3 Driver arrive: by a fact: Alice, Bob
+Second-Score Auction:4 Cancel: by a fact: Alice, Bob
+Separating Distrust:1 Befriend: Alice, Bob
+Shareholding Corporation:1 Set dividend: by a fact: Alice
+Shareholding Corporation:1 Vote on dividend: by a fact: Erin
+Shareholding Corporation:1 Claim: by a fact: Bob
+Shareholding Corporation:1 Claim own coins: by a fact: Bob
+Shareholding Corporation:1 Claim coins of the corporation: by a fact: Bob
+Shareholding Corporation:2 Officer expel: by a fact: Bob, Carol
+Shareholding Corporation:2 Appoint: Bob; by a fact: Carol
+Shareholding Corporation:2 Establish: by a fact: Alice
+Shareholding Corporation:2 End officer: by a fact: Bob, Carol
+Shareholding Corporation:2 Amend: by a fact: Alice
+Shareholding Corporation:3 Register: Alice
+Shareholding Corporation:3 Register more: by a fact: Alice
+Shareholding Corporation:3 Withdraw: by a fact: Alice
+Shareholding Corporation:4 Issue for Orga: by a fact: Alice
+Short Feeds:1 Shorten: by a fact: Alice, Bob, Carol, Dave
+Signing:1 Sign: Alice
+Signing:2 Forward: Alice, Bob
+Signing:2 Carry own: by a fact: Dave, Erin
+Signing:2 Carry: by a fact: Dave, Erin
+Single-Person Company:1 Join: Bob; by a fact: Alice
+Tennis Courts:1 Book: by a fact: Alice, Carol
+Tennis Courts:2 Cancel: by a fact: Alice
+Tennis Courts:2 Cancel partner: by a fact: Carol
+Tennis Courts:3 Withdraw as partner: by a fact: Carol
+Tennis Courts:4 Partner: by a fact: Alice, Carol
+Trading Company:1 Buy: Dave; by a fact: Alice
+Trading Company:2 Receive: by a fact: Bob
+Trading Company:3 Sell: Erin; by a fact: Carol
+Ward:1 Create: Alice
+Ward:2 Retire: by a fact: Alice
+Ward:3 Undertake: by a fact: Alice
+Warded Groups:1 Message: Alice
+Warded Groups:1 Post: Bob
+Warded Groups:1 Post own: Alice
+Warded Groups:2 Create: Alice
+Warded Groups:2 Close: Alice
+Warded Groups:3 Join: Alice, Bob
+Warded Groups:3 Unfriend: Bob
+Warded Groups:3 Ward join: Alice, Bob
+Warded Groups:3 Guardian join: Alice
+Warded Groups:3 Ward add: Bob
+Warded Signing:3 Forward to a ward: Alice
+Warnings:1 Warn: by a fact: Alice, Bob
+Warnings:2 Answer: Bob; by a fact: Alice
+Warnings:3 Withdraw: Alice; by a fact: Bob
+Warnings:3 Annul: by a fact: Alice, Bob, Carol
+Warnings:4 Expel: by a fact: Alice, Bob
+Warnings:4 Officer expel: by a fact: Bob, Carol
+Websites:1 Open: Alice
+Websites:2 Publish: Alice
+Websites:2 Supersede: Alice
+Websites:2 Supersede homepage: Alice
+Websites:2 Retract: Alice
+Websites:3 Read: Bob; by a fact: Alice
+Websites:3 Send: by a fact: Alice, Bob
+Websites:3 Read homepage: Bob; by a fact: Alice
+Websites:3 Send homepage: by a fact: Alice, Bob
+Workers' Cooperative:1 Pay for work: by a fact: Alice, Bob
+Workers' Cooperative:1 Vote to pay: by a fact: Bob, Carol
+Workers' Cooperative:2 Distribute: by a fact: Alice, Bob
+Workers' Cooperative:2 Vote to distribute: by a fact: Bob, Carol

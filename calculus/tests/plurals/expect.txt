@@ -1,0 +1,87 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Probe Branch commute yes; return yes; recover same
+Probe Branch Counted commute yes; return yes; recover same
+Probe Branches commute yes; return yes; recover same
+Probe Branches Counted commute yes; return yes; recover same
+Probe Branches Kept commute yes; return yes; recover same
+Probe Foxes commute yes; return yes; recover same
+Probe Foxes Counted commute yes; return yes; recover same
+Probe Numbers commute yes; return yes; recover same
+Probe Numbers Warded commute yes; return yes; recover same
+names: 0 names of two kinds neither of which is under the other
+11 contracts, 0 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Branch-Counted.txt
+Probe Branch Counted (expanded schemas)
+Probe Branch Counted:0 - | Alice is a person, Low and High numbers.
+Probe Branch Counted:1 ■ File: kept(Alice,Low,High), finished(Alice) <- listed(Alice,Low), listed(Alice,High) guarded by Alice.
+--- sasx/Probe-Branch.txt
+Probe Branch (expanded schemas)
+Probe Branch:0 - | A *branch* is a ward.
+Probe Branch:0 - | Alice is a person, First and Second branches.
+Probe Branch:1 ■ Pair: kept(Alice,First,Second) <- listed(Alice,First), listed(Alice,Second) guarded by Alice.
+--- sasx/Probe-Branches-Counted.txt
+Probe Branches Counted (expanded schemas)
+Probe Branches Counted:0 - | Alice is a person, Low and High numbers.
+Probe Branches Counted:1 ■ File: kept(Alice,Low,High), finished(Alice) <- listed(Alice,Low), listed(Alice,High) guarded by Alice.
+--- sasx/Probe-Branches-Kept.txt
+Probe Branches Kept (expanded schemas)
+Probe Branches Kept:0 - | Alice is a person, Low and High branches.
+Probe Branches Kept:1 ■ File: kept(Alice,Low,High), finished(Alice) <- listed(Alice,Low), listed(Alice,High) guarded by Alice.
+--- sasx/Probe-Branches.txt
+Probe Branches (expanded schemas)
+Probe Branches:0 - | A *branch* is a ward.
+Probe Branches:0 - | Alice is a person, First and Second branches.
+Probe Branches:1 ■ Pair: kept(Alice,First,Second) <- listed(Alice,First), listed(Alice,Second) guarded by Alice.
+--- sasx/Probe-Foxes-Counted.txt
+Probe Foxes Counted (expanded schemas)
+Probe Foxes Counted:0 - | Alice is a person, Low and High numbers.
+Probe Foxes Counted:1 ■ File: kept(Alice,Low,High), finished(Alice) <- listed(Alice,Low), listed(Alice,High) guarded by Alice.
+--- sasx/Probe-Foxes.txt
+Probe Foxes (expanded schemas)
+Probe Foxes:0 - | A *fox* is a ward.
+Probe Foxes:0 - | Alice is a person, First and Second foxes.
+Probe Foxes:1 ■ Pair: kept(Alice,First,Second) <- listed(Alice,First), listed(Alice,Second) guarded by Alice.
+--- sasx/Probe-Numbers-Warded.txt
+Probe Numbers Warded (expanded schemas)
+Probe Numbers Warded:0 - | Alice is a person, Low and High wards.
+Probe Numbers Warded:1 ■ File: kept(Alice,Low,High), finished(Alice) <- listed(Alice,Low), listed(Alice,High) guarded by Alice.
+--- sasx/Probe-Numbers.txt
+Probe Numbers (expanded schemas)
+Probe Numbers:0 - | Alice is a person, First and Second numbers.
+Probe Numbers:1 ■ Pair: kept(Alice,First,Second) <- listed(Alice,First), listed(Alice,Second) guarded by Alice.
+--- syntax Acquaintance
+no fault
+--- syntax Identity
+no fault
+--- syntax Probe-Branch-Counted
+Probe Branch Counted:1 File: C1, the head has kept(Alice,Low,High), and the act augments no act of a supercontract that has it
+--- syntax Probe-Branch
+no fault
+--- syntax Probe-Branches-Counted
+Probe Branches Counted:1 File: C1, the head has kept(Alice,Low,High), and the act augments no act of a supercontract that has it
+--- syntax Probe-Branches-Kept
+no fault
+--- syntax Probe-Branches
+no fault
+--- syntax Probe-Foxes-Counted
+Probe Foxes Counted:1 File: C1, the head has kept(Alice,Low,High), and the act augments no act of a supercontract that has it
+--- syntax Probe-Foxes
+no fault
+--- syntax Probe-Numbers-Warded
+Probe Numbers Warded:1 File: C1, the head has kept(Alice,Low,High), and the act augments no act of a supercontract that has it
+--- syntax Probe-Numbers
+no fault
