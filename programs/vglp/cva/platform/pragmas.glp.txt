@@ -340,14 +340,15 @@ g_needs_none([], _, no).
 g_needs_none([computable(P, _, _, [])|_], Q, yes) :- P? =?= Q? | true.
 g_needs_none([_|Ds], Q, A?) :- otherwise | g_needs_none(Ds?, Q?, A).
 procedure g_comp(XB?, XKind?, XB?, XTerms?, XNames?, XNames?, XValues).
-g_comp(yes, _, _, [M|Ts], _, Kn, [V?]) :- t_vars(M?, [], M1), ts_vars(Ts?, [], T1), g_motion(M1?, T1?, Kn?, V).
+g_comp(yes, _, _, [M|Ts], Av, Kn, [V?]) :- t_vars(M?, [], M1), ts_vars(Ts?, [], T1), g_motion(M1?, T1?, Av?, Kn?, V).
 g_comp(no, with_value, yes, [T|Ts], Av, _, [value(V?, R?)]) :- but_last([T?|Ts?], Bs, L), t_vars(L?, [], V1), n_minus(V1?, Av?, V), ts_vars(Bs?, [], R).
 g_comp(_, _, _, _, _, _, []) :- otherwise | true.
-procedure g_motion(XNames?, XNames?, XNames?, XValue).
-g_motion(M, Ts, Kn, V?) :- ground(Ts?) | n_within(Ts?, Kn?, A), g_motion_1(A?, M?, Ts?, V).
-procedure g_motion_1(XB?, XNames?, XNames?, XValue).
-g_motion_1(yes, M, Ts, value(M?, Ts?)).
-g_motion_1(no, M, Ts, value(Ts?, M?)).
+%% A motion is computed from its values if each has a value, and otherwise each of them that is no agent is computed from it, which has the hash of an agent and not the agent.
+procedure g_motion(XNames?, XNames?, XNames?, XNames?, XValue).
+g_motion(M, Ts, Av, Kn, V?) :- ground(Ts?) | n_within(Ts?, Kn?, A), g_motion_1(A?, M?, Ts?, Av?, V).
+procedure g_motion_1(XB?, XNames?, XNames?, XNames?, XValue).
+g_motion_1(yes, M, Ts, _, value(M?, Ts?)).
+g_motion_1(no, M, Ts, Av, value(Us?, M?)) :- n_minus(Ts?, Av?, Us).
 %% A value that an atom before this one gives is not computed again.
 procedure g_new(XValues?, XNames?, XValues, XNames).
 g_new([], Sn, [], Sn?).
@@ -752,11 +753,15 @@ g_imps([contract(_, _, Is)|Cs], Js?) :- g_imps(Cs?, J1), g_imps_app(Is?, J1?, Js
 procedure g_imps_app(XImps?, XImps?, XImps).
 g_imps_app([], Js, Js?).
 g_imps_app([I|Is], Js, [I?|Ks?]) :- g_imps_app(Is?, Js?, Ks).
-%% The motion phrases, each with its words, and with a field for each of its arguments but the first two.  The type of an argument is that of the variable at its place in an implication that has the atom.
+%% The motion phrases, each with its words, with `own' for its first argument, and with a field for each of its arguments but the first two.  The type of an argument is that of the variable at its place in an implication that has the atom.
 procedure g_motion_outs(GPhrases?, XNames?, XImps?, GOwners?, GOuts?, GOuts).
 g_motion_outs([], _, _, _, Us, Us?).
-g_motion_outs([phrase(P, [w(_), w(is), w(to)|Ws], [_, _|Xs])|Ps], Mo, Is, Os, U0, Us?) :- ground(P?), ground(Mo?), ground(Is?), ground(Os?) | n_in(P?, Mo?, A), n_minus(Mo?, [P?], M1), g_motion_out(A?, P?, Ws?, Xs?, Is?, Os?, U1?, Us), g_motion_outs(Ps?, M1?, Is?, Os?, U0?, U1).
+g_motion_outs([phrase(P, [w(Z), w(is), w(to)|Ws], [_, _|Xs])|Ps], Mo, Is, Os, U0, Us?) :- ground(P?), ground(Mo?), ground(Is?), ground(Os?) | n_in(P?, Mo?, A), n_minus(Mo?, [P?], M1), g_own(Ws?, Z?, W1), g_motion_out(A?, P?, W1?, Xs?, Is?, Os?, U1?, Us), g_motion_outs(Ps?, M1?, Is?, Os?, U0?, U1).
 g_motion_outs([_|Ps], Mo, Is, Os, U0, Us?) :- otherwise | g_motion_outs(Ps?, Mo?, Is?, Os?, U0?, Us).
+procedure g_own(GToks?, Constant?, GToks).
+g_own([], _, []).
+g_own([w(C)|Ws], Z, [w(own)|Us?]) :- C? =?= Z? | g_own(Ws?, Z?, Us).
+g_own([W|Ws], Z, [W?|Us?]) :- otherwise | g_own(Ws?, Z?, Us).
 procedure g_motion_out(XB?, Constant?, GToks?, XNames?, XImps?, GOwners?, GOuts?, GOuts).
 g_motion_out(no, _, _, _, _, _, Us, Us?).
 g_motion_out(yes, P, Ws, Xs, Is, Os, Us, [motion(P?, Ms?, Fs?)|Us?]) :- ground(P?), ground(Xs?) | g_motion_words(Ws?, Xs?, no, M0), g_motion_joined(M0?, Ms), g_motion_use(Is?, P?, Os?, Xs?, Fs).

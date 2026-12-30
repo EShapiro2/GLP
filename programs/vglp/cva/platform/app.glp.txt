@@ -19,7 +19,7 @@ Btns     ::= [] ; [Btn | Btns].
 Shapes   ::= [] ; [Shape | Shapes].
 Word     ::= word(Constant) ; shown(Value).
 Words    ::= [] ; [Word | Words].
-%% A motion phrase `z is to F by m', for the menu of a field for a motion: the words of F, with the number of each argument in its place, and a field for each argument.  The value of the field is the motion of made(P, Vs, M).
+%% A motion phrase `z is to F by m', for the menu of a field for a motion: the words of F, with the number of each argument in its place, and a field for each argument.  The value of the field is the motion M of motion_term(P, Vs, M), with the hash of each agent of Vs.
 MWord    ::= word(Constant) ; hole(Integer).
 MWords   ::= [] ; [MWord | MWords].
 Motion   ::= motion(Constant, MWords, Fields).
@@ -447,7 +447,7 @@ by_app(of(_), _, _, no).
 %% --- The screen -------------------------------------------------------------
 procedure screen_of(App?, Table?, Screen).
 screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), ph(_, _, _, _, Nm), _, Qs), table(Rs, Mn), screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?)) :- ground(Me?), ground(St?), ground(Mn?) |
-    offered(Rs?, Me?, Kd?, St?, Bs), open_words(Qs?, Me?, Mn?, Os).
+    offered(Rs?, Me?, Kd?, St?, Bs), open_words(Qs?, Me?, [[Me?]|Rs1?], Mn?, Os), all_rows(St?, Rs1).
 %% The buttons: one for all the ways of an act with the same values of its needed variables, and one for two with one title and the same fields that request the same volitions: the first of them.
 procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered(Rs, Me, Kd, St, Bs?) :- offered_1(Rs?, Me?, Kd?, St?, [], Bs).
@@ -514,6 +514,10 @@ in_place(v(V), _, E, V?, fit(E?)).
 in_place(any, X, E, X?, fit(E?)).
 in_place(x(J), X, E, V?, F?) :- ground(J?), ground(E?) | value_of(J?, E?, B), in_place_1(B?, J?, X?, E?, V, F).
 in_place(t(P, Ps), X, E, V?, F?) :- in_parts(Ps?, 1, X?, E?, Vs, F), term_of(P?, Vs?, V).
+in_place(h(P), _, E, V?, F?) :- ground(E?) | pat_value(P?, E?, B), hash_bound(B?, C), in_hash(C?, E?, V, F).
+procedure in_hash(Bound?, Env?, Value, Fit).
+in_hash(bound(V), E, V?, fit(E?)).
+in_hash(unbound, _, none, no_fit).
 procedure in_place_1(Bound?, Integer?, Constant?, Env?, Value, Fit).
 in_place_1(bound(V), _, _, E, V?, fit(E?)).
 in_place_1(unbound, J, X, E, X?, fit([b(J?, X?)|E?])) :- constant(X?) | true.
@@ -562,12 +566,19 @@ a_button(no, wishes(Ws), button(C, N, T, Nv, Fs), Th, [is_there(T?, Fs?, wishes(
 procedure names_values(Names?, Values?, Nameds).
 names_values([N|Ns], [V|Vs], [named(N?, V?)|Ms?]) :- names_values(Ns?, Vs?, Ms).
 names_values(_, _, []) :- otherwise | true.
-%% The words of the open questions.
-procedure open_words(Askeds?, Agent?, Motions?, Open_qs).
-open_words([], _, _, []).
-open_words([of(_)|Qs], Me, Mn, Os?) :- open_words(Qs?, Me?, Mn?, Os).
-open_words([greeting(Q)|Qs], Me, Mn, [open_q(greeting(Q?), none, [shown(Q?), word(' '), word(is), word(' '), word(here), word('.')])|Os?]) :- ground(Q?) | open_words(Qs?, Me?, Mn?, Os).
-open_words([attempt(e(P, K, A), G)|Qs], Me, Mn, [open_q(attempt(e(P?, K?, A?), G?), N?, Ws?)|Os?]) :- ground(P?), ground(G?), ground(Me?), ground(Mn?) | implication(G?, N), asked_words(G?, P?, Me?, W0), phrased(W0?, Mn?, Ws), open_words(Qs?, Me?, Mn?, Os).
+%% The rows of the atoms of the agent.
+procedure all_rows(Store?, Rows).
+all_rows([], []).
+all_rows([rel(_, Rs)|St], Ss?) :- all_rows(St?, S1), rows_joined(Rs?, S1?, Ss).
+procedure rows_joined(Rows?, Rows?, Rows).
+rows_joined([], Ss, Ss?).
+rows_joined([R|Rs], Ss, [R?|Ts?]) :- rows_joined(Rs?, Ss?, Ts).
+%% The words of the open questions.  Kn are the rows in which the app finds an agent by its hash.
+procedure open_words(Askeds?, Agent?, Rows?, Motions?, Open_qs).
+open_words([], _, _, _, []).
+open_words([of(_)|Qs], Me, Kn, Mn, Os?) :- open_words(Qs?, Me?, Kn?, Mn?, Os).
+open_words([greeting(Q)|Qs], Me, Kn, Mn, [open_q(greeting(Q?), none, [shown(Q?), word(' '), word(is), word(' '), word(here), word('.')])|Os?]) :- ground(Q?) | open_words(Qs?, Me?, Kn?, Mn?, Os).
+open_words([attempt(e(P, K, A), G)|Qs], Me, Kn, Mn, [open_q(attempt(e(P?, K?, A?), G?), N?, Ws?)|Os?]) :- ground(P?), ground(G?), ground(Me?), ground(Mn?), ground(Kn?) | implication(G?, N), asked_words(G?, P?, Me?, W0), phrased(W0?, Kn?, Mn?, Ws), open_words(Qs?, Me?, Kn?, Mn?, Os).
 %% The question on an act: that of a button by which the proposer may request its volition, a button of the implication of the act if there is one.  With no such button it is the name and the values of the act.
 procedure asked_words(Act?, Agent?, Agent?, Words).
 asked_words(G, P, Me, Ws?) :- ground(G?), ground(P?), ground(Me?) | questions(G?, Rs), question_of(Rs?, P?, Me?, W0), asked_words_1(W0?, G?, P?, Me?, Ws).
@@ -613,21 +624,36 @@ question_of([], _, _, []).
 question_of([question(P, Q, Ws)|_], R, Me, Ws?) :- P? =?= R?, Q? =?= Me? | true.
 question_of([_|Rs], R, Me, Ws?) :- otherwise | question_of(Rs?, R?, Me?, Ws).
 %% The words with each motion as its phrase.
-procedure phrased(Words?, Motions?, Words).
-phrased([], _, []).
-phrased([shown(V)|Ws], Mn, Us?) :- ground(V?), ground(Mn?) | phrased(Ws?, Mn?, U1), words_of(V?, Mn?, U1?, Us).
-phrased([W|Ws], Mn, [W?|Us?]) :- otherwise | phrased(Ws?, Mn?, Us).
+procedure phrased(Words?, Rows?, Motions?, Words).
+phrased([], _, _, []).
+phrased([shown(V)|Ws], Kn, Mn, Us?) :- ground(V?), ground(Mn?), ground(Kn?) | phrased(Ws?, Kn?, Mn?, U1), words_of(V?, Kn?, Mn?, U1?, Us).
+phrased([W|Ws], Kn, Mn, [W?|Us?]) :- otherwise | phrased(Ws?, Kn?, Mn?, Us).
 %% The words of a value, before others: those of its phrase if it is a motion.
-procedure words_of(Value?, Motions?, Words?, Words).
-words_of(V, _, Ws, [shown(V?)|Ws?]) :- constant(V?) | true.
-words_of(V, Mn, Ws, Us?) :- otherwise, ground(V?) | parts_of(V?, F, Vs), motion_of(Mn?, F?, Ms), motion_words(Ms?, V?, Vs?, Ws?, Us).
-procedure motion_of(Motions?, Constant?, MWords).
-motion_of([], _, []).
-motion_of([motion(P, Ms, _)|_], F, Ms?) :- P? =?= F? | true.
-motion_of([_|Mn], F, Ms?) :- otherwise | motion_of(Mn?, F?, Ms).
-procedure motion_words(MWords?, Value?, Values?, Words?, Words).
-motion_words([], V, _, Ws, [shown(V?)|Ws?]).
-motion_words([M|Ms], _, Vs, Ws, [word('to ')|Us?]) :- holes_filled([M?|Ms?], Vs?, Ws?, Us).
+procedure words_of(Value?, Rows?, Motions?, Words?, Words).
+words_of(V, _, _, Ws, [shown(V?)|Ws?]) :- constant(V?) | true.
+words_of(V, Kn, Mn, Ws, Us?) :- otherwise, ground(V?) | parts_of(V?, F, Vs), motion_of(Mn?, F?, Ms), motion_words(Ms?, V?, Vs?, Kn?, Ws?, Us).
+May_motion ::= no_motion ; may_motion(MWords, Fields).
+procedure motion_of(Motions?, Constant?, May_motion).
+motion_of([], _, no_motion).
+motion_of([motion(P, Ms, Fs)|_], F, may_motion(Ms?, Fs?)) :- P? =?= F? | true.
+motion_of([_|Mn], F, M?) :- otherwise | motion_of(Mn?, F?, M).
+procedure motion_words(May_motion?, Value?, Values?, Rows?, Words?, Words).
+motion_words(no_motion, V, _, _, Ws, [shown(V?)|Ws?]).
+motion_words(may_motion(Ms, Fs), _, Vs, Kn, Ws, [word('to ')|Us?]) :- named_agents(Fs?, Vs?, Kn?, V1), holes_filled(Ms?, V1?, Ws?, Us).
+%% The values of a motion with each agent in place of its hash, if the agent is in the state.
+procedure named_agents(Fields?, Values?, Rows?, Values).
+named_agents([fld(_, agent, _)|Fs], [H|Vs], Kn, [A?|Us?]) :- ground(Kn?) | by_its_hash(Kn?, H?, A), named_agents(Fs?, Vs?, Kn?, Us).
+named_agents([fld(_, O, _)|Fs], [V|Vs], Kn, [V?|Us?]) :- O? =?\= agent | named_agents(Fs?, Vs?, Kn?, Us).
+named_agents(_, Vs, _, Vs?) :- otherwise | true.
+%% The agent of the rows that has the hash H, or H if none has it.
+procedure by_its_hash(Rows?, Value?, Value).
+by_its_hash([], H, H?).
+by_its_hash([[]|Rs], H, A?) :- by_its_hash(Rs?, H?, A).
+by_its_hash([[V|Vs]|Rs], H, A?) :- string(V?) | hash_of(V?, G), by_its_hash_1(G?, V?, Vs?, Rs?, H?, A).
+by_its_hash([[_|Vs]|Rs], H, A?) :- otherwise | by_its_hash([Vs?|Rs?], H?, A).
+procedure by_its_hash_1(Value?, Value?, Values?, Rows?, Value?, Value).
+by_its_hash_1(G, V, _, _, H, V?) :- G? =?= H? | true.
+by_its_hash_1(_, _, Vs, Rs, H, A?) :- otherwise | by_its_hash([Vs?|Rs?], H?, A).
 procedure holes_filled(MWords?, Values?, Words?, Words).
 holes_filled([], _, Ws, Ws?).
 holes_filled([word(C)|Ms], Vs, Ws, [word(C?)|Us?]) :- holes_filled(Ms?, Vs?, Ws?, Us).

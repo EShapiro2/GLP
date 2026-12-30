@@ -35,14 +35,20 @@ b_names([], []).
 b_names([v(X, _)|Vs], [X?|Xs?]) :- b_names(Vs?, Xs).
 
 %% --- Motions ----------------------------------------------------------------
-%% A motion is the term of its phrase: that term is in place of its variable, and the atom of the phrase goes.
-procedure b_motions(XLits?, XNames?, XTh, XLits).
-b_motions([], _, [], []).
-b_motions([pos(at(X, P, [var(M)|Ts]))|Ls], Mo, Th?, Ms?) :- ground(P?), ground(Mo?) | n_in(P?, Mo?, A), b_motions(Ls?, Mo?, T1, M1), b_motion(A?, X?, P?, M?, Ts?, T1?, M1?, Th, Ms).
-b_motions([L|Ls], Mo, Th?, [L?|Ms?]) :- otherwise | b_motions(Ls?, Mo?, Th, Ms).
-procedure b_motion(XB?, Constant?, Constant?, Constant?, XTerms?, XTh?, XLits?, XTh, XLits).
-b_motion(yes, _, P, M, Ts, Th, Ls, [b(var(M?), fn(P?, Ts?))|Th?], Ls?).
-b_motion(no, X, P, M, Ts, Th, Ls, Th?, [pos(at(X?, P?, [var(M?)|Ts?]))|Ls?]).
+%% A motion is the term of its phrase, with the hash of each agent: that term is in place of its variable, and the atom of the phrase goes.
+procedure b_motions(XLits?, XNames?, XDecls?, XTh, XLits).
+b_motions([], _, _, [], []).
+b_motions([pos(at(X, P, [var(M)|Ts]))|Ls], Mo, Ds, Th?, Ms?) :- ground(P?), ground(Mo?), ground(Ds?) | n_in(P?, Mo?, A), b_motions(Ls?, Mo?, Ds?, T1, M1), types_at(Ds?, P?, Ty), b_motion(A?, X?, P?, M?, Ts?, Ty?, T1?, M1?, Th, Ms).
+b_motions([L|Ls], Mo, Ds, Th?, [L?|Ms?]) :- otherwise | b_motions(Ls?, Mo?, Ds?, Th, Ms).
+procedure b_hashed(XTerms?, XNames?, XTerms).
+b_hashed([T|Ts], ['Agent'|Ty], [fn(hash_of, [T?])|Us?]) :- b_hashed(Ts?, Ty?, Us).
+b_hashed([T|Ts], [_|Ty], [T?|Us?]) :- otherwise | b_hashed(Ts?, Ty?, Us).
+b_hashed(Ts, [], Ts?).
+b_hashed([], [_|_], []).
+procedure b_motion(XB?, Constant?, Constant?, Constant?, XTerms?, XNames?, XTh?, XLits?, XTh, XLits).
+b_motion(yes, _, P, M, Ts, [_|Ty], Th, Ls, [b(var(M?), fn(P?, Us?))|Th?], Ls?) :- b_hashed(Ts?, Ty?, Us).
+b_motion(yes, _, P, M, Ts, [], Th, Ls, [b(var(M?), fn(P?, Ts?))|Th?], Ls?).
+b_motion(no, X, P, M, Ts, _, Th, Ls, Th?, [pos(at(X?, P?, [var(M?)|Ts?]))|Ls?]).
 
 %% --- What has a value -------------------------------------------------------
 %% The variables with a value at X by the state, or computed from it, and the values that are computed.
@@ -58,7 +64,7 @@ BNeed   ::= need(XNames, XNames).
 procedure b_need(Constant?, BImp?, XNames?, XNames?, XDecls?, BNeed).
 b_need(_, no_imp, _, _, _, need([], [])).
 b_need(X, bimp(_, H, B, Q, _, Av), Tv, Mo, Ds, D?) :- ground(H?), ground(Q?), ground(X?), ground(Av?), ground(Ds?) |
-    b_motions(B?, Mo?, Th, B1), b_need_1(Th?, B1?, X?, H?, Q?, Tv?, Av?, Ds?, D).
+    b_motions(B?, Mo?, Ds?, Th, B1), b_need_1(Th?, B1?, X?, H?, Q?, Tv?, Av?, Ds?, D).
 procedure b_need_1(XTh?, XLits?, Constant?, XLits?, XNames?, XNames?, XNames?, XDecls?, BNeed).
 b_need_1(Th, B0, X, H, Q, Tv, Av, Ds, D?) :- ground(Th?), ground(X?) | one_lits(H?, Th?, H1), one_lits(B0?, Th?, B), b_need_2(B?, H1?, X?, Q?, Tv?, Av?, Ds?, D).
 procedure b_need_2(XLits?, XLits?, Constant?, XNames?, XNames?, XNames?, XDecls?, BNeed).
@@ -108,7 +114,7 @@ procedure b_guard(XTerm?, XNames?, XNames?, XB).
 b_guard(var(Y), Q, Cr, A?) :- ground(Y?) | n_in(Y?, Q?, B), n_in(Y?, Cr?, C), b_not(C?, D), b_and(B?, D?, A).
 b_guard(_, _, _, no) :- otherwise | true.
 procedure b_case_1(XB?, XTerm?, XTh?, Constant?, XTerms?, Constant?, XLits?, XLits?, XNames?, XNames?, XNames?, BRow?, XNames?, XSups?, XDecls?, XDecls?, XTerms?, XTerms).
-b_case_1(yes, var(Y), Vt, F, Xs, G, H, B, Q, Cr, Av, R, Mo, Us, D0, D1, C0, [C?|C0?]) :- b_motions(B?, Mo?, Th, B1), b_case_2(Th?, B1?, Y?, Vt?, F?, Xs?, G?, H?, Q?, Cr?, Av?, R?, Us?, D0?, D1?, C).
+b_case_1(yes, var(Y), Vt, F, Xs, G, H, B, Q, Cr, Av, R, Mo, Us, D0, D1, C0, [C?|C0?]) :- ground(D0?) | b_motions(B?, Mo?, D0?, Th, B1), b_case_2(Th?, B1?, Y?, Vt?, F?, Xs?, G?, H?, Q?, Cr?, Av?, R?, Us?, D0?, D1?, C).
 b_case_1(_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, Cs, Cs?) :- otherwise | true.
 procedure b_case_2(XTh?, XLits?, Constant?, XTh?, Constant?, XTerms?, Constant?, XLits?, XNames?, XNames?, XNames?, BRow?, XSups?, XDecls?, XDecls?, XTerm).
 b_case_2(Th, B0, Y, Vt, F, Xs, G, H, Q, Cr, Av, R, Us, D0, D1, C?) :- ground(Th?), ground(Xs?), ground(Y?) |
