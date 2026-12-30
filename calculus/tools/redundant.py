@@ -10,8 +10,7 @@ The acts are those of the expanded schemas (sasx/) as toglp.schemas reads them, 
 - The renaming is one to one, maps a name to a name of the same kind (the names lines of the contracts that wrote the
   two acts: a person to a person, a ward to a ward, a number to a number).
 - The effects are the head, the atoms added and ended; the conditions the body, the atoms required and forbidden (an atom
-  the head ends is required, and is in the body), with person(X) for a guard X its contract declares a person in a
-  contract with wards, as the term has it (toglp.term); the persons those who decide the act and those who must consent.
+  the head ends is required, and is in the body); the persons those who decide the act and those who must consent.
 - The possibly-one pairs: every pair of X renamed is a pair of Y, so Y allows each binding of one agent that X allows.
 - Of two acts that make each other redundant ("equal both ways") one is listed, as a pair; an act had by two paths is one
   act in sasx/ and is not counted.
@@ -127,22 +126,6 @@ def redundant_pairs(n, w, acts):
     removal (remove_redundant) takes its decisions from this."""
     acts = [e for e in acts if e['kind'] == 'act']
     memo = {}
-    # The conditions as the term has them: a guard the act's own contract declares a person is required a person, in a
-    # contract with wards (toglp.term, 'a guard the act's own contract declares a person or a party is a person').
-    marks = toglp.marks_of(acts) if any(l[1] == 'person' for e in acts for l in e['head']) else {}
-    if marks:
-        pm = {}
-        for i, e in enumerate(acts):
-            o = re.split(r'[:+]', e['label'])[0]
-            if o not in pm:
-                pm[o] = frozenset(x for x, ks in gcsas.kinds_from(w, n, o).items() if ks & {'person', 'party'} and not ks & {'organisation', 'ward'}) if o in w.known else frozenset()
-            has = lambda p, g: any(not l[0] and l[1] == p and l[2] and l[2][0] == g for l in e['body'])
-            made = {l[2][0] for l in e['head'] if l[1] == 'identity' and not l[0]}
-            add = [(False, 'person', (g,)) for g in e['guards'] if '(' not in g and g in pm[o] | frozenset((e.get('taken') or {}).values()) | {gcsas.VOTER}
-                   and g not in made and not has('person', g) and not any(has(m, g) and has(u, g) for m, u in marks.items())]
-            if add:
-                acts[i] = dict(e, body=list(e['body']) + add)
-
     def kinds(e):
         o = re.split(r'[:+]', e['label'])[0]
         if o not in memo:
