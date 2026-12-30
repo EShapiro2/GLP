@@ -1,3 +1,4 @@
 Digital Local Overlay
 Interface pragmas.
+Look: 🧭, network
 Pointing: the persons Alice points to.

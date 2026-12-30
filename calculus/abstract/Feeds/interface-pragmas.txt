@@ -1,5 +1,6 @@
 Feeds
 Interface pragmas.
+Look: 📰, social
 Posts: the items Alice holds.
 Feeds: the items Alice holds, by feed, each once.
 Post: Alice [Post] <item>
