@@ -2,7 +2,7 @@
 
     python3 leaving-runs-2026-12-30.py GFF_MESH OUTDIR RECORD [FIRST ...]
 
-GFF_MESH is the program of 270 at 82c020f92 with leaving-2026-12-30-measures.patch; RECORD is the directory Mesh-Feeds of
+GFF_MESH is the program of 270 at 82c020f92 with mesh-2026-12-30b-sim.patch; RECORD is the directory Mesh-Feeds of
 the record.  The graphs are those of leaving-sim.py of GFF T11 (GLP 40ef42e2f), their seeds from FIRST: 0 gives its 331
 runs, 1000 the 323 of Yuval Lande, 5000 new ones.  Each run replaces every follower three times.  GFF T12, 2026-12-30."""
 import collections, glob, json, os, subprocess, sys

@@ -1,0 +1,180 @@
+diff -ruN a/programs/gff/sim/feeds-sim/src/contract.rs b/programs/gff/sim/feeds-sim/src/contract.rs
+--- a/programs/gff/sim/feeds-sim/src/contract.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/feeds-sim/src/contract.rs	2026-12-30 17:13:26.000000000 +0000
+@@ -115,7 +115,7 @@
+             Arg::Var(i) => sc.vars[i as usize].clone(),
+             Arg::Const(c) => c.to_string(),
+             Arg::Wild => match a.count {
+-                Some((ci, op, k)) if ci == j => format!("{}{}", ["<", "<=", ">=", ">"][op as usize], k),
++                Some((ci, op, k)) if ci == j => format!("{}{}", ["<", "<=", ">=", ">", "=", "--"][op as usize], k),
+                 _ => "_".into(),
+             },
+         };
+@@ -322,7 +322,7 @@
+         if let Some((ci, _, _)) = a.count {
+             let cnt = self.tuples(k, x).iter().filter(|t| a.rest.iter().enumerate()
+                 .all(|(j, arg)| j == ci || matches!(arg, Arg::Wild) || t[j] == arg.val(b))).count();
+-            return a.holds_count(cnt as u32);
++            return a.holds_count(cnt as u32, b);
+         }
+         let ground = a.rest.iter().all(|r| !matches!(r, Arg::Wild) && r.val(b) != NONE);
+         let r = if ground {
+diff -ruN a/programs/gff/sim/mesh-acts-rust/src/contract.rs b/programs/gff/sim/mesh-acts-rust/src/contract.rs
+--- a/programs/gff/sim/mesh-acts-rust/src/contract.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/contract.rs	2026-12-30 17:34:07.000000000 +0000
+@@ -42,6 +42,14 @@
+ }
+ 
+ fn count_of(a: &str) -> Option<(u8, u32)> {
++    // Relieve: more than Number at Alice, fewer than Number at Carol.  Number is then Alice's own number (4), and
++    // Carol's is at least 2 fewer (5).
++    if a == ">Number" {
++        return Some((4, 0));
++    }
++    if a == "<Number" {
++        return Some((5, 0));
++    }
+     for (op, i) in [("<=", 1u8), (">=", 2), ("<", 0), (">", 3)] {
+         if let Some(r) = a.strip_prefix(op) {
+             if !r.is_empty() && r.chars().all(|c| c.is_ascii_digit()) {
+@@ -191,6 +199,7 @@
+     let mut vars: Vec<String> = Vec::new();
+     for a in conds.iter().chain(effects.iter()) {
+         for x in patom(a).args {
++            let x = x.trim_start_matches(|c| c == '<' || c == '>').to_string();
+             if x.chars().next().map_or(false, |c| c.is_uppercase()) && !vars.contains(&x) {
+                 vars.push(x);
+             }
+@@ -316,7 +325,7 @@
+             }).collect();
+             assert!(rest.len() <= 3, "an atom with more than four arguments");
+             let ground = rest.iter().all(|r| !matches!(r, Arg::Wild));
+-            let count = a.count.map(|(i, op, k)| (i - 1, op, k));
++            let count = a.count.map(|(i, op, k)| (i - 1, op, if op >= 4 { vi("Number").unwrap() as u32 } else { k }));
+             Atom { pred, neg: a.neg, first: vi(&a.args[0]).expect("the first argument a variable"), rest, count, ground,
+                    never: never(a) }
+         };
+@@ -331,7 +340,7 @@
+         let removes = s.removes.iter().map(|a| conv(a, &mut preds, &mut names)).collect();
+         let adds = s.adds.iter().map(|a| conv(a, &mut preds, &mut names)).collect();
+         let binders = s.binders.iter().map(|a| conv(a, &mut preds, &mut names)).collect();
+-        let checks = s.checks.iter().map(|a| conv(a, &mut preds, &mut names)).collect();
++        let checks: Vec<Atom> = s.checks.iter().map(|a| conv(a, &mut preds, &mut names)).collect();
+         let init = vi(&s.init).unwrap();
+         let mut own_preds = 0u64;
+         for (r, atoms) in &parts {
+@@ -342,6 +351,7 @@
+             }
+         }
+         schemas.push(Schema {
++            numbered: checks.iter().any(|a: &Atom| matches!(a.count, Some((_, 4, _)))),
+             name: s.name.clone(),
+             guarded: s.guarded,
+             vars: s.vars.clone(),
+diff -ruN a/programs/gff/sim/mesh-acts-rust/src/matching.rs b/programs/gff/sim/mesh-acts-rust/src/matching.rs
+--- a/programs/gff/sim/mesh-acts-rust/src/matching.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/matching.rs	2026-12-30 17:13:26.000000000 +0000
+@@ -46,7 +46,7 @@
+             }
+             cnt += 1;
+         }
+-        return a.holds_count(cnt);
++        return a.holds_count(cnt, b);
+     }
+     let r = if a.ground {
+         st.has(x, a.pred, &tup_of(&a.rest, b))
+@@ -98,6 +98,15 @@
+             return bs;
+         }
+     }
++    for a in sc.checks.iter() {
++        if let Some((ci, 4, k)) = a.count {
++            for b in bs.iter_mut() {
++                let c = st.tuples(x, a.pred).iter()
++                    .filter(|t| a.rest.iter().enumerate().all(|(j, r)| j == ci || t[j] == r.val(b))).count() as u32;
++                b[k as usize] = c;
++            }
++        }
++    }
+     bs.retain(|b| {
+         b[..sc.vars.len()].iter().all(|&v| v != NONE) && distinct_ok(sc, b) && sc.checks.iter().all(|a| holds(st, a, b))
+     });
+diff -ruN a/programs/gff/sim/mesh-acts-rust/src/measures.rs b/programs/gff/sim/mesh-acts-rust/src/measures.rs
+--- a/programs/gff/sim/mesh-acts-rust/src/measures.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/measures.rs	2026-12-30 17:13:26.000000000 +0000
+@@ -114,6 +114,8 @@
+         ("robust_random10", sum.mean(&acc).into()),
+         ("live_links_mean", mean_count(live.iter().cloned()).into()),
+         ("dead_links_mean", mean_count(dead.iter().cloned()).into()),
++        ("live_links_max", (*live.iter().max().unwrap_or(&0)).into()),
++        ("over6", (live.iter().filter(|&&l| l > 6).count() as f64 / nf).into()),
+         ("underfilled", (live.iter().filter(|&&l| (l as usize) < K - 1).count() as f64 / nf).into()),
+         ("no_live_link", (fol.iter().zip(&live).filter(|(&u, &l)| l == 0 && !from_author[u as usize]).count() as f64 / nf).into()),
+         ("asking", asking.into()),
+@@ -121,6 +123,10 @@
+         ("requests_held_by_leavers", held_left.into()),
+         ("introductions_owed_by_a_phone_off", owed_off.into()),
+         ("leavers_still_linked", left_linked.into()),
++        ("strangers_still_linked", (1..=n as u32).filter(|&u| {
++            u != a && !off[u as usize] && pf.voc.left.map_or(false, |l| pf.st.has(u, l, &[a, PAD, PAD]))
++                && !pf.follows(u) && !out[u as usize].is_empty() && !pf.st.has(u, pf.voc.friend, &[a, PAD, PAD])
++        }).count().into()),
+     ])
+ }
+ 
+diff -ruN a/programs/gff/sim/mesh-acts-rust/src/platform.rs b/programs/gff/sim/mesh-acts-rust/src/platform.rs
+--- a/programs/gff/sim/mesh-acts-rust/src/platform.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/platform.rs	2026-12-30 17:32:37.000000000 +0000
+@@ -283,6 +283,12 @@
+                 let b = k.binding();
+                 let sc = &self.sch[k.sc as usize];
+                 let role = std::iter::once(sc.init).chain(sc.participants.iter().cloned()).find(|&r| b[r] == y).unwrap();
++                // an attempt whose number is no longer the proposer's is over: the proposer has made it again with the new one
++                if sc.numbered && part_fails(&self.st, sc, sc.init, &b) != 0 {
++                    self.parked.remove(&k);
++                    self.many.remove(&k);
++                    continue;
++                }
+                 if part_fails(&self.st, sc, role, &b) != 0 {
+                     keep.push(k);
+                     continue;
+diff -ruN a/programs/gff/sim/mesh-acts-rust/src/scenarios.rs b/programs/gff/sim/mesh-acts-rust/src/scenarios.rs
+--- a/programs/gff/sim/mesh-acts-rust/src/scenarios.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/scenarios.rs	2026-12-30 17:13:26.000000000 +0000
+@@ -152,7 +152,7 @@
+         }
+         pf.run(t);
+         let mut w = None;
+-        if !outside.is_empty() {
++        if !outside.is_empty() && std::env::var("NOJOIN").is_err() {
+             for _ in 0..1000 {
+                 let cand = outside.choice(rng);
+                 if g.friends(cand).iter().any(|&f| pf.follows(f) && !pf.is_off(f)) {
+diff -ruN a/programs/gff/sim/mesh-acts-rust/src/schema.rs b/programs/gff/sim/mesh-acts-rust/src/schema.rs
+--- a/programs/gff/sim/mesh-acts-rust/src/schema.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/schema.rs	2026-12-30 17:32:44.000000000 +0000
+@@ -49,12 +49,14 @@
+ }
+ 
+ impl Atom {
+-    pub fn holds_count(&self, cnt: u32) -> bool {
++    pub fn holds_count(&self, cnt: u32, b: &Bind) -> bool {
+         let (_, op, k) = self.count.unwrap();
+         match op {
+             0 => cnt < k,
+             1 => cnt <= k,
+             2 => cnt >= k,
++            4 => cnt == b[k as usize],
++            5 => cnt + 2 <= b[k as usize],
+             _ => cnt > k,
+         }
+     }
+@@ -92,6 +94,8 @@
+     pub parts: Vec<(usize, Vec<Atom>)>,
+     /// The predicates the proposer's own part reads, as a bit mask.
+     pub own_preds: u64,
++    /// Whether the act takes a number from the state of its proposer (Relieve).
++    pub numbered: bool,
+ }
+ 
+ impl Schema {
