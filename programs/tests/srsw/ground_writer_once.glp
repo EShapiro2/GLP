@@ -1,0 +1,13 @@
+%% Negative SRSW fixture.  A guard whose success implies that X? is bound to a
+%% ground term lets the reader X? occur more than once, and not the writer X
+%% (GLP-Spec glp.tex, Definition "SRSW of a Guarded Clause"; TGLP glp.tex,
+%% Remark "Guards and SRSW").  So X in the head and again in the body under
+%% integer/1, and R twice in the head under ground/1, are each refused.  The
+%% positive counterparts are srsw/ground_guard_multi_ok.glp and
+%% srsw/ground_equal_ok.glp.
+Boxed ::= s(Integer?).
+procedure w(Integer?, Boxed).
+w(X, Y?) :- integer(X?) | Y = s(X).
+
+procedure two(Term?, Term?).
+two(R, R) :- ground(R?) | true.

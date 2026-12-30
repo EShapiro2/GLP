@@ -1977,12 +1977,12 @@ POSITIVE_FILES=(
     # All must be ACCEPTED; their negative counterparts are srsw/known_not_ground
     # and srsw/writer_twice_no_ground in Section D. A guard occurrence counts
     # toward SRSW, so X? in a guard plus once in the body is legal; and a
-    # groundness-implying guard licenses multiple occurrences of both halves,
-    # the reader X? (ground_guard_multi_ok) and the writer X, in the head as in
-    # the body (ground_writer_multi_ok; GLP-Spec 831f315).
+    # groundness-implying guard licenses multiple occurrences of the reader X?
+    # (ground_guard_multi_ok), and none of the writer X (ground_writer_once in
+    # Section D).
     "$GLP_DIR/programs/tests/srsw/guard_occurrence_ok.glp"
     "$GLP_DIR/programs/tests/srsw/ground_guard_multi_ok.glp"
-    "$GLP_DIR/programs/tests/srsw/ground_writer_multi_ok.glp"
+    "$GLP_DIR/programs/tests/srsw/ground_equal_ok.glp"
 
     # Moved here from NEGATIVE_FILES on 2026-08-03, the day the fixture was
     # swept. It was rejected standalone because agent/4 and inject_msg/5 were
@@ -2368,6 +2368,7 @@ SRSW_FILES=(
     # and X? may occur multiple times in the clause" (glp.tex Remark "Guards
     # and SRSW", 831f315) --- here under known/1, and with no guard.
     "$GLP_DIR/programs/tests/srsw/writer_twice_no_ground.glp"
+    "$GLP_DIR/programs/tests/srsw/ground_writer_once.glp"
 )
 
 for f in "${SRSW_FILES[@]}"; do
@@ -2395,17 +2396,17 @@ check "pairing: a variable with no writer" "Variable \"Y\" has no writer" "$srsw
 srsw_neq=$(echo -e "$GLP_DIR/programs/tests/srsw/neq_not_ground.glp\n:quit" | "$REPL_RUN" 2>&1)
 check "=?\\= grounds nothing: a reader twice after it is refused" "Reader variable \"X?\" occurs 2 times" "$srsw_neq"
 
-# A groundness-implying guard licenses a repeated writer, in the head as in
-# the body (glp.tex Remark "Guards and SRSW", 831f315): without one it is
-# refused, and the diagnostic says so; with one the clause loads
-# (ground_writer_multi_ok, Section B) and its goal reduces only where the
-# occurrences meet one term, the writer mgu of the goal and the head
-# (Definitions "Writer MGU", "GLP Goal/Clause Reduction").
+# A writer occurs at most once in a clause, whatever its guards (GLP-Spec
+# glp.tex, Definition "SRSW of a Guarded Clause"), and the diagnostic says so.
+# Two arguments that have to be one ground term are compared by =?=.
 srsw_wtwice=$(echo -e "$GLP_DIR/programs/tests/srsw/writer_twice_no_ground.glp\n:quit" | "$REPL_RUN" 2>&1)
-check "a writer twice without a groundness-implying guard is refused" "Writer variable \"X\" occurs 2 times without a groundness-implying guard" "$srsw_wtwice"
-check "a writer twice in the head without a guard is refused" "Writer variable \"R\" occurs 2 times in the head of the clause two(R, R) without a groundness-implying guard" "$srsw_wtwice"
+check "a writer twice without a groundness-implying guard is refused" "Writer variable \"X\" occurs 2 times; a writer occurs at most once" "$srsw_wtwice"
+check "a writer twice in the head without a guard is refused" "Writer variable \"R\" occurs 2 times in the head of the clause two(R, R); a writer occurs at most once" "$srsw_wtwice"
+srsw_wonce=$(echo -e "$GLP_DIR/programs/tests/srsw/ground_writer_once.glp\n:quit" | "$REPL_RUN" 2>&1)
+check "a writer in the head and the body under integer/1 is refused" "Writer variable \"X\" occurs 2 times; a writer occurs at most once" "$srsw_wonce"
+check "a writer twice in the head under ground/1 is refused" "Writer variable \"R\" occurs 2 times in the head of the clause two(R, R); a writer occurs at most once" "$srsw_wonce"
 srsw_wmulti=$("$REPL_RUN" <<HEREDOC
-$GLP_DIR/programs/tests/srsw/ground_writer_multi_ok.glp
+$GLP_DIR/programs/tests/srsw/ground_equal_ok.glp
 w(3, Yw1).
 same_ground(3, 3, Sg1).
 same_ground(3, 4, Sg2).
@@ -2414,11 +2415,11 @@ same_ground(f(1), f(2), Sg4).
 :quit
 HEREDOC
 2>&1)
-check "a writer in the head and the body under integer/1 runs" "Yw1 = s(3)" "$srsw_wmulti"
-check "a writer twice in the head: one term reduces" "Sg1 = yes" "$srsw_wmulti"
-check "a writer twice in the head: two terms do not" "Sg2 = no" "$srsw_wmulti"
-check "a writer twice in the head: one structure reduces" "Sg3 = yes" "$srsw_wmulti"
-check "a writer twice in the head: two structures do not" "Sg4 = no" "$srsw_wmulti"
+check "a reader in the body under integer/1 runs" "Yw1 = s(3)" "$srsw_wmulti"
+check "two arguments under =?=: one term reduces" "Sg1 = yes" "$srsw_wmulti"
+check "two arguments under =?=: two terms do not" "Sg2 = no" "$srsw_wmulti"
+check "two arguments under =?=: one structure reduces" "Sg3 = yes" "$srsw_wmulti"
+check "two arguments under =?=: two structures do not" "Sg4 = no" "$srsw_wmulti"
 
 # merge_with_reader: the one entry of this section that is rejected by the SRSW
 # pass rather than by the type checker, so it is the only test that speaks for

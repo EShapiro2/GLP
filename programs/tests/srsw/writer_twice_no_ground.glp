@@ -1,11 +1,8 @@
-%% Negative SRSW fixture.  glp.tex Remark "Guards and SRSW" (GLP-Spec
-%% 831f315): "if the success of a guard implies that X? is bound to a ground
-%% term, then both X and X? may occur multiple times in the clause."  Without
-%% such a guard a writer occurs once (Definitions "Single-Occurrence (SO)
-%% Invariant" and "GLP Program"): X in the head and again in the body under
-%% known/1, which does not imply groundness, and R twice in the head with no
-%% guard, are each refused.  The positive counterpart, the same writers under
-%% integer/1 and ground/1, is srsw/ground_writer_multi_ok.glp.
+%% Negative SRSW fixture.  A writer occurs at most once in a clause (GLP-Spec
+%% glp.tex, Definitions "Single-Occurrence (SO) Invariant" and "SRSW of a
+%% Guarded Clause"): X in the head and again in the body under known/1, and R
+%% twice in the head with no guard, are each refused.  The same writers under
+%% integer/1 and ground/1 are refused too, srsw/ground_writer_once.glp.
 Boxed ::= s(Term?).
 procedure w(Term?, Boxed).
 w(X, Y?) :- known(X?) | Y = s(X).
