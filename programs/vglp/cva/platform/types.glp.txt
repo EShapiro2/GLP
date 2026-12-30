@@ -255,7 +255,7 @@ ty_form_add(no, A, As, [A?|As?]).
 %% A constant of a type: any, or one that the type names.
 procedure ty_constant_items(XNames?, TDefs?, PItems?, PItems).
 ty_constant_items([], _, Is, Is?).
-ty_constant_items([N|Ns], Ts, I0, Is?) :- ground(N?), ground(Ts?) | ty_tag(N?, T), ty_reaches([N?], [], Ts?, A), ty_names_constants([N?], [], Ts?, Cs), ty_constants(Cs?, N?, T?, I2?, Is), ty_any_constant(A?, N?, T?, I1?, I2), ty_constant_items(Ns?, Ts?, I0?, I1).
+ty_constant_items([N|Ns], Ts, I0, Is?) :- ground(N?), ground(Ts?) | ty_tag(N?, T), ty_reaches([N?], [], Ts?, A), ty_names_constants([N?], [], Ts?, Cs), ty_constants(Cs?, N?, T_1?, I2?, Is), ty_any_constant(A?, N?, T_2?, I1?, I2), ty_constant_items(Ns?, Ts?, I0?, I1), ty_twice(T?, T_1, T_2).
 procedure ty_any_constant(XB?, Constant?, Constant?, PItems?, PItems).
 ty_any_constant(no, _, _, Is, Is?).
 ty_any_constant(yes, N, T, Is, [clause(tag_constant, [in(con(N?)), in(var('A_')), out(fn(may_tag, [fn(T?, [var('A_')])]))], [], [])|Is?]).
@@ -290,3 +290,6 @@ ty_form_items([a_name(_)|As], N, T, I0, Is?) :- ty_form_items(As?, N?, T?, I0?, 
 procedure ty_each_var(XNames?, XTerms).
 ty_each_var([], []).
 ty_each_var([N|Ns], [var(N?)|Us?]) :- ty_each_var(Ns?, Us).
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure ty_twice(Constant?, Constant, Constant).
+ty_twice(X, X?, X?) :- ground(X?) | true.

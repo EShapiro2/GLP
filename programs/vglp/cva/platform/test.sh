@@ -3,15 +3,17 @@
 # They run at the same time, those that are named, or all.  Friendship, Coins and Bonds have persons who act at random: three in Friendship, where the friend who is introduced is a recipient of the act and no voter, and two in the others.  Stays has a script, with the consent of a guest at an earlier act.
 # Withdrawn has a script for the contracts of Friendship: a person cancels a request 0 to 3 inputs after it, and only the last two are taken, with a third that they do not cancel.
 # Agent has goals on procedures of agent.glp.txt, agent.goal, by agent.test.txt with the program of Requests, and what the REPL is to print of them, agent.lines.
-# Derived and Ward have a script and the lines that it is to print, NAME.lines: the first has the derived literals of both signs, with and without a witness, and the second a request that comes before the act that creates its agent.  Requests has them too, with its own answers of the persons, NAME.approves: a person refuses a request, for which there are two acts, with one answer.  A line for each, and exit 1 if a run has a fault, takes no act or prints other lines.
+# Fair has a machine that answers each question at once: the agent goal is to read a message that arrives later, fair.test.txt.  That run does not end by itself, so it has a limit of reductions.
+# Derived and Ward have a script and the lines that it is to print, NAME.lines: the first has the derived literals of both signs, with and without a witness, and the second a request that comes before the act that creates its agent.  Requests has them too, with its own answers of the persons, NAME.approves: a person refuses a request, for which there are two acts, with one answer.  Organisation has a script and lines too: a Join by the motion for another person, and a second Join by the same motion, are not taken.
+# Links has a script and lines for the contracts of Rendezvous, with the algorithms of links_test.glp in place of those of Rendezvous: a ward presents a link, and is refused.  A line for each, and exit 1 if a run has a fault, takes no act or prints other lines.
 D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); C="$R/programs/tests/vglp/cvgi"
 W=$(mktemp -d "$D/../tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 # run NAME GOAL WANT FILE ...: the program of NAME.term with the files, and the goal, whose output has a line that matches WANT
 run() {
-  n=$1; g=$2; w=$3; shift 3; t="$C/$n.term"; [ -f "$t" ] || t="$C/friendship.term"; a="$C/$n.approves"; [ -f "$a" ] || a="$D/approves.test.txt"
+  n=$1; g=$2; w=$3; shift 3; t="$C/$n.term"; [ -f "$t" ] || t="$W/$n.term"; [ -f "$t" ] || t="$C/friendship.term"; a="$C/$n.approves"; [ -f "$a" ] || a="$D/approves.test.txt"
   if ! ANY=1 DAY=4 sh "$D/compile.sh" "$t" "$W/$n" "$D/network.test.txt" "$D/test.glp.txt" "$a" "$@" "$D/minutes.test.txt" > "$W/$n.log" 2>&1; then echo "FAIL $n: no program"; tail -5 "$W/$n.log"; return; fi
   printf ':limit 2000000000\n../%s/\n%s\n:quit\n' "${W#"$R/"}/$n" "$g" | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$n.out" 2>&1
-  if [ -f "$C/$n.lines" ] && ! sed 's/^GLP> //' "$W/$n.out" | sed -n '/^p_0/,/^ended/p' | diff "$C/$n.lines" - > "$W/$n.diff"; then echo "FAIL $n: other lines"; cat "$W/$n.diff"; return; fi
+  if [ -f "$C/$n.lines" ] && ! sed 's/^GLP> //' "$W/$n.out" | sed -n -E '/^(p_0|digital_identity_0)/,/^ended/p' | diff "$C/$n.lines" - > "$W/$n.diff"; then echo "FAIL $n: other lines"; cat "$W/$n.diff"; return; fi
   if l=$(sed 's/^GLP> //' "$W/$n.out" | grep "$w"); then echo "ok $n: $l"; else echo "FAIL $n"; tail -5 "$W/$n.out"; fi
 }
 goals() {
@@ -19,13 +21,21 @@ goals() {
   { echo ":limit 2000000000"; echo "../${W#"$R/"}/agent/"; cat "$C/agent.goal"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/agent.out" 2>&1
   if sed 's/^GLP> //' "$W/agent.out" | grep '^[A-Z][A-Za-z0-9]* = ' | diff "$C/agent.lines" - > "$W/agent.diff"; then echo "ok agent: $(grep -c . "$C/agent.lines") goals"; else echo "FAIL agent: other lines"; cat "$W/agent.diff"; tail -3 "$W/agent.out"; fi
 }
-[ $# -gt 0 ] || set -- agent friendship coins bonds withdrawn stays derived ward requests
+fair() {
+  sed 's/^machine(_, \[\])\./machine(_, [report([])])./' "$D/test.glp.txt" > "$W/fair.glp"
+  if ! ANY=1 DAY=4 sh "$D/compile.sh" "$C/requests.term" "$W/fair" "$D/network.test.txt" "$W/fair.glp" "$D/approves.test.txt" "$D/fair.test.txt" "$D/minutes.test.txt" > "$W/fair.log" 2>&1; then echo "FAIL fair: no program"; tail -5 "$W/fair.log"; return; fi
+  printf ':limit 1000000\n../%s/\ntest_fair(Read).\n:quit\n' "${W#"$R/"}/fair" | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/fair.out" 2>&1
+  if l=$(sed 's/^GLP> //' "$W/fair.out" | grep '^Read = yes$'); then echo "ok fair: $l"; else echo "FAIL fair"; tail -5 "$W/fair.out"; fi
+}
+[ $# -gt 0 ] || set -- agent fair friendship coins bonds withdrawn stays derived ward requests counts organisation links
 for n in "$@"; do
   case $n in
     agent) goals ;;
+    fair) fair ;;
     friendship) OFFERS=1 run $n "runs([alice,bob,carol],1,40,1)." '^seed(1, [1-9][0-9]*, \[\],' "$D/persons.glp.txt" ;;
     coins|bonds) OFFERS=1 run $n "runs([alice,bob],1,40,1)." '^seed(1, [1-9][0-9]*, \[\],' "$D/persons.glp.txt" ;;
     withdrawn) run $n "$(cat "$C/$n.goal")" '^ended(3, \[\])' "$D/script.glp.txt" ;;
+    links) sed "4s/heir('rendezvous',/heir('links_test',/" "$C/rendezvous.term" > "$W/$n.term"; run $n "$(cat "$C/$n.goal")" '^ended([1-9][0-9]*, \[\])' "$D/script.glp.txt" ;;
     *) run $n "$(cat "$C/$n.goal")" '^ended([1-9][0-9]*, \[\])' "$D/script.glp.txt" ;;
   esac > "$W/$n.all" &
 done

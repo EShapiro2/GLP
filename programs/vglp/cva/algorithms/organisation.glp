@@ -2,7 +2,7 @@
 %% "The bylaws ... name the roles and the organs of an organisation and say who decides each of its acts and how, for example any officer, all its officers or an organ, their own amendment included."
 %%
 %% THE BYLAWS are bylaws(Purpose, E1, ..., E16), with the purpose of the organisation, a text, and 16 entries, each of them none or one of these:
-%%   rule(Act, Who, Votes)   the rule of an act.  Act is the name of the motion phrase of the act: to_do of "z is to do t by m", to_have_bylaws of an amendment, to_admit, to_expel, to_appoint, to_make_organ, and in an heir also its own, as to_pay and to_set_stake.  Two acts have no motion: to_found is to found an organisation for z, and to_propose is to propose a motion.
+%%   rule(Act, Who, Votes)   the rule of an act.  Act is the name of the motion phrase of the act: to_do of "z is to do t by m", to_have_bylaws of an amendment, to_admit, to_expel, to_appoint, to_make_organ, to_end_office, to_found, and in an heir also its own, as to_pay and to_set_stake.  One act has no motion: to_propose is to propose a motion.
 %%                           The rule of other is that of each act with no rule.  If there is none, no one is entitled to the act.
 %%     Who                   those who vote on the act and may take it: participant, each participant; officer, each officer; role(R), each holder of the role R; or organ(H), the organ whose public key has the hash H, as hash/2 gives it.
 %%     Votes                 any, each of them decides alone; majority, more than half of them; all; or at_least(N), at least N of them.
@@ -105,44 +105,6 @@ amender(X, M, Me, St, B?) :- ground(M?), ground(St?) | taker(X?, M?, Me?, St?, A
 procedure both(YesNo?, YesNo?, YesNo).
 both(yes, B, B?).
 both(no, _, no).
-
-%% "The bylaws of z entitle x to admit y", "to expel y", "to appoint y", "to establish w" and "to found organisations": the rule names x, and either each of them decides alone, or the votes decide a motion of the act on y that z has proposed.
-exported procedure founder_ok(Value?, Agent?, Store?, YesNo).
-founder_ok(X, _, St, B?) :- entitled(to_found, X?, none, St?, B).
-exported procedure admitter(Value?, Value?, Agent?, Store?, YesNo).
-admitter(X, Y, _, St, B?) :- entitled(to_admit, X?, Y?, St?, B).
-exported procedure expeller(Value?, Value?, Agent?, Store?, YesNo).
-expeller(X, Y, _, St, B?) :- entitled(to_expel, X?, Y?, St?, B).
-exported procedure appointer(Value?, Value?, Agent?, Store?, YesNo).
-appointer(X, Y, _, St, B?) :- entitled(to_appoint, X?, Y?, St?, B).
-exported procedure establisher(Value?, Value?, Agent?, Store?, YesNo).
-establisher(X, W, _, St, B?) :- entitled(to_make_organ, X?, W?, St?, B).
-procedure entitled(Constant?, Value?, Value?, Store?, YesNo).
-entitled(K, X, Y, St, B?) :- ground(K?), ground(St?) | rule_of(K?, St?, R), copies(R?, R1, R2), names(R1?, X?, St?, A), alone_or_voted(A?, R2?, K?, Y?, St?, B).
-procedure copies(Rule?, Rule, Rule).
-copies(R, R?, R?) :- ground(R?) | true.
-procedure alone_or_voted(YesNo?, Rule?, Constant?, Value?, Store?, YesNo).
-alone_or_voted(yes, rule(_, any), _, _, _, yes).
-alone_or_voted(yes, rule(_, _), K, Y, St, B?) :- otherwise, ground(St?) | atoms # rows(proposed, St?, Ms), hash_of(Y?, H), some_decided(Ms?, K?, H?, St?, B).
-alone_or_voted(_, _, _, _, _, no) :- otherwise | true.
-%% The hash of an agent, by which a motion names it (IVMAT, Appendix B, Motions).
-procedure hash_of(Value?, Value).
-hash_of(Y, H?) :- string(Y?) | hash(Y?, H).
-hash_of(Y, Y?) :- otherwise | true.
-%% Some motion of the act K on the agent whose hash is Y is decided.
-procedure some_decided(Rows?, Constant?, Value?, Store?, YesNo).
-some_decided([[M]|Ms], K, Y, St, B?) :- ground(M?), ground(K?), ground(Y?), ground(St?) |
-    act_of(M?, F, S), is_on(F?, K?, S?, Y?, A), if_decided(A?, M?, St?, D), one_more(D?, Ms?, K?, Y?, St?, B).
-some_decided(_, _, _, _, no) :- otherwise | true.
-procedure is_on(Constant?, Constant?, Subject?, Value?, YesNo).
-is_on(F, K, on(S), Y, yes) :- F? =?= K?, S? =?= Y? | true.
-is_on(_, _, _, _, no) :- otherwise | true.
-procedure if_decided(YesNo?, Value?, Store?, YesNo).
-if_decided(no, _, _, no).
-if_decided(yes, M, St, B?) :- decides(M?, St?, B).
-procedure one_more(YesNo?, Rows?, Constant?, Value?, Store?, YesNo).
-one_more(yes, _, _, _, _, yes).
-one_more(no, Ms, K, Y, St, B?) :- some_decided(Ms?, K?, Y?, St?, B).
 
 %% The act of a motion is the name of its phrase, and what it is on is its first value.
 Subject ::= nothing ; on(Term).

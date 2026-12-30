@@ -4,7 +4,7 @@
 exported procedure test_put_up(YesNo?, Owns).
 test_put_up(Said, Os?) :- test_state(z, is_operated, Said?, [], [e(alice, 1, 1)], S), put_up(S?, Os).
 procedure test_state(Agent?, Kind?, YesNo?, Agents?, Atts?, State).
-test_state(Me, Kd, U, Rv, No, st(who(Me?, Kd?, U?), [], pr([], [], [], [], 0, [], [att(e(alice, 1, 1), by_hand(z, alice), 1)], free, [], [], [], []), asks([], Rv?, [], No?, [], []), sched(0, [], 0, no, 1, mach([], [], stay)))).
+test_state(Me, Kd, U, Rv, No, st(who(Me?, Kd?, U?), [], pr([], [], [], [], 0, [], [att(e(alice, 1, 1), by_hand(z, alice), 1)], free, [], [], [], []), asks([], Rv?, [], No?, [], []), sched(0, [], 0, no, 1, mach([], [], stay), []))).
 %% At the undertaking the agent goal asks about each hello that came before it, and at a second answer undertake about none: Said is whether the person has undertaken before.
 exported procedure test_greetings(YesNo?, Abouts).
 test_greetings(Said, Qs?) :- test_state(alice, is_person, Said?, [bob], [], S0), test_state(alice, is_person, yes, [bob], [], S), greetings(person(undertake), S0?, S?, Qs).
@@ -19,11 +19,29 @@ procedure test_numbers(State?, Will_numbers).
 test_numbers(st(_, _, _, asks(_, _, _, _, _, Ns), _), Ns?).
 %% The attempts that the person of z refused: the first of a request of alice, the first of her next request, and the second of the first request, which arrives last.  The person refused the first request, so the person has refused it too.
 exported procedure test_refused(Atts).
-test_refused(No?) :- test_state(z, is_operated, yes, [], [], S0), test_read(approval(attempt(e(alice, 1, 1), by_hand(z, alice)), no), S0?, S1),
-    test_read(net(msg(alice, protocol(att(e(alice, 3, 1), by_hand(z, alice), 2)))), S1?, S2), test_read(approval(attempt(e(alice, 3, 1), by_hand(z, alice)), no), S2?, S3),
+test_refused(No?) :- test_state(z, is_operated, yes, [], [], S0), test_read(approval(attempt(e(alice, 1, 1), by_hand(z, alice), 1), no), S0?, S1),
+    test_read(net(msg(alice, protocol(att(e(alice, 3, 1), by_hand(z, alice), 2)))), S1?, S2), test_read(approval(attempt(e(alice, 3, 1), by_hand(z, alice), 2), no), S2?, S3),
     test_read(net(msg(alice, protocol(att(e(alice, 2, 1), by_hand(z, alice), 1)))), S3?, S4), test_no(S4?, No).
 %% The agent goal reads an input once its agent state is ground.
 procedure test_read(Input?, State?, State).
 test_read(I, S, S1?) :- ground(S?) | read(I?, S?, S1, O, []), test_drops(O?).
 procedure test_no(State?, Atts).
 test_no(st(_, _, _, asks(_, _, _, No, _, _), _), No?).
+%% The person of z answers no on the first attempt of a request, and that attempt is aborted.  The attempts refused, and those that the agent goal asks about, once the next attempt of the request arrives: Late is yes if the agent goal reads the answer after it closes the first attempt.
+exported procedure test_late_no(YesNo?, Atts, Abouts).
+test_late_no(Late, No?, Qs?) :- test_state(z, is_person, yes, [], [], S0), first_attempt(Late?, S0?, S1),
+    test_read(net(msg(alice, protocol(att(e(alice, 1, 2), by_hand(z, alice), 1)))), S1?, S2), test_asked(S2?, S3, Qs), test_no(S3?, No).
+procedure first_attempt(YesNo?, State?, State).
+first_attempt(no, S, S2?) :- test_read(approval(attempt(e(alice, 1, 1), by_hand(z, alice), 1), no), S?, S1), test_close(S1?, S2).
+first_attempt(yes, S, S2?) :- test_close(S?, S1), test_read(approval(attempt(e(alice, 1, 1), by_hand(z, alice), 1), no), S1?, S2).
+procedure test_close(State?, State).
+test_close(S, S2?) :- test_read(net(msg(alice, protocol(abort(e(alice, 1, 1))))), S?, S1), test_does(closes_abort(e(alice, 1, 1), by_hand(z, alice)), S1?, S2).
+procedure test_does(Deed?, State?, State).
+test_does(D, S, S1?) :- ground(S?) | do(D?, S?, S1, O, []), test_drops(O?).
+procedure test_asked(State?, State, Abouts).
+test_asked(S, S1?, Qs?) :- ground(S?) | to_ask(S?, S1, Qs, _).
+%% A yes that the agent goal reads after it closes the attempt makes the person willing nothing.
+exported procedure test_late_yes(Vols).
+test_late_yes(Ws?) :- test_state(z, is_person, yes, [], [], S0), test_close(S0?, S1), test_read(approval(attempt(e(alice, 1, 1), by_hand(z, alice), 1), yes), S1?, S2), test_vols(S2?, Ws).
+procedure test_vols(State?, Vols).
+test_vols(st(_, _, pr(Ws, _, _, _, _, _, _, _, _, _, _, _), _, _), Ws?).

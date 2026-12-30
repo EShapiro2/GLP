@@ -1,0 +1,21 @@
+
+%% --- A goal on the input stream of the agent goal, for test.sh --------------
+%% The machine of z answers each question at once.  The hello of bob arrives once the agent goal has read five reports.  Whether the agent goal reads it before 45 more.
+exported procedure test_fair(YesNo).
+test_fair(B?) :- starts_up(z, is_person, 1, In?, O, Sh), drops(O?), fifth(Sh?, 5, In, Sh1), before(Sh1?, 45, B).
+procedure drops(Nets?).
+drops([]).
+drops([_|Os]) :- drops(Os?).
+procedure fifth(Shows?, Integer?, Inputs, Shows).
+fifth(Sh, 0, [net(msg(bob, hello))|In?], Sh?) :- arrives_no_more(In).
+fifth([read(_, report(_))|Sh], N, In?, Sh1?) :- N? > 0 | N1 := N? - 1, fifth(Sh?, N1?, In, Sh1).
+fifth([_|Sh], N, In?, Sh1?) :- otherwise | fifth(Sh?, N?, In, Sh1).
+%% The network input stream stays open.
+procedure arrives_no_more(Inputs).
+arrives_no_more([]) :- when_idle | true.
+procedure before(Shows?, Integer?, YesNo).
+before([], _, no).
+before([read(_, net(_))|_], _, yes).
+before([read(_, report(_))|_], 0, no).
+before([read(_, report(_))|Sh], N, B?) :- N? > 0 | N1 := N? - 1, before(Sh?, N1?, B).
+before([_|Sh], N, B?) :- otherwise | before(Sh?, N?, B).

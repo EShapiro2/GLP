@@ -1,0 +1,4 @@
+%% A person says yes to each hello and to each attempt.
+procedure approve(Agent?, About?, Inputs).
+approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
+approve(_, attempt(E, G, R), [approval(attempt(E?, G?, R?), yes)]).

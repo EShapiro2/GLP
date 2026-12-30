@@ -220,8 +220,8 @@ stands_on(N, [_|Ss], B?) :- otherwise | stands_on(N?, Ss?, B).
 procedure presses(Btns?, Constant?, Values?, Values?, App?, App, Deeds_a, Deeds_a?).
 presses([], _, _, _, A, A?, Ds?, Ds).
 presses([btn(_, N, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(Cs?), ground(Sh?), ground(S?), integer(Se?), ground(Mi?) |
-    makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, ground_twice(U1?, U3, U4), wish_of(Cs?, Sh?, U3?, S?, Mi?, Se1?, no, Is), met_field(Fs?, U2?, Q),
-    wished_or(Is?, I1, M?, Cs?, Sh?, U4?, S?, Mi?, Se1?, Ds, D0?), pressed_1(I1?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1?, Nm?), A?, Qs?), A1, D0, D1?).
+    makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, ground_twice(U1?, U3, U4), wish_of(Cs?, Sh?, U3?, S?, Mi?, Se1_1?, no, Is), met_field(Fs?, U2?, Q),
+    wished_or(Is?, I1, M?, Cs?, Sh?, U4?, S?, Mi?, Se1_2?, Ds, D0?), pressed_1(I1?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1_3?, Nm?), A?, Qs?), A1, D0, D1?), int_twice(Se1?, Se1_1, Se1_r1), int_twice(Se1_r1?, Se1_2, Se1_3).
 presses([_|Bs], M, Sh, Vs, A, A1?, Ds?, D1) :- otherwise | presses(Bs?, M?, Sh?, Vs?, A?, A1, Ds, D1?).
 procedure wished_or(Vols?, Vols, Constant?, ActCases?, Values?, Values?, State?, Integer?, Integer?, Deeds_a, Deeds_a?).
 wished_or([], [], I, Cs, Sh, Vs, S, M, N, Ds?, D1) :- lacks_of(I?, Cs?, Sh?, Vs?, S?, M?, N?, Ds, D1?).
@@ -371,7 +371,7 @@ stands_now(S, T, P, auto(Rq, Wa, Fo, Sd, So), A1?, Ds?, D2) :- otherwise, ground
 procedure wants_true(Wants?, Btns?, Stands?, State?, Phone?, Wants).
 wants_true([], _, _, _, _, []).
 wants_true([want(Q, I, none)|Ws], Bs, Sd, S, P, [want(Q?, I?, none)|Vs?]) :- wants_true(Ws?, Bs?, Sd?, S?, P?, Vs).
-wants_true([want(Q, I, N)|Ws], Bs, Sd, S, P, Vs?) :- N? =?\= none, ground(Q?), ground(I?), ground(Bs?), ground(Sd?), ground(S?), ground(P?) | holds_yet(N?, [Q?], I?, Bs?, Sd?, S?, P?, B), wants_true_1(B?, want(Q?, I?, N?), V1?, Vs), wants_true(Ws?, Bs?, Sd?, S?, P?, V1).
+wants_true([want(Q, I, N)|Ws], Bs, Sd, S, P, Vs?) :- N? =?\= none, ground(Q?), ground(I?), ground(Bs?), ground(Sd?), ground(S?), ground(P?), ground(N?) | holds_yet(N?, [Q?], I?, Bs?, Sd?, S?, P?, B), wants_true_1(B?, want(Q?, I?, N?), V1?, Vs), wants_true(Ws?, Bs?, Sd?, S?, P?, V1).
 procedure wants_true_1(YesNo?, Want?, Wants?, Wants).
 wants_true_1(yes, W, Ws, [W?|Ws?]).
 wants_true_1(no, _, Ws, Ws?).
