@@ -16,14 +16,14 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 216
 
 - The texts are those of `calculus/abstract` at spheres f3a7e8404, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
 - All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
-- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107, the one copy, since 861f96afc.  `algorithms/` here has only a faster chess, which IVMAT T3 is to take: follows, mate and autodraw take at most 50,000 goals, and an app stops at 200,000.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
+- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107, the one copy, since 861f96afc.  `algorithms/` here has only chess, for IVMAT T3 to take: follows, mate and autodraw take at most 50,000 goals.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
 - `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
 - The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
 
 ## Next step
 
 1. When IVMAT T3 has taken `algorithms/`, delete it here.  When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6; IVMAT T3, 2026-12-30 01:58 UTC).  The parts of 3d050897f are withdrawn.  string_to_term aborts on a wrong text: IVMAT T3 asked GLP T23 for read_term.  When it is there, chess.glp reads by it.  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
+2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6; IVMAT T3, 2026-12-30 01:58 UTC).  string_to_term aborts on a wrong text: IVMAT T3 asked GLP T23 for read_term.  When it is there, chess.glp reads by it.  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
 5. GO T20 writes proposer(z,x) and voter(z,x,m) in Organisation next: print the six that inherit from it.  GO gives the bylaws fixed fields: bring foundation.glp to them.
