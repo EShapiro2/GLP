@@ -244,7 +244,7 @@ g_ref_add([], R, [R?]).
 g_ref_add([R|Rs], S, [R?|Rs?]) :- R? =?= S? | true.
 g_ref_add([R|Rs], S, [R?|Ts?]) :- otherwise | g_ref_add(Rs?, S?, Ts).
 
-%% hit(C, Vs, Es): the buttons of an act in the lines of the contract C, where its text has the variables Vs.  A contract that has a line for the act has its lines, and another those of the contracts that it has the act from; two of these may have the same lines.
+%% hit(C, Vs, Es): the buttons of an act in the lines of the contract C, where its text has the variables Vs.  A contract that has a line for the act has its lines, and another those of the contracts that it has the act from.
 GHit    ::= hit(Constant, XNames, GEntries).
 GHits   ::= [] ; [GHit | GHits].
 procedure g_hits(GFroms?, GOwners?, GReads?, GHits?, GHits).
@@ -261,13 +261,20 @@ g_hits_2([], _, _, Fs, Os, Rs, H0, Hs?) :- g_hits(Fs?, Os?, Rs?, H0?, Hs).
 g_hits_2([E|Es], C, Vs, _, _, _, H0, Hs?) :- g_hit_add(H0?, hit(C?, Vs?, [E?|Es?]), Hs).
 procedure g_hit_add(GHits?, GHit?, GHits).
 g_hit_add([], H, [H?]).
-g_hit_add([hit(C, Vs, Es)|Hs], hit(_, Ws, Fs), [hit(C?, Vs?, Es?)|Hs?]) :- Vs? =?= Ws?, Es? =?= Fs? | true.
+g_hit_add([hit(C, Vs, Es)|Hs], hit(D, _, _), [hit(C?, Vs?, Es?)|Hs?]) :- C? =?= D? | true.
 g_hit_add([H|Hs], G, [H?|Is?]) :- otherwise | g_hit_add(Hs?, G?, Is).
-%% Of the lines of several contracts the act has those of the one that inherits from each of the others.
+%% If several contracts have different lines, the act has those of the one among them that inherits from each of the others.
 procedure g_top(GHits?, GOwners?, GHits).
 g_top([], _, []).
-g_top([H], _, [H?]).
-g_top([H, G|Hs], Os, Is?) :- ground(H?), ground(G?), ground(Hs?) | g_hit_names([H?, G?|Hs?], Ns), g_top_1([H?, G?|Hs?], [H?, G?|Hs?], Ns?, Os?, Is).
+g_top([H|Hs], Os, Is?) :- ground(H?), ground(Hs?) | g_same(H?, Hs?, A), g_top_of(A?, H?, Hs?, Os?, Is).
+%% yes: each contract has the lines of the first.
+procedure g_same(GHit?, GHits?, XB).
+g_same(_, [], yes).
+g_same(hit(C, Vs, Es), [hit(_, Ws, Fs)|Hs], A?) :- ground(Vs?), ground(Es?), Vs? =?= Ws?, Es? =?= Fs? | g_same(hit(C?, Vs?, Es?), Hs?, A).
+g_same(_, _, no) :- otherwise | true.
+procedure g_top_of(XB?, GHit?, GHits?, GOwners?, GHits).
+g_top_of(yes, H, _, _, [H?]).
+g_top_of(no, H, Hs, Os, Is?) :- ground(H?), ground(Hs?) | g_hit_names([H?|Hs?], Ns), g_top_1([H?|Hs?], [H?|Hs?], Ns?, Os?, Is).
 procedure g_hit_names(GHits?, XNames).
 g_hit_names([], []).
 g_hit_names([hit(C, _, _)|Hs], [C?|Cs?]) :- g_hit_names(Hs?, Cs).
