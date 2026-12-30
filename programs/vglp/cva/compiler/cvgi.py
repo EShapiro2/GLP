@@ -839,7 +839,7 @@ class Mapping:
         "Pragmas"), with those that it inherits from and its acts.  An act is act(K, N, Name, Vars, Froms): its place in C, the
         name of its implication, or none if C is not in the set, its name in C, its variables in the order in which they first occur
         in its text, and the acts of other contracts, each from(C1, K1), that it is, by a citation or by inheritance."""
-        g, q = self.syntax['gcsas'], lambda x: "'%s'" % x
+        g, q = self.syntax['gcsas'], lambda x: "'%s'" % x.replace('\\', '\\\\').replace("'", "\\'")
         acts, out, todo = {}, [], list(self.contracts)
 
         def of(c):
@@ -862,12 +862,13 @@ class Mapping:
                 sys.exit('cvgi.py: %d texts of %s, %s of %s' % (len(hits), d['name'], d['label'], c))
             return hits[0]
         for c in todo:
-            _, first, near, _, _ = g.read_sas(self.w, c)
+            _, first, near, _, entries = g.read_sas(self.w, c)
             up = [p for p in near if p not in g.supers(c, first)]
-            own = {e['name']: e for e in g.compile_contract(self.w, c)[0] if e['kind'] in ('act', 'cite')}
+            own = {e['name']: e for e in entries if e['kind'] in ('act', 'cite')}
             rows = []
             for k, d in enumerate(of(c), 1):
-                e, froms = own.get(d['name']), []
+                # An act that the contract inherits has no place of the contract in its label, and may have the name of one that it writes.
+                e, froms = own.get(d['name']) if any(x.startswith(c + ':') for x in parts(d)) else None, []
                 if e is None:
                     froms = [(p, j) for p in up for j, x in enumerate(of(p), 1) if x['name'] == d['name'] and parts(x) & parts(d)]
                 elif e['kind'] == 'cite':

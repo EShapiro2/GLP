@@ -2,7 +2,7 @@
 %% ============================================================================
 %% The reader of the pragmas (IVMAT, Appendix B).
 %% ============================================================================
-%% pragmas(Set, Acts, Pragmas) prints what the pragmas say of the acts of the contracts of the set, a term one line, or a line "Wrong:" for each line of a pragma and each act of which Appendix B does not hold.
+%% pragmas(Set, Acts, Pragmas, Exports, Heirs) prints what the pragmas say of the acts of the contracts of the set, a term one line, or a line "Wrong:" for each line of a pragma and each act of which Appendix B does not hold.
 
 %% --- What is read -----------------------------------------------------------
 %% The words of a line, as term.sh prints them: a word, a space, [N], <L> and another sign.
@@ -242,7 +242,7 @@ g_ref_add([], R, [R?]).
 g_ref_add([R|Rs], S, [R?|Rs?]) :- R? =?= S? | true.
 g_ref_add([R|Rs], S, [R?|Ts?]) :- otherwise | g_ref_add(Rs?, S?, Ts).
 
-%% hit(C, Vs, Es): the buttons of an act in the lines of the contract C, where its text has the variables Vs.  A contract that has a line for the act has its lines, and another those of the contracts that it has the act from.
+%% hit(C, Vs, Es): the buttons of an act in the lines of the contract C, where its text has the variables Vs.  A contract that has a line for the act has its lines, and another those of the contracts that it has the act from; two of these may have the same lines.
 GHit    ::= hit(Constant, XNames, GEntries).
 GHits   ::= [] ; [GHit | GHits].
 procedure g_hits(GFroms?, GOwners?, GReads?, GHits?, GHits).
@@ -256,7 +256,7 @@ g_hits_2([], _, _, Fs, Os, Rs, H0, Hs?) :- g_hits(Fs?, Os?, Rs?, H0?, Hs).
 g_hits_2([E|Es], C, Vs, _, _, _, H0, Hs?) :- g_hit_add(H0?, hit(C?, Vs?, [E?|Es?]), Hs).
 procedure g_hit_add(GHits?, GHit?, GHits).
 g_hit_add([], H, [H?]).
-g_hit_add([H|Hs], G, [H?|Hs?]) :- H? =?= G? | true.
+g_hit_add([hit(C, Vs, Es)|Hs], hit(_, Ws, Fs), [hit(C?, Vs?, Es?)|Hs?]) :- Vs? =?= Ws?, Es? =?= Fs? | true.
 g_hit_add([H|Hs], G, [H?|Is?]) :- otherwise | g_hit_add(Hs?, G?, Is).
 %% The buttons of the act of the name N.
 procedure g_named(GEntries?, Constant?, GEntries).
@@ -570,12 +570,22 @@ g_only_2(no, _, _, _, no).
 g_only_2(yes, Is, Ms, P, B?) :- g_only(Is?, Ms?, P?, yes, B).
 
 %% --- All --------------------------------------------------------------------
-exported procedure pragmas(XSet?, GActsOf?, GAll?).
-pragmas(set(Ds, Cs), acts(Os), pragmas(Ts)) :- ground(Ds?), ground(Cs?), ground(Os?), ground(Ts?) |
-    g_words(Ts?, Ps), g_reads(Os?, Ts?, Rs), g_all(Ps?, Rs?, Ds?, Cs?, Os?).
-procedure g_all(GPhrases?, GReads?, XDecls?, XContracts?, GOwners?).
-g_all(Ps, Rs, Ds, Cs, Os) :- ground(Ps?), ground(Rs?), ground(Ds?), ground(Cs?), ground(Os?) |
-    g_motions(Ps?, Ds?, Mo), g_kept(Rs?, Ps?, [], Fp, U1?, Us), g_strays(Os?, Rs?, U2?, U1), g_imps(Cs?, Is), g_all_1(Mo?, Fp?, Ds?, Cs?, Is?, Os?, Rs?, U2, Us?).
+exported procedure pragmas(XSet?, GActsOf?, GAll?, XExports?, Heirs?).
+pragmas(set(Ds, Cs), acts(Os), pragmas(Ts), Es, Hs) :- ground(Ds?), ground(Cs?), ground(Os?), ground(Ts?) |
+    g_words(Ts?, Ps), g_reads(Os?, Ts?, Rs), g_all(Ps?, Rs?, Ds?, Cs?, Os?, Es?, Hs?).
+procedure g_all(GPhrases?, GReads?, XDecls?, XContracts?, GOwners?, XExports?, Heirs?).
+g_all(Ps, Rs, Ds, Cs, Os, Es, Hs) :- ground(Ps?), ground(Rs?), ground(Ds?), ground(Cs?), ground(Os?) |
+    g_motions(Ps?, Ds?, Mo), n_two(Mo?, M1, M2), algs_of(Ds?, M1?, Es?, Hs?, no, As), g_decls(As?, Ds?, D1),
+    g_kept(Rs?, Ps?, [], Fp, U1?, Us), g_strays(Os?, Rs?, U2?, U1), g_imps(Cs?, Is), g_all_1(M2?, Fp?, D1?, Cs?, Is?, Os?, Rs?, U2, Us?).
+%% The truth of a computable atom depends on its arguments only also where its algorithm has no other arguments.
+procedure g_decls(Algs?, XDecls?, XDecls).
+g_decls([], Ds, Ds?).
+g_decls([alg(P, _, _, args, _, _)|As], Ds, Es?) :- g_decl(Ds?, P?, D1), g_decls(As?, D1?, Es).
+g_decls([_|As], Ds, Es?) :- otherwise | g_decls(As?, Ds?, Es).
+procedure g_decl(XDecls?, Constant?, XDecls).
+g_decl([], _, []).
+g_decl([computable(P, Ms, Ts, _)|Ds], Q, [computable(P?, Ms?, Ts?, [])|Ds?]) :- P? =?= Q? | true.
+g_decl([D|Ds], Q, [D?|Es?]) :- otherwise | g_decl(Ds?, Q?, Es).
 procedure g_all_1(XNames?, XNames?, XDecls?, XContracts?, XImps?, GOwners?, GReads?, GOuts, GOuts?).
 g_all_1(Mo, Fp, Ds, Cs, Is, Os, Rs, U2?, Us) :- ground(Mo?), ground(Fp?) | g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), [], U2), g_prints(Us?, Mo?, Fp?).
 procedure g_imps(XContracts?, XImps).
