@@ -1,5 +1,6 @@
 %% The algorithms of the computable phrases of Ads (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  An ad is ad(Message, Profile, Currency, Budget, View, Click, Cap): a text; the profile it is for; the denomination of the community coins; the budget; the coins for a view and for a click; and the most that one member may earn from it.
-%% The phrase "x sees that d is for the profile of x" has none yet, since no atom of x has the profile of x (GO-Grassroots-Organisations, docs/open-faults-2026-12-29.md).
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
 %% "x reads in d the currency c", "the budget n", "the price n of a view", "the price n of a click" and "the cap n".
 %% Type: ad = Ad.
 %% Type: profile = Profile.
@@ -18,3 +19,26 @@ click_price(_, unbound) :- otherwise | true.
 exported procedure ad_cap(Value?, Bound).
 ad_cap(ad(_, _, _, _, _, _, N), bound(N?)) :- integer(N?), N? >= 1 | true.
 ad_cap(_, unbound) :- otherwise | true.
+
+%% "x sees that d is for x's profile in z": the profile of x in z has every value that the profile of the ad has.  An ad whose profile has none is for every member.
+exported procedure for_profile(Value?, Value?, Agent?, Store?, YesNo).
+for_profile(ad(_, P, _, _, _, _, _), Z, _, St, B?) :- atoms # rows(profile, St?, Rs), profile_in(Z?, Rs?, Gs), facts(P?, Fs), each_fact(Fs?, Gs?, B).
+for_profile(_, _, _, _, no) :- otherwise | true.
+%% The values of the profile of x in z; none, if x has set no profile.
+procedure profile_in(Value?, Rows?, Facts).
+profile_in(_, [], []).
+profile_in(Z, [[Y, profile(F1, F2, F3, F4, F5, F6, F7, F8)]|_], Fs?) :- Z? =?= Y? | facts(profile(F1?, F2?, F3?, F4?, F5?, F6?, F7?, F8?), Fs).
+profile_in(Z, [_|Rs], Fs?) :- otherwise | profile_in(Z?, Rs?, Fs).
+procedure facts(Profile?, Facts).
+facts(profile(F1, F2, F3, F4, F5, F6, F7, F8), [F1?, F2?, F3?, F4?, F5?, F6?, F7?, F8?]).
+procedure each_fact(Facts?, Facts?, YesNo).
+each_fact([], _, yes).
+each_fact([none|Fs], Gs, B?) :- each_fact(Fs?, Gs?, B).
+each_fact([fact(L, V)|Fs], Gs, B?) :- ground(Gs?) | has_fact(L?, V?, Gs?, A), each_fact_1(A?, Fs?, Gs?, B).
+procedure each_fact_1(YesNo?, Facts?, Facts?, YesNo).
+each_fact_1(no, _, _, no).
+each_fact_1(yes, Fs, Gs, B?) :- each_fact(Fs?, Gs?, B).
+procedure has_fact(Constant?, Constant?, Facts?, YesNo).
+has_fact(_, _, [], no).
+has_fact(L, V, [fact(M, W)|_], yes) :- L? =?= M?, V? =?= W? | true.
+has_fact(L, V, [_|Gs], B?) :- otherwise | has_fact(L?, V?, Gs?, B).

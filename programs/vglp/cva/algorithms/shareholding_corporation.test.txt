@@ -1,2 +1,8 @@
 majority_dividend(5, orga, [rel(has_role,[[a,'Director'],[b,'Director'],[c,'Director']]), rel(vote_dividend,[[a,5],[b,5]])], R1). %% yes
 majority_dividend(5, orga, [rel(has_role,[[a,'Director'],[b,'Director']]), rel(vote_dividend,[[a,5],[b,6]])], R2). %% no
+shares_voted(m, orga, [rel(vote,[[a,m]]), rel(registered,[[a,usd,40],[b,usd,11],[c,usd,30],[a,eur,5]]), rel(issues_recorded,[[share,usd,150],[share,eur,10],[coin,usd,900]]), rel(note,[[orga,share,usd,50],[orga,coin,usd,70],[other,share,usd,500]])], R3). %% no
+shares_voted(m, orga, [rel(vote,[[a,m],[b,m]]), rel(registered,[[a,usd,40],[b,usd,11],[c,usd,30],[a,eur,5]]), rel(issues_recorded,[[share,usd,150],[share,eur,10],[coin,usd,900]]), rel(note,[[orga,share,usd,50],[orga,coin,usd,70],[other,share,usd,500]])], R4). %% yes
+shares_voted(m, orga, [rel(vote,[[a,m],[b,n]]), rel(registered,[[a,usd,40],[b,usd,11],[c,usd,30],[a,eur,5]]), rel(issues_recorded,[[share,usd,150],[share,eur,10],[coin,usd,900]]), rel(note,[[orga,share,usd,50],[orga,coin,usd,70],[other,share,usd,500]])], R5). %% no
+shares_voted(m, orga, [rel(vote,[[a,m],[c,m],[d,m]]), rel(registered,[[a,usd,40],[b,usd,11],[c,usd,30],[a,eur,5]]), rel(issues_recorded,[[share,usd,150],[share,eur,10],[coin,usd,900]]), rel(note,[[orga,share,usd,50],[orga,coin,usd,70],[other,share,usd,500]])], R6). %% yes
+shares_voted(m, orga, [rel(vote,[[b,m],[c,m]]), rel(registered,[[a,usd,40],[b,usd,11],[c,usd,30],[a,eur,5]]), rel(issues_recorded,[[share,usd,150],[share,eur,10],[coin,usd,900]]), rel(note,[[orga,share,usd,50],[orga,coin,usd,70],[other,share,usd,500]])], R7). %% no
+shares_voted(m, orga, [rel(vote,[[a,m]])], R8). %% no

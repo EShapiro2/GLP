@@ -1,6 +1,35 @@
-%% The algorithm of a computable phrase of Shareholding Corporation (GO; IVMAT, Appendix B, "Computable phrases", kind 2).  The phrase "z sees that the holders of a majority of the shares of z voted for m" has none yet, since z does not know who holds its shares (GO-Grassroots-Organisations, docs/open-faults-2026-12-29.md, item 30).
+%% The algorithms of the computable phrases of Shareholding Corporation (GO; IVMAT, Appendix B, "Computable phrases", kind 2).
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#among(Value?, Values?, YesNo).
 imported procedure organisation#most_holders(Value?, Constant?, Values?, Store?, YesNo).
 
 %% "More than half of the directors of z voted to set u as a dividend".
 exported procedure majority_dividend(Value?, Agent?, Store?, YesNo).
 majority_dividend(U, _, St, B?) :- organisation # most_holders('Director', vote_dividend, [U?], St?, B).
+
+%% "z sees that the holders of a majority of the shares of z voted for m": the shares that z has registered for those who voted for m are more than half of the shares of z that others hold.  These are the shares that z issued and does not hold.  A share registered for a person is not one that z holds.
+exported procedure shares_voted(Value?, Agent?, Store?, YesNo).
+shares_voted(M, Z, St, B?) :- ground(St?) |
+    atoms # rows(vote, St?, Vs), atoms # firsts(Vs?, [M?], Xs), atoms # rows(registered, St?, Rs), voted(Rs?, Xs?, 0, N),
+    atoms # rows(issues_recorded, St?, Is), issued(Is?, 0, I), atoms # rows(note, St?, Hs), own(Hs?, Z?, 0, H), over_half(N?, I?, H?, B).
+procedure over_half(Integer?, Integer?, Integer?, YesNo).
+over_half(N, I, H, yes) :- N? * 2 > I? - H? | true.
+over_half(_, _, _, no) :- otherwise | true.
+%% The shares registered for the persons Xs, of each denomination.
+procedure voted(Rows?, Values?, Integer?, Integer).
+voted([[X, _, N]|Rs], Xs, S, Z?) :- integer(N?), ground(Xs?) | atoms # among(X?, Xs?, A), add_voter(A?, N?, S?, S1), voted(Rs?, Xs?, S1?, Z).
+voted([_|Rs], Xs, S, Z?) :- otherwise | voted(Rs?, Xs?, S?, Z).
+voted([], _, S, S?).
+procedure add_voter(YesNo?, Integer?, Integer?, Integer).
+add_voter(yes, N, S, Z?) :- integer(N?), integer(S?) | Z := S? + N?.
+add_voter(no, _, S, S?).
+%% The shares that z issued, and those of its shares that it holds.
+procedure issued(Rows?, Integer?, Integer).
+issued([[share, _, N]|Rs], S, Z?) :- integer(N?), integer(S?) | S1 := S? + N?, issued(Rs?, S1?, Z).
+issued([_|Rs], S, Z?) :- otherwise | issued(Rs?, S?, Z).
+issued([], S, S?).
+procedure own(Rows?, Value?, Integer?, Integer).
+own([[Y, share, _, N]|Rs], X, S, Z?) :- Y? =?= X?, integer(N?), integer(S?) | S1 := S? + N?, own(Rs?, X?, S1?, Z).
+own([_|Rs], X, S, Z?) :- otherwise | own(Rs?, X?, S?, Z).
+own([], _, S, S?).

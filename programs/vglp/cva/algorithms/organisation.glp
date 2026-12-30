@@ -64,9 +64,14 @@ with_hash(H, [_|Xs], Ys?) :- otherwise | with_hash(H?, Xs?, Ys).
 procedure if_hash(Constant?, Constant?, Value?, Values?, Values).
 if_hash(H, K, X, _, [X?]) :- H? =?= K? | true.
 if_hash(H, _, _, Xs, Ys?) :- otherwise | with_hash(H?, Xs?, Ys).
-%% The holders of a role.
+%% The holders of a role.  Each person for whom z has a share registered is a shareholder (Shareholding Corporation).
 procedure holders(Value?, Store?, Values).
-holders(R, St, Xs?) :- atoms # rows(has_role, St?, Rs), atoms # firsts(Rs?, [R?], Xs).
+holders(R, St, Xs?) :- R? =?\= 'Shareholder' | atoms # rows(has_role, St?, Rs), atoms # firsts(Rs?, [R?], Xs).
+holders('Shareholder', St, Xs?) :- atoms # rows(registered, St?, Rs), registered_persons(Rs?, Xs).
+procedure registered_persons(Rows?, Values).
+registered_persons([], []).
+registered_persons([[X, _, N]|Rs], [X?|Xs?]) :- integer(N?), N? > 0 | registered_persons(Rs?, Xs).
+registered_persons([_|Rs], Xs?) :- otherwise | registered_persons(Rs?, Xs).
 
 %% --- The phrases --------------------------------------------------------------
 %% "z sees that the votes decide m according to the bylaws of z": by the votes on m of those whom the rule of m names.
