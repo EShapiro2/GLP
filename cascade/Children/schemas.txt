@@ -50,8 +50,8 @@ Children:6 ■ Make guardian: Guardians:2 Make guardian + ~agreed_guardian(Wendy
 Children:6 ■ Agree to end: agreed_end(Wendy,Carol,Bob) <- child(Wendy), ~retired(Wendy), guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), has_guardian(Wendy,Bob), ~agreed_end(Wendy,Carol,Bob) guarded by Carol.
 Children:6 ■ Withdraw agreement to end: ~agreed_end(Wendy,Carol,Bob) <- guardian(Carol,Wendy), has_guardian(Wendy,Carol), knows(Carol,Bob), agreed_end(Wendy,Carol,Bob) guarded by Carol.
 Children:6 ■ End guardian: Guardians:2 End guardian + ~agreed_end(Wendy,_,Bob), ~agreed_guardian(Wendy,Bob,_), ~agreed_end(Wendy,Bob,_) <- all_agreed_end(Wendy,Carol,Bob).
-Children:6 ■ Resign: Guardians:2 Resign + ~agreed_guardian(Wendy,Bob,_), ~agreed_end(Wendy,Bob,_) <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
-Children:6 ■ Guardian unfriend: Guardians:2 Guardian unfriend + ~agreed_guardian(Wendy,Bob,_), ~agreed_end(Wendy,Bob,_) <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
+Children:6 ■ Resign: Guardians:2 Resign + ~agreed_end(Wendy,_,Bob), ~agreed_guardian(Wendy,Bob,_), ~agreed_end(Wendy,Bob,_) <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
+Children:6 ■ Guardian unfriend: Guardians:2 Guardian unfriend + ~agreed_end(Wendy,_,Bob), ~agreed_guardian(Wendy,Bob,_), ~agreed_end(Wendy,Bob,_) <- knows(Bob,Carol), guardian(Carol,Wendy), has_guardian(Wendy,Carol) guarded by Carol.
 Children:6 ■ Make child guardian: Guardians:2 Make ward guardian <- child(Wendy), child(Will), person(Will).
 Children:6 ■ Allow: Guardians:2 Allow <- child(Wendy).
 Children:6 ■ | Only a person may be a guardian of a child.
