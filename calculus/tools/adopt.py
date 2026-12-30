@@ -48,10 +48,11 @@ under "Implementation pragmas", NAME.glp also has, after it, the type Intro, pro
 Intro) and introduction_named(name, introduction(PRED)), as a NAME.glp written by hand had them, which cascade.sh and
 the compile.sh of programs/cssn and programs/apps read; with no such line, none, and those read no_introduction.
 
-A CONTRACT OVER THE ABSTRACT SPHERE.  An adopted file with the line "% Sphere: abstract." among its % lines, as
-programs/cssn/Children.txt, is compiled from its text there and from calculus/abstract/ for every contract it is
-written from, and from no other place: the contracts of the abstract sphere are in one copy, calculus/abstract/
-(tools/spheres.py), and programs/ may have another contract of the same name.
+A CONTRACT OVER A SPHERE.  An adopted file with the line "% Sphere: abstract." or "% Sphere: digital." among its
+% lines, as programs/cssn/Children.txt, is compiled from its text there and from calculus/abstract/ or
+calculus/digital/ for every contract it is written from, and from no other place: the contracts of a sphere are in one
+copy, calculus/abstract/ and calculus/digital/ (tools/spheres.py), and programs/ may have another contract of the same
+name.  --adopted-check compares such a file with the text of its contract in its sphere, where the sphere has it.
 
 NAME.glp also has origins_named(name, Os), an entry for each schema: the contract its act has its origin in, and then
 each contract that cites the act (toglp.py, origins).  Warded Groups has two acts of one name, Create of Groups and
@@ -78,6 +79,7 @@ PATHS = os.path.join(ROOT, 'PATHS.txt')
 CALC_REFS = ('origin/Calculus', 'Calculus')      # the branch of GLP where calculus/NAME/ of every contract is
 LP, IP = 'Logic pragmas', 'Interface pragmas'
 IMPL = 'Implementation pragmas'
+SPHERES = ('abstract', 'digital')
 SPHERE = re.compile(r'^% Sphere:\s*(\w+)\.?\s*$')      # the sphere an adopted file is written over
 INTRO = re.compile(r'^Introduction\s*:\s*([a-z][a-z0-9_]*)\.?\s*$')
 IFACE = ('Pragmas', 'Interface pragmas')
@@ -278,22 +280,33 @@ def texts(name, path):
 
 
 def over_sphere(name, path):
-    """Whether the adopted file of NAME at PATH has the line "% Sphere: abstract."; another sphere is an error."""
+    """The sphere of the adopted file of NAME at PATH, by its line "% Sphere: abstract." or "% Sphere: digital."; None
+    with no such line; another sphere, or two lines, is an error."""
     p = os.path.join(GLP, path.strip())
     if not p.endswith('.txt'):
-        return False
+        return None
     of = [m.group(1) for m in map(SPHERE.match, split(read(p))[0]) if m]
-    if of and of != ['abstract']:
-        die('%s: "%% Sphere: %s."; the one sphere read is abstract, named once' % (name, ', '.join(of)))
-    return bool(of)
+    if of and (len(of) > 1 or of[0] not in SPHERES):
+        die('%s: "%% Sphere: %s."; a sphere is %s, named once' % (name, ', '.join(of), ' or '.join(SPHERES)))
+    return of[0] if of else None
 
 
-def sphere_paths():
-    """{NAME: directory} of the contracts of the abstract sphere, calculus/abstract/NAME/."""
-    d = os.path.join(ROOT, 'abstract')
+def sphere_paths(sphere):
+    """{NAME: directory} of the contracts of a sphere, calculus/abstract/NAME/ or calculus/digital/NAME/."""
+    d = os.path.join(ROOT, sphere)
     if not os.path.isdir(d):
-        die('no %s: the contracts of the abstract sphere are not in this checkout' % d)
+        die('no %s: the contracts of the %s sphere are not in this checkout' % (d, sphere))
     return {NM.name_of(f): os.path.join(d, f) for f in sorted(os.listdir(d)) if os.path.exists(os.path.join(d, f, 'contract.txt'))}
+
+
+def sphere_text(name, sphere, d):
+    """The contract and Logic pragmas of NAME of a sphere, D its directory there.  The contract of Digital X is in the
+    sphere its first line only, and in full what spheres.py makes of X."""
+    c = read(os.path.join(d, 'contract.txt'))
+    if sphere == 'digital':
+        import spheres
+        c = spheres.digital_contract(name)
+    return c, read(os.path.join(d, 'logic-pragmas.txt'))
 
 
 def tools_form(rev, gr):
@@ -305,12 +318,12 @@ def tools_form(rev, gr):
     return '\n'.join(r)
 
 
-def written_from(name, ps, sphere=False):
+def written_from(name, ps, sphere=None):
     """{NAME: (contract, Logic pragmas)} of NAME and every contract it is written from, by the first lines, each from
-    its line of the paths; over the sphere, each but NAME from calculus/abstract/."""
+    its line of the paths; over a sphere, each but NAME from the directory of the sphere."""
     if sphere:
-        ps = dict(sphere_paths(), **{name: ps[name]})
-        texts_of = lambda n: texts(n, ps[n]) if n == name else tuple(read(os.path.join(ps[n], f)) for f in ('contract.txt', 'logic-pragmas.txt'))
+        ps = dict(sphere_paths(sphere), **{name: ps[name]})
+        texts_of = lambda n: texts(n, ps[n]) if n == name else sphere_text(n, sphere, ps[n])
     else:
         texts_of = lambda n: texts(n, ps[n])
     out, todo = {}, [name]
@@ -548,7 +561,9 @@ def main():
             if not f.endswith('.txt'):
                 continue
             k += 1
-            t = calculus_text(n, stop=False)
+            sph = over_sphere(n, path)
+            at = sphere_paths(sph).get(n) if sph else None
+            t = sphere_text(n, sph, at) if at else calculus_text(n, stop=False)
             if t is None:
                 bad.append('%s: no text of the Calculus' % path.strip())
                 continue

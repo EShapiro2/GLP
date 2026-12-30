@@ -23,7 +23,7 @@ Community Market | abstract | held
 Community Network | abstract | held
 Consensus DAO | abstract | main
 Constitution | abstract | held
-Consumers' Cooperative | abstract | main
+Consumers' Cooperative | abstract | held
 Cooperative | abstract | main
 Cooperative DAO | abstract | main
 Corporation | abstract | main
@@ -68,7 +68,7 @@ Resilient Feeds | abstract | main
 Rides | abstract | held
 Second-Score Auction | abstract | main
 Separating Distrust | abstract | main
-Shareholding Corporation | abstract | main
+Shareholding Corporation | abstract | held
 Shares | abstract | main
 Short Feeds | abstract | main
 Signing | abstract | main, where it is Forwarding
@@ -81,7 +81,7 @@ Warded Groups | abstract | main
 Warded Signing | abstract | held
 Warnings | abstract | held
 Websites | abstract | main
-Workers' Cooperative | abstract | main
+Workers' Cooperative | abstract | held
 AI Agents | digital | main
 Anonymous Matching | digital | main
 Anonymous Rendezvous | digital | main

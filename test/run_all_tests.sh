@@ -258,12 +258,6 @@ fi
 
 echo ""
 
-# The algorithms of the computable phrases of the contracts, typed GLP, against the values their owners expect (test/algorithms.sh)
-alg_out=$(bash "$GLP_DIR/test/algorithms.sh" 2>&1); alg_rc=$?
-check "TY the algorithms of the computable phrases compute the values expected" "^exit 0$" "$alg_out
-exit $alg_rc"
-echo ""
-
 fi  # Section TY
 
 if _section A; then

@@ -2,7 +2,8 @@ Directory
 Interface pragmas.
 Look: 📇, network
 Open directory: Carol [Open directory]
-Listing: Alice [List me] <mail> <name> [List me unshown] <mail> <name>
+Listing: Alice [Ask to verify] <mail>
+  Alice [List me] <mail> <name> [List me unshown] <mail> <name>
   Alice [Supply] <mail> <name> [Supply unshown] <mail> <name>
   Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>
 Lookup: Bob [Lookup] <mail> <name> [Lookup by address] <mail> <name>

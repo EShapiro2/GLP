@@ -709,7 +709,7 @@ ESTABLISH = 'Identity:0 ○ Be a person: identity(Alice), person(Alice) <- ~iden
 def with_identity(acts):
     """The acts of a contract whose persons are given, as GLP runs them (Calculus, Definition Syntax: Identity declares
     person, and by C4 no act gives it).  GLP gives each agent its identity by an act: a person establishes their own
-    when they start, by Be a person, one name in every contract, whose button Acquaintance has (IVMAT T3, 2026-12-29 18:39 UTC), and an act that creates an agent (one in its head, no guard and in no body literal) gives it one,
+    when they start, by Be a person, one name in every contract, with no button: the app requests it at the undertaking (IVMAT, Appendix B, "Undertaking"; IVMAT T3, 2026-12-30 00:44 UTC), and an act that creates an agent (one in its head, no guard and in no body literal) gives it one,
     as Enter did on main.  A contract with an act that gives person has both already."""
     if any(l[1] == 'person' and not l[0] for e in acts for l in e['head']) or not any(l[1] == 'person' for e in acts for l in e['body']):
         return acts
