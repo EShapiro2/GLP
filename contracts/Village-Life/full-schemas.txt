@@ -46,6 +46,7 @@ Digital Guardians:4 ■ Wards of one guardian befriend: friend(Wendy,Will), frie
 Digital Guardians:5 ■ Retired guardian: ~guardian(Dave,Wendy), ~has_guardian(Wendy,Dave) <- retired(Wendy), guardian(Dave,Wendy), has_guardian(Wendy,Dave).
 Digital Guardians:5 ■ Retired friend: ~friend(Wendy,Dave), ~friend(Dave,Wendy) <- retired(Wendy), friend(Wendy,Dave), friend(Dave,Wendy).
 Services:0 - | A *service* is a ward hosted by a machine at an address every person can reach.
+Services:0 - | Computable: x is a service.
 Digital Time:0 - | A *time* is a number of minutes, counted from one *first minute*, the same for all. The *current date* of a party is the date of the party's current time.
 Digital Time:0 - | Computable: x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that n is more than m; x sees that n is at most m; x sees that m plus k is n; x sees that m times k is n.
 Digital Time:0 - | Functional: x has the current time t; x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that m plus k is n; x sees that m times k is n.
@@ -56,7 +57,7 @@ Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her
 Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
 Rendezvous:0 - | Computable: d holds n expired; d reads s as the serial of n; z reads n as a permission of y at d; x is the recipient of n.
 Rendezvous:0 - | Functional: d reads s as the serial of n.
-Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- person(Carol), guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
+Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- person(Carol), guardian(Carol,Dave), service(Dave), ~rendezvous_server(Dave) guarded by Carol.
 Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- person(Alice), knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
 Rendezvous:2 ■ Invite by link: registered(Dave,Link,Alice), serial_reserved(Dave,Serial,Alice) <- link(Alice,Link,Dave), knows(Alice,Dave), serial(Dave,Link,Serial), rendezvous_server(Dave), ~serial_reserved(Dave,Serial,Alice), serial(Dave,Link,Serial), ~serial_reserved(Dave,Serial,Alice) guarded by Alice.

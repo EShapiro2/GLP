@@ -507,11 +507,12 @@ Digital Matching:0 - | Computable: x sees that p and q match.
 Digital Matching:1+Anonymous Matching:1 ■ Return: forwarded_post(Bob,Reply,Alice), post_from(Alice,Reply,Bob), post(Alice,Reply), knows_key(Alice,Pair) <- post_from(Bob,Post,Alice), post(Bob,Reply), match(Bob,Post,Reply), ~post_from(Alice,Reply,Bob), ~forwarded_post(Bob,Reply,Alice), post_key(Bob,Reply,Pair).
 Digital Matching:2+Anonymous Matching:1 ■ Meet: knows(Alice,Carol), knows(Carol,Alice) <- person(Alice), person(Carol), made(Alice,Post), made(Carol,Reply), post(Alice,Reply), post(Carol,Post), match(Alice,Post,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), address_by(Alice,Carol,Key,Pair,Dave), address_by(Carol,Alice,Pair,Key,Dave), pair_server(Alice,Post,Reply,Dave) guarded by Alice, Carol.
 Services:0 - | A *service* is a ward hosted by a machine at an address every person can reach.
+Services:0 - | Computable: x is a service.
 Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her, a rendezvous server, a serial and an expiry.
 Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
 Rendezvous:0 - | Computable: d holds n expired; d reads s as the serial of n; z reads n as a permission of y at d; x is the recipient of n.
 Rendezvous:0 - | Functional: d reads s as the serial of n.
-Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- person(Carol), guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
+Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- person(Carol), guardian(Carol,Dave), service(Dave), ~rendezvous_server(Dave) guarded by Carol.
 Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- person(Alice), knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
 Rendezvous:2 ■ Invite by link: registered(Dave,Link,Alice), serial_reserved(Dave,Serial,Alice) <- link(Alice,Link,Dave), knows(Alice,Dave), serial(Dave,Link,Serial), rendezvous_server(Dave), ~serial_reserved(Dave,Serial,Alice), serial(Dave,Link,Serial), ~serial_reserved(Dave,Serial,Alice) guarded by Alice.
