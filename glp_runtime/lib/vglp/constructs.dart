@@ -794,7 +794,7 @@ class _Generator {
           '$dn?, $gs?, $gs, $ds).')
       ..writeln('$r(Id, W, [V | Vs], Done, Gs, Gs1?, '
           '[draw(Id?, W?, $f(V?)) | Ds?]) :- '
-          'ground(W?), ground(V?) | '
+          'ground(Id?), ground(W?), ground(V?) | '
           '$more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).')
       ..writeln('$r(Id, _, [], Done, Gs, Gs1?, Ds?) :- '
           '$grants(Gs?, Gs1), ${gen.runEnd}(Id?, Done?, Ds).')
@@ -803,10 +803,12 @@ class _Generator {
           '$dn?, $gs?, $gs, $ds).')
       ..writeln('$more(Id, _, _, _, done, Gs, Gs?, [withdraw(Id?)]).')
       ..writeln('$more(Id, W, _, [V | Vs], Done, Gs, Gs1?, '
-          '[draw(Id?, W?, $f(V?)) | Ds?]) :- ground(W?), ground(V?) | '
+          '[draw(Id?, W?, $f(V?)) | Ds?]) :- '
+          'ground(Id?), ground(W?), ground(V?) | '
           '$more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).')
       ..writeln('$more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, '
-          '[draw(Id?, W?, $f(V?)) | Ds?]) :- ground(W?), ground(V?) | '
+          '[draw(Id?, W?, $f(V?)) | Ds?]) :- '
+          'ground(Id?), ground(W?), ground(V?) | '
           '$more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).')
       ..writeln('$more(Id, W, V, Vs, Done, [input(I, P, R) | Gs], '
           '[input(I?, P?, R?) | Gs1?], Ds?) :- '
@@ -818,7 +820,8 @@ class _Generator {
           '$dn?, $gs?, $gs, $ds).')
       ..writeln('$last(Id, _, _, done, Gs, Gs?, [withdraw(Id?)]).')
       ..writeln('$last(Id, W, V, Done, [refresh | Gs], Gs1?, '
-          '[draw(Id?, W?, $f(V?)) | Ds?]) :- ground(W?), ground(V?) | '
+          '[draw(Id?, W?, $f(V?)) | Ds?]) :- '
+          'ground(Id?), ground(W?), ground(V?) | '
           '$last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).')
       ..writeln('$last(Id, W, V, Done, [input(I, P, R) | Gs], '
           '[input(I?, P?, R?) | Gs1?], Ds?) :- '

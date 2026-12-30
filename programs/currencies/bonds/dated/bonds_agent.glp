@@ -53,7 +53,7 @@ serve(Reqs, Id, [transfer_declined_by(deposit, Q, _, Given) | UserIn], PeerIn, C
 serve(Reqs, Id, [transfer_declined_by(pay, Q, none, Given) | UserIn], PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Id?), ground(Q?), ground(Given?) | append_instruments(Holdings?, Given?, Holdings1), show(transfer_declined(pay, Q?), Outs?, Outs1), after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial?, D).
 serve(Reqs, Id, [transfer_declined_by(Kind, Q, terms(P, B, C), Given) | UserIn], PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Id?), ground(Kind?), (Kind? =?\= deposit), ground(Q?), ground(P?), ground(B?), ground(C?), ground(Given?) | to_escrow(Given?, P?, B?, C?, Records), append_instruments(Holdings?, Records?, Holdings1), show(transfer_declined(Kind?, Q?), Outs?, Outs1), after_escrow(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial?, D).
 serve(Reqs, Id, [_ | UserIn], PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Id?), otherwise | serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D).
-serve([issue(K) | Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Id?), integer(K?), (K? >= 1) | create_coins(Id?, K?, Serial?, New), Serial1 := (Serial? + K?), append_instruments(Holdings?, New?, Holdings1), show(issued(K?, now), Outs?, Outs1), after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial1?, D).
+serve([issue(K) | Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Id?), integer(K?), (K? >= 1), ground(Serial?) | create_coins(Id?, K?, Serial?, New), Serial1 := (Serial? + K?), append_instruments(Holdings?, New?, Holdings1), show(issued(K?, now), Outs?, Outs1), after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial1?, D).
 serve([issue(K, D) | Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D1?) :- ground(Id?), integer(K?), (K? >= 1), integer(D?) | today(Day), issue_bonds(Day?, K?, D?, Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D1).
 serve([swap(Q, U, D, K, V, D1, K1) | Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D2?) :- ground(Id?), ground(Q?), ground(U?), ground(D?), integer(K?), (K? >= 1), ground(V?), ground(D1?), integer(K1?), (K1? >= 1), (lot(U?, D?, K?) =?\= lot(V?, D1?, K1?)) | select_instruments(U?, D?, K?, Holdings?, Status, Give, Rest), propose_swap(Status?, Id?, Q?, lot(U?, D?, K?), lot(V?, D1?, K1?), Give?, Rest?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Serial?, D2).
 serve([swap(Q, U, D, K, V, D1, K1) | Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D2?) :- ground(Id?), ground(Q?), ground(U?), ground(D?), integer(K?), (K? >= 1), ground(V?), ground(D1?), integer(K1?), (K1? >= 1), (lot(U?, D?, K?) =?= lot(V?, D1?, K1?)) | show(swap_same(Q?, U?, D?, K?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?, D2).
@@ -66,15 +66,15 @@ serve([release(Q, U, D, K, P, C) | Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdi
 serve([return(P, U, D, K, Q, C) | Reqs], Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D1?) :- ground(Id?), ground(P?), ground(U?), ground(D?), integer(K?), (K? >= 1), ground(Q?), ground(C?) | select_escrow(U?, D?, K?, P?, Q?, C?, Holdings?, Status, Give, Rest), propose_transfer(Status?, return, terms(P?, Q?, C?), Id?, P?, lot(U?, D?, K?), Give?, Rest?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Serial?, D1).
 
 procedure issue_bonds(Integer?, Integer?, Integer?, Stream(Request)?, Key?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?, Stream(Ask(Question))).
-issue_bonds(Day, K, D, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D1?) :- (D? > Day?) | create_bonds(Id?, D?, K?, Serial?, New), Serial1 := (Serial? + K?), append_instruments(Holdings?, New?, Holdings1), show(issued(K?, D?), Outs?, Outs1), after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial1?, D1).
+issue_bonds(Day, K, D, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D1?) :- (D? > Day?), integer(K?), ground(Id?), integer(Serial?) | create_bonds(Id?, D?, K?, Serial?, New), Serial1 := (Serial? + K?), append_instruments(Holdings?, New?, Holdings1), show(issued(K?, D?), Outs?, Outs1), after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial1?, D1).
 issue_bonds(Day, _, D, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D1?) :- (D? =< Day?) | show(not_later(D?, Day?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?, D1).
 
 procedure deposit_for(Decision?, Key?, Key?, Constant?, Integer?, Key?, Condition?, Stream(Request)?, Key?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?, Stream(Ask(Question))).
-deposit_for(yes, E, U, D, K, Q, C, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D1?) :- select_instruments(U?, D?, K?, Holdings?, Status, Give, Rest), propose_transfer(Status?, deposit, terms(Id?, Q?, C?), Id?, E?, lot(U?, D?, K?), Give?, Rest?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Serial?, D1).
+deposit_for(yes, E, U, D, K, Q, C, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D1?) :- ground(U?), ground(D?), integer(K?), ground(Id?) | select_instruments(U?, D?, K?, Holdings?, Status, Give, Rest), propose_transfer(Status?, deposit, terms(Id?, Q?, C?), Id?, E?, lot(U?, D?, K?), Give?, Rest?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Serial?, D1).
 deposit_for(no, _, _, _, _, Q, _, Reqs, Id, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- show(no_conversation(Q?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?, D).
 
 procedure on_act(PeerContent?, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?, Stream(Ask(Question))).
-on_act(pay(Coins, Resp?), From, Id, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Coins?) | own_coins(Id?, Coins?, Own), take_payment(Own?, Id?, From?, Coins?, Resp, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D).
+on_act(pay(Coins, Resp?), From, Id, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Coins?), ground(Id?) | own_coins(Id?, Coins?, Own), take_payment(Own?, Id?, From?, Coins?, Resp, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D).
 on_act(redeem(X, R, D1, Resp?), From, Id, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(X?), ground(R?), ground(D1?) | fulfil(X?, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D).
 on_act(swap(Want, Offered, Resp?), From, Id, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Want?), ground(Offered?) | respond_swap(offer(From?, Want?, Offered?), Resp, Ans, D1), merge(Ans?, UserIn?, UserIn1), serve(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D2), merge(D1?, D2?, D).
 on_act(transfer(Kind, Terms, Given, Resp?), From, Id, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Kind?), ground(Terms?), ground(Given?), ground(From?), ground(Id?) | names_me(Kind?, Terms?, From?, Id?, Mine), pose_transfer(Mine?, Kind?, Terms?, Given?, Resp, From?, Id?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D).
@@ -95,17 +95,17 @@ take_payment(yes, Id, From, Coins, pay_taken, Reqs, UserIn, PeerIn, Convs, Outs,
 take_payment(no, Id, From, Coins, pay_returned(Coins?), Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- ground(Coins?) | count_instruments(Coins?, 0, K), show(refused_payment(From?, K?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?, D).
 
 procedure fulfil(Instrument?, Key?, Constant?, RedeemResponse, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?, Stream(Ask(Question))).
-fulfil(coin(I, S), R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- (I? =?= Id?) | take_instrument(R?, D1?, Holdings?, Found, Rest), give(Found?, coin(I?, S?), now, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Rest?, Serial?, D).
+fulfil(coin(I, S), R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- (I? =?= Id?), ground(R?), ground(D1?) | take_instrument(R?, D1?, Holdings?, Found, Rest), give(Found?, coin(I?, S?), now, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Rest?, Serial?, D).
 fulfil(bond(I, M, S), R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- (I? =?= Id?) | today(Day), fulfil_bond(Day?, I?, M?, S?, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Holdings?, Serial?, D).
 fulfil(X, _, _, redeem_declined(X?), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- otherwise | show(refused(From?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?, D).
 
 procedure fulfil_bond(Integer?, Key?, Integer?, Integer?, Key?, Constant?, RedeemResponse, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?, Stream(Ask(Question))).
-fulfil_bond(Day, I, M, S, R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- (M? =< Day?) | take_instrument(R?, D1?, Holdings?, Found, Rest), give(Found?, bond(I?, M?, S?), M?, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Rest?, Serial?, D).
+fulfil_bond(Day, I, M, S, R, D1, Resp?, Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- (M? =< Day?), ground(R?), ground(D1?) | take_instrument(R?, D1?, Holdings?, Found, Rest), give(Found?, bond(I?, M?, S?), M?, R?, D1?, Resp, Id?, From?, Reqs?, UserIn?, PeerIn?, Convs?, Outs?, Rest?, Serial?, D).
 fulfil_bond(Day, I, M, S, _, _, redeem_not_mature(bond(I?, M?, S?)), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Holdings, Serial, D?) :- (M? > Day?) | show(not_mature_for(From?, M?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?, D).
 
 procedure give(Found?, Instrument?, Constant?, Key?, Constant?, RedeemResponse, Key?, Key?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?, Stream(Ask(Question))).
 give(found(X), Mine, D, R, D1, redeem_give(X?), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Rest, Serial, D2?) :- append_instruments(Rest?, [Mine?], Holdings1), show(presented(From?, D?, R?, D1?), Outs?, Outs1), after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial?, D2).
-give(not_found, Mine, _, R, D1, redeem_menu(Mine?, Menu?), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Rest, Serial, D?) :- ground(Rest?) | menu_of(Id?, Rest?, [], Menu), show(unfulfilled(From?, R?, D1?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Rest?, Serial?, D).
+give(not_found, Mine, _, R, D1, redeem_menu(Mine?, Menu?), Id, From, Reqs, UserIn, PeerIn, Convs, Outs, Rest, Serial, D?) :- ground(Rest?), ground(Id?) | menu_of(Id?, Rest?, [], Menu), show(unfulfilled(From?, R?, D1?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Rest?, Serial?, D).
 
 procedure fill_swap(Status?, Key?, Key?, SwapResponse, Stream(Instrument)?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
 fill_swap(ok, Id, From, swap_accept(Give?), Give, Offered, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- append_instruments(Rest?, Offered?, Holdings1), show(swap_done(From?), Outs?, Outs1), after_change(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings1?, Serial?, D).
@@ -116,7 +116,7 @@ propose_swap(ok, Id, Q, _, Want, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, 
 propose_swap(fail, Id, _, lot(U, D, K), _, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D1?) :- append_instruments(Give?, Rest?, Orig), show(lacking(U?, D?, K?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Orig?, Serial?, D1).
 
 procedure send_swap(Decision?, Key?, Key?, Lot?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
-send_swap(yes, Id, Q, Want, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- ground(Q?) | send_friend(Q?, msg(Id?, Q?, swap(Want?, Give?, Resp)), Outs?, Outs1), inject_swap_result(Resp?, Q?, UserIn?, UserIn1), after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?, D).
+send_swap(yes, Id, Q, Want, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- ground(Q?), ground(Id?) | send_friend(Q?, msg(Id?, Q?, swap(Want?, Give?, Resp)), Outs?, Outs1), inject_swap_result(Resp?, Q?, UserIn?, UserIn1), after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?, D).
 send_swap(no, Id, Q, _, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- append_instruments(Give?, Rest?, Orig), show(no_conversation(Q?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Orig?, Serial?, D).
 
 procedure propose_transfer(Status?, Kind?, Terms?, Key?, Key?, Lot?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
@@ -129,7 +129,7 @@ put_back(pay, _, Give, Rest, Orig?) :- append_instruments(Give?, Rest?, Orig).
 put_back(Kind, terms(P, Q, C), Give, Rest, Orig?) :- (Kind? =?\= deposit), (Kind? =?\= pay) | to_escrow(Give?, P?, Q?, C?, Records), append_instruments(Records?, Rest?, Orig).
 
 procedure send_transfer(Decision?, Kind?, Terms?, Key?, Key?, Lot?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
-send_transfer(yes, Kind, Terms, Id, Q, Lot, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- ground(Kind?), ground(Terms?), ground(Q?) | send_friend(Q?, msg(Id?, Q?, transfer(Kind?, Terms?, Give?, Resp)), Outs?, Outs1), inject_transfer_result(Resp?, Kind?, Q?, Terms?, UserIn?, UserIn1), show(offered_transfer(Kind?, Q?, Lot?), Outs1?, Outs2), after_sent(Kind?, Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs2?, Rest?, Serial?, D).
+send_transfer(yes, Kind, Terms, Id, Q, Lot, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- ground(Kind?), ground(Terms?), ground(Q?), ground(Id?) | send_friend(Q?, msg(Id?, Q?, transfer(Kind?, Terms?, Give?, Resp)), Outs?, Outs1), inject_transfer_result(Resp?, Kind?, Q?, Terms?, UserIn?, UserIn1), show(offered_transfer(Kind?, Q?, Lot?), Outs1?, Outs2), after_sent(Kind?, Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs2?, Rest?, Serial?, D).
 send_transfer(no, Kind, Terms, Id, Q, _, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- ground(Kind?), ground(Terms?) | put_back(Kind?, Terms?, Give?, Rest?, Orig), show(no_conversation(Q?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Orig?, Serial?, D).
 
 procedure do_pay(Status?, Key?, Key?, Integer?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
@@ -137,7 +137,7 @@ do_pay(ok, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) 
 do_pay(fail, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- append_instruments(Give?, Rest?, Orig), show(lacking(Q?, now, K?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Orig?, Serial?, D).
 
 procedure send_pay(Decision?, Key?, Key?, Integer?, Stream(Instrument)?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
-send_pay(yes, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- ground(Q?) | send_friend(Q?, msg(Id?, Q?, pay(Give?, Resp)), Outs?, Outs1), inject_pay_result(Resp?, Q?, K?, UserIn?, UserIn1), show(paying(Q?, K?), Outs1?, Outs2), after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs2?, Rest?, Serial?, D).
+send_pay(yes, Id, Q, K, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- ground(Q?), ground(Id?), ground(K?) | send_friend(Q?, msg(Id?, Q?, pay(Give?, Resp)), Outs?, Outs1), inject_pay_result(Resp?, Q?, K?, UserIn?, UserIn1), show(paying(Q?, K?), Outs1?, Outs2), after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs2?, Rest?, Serial?, D).
 send_pay(no, Id, Q, _, Give, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- append_instruments(Give?, Rest?, Orig), show(no_conversation(Q?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Orig?, Serial?, D).
 
 procedure do_redeem(Found?, Key?, Key?, Constant?, Key?, Constant?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
@@ -145,7 +145,7 @@ do_redeem(found(X), Id, Q, D, R, D1, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Se
 do_redeem(not_found, Id, Q, D, _, _, Holdings, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D1?) :- show(lacking(Q?, D?, 1), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Holdings?, Serial?, D1).
 
 procedure send_redeem(Decision?, Key?, Key?, Constant?, Key?, Constant?, Instrument?, Stream(Instrument)?, Stream(Request)?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Integer?, Stream(Ask(Question))).
-send_redeem(yes, Id, Q, D, R, D1, X, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D2?) :- ground(Q?) | send_friend(Q?, msg(Id?, Q?, redeem(X?, R?, D1?, Resp)), Outs?, Outs1), inject_redeem_result(Resp?, Q?, D?, R?, D1?, UserIn?, UserIn1), after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?, D2).
+send_redeem(yes, Id, Q, D, R, D1, X, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D2?) :- ground(Q?), ground(Id?), ground(R?), ground(D1?) | send_friend(Q?, msg(Id?, Q?, redeem(X?, R?, D1?, Resp)), Outs?, Outs1), inject_redeem_result(Resp?, Q?, D?, R?, D1?, UserIn?, UserIn1), after_change(Reqs?, Id?, UserIn1?, PeerIn?, Convs?, Outs1?, Rest?, Serial?, D2).
 send_redeem(no, Id, Q, _, _, _, X, Rest, Reqs, UserIn, PeerIn, Convs, Outs, Serial, D?) :- append_instruments(Rest?, [X?], Orig), show(no_conversation(Q?), Outs?, Outs1), serve(Reqs?, Id?, UserIn?, PeerIn?, Convs?, Outs1?, Orig?, Serial?, D).
 
 procedure after_change(Stream(Request)?, Key?, Stream(UserInMsg)?, Stream(PeerMsg)?, Stream(Conversation(PeerMsg))?, Stream(OutputEntry)?, Stream(Instrument)?, Integer?, Stream(Ask(Question))).
@@ -302,19 +302,19 @@ procedure present_swapCard(Path?, SwapCard?, Inputs(Drawn)?, Inputs(Drawn), Stre
 present_swapCard(P, card(H1, H2?), Gs, Gs1?, [card(H1?, input(M2?))], D2?) :- ground(P?), ground(H1?) | path(P?, 2, M2), path(P?, 2, Q2), answer_yesNo(Q2?, H2, Gs?, Gs1, D2).
 
 procedure run_swapCard_w(Integer?, Widget(Drawn)?, Stream(View_swapCard)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
-run_swapCard_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_swapCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_swapCard_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_swapCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_swapCard_w(Id, _, [], Done, Gs, Gs1?, Ds?) :- run_swapCard_w_grants(Gs?, Gs1), run_end(Id?, Done?, Ds).
 
 procedure run_swapCard_w_more(Integer?, Widget(Drawn)?, View_swapCard?, Stream(View_swapCard)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_swapCard_w_more(Id, _, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_swapCard_w_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_swapCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
-run_swapCard_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_swapCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_swapCard_w_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_swapCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_swapCard_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_swapCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_swapCard_w_more(Id, W, V, Vs, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_swapCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_swapCard_w_more(Id, W, V, [], Done, Gs, Gs1?, Ds?) :- run_swapCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
 procedure run_swapCard_w_last(Integer?, Widget(Drawn)?, View_swapCard?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_swapCard_w_last(Id, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_swapCard_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_swapCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+run_swapCard_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, swapCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_swapCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 run_swapCard_w_last(Id, W, V, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_swapCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
 procedure run_swapCard_w_grants(Inputs(Drawn)?, Inputs(Drawn)).
@@ -326,19 +326,19 @@ procedure present_transferCard(Path?, TransferCard?, Inputs(Drawn)?, Inputs(Draw
 present_transferCard(P, card(H1, H2?), Gs, Gs1?, [card(H1?, input(M2?))], D2?) :- ground(P?), ground(H1?) | path(P?, 2, M2), path(P?, 2, Q2), answer_yesNo(Q2?, H2, Gs?, Gs1, D2).
 
 procedure run_transferCard_w(Integer?, Widget(Drawn)?, Stream(View_transferCard)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
-run_transferCard_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_transferCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_transferCard_w(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_transferCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_transferCard_w(Id, _, [], Done, Gs, Gs1?, Ds?) :- run_transferCard_w_grants(Gs?, Gs1), run_end(Id?, Done?, Ds).
 
 procedure run_transferCard_w_more(Integer?, Widget(Drawn)?, View_transferCard?, Stream(View_transferCard)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_transferCard_w_more(Id, _, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_transferCard_w_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_transferCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
-run_transferCard_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_transferCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_transferCard_w_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_transferCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_transferCard_w_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_transferCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_transferCard_w_more(Id, W, V, Vs, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_transferCard_w_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_transferCard_w_more(Id, W, V, [], Done, Gs, Gs1?, Ds?) :- run_transferCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
 procedure run_transferCard_w_last(Integer?, Widget(Drawn)?, View_transferCard?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_transferCard_w_last(Id, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_transferCard_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(W?), ground(V?) | run_transferCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+run_transferCard_w_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, transferCard_w(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_transferCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 run_transferCard_w_last(Id, W, V, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_transferCard_w_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
 procedure run_transferCard_w_grants(Inputs(Drawn)?, Inputs(Drawn)).
@@ -447,19 +447,19 @@ take_stream_request(refused, P, X?, G, Gs, [G? | Gs1?], Done?) :- answer_stream_
 
 View_stream_request_r ::= Stream(Request) ; input(Path).
 procedure run_stream_request_r(Integer?, Widget(Drawn)?, Stream(View_stream_request_r)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
-run_stream_request_r(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(W?), ground(V?) | run_stream_request_r_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_stream_request_r(Id, W, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_stream_request_r_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_stream_request_r(Id, _, [], Done, Gs, Gs1?, Ds?) :- run_stream_request_r_grants(Gs?, Gs1), run_end(Id?, Done?, Ds).
 
 procedure run_stream_request_r_more(Integer?, Widget(Drawn)?, View_stream_request_r?, Stream(View_stream_request_r)?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_stream_request_r_more(Id, _, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_stream_request_r_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(W?), ground(V?) | run_stream_request_r_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
-run_stream_request_r_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(W?), ground(V?) | run_stream_request_r_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_stream_request_r_more(Id, W, _, [V | Vs], Done, Gs, Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_stream_request_r_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
+run_stream_request_r_more(Id, W, V, Vs, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_stream_request_r_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_stream_request_r_more(Id, W, V, Vs, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_stream_request_r_more(Id?, W?, V?, Vs?, Done?, Gs?, Gs1, Ds).
 run_stream_request_r_more(Id, W, V, [], Done, Gs, Gs1?, Ds?) :- run_stream_request_r_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
 procedure run_stream_request_r_last(Integer?, Widget(Drawn)?, View_stream_request_r?, Done?, Inputs(Drawn)?, Inputs(Drawn), Stream(Draw(Drawn))).
 run_stream_request_r_last(Id, _, _, done, Gs, Gs?, [withdraw(Id?)]).
-run_stream_request_r_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(W?), ground(V?) | run_stream_request_r_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
+run_stream_request_r_last(Id, W, V, Done, [refresh | Gs], Gs1?, [draw(Id?, W?, stream_request_r(V?)) | Ds?]) :- ground(Id?), ground(W?), ground(V?) | run_stream_request_r_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 run_stream_request_r_last(Id, W, V, Done, [input(I, P, R) | Gs], [input(I?, P?, R?) | Gs1?], Ds?) :- run_stream_request_r_last(Id?, W?, V?, Done?, Gs?, Gs1, Ds).
 
 procedure run_stream_request_r_grants(Inputs(Drawn)?, Inputs(Drawn)).
