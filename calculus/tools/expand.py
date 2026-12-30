@@ -671,7 +671,7 @@ def expand(name, contracts, cache):
             if s not in exp.names:
                 exp.names.append(s)
         for cl in e.clauses:                  # a clause inherited by two paths appears once
-            if dep in c.first.supers:           # a subcontract has none of its supercontract's clauses (the Calculus, Definition Syntax)
+            if dep in c.first.supers:           # a subcontract has none of its supercontract's clauses (the Calculus, Definition Well-formed contract, C1)
                 continue
             same = [x for x in exp.clauses if x.origin == cl.origin]
             if not same:

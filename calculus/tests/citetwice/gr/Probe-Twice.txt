@@ -1,0 +1,6 @@
+Probe Twice
+Probe Twice inherits from Probe Hall.
+Alice is a person, Orga a party, Slot a slot.
+1. ■ Reserve: Probe Hall:1 Book, only if Alice is a guest of Orga.
+2. ■ Renew: Probe Hall:1 Book, and then Alice has Slot on hold in Orga.
+Logic pragmas.

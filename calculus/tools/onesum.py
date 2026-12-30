@@ -1,4 +1,4 @@
-"""onesum.py --- an act pays one agent the coins of a kind in one effect, their sum (the Calculus, Definition Syntax, W3,
+"""onesum.py --- an act pays one agent the coins of a kind in one effect, their sum (the Calculus, Definition Well-formed implication, W3,
 by file 106 of Maths #51: the head has no two atoms of a counted predicate at one agent with a common instance).
 
 Five contracts of GO release the two locked sums, the Sum and the Total, to one agent by two effects.  In them the act

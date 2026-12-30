@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """syntax.py [NAME ...] --- the verdict of the Calculus on each contract: syntactically grassroots, or the conditions of
-Definition Syntax (the Calculus, Section 2.1) that its implications fail.  Run from the top of a tree of the tools, after
+Definitions Well-formed implication and Well-formed contract (the Calculus, Section 3.1) that its implications fail.  Run from the top of a tree of the tools, after
 tools/gcsas.py (sas/, sasx/); calculus/tools/spheres.py --tree D writes one for each sphere.
 
     python3 tools/syntax.py            every contract of sasx/, a line each, and the count
@@ -332,8 +332,8 @@ def grassroots(w, n):
 
 
 def introduced(Q, H, B):
-    """The agents of the introductory implications that the implication (Q, H, B) is or augments (Definition Syntax,
-    'Introduction'): each two guards x and y with x:person and y:person in the body and, in the head, an atom of x that
+    """The agents of the introductory implications that the implication (Q, H, B) is or augments (Definition Introduction
+    and augmentation): each two guards x and y with x:person and y:person in the body and, in the head, an atom of x that
     has y or an atom of y that has x.  The introductory implication has those head atoms, the two body atoms and the two
     guards, so the head, the body and the guards of (Q, H, B) include its own, and neither creates x or y."""
     out = set()
@@ -413,7 +413,7 @@ def cvars(l):
 
 def clause_faults(der, comp):
     """The faults of the clauses x:p(x1, ..., xk) <- x:s1, ..., x:sn of the derived predicates (the Calculus at 75ecfe1,
-    Definition Syntax, 'Predicates and types'; Udi, 2026-12-28 20:28 UTC): x, x1, ..., xk are different variables; the
+    Definition Predicates and types; Udi, 2026-12-28 20:28 UTC): x, x1, ..., xk are different variables; the
     body has atoms only, of primitive and computable predicates, each of the agent x; no computable one has an anonymous
     variable; and each variable that is not x or one of x1, ..., xk is in a primitive atom.  A fact of numbers has no
     agent in its atom as the tools write it, and is of x."""
