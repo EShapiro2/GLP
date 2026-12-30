@@ -1,11 +1,13 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
+Probe Twin commute yes; return yes; recover same
+Probe Both ERROR Probe Both:1: a citation is of one act, and Probe Twin:1 Book is of 2
 Probe Hall commute yes; return yes; recover same
+Probe Heir commute yes; return yes; recover same
 Probe Named commute yes; return yes; recover equivalent
-Probe Twin ERROR Probe Twin:1: two acts or citations of the clause have the name Book
 Probe Unnamed ERROR Probe Unnamed:1: a citation is of one act, and Probe Hall:1 is of 2
 names: 0 names of two kinds neither of which is under the other
-6 contracts, 2 with a fault
+8 contracts, 2 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -28,6 +30,16 @@ Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), pe
 Probe Hall:1 ■ | Booking.
 Probe Hall:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
 Probe Hall:1 ■ Hold: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+--- sasx/Probe-Heir.txt
+Probe Heir (expanded schemas)
+Probe Heir:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Twin:1 ■ | Booking.
+Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Heir:1 ■ Leave: left(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
 --- sasx/Probe-Named.txt
 Probe Named (expanded schemas)
 Probe Named:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
@@ -37,3 +49,12 @@ Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), pe
 Probe Hall:1 ■ | Booking.
 Probe Hall:1+Probe Named:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga), guest(Alice,Orga) guarded by Alice.
 Probe Hall:1 ■ Hold: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+--- sasx/Probe-Twin.txt
+Probe Twin (expanded schemas)
+Probe Twin:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Twin:1 ■ | Booking.
+Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
