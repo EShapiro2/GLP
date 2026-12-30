@@ -36,12 +36,13 @@ The web side takes the environment: `HOST` (default 127.0.0.1), `PORT` (default 
 
 ## The server
 
-On the peoplesweb VPS, as root, the clone at /srv/glp as for peoplesweb, with the Flutter SDK and libsodium installed as for the rendezvous server:
+`tools/live/update_servers.sh <commit of main> --go`, run on the Mac, installs the directory and the rendezvous server, and brings them to that commit; with `--back` it brings them to an earlier one.  Both run from a clone of their own, /srv/glp-servers, which this script alone moves: the website brings /srv/glp to main's tip, and a server that restarts must run the commit last deployed.  Before the first run, on the peoplesweb VPS, as root, with the Flutter SDK and libsodium installed:
 
-    cd /srv/glp/servers/directory && dart pub get && dart build cli -t bin/directory_server.dart -o /srv/directory
     mkdir -p /etc/glp /var/lib/glp && chown glp:glp /var/lib/glp
-    cp /srv/glp/servers/directory/deploy/directory.service /etc/systemd/system/
-    systemctl daemon-reload && systemctl enable --now directory
+
+After it:
+
+    systemctl enable rendezvous directory
     cp /srv/glp/servers/peoplesweb/deploy/Caddyfile /etc/caddy/Caddyfile
     systemctl reload caddy
 
