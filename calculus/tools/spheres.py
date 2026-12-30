@@ -604,6 +604,8 @@ RULES_DIG = [
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'provided Alice holds the one-time key Key,', 'provided Alice holds the meeting key Key,'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'x holds the one-time key k = one_time_key(x,k)', 'x holds the meeting key k = meeting_key(x,k)'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', ': x holds the one-time key k;', ': x holds the meeting key k;'),
+    # the two acts of the Logic pragmas (file 121 of the Calculus, for Udi's yes)
+    ('Anonymous Rendezvous', 'contract.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make a meeting key. Learn key: Alice may record the public key of a meeting key. Present:'),
     # the two phrases of keys are facts, which Make key and Learn key record (GSA T15, 2026-12-30): neither is computed from the terms or from the state of the person
     ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key. Key is a new key pair. Learn key: Alice may record the public key of Pair. Present:'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After x presents to d the keys', 'After x makes the meeting key k, which requires x does not hold the meeting key k: x holds the meeting key k.\nAfter x records the public key of k, which requires x does not know the public key of k: x knows the public key of k.\nAfter x presents to d the keys'),
