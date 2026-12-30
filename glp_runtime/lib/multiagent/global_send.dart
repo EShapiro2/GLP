@@ -13,6 +13,99 @@ import 'mad_helpers.dart';
 import 'global_writers_table.dart';
 import 'imported_writer_records.dart';
 
+/// The holders of a link whose reader name is anchored here (IGLP, Definition
+/// "madGLP Local State", H_p: "the recorded holders of each link whose reader
+/// name is anchored at p"), each with the incarnation this end records of it,
+/// or null where it records none.
+///
+/// The anchor exported the name to [exportedTo].  It records an agent whose
+/// request was authorised, one that acknowledged a value that carries the name,
+/// and one that it forwarded its own name to.  Delivery is unordered, so the
+/// anchor "cannot tell the current holder from the past one: it sends the value
+/// to each, a past holder discards it, and the current holder acknowledges"
+/// (IGLP, "Requests and Acknowledgements").  Once another agent is recorded,
+/// [exportedTo] has forwarded the reader: no value goes to it, until it
+/// requests the value, having received the reader back.  Where the anchor
+/// exports the reader [again] under the name, having received it back, this
+/// does not hold: the request may be of a holder from before, and the value
+/// goes to [exportedTo] too.
+class LinkHolders {
+  /// The agent the anchor exported the name to.
+  final String exportedTo;
+
+  final int? _exportedIncarnation;
+
+  /// Whether the anchor had exported the reader under the same name before.
+  final bool again;
+
+  /// The holders recorded since, in order, one recorded again being the last.
+  final Map<String, int?> _recorded = {};
+
+  LinkHolders(this.exportedTo, [this._exportedIncarnation, this.again = false]);
+
+  /// The holders recorded, the last recorded last.
+  Iterable<String> get recorded => _recorded.keys;
+
+  /// The agents the value goes to.
+  Iterable<String> get receivers => [
+        if (_recorded.isEmpty || again && !_recorded.containsKey(exportedTo))
+          exportedTo,
+        ..._recorded.keys,
+      ];
+
+  /// The holder as far as the anchor knows: the one recorded last.
+  String get last => receivers.last;
+
+  /// The incarnation recorded of [last].
+  int? get lastIncarnation => incarnationOf(last);
+
+  /// Whether the anchor gave the name to [agent] or recorded it as a holder: a
+  /// request of [agent] is then not held (IGLP, "Held Links").
+  bool contains(String agent) =>
+      agent == exportedTo || _recorded.containsKey(agent);
+
+  int? incarnationOf(String agent) =>
+      _recorded[agent] ?? (agent == exportedTo ? _exportedIncarnation : null);
+
+  /// Record [agent], in [incarnation] where it is known.
+  void record(String agent, int? incarnation) {
+    final known = incarnationOf(agent);
+    _recorded.remove(agent);
+    _recorded[agent] = incarnation ?? known;
+  }
+
+  /// Take [agent] off the holders recorded.
+  void drop(String agent) => _recorded.remove(agent);
+
+  void save(StateWriter w) {
+    w.str(exportedTo);
+    w.uint(_exportedIncarnation ?? 0);
+    w.boolean(again);
+    w.uint(_recorded.length);
+    for (final MapEntry(key: agent, value: e) in _recorded.entries) {
+      w.str(agent);
+      w.uint(e ?? 0);
+    }
+  }
+
+  static LinkHolders restore(StateReader r) {
+    int? incarnation() {
+      final e = r.uint();
+      return e == 0 ? null : e;
+    }
+
+    final holders = LinkHolders(r.str(), incarnation(), r.boolean());
+    for (var i = r.uint(); i > 0; i--) {
+      final agent = r.str();
+      holders._recorded[agent] = incarnation();
+    }
+    return holders;
+  }
+
+  @override
+  String toString() => '$receivers';
+}
+
 /// A pending global_send goal waiting for a reader to become known
 ///
 /// Spawned symmetrically when:
@@ -29,40 +122,28 @@ class GlobalSendGoal {
   /// Global name identifying the link (_w(p,i) or _r(p,i))
   final GlobalName globalName;
 
-  /// Agent to send the message to. For a reader-name link this is per-link
-  /// runtime state — the link's last recorded holder — not a destination
-  /// frozen at spawn: an authorised request or an acknowledgement records a
-  /// holder and the value is globalized for it (spec §app:requests-acks).
-  String destination;
+  /// The agents the value goes to when it is known.  For a reader name
+  /// anchored here, the holders of the link ([LinkHolders]); for an
+  /// imported writer, the anchor, in the incarnation the name carries.
+  final LinkHolders holders;
 
-  /// The incarnation this end records of the agent at the other end: for a goal of
-  /// a reader name anchored here, the holder's, "the incarnation of the holder
-  /// that the anchor's message exporting the name was addressed to, if it was
-  /// addressed to one", and otherwise that of the first request or
-  /// acknowledgement from the holder (IGLP 0e14c4a, after Definition "madGLP
-  /// Local State"); for a goal of an imported writer, the anchor's, the incarnation in
-  /// the name, which the goal's [globalName] carries and this repeats.
-  int? otherIncarnation;
+  /// The holder recorded last: the one the value is globalized for, and the
+  /// agent at the other end of the link as far as this end knows.
+  String get destination => holders.last;
 
-  /// The requesters the anchor recorded among the link's holders, in the
-  /// order their requests were authorised (IGLP §app:requests-acks: "the
-  /// anchor p records s among the link's holders").  Delivery is unordered, so
-  /// the anchor "cannot tell the current holder from the past one: it sends
-  /// the value to each, a past holder discards it, and the current holder
-  /// acknowledges" — on production the value goes to [destination] and to
-  /// every one of these.
-  final List<String> requesters = [];
-
-  /// The incarnation that the request of each of [requesters] carried, which
-  /// the value sent to it is addressed to.
-  final Map<String, int> requesterIncarnations = {};
+  /// The incarnation this end records of [destination], or null where it
+  /// records none.
+  int? get otherIncarnation => holders.lastIncarnation;
 
   GlobalSendGoal({
     required this.readerAddr,
     required this.globalName,
-    required this.destination,
-    this.otherIncarnation,
-  });
+    required String destination,
+    int? otherIncarnation,
+    bool again = false,
+  }) : holders = LinkHolders(destination, otherIncarnation, again);
+
+  GlobalSendGoal._(this.readerAddr, this.globalName, this.holders);
 
   /// Create from a GlobalSendSpawn (conversion from spawn info to goal): a
   /// goal of an imported writer records the anchor's incarnation, the name's.
@@ -72,12 +153,13 @@ class GlobalSendGoal {
       globalName: spawn.globalName,
       destination: spawn.destAgent,
       otherIncarnation: spawn.otherIncarnation,
+      again: spawn.again,
     );
   }
 
   @override
   String toString() =>
-      'GlobalSendGoal(reader=$readerAddr, name=$globalName, dest=$destination)';
+      'GlobalSendGoal(reader=$readerAddr, name=$globalName, to=$holders)';
 }
 
 /// Result of firing a global_send goal
@@ -88,21 +170,15 @@ class GlobalSendFiredResult {
   /// The global name for the message (G in "G := T")
   final GlobalName globalName;
 
-  /// Destination agent
-  final String destination;
+  /// The agents the value goes to ([GlobalSendGoal.holders]), which the
+  /// pending value of a reader name then has.
+  final LinkHolders holders;
 
-  /// The requesters recorded among the link's holders before the value was
-  /// produced ([GlobalSendGoal.requesters]): the value goes to each of them as
-  /// well as to [destination].
-  final List<String> requesters;
+  /// The holder recorded last, the one the value was globalized for.
+  String get destination => holders.last;
 
-  /// The incarnation each of [requesters] is recorded in
-  /// ([GlobalSendGoal.requesterIncarnations]).
-  final Map<String, int> requesterIncarnations;
-
-  /// The incarnation the goal recorded of the agent at the other end
-  /// ([GlobalSendGoal.otherIncarnation]), which the pending value then records.
-  final int? otherIncarnation;
+  /// The incarnation the goal recorded of [destination].
+  int? get otherIncarnation => holders.lastIncarnation;
 
   /// The original value (before globalization)
   final Object? value;
@@ -118,10 +194,7 @@ class GlobalSendFiredResult {
 
   GlobalSendFiredResult({
     required this.globalName,
-    required this.destination,
-    this.requesters = const [],
-    this.requesterIncarnations = const {},
-    this.otherIncarnation,
+    required this.holders,
     required this.value,
     required this.newGoals,
     required this.extractedVariables,
@@ -143,6 +216,9 @@ class GlobalSendRegistry {
   /// Pending goals indexed by reader address
   final Map<HeapCell, GlobalSendGoal> _goals = {};
 
+  /// The pending goals again, by the names of their links.
+  final Map<GlobalName, GlobalSendGoal> _byLink = {};
+
   GlobalSendRegistry(this.agentId);
 
   /// Register a goal to watch a reader
@@ -150,7 +226,9 @@ class GlobalSendRegistry {
   /// If the reader is already known (bound), the goal should fire immediately.
   /// This is handled by the caller checking the reader state before registering.
   void register(GlobalSendGoal goal) {
+    removeGoalFor(goal.readerAddr);
     _goals[goal.readerAddr] = goal;
+    _byLink[goal.globalName] = goal;
   }
 
   /// Register multiple goals from spawn information
@@ -163,59 +241,19 @@ class GlobalSendRegistry {
   /// Check if there's a goal watching this reader address
   bool hasGoalFor(HeapCell readerAddr) => _goals.containsKey(readerAddr);
 
-  /// Record [newHolder] as the holder of the link [globalName]: if a not-yet-
-  /// fired goal for the link exists, update its destination and return true.
-  /// Returns false when no goal matches (the value was already produced, or
-  /// the link never existed here).
-  ///
-  /// Spec (madGLP Receive, Acknowledgement case): "The receiver records s as
-  /// the holder of every link whose reader name anchored at the receiver
-  /// occurs in V" — the destination consulted at send time is per-link
-  /// runtime state.  A request records its requester by [recordRequester].
-  bool redirectGoal(GlobalName globalName, String newHolder) =>
-      recordHolder(globalName, newHolder);
-
-  /// [redirectGoal], recording [incarnation] as the incarnation the end records of the
-  /// holder where given (IGLP db0a117: "the incarnation carried by the first
-  /// request, acknowledgement or value from the holder").
-  bool recordHolder(GlobalName globalName, String newHolder, {int? incarnation}) {
-    final goal = _entryForLink(globalName)?.value;
+  /// Record [holder] among the holders of the link [globalName], in
+  /// [incarnation] where given, if a not-yet-fired goal for the link exists.
+  /// Returns false when none does: the value was already produced, or the link
+  /// never existed here.
+  bool recordHolder(GlobalName globalName, String holder, {int? incarnation}) {
+    final goal = _byLink[globalName];
     if (goal == null) return false;
-    goal.destination = newHolder;
-    if (incarnation != null) goal.otherIncarnation = incarnation;
+    goal.holders.record(holder, incarnation);
     return true;
   }
 
-  /// The registry's entry of the not-yet-fired goal for the link [globalName],
-  /// the first registered where there are several; null where there is none.
-  MapEntry<HeapCell, GlobalSendGoal>? _entryForLink(GlobalName globalName) {
-    for (final entry in _goals.entries) {
-      if (entry.value.globalName == globalName) return entry;
-    }
-    return null;
-  }
-
-  /// Record the authorised [requester] among the holders of the link
-  /// [globalName] (madGLP Receive, Request case; IGLP §app:requests-acks: "the
-  /// anchor p records s among the link's holders"): if a not-yet-fired goal
-  /// for the link exists, the requester becomes the holder the value is
-  /// globalized for, and is kept among the requesters the value is sent to on
-  /// production, so an earlier requester recorded before it still receives
-  /// the value.  Returns false when no goal matches.
-  bool recordRequester(GlobalName globalName, String requester,
-      {int? incarnation}) {
-    final goal = _entryForLink(globalName)?.value;
-    if (goal == null) return false;
-    goal.destination = requester;
-    if (incarnation != null) goal.otherIncarnation = incarnation;
-    if (incarnation != null) {
-      goal.requesterIncarnations[requester] = incarnation;
-    }
-    if (!goal.requesters.contains(requester)) {
-      goal.requesters.add(requester);
-    }
-    return true;
-  }
+  /// The not-yet-fired goal of the link [globalName], or null.
+  GlobalSendGoal? goalForLink(GlobalName globalName) => _byLink[globalName];
 
   /// Get the goal watching this reader address (if any)
   GlobalSendGoal? getGoalFor(HeapCell readerAddr) => _goals[readerAddr];
@@ -225,15 +263,15 @@ class GlobalSendRegistry {
   /// With a pending value, this distinguishes a live link from a closed one:
   /// a request matching neither is stale and is dropped rather than held.
   bool hasGoalForLink(GlobalName globalName) =>
-      _entryForLink(globalName) != null;
+      _byLink.containsKey(globalName);
 
   /// Remove the goal for the link [globalName], if any, and return it.
   ///
   /// Used when a link is refused: `'_authorise_link'` releases "the link's
   /// entry, record, and global_send goal at p".
   GlobalSendGoal? removeGoalForLink(GlobalName globalName) {
-    final entry = _entryForLink(globalName);
-    return entry == null ? null : _goals.remove(entry.key);
+    final goal = _byLink[globalName];
+    return goal == null ? null : removeGoalFor(goal.readerAddr);
   }
 
   /// Remove the goal watching this reader address, if any.
@@ -241,7 +279,13 @@ class GlobalSendRegistry {
   /// Spec (Definition Globalize, case 4): re-exporting an imported writer
   /// "removes the record and the global_send goal watching Y?" — the exporting
   /// agent leaves the link, so its goal must not fire.
-  GlobalSendGoal? removeGoalFor(HeapCell readerAddr) => _goals.remove(readerAddr);
+  GlobalSendGoal? removeGoalFor(HeapCell readerAddr) {
+    final goal = _goals.remove(readerAddr);
+    if (goal != null && identical(_byLink[goal.globalName], goal)) {
+      _byLink.remove(goal.globalName);
+    }
+    return goal;
+  }
 
   /// The goals registered.
   Iterable<GlobalSendGoal> get all => _goals.values;
@@ -252,7 +296,7 @@ class GlobalSendRegistry {
   List<GlobalSendGoal> retireWhere(bool Function(GlobalSendGoal) test) {
     final gone = [for (final g in _goals.values) if (test(g)) g];
     for (final g in gone) {
-      _goals.remove(g.readerAddr);
+      removeGoalFor(g.readerAddr);
     }
     return gone;
   }
@@ -282,7 +326,7 @@ class GlobalSendRegistry {
     required int localIncarnation,
     required List<TermVar> Function(Object?) extractVariables,
   }) {
-    final goal = _goals.remove(writerAddr);
+    final goal = removeGoalFor(writerAddr);
     if (goal == null) return null;
 
     // Globalize the value (may spawn new goals for nested variables, and may
@@ -297,6 +341,7 @@ class GlobalSendRegistry {
       remoteIncarnation: goal.otherIncarnation,
       table: table,
       records: records,
+      goals: this,
     );
 
     // Convert spawns to goals
@@ -306,10 +351,7 @@ class GlobalSendRegistry {
 
     return GlobalSendFiredResult(
       globalName: goal.globalName,
-      destination: goal.destination,
-      requesters: List.unmodifiable(goal.requesters),
-      requesterIncarnations: Map.unmodifiable(goal.requesterIncarnations),
-      otherIncarnation: goal.otherIncarnation,
+      holders: goal.holders,
       value: value,
       newGoals: newGoals,
       extractedVariables: variables,
@@ -322,21 +364,14 @@ class GlobalSendRegistry {
 
   /// Write the goals into the agent's saved state, in order of registration:
   /// each with the reader it watches, which is its key, written once, its
-  /// link's name, the holder it sends to and the requesters recorded (IGLP, Implementation Notes, "Persistence";
+  /// link's name and the holders it sends to (IGLP, Implementation Notes, "Persistence";
   /// Definition global_send Predicate puts the goal in the resolvent).
   void saveState(StateWriter w) {
     w.uint(_goals.length);
     for (final goal in _goals.values) {
       w.cell(goal.readerAddr);
       goal.globalName.save(w);
-      w.str(goal.destination);
-      w.boolean(goal.otherIncarnation != null);
-      if (goal.otherIncarnation != null) w.uint(goal.otherIncarnation!);
-      w.uint(goal.requesters.length);
-      for (final q in goal.requesters) {
-        w.str(q);
-        w.uint(goal.requesterIncarnations[q] ?? 0);
-      }
+      goal.holders.save(w);
     }
   }
 
@@ -345,25 +380,31 @@ class GlobalSendRegistry {
   /// agent's context ([MadContext.restoreState]).
   void restoreState(StateReader r) {
     _goals.clear();
+    _byLink.clear();
     for (var i = r.uint(); i > 0; i--) {
       final readerAddr = r.cell();
       final globalName = GlobalName.restore(r);
-      final destination = r.str();
-      final goal = GlobalSendGoal(
-        readerAddr: readerAddr,
-        globalName: globalName,
-        destination: destination,
-        otherIncarnation: r.boolean() ? r.uint() : null,
-      );
-      for (var j = r.uint(); j > 0; j--) {
-        final q = r.str();
-        goal.requesters.add(q);
-        // A state before version 11 kept no incarnation of a requester.
-        final e = r.version < 11 ? 0 : r.uint();
-        if (e > 0) goal.requesterIncarnations[q] = e;
-      }
-      _goals[goal.readerAddr] = goal;
+      register(GlobalSendGoal._(readerAddr, globalName,
+          r.version < 12 ? _holdersBefore12(r) : LinkHolders.restore(r)));
     }
+  }
+
+  /// The holders of a goal of a state before version 12, which kept the last
+  /// recorded with its incarnation, and then the requesters recorded: the last
+  /// recorded is again the last.
+  static LinkHolders _holdersBefore12(StateReader r) {
+    final last = r.str();
+    final lastIncarnation = r.boolean() ? r.uint() : null;
+    final holders = LinkHolders(last, lastIncarnation);
+    final requesters = r.uint();
+    for (var j = requesters; j > 0; j--) {
+      final q = r.str();
+      // A state before version 11 kept no incarnation of a requester.
+      final e = r.version < 11 ? 0 : r.uint();
+      holders.record(q, e == 0 ? null : e);
+    }
+    if (requesters > 0) holders.record(last, lastIncarnation);
+    return holders;
   }
 
   @override

@@ -364,6 +364,7 @@ void main() {
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,
+        goals: ctxP.globalSendRegistry,
       );
 
       expect(globalizeResult.spawns.length, 1);
@@ -382,6 +383,8 @@ void main() {
         fromAgent: 'p',
         table: ctxQ.wp,
         records: ctxQ.up,
+        goals: ctxQ.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => runtimeQ.heap.allocateVariable(),
       );
 
@@ -439,6 +442,7 @@ void main() {
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,
+        goals: ctxP.globalSendRegistry,
       );
 
       expect(ctxP.wp.lookupByIndex(1), isNotNull); // Entry created at index 1
@@ -454,6 +458,8 @@ void main() {
         fromAgent: 'p',
         table: ctxQ.wp,
         records: ctxQ.up,
+        goals: ctxQ.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => runtimeQ.heap.allocateVariable(),
       );
 

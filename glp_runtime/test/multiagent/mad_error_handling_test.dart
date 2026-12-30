@@ -89,6 +89,7 @@ void main() {
         remoteAgent: 'q',
         table: ctx.wp,
         records: ctx.up,
+        goals: ctx.globalSendRegistry,
       );
       ctx.registerGlobalSendSpawns(g.spawns);
       ctx.flushMessages();

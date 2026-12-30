@@ -124,6 +124,7 @@ void aliceIsolate(SendPort mainPort) async {
         remoteAgent: 'bob',
         table: ctx.wp,
         records: ctx.up,
+        goals: ctx.globalSendRegistry,
       );
 
       print('[ALICE] Globalized Resp: ${globalizeResult.globalNames}');
@@ -216,6 +217,8 @@ void bobIsolate(SendPort mainPort) async {
         fromAgent: 'alice',
         table: ctx.wp,
         records: ctx.up,
+        goals: ctx.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => runtime.heap.allocateVariable(),
       );
 

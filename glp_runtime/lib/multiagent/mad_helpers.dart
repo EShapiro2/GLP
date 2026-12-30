@@ -10,6 +10,7 @@ library;
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
 import 'package:glp_runtime/runtime/saved_state.dart';
+import 'global_send.dart';
 import 'global_writers_table.dart';
 import 'imported_writer_records.dart';
 
@@ -148,11 +149,16 @@ class GlobalSendSpawn {
   /// exporting it is addressed to; for an imported writer, the one in its name.
   final int? otherIncarnation;
 
+  /// Whether the reader was exported under the same name before
+  /// ([LinkHolders.again]).
+  final bool again;
+
   GlobalSendSpawn({
     required this.readerAddr,
     required this.globalName,
     required this.destAgent,
     int? otherIncarnation,
+    this.again = false,
   }) : otherIncarnation = globalName.isWriter
             ? globalName.incarnation
             : otherIncarnation;
@@ -225,6 +231,22 @@ class GlobalizeResult {
   });
 }
 
+/// The two ends of a link's pair met at one agent, and Localize joined them
+/// (IGLP, Definition "Localize", cases ia and ib): in the place of [name]
+/// stands an end of the agent's own pair of the writer [writerAddr].
+class LinkJoin {
+  /// The name that came: the writer name in case ia, the reader name in ib.
+  final GlobalName name;
+
+  /// The writer of the pair of which an end replaced [name].
+  final HeapCell writerAddr;
+
+  LinkJoin(this.name, this.writerAddr);
+
+  @override
+  String toString() => 'LinkJoin($name, writer=$writerAddr)';
+}
+
 /// A fresh variable pair created during localization
 class FreshPair {
   final HeapCell writerAddr;
@@ -240,7 +262,8 @@ class FreshPair {
 ///
 /// See: IGLP Definition Localize
 class LocalizeResult {
-  /// Fresh variable pairs created, one per global name
+  /// The variable pair of each global name: a fresh one, or, where the two
+  /// ends of the link's pair were joined ([joins]), the pair the agent had
   final List<FreshPair> freshPairs;
 
   /// What to substitute in the term: writer addr or reader addr per position
@@ -256,11 +279,22 @@ class LocalizeResult {
   /// current holder. Each name here is addressed to its own anchor (gn.agent).
   final List<GlobalName> requests;
 
+  /// Requests to queue that are not held: for each _r(p, i) received from its
+  /// anchor p by an agent that has forwarded the name before, "since the value
+  /// may have come to q before the name, and q has dropped it then".
+  final List<GlobalName> renewedRequests;
+
+  /// The joins made.  The caller removes the callback of the goal of each, and
+  /// closes the link ([MadContext]).
+  final List<LinkJoin> joins;
+
   LocalizeResult({
     required this.freshPairs,
     required this.useReader,
     required this.spawns,
     this.requests = const [],
+    this.renewedRequests = const [],
+    this.joins = const [],
   });
 }
 
@@ -270,10 +304,13 @@ class LocalizeResult {
 /// produces the globalized representation T_p↑.
 ///
 /// Definition Globalize (IGLP, madglp.tex):
-/// - Case 1. If Y is a writer: allocate index i, create entry (Y, q) at index
-///   i, replace with _w(p, i). No goal is spawned.
-/// - Case 2. If Y? is a reader: allocate index i, replace with _r(p, i),
-///   spawn global_send(Y?, _r(p,i), q). No entry is created.
+/// - Case 1. If Y is a writer: create entry (Y, q) at index i, replace with
+///   _w(p, i). If p has a global_send goal that Globalize spawned for Y? and a
+///   name _r(p, j), then i = j. Otherwise i is the next index. No goal is
+///   spawned.
+/// - Case 2. If Y? is a reader: replace with _r(p, i), spawn
+///   global_send(Y?, _r(p,i), q). If p has an entry (Y, q') at an index j > 0,
+///   then i = j. Otherwise i is the next index. No entry is created.
 /// - Case 3. If Y? is the reader of an imported pair — its paired writer
 ///   carries a LocalizeEntry (Y, o, k) with anchor o — replace with the
 ///   original name _r(o, k) and remove the entry: the name is forwarded, no
@@ -282,6 +319,9 @@ class LocalizeResult {
 ///   (Y, o, k) with anchor o — replace with the original name _w(o, k), remove
 ///   the record and the global_send goal watching Y?, and create no entry: the
 ///   name is forwarded, and p leaves the link.
+///
+/// So the names of the two ends of a pair that p has exported have one index.
+/// [goals] has the global_send goals of p.
 ///
 /// Returns GlobalizeResult with global names, spawn info, forwarded reader
 /// names, and the forwarded imported-writer records whose goals the caller
@@ -293,10 +333,13 @@ GlobalizeResult globalize({
   required String remoteAgent,
   required GlobalWritersTable table,
   required ImportedWriterRecords records,
+  required GlobalSendRegistry goals,
   int? remoteIncarnation,
 }) {
   final globalNames = <GlobalName>[];
   final spawns = <GlobalSendSpawn>[];
+  // The index of each reader exported here, by its writer.
+  final spawnedAt = <HeapCell, int>{};
   final forwardedNames = <GlobalName>[];
   final forwardedWriters = <ImportedWriterRecord>[];
 
@@ -316,12 +359,17 @@ GlobalizeResult globalize({
       }
 
       // Case 1 — writer: create entry, no spawn
-      // Spec: "allocate the next index i, create entry (Y, q) at index i
-      //        in W'_p, and replace Y in T_p↑ with _w(p, i).
-      //        No goal is spawned—p will receive the assignment on this link."
+      // Spec: "create entry (Y, q) at index i in W'_p, and replace Y in T_p↑
+      //        with _w(p, i). If p has a global_send goal that Globalize
+      //        spawned for Y? and a name _r(p, j), then i = j. Otherwise i is
+      //        the next index."
       // Entry stores the writer address Y for later binding when value arrives.
+      // A goal of Y that Localize spawned has a record, and is case 4.
+      final goal = goals.getGoalFor(v.writerAddr)?.globalName;
       final index = table.addGlobalizeEntry(v.writerAddr, remoteAgent,
-          holderIncarnation: remoteIncarnation);
+          holderIncarnation: remoteIncarnation,
+          at: spawnedAt[v.writerAddr] ??
+              (goal != null && goal.isReader ? goal.index : null));
       globalNames.add(GlobalName.writer(localAgent, index, incarnation: localIncarnation));
       continue;
     }
@@ -340,10 +388,13 @@ GlobalizeResult globalize({
     }
 
     // Case 2 — reader: spawn global_send, no entry
-    // Spec: "allocate the next index i, replace Y? in T_p↑ with _r(p, i),
-    //        and spawn global_send(Y?, _r(p,i), q). No entry is created—
-    //        the global_send goal handles outgoing communication."
-    final index = table.allocateIndex();
+    // Spec: "replace Y? in T_p↑ with _r(p, i), and spawn goal
+    //        global_send(Y?, _r(p,i), q) into p's resolvent. If p has an entry
+    //        (Y, q') at an index j > 0, then i = j. Otherwise i is the next
+    //        index."
+    final at = table.indexOfWriter(v.writerAddr);
+    final index = at ?? table.allocateIndex();
+    spawnedAt[v.writerAddr] = index;
     final globalName = GlobalName.reader(localAgent, index, incarnation: localIncarnation);
     globalNames.add(globalName);
 
@@ -356,6 +407,7 @@ GlobalizeResult globalize({
       globalName: globalName,
       destAgent: remoteAgent,
       otherIncarnation: remoteIncarnation,
+      again: at != null && table.lookupByIndex(at)!.readerReturned,
     ));
   }
 
@@ -379,7 +431,19 @@ GlobalizeResult globalize({
 /// - If _r(p, i): create fresh pair (Z_q, Z_q?), add entry (Z_q, p, i),
 ///   replace with Z_q? (reader). No goal is spawned. If the sending agent
 ///   [fromAgent] is not p, the name was forwarded, and req(_r(p,i)) is added
-///   to the result's requests, addressed to the anchor p.
+///   to the result's requests, addressed to the anchor p.  If it is p, and q
+///   has forwarded the name before ([forwardedBefore]), the same request is
+///   made, and is not held.
+///
+/// "If the other end of the link's pair is at q, then in place of these two
+/// cases q joins the two ends, and creates no pair":
+/// - (ia) If _w(p, i), and q has the entry (Z, p, i), or q = p and p has an
+///   entry (Z, s) at index i: replace with Z, and remove the entry.
+/// - (ib) If _r(p, i), and q has the goal global_send(V?, _w(p,i), p), or q = p
+///   and p has a goal global_send(V?, _r(p,i), s): replace with V?, and remove
+///   the goal and the record of the link, if there is one.
+/// [goals] has the global_send goals of q; a goal of this same localization is
+/// taken out of the result's spawns.
 ///
 /// Returns LocalizeResult with fresh pairs, usage info, spawn info, and
 /// requests. Updates the GlobalWritersTable with entries for _r names and the
@@ -393,14 +457,46 @@ LocalizeResult localize({
   required String fromAgent,
   required GlobalWritersTable table,
   required ImportedWriterRecords records,
+  required GlobalSendRegistry goals,
+  required int localIncarnation,
   required (HeapCell, HeapCell) Function() freshAddrAllocator,
+  Set<GlobalName> forwardedBefore = const {},
 }) {
   final freshPairs = <FreshPair>[];
   final useReader = <bool>[];
-  final spawns = <GlobalSendSpawn>[];
+  final spawns = <GlobalName, GlobalSendSpawn>{};
   final requests = <GlobalName>[];
+  final renewedRequests = <GlobalName>[];
+  final joins = <LinkJoin>[];
 
   for (final gn in globalNames) {
+    // Cases ia and ib: the other end is here.
+    final home = gn.agent == localAgent && gn.incarnation == localIncarnation;
+    HeapCell? joined;
+    if (gn.isWriter) {
+      if (home) {
+        joined = table.lookupByIndex(gn.index)?.writerAddr;
+        if (joined != null) table.removeGlobalizeEntry(gn.index);
+      } else {
+        joined = table.findByRemote(gn.paired)?.writerAddr;
+        if (joined != null) table.removeLocalizeEntry(gn.paired);
+      }
+    } else {
+      final link = home ? gn : gn.paired;
+      joined = spawns.remove(link)?.readerAddr ??
+          goals.removeGoalForLink(link)?.readerAddr;
+      if (joined != null) {
+        records.remove(joined);
+        if (home) table.lookupByIndex(gn.index)?.readerReturned = true;
+      }
+    }
+    if (joined != null) {
+      freshPairs.add(FreshPair(joined, joined.pairedReader!));
+      useReader.add(gn.isReader);
+      joins.add(LinkJoin(gn, joined));
+      continue;
+    }
+
     // Allocate fresh pair
     final (writerAddr, readerAddr) = freshAddrAllocator();
     final pair = FreshPair(writerAddr, readerAddr);
@@ -429,11 +525,11 @@ LocalizeResult localize({
       // Note: GlobalSendSpawn.readerAddr is used as the key for heap.onBind(),
       // which is indexed by *writer* address. We pass writerAddr so the callback
       // fires when bindVariable(writerAddr, ...) is called.
-      spawns.add(GlobalSendSpawn(
+      spawns[gn] = GlobalSendSpawn(
         readerAddr: writerAddr,
         globalName: gn,
         destAgent: gn.agent, // Send back to agent p who created the name
-      ));
+      );
     } else {
       // _r(p, i): create entry, use reader
       // Spec: "create fresh local pair (Z_q, Z_q?), allocate the next index k
@@ -446,8 +542,12 @@ LocalizeResult localize({
       // Request rule: "If the sending agent is not p, the name was forwarded,
       // and q adds the request (req(_r(p,i)), p) to its outgoing messages —
       // the request is how the anchor p learns the reader's current holder."
+      // "If the sending agent is p, and q has forwarded the name before, then
+      // q adds the same request".
       if (fromAgent != gn.agent) {
         requests.add(gn);
+      } else if (forwardedBefore.contains(gn)) {
+        renewedRequests.add(gn);
       }
     }
   }
@@ -455,8 +555,10 @@ LocalizeResult localize({
   return LocalizeResult(
     freshPairs: freshPairs,
     useReader: useReader,
-    spawns: spawns,
+    spawns: spawns.values.toList(),
     requests: requests,
+    renewedRequests: renewedRequests,
+    joins: joins,
   );
 }
 

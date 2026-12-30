@@ -242,6 +242,7 @@ void main() {
         remoteAgent: 'q',
         table: ctxP.wp,
         records: ctxP.up,
+        goals: ctxP.globalSendRegistry,
       );
       ctxP.registerGlobalSendSpawns(gres.spawns);
       final rn = gres.globalNames[0]; // _r(p, i)
@@ -251,6 +252,8 @@ void main() {
         fromAgent: 'p',
         table: ctxQ.wp,
         records: ctxQ.up,
+        goals: ctxQ.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => qRt.heap.allocateVariable(),
       );
       expect(lres.requests, isEmpty); // sender is the anchor
@@ -302,6 +305,7 @@ void main() {
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
+        goals: ctxCharlie.globalSendRegistry,
       );
       ctxCharlie.registerGlobalSendSpawns(gres.spawns);
       final rn = gres.globalNames[0]; // _r(charlie, k)
@@ -311,6 +315,8 @@ void main() {
         fromAgent: 'charlie',
         table: ctxBob.wp,
         records: ctxBob.up,
+        goals: ctxBob.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => bobRt.heap.allocateVariable(),
       );
       final restBReader = lres.freshPairs[0].readerAddr;
@@ -395,6 +401,7 @@ void main() {
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
+        goals: ctxCharlie.globalSendRegistry,
       );
       ctxCharlie.registerGlobalSendSpawns(gres.spawns);
       final lres = localize(
@@ -403,6 +410,8 @@ void main() {
         fromAgent: 'charlie',
         table: ctxBob.wp,
         records: ctxBob.up,
+        goals: ctxBob.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => bobRt.heap.allocateVariable(),
       );
       final restBReader = lres.freshPairs[0].readerAddr;
@@ -493,6 +502,7 @@ void main() {
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
+        goals: ctxCharlie.globalSendRegistry,
       );
       ctxCharlie.registerGlobalSendSpawns(gres.spawns);
       final lres = localize(
@@ -501,6 +511,8 @@ void main() {
         fromAgent: 'charlie',
         table: ctxBob.wp,
         records: ctxBob.up,
+        goals: ctxBob.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => bobRt.heap.allocateVariable(),
       );
       final restBReader = lres.freshPairs[0].readerAddr;
@@ -583,6 +595,7 @@ void main() {
         remoteAgent: 'bob',
         table: ctxCharlie.wp,
         records: ctxCharlie.up,
+        goals: ctxCharlie.globalSendRegistry,
       );
       ctxCharlie.registerGlobalSendSpawns(gres.spawns);
       final rn = gres.globalNames[0]; // _r(charlie, k)
@@ -592,6 +605,8 @@ void main() {
         fromAgent: 'charlie',
         table: ctxBob.wp,
         records: ctxBob.up,
+        goals: ctxBob.globalSendRegistry,
+        localIncarnation: 1,
         freshAddrAllocator: () => bobRt.heap.allocateVariable(),
       );
       final restBReader = lres.freshPairs[0].readerAddr;

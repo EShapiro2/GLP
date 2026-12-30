@@ -164,6 +164,7 @@ void _expectGroundName(Term term, String anchor, int index, bool isWriter,
     remoteAgent: 'bob',
     table: ctxCharlie.wp,
     records: ctxCharlie.up,
+    goals: ctxCharlie.globalSendRegistry,
   );
   ctxCharlie.registerGlobalSendSpawns(gres.spawns);
   final lres = localize(
@@ -172,6 +173,8 @@ void _expectGroundName(Term term, String anchor, int index, bool isWriter,
     fromAgent: 'charlie',
     table: ctxBob.wp,
     records: ctxBob.up,
+    goals: ctxBob.globalSendRegistry,
+    localIncarnation: 1,
     freshAddrAllocator: () => bobRt.heap.allocateVariable(),
   );
   ctxBob.send(
@@ -685,7 +688,7 @@ void main() {
       expect(_reports(net, 'charlie').length, 1,
           reason: 'authorised: not reported again');
       expect(charlie.mp.totalLength, 0, reason: 'authorised: nothing sent');
-      expect(charlie.globalSendRegistry.getGoalFor(restW)!.requesters,
+      expect(charlie.globalSendRegistry.getGoalFor(restW)!.holders.recorded,
           ['alice']);
 
       // Closed: the value reaches alice, who acknowledges it.
