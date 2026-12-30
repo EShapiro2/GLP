@@ -59,6 +59,7 @@ ALGORITHMS = {
     'judges_end': lambda c, a, x: 'JUDGES' in os.environ,   # the algorithm judges no friendship to end; with JUDGES=1 the program of the test has one that judges each so
     'rich': lambda c, a: True,                      # it has no algorithm, and compile.sh with ANY=1 makes it true
     'has_come': lambda c, a, d: any(t // DAY >= int(d[1]) for t in minutes(c)),
+    'lighter': lambda c, a, n: len(c.get('link', ())) + 2 <= int(n[1]),
     'gt': lambda c, a, n, m: int(n[1]) > int(m[1]),
     'le': lambda c, a, n, m: int(n[1]) <= int(m[1]),
 }
@@ -66,6 +67,7 @@ ALGORITHMS = {
 FUNCTIONS = {
     'first_minute': lambda c, a: 0,
     'next_minute': lambda c, a, t: int(t[1]) + 1,
+    'links_of': lambda c, a: len(c.get('link', ())),
     'today': lambda c, a: ([t // DAY for t in minutes(c)] or [None])[0],
 }
 

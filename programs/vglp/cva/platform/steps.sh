@@ -68,7 +68,7 @@ faults() {
   plant silent 's/^up_vote_2(yes, .*/up_vote_2(yes, _, _, _, Os, Os?)./' > "$W/f5"
   cat "$W/f1" "$W/f2" "$W/f3" "$W/f4" "$W/f5"
 }
-[ $# -gt 0 ] || set -- friendship coins bonds hosts no_guard withdrawn stays derived ward requests children_acts faults
+[ $# -gt 0 ] || set -- friendship coins bonds hosts no_guard withdrawn stays derived ward requests counts children_acts faults
 k=0
 for n in "$@"; do
   case $n in friendship|hosts|children|faults) q='[alice,bob,carol]' ;; *) q='[alice,bob]' ;; esac

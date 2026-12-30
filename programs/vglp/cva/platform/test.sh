@@ -19,7 +19,7 @@ goals() {
   { echo ":limit 2000000000"; echo "../${W#"$R/"}/agent/"; cat "$C/agent.goal"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/agent.out" 2>&1
   if sed 's/^GLP> //' "$W/agent.out" | grep '^[A-Z][A-Za-z0-9]* = ' | diff "$C/agent.lines" - > "$W/agent.diff"; then echo "ok agent: $(grep -c . "$C/agent.lines") goals"; else echo "FAIL agent: other lines"; cat "$W/agent.diff"; tail -3 "$W/agent.out"; fi
 }
-[ $# -gt 0 ] || set -- agent friendship coins bonds withdrawn stays derived ward requests organisation
+[ $# -gt 0 ] || set -- agent friendship coins bonds withdrawn stays derived ward requests counts organisation
 for n in "$@"; do
   case $n in
     agent) goals ;;
