@@ -1,44 +1,31 @@
 %% posts.glp --- a post of the contracts of GM, and what several of their algorithms need.
-%% A post is a value with parts: key, the public key of the meeting key of its maker; server, the rendezvous server that it names; kind, as vacancy; and as its contract says, states, what it states, and seeks, what its maker seeks.
-%% What a post states or seeks is a value with parts too, as parts([part(word, cook), part(word, haifa)]).  A thing is what a post seeks if it has each part that the post seeks.
-imported procedure atoms#part(Constant?, Value?, Bound).
+%% A post is of an answer type, with no recursion (the Calculus, W6): Post ::= post(Constant, Constant, Stated).  The first field is the public key of the meeting key of its maker.  The second is the hash of the public key of the rendezvous server that it names.  The third is what the contract says that a post states, as profile(Who, Seeks), and the type Stated of self.glp has it for each contract.
+%% A post has no agent in it, since its maker puts it in the head of Post and the Calculus has there no agent that is not in the state of the maker (W8).  From a hash nobody finds the agent, and one who knows the agent sees that the hash is its.
+%% What a post states or seeks is words(W1, ..., W8), up to eight words, each a constant, with '' in the place of a word that is not there.  A thing is what a post seeks if it has each word that the post seeks.
+imported procedure atoms#each_among(Values?, Values?, YesNo).
 
-%% The posts are of the two kinds given.
-exported procedure pair(Value?, Constant?, Value?, Constant?, YesNo).
-pair(P, K, Q, L, B?) :- has(kind, P?, K?, X), has(kind, Q?, L?, Y), both(X?, Y?, B).
-%% The post has the part of the name with the value given.
-exported procedure has(Constant?, Value?, Value?, YesNo).
-has(N, P, V, B?) :- atoms # part(N?, P?, X), equal(X?, bound(V?), B).
-%% The two posts have the part of the name, and with one value.
-exported procedure agree(Constant?, Value?, Value?, YesNo).
-agree(N, P, Q, B?) :- constant(N?) | atoms # part(N?, P?, X), atoms # part(N?, Q?, Y), equal(X?, Y?, B).
-procedure equal(Bound?, Bound?, YesNo).
-equal(bound(V), bound(U), yes) :- V? =?= U? | true.
+%% The first words have each word that the second seek.
+exported procedure serves(Eight_words?, Eight_words?, YesNo).
+serves(Ws, Us, B?) :- listed(Ws?, Xs), listed(Us?, Ys), atoms # each_among(Ys?, Xs?, B).
+%% The two have the same words.
+exported procedure alike(Eight_words?, Eight_words?, YesNo).
+alike(Ws, Us, B?) :- ground(Ws?), ground(Us?) | serves(Ws?, Us?, X), serves(Us?, Ws?, Y), both(X?, Y?, B).
+
+%% The words, in a list, and the words of a list, or none if they are more than eight.
+exported procedure listed(Eight_words?, Values).
+listed(words(A, B, C, D, E, F, G, H), Ws?) :- real_words([A?, B?, C?, D?, E?, F?, G?, H?], Ws).
+procedure real_words(Values?, Values).
+real_words([], []).
+real_words([''|Ws], Us?) :- real_words(Ws?, Us).
+real_words([W|Ws], [W?|Us?]) :- otherwise | real_words(Ws?, Us).
+
+%% The hash of the public key of an agent, by which a post names it.
+exported procedure names(Constant?, Value?, YesNo).
+names(H, D, B?) :- string(D?) | hash(D?, G), equal(H?, G?, B).
+names(_, _, no) :- otherwise | true.
+exported procedure equal(Constant?, Constant?, YesNo).
+equal(X, Y, yes) :- X? =?= Y? | true.
 equal(_, _, no) :- otherwise | true.
-
-%% The first post states what the second seeks.
-exported procedure serves(Value?, Value?, YesNo).
-serves(P, Q, B?) :- atoms # part(states, P?, X), atoms # part(seeks, Q?, Y), within(Y?, X?, B).
-%% Each of the two posts states what the other seeks.
-exported procedure mutual(Value?, Value?, YesNo).
-mutual(P, Q, B?) :- ground(P?), ground(Q?) | serves(P?, Q?, X), serves(Q?, P?, Y), both(X?, Y?, B).
-%% The two posts state the same.
-exported procedure alike(Value?, Value?, YesNo).
-alike(P, Q, B?) :- atoms # part(states, P?, X), atoms # part(states, Q?, Y), same(X?, Y?, B).
-procedure same(Bound?, Bound?, YesNo).
-same(X, Y, B?) :- ground(X?), ground(Y?) | within(X?, Y?, A), within(Y?, X?, C), both(A?, C?, B).
-
-%% Each part of the first value is a part of the second.
-procedure within(Bound?, Bound?, YesNo).
-within(bound(parts(Ps)), bound(parts(Qs)), B?) :- each_in(Ps?, Qs?, B).
-within(_, _, no) :- otherwise | true.
-procedure each_in(Parts?, Parts?, YesNo).
-each_in([], _, yes).
-each_in([P|Ps], Qs, B?) :- ground(Qs?) | is_in(P?, Qs?, X), each_in(Ps?, Qs?, Y), both(X?, Y?, B).
-procedure is_in(Part?, Parts?, YesNo).
-is_in(_, [], no).
-is_in(P, [Q|_], yes) :- P? =?= Q? | true.
-is_in(P, [_|Qs], B?) :- otherwise | is_in(P?, Qs?, B).
 
 exported procedure both(YesNo?, YesNo?, YesNo).
 both(yes, B, B?).

@@ -15,7 +15,8 @@ Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws
          ; job(Constant, Integer, Integer, Integer, Integer, Integer)
          ; lodging(Constant, Integer, Integer, Integer, Integer, Integer, Integer)
          ; ad(Constant, Profile, Constant, Integer, Integer, Integer, Integer)
-         ; profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact).
+         ; profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact)
+         ; post(Constant, Constant, Stated).
 %% The same types with their names, for the arguments that a contract declares by them.
 Bylaws  ::= bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry).
 %% A text of Organisation: the bylaws, or a deed, which is a constant.
@@ -48,3 +49,8 @@ Rel    ::= rel(Constant, Rows).
 Store  ::= [] ; [Rel | Store].
 %% The answer of a functional phrase: its last argument, or none.
 Bound  ::= unbound ; bound(Value).
+%% A post of GM has the public key of a meeting key, the hash of the public key of a rendezvous server, and what it states (posts.glp).  Stated has what the posts of each contract state, and the test of a contract says no to a post of another.
+Post    ::= post(Constant, Constant, Stated).
+Stated  ::= Constant ; profile(Eight_words, Eight_words) ; vacancy(Eight_words, Eight_words) ; candidacy(Eight_words, Eight_words) ; service(Eight_words) ; need(Eight_words) ; loan(Eight_words) ; gift(Eight_words) ; wish(Eight_words) ; plan(Constant, Constant, Constant, Eight_words, Eight_words) ; loss(Eight_words) ; find(Eight_words) ; commute(Constant, Constant, Role) ; home(Eight_words, Eight_words, Eight_words, Eight_words) ; offer(Eight_words, Listing) ; request(Eight_words, Integer).
+Eight_words ::= words(Constant, Constant, Constant, Constant, Constant, Constant, Constant, Constant).
+Role    ::= drives ; rides ; either.
