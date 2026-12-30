@@ -724,7 +724,8 @@ tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the
     items_app(Pi?, [declared(made, [in(var('Constant')), in(var('Values')), out(var('Value'))])|I01?], I0), items_app(Mi?, [declared(filled, [in(var('Shape')), in(var('Env')), out(var('Act'))])|I1?], I01),
     act_types(As?, At, St), filled_items(As?, [heading('The guards, the voters and the recipients of an act.'), declared(sides_of, [in(var('Act')), out(var('Sides'))])|I2?], I1),
     sides_items(As?, [heading('The volition of an act.'), declared(vol_of, [in(var('Act')), out(var('Vol'))])|I3?], I2),
-    vol_items(Vs?, [heading('The conditions of an act on an agent of it, and its changes there.'), declared(conds, [in(var('Act')), in(var('Agent')), out(var('Lits'))])|I4?], I3),
+    vol_items(Vs?, [heading('An act with the first of its tuples, for the acts that have several.'), declared(first_of, [in(var('Act')), out(var('Act'))])|I31?], I3),
+    first_items(As?, As?, [clause(first_of, [in(var('G_')), out(var('G_'))], [other], []), heading('The conditions of an act on an agent of it, and its changes there.'), declared(conds, [in(var('Act')), in(var('Agent')), out(var('Lits'))])|I4?], I31),
     conds_items(As?, Us?, Ds?, [declared(changes, [in(var('Act')), in(var('Agent')), out(var('Chgs'))])|I5?], I4),
     changes_items(As?, Ds?, [heading('The acts with a guard by the class of their volitions, and the volition of each as patterns, whose variables are numbered.'), declared(acts_in, [in(var('Constant')), out(var('Values'))])|I6?], I5),
     guarded(Vs?, Gd), vols_four(Gd?, G1, G2, G3, G4), class_items(G1?, [], [declared(patterns_of, [in(var('Value')), out(var('Pats')), out(var('HeadPs'))])|J1?], I6),
@@ -741,6 +742,109 @@ forms_two(X, X?, X?) :- ground(X?) | true.
 procedure items_app(PItems?, PItems?, PItems).
 items_app([], Is, Is?).
 items_app([I|Is], Js, [I?|Ks?]) :- items_app(Is?, Js?, Ks).
+
+%% --- The tuple of an act ----------------------------------------------------
+%% The instances of an implication with several tuples may be one act, and the act is proposed with the first of them (IVMAT, Section 3).  These are the tuples by the renamings of variables that take a case of the implication to the act.
+%% An occurrence of a variable: the part of the implication, the sign, the predicate and the place, as one name.  Two variables of which one may be in place of the other have the same occurrences.
+POcc    ::= occ(Constant, Constant).
+POccs   ::= [] ; [POcc | POccs].
+PVar    ::= v(Constant, XNames).
+PVars   ::= [] ; [PVar | PVars].
+%% A case with a renaming of its variables.
+PRename   ::= named(PAct, XTh).
+PRenames  ::= [] ; [PRename | PRenames].
+procedure first_items(PActs?, PActs?, PItems?, PItems).
+first_items([], _, Is, Is?).
+first_items([P|Ps], All, I0, Is?) :- ground(P?), ground(All?) |
+    act_vars(P?, Vs), case_name(P?, N), namings(All?, N?, Vs?, Ns), tuples(Ns?, P?, Ts), first_item(Ts?, P?, I1?, Is), first_items(Ps?, All?, I0?, I1).
+procedure case_name(PAct?, Constant).
+case_name(pact(_, _, act(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _)), N?).
+procedure first_item(XTerms?, PAct?, PItems?, PItems).
+first_item([T, U|Ts], pact(F, Xs, _), Is, [clause(first_of, [in(fn(F?, Xs?)), out(var('G_'))], [], [goal(first_act, [in(T?), in(fn(list, [U?|Ts?])), out(var('G_'))])])|Is?]).
+first_item(_, _, Is, Is?) :- otherwise | true.
+%% The variables of an act, each with its occurrences in order.
+procedure act_vars(PAct?, PVars).
+act_vars(pact(_, Xs, act(_, _, H, B, Q, _, _, _, _, _, _, _, _, _, _, _, _)), Vs?) :- guard_occs(Q?, O1), lits_occs(B?, b_adds, b_not, O1?, O2), lits_occs(H?, h_adds, h_not, O2?, O3), with_occs(Xs?, O3?, Vs).
+procedure guard_occs(XNames?, POccs).
+guard_occs([], []).
+guard_occs([X|Xs], [occ(X?, guard)|Os?]) :- guard_occs(Xs?, Os).
+procedure lits_occs(XLits?, Constant?, Constant?, POccs?, POccs).
+lits_occs([], _, _, Os, Os?).
+lits_occs([pos(at(X, P, Ts))|Ls], A, N, O0, [occ(X?, F1?)|Os?]) :- string(A?), string(P?) | string_concat([A?, ' ', P?, ' '], F), occ_two(F?, F1, F2), terms_occs(Ts?, F2?, 1, O1?, Os), lits_occs(Ls?, A?, N?, O0?, O1).
+lits_occs([neg(at(X, P, Ts))|Ls], A, N, O0, [occ(X?, F1?)|Os?]) :- string(N?), string(P?) | string_concat([N?, ' ', P?, ' '], F), occ_two(F?, F1, F2), terms_occs(Ts?, F2?, 1, O1?, Os), lits_occs(Ls?, A?, N?, O0?, O1).
+procedure occ_two(Constant?, Constant, Constant).
+occ_two(F, F?, F?) :- constant(F?) | true.
+procedure terms_occs(XTerms?, Constant?, Integer?, POccs?, POccs).
+terms_occs([], _, _, Os, Os?).
+terms_occs([T|Ts], F, K, O0, Os?) :- string(F?), integer(K?) | term_to_string(K?, S), string_concat([F?, S?], G), t_vars(T?, [], Vs), occs_at(Vs?, G?, O1?, Os), K1 := K? + 1, terms_occs(Ts?, F?, K1?, O0?, O1).
+procedure occs_at(XNames?, Constant?, POccs?, POccs).
+occs_at([], _, Os, Os?).
+occs_at([X|Xs], G, O0, [occ(X?, G?)|Os?]) :- constant(G?) | occs_at(Xs?, G?, O0?, Os).
+procedure with_occs(XTerms?, POccs?, PVars).
+with_occs([var(X)|Xs], Os, [v(X?, S?)|Vs?]) :- constant(X?), ground(Os?) | occs_of(Os?, X?, S0), n_sort(S0?, S), with_occs(Xs?, Os?, Vs).
+with_occs(_, _, []) :- otherwise | true.
+procedure occs_of(POccs?, Constant?, XNames).
+occs_of([], _, []).
+occs_of([occ(X, G)|Os], Y, [G?|Gs?]) :- X? =?= Y? | occs_of(Os?, Y?, Gs).
+occs_of([_|Os], Y, Gs?) :- otherwise | occs_of(Os?, Y?, Gs).
+%% The cases of the implication of an act, each with each renaming of its variables, one to one, that keeps the occurrences.
+procedure namings(PActs?, Constant?, PVars?, PRenames).
+namings([], _, _, []).
+namings([P|Ps], N, Ws, Ns?) :- ground(P?), ground(N?), ground(Ws?) | is_case(P?, N?, A), namings_1(A?, P?, Ws?, N1?, Ns), namings(Ps?, N?, Ws?, N1).
+procedure is_case(PAct?, Constant?, XB).
+is_case(pact(_, _, act(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _)), M, yes) :- N? =?= M? | true.
+is_case(_, _, no) :- otherwise | true.
+procedure namings_1(XB?, PAct?, PVars?, PRenames?, PRenames).
+namings_1(no, _, _, Ns, Ns?).
+namings_1(yes, P, Ws, N0, Ns?) :- ground(P?) | act_vars(P?, Vs), renamings(Vs?, Ws?, [], [], Hs), each_named(Hs?, P?, N0?, Ns).
+procedure each_named(XThs?, PAct?, PRenames?, PRenames).
+each_named([], _, Ns, Ns?).
+each_named([Th|Ts], P, N0, [named(P?, Th?)|Ns?]) :- ground(P?) | each_named(Ts?, P?, N0?, Ns).
+procedure renamings(PVars?, PVars?, XTh?, XThs?, XThs).
+renamings([], [], Th, Ts, [Th?|Ts?]).
+renamings([], [_|_], _, Ts, Ts?).
+renamings([V|Vs], Ws, Th, T0, Ts?) :- renamed_by(Ws?, [], V?, Vs?, Th?, T0?, Ts).
+procedure renamed_by(PVars?, PVars?, PVar?, PVars?, XTh?, XThs?, XThs).
+renamed_by([], _, _, _, _, Ts, Ts?).
+renamed_by([v(Y, R)|Ws], Us, v(X, S), Vs, Th, T0, Ts?) :- R? =?= S?, ground(X?), ground(Y?), ground(Ws?), ground(Us?), ground(Vs?), ground(Th?) |
+    vars_app(Us?, Ws?, Rs), renamings(Vs?, Rs?, [b(var(X?), var(Y?))|Th?], T1?, Ts), renamed_by(Ws?, [v(Y?, R?)|Us?], v(X?, S?), Vs?, Th?, T0?, T1).
+renamed_by([W|Ws], Us, V, Vs, Th, T0, Ts?) :- otherwise | renamed_by(Ws?, [W?|Us?], V?, Vs?, Th?, T0?, Ts).
+procedure vars_app(PVars?, PVars?, PVars).
+vars_app([], Vs, Vs?).
+vars_app([V|Vs], Ws, [V?|Us?]) :- vars_app(Vs?, Ws?, Us).
+%% The tuples of an act, each with the act that it gives: those by the renamings that take the case to the act.  One renaming is that of each variable to itself.
+procedure tuples(PRenames?, PAct?, XTerms).
+tuples([], _, []).
+tuples([_], _, []).
+tuples([N, M|Ns], P, Ts?) :- tuples_1([N?, M?|Ns?], P?, Ts).
+procedure tuples_1(PRenames?, PAct?, XTerms).
+tuples_1([], _, []).
+tuples_1([named(pact(F, Xs, act(_, _, H, B, Q, _, _, _, _, T, _, _, _, _, _, _, _)), Th)|Ns], P, Ts?) :- ground(P?), ground(Th?) |
+    renamed_lits(H?, Th?, H1), renamed_lits(B?, Th?, B1), renamed_agents(Q?, Th?, Q1), of_act(P?, H1?, B1?, Q1?, A),
+    s_terms(Xs?, Th?, Ys), s_term(T?, Th?, U), tuple_term(A?, U?, F?, Ys?, T1?, Ts), tuples_1(Ns?, P?, T1).
+procedure renamed_agents(XNames?, XTh?, XNames).
+renamed_agents([], _, []).
+renamed_agents([X|Xs], Th, [Y?|Ys?]) :- ground(Th?) | renamed_agent(X?, Th?, Y), renamed_agents(Xs?, Th?, Ys).
+procedure renamed_agent(Constant?, XTh?, Constant).
+renamed_agent(X, [], X?).
+renamed_agent(X, [b(var(Y), var(Z))|_], Z?) :- X? =?= Y? | true.
+renamed_agent(X, [_|Th], Z?) :- otherwise | renamed_agent(X?, Th?, Z).
+procedure renamed_lits(XLits?, XTh?, XLits).
+renamed_lits([], _, []).
+renamed_lits([pos(A)|Ls], Th, [pos(A1?)|Ms?]) :- ground(Th?) | renamed_atom(A?, Th?, A1), renamed_lits(Ls?, Th?, Ms).
+renamed_lits([neg(A)|Ls], Th, [neg(A1?)|Ms?]) :- ground(Th?) | renamed_atom(A?, Th?, A1), renamed_lits(Ls?, Th?, Ms).
+procedure renamed_atom(XAtom?, XTh?, XAtom).
+renamed_atom(at(X, P, Ts), Th, at(Y?, P?, Us?)) :- ground(Th?) | renamed_agent(X?, Th?, Y), s_terms(Ts?, Th?, Us).
+procedure of_act(PAct?, XLits?, XLits?, XNames?, XB).
+of_act(pact(_, _, act(_, _, H, B, Q, _, _, _, _, _, _, _, _, _, _, _, _)), H1, B1, Q1, R?) :- ls_same(H?, H1?, A), ls_same(B?, B1?, C), n_twice(Q?, Q2, Q3), n_twice(Q1?, Q4, Q5), n_within(Q2?, Q4?, D), n_within(Q5?, Q3?, E), b_all([A?, C?, D?, E?], R).
+procedure ls_same(XLits?, XLits?, XB).
+ls_same(Ls, Ms, R?) :- l_twice(Ls?, L1, L2), l_twice(Ms?, M1, M2), ls_within(L1?, M1?, A), ls_within(M2?, L2?, B), b_and(A?, B?, R).
+procedure ls_within(XLits?, XLits?, XB).
+ls_within([], _, yes).
+ls_within([L|Ls], Ms, R?) :- ground(Ms?) | l_in(L?, Ms?, A), ls_within(Ls?, Ms?, B), b_and(A?, B?, R).
+procedure tuple_term(XB?, XTerm?, Constant?, XTerms?, XTerms?, XTerms).
+tuple_term(yes, fn(_, Us), F, Ys, Ts, [fn(tuple, [fn(list, Us?), fn(F?, Ys?)])|Ts?]).
+tuple_term(_, _, _, _, Ts, Ts?) :- otherwise | true.
 
 %% --- Motions, facts of the machine and consents -----------------------------
 %% A motion phrase of k arguments declares the terms of its last k - 1 arguments, which its first one is.

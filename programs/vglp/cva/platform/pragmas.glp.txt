@@ -440,10 +440,47 @@ g_under_acts([], []).
 g_under_acts([at_act(_, M)|Us], [M?|Ms?]) :- g_under_acts(Us?, Ms).
 g_under_acts([_|Us], Ms?) :- otherwise | g_under_acts(Us?, Ms).
 
-%% What the implementation pragmas say of an act, by the acts of other contracts that it is.
-procedure g_said(GRefs?, GReads?, GEntries).
-g_said([], _, []).
-g_said([ref(C, N)|Rs], Rd, Es?) :- ground(Rd?) | g_read_of(Rd?, C?, E1), g_of_act(E1?, N?, E2), g_said(Rs?, Rd?, E3), g_app(E2?, E3?, Es).
+%% What the implementation pragmas say of an act, by the acts of other contracts that it is.  If several contracts have different lines for one value, or by which the act is standing, the act has those of the contract among them that inherits from each of the others.
+GSaid   ::= said(Constant, GEntry).
+GSaids  ::= [] ; [GSaid | GSaids].
+procedure g_said(GRefs?, GReads?, GOwners?, GEntries).
+g_said(Rs, Rd, Os, Es?) :- g_said_all(Rs?, Rd?, Ss), g_said_two(Ss?, S1, S2), g_said_top(S1?, S2?, Os?, Es).
+procedure g_said_two(GSaids?, GSaids, GSaids).
+g_said_two(X, X?, X?) :- ground(X?) | true.
+procedure g_said_all(GRefs?, GReads?, GSaids).
+g_said_all([], _, []).
+g_said_all([ref(C, N)|Rs], Rd, Ss?) :- ground(Rd?), ground(C?) | g_read_of(Rd?, C?, E1), g_of_act(E1?, N?, E2), g_said_all(Rs?, Rd?, S1), g_said_by(E2?, C?, S1?, Ss).
+procedure g_said_by(GEntries?, Constant?, GSaids?, GSaids).
+g_said_by([], _, Ss, Ss?).
+g_said_by([E|Es], C, S0, [said(C?, E?)|Ss?]) :- ground(C?) | g_said_by(Es?, C?, S0?, Ss).
+procedure g_said_top(GSaids?, GSaids?, GOwners?, GEntries).
+g_said_top([], _, _, []).
+g_said_top([said(C, E)|Ss], All, Os, Es?) :- ground(E?), ground(All?), ground(Os?) | g_later(All?, C?, E?, Os?, A), g_said_top(Ss?, All?, Os?, E1), g_said_kept(A?, E?, E1?, Es).
+procedure g_said_kept(XB?, GEntry?, GEntries?, GEntries).
+g_said_kept(yes, _, Es, Es?).
+g_said_kept(no, E, Es, Fs?) :- ground(E?), ground(Es?) | g_entry_in(Es?, E?, A), g_said_new(A?, E?, Es?, Fs).
+procedure g_entry_in(GEntries?, GEntry?, XB).
+g_entry_in([], _, no).
+g_entry_in([F|_], E, yes) :- E? =?= F? | true.
+g_entry_in([_|Es], E, A?) :- otherwise | g_entry_in(Es?, E?, A).
+procedure g_said_new(XB?, GEntry?, GEntries?, GEntries).
+g_said_new(yes, _, Es, Es?).
+g_said_new(no, E, Es, [E?|Es?]).
+%% Whether another contract that inherits from C has a line for the same thing.
+procedure g_later(GSaids?, Constant?, GEntry?, GOwners?, XB).
+g_later([], _, _, _, no).
+g_later([said(D, F)|Ss], C, E, Os, A?) :- ground(C?), ground(D?), ground(E?), ground(Os?) |
+    g_one_thing(E?, F?, A1), b_not(A2?, A3), n_in(C?, [D?], A2), g_above([D?], [], Os?, Cs), n_in(C?, Cs?, A4), b_all([A1?, A3?, A4?], A5), g_later(Ss?, C?, E?, Os?, A6), b_or(A5?, A6?, A).
+procedure g_one_thing(GEntry?, GEntry?, XB).
+g_one_thing(gives(V, _, _), gives(W, _, _), yes) :- V? =?= W? | true.
+g_one_thing(stands(_, _, _), stands(_, _, _), yes).
+g_one_thing(_, _, no) :- otherwise | true.
+%% A line "Wrong" for each value for which two lines stay.
+procedure g_two_said(GEntries?, Constant?, Constant?, GOuts?, GOuts).
+g_two_said([], _, _, Us, Us?).
+g_two_said([gives(V, _, _)|Es], C, N, U0, Us?) :- ground(V?), ground(Es?), ground(C?), ground(N?) |
+    g_app_gives(Es?, Vs), n_in(V?, Vs?, A), b_not(A?, B), g_wrong_if(B?, C?, N?, 'two different lines by which the app gives a value, of two contracts neither of which inherits from the other', [V?], U1?, Us), g_two_said(Es?, C?, N?, U0?, U1).
+g_two_said([_|Es], C, N, U0, Us?) :- otherwise | g_two_said(Es?, C?, N?, U0?, Us).
 procedure g_of_act(GEntries?, Constant?, GEntries).
 g_of_act([], _, []).
 g_of_act([stands(N, M, M1)|Es], A, [stands(N?, M?, M1?)|Fs?]) :- N? =?= A? | g_of_act(Es?, A?, Fs).
@@ -497,8 +534,10 @@ procedure g_act(GOne?, Constant?, GImp?, GCx?, GOuts?, GOuts).
 g_act(none, _, _, _, Us, Us?).
 g_act(some(act(_, _, N, _, _)), C, imp(_, H, _, [], Ag, _, _, _), gx(_, _, Fp, _, _, _), U0, Us?) :- g_finds(H?, Fp?, [], no, _, A), g_several(Ag?, S), b_and(A?, S?, T), b_not(T?, W), g_wrong_if(W?, C?, N?, 'an act of several agents with no guard adds an atom for the phone to find', [], U0?, Us).
 g_act(some(act(K, _, N, Ty, _)), C, imp(I, H, B, [G|Gs], Ag, Cr, Av, _), gx(Ds, Mo, Fp, Is, Os, Rs), U0, Us?) :- ground(K?), ground(C?), ground(N?), ground(I?), ground(H?), ground(Os?), ground(Rs?) |
-    g_refs([from(C?, K?)], Os?, [], Rf), g_said(Rf?, Rs?, Sd), g_hits([from(C?, K?)], Os?, Rs?, [], H0), g_top(H0?, Os?, Hs), g_finds(H?, Fp?, [], no, Fv, Fa),
-    g_act_1(Hs?, Sd?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, [G?|Gs?], Ag?, Cr?, Av?, Ty?), Ds?, Mo?, Is?, Os?, U0?, Us).
+    g_refs([from(C?, K?)], Os?, [], Rf), g_said(Rf?, Rs?, Os?, Sd0), g_sd_two(Sd0?, Sd, Sd1), g_two_said(Sd1?, C?, N?, U1?, Us), g_hits([from(C?, K?)], Os?, Rs?, [], H0), g_top(H0?, Os?, Hs), g_finds(H?, Fp?, [], no, Fv, Fa),
+    g_act_1(Hs?, Sd?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, [G?|Gs?], Ag?, Cr?, Av?, Ty?), Ds?, Mo?, Is?, Os?, U0?, U1).
+procedure g_sd_two(GEntries?, GEntries, GEntries).
+g_sd_two(X, X?, X?) :- ground(X?) | true.
 procedure g_several(XNames?, XB).
 g_several([_, _|_], yes).
 g_several(_, no) :- otherwise | true.
