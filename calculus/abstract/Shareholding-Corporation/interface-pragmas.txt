@@ -13,3 +13,4 @@ Officers and organs: Carol [Appoint] <act>
 Dividend: Alice [Set dividend] <dividend>
   Erin [Vote on dividend] <dividend>
   Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>
+Register: Alice [Register] <shares> [Register more] <shares> [Withdraw] <shares>

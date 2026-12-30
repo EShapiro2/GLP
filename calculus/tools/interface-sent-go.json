@@ -201,7 +201,8 @@
   "  Bob [Resign] [Officer unfriend]",
   "Dividend: Alice [Set dividend] <dividend>",
   "  Erin [Vote on dividend] <dividend>",
-  "  Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>"
+  "  Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>",
+  "Register: Alice [Register] <shares> [Register more] <shares> [Withdraw] <shares>"
  ],
  "Shares": [
   "Look: 📈, money",
@@ -226,5 +227,12 @@
   "Members: Carol [Admit] <act>",
   "  Bob: Carol asks you to be a member of the organ Demos.",
   "  Carol [Remove] <act>"
+ ],
+ "Ads": [
+  "Look: 📣, network",
+  "Posting: Bob [Post] <ad>",
+  "  Alice [Pass]",
+  "Showing: Alice [Set profile] <profile>",
+  "Viewing and clicking: Alice [View] [Click]"
  ]
 }
