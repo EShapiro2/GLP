@@ -10,7 +10,7 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade 134a4ed5d.
 2. The new lines of the lists of ten contracts, by IVMAT 38d0b53: a4ba37b3c and 7a970ead5.  They wait for Udi's yes, which the coordinator asked at 13:44 UTC, and nobody merges the branch before it.
 3. The change of Organisation by GO T21 (9aafc29ac): Join, Expel and Appoint take a decided motion and end it.  The plays of Disputes, Partnership and Warnings press Appoint with the motion.  Join of Foundation and Partnership has the shorter line, and six contracts are printed again.
 4. `chess/Chess-functions.glp` with the guards that GLP T25's compiler asks for.  At a merge with claude/project-thread-78bcm6 take the file of 06f96b9a0 there: it is this one, and it reads a text by the guard term_text.
-5. The condition "is a person" in the Logic pragmas of DAO, Joint Accounts, Stays and Recommendations, by the list of Calculus T33 of 17:25 UTC.  The patch for calculus/ is `/mnt/project-files/gce/persons-2026-12-30/persons-digital-revision.patch`, over 380b931c4, and Recommendations is GO T21's 196744691.
+5. The condition "is a person" in the Logic pragmas of DAO, Joint Accounts, Stays and Recommendations, by the list of Calculus T33 of 17:25 UTC.  The patch for calculus/ is `/mnt/project-files/gce/persons-2026-12-30/persons-digital-revision.patch`, over 380b931c4, and Recommendations is GO T21's 196744691.  In Funded DAO and Joint Accounts the issuer of the coins is a party, by the coordinator's decision of 17:54 UTC, reported to Udi after; party-after-persons.patch is beside the first.
 
 After Udi's yes the lists go into new-cascade together with IVMAT-cvgi-107 and the lines of the other contracts, `/mnt/project-files/gce/lists-2026-12-30/lists-digital-revision.patch`.
 
@@ -29,7 +29,6 @@ After Udi's yes the lists go into new-cascade together with IVMAT-cvgi-107 and t
 
 ## Open
 
-- For Udi, sent to the coordinator at 17:54 UTC: the issuer of the coins in Funded DAO and Joint Accounts is a party, `/mnt/project-files/gce/persons-2026-12-30/party-for-udi.md`; the patch is beside it.
 - Marked for Udi, after the four papers: Disputes:1, `docs/marked-disputes.md`; Warnings:3, `docs/marked-warnings.md`.
 - #246 (Chess on packages, Tic-Tac-Toe, Packages) waits for `made(x,g,m,b)` and "parties".
 - #128 (Dial and Plane Governance) waits for Nimrod's new text.
