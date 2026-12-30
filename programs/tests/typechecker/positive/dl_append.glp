@@ -4,6 +4,6 @@
 
 % Uses predefined DiffList(X) from stdlib (DiffList(X) ::= Stream(X) \ Stream(X)?)
 
-procedure my_dl_append(DiffList(_)?, DiffList(_)?, DiffList(_)).
+procedure my_dl_append(DiffList(Term)?, DiffList(Term)?, DiffList(Term)).
 
 my_dl_append(A\B?, B\C?, A?\C).

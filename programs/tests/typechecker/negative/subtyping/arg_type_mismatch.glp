@@ -6,8 +6,8 @@
 %   At position 2 (output, covariant): Integer is not <: String and
 %   String is not <: Integer (disjoint primitive types).
 
-SubMsg ::= get(_?, Integer).
-SuperMsg ::= get(_?, String).
+SubMsg ::= get(Term?, Integer).
+SuperMsg ::= get(Term?, String).
 
 SubStream ::= [] ; [SubMsg|SubStream].
 SuperStream ::= [] ; [SuperMsg|SuperStream].

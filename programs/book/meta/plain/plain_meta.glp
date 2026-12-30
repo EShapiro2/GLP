@@ -6,13 +6,20 @@
 %% argument, the clause body is returned in its second argument.
 %% Shown with a reduce encoding of merge as the object program.
 
-procedure run(_?).
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal)
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+
+procedure run(Goal?).
 run(true).                                       % halt
 run((A, B)) :- run(A?), run(B?).                 % fork
 run(A) :- known(A?) | reduce(A?, B), run(B?).    % reduce
 
 %% Object program: merge
-procedure reduce(_?, _).
+procedure reduce(Goal?, Goal).
+reduce(true, true).
+reduce((A, B), (A?, B?)).
 reduce(merge([X|Xs], Ys, [X?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge(Xs, [Y|Ys], [Y?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge([], [], []), true).

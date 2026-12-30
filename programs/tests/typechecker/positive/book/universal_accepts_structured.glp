@@ -8,7 +8,7 @@
 %%
 %% Expected: PASS (this is well-typed)
 
-procedure test(_?).
+procedure test(Term?).
 
 %% Underscore clause provides coverage for all inputs
 %% (underscore accepts any term without requiring a paired writer)

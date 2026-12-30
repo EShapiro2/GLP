@@ -40,7 +40,7 @@ import 'boot_program.dart';
 /// A boot source whose one body atom is the seam predicate `send_to_net/1`,
 /// the root self.glp's.
 const _callsSendToNet = '''
-procedure agent_init(_?, _?).
+procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
 agent_init(_, _) :- send_to_net([]).
 ''';
 
@@ -48,7 +48,7 @@ agent_init(_, _) :- send_to_net([]).
 /// held by an engine that has loaded that program, declared in no self.glp
 /// chain of the boot source and not in the root scope.
 const _callsProgram = '''
-procedure agent_init(_?, _?).
+procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
 agent_init(_, _) :- double(1, _).
 ''';
 
@@ -57,14 +57,14 @@ const _certOk = '../programs/tests/cert_ok';
 
 /// A boot source calling a procedure that exists nowhere.
 const _callsNothing = '''
-procedure agent_init(_?, _?).
+procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
 agent_init(_, _) :- no_such_procedure(1).
 ''';
 
 /// A source calling `shared_double/2`, declared only in
 /// programs/tests/module_self_procs/self.glp --- a directory's own chain.
 const _callsChainProcedure = '''
-procedure agent_init(_?, _?).
+procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
 agent_init(_, _) :- shared_double(1, _).
 ''';
 

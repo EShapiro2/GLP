@@ -3,7 +3,7 @@
 % description: Simplified monitor - tests basic stream processing
 
 % Use generic stream instead of IntStream with Integer
-MyStream ::= [] ; [_|MyStream].
+MyStream ::= [] ; [Term|MyStream].
 
 procedure process(MyStream?, MyStream).
 

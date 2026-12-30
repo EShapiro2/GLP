@@ -52,13 +52,13 @@ agent(ch(_, []), ch(N, [])) :- declare(trust(pan, open)), ${id}_init($id, N?).
 const String _mad = r'''
 Go ::= go.
 
-procedure a_init(_?, _?).
+procedure(X) a_init(Constant?, Stream(NetMsg(X))?).
 a_init(_, _) :- send_to_net([msg(b, ping)]), report.
 
 procedure report.
 report :- when_idle | send_to_user([idle]).
 
-procedure c_init(_?, _?).
+procedure(X) c_init(Constant?, Stream(NetMsg(X))?).
 c_init(_, _) :- send_to_net([msg(b, ping)]), sender(X), waiter(X?).
 
 procedure sender(Go).
@@ -67,8 +67,9 @@ sender(go) :- when_idle | send_to_net([msg(b, pong)]), send_to_user([sender]).
 procedure waiter(Go?).
 waiter(go) :- when_idle | send_to_user([waiter]).
 
-procedure b_init(_?, _?).
+procedure(X) b_init(Constant?, Stream(NetMsg(X))?).
 b_init(_, [msg(_, M) | _]) :- send_to_user([got(M?)]).
+b_init(_, _) :- otherwise | true.
 ''';
 
 /// An agent of [_mad] started at [id]'s init, what it sends to its person and

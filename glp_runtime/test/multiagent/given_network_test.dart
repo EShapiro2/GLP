@@ -77,8 +77,9 @@ const String _placer = r'''
 exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- declare(place(home, 50, E)), watch(E?).
 
-procedure watch(_?).
+procedure watch(Stream(PlaceEvent)?).
 watch([E|_]) :- ground(E?) | send_to_user([E?]).
+watch([]).
 ''';
 
 /// An agent that declares a watch on the agents nearby over the PAN and

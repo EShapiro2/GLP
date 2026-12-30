@@ -27,15 +27,15 @@ import 'package:test/test.dart';
 final _root = File('../programs/self.glp').absolute.path;
 
 const _source = r'''
-exported procedure eq(_?, _?, Constant).
+exported procedure eq(Term?, Term?, Constant).
 eq(X, Y, yes) :- X? =?= Y? | true.
 eq(_, _, no) :- otherwise | true.
 
-exported procedure is_x(_?, Constant).
+exported procedure is_x(Term?, Constant).
 is_x("x", yes).
 is_x(_, no) :- otherwise | true.
 
-exported procedure str(_?, Constant).
+exported procedure str(Term?, Constant).
 str(X, yes) :- string(X?) | true.
 str(_, no) :- otherwise | true.
 ''';

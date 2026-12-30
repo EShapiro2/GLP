@@ -553,17 +553,17 @@ procedure (YesNo?)*ok(Integer?).
         'channel, with no Output defined, is refused, naming it', () {
       write('asker.vglp', '''
 YesNo ::= yes ; no.
-exported procedure (YesNo?)*yn(Channel(Stream(_), Stream(_))?).
+exported procedure (YesNo?)*yn(Channel(Stream(Term), Stream(Term))?).
 (A)*yn(ch(_, Out?)) :- said(A?, Out).
-procedure said(_?, Stream(_)).
+procedure said(Term?, Stream(Term)).
 said(A, [A?]) :- ground(A?) | true.
 ''');
       write('self.glp', '''
 YesNo ::= yes ; no.
 Question ::= yesNo_r(YesNo?).
 Ask(Q) ::= ask(Constant, Q).
-Drawn ::= yesNo_r(_) ; YesNo.
-imported procedure asker#yn(Channel(Stream(_), Stream(_))?, Stream(Ask(Question))).
+Drawn ::= yesNo_r(Term) ; YesNo.
+imported procedure asker#yn(Channel(Stream(Term), Stream(Term))?, Stream(Ask(Question))).
 imported procedure asker#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Draw(Drawn)))).
 exported procedure go(PersonIn(Drawn)?, PersonOut(Drawn)).
 go(Gs, Ds?) :- asker # yn(MCh?, Asks), asker # dispatch(Asks?, ch(Gs?, Ds), MCh).

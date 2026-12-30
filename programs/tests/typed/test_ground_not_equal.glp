@@ -6,19 +6,33 @@
 
 % Both operands variables: the generic guard call as well, the ground equality
 % instruction having no negated operand (IGLP, 9b45225).
-exported procedure test_neq(_?, _?, Constant).
+exported procedure test_neq(Term?, Term?, Constant).
 test_neq(X, Y, not_equal) :- X? =?\= Y? | true.
 test_neq(_, _, equal) :- otherwise | true.
 
 % An operand that is not a variable: the generic guard call.
-exported procedure test_neq_stop(_?, Constant).
+exported procedure test_neq_stop(Term?, Constant).
 test_neq_stop(X, go_on) :- X? =?\= stop | true.
 test_neq_stop(_, stopped) :- otherwise | true.
 
 % =?\= alone, so that its failure fails the call and its suspension suspends it.
-exported procedure neq_only(_?, _?, Constant).
+exported procedure neq_only(Term?, Term?, Constant).
 neq_only(X, Y, not_equal) :- X? =?\= Y? | true.
 
 % Ground: no, the catalogue's column: =?\= licenses no repeated reader, and the
 % clause that read each argument twice after it is refused,
 % programs/tests/srsw/neq_not_ground.glp (harness Section D).
+
+% A term with a place that its reader gives a value to: a goal may have a writer
+% there, which no Term? position may hold.
+Holed ::= f(Term?) ; f(Constant, Term?).
+
+exported procedure neq_hole_l(Holed?, Term?, Constant).
+neq_hole_l(X, Y, not_equal) :- X? =?\= Y? | true.
+
+exported procedure neq_hole_r(Term?, Holed?, Constant).
+neq_hole_r(X, Y, not_equal) :- X? =?\= Y? | true.
+
+exported procedure test_neq_stop_hole(Holed?, Constant).
+test_neq_stop_hole(X, go_on) :- X? =?\= stop | true.
+test_neq_stop_hole(_, stopped) :- otherwise | true.

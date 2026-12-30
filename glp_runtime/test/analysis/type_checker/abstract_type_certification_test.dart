@@ -109,14 +109,12 @@ swap(A, A?).
 
     test('a parameter is not below the wildcard: a variable at X handed '
         'where the callee declares `_`, not certified, with the message', () {
-      final errors = _errors('''
-procedure sink(_?).
-sink(_).
-procedure(X) pass(X?).
-pass(A) :- sink(A?).
-''');
+      final errors = checkSource('''
+procedure(X) pass(X?, String).
+pass(A, S?) :- term_to_string(A?, S).
+''', ancestorScope: rootScope(_root)).errors.map((e) => e.message).toList();
       expect(errors, hasLength(1));
-      expect(errors.single, contains('pass/1 is not parametrically well-typed'));
+      expect(errors.single, contains('pass/2 is not parametrically well-typed'));
       expect(
           errors.single,
           contains(r'the head occurrence receives $abstract_X, which is not '
@@ -126,12 +124,10 @@ pass(A) :- sink(A?).
 
     test('a concrete type handed where the callee declares `_` is below it: '
         'certified', () {
-      expect(_errors('''
-procedure sink(_?).
-sink(_).
-procedure(X) pass_len(Stream(X)?, Integer?).
-pass_len(_, N) :- sink(N?).
-'''), isEmpty);
+      expect(checkSource('''
+procedure(X) pass_len(Stream(X)?, Integer?, String).
+pass_len(_, N, S?) :- term_to_string(N?, S).
+''', ancestorScope: rootScope(_root)).errors.map((e) => e.message), isEmpty);
     });
 
     test('`:=` arithmetic on a variable of a concrete type: certified, '
@@ -206,9 +202,9 @@ go(X, Out?) :- fwd2(X?, Out).
       expect(err, contains('cast/2 is not parametrically well-typed'));
     });
 
-    test('a parameter handed to `_`, uninstantiated: refused', () {
+    test('a parameter handed to `_` of a catalogue signature, uninstantiated: refused', () {
       final err = _refusal('cert_wild.glp');
-      expect(err, contains('pass/1 is not parametrically well-typed'));
+      expect(err, contains('pass/2 is not parametrically well-typed'));
       expect(err, contains('compilation rejects the program'));
     });
 

@@ -8,7 +8,12 @@
 %% which returns the failed goal as the term failed(A) for further processing.
 %% Each fork merges the failure streams of its two branches.
 
-procedure run(_?, Stream(_)).
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal) ; failed(Goal) ; nogood
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+
+procedure run(Goal?, Stream(Goal)).
 run(true, []).                                                 % halt
 run((A, B), Zs?) :-                                            % fork
     run(A?, Xs), run(B?, Ys), merge(Xs?, Ys?, Zs).
@@ -16,7 +21,7 @@ run(failed(A), [failed(A?)]).                                  % report failure
 run(A, Xs?) :- known(A?) | reduce(A?, B), run(B?, Xs).         % reduce
 
 %% Object program: merge, with the fail-safe catch-all
-procedure reduce(_?, _).
+procedure reduce(Goal?, Goal).
 reduce(merge([X|Xs], Ys, [X?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge(Xs, [Y|Ys], [Y?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge([], [], []), true).

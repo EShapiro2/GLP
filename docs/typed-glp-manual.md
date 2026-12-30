@@ -1,6 +1,6 @@
 # Typed GLP Manual
 
-**Version**: 2.24
+**Version**: 2.25
 **Date**: 2026-10-12
 **Status**: ACTIVE
 
@@ -372,7 +372,7 @@ This matches the natural intuition: `ch(In?, Out)` where you read from `In` and 
 ### 4.3 Example
 
 ```prolog
-procedure agent(_?, Channel?).
+procedure agent(Term?, Channel?).
 agent(Id, ch(In, Out?)) :-
     process_input(In?),
     produce_output(Out).
@@ -563,7 +563,7 @@ Using named anonymous variables like `_From` and `_To` documents what is being d
 The last sentence of TGLP's paragraph "Anonymous variables" (`TGLP/sections/typed-glp.tex`, `sec:srsw-relaxations`), with Section "Type Declarations" (`TGLP/sections/typed-glp.tex`, `sec:type-declarations`), governs what `_` and `_?` are in a type definition, and is the authority.  Contrast:
 
 ```prolog
-%% In type definition: _ is a type symbol (system builtins only)
+%% In a declaration: _ is a type symbol (the root self.glp only, §18.3)
 procedure ground(_?).
 
 %% In clause: _ is an anonymous variable
@@ -585,7 +585,7 @@ A procedure declaration must accurately reflect whether channels are **created**
 ### 10.2 Wrong: Declaring Input but Creating Internally
 
 ```prolog
-procedure agent_init(_?, Channel?, Channel?).
+procedure agent_init(Term?, Channel?, Channel?).
 
 agent_init(Id, _DartUserCh, ch(NetIn, NetOut?)) :-
     ground(Id?), new_channel(ch(AgentIn, AgentOut?), ActorCh) |
@@ -601,7 +601,7 @@ This declares args 2 and 3 as `Channel?` (input), but the clause creates channel
 If channels are created internally, declare them as outputs:
 
 ```prolog
-procedure agent_init(_?, Channel, Channel).
+procedure agent_init(Term?, Channel, Channel).
 ```
 
 Now the clause **produces** the channels rather than receiving them.
@@ -621,7 +621,7 @@ In madGLP boot scenarios, the Dart runtime may provide channels to agents. In th
 
 ```prolog
 %% Channels come from Dart runtime
-procedure agent_init(_?, Channel?, Channel?).
+procedure agent_init(Term?, Channel?, Channel?).
 
 agent_init(Id, UserCh, NetCh) :-
     ground(Id?) |
@@ -636,7 +636,7 @@ If some channels come from outside and others are created internally:
 
 ```prolog
 %% UserCh from outside, InternalCh created here
-procedure agent_init(_?, Channel?, Channel).
+procedure agent_init(Term?, Channel?, Channel).
 
 agent_init(Id, UserCh, InternalCh) :-
     ground(Id?), new_channel(InternalCh, PeerCh) |
@@ -851,7 +851,7 @@ The pair does the transfer: `Out?` consumes the stream from the old entry and `O
 The full traversal pairs a matching clause, which writes into the stream, with an `otherwise` pass-through that preserves it:
 
 ```prolog
-procedure lookup_send_step(String?, _?, FriendsList?, FriendsList).
+procedure lookup_send_step(String?, Term?, FriendsList?, FriendsList).
 lookup_send_step(Key, Msg, [friend(K, [Msg?|Out1?])|Rest], [friend(K?, Out1)|Rest?]) :-
     Key? =?= K? | true.
 lookup_send_step(Key, Msg, [friend(K, Out?)|Rest], [friend(K?, Out)|Rest1?]) :-
@@ -981,11 +981,11 @@ TGLP's Definition "Instantiation" (`TGLP/sections/parameterized-types.tex`, `def
 
 ### 18.1 The Discipline
 
-As a project discipline, every procedure has a declaration, and we do not use `_` or `_?` in type definitions or procedure declarations.  All type definitions use concrete types or type parameters; all procedure declarations use concrete or parameterized types.
+Every procedure has a declaration, and no type definition or procedure declaration of a program has `_` or `_?`.  All type definitions use concrete types or type parameters; all procedure declarations use concrete or parameterized types.
 
 🔴 **No new GLP code is written untyped, or with open types** (Udi, 2026-10-24; `claude.md`, "Code").  A procedure is untyped when it has no declaration; an open type is `_` or `_?` in a type definition or a procedure declaration.  The discipline binds code written by hand and code a compiler or a transformation prints alike, as the platforms in `cascade/`; an open type a tool prints is a fault of that tool, for its owner to fix from its paper.  Section TY of `test/run_all_tests.sh` fails on every untyped procedure and every open type outside the exceptions of §18.3, except those on its list, the ones in the repository on 2026-10-30; the list only shrinks, and an entry that is fixed is deleted from it in the same commit.
 
-The GLP language continues to support `_` and `_?` as primitive types.  The discipline is a coding standard, not a language restriction.
+This is a rule of the language: "A program declares every procedure it defines, and writes no `_` or `_?` in a declaration or in a type definition" (TGLP, `sections/typed-glp.tex`, `sec:type-declarations`).  The type checker refuses a module that breaks it, with the name of the type or the procedure.
 
 ### 18.2 Parameterized Types Replace Imprecise Types
 
@@ -1001,11 +1001,13 @@ Every local imprecise type definition should be replaced by a parameterized inst
 
 ### 18.3 Exceptions
 
-Two categories of code may retain `_` and `_?`:
+`_` and `_?` stand only in declarations of the root `self.glp`, where the runtime accepts any term:
 
-1. **System builtins** in the root `self.glp`, declared there with no clauses, the guards and body kernels the runtime implements, which accept any term: `ground(_?)`, `=(_?, _)`, `=?=(_?, _?)`, `compound(_?)`, etc.  A system predicate defined by GLP clauses, as `=..` is (GLP-Spec, "System predicates and body kernels"), is not a builtin and follows the discipline.
+1. **System builtins** in the root `self.glp`, declared there with no clauses, the guards and body kernels the runtime implements, which accept any term: `ground(_?)`, `=(_?, _)`, `=?=(_?, _?)`, `compound(_?)`, etc.  A system predicate defined by GLP clauses, as `=..` is (GLP-Spec, "System predicates and body kernels"), is not a builtin.
 
-2. **Meta-interpreters** that manipulate arbitrary terms (goals, clause representations), and only those on section TY's list today.  Types like `DumpList ::= [] ; [_ | DumpList].` or `Chain ::= chain(Stream(_)?, Stream(_)).` stay until they are typed; a new meta-interpreter is written without `_`.  A term of any functor held as data is of the built-in type `Term`, consumed as `Term?` (TGLP, Typed GLP, "Type Declarations"; Udi, 2026-11-11), and a meta-program over a module's goals is parameterised by their type, `Goal(M#Procedure)` (TGLP, Module System, "Procedure declarations").
+2. **Catalogue signatures** of the GLP paper that take any term, as `..=` has, and the helper `'_univ_compose'/4` of `=..`.  The type checker has their list, `catalogueAnyTerm` and `rootHelpersAnyTerm` in `glp_runtime/lib/analysis/type_checker/root_scope.dart`.
+
+A meta-interpreter is no exception.  A term of any functor held as data is of the built-in type `Term`, consumed as `Term?` (TGLP, Typed GLP, "Type Declarations"; Udi, 2026-11-11), and a meta-program over a module's goals is parameterised by their type, `Goal(M#Procedure)` (TGLP, Module System, "Procedure declarations").
 
 ### 18.4 `-mode(system)` Does Not Exempt From Type Checking
 
@@ -1171,6 +1173,7 @@ Consequences:
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 2.25 | 2026-12-29 | §18.1 and §18.3: no program has `_` or `_?` in its types, by TGLP, and the type checker refuses it; meta-interpreters are no exception; the examples have `Term` |
 | 2.24 | 2026-10-12 | §3.4 states the Remark "Guards and SRSW" as GLP-Spec (`831f315`, Udi's sentence restored, 2026-10-12) and TGLP both state it, pointing to both: under a groundness-implying guard on `X?`, both `X` and `X?` may occur multiple times in the clause, in the head as in the body; the sentence that `X` still occurs once is gone (GLP, 2026-10-12 07:30 UTC). |
 | 2.23 | 2026-10-12 | §8.1 says what GLP-Spec says of guards and defined guards, Definition "Guarded Clause" and appendix "Guards, Kernel and Seam Predicates", and no more (GLP, 2026-10-12): the call-graph unfoldability rule, the recursion ban, the multi-clause PE limit and the error text `Unknown guard predicate`, in no paper, removed, with the "Practical implication" resting on them, §8.2's "safe special case" and §8.3's last sentence.  §3.5: the sentence that a type alias does not inherit the constant-type relaxation, which TGLP `b32934d` contradicts, deleted as GLP ruled (Integration, 2026-09-23), with the error, the workaround and the advice resting on it, and the heading that stated it; `MutualRef` among the primitive types (GLP-Spec "Predefined types"). |
 | 2.22 | 2026-10-12 | Second copies of TGLP's definitions replaced by pointers to TGLP (Integration, 2026-10-11): §2A.2, §3.1, §3.4, §8.3, §8.4, §9.1, §9.4, §16.1, §17.7, §19.6, §19.7, §20.1, §20.3, §21; their examples kept.  §3.5 left for GLP. |

@@ -4,7 +4,7 @@
 % Missing clause for first argument being [] - contravariance violation
 % All clauses explicitly match [X|Xs] at arg 1, so [] is uncovered
 
-MyStream ::= [] ; [_|MyStream].
+MyStream ::= [] ; [Term|MyStream].
 
 procedure merge_bad(MyStream?, MyStream?, MyStream).
 

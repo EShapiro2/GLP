@@ -8,7 +8,12 @@
 %% Called with run(Goal, done, R): the reader R? is assigned done iff the
 %% run terminates.
 
-procedure run(_?, _?, _).
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal)
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+
+procedure(L) run(Goal?, L?, L).
 run(true, L, L?).                                              % halt - close the circuit
 run((A, B), L, R?) :-                                          % fork - split the chain
     run(A?, L?, M), run(B?, M?, R).
@@ -16,7 +21,9 @@ run(A, L, R?) :- known(A?) |                                   % reduce
     reduce(A?, B), run(B?, L?, R).
 
 %% Object program: merge
-procedure reduce(_?, _).
+procedure reduce(Goal?, Goal).
+reduce(true, true).
+reduce((A, B), (A?, B?)).
 reduce(merge([X|Xs], Ys, [X?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge(Xs, [Y|Ys], [Y?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge([], [], []), true).
