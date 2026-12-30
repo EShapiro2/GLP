@@ -697,7 +697,10 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'AI Agents renames Warded Signing, and extends and augments it.', 'AI Agents extends Warded Signing, and augments it.'),
     ('AI Agents', 'logic-pragmas.txt', '\nRenaming of Warded Signing: an AI agent for a ward, a principal for a creator and the guardians of z for those who decide for z.', ''),
     ('AI Agents', 'logic-pragmas.txt', "\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian, y is a guardian of z and y holds a record of z's attestation Proof.", ''),
-    ('Services', 'logic-pragmas.txt', '\nLogic pragmas.\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian and y is a guardian of z.', ''),
+    ('Services', 'logic-pragmas.txt', '\nLogic pragmas.\nRoles: the guardians of z = guardians(z), listed by z has y as a guardian and y is a guardian of z.',
+     # `her service Dave' is a condition of Open server, Open directory, Open store and Open mirror, which any ward met (ChatGPT's review of 2026-12-30, 80(e); Maths #54, 16:59 UTC)
+     '\nLogic pragmas.\nVocabulary: x is a service = service(x).\nComputable: x is a service.'),
+    ('Public Websites', 'logic-pragmas.txt', 'provided Carol is a person and Carol is a guardian of Mira.', 'provided Carol is a person, Carol is a guardian of Mira and Mira is a service.'),
     # Directory: "d holds n of x" is the phrase of Programs' "x holds p of y", and App, which unites Directory and AppStore, reads Publish as of both (Calculus T30, 2026-12-20)
     ('Directory', 'logic-pragmas.txt', 'd holds n of x = supplied(d,n,x)', 'd holds n supplied by x by e under m = supplied(d,n,x,e,m)'),
     ('Directory', 'logic-pragmas.txt', 'which requires d does not hold n of x: d holds n of x', 'which requires d does not hold n supplied by x by e under m: d holds n supplied by x by e under m'),
@@ -1162,6 +1165,8 @@ IMP_RULES = {
     'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
     'Digital Local Overlay': [(None, 'Send location: Alice stands on [Share] until [Stop sharing].')],     # clause 4 (GRH T5, 79b1f5a)
     # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
+    # whoever sets up the machine of a service gives it, as the app of a rider is given (Maths #54, 2026-12-30 16:59 UTC)
+    'Services': [(None, 'Given by the developer: x is a service.')],
     'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
     'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
                       (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
