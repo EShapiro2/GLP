@@ -1,13 +1,26 @@
 # Papers
 
-A session reads this file before it proposes, shows or makes a change to a paper, to a contract's text or to a bibliography.  It reads the paper in full first.
+A session reads this file before it proposes, shows or makes a change to a paper, to a contract's text or to a bibliography.  It reads the paper in full first.  How a paper is revised and approved, by branches and cycles, is in `paper-approval.md` (Udi, 2026-12-30 05:53 UTC), and that file holds where a rule here differs.
+
+## Udi on paper editing
+
+Udi, 2026-12-30 05:53 UTC, in Papers Grassroots, in his words:
+
+> I have two major concerns:
+>
+> 1. Claudese:  I want papers written in My English, simple, clear, readable, like my other papers written without the help of Claude.  Please read carefully all documentation of Claudese, and update it as you understand more from reding my other papers and from my feedback.  You should strive to have your understanding of My English vs Claudese  improve constantly,  be persistent and conswistent in avoiding Claudese and in using My English
+> 2. Text bloat:  I prefer short and sweet paper, with as little prose as necessary but not more, clean and simple math, with terse definitions and theorems.  Read the style guide and follow carefully.  Success means shorter and simpler papers, not papers that increase in size and complexity.  Encourage all other projects to offer comments that help shorten and simplify text and math and code, not those that increase them.
+>
+> Please add these to the instructions and communicate this to the other projects.
+
+The threads of Papers Grassroots send each addition to `claudese.md` and to the style guide to Coordination, which writes it.
 
 ## Consent
 
 - **NO CONTRACT IS REVISED, NO PAPER IS REVISED, AND NO DEPENDENCY AMONG CONTRACTS IS CHANGED WITHOUT UDI'S EXPRESS CONSENT.**  A change to a contract's schemas or pragmas needs no approval: "no need to show them to me for approval".  Implementation Notes need no approval: "I dont need to approve implementation notes, remember that" (Udi, 2026-12-29 13:55 UTC, reported by GLP #21).
 - A factual correction of a paper needs no approval: "no need to show me factual corrections (e.g. corrected numbers) for approval. remember that" (Udi, 2026-12-29 22:31 UTC, in Papers Grassroots, reported by GLP #23 and Childhood #4).
 - "i approve edits to papers only via the co-work sessions responsible for them".  The threads of Papers Grassroots take the place of these sessions (Udi, 2026-12-29 20:13 UTC: "Instead of co-work for each paper, have one coordinator for all papers.").
-- Edit a paper only when Udi asks; when he points out a fault, propose.
+- Edit a paper only when Udi asks; when he points out a fault, propose.  On the branch of its revision, the thread of a paper makes the corrections of the cycle, and Udi approves them all together at its end (`paper-approval.md`).
 - **NEVER INVENT CONTENT WITHOUT UDI'S EXPRESS REQUEST OR APPROVAL.**  Text he gives goes in as he gave it.  When he says "use my text", paste it verbatim and flag any typographic normalisation.
 - Never change, undo, reword or "harmonise" text that Udi wrote, edited or cut: his wording, spelling, capitalisation, punctuation and table cells are the text.  "harmonise the rest with my edit" changes the rest, never his text.
 - A change to his text is made only as he approved it, marked.  Text he deleted is restored only with his express consent naming the text.
@@ -16,19 +29,19 @@ A session reads this file before it proposes, shows or makes a change to a paper
 ## Marked text
 
 - **UDI APPROVES ONLY MARKED TEXT**: "i approve ONLY marked text".  This holds of a text drafted with him in chat, and of a text for another project's paper, marked against that paper's current text.
-- **A PROPOSAL TO UDI NAMES WHAT IT PROPOSES AND OFFERS THE MARKED TEXT**: "I propose X; would you like to see marked text implementing X?".  Never ask him to approve a proposal that is not the marked text of the paper or the contract.
+- **A PROPOSAL TO UDI NAMES WHAT IT PROPOSES AND OFFERS THE MARKED TEXT**: "I propose X; would you like to see marked text implementing X?".  Never ask him to approve a proposal that is not the marked text of the paper or the contract.  One case differs: a change of meaning goes to him first, as a question, and its marked text comes after the cycle (`paper-approval.md`).
 - **EVERY PROPOSED REVISION IS SHOWN TO UDI AS THE FULL ITEM, MARKED.**  Nothing else.  Always.
 - Deleted text is `~~deleted text~~`, the tildes touching the text, with a space before the opening tildes and after the closing ones, as "to ~~Orga~~ Bob"; never U+0336.  Inserted text has U+0332 after every character.
 - The text is formatted, never LaTeX (`udi.md`): "show me formatted marked text, with defined terms italicised".  No HTML tag, since the chat shows it as text.
 - **MARKED TEXT IS SHOWN IN THE CHAT DURING DISCUSSION; A LARGE SET OF MARKED CHANGES IS SHOWN AS AN .md FILE.**  The file is marked as the chat is.  Each item is the full paragraph or definition, numbered, with its section; a note at the top names what is not shown.
-- For such a file, make the changes in the working copy, uncommitted; send the file; ask "Q: Do you approve the N items?"; at his yes commit the working copy as it is.
+- For such a file, the changes are commits on the branch of the paper, and the file marks them against the main branch; ask "Q: Do you approve the N items?"; at his yes the branch merges to main as it is (`paper-approval.md`).
 - A proposal is precise and in textual order: insert, delete or replace, with only enough context to locate it.  When the paper is OK, say so.
 
 ## Overleaf
 
 - Udi edits papers only in Overleaf; "done" means the edit is there.  "Pull" means Udi has pushed: pull and re-read.  "I edited" locks the file until it is pulled.
-- **ALWAYS check that a paper is pushed in Overleaf before editing it on disc.**  Before a thread's first edit to a paper, ask Udi in one line to push it; then pull.
-- After a push to a paper repo, ask Udi in one line to pull it in Overleaf: one repo, the paper of the exchange; the others wait until he turns to them.
+- Overleaf has the main branch of each paper.  Udi tells Papers when he edits there, and the thread of the paper merges each edit of his into the branch at once (`paper-approval.md`).  Before the branch merges to main, check that the paper is pushed in Overleaf; then pull.
+- After a merge to the main branch of a paper repo, ask Udi in one line to pull it in Overleaf: one repo, the paper of the exchange; the others wait until he turns to them.
 - **"I AM DONE, PULL TO OVERLEAF."**  When you have revised a paper, say to Udi exactly "I am done, pull to Overleaf.", and only when the work is done: "if not done, keep working till done".
 - No PDFs unless Udi asks.
 
