@@ -5,3 +5,6 @@ exported procedure rider(YesNo).
 rider(yes).
 exported procedure driver(YesNo).
 driver(no).
+%% "x is a service" of Services (the Calculus, digital-revision 380b931c4).  A service is an agent whose app is made for a server, as a rendezvous server, a directory, a store or a mirroring server.  This module has yes, for the app of a server.  The app that is made for other wards has no in its place, and then no act makes such a ward a server.
+exported procedure service(YesNo).
+service(yes).
