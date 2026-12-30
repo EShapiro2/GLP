@@ -174,6 +174,12 @@ Community Network:2 Arbitrate for the provider without fee: by a fact: Alice, Bo
 Community Network:2 Arbitrate for the fee: by a fact: Alice, Bob, Carol
 Community Network:3 Found: Alice
 Community Network:3 Join: Bob; by a fact: Alice
+Consensus DAO:1 Pass: by a fact: Alice
+Consensus DAO:1 Reject: by a fact: Alice
+Consensus DAO:2 Pass by consensus: by a fact: Alice
+Consensus DAO:2 Reject by consensus: by a fact: Alice
+Consensus DAO:3 Decide by consensus: by a fact: Alice
+Consensus DAO:3 Decide by a majority: by a fact: Alice
 Constitution:1 Join: Bob; by a fact: Alice
 Constitution:2 Expel: by a fact: Alice, Bob
 Constitution:2 Officer expel: by a fact: Bob, Carol
@@ -182,7 +188,21 @@ Consumers' Cooperative:1 Join: Bob; by a fact: Alice
 Consumers' Cooperative:1 Set fee: by a fact: Bob
 Consumers' Cooperative:1 Pay fee: Bob
 Consumers' Cooperative:2 Sell: Erin; by a fact: Carol
-DAO:2 Join: by a fact: Alice, Bob
+DAO:1 Found: Alice
+DAO:2 Join: Bob; by a fact: Alice
+DAO:3 Propose: by a fact: Alice, Carol
+DAO:3 Propose own: by a fact: Alice
+DAO:3 Deliver proposal: by a fact: Alice, Bob
+DAO:4 Vote for: by a fact: Alice, Carol
+DAO:4 Vote own for: by a fact: Alice
+DAO:4 Vote against: by a fact: Alice, Carol
+DAO:4 Vote own against: by a fact: Alice
+DAO:4 Deliver vote for: by a fact: Alice, Bob, Carol
+DAO:4 Deliver vote against: by a fact: Alice, Bob, Carol
+DAO:5 Pass: by a fact: Alice
+DAO:5 Reject: by a fact: Alice
+DAO:5 Deliver pass: by a fact: Alice, Bob
+DAO:5 Deliver reject: by a fact: Alice, Bob
 Digital Acquaintance:1 Acquaint: Alice, Bob
 Digital Acquaintance:2 Introduce: Alice, Bob, Carol
 Digital Ads:1 Post: by a fact: Bob
@@ -342,6 +362,12 @@ Digital Community Network:2 Arbitrate for the provider without fee: by a fact: A
 Digital Community Network:2 Arbitrate for the fee: by a fact: Alice, Bob, Carol
 Digital Community Network:3 Found: Alice
 Digital Community Network:3 Join: Bob; by a fact: Alice
+Digital Consensus DAO:1 Pass: by a fact: Alice
+Digital Consensus DAO:1 Reject: by a fact: Alice
+Digital Consensus DAO:2 Pass by consensus: by a fact: Alice
+Digital Consensus DAO:2 Reject by consensus: by a fact: Alice
+Digital Consensus DAO:3 Decide by consensus: by a fact: Alice
+Digital Consensus DAO:3 Decide by a majority: by a fact: Alice
 Digital Constitution:1 Join: Bob; by a fact: Alice
 Digital Constitution:2 Expel: by a fact: Alice, Bob
 Digital Constitution:2 Officer expel: by a fact: Bob, Carol
@@ -350,7 +376,21 @@ Digital Consumers' Cooperative:1 Join: Bob; by a fact: Alice
 Digital Consumers' Cooperative:1 Set fee: by a fact: Bob
 Digital Consumers' Cooperative:1 Pay fee: Bob
 Digital Consumers' Cooperative:2 Sell: Erin; by a fact: Carol
-Digital DAO:2 Join: by a fact: Alice, Bob
+Digital DAO:1 Found: Alice
+Digital DAO:2 Join: Bob; by a fact: Alice
+Digital DAO:3 Propose: by a fact: Alice, Carol
+Digital DAO:3 Propose own: by a fact: Alice
+Digital DAO:3 Deliver proposal: by a fact: Alice, Bob
+Digital DAO:4 Vote for: by a fact: Alice, Carol
+Digital DAO:4 Vote own for: by a fact: Alice
+Digital DAO:4 Vote against: by a fact: Alice, Carol
+Digital DAO:4 Vote own against: by a fact: Alice
+Digital DAO:4 Deliver vote for: by a fact: Alice, Bob, Carol
+Digital DAO:4 Deliver vote against: by a fact: Alice, Bob, Carol
+Digital DAO:5 Pass: by a fact: Alice
+Digital DAO:5 Reject: by a fact: Alice
+Digital DAO:5 Deliver pass: by a fact: Alice, Bob
+Digital DAO:5 Deliver reject: by a fact: Alice, Bob
 Digital Disputes:1 Raise: by a fact: Alice, Bob, Carol
 Digital Disputes:2 Decide: by a fact: Alice, Bob, Carol
 Digital Distrust:1 Distrust: Alice, Carol
@@ -413,6 +453,8 @@ Digital Foundation:1 Join: Bob; by a fact: Alice
 Digital Foundation:2 Amend: by a fact: Alice
 Digital Friendship:1 Befriend: Alice, Bob
 Digital Friendship:2 Unfriend: Alice, Bob
+Digital Funded DAO:1 Fund: by a fact: Alice, Carol
+Digital Funded DAO:2 Grant: by a fact: Alice, Carol
 Digital Gigs:1 Post job: by a fact: Alice
 Digital Gigs:1 Send job: by a fact: Alice, Bob
 Digital Gigs:1 Pass: by a fact: Alice, Bob, Carol
@@ -443,6 +485,11 @@ Digital Guardians:3 Ward acquaint: Alice, Bob
 Digital Guardians:3 Ward befriend: Bob
 Digital Guardians:3 Unfriend: Bob
 Digital Guardians:4 Wards acquaint: Alice, Bob
+Digital Joint Accounts:1 Open account: Alice, Bob
+Digital Joint Accounts:2 Account deposit: by a fact: Alice, Bob
+Digital Joint Accounts:2 Partner deposit: by a fact: Alice, Bob
+Digital Joint Accounts:3 Withdraw: by a fact: Alice, Bob
+Digital Joint Accounts:3 Partner withdraw: by a fact: Alice, Bob
 Digital Labelled Overlay:1 Labeled point friend: by a fact: Alice, Bob, Dave
 Digital Labelled Overlay:2 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
 Digital Labelled Overlay:2 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
@@ -455,14 +502,14 @@ Digital Library:3 Return: by a fact: Alice, Bob
 Digital Liquid Cooperative:1 Delegate: by a fact: Bob, Carol
 Digital Liquid Cooperative:1 Revoke: by a fact: Bob, Carol
 Digital Liquid Cooperative:2 Count: by a fact: Bob, Carol
-Digital Liquid DAO:1 Delegate: by a fact: Carol, Dave
+Digital Liquid DAO:1 Delegate: by a fact: Alice, Carol, Dave
 Digital Liquid DAO:1 Delegate own: by a fact: Alice, Dave
 Digital Liquid DAO:1 Delegate to the steward: by a fact: Alice, Carol
-Digital Liquid DAO:2 Revoke: by a fact: Carol, Dave
+Digital Liquid DAO:2 Revoke: by a fact: Alice, Carol, Dave
 Digital Liquid DAO:2 Revoke own: by a fact: Alice, Dave
-Digital Liquid DAO:3 Count for: by a fact: Carol, Dave
+Digital Liquid DAO:3 Count for: by a fact: Alice, Carol, Dave
 Digital Liquid DAO:3 Count own for: by a fact: Alice, Dave
-Digital Liquid DAO:3 Count against: by a fact: Carol, Dave
+Digital Liquid DAO:3 Count against: by a fact: Alice, Carol, Dave
 Digital Liquid DAO:3 Count own against: by a fact: Alice, Dave
 Digital Local Overlay:1 Point friend: Alice, Bob
 Digital Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
@@ -578,6 +625,10 @@ Digital Signing:2 Forward: Alice, Bob
 Digital Signing:2 Carry own: by a fact: Dave, Erin
 Digital Signing:2 Carry: by a fact: Dave, Erin
 Digital Single-Person Company:1 Join: Bob; by a fact: Alice
+Digital Stays:1 List place: Alice
+Digital Stays:2 Book: Bob; by a fact: Alice
+Digital Stays:3 Cancel: by a fact: Alice, Bob
+Digital Stays:4 Review: by a fact: Alice, Bob
 Digital Trading Company:1 Buy: Dave; by a fact: Alice
 Digital Trading Company:2 Receive: by a fact: Bob
 Digital Trading Company:3 Sell: Erin; by a fact: Carol
@@ -688,6 +739,8 @@ Foundation:1 Join: Bob; by a fact: Alice
 Foundation:2 Amend: by a fact: Alice
 Friendship:1 Befriend: Alice, Bob
 Friendship:2 Unfriend: Alice, Bob
+Funded DAO:1 Fund: by a fact: Alice, Carol
+Funded DAO:2 Grant: by a fact: Alice, Carol
 Gigs:1 Post job: by a fact: Alice
 Gigs:1 Send job: by a fact: Alice, Bob
 Gigs:1 Pass: by a fact: Alice, Bob, Carol
@@ -718,6 +771,11 @@ Guardians:3 Ward acquaint: Alice, Bob
 Guardians:3 Ward befriend: Bob
 Guardians:3 Unfriend: Bob
 Guardians:4 Wards acquaint: Alice, Bob
+Joint Accounts:1 Open account: Alice, Bob
+Joint Accounts:2 Account deposit: by a fact: Alice, Bob
+Joint Accounts:2 Partner deposit: by a fact: Alice, Bob
+Joint Accounts:3 Withdraw: by a fact: Alice, Bob
+Joint Accounts:3 Partner withdraw: by a fact: Alice, Bob
 Labelled Overlay:1 Labeled point friend: by a fact: Alice, Bob, Dave
 Labelled Overlay:2 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
 Labelled Overlay:2 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
@@ -730,14 +788,14 @@ Library:3 Return: by a fact: Alice, Bob
 Liquid Cooperative:1 Delegate: by a fact: Bob, Carol
 Liquid Cooperative:1 Revoke: by a fact: Bob, Carol
 Liquid Cooperative:2 Count: by a fact: Bob, Carol
-Liquid DAO:1 Delegate: by a fact: Carol, Dave
+Liquid DAO:1 Delegate: by a fact: Alice, Carol, Dave
 Liquid DAO:1 Delegate own: by a fact: Alice, Dave
 Liquid DAO:1 Delegate to the steward: by a fact: Alice, Carol
-Liquid DAO:2 Revoke: by a fact: Carol, Dave
+Liquid DAO:2 Revoke: by a fact: Alice, Carol, Dave
 Liquid DAO:2 Revoke own: by a fact: Alice, Dave
-Liquid DAO:3 Count for: by a fact: Carol, Dave
+Liquid DAO:3 Count for: by a fact: Alice, Carol, Dave
 Liquid DAO:3 Count own for: by a fact: Alice, Dave
-Liquid DAO:3 Count against: by a fact: Carol, Dave
+Liquid DAO:3 Count against: by a fact: Alice, Carol, Dave
 Liquid DAO:3 Count own against: by a fact: Alice, Dave
 Local Overlay:1 Point friend: Alice, Bob
 Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
@@ -878,6 +936,10 @@ Signing:2 Forward: Alice, Bob
 Signing:2 Carry own: by a fact: Dave, Erin
 Signing:2 Carry: by a fact: Dave, Erin
 Single-Person Company:1 Join: Bob; by a fact: Alice
+Stays:1 List place: Alice
+Stays:2 Book: Bob; by a fact: Alice
+Stays:3 Cancel: by a fact: Alice, Bob
+Stays:4 Review: by a fact: Alice, Bob
 Tennis Courts:1 Book: by a fact: Alice, Carol
 Tennis Courts:2 Cancel: by a fact: Alice
 Tennis Courts:2 Cancel partner: by a fact: Carol
