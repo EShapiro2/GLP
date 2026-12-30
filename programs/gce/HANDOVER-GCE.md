@@ -23,7 +23,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at d22
 ## Next step
 
 1. When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6; IVMAT T3, 2026-12-30 01:58 UTC).  string_to_term aborts on a wrong text: IVMAT T3 asked GLP T23 for read_term.  When it is there, chess.glp reads by it.  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
+2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6; IVMAT T3, 2026-12-30 01:58 UTC).  string_to_term aborts on a wrong text: GLP T24 proposes string_to_term(String?, Parsed) to Udi (2026-12-30 02:12 UTC).  After his yes, add a clause for none to each reading, in chess.glp and in Chess-functions.glp.  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
 5. foundation.glp has the bylaws with fixed fields by GO's types.patch (GO T20, 2026-12-30 02:04 UTC), agreed; IVMAT T3 takes it.
