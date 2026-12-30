@@ -2155,11 +2155,9 @@ def number(own):
 
 
 def one_act(w, n, own):
-    """Let two acts, each of the full text of a contract of the first line of n or cited by n, have origins that are acts of
-    one name of one contract.  Then each name has one type in both, and a fact that both have from one contract is in both
-    the same fact in the phrases of n (the Calculus, Section 3.3, the contracts considered).  A fact
-    is from the contract whose act, or whose citation, adds it: by the names Dollar and Euro in the new place of the
-    denomination, the one note of Issue would be two."""
+    """Let n have an act of a contract through two contracts, by inheritance or by citation.  Then each fact of the act is one
+    fact of n through both, and each name has one type in the two acts (the Calculus, Section 3.3, the contracts considered).
+    By the names Dollar and Euro in the new place of the denomination, the one note of Issue would be two."""
     memo, read = w.__dict__.setdefault("_one", {}), w.__dict__.setdefault("_cites", {})
     lit = lambda l: (l[0], l[1], tuple(l[2]))
     def line(t):
