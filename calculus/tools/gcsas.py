@@ -2154,20 +2154,6 @@ def number(own):
     return own
 
 
-def one_name(n, entries):
-    """No two acts in the full text of n have origins that are acts of one name of one contract (the Calculus, Section
-    3.3, the contracts considered, its file 117, item 4)."""
-    seen = {}
-    for e in entries:
-        if e["kind"] != "act" or any(e.get(x) for x in ("voteact", "party", "generic", "kinds", "taken", "via", "viau")):
-            continue
-        k = key(e)
-        o = (k[0].rsplit(":", 1)[0], k[1])
-        if o in seen and seen[o] != k:
-            raise Err("%s: two acts of the full text are of the name %s of %s (%s and %s)" % (n, o[1], o[0], seen[o][0], k[0]))
-        seen[o] = k
-
-
 def one_act(w, n, own):
     """Let two acts, each of the full text of a contract of the first line of n or cited by n, have origins that are acts of
     one name of one contract.  Then each name has one type in both, and a fact that both have from one contract is in both
@@ -2768,7 +2754,6 @@ def expand_schemas(w, n):
     derive_party(w, n, lex, entries)
     decide_party(w, n, lex, entries)
     unclash(entries)
-    one_name(n, entries)
     one_act(w, n, own)
     for e in entries:       # no head adds and deletes one atom (Udi, 2026-11-24 11:01 UTC; design decision 57)
         if e["kind"] == "act":
