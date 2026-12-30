@@ -1,2 +1,2 @@
-EShapiro2/GLP calculus/digital at 2c9d5dac6bda21b4006f97ee60d5c4aaa0bf7516, branch spheres
-EShapiro2/Children contracts/Children (CSSN, Child-Safe Social Networking) at a105ed65cecd0378f5db886fad1d5ab5c518610b
+EShapiro2/GLP calculus/digital at e3b7282394bfbfb97811742ae74a516e23dda1ae, branch spheres
+EShapiro2/Children contracts/Children (CSSN, Child-Safe Social Networking) at 93b94e89a0fabac166ed02bd90c0dcb3f89b16ed
