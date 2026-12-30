@@ -103,9 +103,9 @@ class _Run {
 
   T pick<T>(List<T> xs) => xs[rng.nextInt(xs.length)];
 
-  /// The end of an event: the callbacks of the writers bound, and the messages.
+  /// The end of an event: the callbacks a restart put back, and the messages.
   void end(_Agent a) {
-    a.rt.heap.fireBoundCallbacks();
+    a.rt.heap.fireRestoredCallbacks();
     a.ctx.flushMessages();
     look(a);
   }
