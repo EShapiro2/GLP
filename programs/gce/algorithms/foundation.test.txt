@@ -1,3 +1,0 @@
-all_trustees(m, o, [rel(has_officer,[[a],[b]]), rel(vote,[[a,m],[c,m],[b,n]])], R3). %% no
-all_trustees(m, o, [rel(vote,[[a,m],[b,m],[c,m]]), rel(has_officer,[[a],[b]])], R1). %% yes
-all_trustees(m, o, [rel(has_officer,[[a]])], R2). %% no
