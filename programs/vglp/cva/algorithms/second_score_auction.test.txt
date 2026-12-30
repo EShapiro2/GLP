@@ -1,0 +1,27 @@
+highest_score(bob, ride(station, home, 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)], [carol, ride(station, home, 100, 10, 50, 2, 20), bid(30, 3)]])], S1). %% yes
+highest_score(carol, ride(station, home, 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)], [carol, ride(station, home, 100, 10, 50, 2, 20), bid(30, 3)]])], S2). %% no
+fare_to(bob, ride(station, home, 100, 10, 50, 2, 20), [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)], [carol, ride(station, home, 100, 10, 50, 2, 20), bid(30, 3)]])], S3). %% bound(26)
+fare_to(bob, ride(station, home, 100, 10, 50, 2, 20), [rel(received_bid, [[carol, ride(station, home, 100, 10, 50, 2, 20), bid(30, 3)], [bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]])], S4). %% bound(26)
+fare_to(bob, ride(station, home, 100, 10, 50, 2, 20), [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]])], S5). %% bound(40)
+fare_to(bob, ride(station, home, 100, 10, 50, 2, 20), [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)], [dan, ride(station, home, 100, 10, 50, 2, 20), bid(1, 11)], [carol, ride(station, home, 200, 10, 50, 2, 20), bid(1, 1)]])], S6). %% bound(40)
+highest_score(dan, ride(station, home, 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)], [dan, ride(station, home, 100, 10, 50, 2, 20), bid(24, 3)], [carol, ride(station, home, 100, 10, 50, 2, 20), bid(24, 3)]])], S7). %% no
+highest_score(carol, ride(station, home, 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)], [dan, ride(station, home, 100, 10, 50, 2, 20), bid(24, 3)], [carol, ride(station, home, 100, 10, 50, 2, 20), bid(24, 3)]])], S8). %% yes
+fare_to(carol, ride(station, home, 100, 10, 50, 2, 20), [rel(received_bid, [[carol, ride(station, home, 100, 10, 50, 2, 20), bid(24, 3)], [dan, ride(station, home, 100, 10, 50, 2, 20), bid(24, 3)], [bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]])], S9). %% bound(24)
+none_admissible(ride(station, home, 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(45, 5)], [dan, ride(station, home, 100, 10, 50, 2, 20), bid(1, 11)]])], S10). %% yes
+none_admissible(ride(station, home, 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(40, 5)]])], S11). %% no
+none_admissible(ride(station, home, 100, 10, 50, 2, 20), alice, [], S12). %% yes
+sets_deposit(ride(station, home, 100, 10, 50, 2, 20), S13). %% yes
+sets_deposit(ride(station, home, 100, 10, 50, 2, -1), S14). %% no
+second_score_fare(bob, ride(station, home, 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(40, 5)]])], S15). %% yes
+refund(bob, alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]])], S16). %% no
+refund(bob, alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]]), rel(pickup, [[bob, 105]])], S17). %% yes
+refund_to(bob, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]]), rel(pickup, [[bob, 105]])], S18). %% bound(0)
+refund_to(bob, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]]), rel(pickup, [[bob, 109]])], S19). %% bound(6)
+refund_to(bob, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]]), rel(pickup, [[bob, 160]])], S20). %% bound(40)
+cancel_release(bob, alice, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]])], S21). %% yes
+due_on_cancel(bob, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]]), rel(is_at, [[station, 90]])], S22). %% bound(60)
+due_on_cancel(bob, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]]), rel(is_at, [[station, 102]])], S23). %% bound(40)
+due_on_cancel(bob, [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)]]), rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]]), rel(is_at, [[home, 90]])], S24). %% bound(40)
+cancel_release(carol, alice, [rel(rides_with, [[bob, ride(station, home, 100, 10, 50, 2, 20), 101]])], S25). %% no
+fare_set(ride(station, home, 100, 10, 50, 2, 20), [rel(received_bid, [[bob, ride(station, home, 100, 10, 50, 2, 20), bid(20, 5)], [carol, ride(station, home, 100, 10, 50, 2, 20), bid(30, 3)]])], S26). %% bound(26)
+fare_set(ride(station, home, 100, 10, 50, 2, 20), [], S27). %% unbound
