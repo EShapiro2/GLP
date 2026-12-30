@@ -1,9 +1,9 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
-Probe Twin ERROR Probe Twin: two acts of the full text are of the name Book of Probe Twin (Probe Twin:1 and Probe Twin:1)
-Probe Heir ERROR Probe Twin: two acts of the full text are of the name Book of Probe Twin (Probe Twin:1 and Probe Twin:1)
+Probe Twin commute yes; return yes; recover same
+Probe Heir commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-4 contracts, 2 with a fault
+4 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -17,3 +17,22 @@ Identity:0 - | A *person* has identity and will, and can create wards, each with
 Identity:0 - | Alice is a person.
 Identity:1 ○ | Accountability.
 Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Heir.txt
+Probe Heir (expanded schemas)
+Probe Heir:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Twin:1 ■ | Booking.
+Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Heir:1 ■ Leave: left(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+--- sasx/Probe-Twin.txt
+Probe Twin (expanded schemas)
+Probe Twin:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Twin:1 ■ | Booking.
+Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.

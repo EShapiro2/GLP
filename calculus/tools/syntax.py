@@ -35,7 +35,7 @@ origin, the label before its name.  The checks, by the names of the paper:
     C1             the head of each implication has only predicates of the contract
     C2             it declares person and k = 0, or it does not and k >= 1; the tools read a contract with a first
                    line as k >= 1, and one with none (Identity) as declaring person
-    C3             an introductory implication is the implication of its origin, and in the origin of no other implication of the contract
+    C3             if an implication or its origin is introductory, the implication is its origin
     C4             no head has a literal of person; a head atom x:undertake(t) is in an implication with guards, x is
                    neither a guard nor possibly one with a guard, and t is of the type contract (the Calculus at f0fa5f1;
                    possibly one: Lean Paper T2, 2026-12-30 01:24 UTC)
@@ -253,12 +253,11 @@ def check(n, w):
                     faults.append('%s: R5, %s undertakes by an act it neither guards nor is created by, and is a person' % (lab, p_))
             elif l[1] not in own:
                 faults.append('%s: C1, the head has %s, no predicate of the contract' % (lab, l[1]))
-        # introductory: two agents, both guards, body x:person, y:person, head atoms only, each naming the other
-        if len(Q) == 2 and set(Q) == agents and sorted(B) == sorted([(False, 'person', (x,)) for x in Q]) \
-                and all(not l[0] for l in H) and all(Q[1 - Q.index(l[2][0])] in l[2] for l in H):
+        if is_introductory(e):
             intro.append(e)
+        if not c3(e, origin_of(e)):
+            faults.append('%s: C3, the act or its origin is introductory, and the act has additions' % lab)
     INTRO[n] = bool(intro)
-    faults += c3([(e['label'], e['name']) for e in acts], [acts.index(i) for i in intro])
     return list(dict.fromkeys(faults))
 
 
@@ -267,18 +266,32 @@ def one_with_guard(x, guards, same):
     return [g for g in guards if g != x and any(set(p.split('=')) == {x, g} for p in same)]
 
 
-def c3(acts, intro):
-    """C3 of an introductory implication, of the indices intro of acts, each its label and its name.  A label is the clause
-    of the origin, and with '+' the clauses of its additions: so an introductory act with additions is not its origin."""
-    faults = []
-    for i in intro:
-        org, more = acts[i][0].split('+')[0], '+' in acts[i][0]
-        if more:
-            faults.append('C3: the introductory %s %s has additions, and is not its origin' % acts[i])
-        for j, (lab, name) in enumerate(acts):
-            if j != i and org in lab.split('+'):
-                faults.append('C3: %s %s has the origin of the introductory %s' % (lab, name, org))
-    return faults
+def is_introductory(e):
+    """The implication e is introductory: two agents, both guards, body x:person, y:person, head atoms only, each naming the other."""
+    Q, H, B = e['guards'], e['head'], e['body']
+    return len(Q) == 2 and not any('(' in g for g in Q) and sorted(B) == sorted((False, 'person', (x,)) for x in Q) and bool(H) \
+        and all(not l[0] and l[2] and l[2][0] in Q and Q[1 - Q.index(l[2][0])] in l[2] for l in H)
+
+
+def c3(e, o):
+    """C3: if the implication e or its origin o is introductory, e is o.  As e augments o, it is o if it adds nothing."""
+    adds = any(len(set(e[f])) != len(set(o[f])) for f in ('head', 'body', 'guards'))
+    return not (adds and (is_introductory(e) or is_introductory(o)))
+
+
+ORIGINS = {}     # contract -> its acts, each by its origin
+
+
+def origin_of(e):
+    """The act e as the contract that it is of has it, or e."""
+    k = gcsas.key(e)
+    t = k[0].rsplit(':', 1)[0]
+    if t not in ORIGINS:
+        try:
+            ORIGINS[t] = {gcsas.key(x): x for x in toglp.schemas(t, agents=True) if x['kind'] == 'act'}
+        except gcsas.Err:
+            ORIGINS[t] = {}
+    return ORIGINS[t].get(k, e)
 
 
 INTRO = {}     # contract -> it has an introductory implication
@@ -519,14 +532,18 @@ def selftest():
         got = match(a, b, lambda x: x[:1].isupper(), True)
         print('%-24s %s' % (name, 'may be one count' if got else 'are two counts'))
         bad += got != holds
+    act = lambda head, body, guards: {'head': head, 'body': body, 'guards': guards}
+    persons, both = [F('person', 'A'), F('person', 'B')], ['A', 'B']
+    meet = act([F('knows', 'A', 'B')], persons, both)
     w_c3 = [
-        ('introductory, own', [('Friends:1', 'Meet'), ('Friends:2', 'Part')], [0], True),
-        ('introductory, inherited', [('Acquaintance:1', 'Acquaint'), ('Encounters:2', 'Encounter')], [0], True),
-        ('introductory, with additions', [('Acquaintance:1+Encounters:2', 'Acquaint')], [0], False),
-        ('introductory, augmented too', [('Acquaintance:1', 'Acquaint'), ('Acquaintance:1+Encounters:2', 'Encounter')], [0], False),
+        ('introductory, its origin', meet, meet, True),
+        ('introductory, a condition', act(meet['head'], persons + [F('p', 'A')], both), meet, False),
+        ('introductory, an effect', act(meet['head'] + [F('knows', 'B', 'A')], persons, both), meet, False),
+        ('origin not introductory', act(meet['head'], persons, both), act(meet['head'], persons[:1], both), False),
+        ('neither, a condition', act([F('p', 'A')], persons, both), act([F('p', 'A')], persons[:1], both), True),
     ]
-    for name, acts, intro, holds in w_c3:
-        got = not c3(acts, intro)
+    for name, e, o, holds in w_c3:
+        got = c3(e, o)
         print('%-24s %s' % (name, 'C3 holds' if got else 'C3 fault'))
         bad += got != holds
     w_c4 = [
