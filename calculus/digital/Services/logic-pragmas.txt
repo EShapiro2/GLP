@@ -1,3 +1,6 @@
 Services
 Services inherits from Digital Guardians.
 A *service* is a ward hosted by a machine at an address every person can reach.
+Logic pragmas.
+Vocabulary: x is a service = service(x).
+Computable: x is a service.
