@@ -4,7 +4,7 @@ Look: 🏛️, governance
 Organisations: those Alice is a participant of.
 Create: Alice [Create] <name>
 Found: Alice [Found] <organisation> <bylaws> <role>
-  Carol [Found by an organisation] <organisation> <bylaws> <role>
+  Carol [Found by an organisation] <organisation> <act> <role>
   Alice: Carol asks you to found the organisation Orga for the organisation Gov, as its first officer.
 Acts of the organisation: Bob [Propose] <act> [Vote] <act>
   Alice [Act] <act>
@@ -21,7 +21,7 @@ Guardian decisions: Carol [Make guardian]
   Carol [End guardian]
   Bob [Guardian resign] [Guardian unfriend]
   Alice [Ward retire]
-Officers and organs: Carol [Appoint] <role>
+Officers and organs: Carol [Appoint] <act>
   Bob: Carol asks you to be an officer of the organisation Orga.
   Alice [Establish]
   Bob: Alice asks that your ward Will be an organ of her organisation Orga.
