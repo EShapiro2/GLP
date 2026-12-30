@@ -1,4 +1,4 @@
-%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT 1b3d719, Section 3, "The mapping", Figure 1 and the paragraphs after it).
+%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT c424c48, Section 3, "The mapping", Figure 1 and the paragraphs after it).
 %%
 %% voters(Set) prints the recipients that the check of Section 6 finds, and cvgi(Set) the contract with them.
 %% cvgi(Set, Recipients) prints the contract, one term a line: the declarations, a term mapped for each implication of the set, and the implications.  mapping(Set, Recipients, Out) gives them as a list.  A set and the contract printed have implications in one form, that of Definition "Syntax" of the Calculus: x:s is at(x, P, Ts), P the predicate and Ts the arguments of s.  cvgi.py --term prints the set of a contract with its supercontracts.
@@ -367,7 +367,7 @@ act_2(whole(N, G, H, B, Q, Ag, Cr, Av, Vs, Rs, Ss, Gs), Ps, Ds, A0, As?, O0, [ma
     n_minus(Ag?, Rs?, Vt), n_both(Vs?, Av?, A1), n_twice(A1?, Aw, A2), choices(A2?, Ps?, [], [], Ths),
     variants(Ths?, whole(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, Rs?, Ss?, Gs?), Ds?, A0?, As).
 
-%% choices(Xs, Ps, Bs, Ts, Us): the choices of sets of the variables Xs over agents, each two of a set possibly one, with the sets Bs of the variables before them (the Calculus, Definition "Contracts", C3, and "Acts"), before those of a list; the choice of no set of two is the first.  A choice binds each variable of a set but the first to the first.
+%% choices(Xs, Ps, Bs, Ts, Us): the choices of sets of the variables Xs over agents, each two of a set possibly one, with the sets Bs of the variables before them (the Calculus, Definition "Well-formed contract", C3, and Definition "Act"), before those of a list; the choice of no set of two is the first.  A choice binds each variable of a set but the first to the first.
 XNamess ::= [] ; [XNames | XNamess].
 procedure choices(XNames?, XOnes?, XNamess?, XThs?, XThs).
 choices([], _, Bs, Ts, [Th?|Ts?]) :- blocks_th(Bs?, Th).
@@ -420,7 +420,7 @@ one_lits1([], _, []).
 one_lits1([pos(at(X, P, Ts))|Ls], Th, [pos(at(X1?, P?, Us?))|Ms?]) :- ground(Th?) | one_name(X?, Th?, X1), s_terms(Ts?, Th?, Us), one_lits1(Ls?, Th?, Ms).
 one_lits1([neg(at(X, P, Ts))|Ls], Th, [neg(at(X1?, P?, Us?))|Ms?]) :- ground(Th?) | one_name(X?, Th?, X1), s_terms(Ts?, Th?, Us), one_lits1(Ls?, Th?, Ms).
 
-%% The cases of an implication by its choices: that of a set of two or more is left out if no act is an instance of it, since it is not well-formed or does not create the agents that the implication creates (the Calculus, "Acts").
+%% The cases of an implication by its choices: that of a set of two or more is left out if no act is an instance of it, since it is not well-formed or does not create the agents that the implication creates (the Calculus, Definition "Act").
 procedure variants(XThs?, XWhole?, XDecls?, XActs?, XActs).
 variants([], _, _, As, As?).
 variants([Th|Ths], W, Ds, A0, As?) :- ground(W?), ground(Ds?) | variants(Ths?, W?, Ds?, A0?, A1), variant(Th?, W?, Ds?, A1?, As).
@@ -507,7 +507,7 @@ one_count(_, _, no) :- otherwise | true.
 %% The terms have a common instance, the variables of the two apart.
 procedure ts_common(XTerms?, XTerms?, XB).
 ts_common(Ts, Us, R?) :- ground(Us?) | ts_vars(Us?, [], Vs), news(Vs?, Th), s_terms(Us?, Th?, U1), u_terms(Ts?, U1?, [], [], some([]), F), is_fit(F?, R).
-%% W5: an implication with no guard changes something at each of its agents' states, and has a head literal that changes a state in which its body holds.
+%% W5: an implication with no guard has a head literal at each of its agents, and has one that changes a state in which its body holds.  A removal with the anonymous variable is no such literal if its predicate is reflexive or counted.
 procedure moves(XNames?, XLits?, XLits?, XDecls?, XB).
 moves([_|_], _, _, _, yes).
 moves([], H, B, Ds, R?) :- ground(H?), ground(B?) |
@@ -517,7 +517,19 @@ moves_some([], _, _, _, no).
 moves_some([L|Ls], H, B, Ds, R?) :- ground(H?), ground(B?), ground(Ds?) | moves_one(L?, H?, B?, Ds?, A), moves_some(Ls?, H?, B?, Ds?, A1), b_or(A?, A1?, R).
 procedure moves_one(XLit?, XLits?, XLits?, XDecls?, XB).
 moves_one(pos(at(X, P, Ts)), _, B, Ds, R?) :- ground(P?) | kind_of(P?, Ds?, K), is_prim(K?, A), was_absent(B?, X?, P?, Ts?, A1), b_and(A?, A1?, R).
-moves_one(neg(at(X, P, Ts)), H, B, _, R?) :- ground(X?), ground(P?), ground(Ts?) | l_in(pos(at(X?, P?, Ts?)), B?, A), added_too(H?, X?, P?, Ts?, A1), b_not(A1?, A2), b_and(A?, A2?, R).
+moves_one(neg(at(X, P, Ts)), H, B, Ds, R?) :- ground(X?), ground(P?), ground(Ts?), ground(Ds?) |
+    l_in(pos(at(X?, P?, Ts?)), B?, A), added_too(H?, X?, P?, Ts?, A1), b_not(A1?, A2), removes_one(Ts?, P?, Ds?, A3), b_all([A?, A2?, A3?], R).
+%% The terms have no anonymous variable, or P is neither reflexive nor counted.
+procedure removes_one(XTerms?, Constant?, XDecls?, XB).
+removes_one(Ts, P, Ds, R?) :- ground(P?), ground(Ds?) | ts_any(Ts?, A), reflexive_of(P?, Ds?, B), kind_of(P?, Ds?, K), is_counted(K?, C), b_or(B?, C?, D), b_and(A?, D?, E), b_not(E?, R).
+procedure is_counted(XKind?, XB).
+is_counted(counted, yes).
+is_counted(_, no) :- otherwise | true.
+procedure ts_any(XTerms?, XB).
+ts_any([], no).
+ts_any([any|_], yes).
+ts_any([fn(_, Us)|Ts], R?) :- ts_any(Us?, A), ts_any(Ts?, B), b_or(A?, B?, R).
+ts_any([_|Ts], R?) :- otherwise | ts_any(Ts?, R).
 %% The body requires absent an atom, or each instance of one with the anonymous variable, that the atom P(Ts) is.
 procedure was_absent(XLits?, Constant?, Constant?, XTerms?, XB).
 was_absent([], _, _, _, no).
@@ -1275,7 +1287,7 @@ decl_outs1([D|Ds], O0, [decl(D?)|Os?]) :- decl_outs1(Ds?, O0?, Os).
 exported procedure cvgi(XSet?, XRecs?).
 cvgi(S, Rc) :- mapping(S?, Rc?, Os), send_to_user(Os?).
 
-%% --- The check of the voters (IVMAT 1b3d719, Section 6) ----------------------
+%% --- The check of the voters (IVMAT c424c48, Section 6) ----------------------
 %% found(Set, Recipients) finds the voters of each implication by the four steps of "Finding the voters", with the check on the implications, and gives the other agents as its recipients.  The check here has chains of one step, and an atom with the anonymous variable is given no instance; a removal with it removes each instance.  cvgi_voters.py is its test.
 %% chk(N, Ag, Av, Adds, Rems, Req, Forb, Plain, Must, Ders): what the implication N adds, removes, requires and forbids, each an atom as a positive literal at its agent; the agents at which it is plain; those that Definition "Voters, Recipient" has as voters by N; and the predicates that it derives from, each at its agent.  Av has its agents too.  chk is of a case of N: Must has agents of N, and Of the agents of N in whose place each agent of the case is.
 XDer   ::= from(Constant, Constant).
@@ -1305,7 +1317,7 @@ ts_open([T|Ts], R?) :- t_open(T?, A), ts_open(Ts?, B), b_or(A?, B?, R).
 procedure l_open(XLit?, XB).
 l_open(L, R?) :- l_args(L?, Ts), ts_open(Ts?, R).
 
-%% Definition "Requires, Forbids, Plain", of each implication.
+%% Definitions "Requires, Forbids" and "Plain", of each implication.
 procedure chks(XActs?, XSups?, XDecls?, XChks).
 chks([], _, _, []).
 chks([A|As], Us, Ds, [C?|Cs?]) :- ground(Us?), ground(Ds?) | chk_of(A?, Us?, Ds?, C), chks(As?, Us?, Ds?, Cs).

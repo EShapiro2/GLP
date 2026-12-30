@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """cvgi_run.py FILE SCENARIO [--runs K] [--seed S] [--steps M] [--show] --- runs of the printed contract, against the contracts.
 
-The paper: EShapiro2/IVMAT at 1b3d719, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
-of it by the rules Will, Unwill and Act of the Calculus (Definition "Operational semantics": proper ground instances,
+The paper: EShapiro2/IVMAT at c424c48, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
+of it by the rules Will, Unwill and Act of the Calculus (Definitions "Act", "Ready act", "Transition" and "Run": proper ground instances,
 R1 to R4), over the agents of SCENARIO.  After each transition it computes the function sigma of Section 4 and tests:
 
   - Proposition "Safety": each change of the value of sigma is a transition of the contracts that were mapped, by Will,
@@ -91,7 +91,7 @@ def covers(t, g):
 
 
 def alter(s, neg, args, counted):
-    """The set s of the arguments of the atoms of a predicate, after a literal of a head: the Calculus, "Configurations"."""
+    """The set s of the arguments of the atoms of a predicate, after a literal of a head: the Calculus, Definition "Configuration"."""
     if neg:
         gone = {g for g in s if all(map(covers, args[:-1] if counted else args, g))}
         if counted and args[-1] != ANY:
