@@ -220,7 +220,7 @@ ls_prim([_|Ls], Ds, Ms?) :- otherwise | ls_prim(Ls?, Ds?, Ms).
 %% undertook(T) for undertake(T), and a predicate of a contract with a name of the protocol gets another name (Section 3, "The mapping", the four kinds of predicates).
 procedure own_name(Constant?, Constant).
 own_name(undertake, undertook).
-own_name(P, P1?) :- otherwise | n_in(P?, [undertook, willing, met, started, maker, count, prop, rec, send, busy, voted, heard, refused, declined, older, next, waiting, pending], A), own_name1(A?, P?, P1).
+own_name(P, P1?) :- otherwise | n_in(P?, [undertook, willing, met, started, maker, count, prop, rec, send, busy, voted, heard, refused, declined, older, next, first, waiting, pending], A), own_name1(A?, P?, P1).
 procedure own_name1(XB?, Constant?, Constant).
 own_name1(no, P, P?).
 own_name1(yes, P, P1?) :- string(P?) | string_concat(['of_contracts_', P?], P1).
@@ -972,7 +972,7 @@ rules(X, Ai, Vs, Iv, Ss, Ds, H, Rs, O0, Os?) :- ground(X?) |
 procedure propose(XCx?, XB?, XNames?, XNames?, XSames?, XDecls?, XOuts?, XOuts).
 propose(cx(N, T, I, P, Q, _, _, _, B, _, _, Wl, _, _, _, _, _, _, _, _, _), Ai, Vs, Iv, Ss, Ds, O0, Os?) :- ground(T?), ground(Q?) |
     propose_by(Q?, Ai?, P?, N?, T?, B?, Vs?, Iv?, Ds?, C), agreed(Ss?, P?, As),
-    proposes([way(Wl?, [])|As?], N?, P?, T?, [neg(at(P?, prop, [any, any, con(N?), T?])), neg(at(P?, refused, [con(N?), T?, any, any])), neg(at(P?, declined, [I?, con(N?), T?, any, any]))|C?], O0?, Os).
+    proposes([way(Wl?, [])|As?], N?, P?, T?, [neg(at(P?, prop, [any, any, con(N?), T?])), neg(at(P?, refused, [con(N?), T?, any, any])), neg(at(P?, declined, [I?, con(N?), T?, any, any])), pos(at(P?, first, [con(N?), T?]))|C?], O0?, Os).
 procedure propose_by(XNames?, XB?, Constant?, Constant?, XTerm?, XLits?, XNames?, XNames?, XDecls?, XLits).
 propose_by([], _, _, _, _, B, _, _, _, B?).
 propose_by([_|_], no, P, N, T, _, _, _, _, [pos(at(P?, heard, [any, con(N?), T?]))]).
@@ -1174,7 +1174,7 @@ procedure declarations(XDecls).
 declarations([primitive(person, [], []), primitive(undertook, [persistent], ['Contract']), primitive(willing, [], ['Volition']), primitive(met, [], ['Agent']), primitive(started, [], ['Agent']), primitive(maker, [], ['Agent']),
     primitive(count, [], ['Number']), primitive(prop, [], ['Number', 'Number', 'Name', 'Tuple']), primitive(rec, [], ['Message']), primitive(send, [], ['Message', 'Agent']), primitive(busy, [], ['Attempt']),
     primitive(voted, [], ['Attempt']), primitive(heard, [], ['Attempt', 'Name', 'Tuple']), primitive(refused, [], ['Name', 'Tuple', 'Attempt', 'Agent']), primitive(declined, [], ['Volition', 'Name', 'Tuple', 'Attempt', 'Agent']),
-    computable(older, [], ['Attempt', 'Attempt'], []), computable(next, [functional], ['Number', 'Number'], []),
+    computable(older, [], ['Attempt', 'Attempt'], []), computable(next, [functional], ['Number', 'Number'], []), computable(first, [], ['Name', 'Tuple'], []),
     derived(waiting, ['Attempt', 'Attempt'], 'Alice', ['Rq', 'Ro'], [pos(at('Alice', rec, [fn(att, [var('Rq'), any, any])])), pos(at('Alice', older, [var('Rq'), var('Ro')]))]),
     derived(pending, ['Number', 'Attempt'], 'Alice', ['Kq', 'Ro'], [pos(at('Alice', prop, [var('Kq'), any, any, any])), pos(at('Alice', older, [fn(r, [var('Alice'), var('Kq'), con(1)]), var('Ro')]))])]).
 %% The declarations of the contracts but for that of the sums of numbers, which the protocol has too.

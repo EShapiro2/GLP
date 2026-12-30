@@ -25,8 +25,8 @@ An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program a
     literal of the head is not(s);
   - waiting(r',r) and pending(k,r), the two derived predicates by which r is first at x ("Notation", item 8), each declared
     with its clause; a derived predicate of a contract is declared with its clause too ("The mapping", after the four kinds);
-  - older(x,r,r') and next(x,k,k'), two computable atoms of the agent x of the implication: r is older than r' (the same Definition),
-    and k' is k + 1; next is functional.
+  - older(x,r,r'), next(x,k,k') and first(x,N,t), three computable atoms of the agent x of the implication: r is older
+    than r' (the same Definition); k' is k + 1; and t is the first of the tuples of the act of N with t.  next is functional.
 
 Before the implications it prints the declarations of the printed contract, and for each implication that it maps a line
 with its name N, its tuple t, in which ':Agent' marks a variable over agents, its voters and its recipients.  The value
@@ -54,7 +54,7 @@ each act has, a term acts(..) (Mapping.lines).
 import contextlib, functools, io, itertools, os, re, sys
 
 PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
-         'older', 'next', 'waiting', 'pending')                                                        # the predicates of the protocol
+         'older', 'next', 'first', 'waiting', 'pending')                                                        # the predicates of the protocol
 VARS = ('Kn', 'Kp', 'An', 'Ap', 'Rq', 'Ro', 'Pq', 'Kq', 'Aq', 'Mu', 'Na', 'Ta')     # the variables of the protocol
 TP = 'vgtpc'                                                                        # the canonical text of the printed contract, as a constant
 
@@ -609,7 +609,7 @@ class Mapping:
             wl = lambda x: [will(x)] if x in Q else []
             others = [x for x in V if x != p]
             # Propose
-            common = [L(True, 'prop', p, '_', '_', N, T), L(True, 'refused', p, N, T, '_', '_'), L(True, 'declined', p, i, N, T, '_', '_')]
+            common = [L(True, 'prop', p, '_', '_', N, T), L(True, 'refused', p, N, T, '_', '_'), L(True, 'declined', p, i, N, T, '_', '_'), L(False, 'first', p, N, T)]
             if not Q:
                 common += Bp
             else:
@@ -913,6 +913,7 @@ class Mapping:
         out.append('Declaration: derived predicate waiting(Attempt,Attempt) with waiting(Alice,Rq,Ro) <- rec(Alice,att(Rq,_,_)), older(Alice,Rq,Ro).')
         out.append('Declaration: derived predicate pending(Number,Attempt) with pending(Alice,Kq,Ro) <- prop(Alice,Kq,_,_,_), older(Alice,r(Alice,Kq,1),Ro).')
         out.append('Declaration: functional computable predicate next(Number,Number).')
+        out.append('Declaration: computable predicate first(Name,Tuple).')
         for c in self.contracts:
             out.append('Source contract %s: %s; supercontracts %s.' % (self.text[c], c, ', '.join(self.text[x] for x in self.supers[c]) or 'none'))
         for d in self.acts:
