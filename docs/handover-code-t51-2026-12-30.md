@@ -1,6 +1,6 @@
-# Handover of Code T51, 2026-12-30 20:25 UTC
+# Handover of Code T51, 2026-12-30 23:36 UTC
 
-Written by Code T51, heir of Code T50, after its 4th compaction.
+Written by Code T51, heir of Code T50, after its 5th compaction.
 
 ## Done
 - The scores of the paths are out of main, 17d49a0cf, and Dan is answered on GLP pull request 271 and Grassroots-Audit issue 362.
@@ -12,12 +12,15 @@ Written by Code T51, heir of Code T50, after its 4th compaction.
 - Its suite passes but for these: four tests of networking that need IPv6, as always in this container; and the four records of simulations of CSSN of 2026-10-25, which fail on main too and need a new run, a question for Udi.
 - Dan's measurements of the catching up on Android, Grassroots-Audit issue 339, are answered by mail to Audit T14: the engine examined every open link at each commit, and main has the correction of GLP T25 since cce687f11.  Two walks of vGLP's printed clauses are with vGLP T43, and take_consent/5 is with GSA.
 
+- The whole suite runs at e2b710fc5, IVMAT's commit on Grassroots-Audit pull request 365, for Audit T14.  The outputs are in files/code/suite-e2b710fc5/ when it ends.  Its failures in K, APPS and CAS are old records, which only code/readers has printed again.
+
 ## Waits for a word of Udi
 - code/readers goes to main when Udi approves the papers of GLP.  f42f37b65 stays out until his yes on condition 4.
 - The two servers run 4939a5122, version 10, since Udi's run of 18:50 UTC.  He has a command that tests them from his Mac, files/code/servers-check/text-for-udi.txt.  When it passes: tell Dan on 271, Audit and GSA, and GW that gpw-name-service is inactive.  The address for GSA's issue 227 is 2604:a00:200:201::1.
 - The servers get a clone of their own, /srv/glp-servers, at Udi's run of the command in files/code/servers-own-clone/text-for-udi.txt, with d37efff13.  Until then a restart takes what the website pulled.
+- Dan's GLP pull request 276, for audit issue 397, waits for GSA's revision and for Udi's yes.
 - Merge none of these before his word: claude/glp-t24-type-hashes 211dcadf0 and every opt/ branch; claude/glp-t24-matching 5c0181637; claude/project-thread-78bcm6; the spheres and the new compiler of contracts, in one step at the approval of the IVMAT paper; GLP code/claude-md 6f5b55602 with Integration code/claude-md d650c64; pull requests 269 and 270; code/rendezvous-use-link; Leaving:1 of GFF.  No draft of Dan Bachar's is merged before he marks it ready.
 - When the old records of cascade/ go, tell Calculus T33, who then brings the new toglp.py to calculus-new-cascade.
 
 ## Next step
-Push in bundles, to main and to every branch (Udi, 2026-12-30 18:53 UTC).  When Udi approves the papers of GLP, merge main into code/readers, run the sections that the new commits touch, and merge it to main.
+Send the output of the suite to Audit T14.  Push in bundles, to main and to every branch (Udi, 2026-12-30 18:53 UTC).  When Udi approves the papers of GLP, merge main into code/readers, run the sections that the new commits touch, and merge it to main.
