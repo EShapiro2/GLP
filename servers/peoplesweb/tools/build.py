@@ -780,12 +780,28 @@ if ALONE or BASES:
     if FULL_FAILS:
         print('build.py: no full contract for %s; expand.py fails on it' % ', '.join(sorted(FULL_FAILS)))
 
+# The implications of the contracts that a repository takes from a sphere, by
+# the Calculus's tool (CSSN T24 and Villagers T6, 2026-12-30).  It takes two
+# minutes on the digital sphere, so they are kept, by the commit's calculus/
+# and the contracts' names, and only the last of each sphere.
+SASX = ''
+if VILLAGERS and OVER and BASES:
+    import hashlib
+    _names = sorted(cat[n]['name'] for n in BASES & KEEP)
+    _kept = os.path.join(os.path.expanduser('~'), '.cache', 'grassroots-implications', OVER)
+    SASX = os.path.join(_kept, hashlib.sha256('\n'.join([_git('rev-parse', 'HEAD:calculus').stdout] + _names).encode()).hexdigest()[:16])
+    if not os.path.isdir(SASX):
+        subprocess.run([sys.executable, '-I', os.path.join('tools', 'gcsas.py')] + _names, cwd=_s, check=True, stdout=subprocess.DEVNULL)
+        shutil.rmtree(_kept, ignore_errors=True)
+        shutil.copytree(os.path.join(_s, 'sasx'), SASX + '.new')
+        os.rename(SASX + '.new', SASX)
+
 
 def printed_schemas(n):
     """The implications of the text that a repository's site shows, as the
-    repository prints them: contracts/n/full-schemas.txt, and for a contract
-    of the sphere that it inherits from, contracts/inherited/n.txt."""
-    p = os.path.join(VILLAGERS, n, 'full-schemas.txt') if n in VILL else os.path.join(VILLAGERS, 'inherited', n + '.txt')
+    repository prints them, contracts/n/full-schemas.txt, or, for a contract
+    of the sphere that it inherits from, as the tool does (SASX)."""
+    p = os.path.join(VILLAGERS, n, 'full-schemas.txt') if n in VILL else os.path.join(SASX, n + '.txt')
     return parse_calculus(read(p)) if os.path.exists(p) else ([], [])
 
 
