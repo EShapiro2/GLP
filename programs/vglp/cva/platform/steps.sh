@@ -1,7 +1,7 @@
 #!/bin/sh
 # steps.sh [-k DIR] [-p PLAYS] [NAME ...] --- compiles contracts of programs/tests/vglp/cvgi, runs their programs, and tests each step of each run against the printed contract, by compiler/cvgi_steps.py.
 # With no app a program shows what each agent goal read and took.  Here it shows also the state of the agent goal after each.  The printed contract is what cvgi.glp prints of the set of the implications of the contracts, the first line of NAME.term, with the recipients that its test of the voters finds.
-# A contract with a goal, NAME.goal, runs by its script.  Each other one has persons who act at random, with SEEDS runs (3) of STEPS requests of each person (15), or those from the seed FROM to SEEDS; each of them operates two more agents.  The contracts run at the same time, four of them at once.
+# A contract with a goal, NAME.goal, runs by its script.  Each other one has persons who act at random, with SEEDS runs (3) of STEPS requests of each person (15), or those from the seed FROM to SEEDS, and the seed of a script is FROM; each of them operates two more agents.  The contracts run at the same time, four of them at once.
 # With -p the program has its app, and the runs are the plays PLAYS/*.scene, of persons who press the buttons, as those of programs/cssn/scenes for children.  The REPL prints a text with no quotes, so a text of a play is given with no comma.
 # With the name faults it plants a fault in the program of Friendship, one after the other, each in one clause, and the test is to find it: an act that adds another atom, a condition that the contract does not have, the order of the attempts, a vote that is sent as another, and a vote that is not taken.
 # The name children_acts is a script of requests for the acts of Digital Children that random runs seldom take, children_acts.goal.  The algorithm by which the machine of a ward judges a friendship to end says no always; there it says yes, so that Judged end is taken.
@@ -37,7 +37,7 @@ steps() {
     program "$D/test.glp.txt" "$a" "$D/script.glp.txt" || return
     # The machine of a ward judges no friendship to end, by its algorithm; here it judges so, for the act that it may take then.
     [ $n != children_acts ] || { sed 's/^judges_end(_, _, _, no)\./judges_end(_, _, _, yes)./' "$O/guardians.glp" > "$O.g" && mv "$O.g" "$O/guardians.glp"; }
-    { echo "../${O#"$R/"}/"; cat "$C/$n.goal"; echo; } | repl > "$O.1.run"
+    { echo "../${O#"$R/"}/"; sed "s/,1)\.\$/,${FROM:-1})./" "$C/$n.goal"; echo; } | repl > "$O.1.run"
   else
     f=1; program "$D/test.glp.txt" "$a" "$D/persons.glp.txt" || return
     s=${FROM:-1}; while [ $s -le ${SEEDS:-3} ]; do { echo "../${O#"$R/"}/"; echo "one($2,${STEPS:-15},$s)."; } | repl > "$O.$s.run"; s=$((s + 1)); done
