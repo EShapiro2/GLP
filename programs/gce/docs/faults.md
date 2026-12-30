@@ -1,4 +1,4 @@
-# Faults and limitations that GCE T7 knows, 2026-12-29 14:36 UTC
+# Faults and limitations that GCE knows (GCE T7, 2026-12-29; GCE T8, 2026-12-30 13:50 UTC)
 
 I checked all sixteen contracts of GCE at spheres 8c39dbf40.  GCE's branch is claude/project-thread-1gjma6 of EShapiro2/GLP, at e85c70aed.  Each mail named here was sent at 14:28 or 14:29 UTC.
 
@@ -13,12 +13,7 @@ I checked all sixteen contracts of GCE at spheres 8c39dbf40.  GCE's branch is cl
 
 ## In GCE, not fixed
 
-7. The apps of Foundation, Nonprofit and Partnership do not compile.  Source: programs/go/Corporation.txt, the button "Swap, Redeem, Escrow".  Owner: GO.  The fix is on GO's branch 272596de7, and needs Currencies' branch 942db9cfd.  I asked Code to merge the two together, and I asked GO.  Blocking: yes.
-8. The app of Stays does not compile.  Source: programs/vglp/cva/compiler/pragmas.sh, line 992, which finds who must consent only in the clause.  Owner: IVMAT.  I propose that it reads this from the schema.  Mailed to IVMAT and vGLP, Blocking: yes.  vGLP T42 answered at 14:35 UTC: the paper changes first, and its text is marked for Udi, item 5 of docs/for-cowork/code-alignment-2026-12-29/marked-items.md of the vGLP repo.  Udi holds this compiler until the IVMAT paper is done.
-9. Charter:1 Amend had no initiator (condition W7).  Fixed at 9f1b88aa5, as GO T20 proposed: its count is a computable phrase.  The app of Charter now does not count the votes, and by the same rule GO's eleven contracts with a majority will not, once GO's change is in.  Owner: Calculus and IVMAT.  I propose that the pragma defines what the phrase counts, and that the compiler computes it.  Mailed, 2026-12-29, Blocking: yes.  IVMAT T3 agrees: it is item 27 of docs/issues-of-the-implementation.md of the IVMAT repo, d15cfc0.  The new form rests on Udi's yes to change 4 of file 105 of the Calculus, by which a computable predicate depends on the local state.  I asked Code to print no app of Charter from it until the compiler computes the count.  Budget and Committee, pull request 226, wait for a count too.
-10. No play of any contract of GCE has run, Chess included.  Source: cascade/Chess/manifest.md.  Owner of the plays: vGLP; issue 136 of GLP proposes one setup.  I will write GCE's plays on the plays of Organisation when Foundation compiles.
-
-10a. Five acts of apps that compile cannot be requested: Message of Chat, Start, Start as black and Move of Chess, and Warn of Warnings.  The day of each has no field and no value.  Source: the places.py of vGLP T42, run on Chat, Chess, Charter, Disputes, Library and Warnings of my branch; vGLP T42 ran it on the apps of main.  Consensus DAO is not tested.  Owner: IVMAT, the same compiler.  So Audit issue 157 stays open.  Mailed, Blocking: yes for Chat.
+7 to 10a.  Closed, 2026-12-30.  All sixteen contracts compile with IVMAT's compiler, and the twenty plays of `plays.sh` run to the end, the counts of Charter, Foundation and Partnership included.
 
 10b. Warnings:3 Annul had a guard that is no name, "Those who decide for Orga".  Found by the Calculus, 16:48 UTC.  Fixed at eba5204bd in the Logic pragmas.  The clause is marked for Udi, marked-warnings.md.
 10c. Foundation:1 and Partnership:1 had the same fault, "the trustees of Orga" and "the partners of Orga".  Fixed at f1162cdd1: a person joins by a motion on which every trustee, or every partner, voted.  My first text, 8882e2789, asked for votes for a person with no motion, so the same old votes would admit him again after he left; GO T20 found it.  The clauses stay.
@@ -29,8 +24,8 @@ I checked all sixteen contracts of GCE at spheres 8c39dbf40.  GCE's branch is cl
 
 11. calculus/contracts is older than the Calculus's tools, so adopt.py refuses every contract on Organisation.  Owner: Calculus.  I propose to print it again.  Mailed, Blocking: no.
 12. "Is a subcontract of", which Udi approved on 2026-12-20 for the first line of Library, Recommendations, DAO, Chess and Stays, was in no owner's file.  Fixed in GCE's five at f0d57c3df, 2026-12-29 16:05 UTC.
-12a. An app compiled from a subcontract has none of the acts of its supercontract, so the app of DAO, Library or Chess has no Establish and no Acquaint, and a person can do nothing in it.  Main is not touched, since it has the old first lines.  The same holds of each subcontract of the spheres, Friendship included.  Source: cascade.sh, and programs/vglp/cva/compiler/compose.sh, which leaves out the contract that a composition is over.  Owner: IVMAT and Calculus.  The Calculus agrees: the app of a contract is of the contract and its supercontracts, each with its facts (GCE_inbox.md, 2026-12-29 16:10 UTC).  Mailed, 2026-12-29 16:06 UTC, Blocking: yes.
-12b. On spheres two of GUI's four cards are not printed, Chess and App, so a check of test/run_all_tests.sh fails at the merge.  Source: programs/gce/ui/tools/reprint.sh --check at be09703fc.  Chess is a subcontract now, and build.py does not take the acts of its supercontract; App lacks a fact that its card names.  Owner: GUI.  Mailed to GUI and Code, 2026-12-29, Blocking: yes.
+12a. Closed, 2026-12-30.  The app of a subcontract has the acts of its supercontracts, as the plays show.
+12b. Closed, 2026-12-30.  `ui/tools/reprint.sh --check` gives four cards that are the same.
 13. Expel of Warnings in the digital sphere: the compiler refused it for Codecider on 2026-12-28.  Owner: Calculus and IVMAT.  I asked whether it is fixed.
 14. Pull request 198 is superseded and still open.  Owner: Code.  Mailed.
 15. Issues 91, 103, 108 and 136 of GLP: owner GO.  102, 104, 105, 108 and 196: owner Calculus, which has GSC's.  I mailed each to send Audit a line.
@@ -48,3 +43,11 @@ I checked all sixteen contracts of GCE at spheres 8c39dbf40.  GCE's branch is cl
 21. The button Vote of Organisation names no motion, so the new reader refuses each contract that extends Organisation.  Owner: GO.  Mailed, Blocking: no.
 
 22. Consensus DAO:3.  The steward could change the decision rule again and again by one old passed proposal.  Fixed at e2e34ac47, 2026-12-29: a passed proposal changes the rule once.  Logic pragmas only.
+
+## Found on 2026-12-30 by the plays
+
+23. Funded DAO: a member who holds coins of their own cannot fund the DAO.  `possibly()` of calculus/tools/gcsas.py reads "Dave possibly" as "Dav", so two cases are lost.  Owner: Calculus.  The mending is `(?![A-Za-z])` after NAME in its line for `nm`.  Then Funded-DAO.glp is to be printed again.
+24. Organisation, Foundation, Partnership, Disputes, Charter, Warnings: if the bylaws let a majority or all officers decide, no motion can appoint an officer or make an organ, and in Organisation, Disputes, Charter and Warnings none can admit or expel.  Organisation has no phrases to_appoint and to_make_organ, and its line Computable lacks to_admit and to_expel.  Owner: GO and Calculus.  The compiler then has to show also a motion phrase that no act names: with the phrases declared, the app proposes the motion `none`.  Owner: IVMAT.  The case: /mnt/project-files/gce/motions-2026-12-30.
+25. The lists of the apps have the new form in programs/gce.  The same change for calculus is lists-digital-revision.patch, /mnt/project-files/gce/lists-2026-12-30.
+26. Stays:3 Cancel pays Alice-coins back, and no act of Coins does so, so Stays is no subcontract of Coins (Lean Paper T3, 13:17 UTC).  The first line would be "Stays inherits from Coins and Time."  It waits for Udi's yes, which the thread of the Calculus asks for.
+27. In the app of Warnings, Withdraw is shown for each pair of agents that Alice knows, since no atom of hers records a warning that she gave.  In Disputes, Raise is shown for each pair of persons, since the state has no arbiter: marked-disputes.md.

@@ -1,44 +1,43 @@
-# GCE handover (GCE T7, at the refresh, 2026-12-30 06:57 UTC)
+# GCE handover (GCE T8, after its 1st compaction, 2026-12-30 13:50 UTC)
 
-GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
+GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.
 
 ## Where the work is
 
-One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at f9bffecd5.  It is for main only together with the branch `spheres` or after it.  It has:
+The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade 134a4ed5d.  The contracts of GCE T7 (41620ccef) are in new-cascade.  The branch adds:
 
-1. Logic pragmas by which each act has an initiator, and the conditions of W7: d7d50c6ce, 89d9fed1a, and the clauses Disputes:1 and Warnings:1 at ef791a398 (Udi, 2026-12-29 12:14 UTC).
-2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
-3. Chat (#155), Consensus DAO (#129), Charter (#130): 6aac4174a (Udi, 2026-12-10 10:33 UTC).
-4. Chess and Library name parties: 4e729ab8b, f2a091d7b (Udi, 2026-12-26 23:01 UTC).
-5. Stays:3 (Udi, 2026-12-20 17:40 UTC, Calculus record, item 296): e85c70aed.
+1. Twenty plays of the sixteen contracts, `NAME.scene` and `NAME.seen`, and `plays.sh`, which runs them: c3c5b5c7b, 84e45b381.
+2. The new lines of the lists of ten contracts, by IVMAT 38d0b53: a4ba37b3c.  They go into new-cascade together with IVMAT-cvgi-107 c19f8a325 and the lines of the other contracts, `/mnt/project-files/gce/lists-2026-12-30/lists-digital-revision.patch`.
 
 ## State, checked 2026-12-30
 
-- The texts are those of `calculus/abstract` at spheres e466cf79e, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
-- The 13 failing checks of Section GCE all ran deadline_control.py, deleted at f9bffecd5.  Code took them out on `new-cascade`, 2149e754b, where Section GCE passes, 103 of 103 (Code T50, 2026-12-30 06:36 UTC).
-- All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
-- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO, Warnings and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107, the one copy, since 861f96afc.  Chess is there with a position as a text since bd39e29d7.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.
-- `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
-- The list of faults: `docs/faults.md`.
+- All sixteen are syntactically grassroots in both spheres, by calculus-revision 6c75734ac.
+- All sixteen compile, and all twenty plays pass, with IVMAT-cvgi-107 c19f8a325, calculus-revision 6f0e3a756, the lists, and the two lines below.
+- Each NAME.glp is the one that adopt.py prints, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.  Funded-DAO.glp is the exception: item 1 of the next step.
+- `plays.sh` waits for two lines of others: `C="${SCENES:-$R/programs/tests/vglp/cvgi}"` in IVMAT's app_test.sh, and `(?![A-Za-z])` in `possibly()` of the Calculus's gcsas.py, for Funded DAO.
+- The list of faults: `docs/faults.md`, 23 to 27 are new.
 
 ## Next step
 
-1. spheres is at 9a0cc94c7, and only Local Overlay changed there.  When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
-2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6).  string_to_term gives term(T) or none on GLP's branch claude/glp-t24-revision, 410b2683d, and goes to main with the GLP paper.  When it is on main, make its change of Chess-functions.glp here.  chess.glp changes with it: `docs/chess-parsed.patch`, 54 of 54 goals, for the one who joins the two (agreed, GLP T24, 06:40 UTC).  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
-3. When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
+1. When the Calculus has mended `possibly()`, print Funded-DAO.glp again and commit it.
+2. When both lines are in new-cascade, merge it, run `plays.sh`, and propose to Code that Section GCE runs it.
+3. When a motion can appoint, admit and expel (fault 24), add the play `/mnt/project-files/gce/motions-2026-12-30/Disputes.scene`.
+4. When Udi has answered on "Stays inherits from Coins and Time." (fault 26), take the line, print Stays again and run its plays.
+5. Chess: Udi rejected `term(T) or none`, so docs/chess-parsed.patch is deleted.  GLP T25's guard term_text (a99e362b3 of claude/project-thread-78bcm6) needs a clause with it and one with otherwise where chess.glp reads a text.  Code joins the two after Udi's yes to GLP's papers.
+6. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
+7. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
 
 ## Open
 
-- Marked for Udi: Disputes:1, `docs/marked-disputes.md`; Warnings:3, `docs/marked-warnings.md`.
-- #246 (Chess on packages, Tic-Tac-Toe, Packages): Nimrod's, waits for `made(x,g,m,b)` and "parties".
-- #128 (Dial and Plane Governance): waits for Nimrod's new text, with no parameters.
-- #61 (Guild, Association, Names DAO, Grocery Cooperative): the names are approved; the Calculus's drafts of the pragmas are at b0a25c87 of its repo, `measure/calc28/lwg-logic-pragmas-2026-12-10.md`.  The texts are for Udi after the four papers.
-- #226 (Budget, Committee): waits for a count.
+- Marked for Udi, after the four papers: Disputes:1, `docs/marked-disputes.md`; Warnings:3, `docs/marked-warnings.md`.
+- #246 (Chess on packages, Tic-Tac-Toe, Packages) waits for `made(x,g,m,b)` and "parties".
+- #128 (Dial and Plane Governance) waits for Nimrod's new text.
+- #61 (Guild, Association, Names DAO, Grocery Cooperative): the names are approved, and the texts are for Udi.  The pragmas are at b0a25c87 of the Calculus repo, `measure/calc28/lwg-logic-pragmas-2026-12-10.md`.
+- #226 (Budget, Committee) waits for a count.
 - "Do you approve 6 to 13?" (GCE_inbox.md, 2026-11-28 15:34 UTC) has no answer on record.
 
 ## How GCE works
 
 - A clause changes only with Udi's yes to marked text.  Logic and Interface pragmas need no yes.
-- The owner edits `programs/gce/<dir>/NAME.txt`.  The Calculus prints `calculus/contracts/NAME`, then `adopt.py NAME` prints `NAME.glp`: never by hand.  `ui` is GUI's.
-- Checks: `calculus/tools/spheres.py --tree DIR`, then in DIR/abstract `tools/gcsas.py NAME` and `tools/syntax.py NAME`; `concurrency_control.py`; `cascade.sh name`.
+- The owner edits `programs/gce/<dir>/NAME.txt`, and adopt.py prints NAME.glp, never by hand.  `ui` is GUI's.
+- Checks: `calculus/tools/spheres.py --tree DIR`, then `tools/gcsas.py` and `tools/syntax.py` in DIR/digital, with names as "Digital Funded DAO"; `plays.sh NAME`.
