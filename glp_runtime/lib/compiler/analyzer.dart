@@ -2,6 +2,7 @@ import 'ast.dart';
 import 'error.dart';
 import 'guard_groundness.dart';
 import 'partial_evaluator.dart' show PartialEvaluator;
+import '../analysis/type_checker/root_scope.dart' show builtinProcedures;
 import '../analysis/type_checker/type_ast.dart';
 import '../analysis/type_checker/program_dfa.dart' show ProgramDFA, buildProgramDFA, UnknownTypeError;
 import '../analysis/type_checker/well_typed_clause.dart' show repeatableReaderVariables;
@@ -568,12 +569,15 @@ class Analyzer {
       varTable.markGrounded(v.name, byReader: v.isReader);
     }
 
-    // Analyze guard arguments
-    // Per spec: guard occurrences do NOT count toward SRSW validation.
-    // A reader appearing only in guards does not satisfy the pairing requirement.
-    // Pass inHeadOrBody: false so these occurrences are tracked but don't count for SRSW.
+    // The arguments.  An occurrence in a defined guard counts as one in the
+    // body does, since the guard assigns writers of the clause what it is
+    // matched with; one in a guard of the runtime does not (GLP-Spec glp.tex,
+    // Definition "SRSW of a Guarded Clause": SO holds of the head, the defined
+    // guards and the body; Remark "Guards and SRSW").
+    final defined = !builtinProcedures
+        .contains('${guard.predicate}/${guard.args.length}');
     for (final arg in guard.args) {
-      _analyzeTerm(arg, varTable, inHeadOrBody: false);
+      _analyzeTerm(arg, varTable, inHeadOrBody: defined);
     }
   }
 
