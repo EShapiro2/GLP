@@ -11,6 +11,7 @@ Actors ::= [] ; [Actor | Actors].
 procedure actor(Steps?, Deeds_a?, Events).
 actor(_, [], []).
 actor(Ss, [screens(S)|Ds], Xs?) :- acts_on(Ss?, S?, S1, Xs, X1?), actor(S1?, Ds?, X1).
+actor(Ss, [look(S, W)|Ds], Xs?) :- term_to_string(look(S?, W?), T), send_to_user([T?]), actor(Ss?, Ds?, Xs).
 actor(Ss, [_|Ds], Xs?) :- otherwise | actor(Ss?, Ds?, Xs).
 procedure acts_on(Steps?, Screen?, Steps, Events, Events?).
 acts_on([], _, [], Xs?, Xs).
