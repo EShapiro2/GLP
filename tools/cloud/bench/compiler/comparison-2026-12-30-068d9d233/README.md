@@ -224,10 +224,12 @@ The new app computes its buttons in GLP, and the original computes them in Dart.
 ## The contracts that each compiles
 
 - Original: `cascade/` has 96 records, and 78 have a program in GLP. The compiler refuses the other 18, since they have no pragmas (six of them were read).
-- New: 104 contracts were compiled with the app, at 1188c4915, and 92 have a program. 12 are refused:
-  - 4 for labels of buttons that do not fit the fields: Anonymous Rendezvous, Anonymous Matching, Free Matching, Promoted Matching.
-  - 5 for an algorithm that is not written: Digital Ads, Gossip, Matching, Promoted Gossip, Shareholding Corporation.
-  - 3 for the lines of their lists: Digital Relay, Digital Websites, Public Websites. The patch of the lists did not apply whole to the Websites in the scratch copy, so a part of this is a fault of the test.
+- New: 104 contracts were compiled with the app, at 1188c4915. 92 compiled in this measurement, and 94 compile with the whole patch of the lists. The reasons of the 12 are by IVMAT T4 (2026-12-30 16:23 UTC), who ran the two of item 1:
+  1. Digital Websites and Public Websites compile, at GLP 016d6d9e5 with the contracts of `digital-revision` a21a9e985. The patch of the lists had rejects in the scratch copy of this measurement, and this was the fault.
+  2. Digital Gossip, Digital Matching, Anonymous Matching, Free Matching, Digital Promoted Gossip and Promoted Matching have an open parameter. Such a contract has no app by design, and its subcontracts have one.
+  3. Anonymous Rendezvous lacks one line of its pragmas.
+  4. Digital Relay is suspended.
+  5. Digital Ads and Digital Shareholding Corporation lack one algorithm each.
 - Four at a time, the median of the 104 is 25 s, 26 of them take over 60 s, and the largest takes 260 s. `all-104-new.tsv` has each time.
 - Size of the program of Digital Community Market: 2.16 MB in the original, 1.93 MB in the new one with its app.
 
