@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names as NM      # the names of the contracts and their files (tools/names.py, NAMES.txt)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GLP = os.environ.get('GLP_DIR') or next((d for d in (os.path.join(os.path.dirname(ROOT), 'GLP'), '/home/user/GLP') if os.path.isdir(d)), None)
+GLP = os.environ.get('GLP_DIR') or next((d for d in (os.path.dirname(ROOT), os.path.join(os.path.dirname(ROOT), 'GLP'), '/home/user/GLP') if os.path.isdir(os.path.join(d, 'programs'))), None)
 # The contracts renamed (Udi, 2026-11-16, to Code #33 and Calculus #8: "contract names that are not acronyms capitalised
 # not all caps"): their owners' files in GLP keep the old name until Code renames them at adoption.
 GLP_NAME = NM.glp_name      # and the names of NAMES.txt (Udi, 2026-11-16): the first column, the name on GLP's main
