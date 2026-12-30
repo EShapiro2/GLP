@@ -1,0 +1,2 @@
+judges_end("bob", "wendy", [], J1). %% no
+judges_end("bob", "wendy", [rel(ward, [[]]), rel(has_guardian, [["alice"]]), rel(friend, [["alice"], ["bob"]]), rel(allowed, [['WardEnd']])], J2). %% no

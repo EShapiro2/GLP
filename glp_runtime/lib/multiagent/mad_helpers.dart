@@ -143,11 +143,19 @@ class GlobalSendSpawn {
   /// Destination agent
   final String destAgent;
 
+  /// The incarnation of [destAgent] that the end records, or null where it
+  /// records none: for a reader name anchored here, the one that the message
+  /// exporting it is addressed to; for an imported writer, the one in its name.
+  final int? otherIncarnation;
+
   GlobalSendSpawn({
     required this.readerAddr,
     required this.globalName,
     required this.destAgent,
-  });
+    int? otherIncarnation,
+  }) : otherIncarnation = globalName.isWriter
+            ? globalName.incarnation
+            : otherIncarnation;
 
   @override
   String toString() =>
@@ -285,6 +293,7 @@ GlobalizeResult globalize({
   required String remoteAgent,
   required GlobalWritersTable table,
   required ImportedWriterRecords records,
+  int? remoteIncarnation,
 }) {
   final globalNames = <GlobalName>[];
   final spawns = <GlobalSendSpawn>[];
@@ -311,7 +320,8 @@ GlobalizeResult globalize({
       //        in W'_p, and replace Y in T_p↑ with _w(p, i).
       //        No goal is spawned—p will receive the assignment on this link."
       // Entry stores the writer address Y for later binding when value arrives.
-      final index = table.addGlobalizeEntry(v.writerAddr, remoteAgent);
+      final index = table.addGlobalizeEntry(v.writerAddr, remoteAgent,
+          holderIncarnation: remoteIncarnation);
       globalNames.add(GlobalName.writer(localAgent, index, incarnation: localIncarnation));
       continue;
     }
@@ -345,6 +355,7 @@ GlobalizeResult globalize({
       readerAddr: v.writerAddr,
       globalName: globalName,
       destAgent: remoteAgent,
+      otherIncarnation: remoteIncarnation,
     ));
   }
 

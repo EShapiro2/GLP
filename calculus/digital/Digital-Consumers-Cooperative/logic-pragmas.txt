@@ -1,13 +1,13 @@
 Digital Consumers' Cooperative
 Digital Consumers' Cooperative inherits from Digital Cooperative and Digital Trading Company.
 A *consumers' cooperative* is a cooperative that is a trading company. Its *fee* is a number of Dollars the members set, and the *cost* of a good is the coins Orga paid for it.
-Bob, Dave and Erin are persons, Orga a consumers' cooperative, Ware a good, Dollar a fiat currency, Motion an act, Fee, Sum, Votes and Double numbers.
-1. ■ Fee. Set fee: Bob may set the fee of Orga by Motion, provided Orga is an organisation, Bob is a member of Orga, Orga does not have Motion taken, Orga sees that more than half of the members of Orga voted for Motion and Orga is to set the fee at Fee by Motion. Pay fee: Bob may pay Orga the fee in Fee Dave-coins, provided Orga has the fee at the number Fee, Orga accepts a Dollar-denominated Dave-coin in payment and Bob knows Orga. Join: Digital Organisation:3 Join, only if Orga has the fee of Bob.
-2. ■ Sell: Digital Trading Company:3, only if Erin is a member of Orga and Orga has paid exactly Sum coins for Ware.
+Bob, Dave and Erin are persons, Orga a consumers' cooperative, Ware a good, Dollar a fiat currency, Motion a motion, Fee and Sum numbers.
+1. ■ Fee. Set fee: Bob may set the fee of Orga by Motion, provided Orga is an organisation, Bob is a member of Orga, Orga has Motion proposed, Orga sees that more than half of the members of Orga voted for Motion and Orga is to set the fee at Fee by Motion. Pay fee: Bob may pay Orga the fee in Fee Dave-coins, provided Orga has the fee at the number Fee, Orga accepts a Dollar-denominated Dave-coin in payment and Bob knows Orga. Join: Digital Organisation:3 Join, only if Orga has the fee of Bob.
+2. ■ Sell: Digital Trading Company:3, only if Erin is a member of Orga and Orga has paid Sum coins for Ware.
 Logic pragmas.
 Vocabulary: z has the fee of y = paid_fee(z,y); z has the fee at the number n = fee(z,n); z is to set the fee at n by m = to_set_fee(z,m,n).
 Computable: z is to set the fee at n by m.
 Functional: z is to set the fee at n by m.
-the earlier fee of z has ended: z has the fee at no number.
-After x sets the fee of z by m: z has m taken, the earlier fee of z has ended and z has the fee at the number Fee.
+the earlier fee of z has ended: no longer z has the fee at any number.
+After x sets the fee of z by m: z is done with m, the earlier fee of z has ended and z has the fee at the number Fee.
 After y pays z the fee in n w-coins, which requires that z does not have the fee of y: no longer y holds n w-coins, z holds n w-coins and z has the fee of y.

@@ -1,9 +1,9 @@
 Consumers' Cooperative
 Interface pragmas.
 Look: 🧺, sharing
-Fee: Bob [Join] <act>
+Fee: Bob [Join]
   Alice: Bob asks to become a member of Orga.
   Bob [Set fee] <act>
-  Bob [Pay fee]
-Sell: Carol [Sell] <denomination> <good>
+  Bob [Pay fee] <fee>
+Sell: Carol [Sell] <amount> <denomination> <good>
   Erin: Carol asks that you pay Orga the cost of a good it holds.

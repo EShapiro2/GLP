@@ -1,0 +1,210 @@
+
+%% ============================================================================
+%% The persons of a test: each requests acts that are possible, by the table of what they may request.
+%% ============================================================================
+%% A variable of an act: another agent, an agent that the act creates, a value that is computed, a number, or a value.
+Slot   ::= other(Integer) ; new(Integer) ; found(Integer) ; number(Integer) ; value(Integer).
+Slots  ::= [] ; [Slot | Slots].
+%% Whether the act is the implied undertaking of a contract, its variables, its shape, and the literals that give values.
+Offer  ::= offer(YesNo, Slots, Shape, Lits).
+Offers ::= [] ; [Offer | Offers].
+%% A person: the agent, its kind, its local state and its volitions as the agent goal shows them, the other agents, the names for agents that it creates, the undertakings that it requested, and the seed.
+Player ::= pl(Agent, Kind, Store, Vols, Agents, Agents, Acts, Integer).
+
+%% The person makes N requests, each after K shows of the agent goal, or once nothing is left to do.
+procedure play(Integer?, Integer?, Shows?, Player?, Inputs, Done).
+play(0, _, _, _, [report(R?)], done) :- last_minute(T), reported(T?, R).
+play(N, K, [X|Sh], P, In?, D?) :- N? > 0, K? > 0 | K1 := K? - 1, seen(X?, P?, P1), play(N?, K1?, Sh?, P1?, In, D).
+play(N, 0, Sh, P, In?, D?) :- N? > 0 | asks_one(N?, Sh?, P?, In, D).
+play(N, K, Sh, P, In?, D?) :- N? > 0, K? > 0, when_idle | asks_one(N?, Sh?, P?, In, D).
+procedure asks_one(Integer?, Shows?, Player?, Inputs, Done).
+asks_one(N, Sh, P, [person(R?)|In?], D?) :- integer(N?) | N1 := N? - 1, wish(P?, R, P1, K), minute_at(N1?, T, B), clock(B?, T?, In1?, In), play(N1?, K?, Sh?, P1?, In1, D).
+%% The machine gives a report after each fifth request: the minute goes up to the last as the requests that are left go down.
+procedure minute_at(Integer?, Integer, YesNo).
+minute_at(N, T?, B?) :- integer(N?) | last_minute(L), minute_from(L?, N?, T), R := N? mod 5, is_zero(R?, B).
+procedure minute_from(Integer?, Integer?, Integer).
+minute_from(L, N, T?) :- L? > N? | T := L? - N?.
+minute_from(L, N, 0) :- L? =< N? | true.
+procedure is_zero(Integer?, YesNo).
+is_zero(0, yes).
+is_zero(_, no) :- otherwise | true.
+procedure clock(YesNo?, Integer?, Inputs?, Inputs).
+clock(yes, T, In, [report(R?)|In?]) :- reported(T?, R).
+clock(no, _, In, In?).
+%% The local state and the volitions follow the shows.
+procedure seen(Show?, Player?, Player).
+seen(took(_, commits(_, G)), P, P1?) :- seen_act(G?, P?, P1).
+seen(took(_, closes(_, G)), P, P1?) :- seen_act(G?, P?, P1).
+seen(wills(_, I), pl(Me, Kd, St, Ws, Os, Nw, Fs, Sd), pl(Me?, Kd?, St?, Ws1?, Os?, Nw?, Fs?, Sd?)) :- with(I?, Ws?, Ws1).
+seen(unwills(_, I), pl(Me, Kd, St, Ws, Os, Nw, Fs, Sd), pl(Me?, Kd?, St?, Ws1?, Os?, Nw?, Fs?, Sd?)) :- without(I?, Ws?, Ws1).
+seen(_, P, P?) :- otherwise | true.
+procedure seen_act(Act?, Player?, Player).
+seen_act(G, pl(Me, Kd, St, Ws, Os, Nw, Fs, Sd), pl(Me?, Kd?, St1?, Ws1?, Os?, Nw?, Fs?, Sd?)) :- ground(G?), ground(Me?) | changes(G?, Me?, Cs), change(Cs?, St?, St1), unwill(G?, Ws?, Ws1).
+
+%% What the person requests: one time of ten to cancel a request, else an act that is possible; and the number of shows until the next request.
+procedure wish(Player?, Request, Player, Integer).
+wish(pl(Me, Kd, St, Ws, Os, Nw, Fs, Sd), R?, P?, K?) :- ground(Me?), ground(Ws?) |
+    random(Sd?, 10, A, S1), random(S1?, 9, K1, S2), K := K1? - 1, offers(Me?, Of), wish_1(A?, Ws?, Of?, pl(Me?, Kd?, St?, Ws?, Os?, Nw?, Fs?, S2?), R, P).
+procedure wish_1(Integer?, Vols?, Offers?, Player?, Request, Player).
+wish_1(1, [I|Is], _, pl(Me, Kd, St, Ws, Os, Nw, _, Sd), cancel(J?), pl(Me?, Kd?, St?, Ws?, Os?, Nw?, [], S1?)) :- ground(I?), ground(Is?) | len([I?|Is?], 0, L), random(Sd?, L?, N, S1), nth_of(N?, [I?|Is?], I?, J).
+wish_1(_, _, Of, P, R?, P1?) :- otherwise, ground(Of?) | implied(Of?, P?, P2, F), wish_2(F?, Of?, P2?, R, P1).
+%% After a cancel the person may request each undertaking again.  An act that is found, if any.
+Found  ::= nothing ; found(Act, YesNo).
+procedure wish_2(Found?, Offers?, Player?, Request, Player).
+wish_2(found(G, B), _, P, request(I?), P1?) :- ground(G?) | vol_of(G?, I), named(B?, G?, P?, P1).
+wish_2(nothing, Of, P, R?, P1?) :- ground(Of?) | len(Of?, 0, L), tries(40, L?, Of?, P?, P2, F), wish_3(F?, P2?, R, P1).
+procedure wish_3(Found?, Player?, Request, Player).
+wish_3(found(G, B), P, request(I?), P1?) :- ground(G?) | vol_of(G?, I), named(B?, G?, P?, P1).
+wish_3(nothing, P, undertake, P?).
+%% A name for a new agent is used once.
+procedure named(YesNo?, Act?, Player?, Player).
+named(yes, _, pl(Me, Kd, St, Ws, Os, [Z|Nw], Fs, Sd), pl(Me?, Kd?, St?, Ws?, [Z?|Os?], Nw?, Fs?, Sd?)).
+named(_, _, P, P?) :- otherwise | true.
+
+%% The first undertaking that is implied, possible and not requested before.
+procedure implied(Offers?, Player?, Player, Found).
+implied([], P, P?, nothing).
+implied([offer(yes, Ss, S, Ls)|Os], P, P1?, F?) :- tried(offer(yes, Ss?, S?, Ls?), P?, P2, F1), implied_1(F1?, Os?, P2?, P1, F).
+implied([offer(no, _, _, _)|Os], P, P1?, F?) :- implied(Os?, P?, P1, F).
+procedure implied_1(Found?, Offers?, Player?, Player, Found).
+implied_1(nothing, Os, P, P1?, F?) :- implied(Os?, P?, P1, F).
+implied_1(found(G, B), Os, pl(Me, Kd, St, Ws, As, Nw, Fs, Sd), P1?, F?) :- ground(G?), ground(Fs?) | in(G?, Fs?, A), implied_2(A?, G?, B?, Os?, pl(Me?, Kd?, St?, Ws?, As?, Nw?, Fs?, Sd?), P1, F).
+procedure implied_2(YesNo?, Act?, YesNo?, Offers?, Player?, Player, Found).
+implied_2(yes, _, _, Os, P, P1?, F?) :- implied(Os?, P?, P1, F).
+implied_2(no, G, B, _, pl(Me, Kd, St, Ws, As, Nw, Fs, Sd), pl(Me?, Kd?, St?, Ws?, As?, Nw?, [G?|Fs?], Sd?), found(G?, B?)) :- ground(G?) | true.
+
+%% The first of T offers drawn at random that gives a possible act.
+procedure tries(Integer?, Integer?, Offers?, Player?, Player, Found).
+tries(0, _, _, P, P?, nothing).
+tries(_, 0, _, P, P?, nothing).
+tries(T, L, Of, pl(Me, Kd, St, Ws, As, Nw, Fs, Sd), P1?, F?) :- T? > 0, L? > 0, ground(Of?) |
+    random(Sd?, L?, J, S1), offer_at(J?, Of?, O), tried_all(O?, pl(Me?, Kd?, St?, Ws?, As?, Nw?, Fs?, S1?), P2, F1), T1 := T? - 1, tries_1(F1?, T1?, L?, Of?, P2?, P1, F).
+procedure tries_1(Found?, Integer?, Integer?, Offers?, Player?, Player, Found).
+tries_1(nothing, T, L, Of, P, P1?, F?) :- tries(T?, L?, Of?, P?, P1, F).
+tries_1(found(G, B), _, _, _, P, P?, found(G?, B?)).
+%% The J-th offer, in a list of one.
+procedure offer_at(Integer?, Offers?, Offers).
+offer_at(_, [], []).
+offer_at(J, [O|_], [O?]) :- J? =< 1 | true.
+offer_at(J, [_|Os], P?) :- J? > 1 | J1 := J? - 1, offer_at(J1?, Os?, P).
+procedure tried_all(Offers?, Player?, Player, Found).
+tried_all([], P, P?, nothing).
+tried_all([offer(yes, _, _, _)|_], P, P?, nothing).
+tried_all([offer(no, Ss, S, Ls)|_], P, P1?, F?) :- tried(offer(no, Ss?, S?, Ls?), P?, P1, F).
+
+%% An act by the offer: the literals of the local state give values, then other variables are drawn, then the computed values are found; and the act is possible if its conditions on the agent hold.
+procedure tried(Offer?, Player?, Player, Found).
+tried(offer(_, Ss, S, Ls), pl(Me, Kd, St, Ws, As, Nw, Fs, Sd), P?, F?) :- ground(Me?), ground(Kd?), ground(St?), ground(Ss?), ground(S?) |
+    lits_apart(Ls?, L1, L2), solve(L1?, Me?, Kd?, St?, [[]], E1), one_env(E1?, Sd?, E2, S1),
+    tried_1(E2?, Ss?, S?, L2?, pl(Me?, Kd?, St?, Ws?, As?, Nw?, Fs?, S1?), P, F).
+procedure tried_1(Envs?, Slots?, Shape?, Lits?, Player?, Player, Found).
+tried_1([], _, _, _, P, P?, nothing).
+tried_1([E|_], Ss, S, L2, pl(Me, Kd, St, Ws, As, Nw, Fs, Sd), pl(Me?, Kd?, St?, Ws?, As?, Nw?, Fs?, S1?), F?) :- ground(Me?), ground(Kd?), ground(St?), ground(As?), ground(Nw?) |
+    store_values(St?, V1), constants(V2), vs_app(V2?, [1, 1, 1, 1, 1, 1, 2, 2, 3|V1?], Vs), filling(Ss?, As?, Nw?, Vs?, Sd?, E?, E1, S1, B), solve(L2?, Me?, Kd?, St?, E1?, E2), tried_2(E2?, S?, B?, Me?, Kd?, St?, F).
+procedure tried_2(Envs?, Shape?, YesNo?, Agent?, Kind?, Store?, Found).
+tried_2([], _, _, _, _, _, nothing).
+tried_2([E|_], S, B, Me, Kd, St, F?) :- ground(Me?) | filled(S?, E?, G), tried_3(G?, B?, Me?, Kd?, St?, F).
+procedure tried_3(Act?, YesNo?, Agent?, Kind?, Store?, Found).
+tried_3(G, B, Me, Kd, St, F?) :- ground(G?), ground(Me?) | conds(G?, Me?, Ls), solve(Ls?, Me?, Kd?, St?, [[]], Es), some_env(Es?, A), tried_4(A?, G?, B?, F).
+procedure tried_4(YesNo?, Act?, YesNo?, Found).
+tried_4(yes, G, B, found(G?, B?)).
+tried_4(no, _, _, nothing).
+%% The literals of the local state, and the others.
+procedure lits_apart(Lits?, Lits, Lits).
+lits_apart([], [], []).
+lits_apart([has(P, Ps)|Ls], [has(P?, Ps?)|Ms?], Ns?) :- lits_apart(Ls?, Ms, Ns).
+lits_apart([self(P, A)|Ls], [self(P?, A?)|Ms?], Ns?) :- lits_apart(Ls?, Ms, Ns).
+lits_apart([num(P, Ps, A)|Ls], [num(P?, Ps?, A?)|Ms?], Ns?) :- lits_apart(Ls?, Ms, Ns).
+lits_apart([L|Ls], Ms?, [L?|Ns?]) :- otherwise | lits_apart(Ls?, Ms, Ns).
+%% One of the environments, drawn at random, in a list of one.
+procedure one_env(Envs?, Integer?, Envs, Integer).
+one_env([], Sd, [], Sd?).
+one_env([E|Es], Sd, [F?], S1?) :- ground(E?), ground(Es?) | len([E?|Es?], 0, L), random(Sd?, L?, J, S1), nth_of(J?, [E?|Es?], [], F).
+%% A value is most often 1, so that two persons often name the same thing, as if they agreed on it before.
+%% The variables that have no value yet: agents and values are drawn, and a new agent has the next name; no environment if a name is missing, and yes if a name is used.
+procedure filling(Slots?, Agents?, Agents?, Values?, Integer?, Env?, Envs, Integer, YesNo).
+filling([], _, _, _, Sd, E, [E?], Sd?, no).
+filling([other(K)|Ss], As, Nw, Vs, Sd, E, Es?, S2?, B?) :- ground(K?), ground(As?), ground(E?) | value_of(K?, E?, V), drawn_agent(V?, K?, As?, Sd?, E?, E1, S1), filling(Ss?, As?, Nw?, Vs?, S1?, E1?, Es, S2, B).
+filling([value(K)|Ss], As, Nw, Vs, Sd, E, Es?, S2?, B?) :- ground(K?), ground(Vs?), ground(E?) | value_of(K?, E?, V), drawn_value(V?, K?, Vs?, Sd?, E?, E1, S1), filling(Ss?, As?, Nw?, Vs?, S1?, E1?, Es, S2, B).
+filling([number(K)|Ss], As, Nw, Vs, Sd, E, Es?, S2?, B?) :- ground(K?), ground(E?) | value_of(K?, E?, V), drawn_value(V?, K?, [1, 2, 3], Sd?, E?, E1, S1), filling(Ss?, As?, Nw?, Vs?, S1?, E1?, Es, S2, B).
+filling([found(_)|Ss], As, Nw, Vs, Sd, E, Es?, S2?, B?) :- filling(Ss?, As?, Nw?, Vs?, Sd?, E?, Es, S2, B).
+filling([new(_)|_], _, [], _, Sd, _, [], Sd?, no).
+filling([new(K)|Ss], As, [Z|Nw], Vs, Sd, E, Es?, S2?, yes) :- filling(Ss?, As?, Nw?, Vs?, Sd?, [b(K?, Z?)|E?], Es, S2, _).
+procedure drawn_agent(Bound?, Integer?, Agents?, Integer?, Env?, Env, Integer).
+drawn_agent(bound(_), _, _, Sd, E, E?, Sd?).
+drawn_agent(unbound, K, As, Sd, E, [b(K?, V?)|E?], S1?) :- ground(As?) | len(As?, 0, L), random(Sd?, L?, J, S1), nth_of(J?, As?, none, V).
+procedure drawn_value(Bound?, Integer?, Values?, Integer?, Env?, Env, Integer).
+drawn_value(bound(_), _, _, Sd, E, E?, Sd?).
+drawn_value(unbound, K, Vs, Sd, E, [b(K?, V?)|E?], S1?) :- ground(Vs?) | len(Vs?, 0, L), random(Sd?, L?, J, S1), nth_of(J?, Vs?, none, V).
+%% The values in the local state.
+procedure store_values(Store?, Values).
+store_values([], []).
+store_values([rel(_, Rs)|St], Vs?) :- store_values(St?, V1), rows_values(Rs?, V1?, Vs).
+procedure rows_values(Rows?, Values?, Values).
+rows_values([], Vs, Vs?).
+rows_values([R|Rs], V0, Vs?) :- rows_values(Rs?, V0?, V1), vs_app(R?, V1?, Vs).
+procedure vs_app(Values?, Values?, Values).
+vs_app([], Vs, Vs?).
+vs_app([V|Us], Vs, [V?|Ws?]) :- vs_app(Us?, Vs?, Ws).
+procedure(X) len(List(X)?, Integer?, Integer).
+len([], N, N?).
+len([_|Xs], N, M?) :- integer(N?) | N1 := N? + 1, len(Xs?, N1?, M).
+%% The J-th element, or the one given if there is none.
+procedure(X) nth_of(Integer?, List(X)?, X?, X).
+nth_of(_, [], D, D?).
+nth_of(J, [X|_], _, X?) :- J? =< 1 | true.
+nth_of(J, [_|Xs], D, Y?) :- J? > 1 | J1 := J? - 1, nth_of(J1?, Xs?, D?, Y).
+
+%% --- The runs ---------------------------------------------------------------
+%% A person undertakes the contract of the protocol, and asks to meet each other person.
+procedure meets_all(Agents?, Inputs?, Inputs).
+meets_all([], In, In?).
+meets_all([B|Bs], In, [person(meet(B?))|In1?]) :- meets_all(Bs?, In?, In1).
+procedure plays(Agent?, Kind?, Agents?, Agents?, Integer?, Integer?, Shows?, Inputs, Done).
+plays(A, is_person, Bs, Nw, N, Sd, Sh, [person(undertake)|In?], D?) :- ground(Bs?) | meets_all(Bs?, In1?, In), play(N?, 3, Sh?, pl(A?, is_person, [], [], Bs?, Nw?, [], Sd?), In1, D).
+plays(A, K, Bs, Nw, N, Sd, Sh, In?, D?) :- otherwise | play(N?, 3, Sh?, pl(A?, K?, [], [], Bs?, Nw?, [], Sd?), In, D).
+%% The agents of a run: each person with two names for agents that it may create, and an agent of each name.
+Agt    ::= agt(Agent, Kind, Agents).
+Agts   ::= [] ; [Agt | Agts].
+procedure agents_all(Agents?, Agts).
+agents_all([], []).
+agents_all([A|As], [agt(A?, is_person, [Y?, Z?]), agt(Y1?, is_operated, []), agt(Z1?, is_operated, [])|Bs?]) :- string(A?) |
+    string_concat([A?, '_x'], Y0), string_concat([A?, '_y'], Z0), agent_two(Y0?, Y, Y1), agent_two(Z0?, Z, Z1), agents_all(As?, Bs).
+agents_all([_|As], Bs?) :- otherwise | agents_all(As?, Bs).
+procedure agent_two(Agent?, Agent, Agent).
+agent_two(X, X?, X?) :- ground(X?) | true.
+%% Each agent goal with its person: the sent messages, the shows, the ports of the network, and the agents of the check.
+procedure goals(Agts?, Agents?, Integer?, Integer?, Sents, Shows, Ports, Abs, Done).
+goals([], _, _, _, [], [], [], [], done).
+goals([agt(A, K, Nw)|Gs], Bs, N, Sd, Ss?, Sh?, [port(A?, In)|Ps?], [ab(A?, K?, [], [], [], [])|Cs?], D?) :- ground(A?), ground(K?), ground(Bs?), ground(N?) |
+    split_random_seed(Sd?, S1, S2), split_random_seed(S1?, S3, S4), without(A?, Bs?, Xs), plays(A?, K?, Xs?, Nw?, N?, S3?, Sa?, Rq, D1),
+    agent_of(A?, K?, S4?, Rq?, In?, Out, S0), two_shows(S0?, Sa, Sb), tagged(Out?, A?, T), goals(Gs?, Bs?, N?, S2?, T1, Sc, Ps, Cs, D2), merge(T?, T1?, Ss), merge(Sb?, Sc?, Sh), all_done(D1?, D2?, D).
+procedure run(Agents?, Integer?, Integer?, Check, Shows).
+run(As, N, Sd, C?, Sh2?) :- ground(As?) | agents_all(As?, Gs), goals(Gs?, As?, N?, Sd?, Ss, Sh, Ps, Cs, D), switch(Ss?, Ps?), two_shows(Sh?, Sh1, Sh2), check(Sh1?, D?, ck(Cs?, [], 0, []), C).
+procedure two_shows(Shows?, Shows, Shows).
+two_shows([], [], []).
+two_shows([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | two_shows(Xs?, Ys, Zs).
+%% One run, with what it shows.
+exported procedure one(Agents?, Integer?, Integer?).
+one(As, N, Sd) :- run(As?, N?, Sd?, C, Sh), send_to_user(Sh?), send_to_user([C?]).
+%% K runs, with the seeds from Sd: the number of the acts of each kind, and the faults of each.
+Count  ::= n(Constant, Integer).
+Counts ::= [] ; [Count | Counts].
+Result ::= seed(Integer, Integer, Faults, Counts).
+procedure report(Integer?, Check?, Shows?, Result).
+report(Sd, ck(_, _, N, Fs), Sh, seed(Sd?, N?, Fs?, Cs?)) :- counts(Sh?, [], Cs).
+%% How often each act is committed, by its name.
+procedure counts(Shows?, Counts?, Counts).
+counts([], Cs, Cs?).
+counts([took(_, commits(_, G))|Xs], C0, Cs?) :- named_act(G?, F), counted_one(C0?, F?, C1), counts(Xs?, C1?, Cs).
+counts([_|Xs], C0, Cs?) :- otherwise | counts(Xs?, C0?, Cs).
+counts(_, Cs, Cs?) :- when_idle | true.
+procedure counted_one(Counts?, Constant?, Counts).
+counted_one([], F, [n(F?, 1)]).
+counted_one([n(G, N)|Cs], F, [n(G?, M?)|Cs?]) :- F? =?= G?, integer(N?) | M := N? + 1.
+counted_one([C|Cs], F, [C?|Ds?]) :- otherwise | counted_one(Cs?, F?, Ds).
+exported procedure runs(Agents?, Integer?, Integer?, Integer?).
+runs(_, 0, _, _).
+runs(As, K, N, Sd) :- K? > 0, ground(N?), ground(Sd?), ground(As?) | run(As?, N?, Sd?, C, Sh), report(Sd?, C?, Sh?, R), runs_more(R?, As?, K?, N?, Sd?).
+procedure runs_more(Result?, Agents?, Integer?, Integer?, Integer?).
+runs_more(R, As, K, N, Sd) :- ground(R?), integer(K?), integer(Sd?) | send_to_user([R?]), K1 := K? - 1, S1 := Sd? + 1, runs(As?, K1?, N?, S1?).

@@ -14,7 +14,7 @@ knights_tour(N, X, Y, R?) :- integer(N?), integer(X?), integer(Y?) |
 
 % kt(Total, N, Cur, Visited, Count, R).
 procedure kt(Integer?, Integer?, KP?, KPList?, Integer?, Maybe(KPList)).
-kt(Total, N, Cur, Vis, Cnt, found(T?)) :- Cnt? =:= Total?, ground(Cur?), ground(Vis?) |
+kt(Total, _, Cur, Vis, Cnt, found(T?)) :- Cnt? =:= Total?, ground(Cur?), ground(Vis?) |
     krev([Cur?|Vis?], [], T).
 kt(Total, N, Cur, Vis, Cnt, R?) :- Cnt? < Total?, ground(Cur?), ground(Vis?), integer(N?), integer(Total?), integer(Cnt?) |
     cand(Cur?, N?, [Cur?|Vis?], Cands),

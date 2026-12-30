@@ -64,34 +64,20 @@ void main() {
         () {
       // checkedLinkedProgram checks each module for its types and then for
       // SRSW and its guards, reached or not (TGLP modules.tex, Compilation,
-      // second step), and then the linked program.  Four directories load.
-      for (final name in const ['arithmetic', 'lists', 'codes', 'mtrees']) {
-        final dir = Directory('../programs/p99/$name').absolute.path;
-        final modules = discoverProgram(dir, rootSelfGlpPath: rootSelfPath);
-        expect(() => checkedLinkedProgram(modules, rootDir: dir), returnsNormally,
-            reason: 'p99/$name');
-      }
-      // Three pass the type check and are refused for SRSW at a named clause:
-      // P99's faults, routed to P99 through Integration on 2026-10-12 (P99 is
-      // dormant).  This assertion flips when P99 fixes them, and each is then
-      // to load with the four above.  The clause named is the first fault in
-      // the order of the modules' paths (program_linker.dart, _listFiles):
-      // graphs has one in p81 and one in p84, misc one in p91 and one in p92.
-      for (final (name, words) in const [
-        ('btrees', 'p99/btrees/p60:pairsplits/4: Line 66: Variable "M" has no reader'),
-        ('graphs', 'p99/graphs/p81:expand/2: Line 19: Variable "Es" has no reader'),
-        ('misc', 'p99/misc/p91:kt/6: Line 17: Variable "N" has no reader'),
+      // second step), and then the linked program.  btrees, graphs and misc
+      // were refused for SRSW until 2026-12-29 (GLP 9d1673b7c).
+      for (final name in const [
+        'arithmetic',
+        'lists',
+        'codes',
+        'mtrees',
+        'btrees',
+        'graphs',
+        'misc',
       ]) {
         final dir = Directory('../programs/p99/$name').absolute.path;
         final modules = discoverProgram(dir, rootSelfGlpPath: rootSelfPath);
-        expect(
-            () => checkedLinkedProgram(modules, rootDir: dir),
-            throwsA(predicate((e) {
-              final s = e.toString();
-              return s.contains('SRSW violations found:') &&
-                  s.contains(words) &&
-                  !s.contains('Type checking failed');
-            }, 'refused for SRSW, not for a type: $words')),
+        expect(() => checkedLinkedProgram(modules, rootDir: dir), returnsNormally,
             reason: 'p99/$name');
       }
     });

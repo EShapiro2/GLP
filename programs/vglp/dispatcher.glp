@@ -11,10 +11,11 @@
 %% the program writes into the variable; and it binds each question it holds
 %% with the term the person's input forms, one element per submission for a
 %% stream type.  The construct process withdraws when every question it holds
-%% is answered.  A reader the program drops leaves its construct on screen,
-%% showing what the program writes into it."  (_) and the handle are out of
-%% the language (Udi, 2026-10-03; vGLP c994328, c2e8b57, as vGLP #5 Cowork
-%% reports it).
+%% is answered or closed."  And: "A question whose reader the program drops is
+%% closed, and the construct process takes it off the screen" (vGLP 0f8d032,
+%% the same paragraph, "The compilation is defined").
+%% (_) and the handle are out of the language (Udi, 2026-10-03; vGLP c994328,
+%% c2e8b57, as vGLP #5 Cowork reports it).
 %%
 %% The messages to and from the bridge are vGLP's (2026-10-01 23:55 UTC, E;
 %% the grant naming its question, vGLP #5 Cowork, 2026-10-04 09:05 UTC, C):
@@ -115,8 +116,8 @@ Deads(T) ::= [] ; [Inputs(T)? | Deads(T)].
 %% "Anonymous Variables" at c3d3fc6, no anonymous reader).
 Formed(X) ::= formed(X) ; refused.
 
-%% Every question of a construct, or of a position of it, answered and none
-%% still to come.
+%% Every question of a construct, or of a position of it, answered or closed
+%% and none still to come.
 Done ::= done.
 
 %% An ask on the ask stream: the moded interactive type as written, and the
@@ -295,8 +296,9 @@ remove_route(_, [], [], Xs, Xs?).
 %% once drawn (vGLP, Section 6.3, "The construct process": "On a grant
 %% input(Id, Pos, R) for a question W it holds and has drawn"); then it draws
 %% each view after it as it arrives, and withdraws when Done is bound, every
-%% question the construct holds answered and no question still to come, and
-%% on nothing else; once the views end it waits to withdraw, by run_end/3.
+%% question the construct holds answered or closed and no question still to
+%% come, and on nothing else; once the views end it waits to withdraw, by
+%% run_end/3.
 
 %% run_end(Id?, Done?, Ds): the view is final; wait to withdraw.
 procedure(T) run_end(Integer?, Done?, Stream(Draw(T))).

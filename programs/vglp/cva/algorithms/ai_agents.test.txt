@@ -1,0 +1,4 @@
+judges_end("bob", "wendy", [], J1). %% no
+judges_end("bob", "wendy", [rel(ward, [[]]), rel(has_guardian, [["alice"]]), rel(friend, [["alice"], ["bob"]]), rel(allowed, [['WardEnd'], ['WardSign'], ['WardForward'], ['AgentMessage']]), rel(item, [["hello"]])], J2). %% no
+judges_sign("hello", "wendy", [rel(ward, [[]]), rel(has_guardian, [["alice"]]), rel(friend, [["alice"], ["bob"]]), rel(allowed, [['WardEnd'], ['WardSign'], ['WardForward'], ['AgentMessage']]), rel(item, [["hello"]])], J3). %% unbound
+judges_forward("hello", "bob", "wendy", [rel(ward, [[]]), rel(has_guardian, [["alice"]]), rel(friend, [["alice"], ["bob"]]), rel(allowed, [['WardEnd'], ['WardSign'], ['WardForward'], ['AgentMessage']]), rel(item, [["hello"]])], J4). %% no

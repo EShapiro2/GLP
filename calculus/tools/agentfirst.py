@@ -26,19 +26,15 @@ NEW = {
     "y is furthest from x among the persons x points to": [("x sees that y is furthest from x among the persons x points to", None, False)],
     "no check-in at l is recorded on the first night while x is at the place": [("x sees that no check-in at l is recorded on the first night while x is at the place", None, False)],
     "the votes decide m according to the bylaws of z": [("z sees that the votes decide m according to the bylaws of z", None, False)],
-    "the bylaws of z entitle x to propose motions": [("x sees that the bylaws of z entitle x to propose motions", None, False)],
-    "the bylaws of z entitle x to vote on m": [("x sees that the bylaws of z entitle x to vote on m", None, False)],
     "y is the bidder on x's call c whose admissible bid has the highest score, ties broken as the terms say":
         [("x sees that y is the bidder on x's call c whose admissible bid has the highest score, ties broken as the terms say", None, False)],
-    "p suits x in z": [("x sees that p suits x in z", None, False)],
     "the current date is e, for x": [("x sees that the current date is e", None, True)],
     "n is a budget of a new post, for x": [("x sees that n is a budget of a new post", None, False)],
     "the gossip protocol forwards p to y with m of the rest of n, for x": [("x sees that the gossip protocol forwards p to y from the rest of n with m", None, True)],
-    "the gossip protocol leaves x n of p": [("x sees that the gossip protocol leaves of p the budget n", None, True)],
     "x has s as public pages": [("x has as public pages s", None, True)],
     "x has t as a first homepage": [("x has as a first homepage t", None, True)],
     "p carries the public key of k, for x": [("x sees that p carries the public key of k", None, True)],
-    "d is named by the one of p and q whose public key has the smaller hash, for x": [("x sees that the one of p and q whose public key has the smaller hash names d", None, True)],
+    "d is named by the one of p and q whose public key has the smaller hash, for x": [("x sees that the one of p and q whose public key has the smaller hash names d", None, False)],
     "n is the arbiter's fee of k, for w": [("w sees that the terms of k set the arbiter's fee at n", None, True)],
 }
 for _l in 'lj':
@@ -228,7 +224,7 @@ def agent_first(name, text, texts, parents, have):
     facts_ = [(n, a, fn) for _, n, a, fn in NUMBERS] + [("x is the author of t", "author(x,t)", False)]
     decl = "\n".join(out)
     new = [(n, a, fn) for n, a, fn in facts_ if n in used and n not in got and n + " = " not in decl]
-    have[name] = {n for n, _, _ in new}
+    have[name] = {n for n, _, _ in new} | {n for n, _, _ in facts_ if n + " = " in decl}
     if new:
         k = next((i for i, l in enumerate(out) if l.startswith("Vocabulary: ")), None)
         if k is None:
@@ -248,7 +244,25 @@ def agent_first(name, text, texts, parents, have):
                 out += ["%s: %s." % (word, "; ".join(ns)), ""]
             else:
                 out[k] = out[k][:-1] + "; " + "; ".join(ns) + "."
+    # Time declares the date (Udi, 2026-12-29 20:19 UTC) and the facts of numbers, once for each contract under it: a
+    # union has one declaration of a predicate (the Calculus, Operations on well-formed contracts, item 5; CSSN T24, 21:20 UTC)
+    for q in [DATE] + [n for _, n, _, _ in NUMBERS]:
+        if any(q + " = " in texts.get(p, "") for p in lineage(name, parents)):
+            out = [l for l in (undeclared(l, q) for l in out) if l is not None]
     return "\n".join(out)
+
+
+DATE = "x sees that the current date is e"
+
+
+def undeclared(l, phrase):
+    """The line l without the declaration of phrase; None, l declares nothing more."""
+    m = re.match(r"(Vocabulary|Computable|Functional): (.*)\.$", l)
+    if not m:
+        return l
+    its = m.group(2).split("; ")
+    keep = [t for t in its if t != phrase and not t.startswith(phrase + " = ")]
+    return l if keep == its else "%s: %s." % (m.group(1), "; ".join(keep)) if keep else None
 
 
 def lineage(n, parents):

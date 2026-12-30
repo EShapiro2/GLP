@@ -1,0 +1,5 @@
+%% The last minute of a test, and what a machine reports at a minute: the minutes up to it, and the place where the agent is.
+procedure last_minute(Integer).
+last_minute(12).
+procedure reported(Integer?, Report).
+reported(T, [upto(time, [], T?), fact(is_at, [K?])]) :- integer(T?) | K := T? // 4.

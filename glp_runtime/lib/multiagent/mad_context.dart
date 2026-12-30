@@ -29,7 +29,8 @@ import 'package:glp_runtime/wire/codec.dart'
         wireMsgKindValue,
         wireMsgKindRequest,
         wireMsgKindAcknowledgement,
-        wireMsgKindGone;
+        wireMsgKindGone,
+        messageOfFormat4;
 import 'package:glp_runtime/wire/artefact.dart' show ModuleRefusal;
 import 'package:glp_runtime/wire/payload_codec.dart'
     show GlobalNameRefusal, PayloadCodec;
@@ -56,12 +57,25 @@ class MadContext {
   /// Unique identifier for this agent (e.g., "alice", "bob")
   final String agentId;
 
-  /// The incarnation e_p of this agent (IGLP db0a117, Definition "Incarnation": "an
+  /// The incarnation e_p of this agent (IGLP eb40e65, Definition "Incarnation": "an
   /// integer e_p >= 1 of its local state, 1 at the first start of p"); a
-  /// restart after a crash opens the next ([crashRestart]).  Every global
+  /// restart after a crash opens the next ([startInIncarnation]).  Every global
   /// name the agent allocates carries it, and every message it sends.
   int get incarnation => _incarnation;
   int _incarnation = 1;
+
+  /// Start the agent afresh in incarnation [incarnation], before its boot
+  /// allocates a name: the restart after a crash, whose local state "is its
+  /// initial local state, with e_p one above the incarnation p crashed in"
+  /// (IGLP eb40e65, Definition "Restart after a Crash"), the runtime having
+  /// read the incarnation from its store and written the next one there
+  /// (Implementation Notes, "Persistence", Restart).
+  void startInIncarnation(int incarnation) {
+    if (incarnation < 1) {
+      throw ArgumentError.value(incarnation, 'incarnation', 'is below 1');
+    }
+    _incarnation = incarnation;
+  }
 
   /// The known incarnations E_p: "a partial function from agents to incarnations"
   /// (Definition "madGLP Local State"), the incarnation each message from an agent
@@ -83,7 +97,7 @@ class MadContext {
   bool hasRetiredAgent(String agent) => _retiredAgents.contains(agent);
 
   /// The link ends this agent retired, by the name of each (Definition
-  /// "Retire"): at a restart after a crash, on learning a peer's new incarnation,
+  /// "Retire"): on learning a peer's new incarnation, on retiring an agent,
   /// and on a gone.  Traffic for one is answered gone(G), "it reaches an end
   /// the agent lost" (IGLP db0a117, "Requests and Acknowledgements"), where
   /// traffic for a name the agent never held an end of, or holds one of
@@ -438,7 +452,8 @@ class MadContext {
     // Queue the assignment message, in this agent's incarnation
     final payload = PayloadCodec.createGlobalSendPayload(
         result.globalName, globalizedValue,
-        senderIncarnation: _incarnation);
+        senderIncarnation: _incarnation,
+        receiverIncarnation: result.otherIncarnation ?? 0);
 
     mp.add(OutboundMessage(
       destination: result.destination,
@@ -461,7 +476,8 @@ class MadContext {
       mp.add(OutboundMessage(
         destination: requester,
         type: MessageType.assignment,
-        payload: payload,
+        payload: PayloadCodec.withReceiverIncarnation(
+            payload, result.requesterIncarnations[requester]),
         link: result.globalName,
       ));
       _trace('[MAD $agentId] value ${result.globalName} sent to requester '
@@ -590,7 +606,9 @@ class MadContext {
       mp.add(OutboundMessage(
         destination: gn.agent,
         type: MessageType.request,
-        payload: PayloadCodec.createRequestPayload(gn, senderIncarnation: _incarnation),
+        payload: PayloadCodec.createRequestPayload(gn,
+            senderIncarnation: _incarnation,
+            receiverIncarnation: gn.incarnation),
         link: gn,
         held: true,
       ));
@@ -649,7 +667,8 @@ class MadContext {
           senderIncarnation: senderIncarnation);
     } else {
       // Case _r(p, i) := T - we localized this, search for entry
-      _handleReaderAssignment(globalName, value, fromAgent);
+      _handleReaderAssignment(globalName, value, fromAgent,
+          senderIncarnation: senderIncarnation);
     }
   }
 
@@ -1007,7 +1026,10 @@ class MadContext {
   /// appendix-guards.tex, "Networking seam"; GLP T23 and GSA T14, 2026-12-26,
   /// on audit issue 339).  An agent the new layer has already reported is then
   /// given to the stream again, as at a declaration; the others are when it
-  /// reports them.
+  /// reports them.  A state of a version before 11 was saved by a runtime
+  /// that reported the sessions over the WAN and no declared peer without
+  /// one, so its stream is given lost(K) here for each declared peer that has
+  /// no session and that it was not just given.
   void takeOffPresent() {
     for (final underlay in ProximityUnderlay.values) {
       final streams = runtime.nearbyStreams;
@@ -1022,12 +1044,21 @@ class MadContext {
     }
     final reachable = runtime.reachableStreams;
     if (!reachable.isDeclared(reachableKey)) return;
-    for (final agent in reachable.present(reachableKey)) {
+    final told = reachable.present(reachableKey).toSet();
+    for (final agent in told) {
       reachable.deliver(reachableKey, StructTerm('lost', [ConstTerm(agent)]));
       _trace('[MAD $agentId] restart: lost($agent)');
     }
-    for (final pk in _wanSessions.values) {
-      reachable.deliver(reachableKey, _presenceTerm('connected', pk));
+    for (final hex in _peerSessions.keys) {
+      reachable.deliver(
+          reachableKey, _presenceTerm('connected', PubKey.fromHex(hex)));
+    }
+    if (runtime.restoredStateVersion < 11) {
+      for (final pk in _declaredWithoutSession()) {
+        final lost = _presenceTerm('lost', pk);
+        if (told.contains('${(lost.args.single as ConstTerm).value}')) continue;
+        reachable.deliver(reachableKey, lost);
+      }
     }
   }
 
@@ -1057,25 +1088,22 @@ class MadContext {
   /// [application], null where the session is unattested.  Called by the host
   /// that binds the network, from the layer's `onPeerConnected`.
   void peerConnected(PubKey pk, Underlay underlay, Application? application) {
+    final first = !_peerSessions.containsKey(pk.hex);
     final sessions = _peerSessions.putIfAbsent(pk.hex, () => {});
     sessions.remove(underlay); // the latest report last
     sessions[underlay] = application;
-    if (underlay == Underlay.wan && !_wanSessions.containsKey(pk.hex)) {
-      _wanSessions[pk.hex] = pk;
-      _reach(_presenceTerm('connected', pk));
-    }
+    if (first) _reach(_presenceTerm('connected', pk));
   }
 
   /// The layer reported [pk] no longer reachable over [underlay].  Called by
   /// the host that binds the network, from the layer's `onPeerDisconnected`.
   void peerDisconnected(PubKey pk, Underlay underlay) {
-    if (underlay == Underlay.wan && _wanSessions.remove(pk.hex) != null) {
-      _reach(_presenceTerm('lost', pk));
-    }
     final sessions = _peerSessions[pk.hex];
     if (sessions == null) return;
     sessions.remove(underlay);
-    if (sessions.isEmpty) _peerSessions.remove(pk.hex);
+    if (sessions.isNotEmpty) return;
+    _peerSessions.remove(pk.hex);
+    _reach(_presenceTerm('lost', pk));
   }
 
   // ===========================================================================
@@ -1147,7 +1175,7 @@ class MadContext {
   /// simulation the readable name standing for it, as the seam names the
   /// sender of a message (IGLP, Remark "Agent Names"; Implementation Notes,
   /// "Simulation realisation": "a readable name stands for a key").
-  Term _presenceTerm(String functor, PubKey pk) {
+  StructTerm _presenceTerm(String functor, PubKey pk) {
     return StructTerm(functor, [ConstTerm(runtime.keyName(pk.hex))]);
   }
 
@@ -1208,29 +1236,46 @@ class MadContext {
   // AGENTS REACHABLE (Definition Seam Predicates: reachable(S))
   // ===========================================================================
   //
-  // GLP-Spec cb9df43, appendix-guards, "Networking seam": "reachable(S)
-  // assigns S a stream of the agents the networking layer connects to over
-  // the WAN: connected(K) when the layer has a session with the agent of key
-  // K over the WAN, beginning with every agent it has one with when it is
-  // declared, and lost(K) when that session ends.  A further declaration
-  // supersedes the earlier one and closes its stream, and remove(reachable)
-  // ends the declaration and closes its stream."  IGLP 0c77e47, after
-  // Definition "Seam Predicates": a reach is bridged below the madGLP layer,
-  // the stream fed serializer-fashion and closed as a place's.
+  // IGLP 7a3a34b, the paragraph after Definition "Seam Predicates":
+  // "declare(reachable(S)) assigns S a stream of the agents the layer connects
+  // to, over any underlay.  It reports connected(K) when the layer's first
+  // session with the agent of key K is established, authenticated and
+  // attested, and lost(K) when its last session with that agent ends; a
+  // declared rendezvous server is reported too, unattested.  The stream begins
+  // with connected(K) for every agent the layer has a session with when it is
+  // declared.  It reports lost(K) for each peer K that the program has declared
+  // and not retired, and with which the layer has no session, once both the
+  // peer and the stream are declared.  remove(reachable) ends the declaration,
+  // and a further declaration supersedes the earlier one; each closes the
+  // stream, as for a place."  The same text is the GLP paper's, "Networking
+  // seam" (Udi, 2026-12-29 14:43 UTC; audit issue 305).  Until then the stream
+  // had the sessions over the WAN alone, and no declared peer without one.
   //
-  // The layer reports a session over the WAN by onPeerConnected(pk, wan,
-  // application?) and its end by onPeerDisconnected(pk, wan) (GNA api.tex,
-  // Section 2.3).  The runtime keeps the agents with which the layer has a
-  // session over the WAN, so a declaration is given connected for every one
-  // when it is made.  What the layer reports is the layer's and is reported
-  // again after a restart, so the record is not part of the agent's saved
-  // state; the declaration and its stream are ([GlpRuntime.reachableStreams]).
-  // In the simulation the router reports the PAN throughout, so the stream
-  // carries nothing (IGLP 0c77e47, "Simulation realisation").
+  // The layer reports a session by onPeerConnected(pk, underlay,
+  // application?) and its end by onPeerDisconnected(pk, underlay) (GNA
+  // api.tex, Section 2.3), kept in [_peerSessions].  What the layer reports is
+  // the layer's and is reported again after a restart, so the record is not
+  // part of the agent's saved state; the declaration, its stream and the
+  // agents it was given are ([GlpRuntime.reachableStreams]).  In the
+  // simulation the router reports a connection over the PAN for an adjacent
+  // agent and over the WAN for a pair of its WAN relation.
 
-  /// The agents with which the layer has a session over the WAN, as
-  /// reported and not since ended, by key hex, in order of report.
-  final Map<String, PubKey> _wanSessions = {};
+  /// The peers the program has declared, by `declare(peer(P))`, and not
+  /// retired, with which the layer has no session, in the order declared.
+  List<PubKey> _declaredWithoutSession() => [
+        for (final d in runtime.seamDeclarations.standing)
+          if (d.kind == SeamDeclarationKind.peer &&
+              !_peerSessions.containsKey(d.args.single))
+            PubKey.fromHex(d.args.single)
+      ];
+
+  /// The program declared the peer [pk], which it had not declared or had
+  /// retired: where the layer has no session with it, the reachable stream
+  /// that stands is given `lost(K)`.  Called by `declare(peer(P))` once the
+  /// layer took the declaration.
+  void peerDeclared(PubKey pk) {
+    if (!_peerSessions.containsKey(pk.hex)) _reach(_presenceTerm('lost', pk));
+  }
 
   /// A reach the layer reported: to the host's [reachSink] where it is set,
   /// delivered at once where it is not; where no reachable declaration
@@ -1246,17 +1291,21 @@ class MadContext {
     }
   }
 
-  /// Declare a watch on the agents reachable over the WAN, its stream growing
+  /// Declare a watch on the agents reachable over any underlay, its stream growing
   /// from [streamWriterAddr], the writer of the `S` of
   /// `declare(reachable(S))`; a declaration already standing is superseded
   /// and its stream closed.  The stream is given `connected(K)` at once for
-  /// every agent with which the layer has a session over the WAN.
+  /// every agent with which the layer has a session, over any underlay, and
+  /// then `lost(K)` for each declared peer with which it has none.
   void declareReachable(HeapCell streamWriterAddr) {
     runtime.reachableStreams.declare(reachableKey, streamWriterAddr);
     _trace('[MAD $agentId] declare reachable: stream writer=$streamWriterAddr');
-    for (final pk in _wanSessions.values) {
-      runtime.reachableStreams
-          .deliver(reachableKey, _presenceTerm('connected', pk));
+    for (final hex in _peerSessions.keys) {
+      runtime.reachableStreams.deliver(
+          reachableKey, _presenceTerm('connected', PubKey.fromHex(hex)));
+    }
+    for (final pk in _declaredWithoutSession()) {
+      runtime.reachableStreams.deliver(reachableKey, _presenceTerm('lost', pk));
     }
   }
 
@@ -1528,17 +1577,16 @@ class MadContext {
   /// ([_lostEnd]); otherwise a miss is a repeat, the value applied before,
   /// and is dropped (IGLP db0a117, "Requests and Acknowledgements").
   void _handleWriterAssignment(GlobalName globalName, Term value, String fromAgent,
-      {bool authorised = false, int? senderIncarnation}) {
-    if (globalName.incarnation < _incarnation) {
-      _trace('[MAD $agentId] _handleWriterAssignment: $globalName names '
-          'incarnation ${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
-          'dropped');
+      {bool authorised = false, int senderIncarnation = 1}) {
+    if (globalName.agent == agentId &&
+        globalName.incarnation < _incarnation &&
+        _lostEnd(globalName, fromAgent, senderIncarnation)) {
       return;
     }
     final entry = wp.lookupByIndex(globalName.index);
 
     if (entry == null) {
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       // Stale drop (spec §app:requests-acks): a value matching no entry is
       // dropped. A writer-name value always finds its fixed anchor entry, so
       // a miss is provably stale — names are never reused.
@@ -1546,7 +1594,7 @@ class MadContext {
           ' — stale, dropped');
       return;
     }
-    if (senderIncarnation != null) entry.holderIncarnation ??= senderIncarnation;
+    if (!authorised) entry.holderIncarnation ??= senderIncarnation;
 
     // An assignment for a link already held is dropped, not held or reported
     // again: "A request from a requester already recorded for the link, and
@@ -1592,7 +1640,9 @@ class MadContext {
   /// Now p's gs fires and sends _r(p, i) := T to us. Search by (p, i).
   /// Per IGLP, madGLP Receive Transaction, Reader case: "Agent q searches for
   /// entry (X_q, p, i)."
-  void _handleReaderAssignment(GlobalName globalName, Term value, String fromAgent) {
+  void _handleReaderAssignment(
+      GlobalName globalName, Term value, String fromAgent,
+      {int senderIncarnation = 1}) {
     final entry = wp.findByRemote(globalName);
     if (entry == null) {
       // After forwarding, no-entry means stale (spec §app:requests-acks): the
@@ -1611,7 +1661,7 @@ class MadContext {
         return;
       }
       // An end this agent lost: answered gone (IGLP db0a117).
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       // Issue 7 / IGLP app:in-networking, Early messages: the assignment arrived before its
       // LocalizeEntry exists (possible under any non-FIFO transport). Hold it,
       // keyed by its name; localize() delivers it when it creates the
@@ -1645,7 +1695,9 @@ class MadContext {
     mp.add(OutboundMessage(
       destination: fromAgent,
       type: MessageType.acknowledgement,
-      payload: PayloadCodec.createAckPayload(globalName, senderIncarnation: _incarnation),
+      payload: PayloadCodec.createAckPayload(globalName,
+          senderIncarnation: _incarnation,
+          receiverIncarnation: globalName.incarnation),
       link: globalName,
     ));
     _trace('[MAD $agentId] _handleReaderAssignment: queued ack($globalName) '
@@ -1793,8 +1845,13 @@ class MadContext {
     }
     switch (payload[0]) {
       case wireMsgKindValue:
-        final ({GlobalName name, Term value, int? serial, int senderIncarnation})
-            received;
+        final ({
+          GlobalName name,
+          Term value,
+          int? serial,
+          int senderIncarnation,
+          int receiverIncarnation
+        }) received;
         try {
           received = PayloadCodec.deserializeValuePayload(payload);
         } on ModuleRefusal catch (refusal) {
@@ -1808,6 +1865,10 @@ class MadContext {
         }
         if (dropsMessage(fromAgent, received.senderIncarnation)) return;
         learnIncarnation(fromAgent, received.senderIncarnation);
+        if (_addressedBefore(received.name, received.receiverIncarnation,
+            fromAgent, received.senderIncarnation)) {
+          return;
+        }
         handleMadAssignment(
             globalName: received.name,
             value: received.value,
@@ -1815,7 +1876,12 @@ class MadContext {
             serial: received.serial,
             senderIncarnation: received.senderIncarnation);
       case wireMsgKindRequest || wireMsgKindAcknowledgement || wireMsgKindGone:
-        final ({int kind, GlobalName name, int senderIncarnation}) link;
+        final ({
+          int kind,
+          GlobalName name,
+          int senderIncarnation,
+          int receiverIncarnation
+        }) link;
         try {
           link = PayloadCodec.decodeLinkPayload(payload);
         } on GlobalNameRefusal catch (refusal) {
@@ -1825,6 +1891,11 @@ class MadContext {
         }
         if (dropsMessage(fromAgent, link.senderIncarnation)) return;
         learnIncarnation(fromAgent, link.senderIncarnation);
+        if (link.kind != wireMsgKindGone &&
+            _addressedBefore(link.name, link.receiverIncarnation, fromAgent,
+                link.senderIncarnation)) {
+          return;
+        }
         switch (link.kind) {
           case wireMsgKindRequest:
             handleRequest(link.name, fromAgent, senderIncarnation: link.senderIncarnation);
@@ -1843,9 +1914,8 @@ class MadContext {
   }
 
   // =========================================================================
-  // Incarnations: learning a peer's, retiring link ends, the restart after a crash
-  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State", "Retire" and
-  // "Restart after a Crash")
+  // Incarnations: learning a peer's, retiring link ends
+  // (IGLP db0a117, Definitions "Incarnation", "madGLP Local State" and "Retire")
   // =========================================================================
 
   /// A message from [agent] carrying the incarnation [incarnation] is applied: E_p(agent)
@@ -1958,6 +2028,8 @@ class MadContext {
   /// the link in M_q.  Nothing else changes at q").
   void handleGone(GlobalName name, String fromAgent) {
     _trace('[MAD $agentId] gone($name) from $fromAgent');
+    // A cold call's name is of no link: it has no end to retire.
+    if (name.isSerializer) return;
     retireEnd(name);
   }
 
@@ -2024,66 +2096,44 @@ class MadContext {
   /// the agent answers gone([name]) to the sender, "which retires its own
   /// end of the link" (IGLP db0a117, "Requests and Acknowledgements"), and
   /// true is returned; false where the agent never had the end, or has it.
-  bool _lostEnd(GlobalName name, String fromAgent) {
-    if (!_retiredEnds.contains(name)) return false;
+  bool _lostEnd(GlobalName name, String fromAgent, int incarnation) {
+    if (!_retiredEnds.contains(name) &&
+        !(name.agent == agentId && name.incarnation < _incarnation)) {
+      return false;
+    }
+    _answerGone(name, fromAgent, incarnation);
+    return true;
+  }
+
+  /// Answer gone([name]) to [toAgent], addressed to [incarnation], the one its
+  /// message carried.
+  void _answerGone(GlobalName name, String fromAgent, int incarnation) {
     _trace('[MAD $agentId] traffic for the lost end $name from $fromAgent: '
         'answered gone');
     mp.add(OutboundMessage(
       destination: fromAgent,
       type: MessageType.gone,
-      payload: PayloadCodec.createGonePayload(name, senderIncarnation: _incarnation),
+      payload: PayloadCodec.createGonePayload(name,
+          senderIncarnation: _incarnation, receiverIncarnation: incarnation),
     ));
-    return true;
   }
 
-  /// The restart after a crash (IGLP db0a117, Definition "Restart after a
-  /// Crash": the local state at the restart "is its local state at its last
-  /// suspension ... with e_p incremented by one and every link end of p
-  /// retired but the serializer entry"): the next incarnation is opened, every
-  /// entry but the serializer's, every record, every global_send goal and
-  /// every pending value is retired, with the messages of their links, what
-  /// was held, recorded or reported of them, and the early assignments; the
-  /// cold calls left in M_p are sent in the new incarnation ("the incarnation its sender
-  /// is in when it sends it").  The known incarnations stand.  Returns the names of
-  /// the ends retired.
-  List<GlobalName> crashRestart() {
-    _incarnation++;
-    _trace('[MAD $agentId] restart after a crash: incarnation $_incarnation, every link '
-        'end retired');
-    final retired = <GlobalName>[];
-    final entries = wp.retireAllButSerializer();
-    for (final (index, _) in entries.globalize) {
-      retired.add(GlobalName.writer(agentId, index, incarnation: _incarnation - 1));
-    }
-    for (final e in entries.localize) {
-      retired.add(e.name);
-    }
-    for (final rec in up.retireAll()) {
-      globalSendRegistry.removeGoalFor(rec.writerAddr);
-      runtime.heap.removeBindCallback(rec.writerAddr);
-      retired.add(rec.name);
-    }
-    for (final goal in globalSendRegistry.retireWhere((_) => true)) {
-      runtime.heap.removeBindCallback(goal.readerAddr);
-      retired.add(goal.globalName);
-    }
-    retired.addAll(_pendingReaderValues.keys);
-    _pendingReaderValues.clear();
-    for (final name in retired) {
-      _endRetired(name);
-    }
-    // What remains held or reported is of ends this agent never had.
-    _retiredEnds.addAll(_heldReaderAssignments.keys);
-    _heldReaderAssignments.clear();
-    _heldAssignments.clear();
-    _heldRequests.clear();
-    _requestPairs.clear();
-    _reportedLinks.clear();
-    for (final m in mp.all.toList()) {
-      if (m.link != null) mp.remove(m);
-    }
-    mp.withSenderIncarnation(_incarnation);
-    return retired;
+  /// Whether a value, a request or an acknowledgement from [fromAgent] for the
+  /// link [name], carrying the incarnation [incarnation] of its sender, is
+  /// addressed to an incarnation of this agent before its current one,
+  /// [addressed], 0 where it is addressed to none; it is then answered gone:
+  /// "Agent q applies no value, request or acknowledgement addressed to an
+  /// earlier incarnation of q: it adds (gone(G), p) to M'_q for the name G of
+  /// the message, and nothing else changes at q" (IGLP 0e14c4a, Definition
+  /// "madGLP Send Transaction").  By it the agent recognises a value for an end
+  /// it lost in a crash (Implementation Notes, "Early messages").
+  bool _addressedBefore(
+      GlobalName name, int addressed, String fromAgent, int incarnation) {
+    if (addressed == 0 || addressed >= _incarnation) return false;
+    _trace('[MAD $agentId] $name is addressed to incarnation $addressed, '
+        'before this agent\'s $_incarnation');
+    _answerGone(name, fromAgent, incarnation);
+    return true;
   }
 
   /// Handle req(_r(p, i)) — we are the anchor p (madGLP Receive, Request
@@ -2096,10 +2146,9 @@ class MadContext {
     _trace('[MAD $agentId] handleRequest: req($globalName) from $fromAgent '
         'in incarnation $senderIncarnation');
     final key = globalName;
-    if (globalName.agent == agentId && globalName.incarnation < _incarnation) {
-      _trace('[MAD $agentId] handleRequest: $globalName names incarnation '
-          '${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
-          'dropped');
+    if (globalName.agent == agentId &&
+        globalName.incarnation < _incarnation &&
+        _lostEnd(globalName, fromAgent, senderIncarnation)) {
       return;
     }
 
@@ -2119,7 +2168,7 @@ class MadContext {
     // troubling the program: "A request for a closed link is dropped."  One
     // for an end this agent lost is answered gone.
     if (!_readerLinkIsLive(globalName)) {
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       _trace('[MAD $agentId] handleRequest: $globalName matches nothing — '
           'stale request dropped');
       return;
@@ -2215,15 +2264,14 @@ class MadContext {
   /// link is dropped.
   void handleAck(GlobalName globalName, String fromAgent,
       {int senderIncarnation = 1}) {
-    if (globalName.agent == agentId && globalName.incarnation < _incarnation) {
-      _trace('[MAD $agentId] handleAck: $globalName names incarnation '
-          '${globalName.incarnation}, before this agent\'s $_incarnation — stale, '
-          'dropped');
+    if (globalName.agent == agentId &&
+        globalName.incarnation < _incarnation &&
+        _lostEnd(globalName, fromAgent, senderIncarnation)) {
       return;
     }
     final removed = _pendingReaderValues.remove(globalName);
     if (removed == null) {
-      if (_lostEnd(globalName, fromAgent)) return;
+      if (_lostEnd(globalName, fromAgent, senderIncarnation)) return;
       _trace('[MAD $agentId] handleAck: ack($globalName) matches no pending '
           'value — stale, dropped');
       return;
@@ -2269,7 +2317,8 @@ class MadContext {
     mp.add(OutboundMessage(
       destination: holder,
       type: MessageType.assignment,
-      payload: pending.payload,
+      payload:
+          PayloadCodec.withReceiverIncarnation(pending.payload, incarnation),
       link: key,
     ));
   }
@@ -2528,7 +2577,9 @@ class MadContext {
     _pendingReaderValues.clear();
     for (var i = r.uint(); i > 0; i--) {
       final name = GlobalName.restore(r);
-      final payload = r.bytes();
+      // A state before version 11 holds messages of code-format version 4.
+      final saved = r.bytes();
+      final payload = r.version < 11 ? messageOfFormat4(saved) : saved;
       final destination = r.str();
       final holderIncarnation = r.boolean() ? r.uint() : null;
       final nested = [for (var j = r.uint(); j > 0; j--) GlobalName.restore(r)];
@@ -2637,6 +2688,16 @@ class MadContext {
     _extractTermVars(term, vars);
     _trace('[MAD $agentId] send: found ${vars.length} variables in term');
 
+    // The incarnation of the receiver the message is addressed to: "a cold
+    // call from p to q is addressed to E_p(q)", and a value on a link to the
+    // one the link's end records, the name's for an imported writer (IGLP
+    // 0e14c4a, after Definition "madGLP Local State").
+    final int? addressedTo = gnIndex == 0
+        ? _knownIncarnations[destAgent]
+        : isWriter
+            ? gnIncarnation
+            : null;
+
     // Globalize the term for the destination agent
     // This creates entries for writers and spawns global_send goals for readers
     final globalizeResult = globalize(
@@ -2646,6 +2707,7 @@ class MadContext {
       remoteAgent: destAgent,
       table: wp,
       records: up,
+      remoteIncarnation: addressedTo,
     );
 
     // Register the spawned global_send goals for readers
@@ -2685,12 +2747,15 @@ class MadContext {
       _trace('[MAD $agentId] send: serializer case, wrapping in list cell, '
           'serial $serial of incarnation $_incarnation');
       payload = PayloadCodec.createSerializerPayload(globalName, globalizedTerm,
-          serial: serial, senderIncarnation: _incarnation);
+          serial: serial,
+          senderIncarnation: _incarnation,
+          receiverIncarnation: addressedTo ?? 0);
     } else {
       // Normal case: send directly
       _trace('[MAD $agentId] send: normal case, sending directly');
       payload = PayloadCodec.createGlobalSendPayload(globalName, globalizedTerm,
-          senderIncarnation: _incarnation);
+          senderIncarnation: _incarnation,
+          receiverIncarnation: addressedTo ?? 0);
     }
 
     // Queue the message for delivery

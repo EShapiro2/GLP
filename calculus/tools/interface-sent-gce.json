@@ -21,7 +21,9 @@
   "Decide: Carol [Decide] <ruling>"
  ],
  "Foundation": [
-  "Look: 🎗️, care"
+  "Look: 🎗️, care",
+  "Join: Bob [Join] <act>",
+  "  Alice: Bob asks to become a participant of Orga."
  ],
  "Funded DAO": [
   "Look: 💰, governance",
@@ -54,7 +56,9 @@
   "  Alice [Revoke own]"
  ],
  "Partnership": [
-  "Look: 🖇️, money"
+  "Look: 🖇️, money",
+  "Join: Bob [Join] <act>",
+  "  Alice: Bob asks to become a participant of Orga."
  ],
  "Recommendations": [
   "Look: ⭐, social",
@@ -81,8 +85,8 @@
   "Look: ⚠️, governance",
   "Warn: Alice [Warn] <case>",
   "Answer: Bob [Answer] <text>",
-  "Withdrawal: Alice [Withdraw] <case>",
-  "  Carol [Annul] <motion> <case> <day>",
+  "Withdrawal: Alice [Withdraw]",
+  "  Carol [Annul] <motion>",
   "Expel: Alice [Expel]",
   "  Carol [Officer expel]"
  ],

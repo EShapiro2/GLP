@@ -1,0 +1,2 @@
+Digital Place
+Digital Place inherits Place, and is a subcontract of Digital Time.

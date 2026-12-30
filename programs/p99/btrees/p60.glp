@@ -63,8 +63,8 @@ nsplits(M, H1, H2, Sp?) :-
 
 % All sp(A, Ha, B, Hb) with A + B = M within the node bounds of the heights.
 procedure pairsplits(Integer?, Integer?, Integer?, NSpList).
-pairsplits(M, Ha, Hb, []) :- Ha? < 0 | true.
-pairsplits(M, Ha, Hb, []) :- Ha? >= 0, Hb? < 0 | true.
+pairsplits(_, Ha, _, []) :- Ha? < 0 | true.
+pairsplits(_, Ha, Hb, []) :- Ha? >= 0, Hb? < 0 | true.
 pairsplits(M, Ha, Hb, Sp?) :- Ha? >= 0, Hb? >= 0, integer(M?), integer(Ha?), integer(Hb?) |
     minn(Ha?, MinA),
     maxn(Ha?, MaxA),

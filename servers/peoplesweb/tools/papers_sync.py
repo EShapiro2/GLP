@@ -31,7 +31,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from papers import FIXES, ONLY_SOURCES, SOURCES, arxiv_of, pdf_name  # noqa: E402
+from papers import ANONYMOUS_ONLY, FIXES, ONLY_SOURCES, SOURCES, arxiv_of, pdf_name  # noqa: E402
 
 OUT = os.environ.get('PAPERS_DIR', '/var/lib/glp/papers')
 SRC = os.environ.get('PAPERS_SRC', '/var/lib/glp/papers-src')
@@ -156,6 +156,9 @@ def main():
             if m:
                 st['title'] = re.sub(r'\s+', ' ', re.sub(r'\\[a-zA-Z]+\s*|[{}~]', lambda x: ' ' if x.group(0) == '~' else '', m.group(1))).strip()
             st['anonymous'] = bool(re.search(r'\\documentclass\[[^\]]*\banonymous\b', tex) or re.search(r'\\author\{\s*Anonymous', tex))
+            # Before the build, so that no PDF with the authors' names is made, and the last one stays.
+            if d in ANONYMOUS_ONLY and not st['anonymous']:
+                raise RuntimeError(f"{s['main']} is not anonymous: not built")
             head = run(['git', 'rev-parse', 'HEAD'], cwd=path).stdout.strip()
             changed = run(['git', 'log', '-1', '--format=%cI'], cwd=path).stdout.strip()
             target = os.path.join(OUT, name + '.pdf')

@@ -898,3 +898,23 @@ test43_redeemer_refused(R1?, R2?, R3?, R4?, R5?, ReplyI?, P5?) :-
 %%           P5 = [invited(alice, 7, ReplyI)]; no peer_address/2 call
 
 %% =============================================================================
+%% Test 44: a person who redeems a link of their own is refused
+%% =============================================================================
+%%
+%% The layer observes alice at addr_a and bob at addr_b.  alice redeems her
+%% own serial 7: she is refused, and the serial is left unused (Rendezvous:3,
+%% "Bob may present to Dave an invitation link of Alice's").  bob then redeems
+%% it: he is told alice's address and alice his, and the serial is used.
+
+exported procedure test44_redeem_own_link(SignalReply, SignalReply,
+                                          SignalReply, PendingList).
+test44_redeem_own_link(ReplyI?, R1?, R2?, P2?) :-
+    rv_agent # redeem_addresses(alice, alice, 7, 1000, address(addr_a),
+        address(addr_a), R1, [invited(alice, 7, ReplyI)], P1),
+    rv_agent # redeem_addresses(alice, bob, 7, 1000, address(addr_a),
+        address(addr_b), R2, P1?, P2).
+
+%% Expected: R1 = rejected, ReplyI = punch(bob, addr_b),
+%%           R2 = punch(alice, addr_a), P2 = [used(alice, 7, 1000)]
+
+%% =============================================================================

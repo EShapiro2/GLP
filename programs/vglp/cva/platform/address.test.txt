@@ -1,0 +1,3 @@
+%% For a test: the networking layer observes each agent at one address.
+procedure observed(Agent?, PeerAddress).
+observed(_, address('192.0.2.1:4000')).

@@ -1,3 +1,5 @@
 Partnership
 Interface pragmas.
 Look: 🖇️, money
+Join: Bob [Join]
+  Alice: Bob asks to become a participant of Orga.

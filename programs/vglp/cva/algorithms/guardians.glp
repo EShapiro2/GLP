@@ -1,0 +1,4 @@
+%% The algorithm of the computable phrase of Guardians (GSC; IVMAT, Appendix B, "Computable phrases", kind 2).  The form is in ../compiler/README.md.
+%% "z judges to end the friendship with y": a ward judges to end no friendship, unless the contract of its kind has another rule (GSC T24, 2026-12-30).
+exported procedure judges_end(Value?, Agent?, Store?, YesNo).
+judges_end(_, _, _, no).

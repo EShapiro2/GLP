@@ -1,0 +1,7 @@
+link_serial(7, S1). %% bound(7)
+link_expired(100, 160, X1). %% no
+link_expired(100, 161, X2). %% yes
+permission_at_server("rv", P1). %% yes
+permission_at_server("other", P2). %% no
+permission_for("alice", R1). %% yes
+permission_for("bob", R2). %% no

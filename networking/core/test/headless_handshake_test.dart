@@ -17,7 +17,7 @@ typedef _Carried = ({bool fromCaller, int type, int? kind});
 
 /// A loopback UDP relay in front of the callee that records what it carries
 /// in each direction, and drops what [drop] picks. The frame's type byte is in
-/// the clear, and a handshake envelope opens with the version and the kind.
+/// the clear, and a handshake envelope opens with the versions and the kind.
 class _Relay {
   _Relay._(this._socket, this._calleePort) {
     _socket.listen((event) {
@@ -63,11 +63,16 @@ class _Relay {
   int get port => _socket.port;
   String get address => '127.0.0.1:$port';
 
+  /// Where a handshake envelope's kind stands in a packet: after the packet's
+  /// header and the sender's version declaration.
+  static const int _kindAt = GrassrootsPacket.headerSize + LayerVersions.length;
+
   static _Carried _describe(bool fromCaller, Uint8List data) => (
         fromCaller: fromCaller,
         type: data.isEmpty ? -1 : data[0],
-        kind: data.length > 7 && data[0] == PacketType.noiseHandshake.value
-            ? data[7]
+        kind: data.length > _kindAt &&
+                data[0] == PacketType.noiseHandshake.value
+            ? data[_kindAt]
             : null,
       );
 
@@ -328,8 +333,7 @@ void main() {
     // A version-6 peer opens contact with its ANNOUNCE and an XX message 1
     // in the envelope of its version.
     final handler = ProtocolHandler(identity: v6Id, sodium: sodium!);
-    final record = handler.createAnnouncePayload();
-    final signed = record.sublist(0, 34)..setRange(32, 34, [0, 6]);
+    final signed = Uint8List.fromList([...v6Id.publicKey, 0, 6]);
     final v6Announce = GrassrootsPacket(
       type: PacketType.announce,
       payload: Uint8List.fromList([...signed, ...handler.signBytes(signed)]),

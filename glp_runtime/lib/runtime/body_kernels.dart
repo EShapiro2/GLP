@@ -1423,10 +1423,15 @@ String? _groundString(GlpRuntime rt, Object? arg) {
 /// "Seam Predicates", 72b5efa).  `none` is a value and not a failure, as
 /// signature/2's `unsigned` is.  Until 2026-10-09 the kernel bound the bare
 /// address and aborted where the layer observed none.  P is the peer's name,
-/// which over a real network is its public key (§Agent Names), presented as 64
-/// lowercase hex characters.  Where no layer is bound, A is `none` whatever P
-/// names: a layer that observes nothing observes no address for any peer
-/// ("One interface", 6ba0329).
+/// its key, or in a simulation a readable name standing for one ([_peerKey]),
+/// every key the seam gives a program in a simulation being the readable name
+/// standing for it (IGLP, "Simulation realisation"), where "peer_address(P,
+/// A) assigns A address(S), S the readable name standing for P, where the
+/// agent and P are a pair of the WAN relation, and none otherwise" (Udi,
+/// 2026-12-04 06:46 UTC); until 2026-12-05 P was read as 64 hex characters
+/// alone, the simulation not providing peer_address/2.  Where no layer is
+/// bound, A is `none` whatever P names: a layer that observes nothing
+/// observes no address for any peer ("One interface", 6ba0329).
 BodyKernelResult peerAddressKernel(GlpRuntime rt, List<Object?> args) {
   if (args.length != 2) {
     return kernelAbort('[ABORT] \'_peer_address\'/2: expected 2 arguments, got ${args.length}');
@@ -1441,12 +1446,10 @@ BodyKernelResult peerAddressKernel(GlpRuntime rt, List<Object?> args) {
   final seam = _seamLayer(rt);
   if (seam == null) return bindResult(rt, args[1], ConstTerm('none'));
 
-  final PubKey pk;
-  try {
-    pk = PubKey.fromHex(name);
-  } catch (e) {
-    return kernelAbort('[ABORT] \'_peer_address\'/2: peer name $name is not a 64-character '
-        'hex public key: $e');
+  final pk = _peerKey(seam.network, name);
+  if (pk == null) {
+    return kernelAbort('[ABORT] \'_peer_address\'/2: $name names no peer: neither a '
+        '64-character hex public key nor an agent the layer names');
   }
 
   final String? address;
@@ -1700,7 +1703,9 @@ BodyKernelResult _declarePeer(GlpRuntime rt, List<Term> a) {
   return _peerCall(rt, who, what, a[0],
       (network, pk) {
     network.putKnownPeer(pk);
+    final first = !rt.seamDeclarations.hasPeer(pk.hex);
     rt.seamDeclarations.peer(pk.hex);
+    if (first && ctx is MadContext) ctx.peerDeclared(pk);
   });
 }
 
@@ -1847,7 +1852,7 @@ BodyKernelResult _removeNearby(GlpRuntime rt, List<Term> a) {
   return BodyKernelResult.success;
 }
 
-/// `declare(reachable(S))`: assign S a stream of the agents the layer connects to over the WAN, `connected(K)` when the layer has a session with the agent of key K over the WAN, beginning with every agent it has one with when it is declared, and `lost(K)` when that session ends; a further declaration supersedes the earlier one and closes its stream (GLP-Spec cb9df43, appendix-guards, "Networking seam"; IGLP 0c77e47, Definition "Seam Predicates" and the paragraph after it).  The stream is fed and closed as a place's, by the runtime's bookkeeping ([GlpRuntime.reachableStreams]); what feeds it is what the layer reports, `onPeerConnected` and `onPeerDisconnected` over the WAN ([MadContext.declareReachable]).
+/// `declare(reachable(S))`: assign S a stream of the agents the layer connects to, over any underlay: `connected(K)` when the layer's first session with the agent of key K is established and `lost(K)` when its last ends, beginning with `connected(K)` for every agent it has a session with when it is declared, and `lost(K)` for each peer K declared and not retired with which it has none, once both the peer and the stream are declared; a further declaration supersedes the earlier one and closes its stream (IGLP 7a3a34b, the paragraph after Definition "Seam Predicates"; audit issue 305).  The stream is fed and closed as a place's, by the runtime's bookkeeping ([GlpRuntime.reachableStreams]); what feeds it is what the layer reports, `onPeerConnected` and `onPeerDisconnected` ([MadContext.declareReachable]), and the peers declared ([MadContext.peerDeclared]).
 ///
 /// Where no layer is bound the declaration stands all the same, and its stream carries nothing (IGLP 0c77e47, Implementation Notes, "One interface": "a nearby or reachable declaration stands and its stream carries nothing").
 BodyKernelResult _declareReachable(GlpRuntime rt, List<Term> a) {

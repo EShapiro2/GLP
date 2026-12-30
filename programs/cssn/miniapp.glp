@@ -20,7 +20,7 @@ miniapp(Id, Ui, ch(Down, Up?)) :-
     upward(Closed?, Invites?, Up).
 
 %% The program's output to its person, the thread, on the dispatcher's channel to the program, which draws it as construct 0 (vGLP, "The canonical compilation").
-procedure to_person(Channel(Stream(_), Stream(Output))?, Stream(Output)?).
+procedure to_person(Channel(Stream(Input(Drawn)), Stream(Output))?, Stream(Output)?).
 to_person(ch(_, O?), O).
 
 %% =============================================================================
