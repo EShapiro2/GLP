@@ -305,12 +305,12 @@ class LocalizeResult {
 ///
 /// Definition Globalize (IGLP, madglp.tex):
 /// - Case 1. If Y is a writer: create entry (Y, q) at index i, replace with
-///   _w(p, i). If p has a global_send goal that Globalize spawned for Y? and a
-///   name _r(p, j), then i = j. Otherwise i is the next index. No goal is
-///   spawned.
+///   _w(p, i). No goal is spawned.
 /// - Case 2. If Y? is a reader: replace with _r(p, i), spawn
-///   global_send(Y?, _r(p,i), q). If p has an entry (Y, q') at an index j > 0,
-///   then i = j. Otherwise i is the next index. No entry is created.
+///   global_send(Y?, _r(p,i), q). No entry is created.
+/// - In cases 1 and 2, "i is the next index, unless p has the entry or the goal
+///   of the name that it gave to the other end of the pair: then i is the index
+///   of that name."
 /// - Case 3. If Y? is the reader of an imported pair — its paired writer
 ///   carries a LocalizeEntry (Y, o, k) with anchor o — replace with the
 ///   original name _r(o, k) and remove the entry: the name is forwarded, no
@@ -360,9 +360,9 @@ GlobalizeResult globalize({
 
       // Case 1 — writer: create entry, no spawn
       // Spec: "create entry (Y, q) at index i in W'_p, and replace Y in T_p↑
-      //        with _w(p, i). If p has a global_send goal that Globalize
-      //        spawned for Y? and a name _r(p, j), then i = j. Otherwise i is
-      //        the next index."
+      //        with _w(p, i)", i the index of the name p gave Y?, while p has
+      //        its goal.  A goal is kept by the variable it was spawned for: once
+      //        V := Y?, the goal of V? is no goal of Y?.
       // Entry stores the writer address Y for later binding when value arrives.
       // A goal of Y that Localize spawned has a record, and is case 4.
       final goal = goals.getGoalFor(v.writerAddr)?.globalName;
@@ -389,9 +389,8 @@ GlobalizeResult globalize({
 
     // Case 2 — reader: spawn global_send, no entry
     // Spec: "replace Y? in T_p↑ with _r(p, i), and spawn goal
-    //        global_send(Y?, _r(p,i), q) into p's resolvent. If p has an entry
-    //        (Y, q') at an index j > 0, then i = j. Otherwise i is the next
-    //        index."
+    //        global_send(Y?, _r(p,i), q) into p's resolvent", i the index of the
+    //        name p gave Y, while p has its entry.
     final at = table.indexOfWriter(v.writerAddr);
     final index = at ?? table.allocateIndex();
     spawnedAt[v.writerAddr] = index;

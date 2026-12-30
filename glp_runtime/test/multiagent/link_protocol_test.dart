@@ -215,6 +215,26 @@ void main() {
       });
     }
 
+    for (final to in ['q', 'r']) {
+      test('but Y has a new index where p exported V? and then assigned V := Y?, '
+          'the name being of the pair of V: Y goes to $to', () {
+        final net = _Net(['p', 'q', 'r']);
+        final (v, vr) = net['p'].pair();
+        final (y, yr) = net['p'].pair();
+        net.send('p', 'q', [vr]);
+        expect(net.lastNames, ['_r(p, 1, 1)']);
+        net.bind('p', v, yr);
+        net.send('p', to, [y]);
+        expect(net.lastNames, isNot(['_w(p, 1, 1)']));
+        net.settle();
+        final atQ = net['q'].next().single;
+        net.bind(to, net[to].next().single, ConstTerm(7));
+        net.settle();
+        expect(net['q'].value(atQ), 7);
+        net.expectNothingLeft();
+      });
+    }
+
     test('an end that came back, and is exported again while the other end is '
         'away, has its name again', () {
       final net = _Net(['p', 'q', 'r', 's']);
