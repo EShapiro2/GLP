@@ -95,6 +95,8 @@ RULES = [
     # GRH item 3 (Udi 2026-12-19 09:37 UTC, GRH marked.md items 11 to 13): Overlay and Auction are subcontracts; Second-Score Auction inherits from Local Overlay and Auction
     ('Overlay', 'contract.txt', 'Overlay inherits from Friendship.', 'Overlay is a subcontract of Friendship.'),
     ('Overlay', 'logic-pragmas.txt', 'Overlay extends Friendship.', 'Overlay is a subcontract of Friendship.'),
+    # its persons are persons, also in a union with wards (GRH T6, 2026-12-30)
+    ('Overlay', 'logic-pragmas.txt', 'Alice may point to Bob, provided Alice and Bob are friends.', 'Alice may point to Bob, provided Alice is a person, Bob is a person and Alice and Bob are friends.'),
     ('Auction', 'contract.txt', 'Auction inherits from Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
     ('Auction', 'logic-pragmas.txt', 'Auction extends Local Overlay.', 'Auction is a subcontract of Local Overlay.'),
     ('Second-Score Auction', 'contract.txt', 'Second-Score Auction inherits from Auction.', 'Second-Score Auction inherits from Local Overlay and Auction.'),
