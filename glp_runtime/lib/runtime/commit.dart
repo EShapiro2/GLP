@@ -91,10 +91,8 @@ class CommitOps {
       heap.firePendingCallback(writerAddr);
     }
 
-    // And every observer whose writer this commit made known by resolving a
-    // chain rather than by a bind call — the waking a `global_send` goal would
-    // get from the suspension machinery if it were a goal (heap.fireBoundCallbacks).
-    heap.fireBoundCallbacks();
+    // And, at the first commit after a restart, the callbacks it put back.
+    heap.fireRestoredCallbacks();
 
     return activations;
   }
