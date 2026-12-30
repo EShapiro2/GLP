@@ -153,9 +153,6 @@ class HeapFCP {
   /// Check if address is a reader cell
   bool isReader(HeapCell addr) => addr.tag == CellTag.RoTag;
 
-  /// Check if address is a value cell (bound to ground)
-  bool isValue(HeapCell addr) => addr.tag == CellTag.ValueTag;
-
   // ==========================================================================
   // Pointer Navigation (IGLP app:in-heap, Variable pairs)
   // ==========================================================================
@@ -735,26 +732,6 @@ class HeapFCP {
   // ==========================================================================
   // Reader methods
   // ==========================================================================
-
-  /// Check if a reader is bound: its paired writer is fully bound, or is a
-  /// value cell, its tag changed by the binding ([bindWriter]).
-  bool isReaderBound(HeapCell readerAddr) {
-    final cell = readerAddr;
-    if (cell.tag != CellTag.RoTag) return false;
-
-    final c = cell.content;
-    if (c is Pointer) {
-      final targetCell = c.targetAddr;
-      if (targetCell.tag == CellTag.WrtTag) {
-        // Its writer unbound, or bound to a reader: follow it
-        return isFullyBound(targetCell);
-      } else if (targetCell.tag == CellTag.ValueTag) {
-        // Its writer bound to a value
-        return true;
-      }
-    }
-    return false;
-  }
 
   /// Get value for a bound reader
   ///
