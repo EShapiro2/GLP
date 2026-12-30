@@ -539,6 +539,13 @@ RULES = [
     ('Shareholding Corporation', 'logic-pragmas.txt', '; x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n)', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'Bob holds a share of Orga, Bob holds Held shares of Orga', 'Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga'),
     ('Programs', 'logic-pragmas.txt', '= participant(x,p,z,y)', '= program_participant(x,p,z,y)'),     # Organisation has participant (GCE T7, 2026-12-29 22:24 UTC; GSA T15)
+    # no literal of the Calculus (Definition Syntax) counts atoms, so "x points to more than d persons" is computable, with d a number of the contract (GRH T5, 2026-12-30 03:42 UTC)
+    ('Local Overlay', 'logic-pragmas.txt', 'only if the bound is d, Alice points to more than d persons', 'only if Alice points to more than d persons'),
+    ('Local Overlay', 'logic-pragmas.txt', 'Vocabulary: the bound is n, for x = bound(x,n);', 'Vocabulary: x points to more than d persons = over_bound(x);'),
+    ('Local Overlay', 'logic-pragmas.txt', 'Environment: the bound is n, for x;', 'Environment: x points to more than d persons;'),
+    # and so of the two other contracts printed here that counted atoms, each in the words that it had
+    ('Consensus DAO', 'logic-pragmas.txt', "Alice holds the votes of more than 0 persons against Prop of Alice's Delos", "Alice holds any's vote against Prop of Alice's Delos"),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w).', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w); x has a w-pointer to fewer than d persons = few_pointers(x,w).\nEnvironment: x has a w-pointer to fewer than d persons.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -1111,6 +1118,8 @@ IMP = 'implementation-pragmas.txt'
 IMP_RULES = {
     # the owner's text has them all: GLP branch claude/project-thread-4dxepw 543d25b85 (GSA T15, 2026-12-30)
     'Directory': [], 'Rendezvous': [], 'Digital Encounters': [], 'Digital Time': [], 'Digital Place': [],
+    # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
+    'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
 }
 
 
