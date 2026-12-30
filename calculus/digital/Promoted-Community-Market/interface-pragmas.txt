@@ -1,4 +1,4 @@
 Promoted Community Market
 Interface pragmas.
 Look: 🛍️, network
-Post: Alice [Post offer] <post> <budget> [Post request] <post> <budget>
+Post: Alice [Post offer] <budget> [Post request] <budget>

@@ -1158,6 +1158,22 @@ IMP_RULES = {
     # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
     'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
     'Digital Local Overlay': [(None, 'Send location: Alice stands on [Share] until [Stop sharing].')],     # clause 4 (GRH T5, 79b1f5a)
+    # GM T5, 2026-12-30: the app makes the meeting key and the post (IVMAT, branch revision at c424c48, Appendix B, "Buttons", item 2); the lines and their check: GM-Grassroots-Matching docs/pending-2026-12-30/app-lines/lines.md
+    'Anonymous Matching': [(None, 'Given by the app: Key of Post, a new key pair.')],
+    'Dating': [(None, 'Given by the app: Post of Post, by new_profile from <rendezvous server> <who you are> <whom you seek>.')],
+    'Jobs': [(None, 'Given by the app: Post of Post, by new_job_post from <rendezvous server> <vacancy or candidacy> <the work> <the person>.')],
+    'Help': [(None, 'Given by the app: Post of Post, by new_help_post from <rendezvous server> <service or need> <the work>.')],
+    'Lending': [(None, 'Given by the app: Post of Post, by new_lending_post from <rendezvous server> <loan, gift or wish> <the thing>.')],
+    'Lost and Found': [(None, 'Given by the app: Post of Post, by new_loss_post from <rendezvous server> <loss or find> <the thing>.')],
+    'Carpool': [(None, 'Given by the app: Post of Post, by new_commute from <rendezvous server> <route> <times> <drive, ride or either>.')],
+    'Home Exchange': [(None, 'Given by the app: Post of Post, by new_home from <rendezvous server> <your home> <when it is free> <where you seek one> <when you seek one>.')],
+    'Partners': [(None, 'Given by the app: Post of Post, by new_plan from <rendezvous server> <activity> <place> <time> <who you are> <whom you seek>.')],
+    'Tennis Courts': [(None, 'Given by the app: Post of Post, by new_tennis_plan from <rendezvous server> <club> <slot> <who you are> <whom you seek>.')],
+    'Rehearsal Rooms': [(None, 'Given by the app: Post of Post, by new_music_plan from <rendezvous server> <studio> <slot> <who you are> <whom you seek>.')],
+    'Promoted Community Market': [(None, 'Given by the app: Post of Post offer, by new_offer from <rendezvous server> <good> <words to find it by> <delivery> <price> <deposit> <fee> <cancellation>.'),
+                                  (None, 'Given by the app: Post of Post request, by new_request from <rendezvous server> <good> <price>.'),
+                                  (None, 'Given by the app: Key of Post offer, a new key pair.'),
+                                  (None, 'Given by the app: Key of Post request, a new key pair.')],
     # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
     'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
     'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),

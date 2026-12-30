@@ -1,0 +1,3 @@
+Rehearsal Rooms
+Implementation pragmas.
+Given by the app: Post of Post, by new_music_plan from <rendezvous server> <studio> <slot> <who you are> <whom you seek>.
