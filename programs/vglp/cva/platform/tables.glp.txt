@@ -242,20 +242,22 @@ procedure rank(XLit?, XKind?, Integer).
 rank(neg(_), _, 2).
 rank(pos(_), with_value, 1).
 rank(pos(_), computed, 2).
+rank(pos(_), is_derived, 2).
 rank(pos(_), _, 0) :- otherwise | true.
 procedure lit(XLit?, XKind?, XNames?, XDecls?, XTerm).
 lit(pos(at(_, person, _)), _, _, _, con(person)).
 lit(neg(at(_, person, _)), _, _, _, con(notperson)).
-lit(pos(at(_, P, Ts)), K, Ns, Ds, T?) :- otherwise, ground(P?) | reflexive_of(P?, Ds?, A), patterns(Ts?, Ns?, Us), lit_1(K?, A?, names(self, has, num, computed, value), P?, Us?, T).
-lit(neg(at(_, P, Ts)), K, Ns, Ds, T?) :- otherwise, ground(P?) | reflexive_of(P?, Ds?, A), patterns(Ts?, Ns?, Us), lit_1(K?, A?, names(notself, lacks, notnum, notcomputed, notvalue), P?, Us?, T).
-%% The functor of a literal of a reflexive, a plain, a counted and a computable predicate, and of a functional computable one.
-PNames  ::= names(Constant, Constant, Constant, Constant, Constant).
+lit(pos(at(_, P, Ts)), K, Ns, Ds, T?) :- otherwise, ground(P?) | reflexive_of(P?, Ds?, A), patterns(Ts?, Ns?, Us), lit_1(K?, A?, names(self, has, num, computed, value, derived), P?, Us?, T).
+lit(neg(at(_, P, Ts)), K, Ns, Ds, T?) :- otherwise, ground(P?) | reflexive_of(P?, Ds?, A), patterns(Ts?, Ns?, Us), lit_1(K?, A?, names(notself, lacks, notnum, notcomputed, notvalue, notderived), P?, Us?, T).
+%% The functor of a literal of a reflexive, a plain, a counted and a computable predicate, of a functional computable one, and of a derived one.
+PNames  ::= names(Constant, Constant, Constant, Constant, Constant, Constant).
 procedure lit_1(XKind?, XB?, PNames?, Constant?, XTerms?, XTerm).
-lit_1(_, yes, names(F, _, _, _, _), P, [T|_], fn(F?, [con(P?), T?])).
-lit_1(counted, no, names(_, _, F, _, _), P, Ts, fn(F?, [con(P?), fn(list, Us?), T?])) :- last_apart(Ts?, Us, T).
-lit_1(computed, no, names(_, _, _, F, _), P, Ts, fn(F?, [con(P?), fn(list, Ts?)])).
-lit_1(with_value, no, names(_, _, _, _, F), P, Ts, fn(F?, [con(P?), fn(list, Us?), T?])) :- last_apart(Ts?, Us, T).
-lit_1(_, _, names(_, F, _, _, _), P, Ts, fn(F?, [con(P?), fn(list, Ts?)])) :- otherwise | true.
+lit_1(_, yes, names(F, _, _, _, _, _), P, [T|_], fn(F?, [con(P?), T?])).
+lit_1(counted, no, names(_, _, F, _, _, _), P, Ts, fn(F?, [con(P?), fn(list, Us?), T?])) :- last_apart(Ts?, Us, T).
+lit_1(computed, no, names(_, _, _, F, _, _), P, Ts, fn(F?, [con(P?), fn(list, Ts?)])).
+lit_1(with_value, no, names(_, _, _, _, F, _), P, Ts, fn(F?, [con(P?), fn(list, Us?), T?])) :- last_apart(Ts?, Us, T).
+lit_1(is_derived, no, names(_, _, _, _, _, F), P, Ts, fn(F?, [con(P?), fn(list, Ts?)])).
+lit_1(_, _, names(_, F, _, _, _, _), P, Ts, fn(F?, [con(P?), fn(list, Ts?)])) :- otherwise | true.
 procedure last_apart(XTerms?, XTerms, XTerm).
 last_apart([], [], any).
 last_apart([T], [], T?).
@@ -277,6 +279,21 @@ additions([_|Hs], Ds, Ts?) :- otherwise | additions(Hs?, Ds?, Ts).
 procedure addition(XKind?, Constant?, XTerms?, XTerm).
 addition(counted, P, Ts, fn(put, [con(P?), fn(list, Us?), T?])) :- last_apart(Ts?, Us, T).
 addition(_, P, Ts, fn(add, [con(P?), fn(list, Ts?)])) :- otherwise | true.
+
+%% --- The clauses of the derived predicates -----------------------------------
+%% A row for each: its arguments, as patterns, and the literals of its clause.  The variables of the clause are numbered: the agent is 1, and the arguments are next.
+procedure clause_items(XDecls?, XDecls?, XB?, PItems?, PItems).
+clause_items([], _, A, I0, [clause(clause_of, [in(any), out(fn(list, [])), out(fn(list, []))], G?, [])|I0?]) :- b_not(A?, B), last_other(B?, G).
+clause_items([derived(P, _, X, Xs, B)|Ds], All, _, I0, [clause(clause_of, [in(con(P?)), out(fn(list, Qs?)), out(fn(list, Ls?))], [], [])|Is?]) :- ground(X?), ground(Xs?), ground(B?), ground(All?) |
+    ls_vars(B?, [], Vs), n_minus(Vs?, [X?|Xs?], Ws), n_rev(Xs?, [], Ys), n_rev(Ys?, Ws?, Zs), clause_row(Xs?, [X?|Zs?], B?, All?, Qs, Ls), clause_items(Ds?, All?, yes, I0?, Is).
+clause_items([_|Ds], All, A, I0, Is?) :- otherwise | clause_items(Ds?, All?, A?, I0?, Is).
+procedure clause_row(XNames?, XNames?, XLits?, XDecls?, XTerms, XTerms).
+clause_row(Xs, Al, B, Ds, Qs?, Ls?) :- ground(Al?) | vars_of(Xs?, Ts), patterns(Ts?, Al?, Qs), lits(B?, Al?, Ds?, Ls).
+%% The functors of the clauses.
+procedure clause_forms(XDecls?, XForms?, XForms).
+clause_forms([], Fs, Fs?).
+clause_forms([derived(_, _, _, _, B)|Ds], F0, Fs?) :- ls_forms(B?, F0?, F1), clause_forms(Ds?, F1?, Fs).
+clause_forms([_|Ds], F0, Fs?) :- otherwise | clause_forms(Ds?, F0?, Fs).
 
 %% --- The tables of each act -------------------------------------------------
 procedure names_list(XNames?, XTerm).
@@ -530,7 +547,7 @@ tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?) | vols(As
 procedure tables_4(PActs?, PVols?, XSups?, XDecls?, XSays?, PItems).
 tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant'), fn(parts, [var('Parts')])|Ft?]), type('Act', At?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
     ground(As?), ground(Vs?), ground(Us?), ground(Ds?), ground(Ms?) |
-    motion_forms(Ms?, Ds?, Fm), forms(As?, Fm?, Fo), forms_two(Fo?, Fo1, Fo2), forms_two(Fo2?, Fo3, Fo4), form_types(Fo1?, Ft), parts_items(Fo3?, Pi), made_items(Fo4?, Mi),
+    motion_forms(Ms?, Ds?, Fm), clause_forms(Ds?, Fm?, Fc), forms(As?, Fc?, Fo), forms_two(Fo?, Fo1, Fo2), forms_two(Fo2?, Fo3, Fo4), form_types(Fo1?, Ft), parts_items(Fo3?, Pi), made_items(Fo4?, Mi),
     items_app(Pi?, [declared(made, [in(var('Constant')), in(var('Values')), out(var('Value'))])|I01?], I0), items_app(Mi?, [declared(filled, [in(var('Shape')), in(var('Env')), out(var('Act'))])|I1?], I01),
     act_types(As?, At, St), filled_items(As?, [heading('The guards, the voters and the recipients of an act.'), declared(sides_of, [in(var('Act')), out(var('Sides'))])|I2?], I1),
     sides_items(As?, [heading('The volition of an act.'), declared(vol_of, [in(var('Act')), out(var('Vol'))])|I3?], I2),
@@ -541,7 +558,8 @@ tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the
     pattern_items(G2?, [heading('For each guard of an act that is an initiator, the shape of the act and the literals by which it has the other values.'), declared(proposals_of, [in(var('Value')), out(var('CandsOf'))])|J2?], J1),
     found_items(G3?, proposals_of, Us?, Ds?, [heading('For each guard of an act, the literals by which it comes to be willing the volition, and the agents that it creates.'), declared(guards_of, [in(var('Value')), out(var('WaysOf'))])|J3?], J2),
     found_items(G4?, guards_of, Us?, Ds?, [heading('The acts with no guard.'), declared(frees, [in(var('Agent')), out(var('Cands'))]), clause(frees, [in(var('M_')), out(fn(list, Fs?))], [], []), heading('Whether a predicate is that of a motion phrase; the atoms of an act that the machine finds; and the consent of a guard to an act at an earlier act.'), declared(is_motion, [in(var('Constant')), out(var('YesNo'))])|I8?], J3),
-    motion_items(Ms?, [declared(facts_of, [in(var('Act')), out(var('Ats'))])|I9?], I8), fact_items(As?, Fp?, no, [declared(consent_of, [in(var('Act')), in(var('Agent')), out(var('Consent'))])|I10?], I9), consent_items(As?, Cn?, no, I10),
+    motion_items(Ms?, [declared(facts_of, [in(var('Act')), out(var('Ats'))])|I9?], I8), fact_items(As?, Fp?, no, [heading('The clause of each derived predicate.'), declared(clause_of, [in(var('Constant')), out(var('Pats')), out(var('Lits'))])|I10?], I9), consent_items(As?, Cn?, no, I11),
+    clause_items(Ds?, Ds?, no, [declared(consent_of, [in(var('Act')), in(var('Agent')), out(var('Consent'))])|I11?], I10),
     free_cands(As?, Us?, Ds?, Fs).
 procedure vols_four(PVols?, PVols, PVols, PVols, PVols).
 vols_four(X, X?, X?, X?, X?) :- ground(X?) | true.

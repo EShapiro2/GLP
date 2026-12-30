@@ -13,12 +13,13 @@ Pat    ::= v(Value) ; any ; x(Integer) ; t(Constant, Pats).
 Pats   ::= [] ; [Pat | Pats].
 YesNo  ::= yes ; no.
 
-%% A literal of an agent on its agent state: of a primitive predicate, of a reflexive one, of a counted one with its number, and of person; that two agents of an act are not one; and of a computable predicate, a functional one with its value.
+%% A literal of an agent on its agent state: of a primitive predicate, of a reflexive one, of a counted one with its number, and of person; that two agents of an act are not one; of a computable predicate, a functional one with its value; and of a derived predicate.
 Lit    ::= has(Constant, Pats) ; lacks(Constant, Pats)
          ; self(Constant, Pat) ; notself(Constant, Pat)
          ; num(Constant, Pats, Pat) ; notnum(Constant, Pats, Pat)
          ; person ; notperson ; apart(Pat, Pat)
-         ; computed(Constant, Pats) ; notcomputed(Constant, Pats) ; value(Constant, Pats, Pat) ; notvalue(Constant, Pats, Pat).
+         ; computed(Constant, Pats) ; notcomputed(Constant, Pats) ; value(Constant, Pats, Pat) ; notvalue(Constant, Pats, Pat)
+         ; derived(Constant, Pats) ; notderived(Constant, Pats).
 Lits   ::= [] ; [Lit | Lits].
 %% A change of the head of an act at an agent.
 Chg    ::= del(Constant, Pats) ; take(Constant, Pats, Pat) ; add(Constant, Values) ; put(Constant, Values, Value).
@@ -199,7 +200,43 @@ solve_1(computed(P, Ps), Me, _, St, Es, Fs?) :- each_computed(Es?, P?, Ps?, yes,
 solve_1(notcomputed(P, Ps), Me, _, St, Es, Fs?) :- each_computed(Es?, P?, Ps?, no, Me?, St?, Fs).
 solve_1(value(P, Ps, X), Me, _, St, Es, Fs?) :- each_value(Es?, P?, Ps?, X?, Me?, St?, Fs).
 solve_1(notvalue(P, Ps, X), Me, _, St, Es, Fs?) :- each_notvalue(Es?, P?, Ps?, X?, Me?, St?, Fs).
+solve_1(derived(P, Ps), Me, K, St, Es, Fs?) :- each_derived(Es?, P?, Ps?, yes, Me?, K?, St?, Fs).
+solve_1(notderived(P, Ps), Me, K, St, Es, Fs?) :- each_derived(Es?, P?, Ps?, no, Me?, K?, St?, Fs).
 solve_1(_, _, _, _, _, []) :- otherwise | true.
+%% A derived atom, by the clause of its predicate.  Its rows are the values of the arguments of the clause by which each literal of the clause is true at the agent, for some values of the other variables of the clause.  An argument that has a value by E has this value in the clause.
+procedure each_derived(Envs?, Constant?, Pats?, YesNo?, Agent?, Kind?, Store?, Envs).
+each_derived([], _, _, _, _, _, _, []).
+each_derived([E|Es], P, Ps, B, Me, K, St, Fs?) :- ground(E?), ground(P?), ground(Ps?), ground(B?), ground(Me?), ground(K?), ground(St?) |
+    clause_of(P?, Qs, Ls), derived_rows(Qs?, Ls?, Ps?, E?, Me?, K?, St?, Rs), by_rows(B?, Rs?, Ps?, E?, F1?, Fs), each_derived(Es?, P?, Ps?, B?, Me?, K?, St?, F1).
+procedure derived_rows(Pats?, Lits?, Pats?, Env?, Agent?, Kind?, Store?, Rows).
+derived_rows(Qs, Ls, Ps, E, Me, K, St, Rs?) :- ground(Qs?), ground(Me?) | args_bound(Qs?, Ps?, E?, [b(1, Me?)], E0), solve(Ls?, Me?, K?, St?, [E0?], Es), rows_at(Es?, Qs?, [], Rs).
+procedure args_bound(Pats?, Pats?, Env?, Env?, Env).
+args_bound([x(J)|Qs], [P|Ps], E, E0, E1?) :- ground(E?) | pat_value(P?, E?, B), arg_bound(B?, J?, E0?, E2), args_bound(Qs?, Ps?, E?, E2?, E1).
+args_bound(_, _, _, E, E?) :- otherwise | true.
+procedure arg_bound(Bound?, Integer?, Env?, Env).
+arg_bound(unbound, _, E, E?).
+arg_bound(bound(V), J, E, [b(J?, V?)|E?]).
+%% The value of a pattern by the environment, if each variable of it has one and it has no anonymous variable.
+procedure pat_value(Pat?, Env?, Bound).
+pat_value(v(V), _, bound(V?)).
+pat_value(any, _, unbound).
+pat_value(x(K), E, B?) :- value_of(K?, E?, B).
+pat_value(t(F, Ps), E, B?) :- ground(Ps?), ground(E?) | pats_valued(Ps?, E?, A), term_value(A?, F?, Ps?, E?, B).
+procedure term_value(YesNo?, Constant?, Pats?, Env?, Bound).
+term_value(no, _, _, _, unbound).
+term_value(yes, F, Ps, E, bound(V?)) :- value_at(t(F?, Ps?), E?, V).
+procedure pats_valued(Pats?, Env?, YesNo).
+pats_valued([], _, yes).
+pats_valued([P|Ps], E, B?) :- ground(E?) | pat_value(P?, E?, V), is_bound(V?, A), pats_valued(Ps?, E?, C), both(A?, C?, B).
+procedure is_bound(Bound?, YesNo).
+is_bound(unbound, no).
+is_bound(bound(_), yes).
+procedure rows_at(Envs?, Pats?, Rows?, Rows).
+rows_at([], _, Rs, Rs?).
+rows_at([E|Es], Qs, R0, Rs?) :- ground(Qs?) | values_at(Qs?, E?, Vs), with(Vs?, R0?, R1), rows_at(Es?, Qs?, R1?, Rs).
+procedure by_rows(YesNo?, Rows?, Pats?, Env?, Envs?, Envs).
+by_rows(yes, Rs, Ps, E, Es, Fs?) :- rows_fit(Rs?, Ps?, E?, Es?, Fs).
+by_rows(no, Rs, Ps, E, Es, Fs?) :- ground(E?) | rows_fit(Rs?, Ps?, E?, [], F), keep_if(F?, E?, Es?, Fs).
 %% A computable atom, by the algorithm of its predicate: decides(P, Vs, Me, St, B) computes whether the atom is true at the agent, and finds(P, Vs, Me, St, V) the last argument of a functional one from the others, or that there is none.  A motion phrase is true if its first argument is the term of the others.
 procedure each_computed(Envs?, Constant?, Pats?, YesNo?, Agent?, Store?, Envs).
 each_computed([], _, _, _, _, _, []).
@@ -972,11 +1009,17 @@ procedure willing_now(YesNo?, Vol?, State?, State).
 willing_now(no, _, S, S?).
 willing_now(yes, I, st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws1?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?)) :- with(I?, Ws?, Ws1).
 
-%% Willing: the agent is present, has no decline with the volition, and is a person or is operated.
+%% Willing: the agent has undertaken the contract of the protocol, is present, and has no decline with the volition.  It is a person, or it is operated and has undertaken a contract.  An agent that a Willing started is present once the act that creates it is taken at it.
 procedure may_will(State?, Vol?, YesNo).
-may_will(st(who(_, _, no), _, _, _, _), _, no).
-may_will(st(who(_, is_other, _), _, _, _, _), _, no).
-may_will(st(who(_, _, yes), _, pr(_, _, _, _, _, _, _, _, _, _, _, Dc), _, _), I, B?) :- otherwise | declined_vol(Dc?, I?, A), opposite(A?, B).
+may_will(st(W, St, pr(_, _, _, _, _, _, _, _, _, _, _, Dc), _, _), I, B?) :- present(W?, St?, A), declined_vol(Dc?, I?, C), opposite(C?, D), both(A?, D?, B).
+procedure present(Who?, Store?, YesNo).
+present(who(_, _, no), _, no).
+present(who(_, is_person, yes), _, yes).
+present(who(_, is_operated, yes), St, B?) :- rows(undertook, St?, Rs), some_row(Rs?, B).
+present(who(_, is_other, yes), _, no).
+procedure some_row(Rows?, YesNo).
+some_row([], no).
+some_row([_|_], yes).
 procedure declined_vol(Decs?, Vol?, YesNo).
 declined_vol([], _, no).
 declined_vol([declined(J, _, _, _)|_], I, yes) :- I? =?= J? | true.

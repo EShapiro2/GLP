@@ -201,7 +201,9 @@ The tests are in `programs/tests/vglp/cvgi`, and Section VG of the suite runs th
   - The program calls an algorithm by the name of its predicate.  The modules together have one procedure of each name and number of arguments, other than those of a test.
   - A computable phrase with no algorithm is named, and there is then no program.  With `ANY=1`, for a test, such a phrase is true.
 - **`test.glp.txt`** has a network for a test and the check of a run by the function σ of Section 4, **`persons.glp.txt`** persons who act at random, by the table of `offers.glp.txt`, and **`script.glp.txt`** a test in which persons act by a script.  **`minutes.test.txt`** has the clock of a test.
-- **`test.sh`** compiles four sets of contracts of `programs/tests/vglp/cvgi` and runs their programs, with the check of each run.
+- **A derived predicate** has no atoms in the agent state.  `tables.glp.txt` prints its clause, `clause_of(P, ARGUMENTS, LITERALS)`, and the agent evaluates the clause for a literal of either sign, with the values of the other variables of the clause that the agent state gives.
+- **Willing** requires, of an operated agent, that it has undertaken a contract, for a request and for an approval.  So a request that comes before the act that creates the agent is discarded.
+- **`test.sh`** compiles six sets of contracts of `programs/tests/vglp/cvgi` and runs their programs, with the check of each run.
 
 ## The algorithms of the computable phrases
 
