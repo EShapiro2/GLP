@@ -1,0 +1,24 @@
+% Three goals that the table of term matching decides (GLP-Spec
+% appendix-term-matching.tex, Definition "Term Matching"), run by
+% glp_runtime/test/engine_v2/matching_table_test.dart:
+% first(A, B, 5, R), module_is_a(R) and early(A, R).
+
+procedure first(Constant, Constant, Constant?, Constant).
+first(X?, X?, X, one) :- ground(X?) | true.
+first(7, 8, _, two).
+
+procedure is_a(Constant?, Constant).
+is_a(a, yes).
+is_a(_, no) :- otherwise | true.
+
+procedure module_is_a(Constant).
+module_is_a(R?) :- self_module(M), is_a(M?, R).
+
+procedure k(Constant, Constant?, Constant).
+k(X?, X, yes) :- known(X?) | true.
+
+procedure hold(Constant, Constant?, Constant).
+hold(5, X, X?) :- known(X?) | true.
+
+procedure early(Constant, Constant).
+early(A?, R?) :- k(A, B?, R1), hold(B, R1?, R).

@@ -516,9 +516,30 @@ class ByteRunner with OpExecutors implements GoalRunner {
           pc = route(execOtherwise(cx));
           continue;
 
-        // ===== Structure traversal control =====
+        // ===== Head =====
+        case Opcode.headConstant:
+          pc = route(execHeadConstant(cx, _k(ins.k), ins.a));
+          continue;
+
+        case Opcode.headNil:
+          pc = route(execHeadConstant(cx, nil, ins.a));
+          continue;
+
+        case Opcode.headStructure:
+          pc = route(execHeadStructure(cx, ins.k as String, ins.a, ins.b));
+          continue;
+
+        case Opcode.headList:
+          pc = route(execHeadStructure(cx, '.', 2, ins.a));
+          continue;
+
+        case Opcode.getVariable:
+        case Opcode.getValue:
+          pc = route(execGetVariable(cx, ins.a, ins.b, ins.pol));
+          continue;
+
         case Opcode.push:
-          execPush(cx, ins.a);
+          execPush(cx);
           pc = after;
           continue;
 
@@ -527,46 +548,19 @@ class ByteRunner with OpExecutors implements GoalRunner {
           pc = after;
           continue;
 
-        // ===== HEAD matching =====
-        case Opcode.headConstant:
-          pc = route(execHeadConstant(cx, _k(ins.k), ins.a));
-          continue;
-
-        case Opcode.headNil:
-          pc = route(execHeadNil(cx, ins.a));
-          continue;
-
-        case Opcode.headStructure:
-          pc = route(execHeadStructure(cx, ins.k as String, ins.a, ins.b));
-          continue;
-
-        case Opcode.headList:
-          pc = route(execHeadList(cx, ins.a));
-          continue;
-
-        case Opcode.headVariable:
-          pc = route(execHeadVariable(cx, ins.a, ins.pol));
-          continue;
-
-        case Opcode.getVariable:
-          pc = route(execGetVariable(cx, ins.a, ins.b, ins.pol));
-          continue;
-
-        case Opcode.getValue:
-          pc = route(execGetValue(cx, ins.a, ins.b, ins.pol));
-          continue;
-
-        // ===== Structure subterm matching =====
+        // ===== The next position of a structure, matched or built =====
         case Opcode.unifyVariable:
+        case Opcode.headVariable:
+        case Opcode.setVariable:
           pc = route(execUnifyVariable(cx, ins.a, ins.pol));
           continue;
 
         case Opcode.unifyConstant:
+        case Opcode.setConstant:
           pc = route(execUnifyConstant(cx, _k(ins.k)));
           continue;
 
         case Opcode.unifyVoid:
-          // A goal writer at a head `_` fails ([OpExecutors.execUnifyVoid]).
           pc = route(execUnifyVoid(cx, ins.a));
           continue;
 
@@ -574,19 +568,21 @@ class ByteRunner with OpExecutors implements GoalRunner {
           pc = route(execUnifyStructure(cx, ins.k as String, ins.a));
           continue;
 
-        // ===== BODY argument setup =====
+        // ===== The arguments of a body goal or a guard =====
         case Opcode.putVariable:
           execPutVariable(cx, ins.a, ins.b, ins.pol);
           pc = after;
           continue;
 
         case Opcode.putConstant:
+        case Opcode.putBoundConst:
           execPutConstant(cx, _k(ins.k), ins.a);
           pc = after;
           continue;
 
         case Opcode.putNil:
-          execPutNil(cx, ins.a);
+        case Opcode.putBoundNil:
+          execPutConstant(cx, nil, ins.a);
           pc = after;
           continue;
 
@@ -597,26 +593,6 @@ class ByteRunner with OpExecutors implements GoalRunner {
 
         case Opcode.putStructure:
           execPutStructure(cx, ins.k as String, ins.a, ins.b);
-          pc = after;
-          continue;
-
-        case Opcode.putBoundConst:
-          execPutBoundConst(cx, _k(ins.k), ins.a);
-          pc = after;
-          continue;
-
-        case Opcode.putBoundNil:
-          execPutBoundNil(cx, ins.a);
-          pc = after;
-          continue;
-
-        case Opcode.setVariable:
-          execSetVariable(cx, ins.a, ins.pol);
-          pc = after;
-          continue;
-
-        case Opcode.setConstant:
-          execSetConstant(cx, _k(ins.k));
           pc = after;
           continue;
 
@@ -822,13 +798,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
     if (tracing) cx.goalHead = newHeadGoalStr;
 
     // Reset clause state for the new procedure.
-    cx.sigmaHat.clear();
+    cx.clearClause();
     cx.U.clear();
-    cx.clauseVars.clear();
-    cx.inBody = false;
-    cx.mode = UnifyMode.read;
-    cx.S = 0;
-    cx.currentStructure = null;
 
     cx.kappa = entryByte;
 
