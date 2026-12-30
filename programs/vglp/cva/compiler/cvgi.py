@@ -48,9 +48,10 @@ With --term it prints, in place of the contract, the set of contracts that it ma
 CONTRACTS) that cvgi.glp reads, on one line, and on a second line the recipients, as a list of recipient(N, X).  An
 implication with a literal written >=N, of a tree before file 107 of the Calculus, is left out, with a line on standard error.
 With --terms it prints also an empty line, for what the pragmas say, and on a fourth line the contracts that each contract
-inherits from, a list of heir(M, MS), as ../platform/compile.sh reads them.
+inherits from, a list of heir(M, MS), as ../platform/compile.sh reads them, and on a fifth line whose lines of the pragmas
+each act has, a term acts(..) (Mapping.lines).
 """
-import itertools, os, re, sys
+import contextlib, io, itertools, os, re, sys
 
 PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
          'older', 'next', 'waiting', 'pending')                                                        # the predicates of the protocol
@@ -190,7 +191,7 @@ def const(s):
 
 class Mapping:
     def __init__(self, space, data, names, recipients=()):
-        self.syntax = space
+        self.syntax, self.data = space, data
         w = self.w = space['gcsas'].World(space['NM'].names_in('gr'))
         names = [space['NM'].name_of(n) for n in names]
         self.contracts = names + sorted({s for n in names for s in space['supercontracts'](w, n)} - set(names))
@@ -813,7 +814,7 @@ class Mapping:
                 imps.append('vgi(%s,%s,%s,%s,%s,[%s])' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames'])), ','.join('one(%s,%s)' % (q(x), q(y)) for x, y in self.pairs(d))))
             contracts.append('contract(%s,%s,[%s])' % (q(self.text[c]), qs(self.text[x] for x in self.supers[c]), ','.join(imps)))
         recs = ['recipient(%s,%s)' % (q(d['N']), q(x)) for d in self.acts for x in d['recs']]
-        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)] + (['', self.heirs()] if heirs else [])
+        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)] + (['', self.heirs(), self.lines()] if heirs else [])
 
     def heirs(self):
         """Each contract of the set, and each that one of them inherits from, with those that it inherits from, by the names of
@@ -832,6 +833,54 @@ class Mapping:
         for c in sorted(set().union(*up.values()) - set(up)):
             up[c] = parents(c, set())
         return '[%s]' % ','.join("heir('%s',[%s])" % (module(c), ','.join("'%s'" % x for x in sorted({module(p) for p in up[c]} - {module(c)}))) for c in sorted(up))
+
+    def lines(self):
+        """acts([of(C, Parents, Acts), ...]): each contract of the set, and each whose lines of the pragmas they may have (Appendix B,
+        "Pragmas"), with those that it inherits from and its acts.  An act is act(K, N, Name, Vars, Froms): its place in C, the
+        name of its implication, or none if C is not in the set, its name in C, its variables in the order in which they first occur
+        in its text, and the acts of other contracts, each from(C1, K1), that it is, by a citation or by inheritance."""
+        g, q = self.syntax['gcsas'], lambda x: "'%s'" % x
+        acts, out, todo = {}, [], list(self.contracts)
+
+        def of(c):
+            if c not in acts:
+                n = len(self.data)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.syntax['check'](c, self.w)
+                acts[c] = [d for d in self.data[n:] if d['contract'] == c]
+            return acts[c]
+        parts = lambda d: set(re.split(r'\+|, ', d['label']))
+
+        def words(c, d):
+            """The text of the act in the full text of its contract, as tools/gcsas.py writes it in gx."""
+            hits = []
+            for line in open('gx/%s.txt' % self.syntax['NM'].file_of(c), encoding='utf-8'):
+                label, dot, rest = line.partition('. ')
+                if dot and set(label.split(', ')) == parts(d):
+                    hits += re.findall(r"(?:^|[.] |^\W )%s: (.*?)(?=[.] [A-Z][A-Za-z' -]{1,45}: |$)" % re.escape(d['name']), rest.strip())
+            if len(hits) != 1:
+                sys.exit('cvgi.py: %d texts of %s, %s of %s' % (len(hits), d['name'], d['label'], c))
+            return hits[0]
+        for c in todo:
+            _, first, near, _, _ = g.read_sas(self.w, c)
+            up = [p for p in near if p not in g.supers(c, first)]
+            own = {e['name']: e for e in g.compile_contract(self.w, c)[0] if e['kind'] in ('act', 'cite')}
+            rows = []
+            for k, d in enumerate(of(c), 1):
+                e, froms = own.get(d['name']), []
+                if e is None:
+                    froms = [(p, j) for p in up for j, x in enumerate(of(p), 1) if x['name'] == d['name'] and parts(x) & parts(d)]
+                elif e['kind'] == 'cite':
+                    p = e['target'].rsplit(':', 1)[0]
+                    froms = [(p, j) for j, x in enumerate(of(p), 1) if e['target'] in parts(x) and x['name'] == (e.get('tname') or x['name'])]
+                if len(froms) != 1 and (e is None and not froms or e is not None and e['kind'] == 'cite'):
+                    sys.exit('cvgi.py: %s of %s is an act of %d contracts' % (d['name'], c, len(froms)))
+                todo += [p for p, _ in froms if p not in todo]
+                rows.append('act(%d,%s,%s,[%s],[%s])' % (k, q('%s_%d' % (self.text[c], k)) if c in self.text else 'none', q(d['name']),
+                            ','.join(q(x) for x in vars_of(words(c, d))), ','.join('from(%s,%d)' % (q(const(p)), j) for p, j in froms)))
+            todo += [p for p in up if p not in todo]
+            out.append('of(%s,[%s],[%s])' % (q(const(c)), ','.join(q(const(p)) for p in up), ','.join(rows)))
+        return 'acts([%s])' % ','.join(out)
 
     def header(self):
         """The declarations of the printed contract, and for each implication that is mapped its name, its tuple, its voters
