@@ -1,0 +1,13 @@
+new:community_market:app	108.68	215.44	330	0
+new:repl:pragmas:programs/vglp/cva/platform/pragmas.glp	9.70	10.99	141	0
+new:repl:types:programs/vglp/cva/platform/types.glp	6.38	7.52	114	0
+new:repl:algorithms:programs/vglp/cva/platform/tables.glp	1.78	1.90	88	0
+new:repl:voters:programs/vglp/cva/compiler/cvgi.glp	30.98	37.80	159	0
+new:repl:buttons:programs/vglp/cva/platform/buttons.glp	36.17	45.37	165	0
+new:repl:tables:programs/vglp/cva/platform/tables.glp	77.38	110.84	330	0
+old:repl:as_read:programs/gsc/	7.16	8.80	221	0
+old:repl:compile:programs/vglp/cva/compiler/	323.05	397.44	294	0
+old:repl:compile_contract:programs/gsc/	64.06	80.81	295	0
+old:repl:contract_named:programs/go/Community-Market.glp	0.57	0.63	109	0
+old:repl:none:programs/tests/cascade_emit/community_market	1.40	1.75	230	0
+old:community_market:cascade	429.87	522.95	295	0
