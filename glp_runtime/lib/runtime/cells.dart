@@ -41,11 +41,6 @@ class CellTable {
   /// The value of the key at position [i].
   Object? valueAt(int i) => _values[i];
 
-  /// Replace the value of the key at position [i].
-  void setValueAt(int i, Object? value) {
-    _values[i] = value;
-  }
-
   @pragma('vm:prefer-inline')
   int _find(Object key) => _length == 0 ? -1 : _search(key);
 

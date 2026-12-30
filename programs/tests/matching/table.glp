@@ -1,7 +1,7 @@
-% Three goals that the table of term matching decides (GLP-Spec
+% Goals that the table of term matching decides (GLP-Spec
 % appendix-term-matching.tex, Definition "Term Matching"), run by
 % glp_runtime/test/engine_v2/matching_table_test.dart:
-% first(A, B, 5, R), module_is_a(R) and early(A, R).
+% first(A, B, 5, R), module_is_a(R) and early(A, R); and nullary(X).
 
 procedure first(Constant, Constant, Constant?, Constant).
 first(X?, X?, X, one) :- ground(X?) | true.
@@ -22,3 +22,12 @@ hold(5, X, X?) :- known(X?) | true.
 
 procedure early(Constant, Constant).
 early(A?, R?) :- k(A, B?, R1), hold(B, R1?, R).
+
+% nullary(X): the body builds a structure of no arguments.
+F ::= f() ; g(F).
+
+procedure nullary(F).
+nullary(X?) :- wrap(f(), X).
+
+procedure wrap(F?, F).
+wrap(X, g(X?)).

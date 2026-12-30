@@ -35,4 +35,9 @@ void main() {
     expect(r.status, ExecutionStatus.suspended);
     expect(r.bindings['R'], isNull);
   });
+
+  test('a body builds a structure of no arguments', () async {
+    final r = await engine.runGoal('nullary(X)');
+    expect('${engine.runtime.heap.dereference(r.bindings['X']!)}', 'g(f())');
+  });
 }
