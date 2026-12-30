@@ -1,0 +1,1 @@
+s/w('make'),s,w('w'),s,w('an'),s,w('organ'),s,w('by')/w('make'),s,w('u'),s,w('an'),s,w('organ'),s,w('by')/g;s/w('to_make_organ'),p('('),w('z'),p(','),w('m'),p(','),w('w')/w('to_make_organ'),p('('),w('z'),p(','),w('m'),p(','),w('u')/|digital_organisation: to_make_organ: no act, and no other phrase of the vocabulary, has the type of the place of the motion phrase u.

@@ -3,8 +3,9 @@
 # NAME.scene has a goal on each line, a scene of the contract of NAME.term, and NAME.seen has the icon and the colours that the app of each person gives, the name of the contract that it asks them to undertake with the number of the lines of each text that it shows, each atom and each list that a step waits for, in their words, each act that is committed in them, each decline, and each value that a procedure does not find, in turn.
 # NAME.scene.txt, if there is one, has procedures that the scenes call.  The networking layer observes no agent here, so address.test.txt is in place of peer_address in the algorithms of Rendezvous.
 # A key is random, and so is which of two guards proposes an act: a line of an act with a key in it is the name of the act.
+# With SCENES=DIR the terms, the scenes and the files NAME.seen are those of the directory DIR.
 # They run at the same time, those that are named, or all.  A line for each contract, and exit 1 if one has other lines.
-D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); C="$R/programs/tests/vglp/cvgi"
+D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); C="${SCENES:-$R/programs/tests/vglp/cvgi}"
 W=$(mktemp -d "$D/../tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 scenes() {
   if ! APP=1 DAY=4 sh "$D/compile.sh" "$C/$1.term" "$W/$1" "$D/network.test.txt" "$D/app.test.txt" "$D/minutes.test.txt" $([ -f "$C/$1.scene.txt" ] && echo "$C/$1.scene.txt") > "$W/$1.log" 2>&1; then echo "FAIL $1: no program"; tail -5 "$W/$1.log"; return; fi
