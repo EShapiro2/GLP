@@ -28,7 +28,8 @@ import 'package:test/test.dart';
 /// A term of a head or of a goal.  A head has `X`, `X?`, `_` and constants, a
 /// goal has `W`, a writer, `R`, an unassigned reader, and constants, `m` being
 /// a module; `f(T)` is a compound of either.  In a goal each argument has
-/// variables of its own, numbered by the argument: W1, R2.
+/// variables of its own, numbered by the argument: W1, R2.  `V`, in one argument,
+/// is the reader of the writer of another: with W1 it is R1.
 typedef T = String;
 
 bool _isF(T t) => t.startsWith('f(');
@@ -40,8 +41,9 @@ bool _isR(T t) => t.startsWith('R');
 final Term _module = ModuleTerm(Object(), name: 'm');
 
 /// The outcome of the goal [goal] with p([head]) :- [guard] | true, by the
-/// paper.
-String _paper(List<T> head, String guard, List<T> goal) {
+/// paper; null where the writer mgu is cyclic, of which the paper says that an
+/// implementation may build a circular term (glp.tex, after Definition cGLP).
+String? _paper(List<T> head, String guard, List<T> goal) {
   final assigned = <T, T>{}; // the goal's writers
   final values = <T>[]; // what the occurrences of the writer X meet
   // Whether the head repeats the writer X, and so has a writer mgu with the
@@ -114,19 +116,35 @@ String _paper(List<T> head, String guard, List<T> goal) {
     unify(values[0], values[i]);
   }
 
+  // The value of a term under the writer mgu and its readers counterpart, to
+  // which a guard and the goal's writers are taken.
+  var depth = 0;
   T resolve(T t) {
-    if (_isF(t)) return 'f(${resolve(_arg(t))})';
-    if (t == '_') return 'x';
-    if (t == 'X' || t == 'X?') return values.isEmpty ? 'x' : resolve(values[0]);
-    final v = walk(t);
-    return v == t ? t : resolve(v);
+    if (depth > 50) return 'cyclic';
+    depth++;
+    try {
+      if (_isF(t)) return 'f(${resolve(_arg(t))})';
+      if (t == '_') return 'x';
+      if (t == 'X' || t == 'X?') {
+        return values.isEmpty ? 'x' : resolve(values[0]);
+      }
+      final v = walk(t);
+      if (v != t) return resolve(v);
+      final w = _isR(t) ? t.replaceFirst('R', 'W') : t;
+      if (assigned.containsKey(w)) return resolve(assigned[w]!);
+      return solved.containsKey(w) ? resolve(w) : t;
+    } finally {
+      depth--;
+    }
   }
 
   if (guard != 'true' && !unknown) {
     final x = resolve('X');
+    if (!fails && x.contains('cyclic')) return null;
     if (x == 'x') {
       fails = true;
     } else if (guard.startsWith('ground')) {
+      if (x.contains('x')) fails = true; // the writer of a head's `_`
       // Where a reader is given X, or a part of it, it is given a ground term,
       // and the writers in it are assigned what the term has in their places.
       final w = RegExp(r'W\d').stringMatch(x);
@@ -138,14 +156,15 @@ String _paper(List<T> head, String guard, List<T> goal) {
   }
   if (fails) return 'fails';
   if (suspends || unknown) return 'suspends';
-  return [
+  final outcome = [
     for (final g in goal)
       if (RegExp(r'W\d').stringMatch(g) case final w?)
         () {
-          final v = resolve(assigned[w] ?? w);
+          final v = resolve(w);
           return '$w = ${v == w ? '-' : v}';
         }(),
   ].join(', ');
+  return outcome.contains('cyclic') ? null : outcome;
 }
 
 /// The outcome of [goal] with the program of [image], by the engine.
@@ -153,13 +172,14 @@ String _engine(CodeImage image, List<T> goal, {required bool inCells}) {
   final rt = GlpRuntime();
   final heap = rt.heap;
   final names = <HeapCell, String>{};
+  final variables = <String, (HeapCell, HeapCell)>{};
   final writers = <String, HeapCell>{};
   Term term(T t) {
     if (_isF(t)) return StructTerm('f', [term(_arg(t))]);
     if (_isW(t) || _isR(t)) {
-      final (w, r) = heap.allocateVariable();
-      names[w] = t;
-      names[r] = t;
+      final n = t.substring(1);
+      final (w, r) = variables[n] ??= heap.allocateVariable();
+      names[w] = n;
       if (_isW(t)) writers[t] = w;
       return VarRef(_isW(t) ? w : r);
     }
@@ -191,7 +211,10 @@ String _engine(CodeImage image, List<T> goal, {required bool inCells}) {
   String show(Object? t) {
     if (t is VarRef) {
       final end = heap.derefAddr(t.addr);
-      return end is VarRef ? names[end.addr] ?? 'x' : show(end);
+      if (end is! VarRef) return show(end);
+      final n = names[end.addr];
+      if (n == null) return 'x';
+      return end.addr == t.addr ? 'W$n' : 'R$n';
     }
     if (t is StructTerm) return '${t.functor}(${t.args.map(show).join(', ')})';
     if (t is ConstTerm) return t.value == nil ? '[]' : '${t.value}';
@@ -225,13 +248,19 @@ Iterable<List<T>> _lists(List<T> of, int n) sync* {
 (int, List<String>) _compare(int n, List<T> heads, List<T> goals) {
   final differ = <String>[];
   var cases = 0;
-  final numbered = [
-    for (final g in _lists(goals, n))
-      [
-        for (var i = 0; i < n; i++)
-          g[i].replaceAll('W', 'W${i + 1}').replaceAll('R', 'R${i + 1}'),
-      ],
-  ];
+  final numbered = <List<T>>[];
+  for (final g in _lists(goals, n)) {
+    final ofV = g.where((t) => t.contains('V')).length;
+    final w = g.indexWhere((t) => t.contains('W')) + 1;
+    if (ofV > 1 || ofV == 1 && w == 0) continue;
+    numbered.add([
+      for (var i = 0; i < n; i++)
+        g[i]
+            .replaceAll('W', 'W${i + 1}')
+            .replaceAll('R', 'R${i + 1}')
+            .replaceAll('V', 'R$w'),
+    ]);
+  }
   for (final head in _lists(heads, n)) {
     for (final guard in ['true', 'ground(X?)', 'known(X?)']) {
       final clause = 'p(${head.join(', ')}) :- $guard | true.';
@@ -243,6 +272,7 @@ Iterable<List<T>> _lists(List<T> of, int n) sync* {
       }
       for (final goal in numbered) {
         final paper = _paper(head, guard, goal);
+        if (paper == null) continue;
         for (final inCells in [false, true]) {
           cases++;
           final engine = _engine(image, goal, inCells: inCells);
@@ -265,7 +295,20 @@ void main() {
     final (cases, differ) = _compare(
       2,
       ['X', 'X?', '_', 'a', '[]', 'f(X)', 'f(X?)', 'f(a)', 'f(_)'],
-      ['W', 'R', 'a', 'b', 'm', '[]', 'f(W)', 'f(R)', 'f(a)', 'f(b)'],
+      [
+        'W',
+        'R',
+        'V',
+        'a',
+        'b',
+        'm',
+        '[]',
+        'f(W)',
+        'f(R)',
+        'f(V)',
+        'f(a)',
+        'f(b)',
+      ],
     );
     print('$cases cases, ${differ.length} differ');
     expect(differ.take(40), isEmpty);
@@ -275,7 +318,7 @@ void main() {
     final (cases, differ) = _compare(
       3,
       ['X', 'X?', 'a', 'f(X)', 'f(X?)'],
-      ['W', 'R', 'a', 'b', 'f(W)', 'f(R)', 'f(a)'],
+      ['W', 'R', 'V', 'a', 'b', 'f(W)', 'f(R)', 'f(V)', 'f(a)'],
     );
     print('$cases cases, ${differ.length} differ');
     expect(differ.take(40), isEmpty);

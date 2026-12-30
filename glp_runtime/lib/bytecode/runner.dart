@@ -274,6 +274,12 @@ class RunnerContext {
   /// on, and the clause fails ([OpExecutors.execCommit]).
   final List<(HeapCell, HeapCell)> writerPairs = <(HeapCell, HeapCell)>[];
 
+  /// What some readers substitution gives the goal's readers that the
+  /// occurrences of a repeated head writer have met ([_writerMguUnify]), and what
+  /// the writer mgu then assigns a writer that has met its own reader.  The
+  /// clause waits on the readers.
+  final Map<HeapCell, Term> given = <HeapCell, Term>{};
+
   // The structure being read or built, the next position in it, and whether it
   // is being built.
   StructTerm currentStructure = _skipped;
@@ -397,6 +403,7 @@ class RunnerContext {
     unknownKeys.clear();
     repeatedHeadWriters = const <int>{};
     writerPairs.clear();
+    given.clear();
     inBody = false;
     clauseVars.clear();
     targetSlot = null;
@@ -440,6 +447,20 @@ Term _resolve(RunnerContext cx, Term t) {
   var v = _goalTerm(cx, t);
   for (var n = sigmaHat.length; n > 0 && v is VarRef; n--) {
     final assigned = sigmaHat[v.writer];
+    if (assigned == null) break;
+    v = _goalTerm(cx, assigned as Term);
+  }
+  return v;
+}
+
+/// [_goalTerm] of [t] under the writer mgu being found: a writer is followed by
+/// its assignment in σ̂w, and a reader not, since the writer mgu assigns the
+/// goal's writers alone; [RunnerContext.given] is followed for each.
+Term _resolveInMatch(RunnerContext cx, Term t) {
+  var v = _goalTerm(cx, t);
+  for (var n = cx.sigmaHat.length + cx.given.length; n > 0 && v is VarRef; n--) {
+    final assigned =
+        cx.given[v.addr] ?? (v.isReader ? null : cx.sigmaHat[v.addr]);
     if (assigned == null) break;
     v = _goalTerm(cx, assigned as Term);
   }
@@ -635,8 +656,8 @@ void _put(RunnerContext cx, int slot, Term t) {
 /// the goal, some readers substitution assigning it the term ("if there is a
 /// readers substitution σ such that Aσ can be reduced, such readers are
 /// identified, the goal A suspends on these readers", glp.tex), and the rest
-/// of the head is matched under that assignment, kept in σ̂w, which the clause,
-/// its suspension set non-empty, discards; a clash fails.  Two unbound writers met at one
+/// of the head is matched under that assignment ([RunnerContext.given]); a clash
+/// fails.  Two unbound writers met at one
 /// position are both assigned the term a later occurrence gives one of them
 /// ([RunnerContext.writerPairs]).  Until 2026-10-12 the two were decided as
 /// ground equality decides them, and a goal writer met failed the clause:
@@ -647,58 +668,44 @@ void _put(RunnerContext cx, int slot, Term t) {
 /// `three(R?, 1, 2)` suspended.
 StepOutcome _matchRepeatedWriter(
     RunnerContext cx, Term value, Term goalSubterm) {
-  final readers = <HeapCell>{};
-  if (!_writerMguUnify(cx, value, goalSubterm, readers) ||
-      !_assignWriterPairs(cx, readers)) {
-    return StepOutcome.nextClause;
-  }
-  if (readers.isEmpty) return StepOutcome.advance;
-  return _guardUndecided(cx, readers);
+  // The clause waits on the readers met, which are of the goal.
+  return _writerMguUnify(cx, value, goalSubterm) && _assignWriterPairs(cx)
+      ? StepOutcome.advance
+      : StepOutcome.nextClause;
 }
 
 /// Unify [a] and [b] as the writer mgu does, for a repeated head writer
 /// ([_matchRepeatedWriter]): an unbound writer --- a goal writer, or the
 /// variable's own --- is assigned in σ̂w the term the other holds at its
 /// position, or the reader it meets there; two unbound writers are a pair
-/// ([RunnerContext.writerPairs]); an unbound reader met is assigned likewise,
-/// and added to [readers], with every unbound reader in a term a writer is
-/// assigned; constants are compared and compounds of one functor and arity descended
-/// into.  False at a clash --- two constants that differ, a functor or arity
-/// that differs, a constant against a compound --- a mutual reference, which
-/// "is neither ground nor a constant type" (TGLP typed-glp.tex), or a writer
-/// that would be assigned a term containing itself.  A writer that would be
-/// assigned a term containing its own reader is not assigned, and the goal
-/// waits on that reader, which it holds.
-bool _writerMguUnify(RunnerContext cx, Term a, Term b, Set<HeapCell> readers) {
+/// ([RunnerContext.writerPairs]); an unbound reader met is given the same
+/// ([RunnerContext.given]), and added to the clause's suspension set; constants
+/// are compared and compounds of one functor and arity descended into.  False at
+/// a clash --- two constants that differ, a functor or arity that differs, a
+/// constant against a compound --- a mutual reference, which "is neither ground
+/// nor a constant type" (TGLP typed-glp.tex), or a variable that would be
+/// assigned a term containing itself ([_assignInMatch]).
+bool _writerMguUnify(RunnerContext cx, Term a, Term b) {
   final pairs = <(Term, Term)>[(a, b)];
   final walked = <(Term, Term)>{};
   while (pairs.isNotEmpty) {
     final (x, y) = pairs.removeLast();
-    final vx = _resolve(cx, x);
-    final vy = _resolve(cx, y);
+    final vx = _resolveInMatch(cx, x);
+    final vy = _resolveInMatch(cx, y);
     if (vx is MutualRefTerm || vy is MutualRefTerm) return false;
     if (vx is VarRef || vy is VarRef) {
       if (vx is VarRef && vy is VarRef) {
         if (vx.addr == vy.addr) continue;
         if (vx.isReader || vy.isReader) {
-          // A variable meets a reader: it is assigned the reader, unless the
-          // reader is its own, and the goal waits on the reader.
           final (v, r) = vy.isReader ? (vx, vy) : (vy, vx);
-          if (v.writer != r.writer) cx.sigmaHat[v.writer] = r;
-          readers.add(r.addr);
-          if (v.isReader) readers.add(v.addr);
+          if (!_assignInMatch(cx, v, r)) return false;
         } else {
           cx.writerPairs.add((vx.addr, vy.addr));
         }
         continue;
       }
-      // A variable meets a term: assigned it, the goal waiting on the variable
-      // where it is a reader, and on the readers in the term where it is not.
       final (v, term) = vx is VarRef ? (vx, vy) : (vy as VarRef, vx);
-      if (v.isReader) readers.add(v.addr);
-      final assign = _scanAssigned(cx, v, term, readers);
-      if (assign == false) return false;
-      if (assign == true) cx.sigmaHat[v.writer] = term;
+      if (!_assignInMatch(cx, v, term)) return false;
       continue;
     }
     if (!_sameFunctor(vx, vy)) return false;
@@ -724,35 +731,41 @@ bool _sameFunctor(Term x, Term y) {
   return x is ConstTerm ? y is ConstTerm && x.value == y.value : x == y;
 }
 
-/// The unbound readers of [term], which the variable [v] is to be assigned,
-/// added to [readers] where [v] is a writer: true where [v] may be assigned
-/// [term]; false where [term] contains [v] itself, the assignment then having no
-/// finite term (the occurs check), or a mutual reference; null where [term]
-/// contains the reader of a writer [v], which [v] is not assigned and on which
-/// the goal waits.  The writers in a term that a goal reader is to be assigned,
-/// or an unknown variable, are unknown ([_markUnknown]).
-bool? _scanAssigned(
-    RunnerContext cx, VarRef v, Term term, Set<HeapCell> readers) {
+/// Assign the variable [v] the term [term], for [_writerMguUnify]: a writer in
+/// σ̂w, and a reader in [RunnerContext.given], the goal waiting on it, as on a
+/// reader in [term] that is the reader of [v], [v] then being unknown.  The
+/// writers in a term that a reader or an unknown writer is assigned are unknown
+/// ([_markUnknown]).  False where [term] contains [v], no finite term being its
+/// value (the occurs check), or a mutual reference.
+bool _assignInMatch(RunnerContext cx, VarRef v, Term term) {
   final terms = <Term>[term];
   final visited = Set<Term>.identity();
   final unknown = v.isReader || cx.unknownKeys.contains(v.addr);
-  var ownReader = false;
+  var waitOn = v.isReader ? v : null;
   while (terms.isNotEmpty) {
-    final t = _resolve(cx, terms.removeLast());
+    final t = _resolveInMatch(cx, terms.removeLast());
     if (t is MutualRefTerm) return false;
     if (t is VarRef) {
-      if (t.addr == v.addr || v.isReader && t.writer == v.writer) return false;
+      if (t.addr == v.addr) return false;
       if (!t.isReader) {
         if (unknown) cx.unknownKeys.add(t.addr);
-      } else if (!v.isReader && !cx.unknownKeys.contains(t.writer)) {
-        if (t.writer == v.addr) ownReader = true;
-        readers.add(t.addr);
+      } else if (t.writer == v.addr) {
+        waitOn = t;
+      } else if (v.isReader && identical(t, term)) {
+        cx.Si.add(t.addr);
       }
     } else if (t is StructTerm && visited.add(t)) {
       terms.addAll(t.args);
     }
   }
-  return ownReader ? null : true;
+  if (waitOn == null) {
+    cx.sigmaHat[v.addr] = term;
+  } else {
+    cx.Si.add(waitOn.addr);
+    cx.given[v.addr] = term;
+    if (!v.isReader) cx.unknownKeys.add(v.addr);
+  }
+  return true;
 }
 
 /// The unassigned writers in [term], which a readers substitution is to give a
@@ -763,7 +776,7 @@ void _markUnknown(RunnerContext cx, Term term) {
   final terms = <Term>[term];
   final visited = Set<Term>.identity();
   while (terms.isNotEmpty) {
-    final t = _resolve(cx, terms.removeLast());
+    final t = _resolveInMatch(cx, terms.removeLast());
     if (t is VarRef) {
       if (!t.isReader) cx.unknownKeys.add(t.addr);
     } else if (t is StructTerm && visited.add(t)) {
@@ -775,21 +788,21 @@ void _markUnknown(RunnerContext cx, Term term) {
 /// Assign each pair of [RunnerContext.writerPairs] one of whose writers now
 /// has a term or a reader: the other is unified with it ([_writerMguUnify]),
 /// until no pair changes.  False where that unification fails.
-bool _assignWriterPairs(RunnerContext cx, Set<HeapCell> readers) {
+bool _assignWriterPairs(RunnerContext cx) {
   var changed = true;
   while (changed && cx.writerPairs.isNotEmpty) {
     changed = false;
     for (var i = cx.writerPairs.length - 1; i >= 0; i--) {
       final (p, q) = cx.writerPairs[i];
-      final vp = _resolve(cx, p.ref);
-      final vq = _resolve(cx, q.ref);
+      final vp = _resolveInMatch(cx, p.ref);
+      final vq = _resolveInMatch(cx, q.ref);
       if (vp is VarRef && !vp.isReader && vq is VarRef && !vq.isReader) {
         if (vp.addr == vq.addr) cx.writerPairs.removeAt(i);
         continue;
       }
       cx.writerPairs.removeAt(i);
       changed = true;
-      if (!_writerMguUnify(cx, p.ref, q.ref, readers)) return false;
+      if (!_writerMguUnify(cx, p.ref, q.ref)) return false;
     }
   }
   return true;
@@ -2219,12 +2232,27 @@ mixin OpExecutors {
   // occurrence, as a generic call of the guard is: "Guard arguments are readers
   // paired to head writers" (GLP-Spec glp.tex, Definition "Guarded Clause").
 
+  /// Whether the clause's variable [varIndex] has no value, and no readers
+  /// substitution gives it one: it is a writer that the match has not assigned.
+  /// `ground` and `known` fail on it.
+  bool _hasNoValue(RunnerContext cx, int varIndex) {
+    final held = cx.clauseVars[varIndex];
+    return held == null ||
+        held is VarRef &&
+            !held.isReader &&
+            !cx.sigmaHat.containsKey(held.addr) &&
+            !cx.unknownKeys.contains(held.addr);
+  }
+
   /// `ground` (0x41).
   StepOutcome execGround(RunnerContext cx, int varIndex) =>
-      _guardStep(_groundGuard(cx, _occurrence(cx, varIndex, true)));
+      _hasNoValue(cx, varIndex)
+          ? StepOutcome.nextClause
+          : _guardStep(_groundGuard(cx, _occurrence(cx, varIndex, true)));
 
   /// `known` (0x42): only X itself is inspected, not its sub-terms.
   StepOutcome execKnown(RunnerContext cx, int varIndex) {
+    if (_hasNoValue(cx, varIndex)) return StepOutcome.nextClause;
     final value = _resolve(cx, _occurrence(cx, varIndex, true));
     return value is VarRef
         ? _guardUndecided(cx, <HeapCell>{}..add(value.addr))
