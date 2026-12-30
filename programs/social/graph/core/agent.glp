@@ -305,9 +305,10 @@ agent(Id, [introduced(O, _, no)|UserIn], NetIn, Outs, Host) :-
 %% held until its activation.
 agent(Id, [msg(person, Id1, install(App, M, CSig, Ui))|UserIn], NetIn, Outs,
       host(Apps, Atts, Pend, Trusted)) :-
-    Id? =?= Id1?, ground(App?), ground(Trusted?), string(CSig?) |
-    verify_install(M?, CSig?, Trusted?, V),
-    install_step(V?, App?, CSig?, Ui?, Apps?, Apps1),
+    Id? =?= Id1?, ground(App?), ground(Trusted?) |
+    duplicate(CSig?, CSiga, CSigb),
+    verify_install(M?, CSiga?, Trusted?, V),
+    install_step(V?, App?, CSigb?, Ui?, Apps?, Apps1),
     agent(Id?, UserIn?, NetIn?, Outs?, host(Apps1?, Atts?, Pend?, Trusted?)).
 
 %% Activate a mini-app installed here (GSA paper, Section 3, "A grassroots
@@ -461,9 +462,10 @@ agent(Id, UserIn, [msg(From, Id1, introduce(Other, Mine?, Theirs))|NetIn], Outs,
 %% signed term is refused (Section 6.1; invite_signed/9), and its end closed.
 agent(Id, UserIn, [msg(From, Id1, invite(Src, InvSig, End))|NetIn], Outs,
       host(Apps, Atts, Pend, Trusted)) :-
-    Id? =?= Id1?, ground(From?), ground(Src?), string(InvSig?) |
-    signature(InvSig?, Sg),
-    invite_signed(Sg?, Id?, From?, Src?, InvSig?, End?, UserIn?, NetIn?, Outs?,
+    Id? =?= Id1?, ground(From?), ground(Src?) |
+    duplicate(InvSig?, InvSiga, InvSigb),
+    signature(InvSiga?, Sg),
+    invite_signed(Sg?, Id?, From?, Src?, InvSigb?, End?, UserIn?, NetIn?, Outs?,
                   host(Apps?, Atts?, Pend?, Trusted?)).
 
 %% The handshake, at the inviter: the invitee joins with its undertaking,

@@ -166,7 +166,9 @@ exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(S
 agent(ch(_, []), ch(_, [])) :- now(T), arm(T?).
 
 procedure arm(Integer?).
-arm(T) :- integer(T?) | T1 := T? + $ms, send_to_user([armed(T1?)]), waiter(T1?).
+arm(T) :- integer(T?) | T1 := T? + $ms, armed(T1?).
+procedure armed(Integer?).
+armed(T) :- integer(T?) | send_to_user([armed(T?)]), waiter(T?).
 
 procedure waiter(Integer?).
 waiter(T) :- wait_until(T?) | now(T2), send_to_user([fired(T2?)]).
