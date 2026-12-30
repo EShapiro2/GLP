@@ -1,5 +1,5 @@
 Broadcast
 Interface pragmas.
 Look: 📡, network
-Broadcasts: the broadcasts Alice holds.
+Broadcasts: Alice holds the broadcast Cast made at Made.
 Forward: Alice [Forward]

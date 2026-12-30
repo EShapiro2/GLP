@@ -1,7 +1,7 @@
 Digital Children
 Interface pragmas.
 Look: 🎈, care
-Children: those Alice is a guardian of.
+Children: Alice is a guardian of Wendy.
 Enter: Alice [Enter] <name>
 Guardian decisions: Carol [Make guardian]
   Bob: Carol asks you to be a guardian of the child Wendy.
