@@ -8,3 +8,6 @@ driver(no).
 %% "x is a service" of Services (the Calculus, digital-revision 380b931c4).  A service is an agent whose app is made for a server, as a rendezvous server, a directory, a store or a mirroring server.  This module has yes, for the app of a server.  The app that is made for other wards has no in its place, and then no act makes such a ward a server.
 exported procedure service(YesNo).
 service(yes).
+%% "x is an AI agent" of Provenance Groups (the Calculus, digital-revision a389c7b6f).  An AI agent is a ward that runs the code of an AI agent.  This module has yes, for the app of an AI agent.  The app that is made for other wards has no in its place, and then such a ward sends no message by its judgement.
+exported procedure ai_agent(YesNo).
+ai_agent(yes).
