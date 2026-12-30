@@ -9756,9 +9756,11 @@ play_reconnect_address(N5).
 play_reconnect_connected(N6).
 play_reconnect_lost_address(N7).
 play_address_passed(E1).
+play_punch_passed(E2).
 :trace
 play_reconnect_answered.
 play_reconnect_punched.
+play_punch_taken.
 :quit
 HEREDOC
 2>&1)
@@ -9777,6 +9779,10 @@ check "SG reconnect: the server's punch over the person's session, for one the p
 check "SG reconnect: and punched towards" "^:punch_udp(5.6.7.8:9) :- true$" "$sg_rc"
 check "SG reconnect: a punch for one the person gave no permission does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*9\.9\.9\.9')"
 check "SG reconnect: a punch from a server at which the person gave that one no permission does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*1\.1\.1\.1')"
+check "SG channels: a server's punch, which is addressed to the person and names no server, is passed to the reconnection for each server the person uses" "^GLP> E2 = \[punch(rv, bob, '7.7.7.7:7'), punch(rv2, bob, '7.7.7.7:7')\]$" "$sg_rc"
+check "SG channels: a server's punch as it arrives, for one the person gave a permission, reaches the layer" "^:declare(address(bob, 7.7.7.7:7)) :- true$" "$sg_rc"
+check "SG channels: and is punched towards" "^:punch_udp(7.7.7.7:7) :- true$" "$sg_rc"
+check "SG channels: a server's punch as it arrives, for one the person gave no permission, does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*8\.8\.8\.8')"
 check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
