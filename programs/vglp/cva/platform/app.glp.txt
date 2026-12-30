@@ -124,15 +124,18 @@ procedure still_open(Askeds?, State?, Askeds).
 still_open(Qs, st(_, _, pr(_, _, _, _, _, _, Rc, _, _, _, _, _), _, _), Rs?) :- still_open_1(Qs?, Rc?, Rs).
 procedure still_open_1(Askeds?, Msgs?, Askeds).
 still_open_1([], _, []).
-still_open_1([attempt(E, G)|Qs], Rc, Rs?) :- ground(Rc?), ground(E?), ground(G?) | in(att(E?, G?), Rc?, A), still_open_1(Qs?, Rc?, R1), kept_q(A?, attempt(E?, G?), R1?, Rs).
+still_open_1([attempt(E, G)|Qs], Rc, Rs?) :- ground(Rc?), ground(E?), ground(G?) | sent_number(Rc?, E?, R), is_there(R?, A), still_open_1(Qs?, Rc?, R1), kept_q(A?, attempt(E?, G?), R1?, Rs).
 still_open_1([of(E)|Qs], Rc, [Q?|Rs?]) :- ground(Rc?) | in_the_record(Rc?, E?, Q), still_open_1(Qs?, Rc?, Rs).
 still_open_1([Q|Qs], Rc, [Q?|Rs?]) :- otherwise | still_open_1(Qs?, Rc?, Rs).
+procedure is_there(Number_of?, YesNo).
+is_there(not_there, no).
+is_there(sent_with(_), yes).
 procedure kept_q(YesNo?, Asked?, Askeds?, Askeds).
 kept_q(yes, Q, Qs, [Q?|Qs?]).
 kept_q(no, _, Qs, Qs?).
 procedure in_the_record(Msgs?, Att?, Asked).
 in_the_record([], E, of(E?)).
-in_the_record([att(E, G)|_], F, attempt(E?, G?)) :- E? =?= F?, ground(E?) | true.
+in_the_record([att(E, G, _)|_], F, attempt(E?, G?)) :- E? =?= F?, ground(E?) | true.
 in_the_record([_|Rc], E, Q?) :- otherwise | in_the_record(Rc?, E?, Q).
 %% An atom that the phone finds is in place of that which it found before of the predicate: a request for that one is cancelled.
 procedure finds_new(FoundAts?, Constant?, Values?, FoundAts, Deeds_a, Deeds_a?).
