@@ -986,8 +986,6 @@ IFP_RULES = {
                       ('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
                       ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None),
                       ('  Alice: Bob asks that your ward Wendy join the group.', '  Alice: Bob asks that your ward Wendy join the group.\n  Alice [Guardian join]')],     # CSSN T24, 2026-12-29 14:31 UTC; a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
-    # Be a person, the act by which GLP gives a person identity, which toglp.py adds to the term: no clause of the spheres has it, so its button is in the first line of a clause (CSSN T23 and IVMAT T2, 2026-12-27)
-    'Acquaintance': [('Acquaint: Alice [Acquaint] <person>', 'Acquaint: Alice [Be a person]\n  Alice [Acquaint] <person>')],
     # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
     'Mutual Credit': [('Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>', 'Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]')],
     'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
