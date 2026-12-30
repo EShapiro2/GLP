@@ -749,8 +749,15 @@ u_new3(some(Th), Vs, Dv, Ts, Us?) :- u_new(Vs?, Dv?, Th?, Ts?, Us).
 %% The acts of the implications that have the volition of an act.
 procedure same_volition(XSrcs?, XLits?, XNames?, XNames?, XSames).
 same_volition([], _, _, _, []).
-same_volition([src(N, H, Q, Ag, Av, Vs, T, Of)|Ss], H1, Ag1, Av1, Rs?) :- ground(H1?), ground(Ag1?), ground(Av1?), ground(H?), ground(Ag?) |
-    same_volition(Ss?, H1?, Ag1?, Av1?, R1),
+same_volition([src(N, H, Q, Ag, Av, Vs, T, Of)|Ss], H1, Ag1, Av1, Rs?) :- ground(H1?), ground(Ag1?), ground(Av1?), ground(H?) |
+    same_volition(Ss?, H1?, Ag1?, Av1?, R1), first_pred(H?, H1?, A), same_0(A?, src(N?, H?, Q?, Ag?, Av?, Vs?, T?, Of?), H1?, Ag1?, Av1?, R1?, Rs).
+%% Most pairs of heads differ in the first literal, and are read no further.
+procedure first_pred(XLits?, XLits?, XB).
+first_pred([], _, yes).
+first_pred([L|_], Ms, R?) :- pred_in(L?, Ms?, R).
+procedure same_0(XB?, XSrc?, XLits?, XNames?, XNames?, XSames?, XSames).
+same_0(no, _, _, _, _, Ss, Ss?).
+same_0(yes, src(N, H, Q, Ag, Av, Vs, T, Of), H1, Ag1, Av1, R1, Rs?) :- ground(H1?), ground(Ag1?), ground(H?), ground(Ag?) |
     same_length(H?, H1?, A1), names_length(Ag?, Ag1?, A2), b_and(A1?, A2?, A3), same_preds(A3?, H?, H1?, A4), same_preds(A4?, H1?, H?, A),
     same_1(A?, src(N?, H?, Q?, Ag?, Av?, Vs?, T?, Of?), H1?, Ag1?, Av1?, R1?, Rs).
 %% Two acts have one volition only if each literal of one head has a literal of its sign and predicate in the other.
@@ -1584,10 +1591,17 @@ procedure vot_add(XVots?, Constant?, XNames?, XNames?, XVots).
 vot_add([], N, Ag, V, [vot(N?, Ag?, V?)]).
 vot_add([vot(M, Ag, W)|Vt], N, _, V, [vot(M?, Ag?, W1?)|Vt?]) :- N? =?= M? | n_union(W?, V?, W1).
 vot_add([vot(M, Ag, W)|Vt], N, Bg, V, [vot(M?, Ag?, W?)|Vu?]) :- otherwise | vot_add(Vt?, N?, Bg?, V?, Vu).
-procedure all_twins(XActs?, XSrcs?, XTwinss).
-all_twins([], _, []).
-all_twins([act(N, _, H, _, _, Ag, _, Av, Vs, _, _, _, _, _, _, _, Of)|As], Ss, [twins(N?, Of?, Ps?)|Ts?]) :- ground(Ss?) |
-    n_both(Vs?, Av?, Dv), same_volition(Ss?, H?, Ag?, Dv?, Sm), pairs(Sm?, Ps), all_twins(As?, Ss?, Ts).
+%% The acts with the volition of each act that has an agent that is no voter by the definition.  The others have no voter to get.
+procedure all_twins(XActs?, XSrcs?, XVots?, XTwinss).
+all_twins([], _, _, []).
+all_twins([act(N, _, H, _, _, Ag, _, Av, Vs, _, _, _, _, _, _, _, Of)|As], Ss, Vt, Ts?) :- ground(Ss?), ground(Vt?), ground(N?), ground(Of?) |
+    voters_in(N?, Vt?, Vn), all_in(Of?, Vn?, A), twins_of(A?, N?, Of?, H?, Ag?, Vs?, Av?, Ss?, T1?, Ts), all_twins(As?, Ss?, Vt?, T1).
+procedure all_in(XOfs?, XNames?, XB).
+all_in([], _, yes).
+all_in([of(_, Ys)|Os], Vn, R?) :- ground(Vn?) | n_within(Ys?, Vn?, A), all_in(Os?, Vn?, B), b_and(A?, B?, R).
+procedure twins_of(XB?, Constant?, XOfs?, XLits?, XNames?, XNames?, XNames?, XSrcs?, XTwinss?, XTwinss).
+twins_of(yes, _, _, _, _, _, _, _, Ts, Ts?).
+twins_of(no, N, Of, H, Ag, Vs, Av, Ss, Ts, [twins(N?, Of?, Ps?)|Ts?]) :- n_both(Vs?, Av?, Dv), same_volition(Ss?, H?, Ag?, Dv?, Sm), pairs(Sm?, Ps).
 procedure pairs(XSames?, XPairs).
 pairs([], []).
 pairs([same(N, _, Xs, _, Of)|Sm], [pair(N?, Of?, Xs?)|Ps?]) :- pairs(Sm?, Ps).
@@ -1646,10 +1660,14 @@ procedure found_1(XDecls?, XContracts?, XSups?, XRecs).
 found_1(Ds, Cs, Us, Rs?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?, [], Ds?, As, _), found_2(As?, Us?, Ds?, Rs).
 procedure found_2(XActs?, XSups?, XDecls?, XRecs).
 found_2(As, Us, Ds, Rs?) :- ground(As?), ground(Ds?) |
-    chks(As?, Us?, Ds?, Cs), joined(As?, Ss), all_twins(As?, Ss?, Ts), found_3(Cs?, Ts?, Ds?, Rs).
-procedure found_3(XChks?, XTwinss?, XDecls?, XRecs).
-found_3(Cs, Ts, Ds, Rs?) :- ground(Cs?), ground(Ts?) |
-    renamed(Cs?, Es), first_vots(Cs?, [], V0), share(V0?, Ts?, V1), settle(V1?, Cs?, Es?, Ts?, Ds?, V2), others(V2?, Rs).
+    chks(As?, Us?, Ds?, Cs), chks_vots(Cs?, C1, V0), n_vots(V0?, V1, V2), joined(As?, Ss), all_twins(As?, Ss?, V1?, Ts), found_3(C1?, V2?, Ts?, Ds?, Rs).
+procedure chks_vots(XChks?, XChks, XVots).
+chks_vots(Cs, Cs?, Vt?) :- ground(Cs?) | first_vots(Cs?, [], Vt).
+procedure n_vots(XVots?, XVots, XVots).
+n_vots(Vt, Vt?, Vt?) :- ground(Vt?) | true.
+procedure found_3(XChks?, XVots?, XTwinss?, XDecls?, XRecs).
+found_3(Cs, V0, Ts, Ds, Rs?) :- ground(Cs?), ground(Ts?) |
+    renamed(Cs?, Es), share(V0?, Ts?, V1), settle(V1?, Cs?, Es?, Ts?, Ds?, V2), others(V2?, Rs).
 exported procedure voters(XSet?).
 voters(S) :- found(S?, Rs), send_to_user(Rs?).
 %% The mapping, with the voters that the check finds.
