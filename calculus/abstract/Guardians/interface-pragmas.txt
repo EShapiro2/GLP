@@ -1,5 +1,6 @@
 Guardians
 Interface pragmas.
+Look: 🛡️, care
 Guardianships: those Alice is a guardian of.
 Create: Alice [Create] <name>
 Guardian decisions: Carol [Make guardian]

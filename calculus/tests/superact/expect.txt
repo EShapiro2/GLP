@@ -1,0 +1,48 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Probe Base commute yes; return yes; recover same
+Probe Super commute yes; return yes; recover same
+Probe Middle commute yes; return yes; recover same
+Probe Two  ERROR Probe Two: its first line has two relations, 'inherits from' and 'is a subcontract of'
+Probe Wave commute yes; return yes; recover equivalent
+names: 0 names of two kinds neither of which is under the other
+7 contracts, 1 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Base.txt
+Probe Base (expanded schemas)
+Probe Base:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Base:1 ■ Greet: greeted(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+Probe Base:1 ■ Wave: waved(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+--- sasx/Probe-Middle.txt
+Probe Middle (expanded schemas)
+Probe Middle:0 - | Alice and Bob are persons.
+Probe Middle:1 ■ Nod: nodded(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+--- sasx/Probe-Super.txt
+Probe Super (expanded schemas)
+Probe Super:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Base:1+Probe Super:1 ■ Greet a friend: greeted(Alice,Bob) <- knows(Alice,Bob), knows(Bob,Alice) guarded by Alice.
+Probe Base:1 ■ Wave: waved(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+Probe Super:2 ■ Bow: bowed(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+--- sasx/Probe-Wave.txt
+Probe Wave (expanded schemas)
+Probe Wave:0 - | Alice and Bob are persons.
+Probe Base:1+Probe Wave:1 ■ Greet: greeted(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+Probe Base:1+Probe Wave:2 ■ Wave back: waved(Alice,Bob) <- knows(Alice,Bob), waved(Bob,Alice) guarded by Alice.

@@ -1,5 +1,6 @@
 Notes
 Interface pragmas.
+Look: 🧾, money
 Notes: the notes Alice holds.
 Issue: Alice [Issue] <amount> <type>
 Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>

@@ -993,7 +993,12 @@ for _f in ('interface-sent-gm.json', 'interface-sent-go.json', 'interface-sent-g
 # The icon and the family (programs/apps/look.json) of a contract that has no file of an owner (Website T11, 2026-12-29 16:59 UTC)
 LOOK = {'Time': '\U0001f570\ufe0f, identity', 'Place': '\U0001f4cd, network', 'Identity': '\U0001faaa, identity', 'Acquaintance': '\U0001f44b, social', 'Ward': '\U0001f9f8, care', 'Signing': '\u270d\ufe0f, identity',
         'Warded Signing': '\U0001f58b\ufe0f, care', 'Basic Democratic Organ': '\U0001f5f3\ufe0f, governance',
-        'AI Agents': '\U0001f916, care', 'Provenance Groups': '\U0001f50f, social'}     # the two contracts of GAI, which are digital (GAI T20, 2026-12-29)
+        'AI Agents': '\U0001f916, care', 'Provenance Groups': '\U0001f50f, social',     # the two contracts of GAI, which are digital (GAI T20, 2026-12-29)
+        'Labelled Overlay': '\U0001f516, network', 'Feeds': '\U0001f4f0, social', 'Short Feeds': '\u2702\ufe0f, social', 'Resilient Feeds': '\U0001f6e1\ufe0f, social', 'Backchannel Feeds': '\u21a9\ufe0f, social',     # GFF T11, 2026-12-30
+        'Overlay': '\U0001f449, network', 'Local Overlay': '\U0001f9ed, network', 'Auction': '\U0001f528, network', 'Second-Score Auction': '\U0001f948, network',     # GRH T5, 2026-12-30
+        'Agora': '\U0001f3fa, network', 'Bonds': '\U0001f9fe, money', 'Coins': '\U0001f45b, money', 'Community Bank': '\U0001f3e7, money', 'Denominated Coins': '\U0001f4b5, money', 'Denominated Currencies': '\U0001f4b1, money',     # Currencies T29, 2026-12-30
+        'Distrust': '\U0001f44e, social',     # GGGA T6, 2026-12-30
+        'Friendship': '\U0001f91d, social', 'Groups': '\U0001f4ac, social', 'Guardians': '\U0001f6e1\ufe0f, care', 'Notes': '\U0001f9fe, money'}     # GSC T24, 2026-12-30
 IFP_NONE = {'Time', 'Place', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)
 IFP_RULES = {
