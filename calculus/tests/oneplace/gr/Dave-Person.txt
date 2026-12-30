@@ -1,0 +1,5 @@
+Dave Person
+Dave Person inherits from Notes.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Introduce: Acquaintance:2 Introduce, only if Alice knows Dave.
+Logic pragmas.

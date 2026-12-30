@@ -2168,25 +2168,91 @@ def one_name(n, entries):
         seen[o] = k
 
 
-def one_place(w, n, entries):
-    """In each act of the full text of n, a place that the phrases of one predicate have in n and not in the origin of the
-    act has one name (the Calculus, Section 3.3, the contracts considered, its file 117, item 4): two contracts that n
-    inherits from may give the place of the denomination a name each, and Issue would then issue in both."""
-    rs = refines_of(w, n)
-    if not rs:
+def ancestors(w, n):
+    """The contracts that n inherits from, by its first line and by theirs."""
+    c, out = w.contract(n), []
+    for p in [q for q in first_line(c, w.known)[0] if q not in supers(n, c.first)]:
+        out += [q for q in [p] + ancestors(w, p) if q not in out]
+    return out
+
+
+def one_fact(w, n):
+    """A fact of an act of a contract s that n inherits from is one fact in the phrases of n, the same by each contract of
+    the first line of n that is s or inherits from s (the Calculus, Section 3.3, the contracts considered, its file 117,
+    item 4): by two names in the new place of the denomination, the one note of Issue would be two notes."""
+    if not refines_of(w, n):
         return
-    pl = {(pb, len(spec)): i for pb, spec in refine_map(w, n, w.lexicon(n)).values() for i, x in enumerate(spec) if x[0] == "x"}
-    for e in entries:
-        o = key(e)[0].rsplit(":", 1)[0]
-        if e["kind"] != "act" or not set(rs) - set(refines_of(w, o)):
-            continue
-        by = {}
-        for _, p, a in e["head"] + e["body"]:
-            if (p, len(a)) in pl and a[pl[p, len(a)]].lstrip(MARK) != WILD:
-                by.setdefault(p, []).append(a[pl[p, len(a)]].lstrip(MARK))
-        for p, vs in by.items():
-            if len(set(vs)) > 1:
-                raise Err("%s: %s %s has the names %s in the new place of %s" % (n, e["label"], e["name"], " and ".join(dict.fromkeys(vs)), p))
+    memo = w.__dict__.setdefault("_images", {})
+    def images(t, s, l):        # the literal l of s in the phrases of t, by each path from s to t
+        if t == s:
+            return [l]
+        k = (t, s, l)
+        if k not in memo:
+            c, rs, out = w.contract(t), refines_of(w, t), []
+            rmap = refine_map(w, t, w.lexicon(t)) if rs else {}
+            for q in first_line(c, w.known)[0]:
+                if q not in supers(t, c.first) and (q == s or s in ancestors(w, q)):
+                    for x in images(q, s, l):
+                        for v in rs.values():
+                            x = refine_lit(x, rmap, v)
+                        out += [x] if x not in out else []
+            memo[k] = out
+        return memo[k]
+    def lifted(t, l):
+        x, rs = (l[0], l[1], tuple(l[2])), refines_of(w, t)
+        for v in rs.values():
+            x = refine_lit(x, refine_map(w, t, w.lexicon(t)), v)
+        return (x[0], x[1], tuple(x[2]))
+    others = lambda s: [p for p in first_line(w.contract(n), w.known)[0] if p not in supers(n, w.contract(n).first) and p != s and s not in ancestors(w, p)]
+    for s in ancestors(w, n):
+        words = set(refines_of(w, n)) - set(refines_of(w, s))
+        for e in expand_schemas(w, s) if words else []:
+            for l in e["head"] + e["body"] if e["kind"] == "act" else []:
+                if l[1] in words or l[1][7:] in words and l[1].startswith("escrow_"):
+                    out = list(images(n, s, (l[0], l[1], tuple(l[2]))))
+                    for p in others(s):       # a contract of the first line that has the act by another path, and the fact by its own citation
+                        for x in [lifted(p, l)]:
+                            if any(key(f) == key(e) and any((y[0], y[1], tuple(y[2])) == x for y in f["head"] + f["body"]) for f in expand_schemas(w, p) if f["kind"] == "act"):
+                                out += [lifted(n, x)] if lifted(n, x) not in out else []
+                    if len(out) > 1:
+                        show = lambda x: "%s(%s)" % (x[1], ",".join(x[2]))
+                        raise Err("%s: a fact of %s %s of %s is two facts: %s" % (n, e["label"], e["name"], s, " and ".join(show(x) for x in out)))
+
+
+def one_type(w, n, own):
+    """Each name has one type in the acts of one origin of the full texts of the contracts of the first line of n and of
+    the contracts of which n cites an act (the Calculus, Section 3.3, the contracts considered, its file 117, item 4)."""
+    memo = w.__dict__.setdefault("_types", {})
+    acts = w.__dict__.setdefault("_acts", {})
+    def of(t):          # the acts of the full text of t, by their origins
+        if t not in acts:
+            acts[t] = {key(e): e for e in expand_schemas(w, t) if e["kind"] == "act"}
+        return acts[t]
+    line = lambda t: [p for p in first_line(w.contract(t), w.known)[0] if p not in supers(t, w.contract(t).first)]
+    def named(t, x):    # the type of the name x in t (Definition Full text)
+        k = (t, x)
+        if k not in memo:
+            ks = kinds_line(w.contract(t)).get(x)
+            memo[k] = frozenset(ks) if ks else next((y for y in (named(p, x) for p in line(t)) if y), frozenset())
+        return memo[k]
+    names = lambda e: {x for l in e["head"] + e["body"] for x in (a.lstrip(MARK) for a in l[2]) if re.fullmatch(NAME, x)} | {g for g in e["guards"] if re.fullmatch(NAME, g)}
+    def cites(t):
+        return sorted({e["target"].rsplit(":", 1)[0] for e in (own if t == n else read_sas(w, t)[4]) if e["kind"] == "cite"})
+    def kind(t, k, x):  # the type of x in the act of t of the origin k: that of the first contract it has the act from with x, else that of the name in t
+        m = (t, k, x)
+        if m not in memo:
+            memo[m] = next((kind(p, k, x) for p in line(t) + cites(t) if p in w.known and k in of(p) and x in names(of(p)[k])), None) or named(t, x)
+        return memo[m]
+    seen = {}
+    for p in line(n) + [c for c in cites(n) if c not in line(n)]:
+        for k, e in of(p).items() if p in w.known else []:
+            for x in sorted(names(e)):
+                t = kind(p, k, x)
+                if not t:
+                    continue
+                q, u = seen.setdefault((k, x), (p, t))
+                if u != t:
+                    raise Err("%s: %s of %s %s is a %s in %s and a %s in %s" % (n, x, k[0], k[1], " and a ".join(sorted(u)), q, " and a ".join(sorted(t)), p))
 
 
 def key(e):
@@ -2729,7 +2795,8 @@ def expand_schemas(w, n):
     decide_party(w, n, lex, entries)
     unclash(entries)
     one_name(n, entries)
-    one_place(w, n, entries)
+    one_fact(w, n)
+    one_type(w, n, own)
     for e in entries:       # no head adds and deletes one atom (Udi, 2026-11-24 11:01 UTC; design decision 57)
         if e["kind"] == "act":
             dup = {(p, a) for x, p, a in e["head"] if not x} & {(p, a) for x, p, a in e["head"] if x}

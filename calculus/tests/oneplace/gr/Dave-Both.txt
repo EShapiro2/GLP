@@ -1,0 +1,3 @@
+Dave Both
+Dave Both inherits from Dave Number and Dave Person.
+Logic pragmas.

@@ -1,0 +1,3 @@
+Ledger Union
+Ledger Union inherits from Ledger First and Ledger Apart.
+Logic pragmas.

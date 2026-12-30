@@ -1,0 +1,5 @@
+Probe Gift
+Probe Gift inherits from Notes.
+Alice, Bob and Carol are persons, Sum a number.
+1. ■ Introduce: Acquaintance:2 Introduce, and then Alice holds Sum Alice-notes.
+Logic pragmas.

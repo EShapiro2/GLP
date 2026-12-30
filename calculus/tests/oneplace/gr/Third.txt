@@ -1,0 +1,7 @@
+Third
+Third is a subcontract of Notes.
+Alice and Bob are persons.
+1. ■ Nod: Alice may nod to Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x has nodded to y = nodded(x,y).
+After x nods to y: x has nodded to y.
