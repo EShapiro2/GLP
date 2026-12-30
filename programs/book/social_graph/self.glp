@@ -1,0 +1,182 @@
+%% The program of the GLP paper, Section "The Grassroots Social Graph": its types
+%% and its entries.
+
+
+%% =============================================================================
+%% CORE PROTOCOL TYPES
+%% =============================================================================
+
+-expose(routing#befriend).
+-expose(routing#inject).
+-expose(routing#intro).
+
+%% Stream and Channel are predefined in root self.glp:
+%%   Stream ::= [] ; [_|Stream].
+%%   Channel ::= ch(Stream, Stream?).
+
+%% The acceptance of a cold call has a setup channel; befriend_commit/9 makes the
+%% friend channel and passes it over the setup channel.
+Response ::= accept(IntroChannel) ; no.
+Decision ::= yes ; no.
+Handshake ::= ack(Key) ; nack.
+PendingValue ::= response(Response?) ; channel(IntroChannel) ; error.
+
+%% --- Content types for messages ---
+
+%% Content carried inside user-to-agent messages (msg(person, Id, Content))
+UserContent ::= connect(Key)
+              ; decision(Decision, Key, PendingValue)
+              ; send(Key, Constant)
+              ; introduce(Key, Key)
+              ; accept_intro(Key, PendingValue)
+              ; reject_intro(Key, PendingValue)
+              ; unfriend(Key)
+              ; response(Response).
+
+%% Content carried inside agent-to-user messages (msg(agent, person, Content))
+AgentContent ::= befriend(Key, Response?)
+               ; befriend_intro(Key, Key, IntroChannel)
+               ; connected(Key)
+               ; rejected
+               ; rejected(Key)
+               ; unfriended(Key)
+               ; received(Key, Constant).
+
+%% Network content (2-arg cold-call: msg(Dest, Content))
+NetColdCall ::= intro(Key, Response?).
+
+%% Friend-to-friend content (3-arg: msg(From, To, Content))
+FriendContent ::= response(Response)
+                ; text(Constant)
+                ; unfriend
+                ; intro(Key, IntroChannel).
+
+%% What a setup channel carries: the handshake, and the friend channel.
+IntroContent ::= ack(Key) ; nack ; friend_channel(FriendChannel).
+
+%% Intro channel (handshake protocol)
+IntroStream  ::= [] ; [IntroContent | IntroStream].
+IntroChannel ::= ch(IntroStream, IntroStream?).
+
+%% Friend messages and channels
+FriendMsg     ::= msg(Key, Key, FriendContent).
+FriendStream  ::= [] ; [FriendMsg | FriendStream].
+FriendChannel ::= ch(FriendStream, FriendStream?).
+
+%% Network output stream — cold calls the agent emits on its '_net' entry.
+NetOutMsg    ::= msg(Key, NetColdCall).
+NetOutStream ::= [] ; [NetOutMsg | NetOutStream].
+
+%% Intro result — written by intro_await_peer, injected into UserIn
+IntroResult ::= intro_result(Key, IntroChannel) ; intro_rejected(Key).
+
+%% The outputs list, one constructor for each kind of destination.
+OutputEntry ::= user_output(AgentToUserStream?)
+              ; net_output(NetOutStream?)
+              ; friend_output(Key, FriendStream?).
+OutputsList ::= [] ; [OutputEntry | OutputsList].
+
+%% =============================================================================
+%% MEDIATOR TYPES
+%% =============================================================================
+
+ReqId ::= req(Constant).
+
+%% User -> Mediator
+UserCmd ::= decision(Decision, Key, ReqId)
+          ; accept_intro(Key, ReqId)
+          ; reject_intro(Key, ReqId)
+          ; connect(Key)
+          ; send(Key, Constant)
+          ; introduce(Key, Key)
+          ; unfriend(Key).
+
+%% Mediator -> User
+UserNotify ::= befriend(Key, ReqId)
+             ; befriend_intro(Key, Key, ReqId)
+             ; connected(Key)
+             ; rejected
+             ; rejected(Key)
+             ; received(Key, Constant)
+             ; unfriended(Key).
+
+%% User ↔ mediator streams and channels
+UserCmdStream    ::= [] ; [UserCmd | UserCmdStream].
+UserNotifyStream ::= [] ; [UserNotify | UserNotifyStream].
+UserChannel      ::= ch(UserCmdStream, UserNotifyStream?).
+
+%% Actor's view of the user channel (reversed)
+ActorChannel ::= ch(UserNotifyStream, UserCmdStream?).
+
+%% The acts of the person at an agent: the first names the agent, and the others
+%% are the commands above.
+PersonAct     ::= agent_init(Key) ; cmd(UserCmd).
+PersonStream  ::= [] ; [PersonAct | PersonStream].
+PersonChannel ::= ch(PersonStream, UserNotifyStream?).
+
+%% Agent ↔ mediator precise streams
+AgentToUserMsg        ::= msg(Constant, Constant, AgentContent).
+AgentToUserStream     ::= [] ; [AgentToUserMsg | AgentToUserStream].
+MediatorToAgentMsg    ::= msg(Key, Key, UserContent).
+MediatorToAgentStream ::= [] ; [MediatorToAgentMsg | MediatorToAgentStream].
+AgentChannel          ::= ch(AgentToUserStream, MediatorToAgentStream?).
+
+%% Agent input types
+UserInMsg    ::= msg(Key, Key, UserContent)
+               ; intro_result(Key, IntroChannel)
+               ; intro_rejected(Key)
+               ; friend_channel(Key, FriendChannel).
+UserInStream ::= [] ; [UserInMsg | UserInStream].
+
+NetInMsg     ::= msg(Key, NetColdCall)
+               ; msg(Key, Key, FriendContent)
+               ; pending_link(GlobalName, Key).
+NetInStream  ::= [] ; [NetInMsg | NetInStream].
+NetChannel   ::= ch(NetInStream, NetOutStream?).
+
+%% Pending entries
+PendingEntry ::= pending(ReqId, PendingValue).
+PendingList  ::= [] ; [PendingEntry | PendingList].
+
+%% =============================================================================
+%% ENTRY POINTS 
+%% Each play is reached by its plain name.  play1/3 to play3/3 give what alice, bob
+%% and charlie were shown.
+%% =============================================================================
+imported procedure boot#play1(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+exported procedure play1(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+play1(A?, B?, C?) :- boot # play1(A, B, C).
+
+imported procedure boot#play2(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+exported procedure play2(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+play2(A?, B?, C?) :- boot # play2(A, B, C).
+
+imported procedure boot#play3(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+exported procedure play3(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+play3(A?, B?, C?) :- boot # play3(A, B, C).
+
+imported procedure boot#play_unfriend_send(FriendStream, AgentToUserStream).
+exported procedure play_unfriend_send(FriendStream, AgentToUserStream).
+play_unfriend_send(F?, A?) :- boot # play_unfriend_send(F, A).
+
+imported procedure boot#play_unfriend_recv(AgentToUserStream).
+exported procedure play_unfriend_recv(AgentToUserStream).
+play_unfriend_recv(B?) :- boot # play_unfriend_recv(B).
+
+imported procedure boot#play_unfriend_absent(AgentToUserStream).
+exported procedure play_unfriend_absent(AgentToUserStream).
+play_unfriend_absent(A?) :- boot # play_unfriend_absent(A).
+
+imported procedure boot#play_no_wait(NetOutStream).
+exported procedure play_no_wait(NetOutStream).
+play_no_wait(N?) :- boot # play_no_wait(N).
+
+%% The initial goal of an agent, in a run of several agents.
+imported procedure agent#agent(PersonChannel?, NetChannel?).
+exported procedure agent(PersonChannel?, NetChannel?).
+agent(P, N) :- agent # agent(P?, N?).
+
+%% The person of an agent in play 1, scripted: the first act names the agent.
+imported procedure boot#scripted_person(Key?, Channel(UserNotifyStream, PersonStream)?).
+exported procedure scripted_person(Key?, Channel(UserNotifyStream, PersonStream)?).
+scripted_person(Id, Ch) :- boot # scripted_person(Id?, Ch?).

@@ -1,0 +1,199 @@
+%% The agent of the grassroots social graph (the GLP paper, Section "The Grassroots
+%% Social Graph").  The types are of self.glp.
+
+%% send/3, receive/3, new_channel/2 and merge/3 are of programs/self.glp, and the
+%% output routers send_user/3, send_net/3, send_friend/4 and add_friend_output/4
+%% of its routing library.  inject_msg/5, intro_await_peer/3,
+%% inject_intro_result/3, befriend_commit/9 and close_friend/3 are of routing/.
+
+imported procedure mediator#ui_mediator(Key?, AgentChannel?, UserChannel?, PendingList?, Integer?).
+
+%% =============================================================================
+%% CLOSE_OUTPUTS
+%% =============================================================================
+
+procedure close_outputs(OutputsList?).
+close_outputs([user_output([])|Outs]) :- close_outputs(Outs?).
+close_outputs([net_output([])|Outs]) :- close_outputs(Outs?).
+close_outputs([friend_output(_, [])|Outs]) :- close_outputs(Outs?).
+close_outputs([]).
+
+%% =============================================================================
+%% RESPONSE HANDLING
+%% =============================================================================
+
+procedure bind_response(Key?, Decision?, Key?, Response, UserInStream?, UserInStream,
+                        OutputsList?, OutputsList, NetInStream?, NetInStream).
+bind_response(Id, yes, From, accept(RetCh?), UserIn, UserIn1?, Outs, Outs1?, NetIn, NetIn1?) :-
+    new_channel(RetCh, LocalCh) |
+    handle_response(Id?, accept(LocalCh?), From?, UserIn?, UserIn1, Outs?, Outs1, NetIn?, NetIn1).
+bind_response(_, no, _, no, UserIn, UserIn?, Outs, Outs1?, NetIn, NetIn?) :-
+    send_user(msg(agent, person, rejected), Outs?, Outs1).
+
+procedure handle_response(Key?, Response?, Key?, UserInStream?, UserInStream,
+                          OutputsList?, OutputsList, NetInStream?, NetInStream).
+handle_response(Id, accept(Ch), From, UserIn, UserIn1?, Outs, Outs1?, NetIn, NetIn1?) :-
+    ground(From?) |
+    befriend_commit(Id?, From?, Ch?, UserIn?, UserIn1, Outs?, Outs1, NetIn?, NetIn1).
+handle_response(_, no, From, UserIn, UserIn?, Outs, Outs1?, NetIn, NetIn?) :-
+    ground(From?) |
+    send_user(msg(agent, person, rejected(From?)), Outs?, Outs1).
+
+%% =============================================================================
+%% AGENT/4
+%% =============================================================================
+
+%% The initial state of an agent is agent(ch(_?, _), ch(_?, _)).  The first act of
+%% the person names the agent.  The mediator stands between the person and agent/4.
+exported procedure agent(PersonChannel?, NetChannel?).
+agent(ch([agent_init(Id)|UserIn], UserOut?), ch(NetIn, NetOut?)) :-
+    ground(Id?) |
+    agent(Id?, AgentIn?, NetIn?, [user_output(AgentOut), net_output(NetOut)]),
+    mediator # ui_mediator(Id?, ch(AgentOut?, AgentIn), ch(Cmds?, UserOut), [], 1),
+    commands(UserIn?, Cmds).
+agent(ch([cmd(_)|UserIn], UserOut?), Net) :- agent(ch(UserIn?, UserOut), Net?).
+agent(ch([], []), ch(_, [])).
+
+%% The person's later acts are commands.
+procedure commands(PersonStream?, UserCmdStream).
+commands([cmd(C)|Acts], [C?|Cs?]) :- commands(Acts?, Cs).
+commands([agent_init(_)|Acts], Cs?) :- commands(Acts?, Cs).
+commands([], []).
+
+exported procedure agent(Key?, UserInStream?, NetInStream?, OutputsList?).
+
+%% --- User messages ---
+
+%% User initiates cold call
+agent(Id, [msg(person, Id1, connect(Target))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1?, ground(Target?) |
+    send_net(msg(Target?, intro(Id?, Resp)), Outs?, Outs1),
+    inject_msg(Resp?, Target?, Id?, UserIn?, UserIn1),
+    agent(Id?, UserIn1?, NetIn?, Outs1?).
+
+%% User decision on cold-call
+agent(Id, [msg(person, Id1, decision(Dec, From, response(Resp?)))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1? |
+    bind_response(Id?, Dec?, From?, Resp, UserIn?, UserIn1, Outs?, Outs1, NetIn?, NetIn1),
+    agent(Id?, UserIn1?, NetIn1?, Outs1?).
+
+%% User sends text message
+agent(Id, [msg(person, Id1, send(Target, Text))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1?, ground(Target?) |
+    send_friend(Target?, msg(Id?, Target?, text(Text?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?).
+
+%% User unfriends Target: the friend is told on the friend channel, the channel is
+%% closed, and the person is told.  Where Target is no friend nothing is sent.
+agent(Id, [msg(person, Id1, unfriend(Target))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1?, ground(Target?) |
+    send_friend(Target?, msg(Id?, Target?, unfriend), Outs?, Outs1),
+    close_friend(Target?, Outs1?, Outs2),
+    send_user(msg(agent, person, unfriended(Target?)), Outs2?, Outs3),
+    agent(Id?, UserIn?, NetIn?, Outs3?).
+
+%% User introduces P to Q
+agent(Id, [msg(person, Id1, introduce(P, Q))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1?, ground(P?), ground(Q?), P? =?\= Q?, new_channel(PQCh, QPCh) |
+    send_friend(P?, msg(Id?, P?, intro(Q?, QPCh?)), Outs?, Outs1),
+    send_friend(Q?, msg(Id?, Q?, intro(P?, PQCh?)), Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?).
+
+%% User accepts intro — send ack, spawn peer-wait, inject result
+agent(Id, [msg(person, Id1, accept_intro(Other, channel(Ch)))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1?, ground(Other?),
+    send(ack(Id?), Ch?, Ch1) |
+    intro_await_peer(Other?, Ch1?, Result),
+    inject_intro_result(Result?, UserIn?, UserIn1),
+    agent(Id?, UserIn1?, NetIn?, Outs?).
+
+%% User rejects intro — send nack on channel, close it
+agent(Id, [msg(person, Id1, reject_intro(_, channel(ch(_, [nack|[]]))))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1? |
+    agent(Id?, UserIn?, NetIn?, Outs?).
+
+%% Intro result: peer acked --- commit the friendship.
+agent(Id, [intro_result(Other, Ch)|UserIn], NetIn, Outs) :-
+    ground(Id?), ground(Other?) |
+    befriend_commit(Id?, Other?, Ch?, UserIn?, UserIn1, Outs?, Outs1, NetIn?, NetIn1),
+    agent(Id?, UserIn1?, NetIn1?, Outs1?).
+
+%% The friend channel that the other end of a commit made: install it.  An entry
+%% that the friend already has is closed first.
+agent(Id, [friend_channel(Other, ch(FIn, FOut?))|UserIn], NetIn, Outs) :-
+    ground(Id?), ground(Other?) |
+    close_friend(Other?, Outs?, Outs1),
+    add_friend_output(Other?, FOut, Outs1?, Outs2),
+    send_user(msg(agent, person, connected(Other?)), Outs2?, Outs3),
+    merge(NetIn?, FIn?, NetIn1),
+    agent(Id?, UserIn?, NetIn1?, Outs3?).
+
+%% Intro result: peer nacked — notify rejected
+agent(Id, [intro_rejected(Other)|UserIn], NetIn, Outs) :-
+    ground(Id?) |
+    send_user(msg(agent, person, rejected(Other?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?).
+
+%% Response to a cold call, put here by inject_msg/5
+agent(Id, [msg(From, Id1, response(Resp))|UserIn], NetIn, Outs) :-
+    Id? =?= Id1? |
+    handle_response(Id?, Resp?, From?, UserIn?, UserIn1, Outs?, Outs1, NetIn?, NetIn1),
+    agent(Id?, UserIn1?, NetIn1?, Outs1?).
+
+%% User catch-all
+agent(Id, [_|UserIn], NetIn, Outs) :-
+    ground(Id?), otherwise |
+    agent(Id?, UserIn?, NetIn?, Outs?).
+
+%% --- Network messages ---
+
+%% Cold-call from network
+agent(Id, UserIn, [msg(Id1, intro(From, Resp?))|NetIn], Outs) :-
+    Id? =?= Id1? |
+    send_user(msg(agent, person, befriend(From?, Resp)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?).
+
+%% Response to cold-call from network
+agent(Id, UserIn, [msg(From, Id1, response(Resp))|NetIn], Outs) :-
+    Id? =?= Id1? |
+    handle_response(Id?, Resp?, From?, UserIn?, UserIn1, Outs?, Outs1, NetIn?, NetIn1),
+    agent(Id?, UserIn1?, NetIn1?, Outs1?).
+
+%% Text from friend
+agent(Id, UserIn, [msg(From, Id1, text(Text))|NetIn], Outs) :-
+    Id? =?= Id1? |
+    send_user(msg(agent, person, received(From?, Text?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?).
+
+%% Unfriended by From: this side closes its half and tells the person.
+agent(Id, UserIn, [msg(From, Id1, unfriend)|NetIn], Outs) :-
+    Id? =?= Id1?, ground(From?) |
+    close_friend(From?, Outs?, Outs1),
+    send_user(msg(agent, person, unfriended(From?)), Outs1?, Outs2),
+    agent(Id?, UserIn?, NetIn?, Outs2?).
+
+%% Introduction from friend — pass channel to user via mediator
+agent(Id, UserIn, [msg(From, Id1, intro(Other, Ch))|NetIn], Outs) :-
+    Id? =?= Id1?, ground(Other?) |
+    send_user(msg(agent, person, befriend_intro(From?, Other?, Ch?)), Outs?, Outs1),
+    agent(Id?, UserIn?, NetIn?, Outs1?).
+
+%% The runtime holds a link that came from another agent than the one that made it,
+%% until it is authorised (IGLP, Section "Held Links").  Here it is the friend
+%% channel of an introduction, which comes through the introducer.  The other party
+%% sends it only after this person has accepted the introduction, so the agent
+%% authorises it.
+agent(Id, UserIn, [pending_link(G, _)|NetIn], Outs) :-
+    ground(Id?), ground(G?) |
+    authorise_link(G?, authorise),
+    agent(Id?, UserIn?, NetIn?, Outs?).
+
+%% Network catch-all
+agent(Id, UserIn, [_|NetIn], Outs) :-
+    ground(Id?), otherwise |
+    agent(Id?, UserIn?, NetIn?, Outs?).
+
+%% --- Termination ---
+
+agent(_, [], _, Outs) :- close_outputs(Outs?).
+agent(_, _, [], Outs) :- close_outputs(Outs?).

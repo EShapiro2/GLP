@@ -1,0 +1,7 @@
+%% The response to a cold call, put on the agent's user input when it comes.  The
+%% input goes on before it.
+exported procedure inject_msg(Response?, Key?, Key?, UserInStream?, UserInStream).
+inject_msg(Resp, Target, Id, Ys, [msg(Target?, Id?, response(Resp?))|Ys?]) :-
+    known(Resp?) | true.
+inject_msg(Resp, Target, Id, [Y|Ys], [Y?|Ys1?]) :-
+    inject_msg(Resp?, Target?, Id?, Ys?, Ys1).

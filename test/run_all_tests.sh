@@ -2605,6 +2605,53 @@ check_not "SG introduce: no failed play" "→ failed" "$g_intro"
 
 echo ""
 
+# The program that the GLP paper prints (GLP-Spec, Section "The Grassroots Social
+# Graph", and its appendix "Social Graph Walkthrough"): programs/book/social_graph.
+# Its plays give what each person was shown, on one heap, and
+# social_graph_boot.glp is play 1 on three smartphones, where the friend channel
+# of the introduction is a held link that the program authorises.  play_no_wait:
+# an agent whose friendship is not completed by the other still sends a cold
+# call, as the proof that the program uses cold calls needs.
+echo "--- The social graph of the GLP paper (programs/book/social_graph) ---"
+
+SGBOOK="$GLP_DIR/programs/book/social_graph"
+sgb=$("$REPL_RUN" <<HEREDOC
+$SGBOOK
+play1(A, B, C).
+play2(A2, B2, C2).
+play3(A3, B3, C3).
+play_unfriend_send(F, U).
+play_unfriend_recv(V).
+play_unfriend_absent(W).
+play_no_wait(N).
+:quit
+HEREDOC
+2>&1)
+check "SGB the program loads" "Loaded program" "$sgb"
+check_not "SGB no failed play" "→ failed" "$sgb"
+check "SGB play1: alice befriends bob, and charlie by bob's introduction" "A = \[connected(bob), befriend_intro(bob, charlie, req(1)), connected(charlie), received(charlie, 'Hi Alice') " "$sgb"
+check "SGB play1: bob" "B = \[befriend(alice, req(1)), connected(alice), received(alice, hello), connected(charlie), received(charlie, hello) " "$sgb"
+check "SGB play1: charlie" "C = \[befriend(bob, req(1)), connected(bob), befriend_intro(bob, alice, req(2)), connected(alice), received(alice, 'Hi Charlie') " "$sgb"
+check "SGB play2: charlie rejects, alice is told" "A2 = \[connected(bob), befriend_intro(bob, charlie, req(1)), rejected(charlie) " "$sgb"
+check "SGB play3: both reject" "A3 = \[connected(bob), befriend_intro(bob, charlie, req(1)) |" "$sgb"
+check "SGB unfriend: the friend is told" "F = \[msg(alice, bob, unfriend)\]" "$sgb"
+check "SGB unfriend: the person is told" "U = \[msg(agent, person, unfriended(bob))\]" "$sgb"
+check "SGB unfriended: the person is told" "V = \[msg(agent, person, unfriended(alice))\]" "$sgb"
+check "SGB unfriend one who is no friend" "W = \[msg(agent, person, unfriended(carol))\]" "$sgb"
+check "SGB an agent whose friendship is not completed still cold-calls" "N = \[msg(carol, intro(beth, " "$sgb"
+
+sgb_boot=$("$REPL_RUN" <<HEREDOC
+:boot $GLP_DIR/programs/book/social_graph_boot.glp
+:quit
+HEREDOC
+2>&1)
+check "SGB on three smartphones: the boot settles" "Boot settled: 3 agents (alice, bob, charlie)" "$sgb_boot"
+check "SGB on three smartphones: alice and bob are friends by a cold call" "\[alice\] connected(bob)$" "$sgb_boot"
+check "SGB on three smartphones: alice is connected to charlie by the introduction" "\[alice\] connected(charlie)$" "$sgb_boot"
+check "SGB on three smartphones: charlie is connected to alice, the held link authorised" "\[charlie\] connected(alice)$" "$sgb_boot"
+check "SGB on three smartphones: alice hears charlie over their own channel" "\[alice\] received(charlie, 'Hi Alice')$" "$sgb_boot"
+echo ""
+
 fi  # Section G
 
 if _section I; then

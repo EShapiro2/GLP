@@ -1,0 +1,266 @@
+%% boot.glp — Social graph (simulated UI) play orchestrator
+%%
+%% Each play has the network, the agents, their mediators and their actors.
+
+%% =============================================================================
+%% IMPORTED PROCEDURES — Cross-module dependencies
+%% =============================================================================
+
+%% From agent.glp (sibling)
+imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
+
+%% From mediator.glp
+imported procedure mediator#ui_mediator(Key?, AgentChannel?, UserChannel?, PendingList?, Integer?).
+
+%% From actors.glp — plays 1-3
+imported procedure actors#alice1(ActorChannel?).
+imported procedure actors#bob1(ActorChannel?).
+imported procedure actors#charlie1(ActorChannel?).
+imported procedure actors#alice2(ActorChannel?).
+imported procedure actors#bob2(ActorChannel?).
+imported procedure actors#charlie2(ActorChannel?).
+imported procedure actors#alice3(ActorChannel?).
+imported procedure actors#bob3(ActorChannel?).
+imported procedure actors#charlie3(ActorChannel?).
+
+%% =============================================================================
+%% LOCAL UTILITIES
+%% =============================================================================
+
+procedure(X) tee(Stream(X)?, Stream(X), Stream(X)).
+tee([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | tee(Xs?, Ys, Zs).
+tee([], [], []).
+
+%% =============================================================================
+%% NETWORK SWITCH (3-way)
+%% =============================================================================
+
+%% --- Cold-call routing (2-arg msg) ---
+
+%% The simulated network switch carries the full transport union NetInStream
+%% (cold calls + friend messages). This wiring exercises only the 2-arg
+%% subset; the switch stays general. Writer NetOutStream ⊆ reader NetInStream.
+procedure network3(Channel(NetInStream, NetInStream)?,
+                   Channel(NetInStream, NetInStream)?,
+                   Channel(NetInStream, NetInStream)?).
+network3(ch([msg(bob, X)|AliceIn], AliceOut?),
+         ch(BobIn, [msg(bob, X?)|BobOut?]),
+         ch(CharlieIn, CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch([msg(charlie, X)|AliceIn], AliceOut?),
+         ch(BobIn, BobOut?),
+         ch(CharlieIn, [msg(charlie, X?)|CharlieOut?])) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, [msg(alice, X?)|AliceOut?]),
+         ch([msg(alice, X)|BobIn], BobOut?),
+         ch(CharlieIn, CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, AliceOut?),
+         ch([msg(charlie, X)|BobIn], BobOut?),
+         ch(CharlieIn, [msg(charlie, X?)|CharlieOut?])) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, [msg(alice, X?)|AliceOut?]),
+         ch(BobIn, BobOut?),
+         ch([msg(alice, X)|CharlieIn], CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, AliceOut?),
+         ch(BobIn, [msg(bob, X?)|BobOut?]),
+         ch([msg(bob, X)|CharlieIn], CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+%% --- Friend-to-friend routing (3-arg msg) ---
+
+network3(ch([msg(alice, bob, X)|AliceIn], AliceOut?),
+         ch(BobIn, [msg(alice, bob, X?)|BobOut?]),
+         ch(CharlieIn, CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch([msg(alice, charlie, X)|AliceIn], AliceOut?),
+         ch(BobIn, BobOut?),
+         ch(CharlieIn, [msg(alice, charlie, X?)|CharlieOut?])) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, [msg(bob, alice, X?)|AliceOut?]),
+         ch([msg(bob, alice, X)|BobIn], BobOut?),
+         ch(CharlieIn, CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, AliceOut?),
+         ch([msg(bob, charlie, X)|BobIn], BobOut?),
+         ch(CharlieIn, [msg(bob, charlie, X?)|CharlieOut?])) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, [msg(charlie, alice, X?)|AliceOut?]),
+         ch(BobIn, BobOut?),
+         ch([msg(charlie, alice, X)|CharlieIn], CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+network3(ch(AliceIn, AliceOut?),
+         ch(BobIn, [msg(charlie, bob, X?)|BobOut?]),
+         ch([msg(charlie, bob, X)|CharlieIn], CharlieOut?)) :-
+    network3(ch(AliceIn?, AliceOut), ch(BobIn?, BobOut), ch(CharlieIn?, CharlieOut)).
+
+%% Termination
+network3(ch([], []), ch([], []), ch([], [])).
+
+%% =============================================================================
+%% PLAY1 — Both accept introduction (with tee + sink display)
+%% =============================================================================
+
+exported procedure play1(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+play1(AliceSaw?, BobSaw?, CharlieSaw?) :-
+    network3(ch(AliceNetOut?, AliceNetIn),
+             ch(BobNetOut?, BobNetIn),
+             ch(CharlieNetOut?, CharlieNetIn)),
+
+    %% Alice
+    actors # alice1(ch(AliceActorIn?, AliceActorOut)),
+    agent # agent(alice, AliceAgentIn?, AliceNetIn?,
+          [user_output(AliceAgentToUser), net_output(AliceNetOut)]),
+    mediator # ui_mediator(alice, ch(AliceAgentToUser?, AliceAgentIn),
+                ch(AliceActorOut?, AliceMedOut), [], 1),
+    tee(AliceMedOut?, AliceActorIn, AliceSaw),
+
+    %% Bob
+    actors # bob1(ch(BobActorIn?, BobActorOut)),
+    agent # agent(bob, BobAgentIn?, BobNetIn?,
+          [user_output(BobAgentToUser), net_output(BobNetOut)]),
+    mediator # ui_mediator(bob, ch(BobAgentToUser?, BobAgentIn),
+                ch(BobActorOut?, BobMedOut), [], 1),
+    tee(BobMedOut?, BobActorIn, BobSaw),
+
+    %% Charlie
+    actors # charlie1(ch(CharlieActorIn?, CharlieActorOut)),
+    agent # agent(charlie, CharlieAgentIn?, CharlieNetIn?,
+          [user_output(CharlieAgentToUser), net_output(CharlieNetOut)]),
+    mediator # ui_mediator(charlie, ch(CharlieAgentToUser?, CharlieAgentIn),
+                ch(CharlieActorOut?, CharlieMedOut), [], 1),
+    tee(CharlieMedOut?, CharlieActorIn, CharlieSaw).
+
+%% =============================================================================
+%% PLAY2 — Alice accepts, Charlie rejects
+%% =============================================================================
+
+exported procedure play2(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+play2(AliceSaw?, BobSaw?, CharlieSaw?) :-
+    network3(ch(AliceNetOut?, AliceNetIn),
+             ch(BobNetOut?, BobNetIn),
+             ch(CharlieNetOut?, CharlieNetIn)),
+
+    %% Alice
+    actors # alice2(ch(AliceActorIn?, AliceActorOut)),
+    agent # agent(alice, AliceAgentIn?, AliceNetIn?,
+          [user_output(AliceAgentToUser), net_output(AliceNetOut)]),
+    mediator # ui_mediator(alice, ch(AliceAgentToUser?, AliceAgentIn),
+                ch(AliceActorOut?, AliceMedOut), [], 1),
+    tee(AliceMedOut?, AliceActorIn, AliceSaw),
+
+    %% Bob
+    actors # bob2(ch(BobActorIn?, BobActorOut)),
+    agent # agent(bob, BobAgentIn?, BobNetIn?,
+          [user_output(BobAgentToUser), net_output(BobNetOut)]),
+    mediator # ui_mediator(bob, ch(BobAgentToUser?, BobAgentIn),
+                ch(BobActorOut?, BobMedOut), [], 1),
+    tee(BobMedOut?, BobActorIn, BobSaw),
+
+    %% Charlie
+    actors # charlie2(ch(CharlieActorIn?, CharlieActorOut)),
+    agent # agent(charlie, CharlieAgentIn?, CharlieNetIn?,
+          [user_output(CharlieAgentToUser), net_output(CharlieNetOut)]),
+    mediator # ui_mediator(charlie, ch(CharlieAgentToUser?, CharlieAgentIn),
+                ch(CharlieActorOut?, CharlieMedOut), [], 1),
+    tee(CharlieMedOut?, CharlieActorIn, CharlieSaw).
+
+%% =============================================================================
+%% PLAY3 — Both reject introduction
+%% =============================================================================
+
+exported procedure play3(UserNotifyStream, UserNotifyStream, UserNotifyStream).
+play3(AliceSaw?, BobSaw?, CharlieSaw?) :-
+    network3(ch(AliceNetOut?, AliceNetIn),
+             ch(BobNetOut?, BobNetIn),
+             ch(CharlieNetOut?, CharlieNetIn)),
+
+    %% Alice
+    actors # alice3(ch(AliceActorIn?, AliceActorOut)),
+    agent # agent(alice, AliceAgentIn?, AliceNetIn?,
+          [user_output(AliceAgentToUser), net_output(AliceNetOut)]),
+    mediator # ui_mediator(alice, ch(AliceAgentToUser?, AliceAgentIn),
+                ch(AliceActorOut?, AliceMedOut), [], 1),
+    tee(AliceMedOut?, AliceActorIn, AliceSaw),
+
+    %% Bob
+    actors # bob3(ch(BobActorIn?, BobActorOut)),
+    agent # agent(bob, BobAgentIn?, BobNetIn?,
+          [user_output(BobAgentToUser), net_output(BobNetOut)]),
+    mediator # ui_mediator(bob, ch(BobAgentToUser?, BobAgentIn),
+                ch(BobActorOut?, BobMedOut), [], 1),
+    tee(BobMedOut?, BobActorIn, BobSaw),
+
+    %% Charlie
+    actors # charlie3(ch(CharlieActorIn?, CharlieActorOut)),
+    agent # agent(charlie, CharlieAgentIn?, CharlieNetIn?,
+          [user_output(CharlieAgentToUser), net_output(CharlieNetOut)]),
+    mediator # ui_mediator(charlie, ch(CharlieAgentToUser?, CharlieAgentIn),
+                ch(CharlieActorOut?, CharlieMedOut), [], 1),
+    tee(CharlieMedOut?, CharlieActorIn, CharlieSaw).
+
+%% =============================================================================
+%% UNFRIEND --- agent/4 by itself
+%% =============================================================================
+
+%% alice, a friend of bob, unfriends bob: what bob's channel and alice's person get.
+exported procedure play_unfriend_send(FriendStream, AgentToUserStream).
+play_unfriend_send(ToBob?, AliceOut?) :-
+    agent # agent(alice, [msg(person, alice, unfriend(bob))], [],
+                  [friend_output(bob, ToBob), user_output(AliceOut)]).
+
+%% bob, a friend of alice, is unfriended by alice: what bob's person gets.
+exported procedure play_unfriend_recv(AgentToUserStream).
+play_unfriend_recv(BobOut?) :-
+    agent # agent(bob, [], [msg(alice, bob, unfriend)],
+                  [friend_output(alice, _), user_output(BobOut)]).
+
+%% alice unfriends carol, who is not a friend: the friend bob stays.
+exported procedure play_unfriend_absent(AgentToUserStream).
+play_unfriend_absent(AliceOut?) :-
+    agent # agent(alice, [msg(person, alice, unfriend(carol))], [],
+                  [friend_output(bob, _), user_output(AliceOut)]).
+
+%% beth's person accepts a cold call and gives a wrong name, alice, for the caller.
+%% beth, whose name is larger, gets no friend channel, and her agent still takes the
+%% next command: a cold call to carol is on the network output.
+exported procedure play_no_wait(NetOutStream).
+play_no_wait(NetOut?) :-
+    agent # agent(beth, [msg(person, beth, decision(yes, alice, response(_))),
+                         msg(person, beth, connect(carol))], [msg(alice, beth, text(hello))],
+                  [user_output(_), net_output(NetOut)]).
+
+%% =============================================================================
+%% THREE SMARTPHONES --- the persons of social_graph_boot.glp.  Each opens its
+%% PAN to the others, and shows what its agent tells it.
+%% =============================================================================
+
+exported procedure scripted_person(Key?, Channel(UserNotifyStream, PersonStream)?).
+scripted_person(Id, ch(In, [agent_init(Id?)|Acts?])) :-
+    ground(Id?) |
+    declare(trust(pan, open)),
+    tee(In?, In1, In2),
+    send_to_user(In1?),
+    script(Id?, ch(In2?, Cmds)),
+    acts(Cmds?, Acts).
+
+procedure script(Key?, ActorChannel?).
+script(alice, Ch) :- actors # alice1(Ch?).
+script(bob, Ch) :- actors # bob1(Ch?).
+script(charlie, Ch) :- actors # charlie1(Ch?).
+script(_, ch(_, [])) :- otherwise | true.
+
+procedure acts(UserCmdStream?, PersonStream).
+acts([C|Cs], [cmd(C?)|As?]) :- acts(Cs?, As).
+acts([], []).
