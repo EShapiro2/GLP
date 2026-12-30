@@ -226,6 +226,9 @@ RULES = [
     ('Distrust', 'logic-pragmas.txt', 'Distrust extends Friendship.', 'Distrust is a subcontract of Friendship.'),
     ('Forwarding', 'contract.txt', 'Signing inherits from Friendship.', 'Signing is a subcontract of Friendship.'),
     ('Forwarding', 'logic-pragmas.txt', 'Signing extends Friendship.', 'Signing is a subcontract of Friendship.'),
+    # the author of an item is a fact, which Sign and Ward sign record (GSA T15, 2026-12-30)
+    ('Forwarding', 'logic-pragmas.txt', ' = signs_after(x,t,s,r).', ' = signs_after(x,t,s,r); x is the author of t = authored(x,t).'),
+    ('Forwarding', 'logic-pragmas.txt', 'x does not hold the item t: x holds the item t.', 'x does not hold the item t: x holds the item t and x is the author of t.'),
     ('Programs', 'contract.txt', 'Programs inherits from Signing (', 'Programs is a subcontract of Signing ('),
     ('Programs', 'logic-pragmas.txt', 'Programs extends Signing (', 'Programs is a subcontract of Signing ('),
     ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay and Friendship.', 'Labelled Overlay is a subcontract of Overlay.'),
@@ -601,6 +604,10 @@ RULES_DIG = [
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'provided Alice holds the one-time key Key,', 'provided Alice holds the meeting key Key,'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'x holds the one-time key k = one_time_key(x,k)', 'x holds the meeting key k = meeting_key(x,k)'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', ': x holds the one-time key k;', ': x holds the meeting key k;'),
+    # the two phrases of keys are facts, which Make key and Learn key record (GSA T15, 2026-12-30): neither is computed from the terms or from the state of the person
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key. Key is a new key pair. Learn key: Alice may record the public key of Pair. Present:'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After x presents to d the keys', 'After x makes the meeting key k, which requires x does not hold the meeting key k: x holds the meeting key k.\nAfter x records the public key of k, which requires x does not know the public key of k: x knows the public key of k.\nAfter x presents to d the keys'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', '\nEnvironment: x holds the meeting key k; x knows the public key of k.', ''),
     ('Anonymous Matching', 'contract.txt', 'of a one-time key of its maker', 'of a meeting key of its maker'),
     ('Anonymous Matching', 'contract.txt', 'with the one-time keys of the two posts', 'with the meeting keys of the two posts'),
     ('Anonymous Matching', 'logic-pragmas.txt', 'of a one-time key of its maker', 'of a meeting key of its maker'),
@@ -713,6 +720,10 @@ RULES_DIG = [
     ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one', 'Club does not have Slot of Court partnered by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'provided Club has Slot of Court booked by no one', 'provided Club does not have Slot of Court booked by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Carol has fewer outstanding bookings in Club than the bound', 'Club sees that Carol has fewer outstanding bookings than the bound'),     # as Booking (GO T20, 2026-12-29 21:24 UTC)
+    # the additions of a citation are in the names of the act cited (the Calculus, Definition Full text, item 3): the club is Orga and the court is Res, as in Digital Booking:1 (Lean Paper T2, 2026-12-30 02:17 UTC)
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club an organisation, Court a resource, Slot a slot.', 'Orga an organisation, Res a resource, Slot a slot.'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Slot of Court', 'Slot of Res'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club', 'Orga'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
@@ -953,7 +964,7 @@ IFP_SENT = {
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
     'Separating Distrust': ['Look: \U0001f6ab, social'],     # GGGA T6, 2026-12-29 18:43 UTC: GLP branch claude/ggga-t6-distrust at 02aea3da4
     # GSA T15, 2026-12-29, from IVMAT T3's mail of 18:39 UTC: a field is for a variable that the person's facts do not give, a question is put to a guard, and a line begins with the title of its clause (vGLP, Section 5.4, "The contract's words")
-    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Present] <key> <pair>'],
+    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Make key]', '  Alice [Learn key] <pair>', '  Alice [Present]'],
     'Services': ['Look: \U0001f5a5\ufe0f, network'],     # the acts of a service are those of Digital Guardians, with its lines
     'Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Open server: Carol [Open server]', 'Invite by link: Alice [Sign link] [Invite by link]', 'Use link: Bob [Use link] <link>', 'Reconnection: Bob [Permit]', '  Alice [Reach]', '  Bob [Withdraw] <perm>'],
     'Directory': ['Look: \U0001f4c7, network', 'Open directory: Carol [Open directory]', 'Listing: Alice [Ask to verify] <mail>', '  Alice [List me] <mail> <name> [List me unshown] <mail> <name>', '  Alice [Supply] <mail> <name> [Supply unshown] <mail> <name>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>', 'Lookup: Bob [Lookup] <mail> <name> [Lookup by address] <mail> <name>'],

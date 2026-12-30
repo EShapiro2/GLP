@@ -1,0 +1,5 @@
+Probe Court
+Probe Court inherits from Probe Hall.
+Alice and Carol are persons, Orga a party, Slot a slot.
+1. ■ Book: Probe Hall:1, only if Alice knows Carol and Orga does not have Slot with any, and then Orga has Slot with Carol.
+Logic pragmas.

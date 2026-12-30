@@ -34,7 +34,7 @@ NEW = {
     "x has s as public pages": [("x has as public pages s", None, True)],
     "x has t as a first homepage": [("x has as a first homepage t", None, True)],
     "p carries the public key of k, for x": [("x sees that p carries the public key of k", None, True)],
-    "d is named by the one of p and q whose public key has the smaller hash, for x": [("x sees that the one of p and q whose public key has the smaller hash names d", None, True)],
+    "d is named by the one of p and q whose public key has the smaller hash, for x": [("x sees that the one of p and q whose public key has the smaller hash names d", None, False)],
     "n is the arbiter's fee of k, for w": [("w sees that the terms of k set the arbiter's fee at n", None, True)],
 }
 for _l in 'lj':
