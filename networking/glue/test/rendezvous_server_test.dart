@@ -155,7 +155,7 @@ acts(Me, [unfinished(Rv) | In]) :- ground(Me?) |
     send_to_net([msg(Rv?, reach(Me?, S?, Reply))]),
     after(Reply?, S),
     acts(Me?, In?).
-acts(Me, [invite(Rv, RvAddr, Serial, Expiry) | In]) :- ground(Me?) |
+acts(Me, [invite(Rv, RvAddr, Serial, Expiry) | In]) :- ground(Me?), ground(Rv?) |
     sign(invitation(Me?, Rv?, RvAddr?, Serial?, Expiry?), Me?, L),
     registered(Me?, Rv?, L?),
     acts(Me?, In?).
