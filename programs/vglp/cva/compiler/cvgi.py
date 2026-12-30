@@ -51,7 +51,7 @@ With --terms it prints also an empty line, for what the pragmas say, and on a fo
 inherits from, a list of heir(M, MS), as ../platform/compile.sh reads them, and on a fifth line whose lines of the pragmas
 each act has, a term acts(..) (Mapping.lines).
 """
-import contextlib, io, itertools, os, re, sys
+import contextlib, functools, io, itertools, os, re, sys
 
 PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'count', 'prop', 'rec', 'send', 'busy', 'voted', 'heard', 'refused', 'declined',
          'older', 'next', 'waiting', 'pending')                                                        # the predicates of the protocol
@@ -109,6 +109,8 @@ def load(tree):
     space = {'__name__': 'syntax_copy', '__file__': os.path.abspath('tools/syntax.py'), 'DATA': data, 'record': record}
     sys.path.insert(0, 'tools')
     exec(compile(src, 'tools/syntax.py', 'exec'), space)
+    kept = functools.lru_cache(None)(space['pragma_preds'])     # read once for a contract, and not for each act
+    space['pragma_preds'] = lambda *a: set(kept(*a))
     return space, data
 
 
@@ -837,17 +839,17 @@ class Mapping:
     def lines(self):
         """acts([of(C, Parents, Acts), ...]): each contract of the set, and each whose lines of the pragmas they may have (Appendix B,
         "Pragmas"), with those that it inherits from and its acts.  An act is act(K, N, Name, Vars, Froms): its place in C, the
-        name of its implication, or none if C is not in the set, its name in C, its variables in the order in which they first occur
-        in its text, and the acts of other contracts, each from(C1, K1), that it is, by a citation or by inheritance."""
+        name of its implication, or none if C is not in the set, its name in C, its variables, each v(X, T) with the type T that the
+        contract gives it, in the order in which they first occur in its text, and the acts of other contracts, each from(C1, K1), that it is, by a citation or by inheritance."""
         g, q = self.syntax['gcsas'], lambda x: "'%s'" % x.replace('\\', '\\\\').replace("'", "\\'")
-        acts, out, todo = {}, [], list(self.contracts)
+        acts, kinds, out, todo = {}, {}, [], list(self.contracts)
 
         def of(c):
             if c not in acts:
-                n = len(self.data)
-                with contextlib.redirect_stdout(io.StringIO()):
-                    self.syntax['check'](c, self.w)
-                acts[c] = [d for d in self.data[n:] if d['contract'] == c]
+                if not any(d['contract'] == c for d in self.data):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.syntax['check'](c, self.w)
+                acts[c] = [d for d in self.data if d['contract'] == c]
             return acts[c]
         parts = lambda d: set(re.split(r'\+|, ', d['label']))
 
@@ -861,6 +863,15 @@ class Mapping:
             if len(hits) != 1:
                 sys.exit('cvgi.py: %d texts of %s, %s of %s' % (len(hits), d['name'], d['label'], c))
             return hits[0]
+
+        def typed(c, d, x):
+            """The type of a variable of the act, as the contract that has the place of the label writes it."""
+            for p in [p.rsplit(':', 1)[0] for p in d['label'].replace('+', ', ').split(', ')] + [None]:
+                if (c, p) not in kinds:
+                    kinds[c, p] = g.kinds_from(self.w, c, p)
+                if kinds[c, p].get(x):
+                    return ' or '.join(sorted(kinds[c, p][x]))
+            return 'none'
         for c in todo:
             _, first, near, _, entries = g.read_sas(self.w, c)
             up = [p for p in near if p not in g.supers(c, first)]
@@ -878,7 +889,7 @@ class Mapping:
                     sys.exit('cvgi.py: %s of %s is an act of %d contracts' % (d['name'], c, len(froms)))
                 todo += [p for p, _ in froms if p not in todo]
                 rows.append('act(%d,%s,%s,[%s],[%s])' % (k, q('%s_%d' % (self.text[c], k)) if c in self.text else 'none', q(d['name']),
-                            ','.join(q(x) for x in vars_of(words(c, d))), ','.join('from(%s,%d)' % (q(const(p)), j) for p, j in froms)))
+                            ','.join('v(%s,%s)' % (q(x), q(typed(c, d, x))) for x in vars_of(words(c, d)) if any(x in vars_of(l[2]) for l in d['H'] + d['B'])), ','.join('from(%s,%d)' % (q(const(p)), j) for p, j in froms)))
             todo += [p for p in up if p not in todo]
             out.append('of(%s,[%s],[%s])' % (q(const(c)), ','.join(q(const(p)) for p in up), ','.join(rows)))
         return 'acts([%s])' % ','.join(out)

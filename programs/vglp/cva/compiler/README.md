@@ -193,13 +193,19 @@ The tests are in `programs/tests/vglp/cvgi`, and Section VG of the suite runs th
 
 ## The compiler of Section 8
 
-`../platform` compiles a set of contracts into a program, by Section 8 and Appendix B of IVMAT 1b3d719.  It is not finished: the reader of the pragmas by Appendix B, the buttons and the volitional procedures in vGLP syntax are not written, and test persons (`persons.glp.txt`) answer the questions.
+`../platform` compiles a set of contracts into a program, by Section 8 and Appendix B of IVMAT 1b3d719.  It is not finished: the buttons and the volitional procedures in vGLP syntax are not written, and test persons (`persons.glp.txt`) answer the questions.
 
-- **`compile.sh TERM OUT [FILE ...]`** writes the program of the contracts of TERM as the directory OUT.  `cvgi.py TREE NAME --terms` prints TERM, with an empty third line, which is to have what the pragmas say, `says(MOTIONS, FACTS, CONSENTS)`.  The fourth line has for each contract those that it inherits from, by the names of the modules of their algorithms.
+- **`compile.sh TERM OUT [FILE ...]`** writes the program of the contracts of TERM as the directory OUT.  `term.sh TREE PRAGMAS NAME` prints TERM, by `cvgi.py TREE NAME --terms`, in six lines: the set of the contracts, their recipients, an empty line, for each contract those that it inherits from by the names of the modules of their algorithms, the acts, and the pragmas.  A term with no fifth and sixth line, for a test, has in its third what the pragmas say, `says(MOTIONS, FACTS, CONSENTS)`.
   - `self.glp` of OUT has the calls of the algorithms, which `algorithms.glp.txt` prints; the tables of the contracts, which `tables.glp.txt` prints; the agent goal of `agent.glp.txt`, which is the same for all contracts; and the files that are named.
   - Beside it are the modules of `../algorithms` that the program calls, and those that these call.
   - The program calls an algorithm by the name of its predicate.  The modules together have one procedure of each name and number of arguments, other than those of a test.
   - A computable phrase with no algorithm is named, and there is then no program.  With `ANY=1`, for a test, such a phrase is true.
+- **`pragmas.sh TERM`** runs the reader of the pragmas, `pragmas.glp.txt`, which is in GLP, and prints what they say by Appendix B, a term a line.  `compile.sh` runs it too, and there is no program if a line is wrong.
+  - `button(C, N, X, FIELDS, UNDERS)`: by the button of the implication N of the contract C the agent X requests its act.  A field is `field(LABEL, VARIABLE, KIND, TYPE)`, with KIND `met`, `created`, `agent` or `value`.  UNDERS has for each other guard its question, `ask(Y, WORDS)`, or the earlier act at which it consented, `at_act(Y, M)`.
+  - `stand(N, M, M1)`: the acts of N stand from the act of M until that of M1.  `found_by(N)`: an act of N adds an atom that the phone finds.  `give(N, V, G)`: the app gives the variable V a new serial or a value by a procedure.
+  - `%% Wrong: ` and the contract, the act and the reason, for each line and each act of which Appendix B does not hold.  A line of the implementation pragmas that starts with the name of an act, and has none of the forms of Appendix B, is a text for the developer.
+  - The reader does not yet print the lists and `Look`, and does not yet test a phrase that is given by the developer against the module of that name.
+- **`pragmas_test.sh`** holds what the reader prints to `NAME.pragmas` of `programs/tests/vglp/cvgi`, and plants each fault of `NAME.faults` there.
 - **`test.glp.txt`** has a network for a test and the check of a run by the function σ of Section 4, **`persons.glp.txt`** persons who act at random, by the table of `offers.glp.txt`, and **`script.glp.txt`** a test in which persons act by a script.  **`minutes.test.txt`** has the clock of a test.
 - **A derived predicate** has no atoms in the agent state.  `tables.glp.txt` prints its clause, `clause_of(P, ARGUMENTS, LITERALS)`, and the agent evaluates the clause for a literal of either sign, with the values of the other variables of the clause that the agent state gives.
 - **Willing** requires, of an operated agent, that it has undertaken a contract, for a request and for an approval.  So a request that comes before the act that creates the agent is discarded.

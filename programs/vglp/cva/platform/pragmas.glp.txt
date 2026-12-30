@@ -16,7 +16,9 @@ GAll    ::= pragmas(GTexts).
 %% The acts of each contract, as cvgi.py --terms prints them (Mapping.lines).
 GFrom   ::= from(Constant, Integer).
 GFroms  ::= [] ; [GFrom | GFroms].
-GAct    ::= act(Integer, Constant, Constant, XNames, GFroms).
+GVar    ::= v(Constant, Constant).
+GVars   ::= [] ; [GVar | GVars].
+GAct    ::= act(Integer, Constant, Constant, GVars, GFroms).
 GActs   ::= [] ; [GAct | GActs].
 GOwner  ::= of(Constant, XNames, GActs).
 GOwners ::= [] ; [GOwner | GOwners].
@@ -223,8 +225,8 @@ g_acts_of([of(C, _, As)|_], D, As?) :- C? =?= D? | true.
 g_acts_of([_|Os], D, As?) :- otherwise | g_acts_of(Os?, D?, As).
 
 %% --- The act of another contract that an act is -----------------------------
-%% ref(C, N, Vs): the act of the contract C with the name N, and its variables in the order of its text.  The first of the refs of an act is itself.
-GRef    ::= ref(Constant, Constant, XNames).
+%% ref(C, N): the act of the contract C with the name N.  The first of the refs of an act is itself.
+GRef    ::= ref(Constant, Constant).
 GRefs   ::= [] ; [GRef | GRefs].
 procedure g_refs(GFroms?, GOwners?, GRefs?, GRefs).
 g_refs([], _, Rs, Rs?).
@@ -236,7 +238,7 @@ g_act_of([act(J, N, M, Vs, Fs)|_], K, some(act(J?, N?, M?, Vs?, Fs?))) :- intege
 g_act_of([_|As], K, A?) :- otherwise | g_act_of(As?, K?, A).
 procedure g_refs_1(GOne?, Constant?, GOwners?, GRefs?, GRefs).
 g_refs_1(none, _, _, Rs, Rs?).
-g_refs_1(some(act(_, _, M, Vs, Fs)), C, Os, R0, Rs?) :- g_ref_add(R0?, ref(C?, M?, Vs?), R1), g_refs(Fs?, Os?, R1?, Rs).
+g_refs_1(some(act(_, _, M, _, Fs)), C, Os, R0, Rs?) :- g_ref_add(R0?, ref(C?, M?), R1), g_refs(Fs?, Os?, R1?, Rs).
 procedure g_ref_add(GRefs?, GRef?, GRefs).
 g_ref_add([], R, [R?]).
 g_ref_add([R|Rs], S, [R?|Rs?]) :- R? =?= S? | true.
@@ -250,7 +252,10 @@ g_hits([], _, _, Hs, Hs?).
 g_hits([from(C, K)|Fs], Os, Rs, H0, Hs?) :- ground(C?), ground(K?), ground(Os?), ground(Rs?) | g_acts_of(Os?, C?, As), g_act_of(As?, K?, A), g_hits_1(A?, C?, Os?, Rs?, H0?, H1), g_hits(Fs?, Os?, Rs?, H1?, Hs).
 procedure g_hits_1(GOne?, Constant?, GOwners?, GReads?, GHits?, GHits).
 g_hits_1(none, _, _, _, Hs, Hs?).
-g_hits_1(some(act(_, _, M, Vs, Fs)), C, Os, Rs, H0, Hs?) :- ground(C?), ground(Rs?) | g_read_of(Rs?, C?, E1), g_named(E1?, M?, Es), g_hits_2(Es?, C?, Vs?, Fs?, Os?, Rs?, H0?, Hs).
+g_hits_1(some(act(_, _, M, Vs, Fs)), C, Os, Rs, H0, Hs?) :- ground(C?), ground(Rs?) | g_read_of(Rs?, C?, E1), g_named(E1?, M?, Es), g_var_names(Vs?, V1), g_hits_2(Es?, C?, V1?, Fs?, Os?, Rs?, H0?, Hs).
+procedure g_var_names(GVars?, XNames).
+g_var_names([], []).
+g_var_names([v(X, _)|Vs], [X?|Xs?]) :- g_var_names(Vs?, Xs).
 procedure g_hits_2(GEntries?, Constant?, XNames?, GFroms?, GOwners?, GReads?, GHits?, GHits).
 g_hits_2([], _, _, Fs, Os, Rs, H0, Hs?) :- g_hits(Fs?, Os?, Rs?, H0?, Hs).
 g_hits_2([E|Es], C, Vs, _, _, _, H0, Hs?) :- g_hit_add(H0?, hit(C?, Vs?, [E?|Es?]), Hs).
@@ -317,10 +322,10 @@ g_values_of([], Vs, Vs?).
 g_values_of([value(V, _)|Cs], Vs, Ws?) :- n_union(V?, Vs?, V1), g_values_of(Cs?, V1?, Ws).
 %% vals(Fields, Loops): the variables of the act with a field at X, in the order of those of the text, and those that are computed from themselves.
 GVals   ::= vals(XNames, XNames).
-%% The act: its head, its body, its agents, those that it creates and its variables over agents.
-GImp    ::= imp(Constant, XLits, XLits, XNames, XNames, XNames, XNames).
+%% The act: its name, its head, its body, its guards, its agents, those that it creates, its variables over agents, and its variables with their types.
+GImp    ::= imp(Constant, XLits, XLits, XNames, XNames, XNames, XNames, GVars).
 procedure g_vals(GImp?, Constant?, XNames?, XNames?, XDecls?, XNames?, GVals).
-g_vals(imp(_, H, B, _, Ag, _, Av), X, Ap, Tv, Ds, Mo, V?) :- ground(X?), ground(B?), ground(Ds?) |
+g_vals(imp(_, H, B, _, Ag, _, Av, _), X, Ap, Tv, Ds, Mo, V?) :- ground(X?), ground(B?), ground(Ds?) |
     g_state(B?, X?, Ds?, [X?], S1), n_union(Ap?, S1?, S2), ls_vars(H?, [], H1), n_union(H1?, Ag?, N0), g_vals_1(S2?, N0?, B?, X?, Ds?, Mo?, Av?, Tv?, V).
 procedure g_vals_1(XNames?, XNames?, XLits?, Constant?, XDecls?, XNames?, XNames?, XNames?, GVals).
 g_vals_1(Kn, N0, B, X, Ds, Mo, Av, Tv, V?) :- ground(Kn?) | g_comps(B?, X?, Ds?, Mo?, Av?, Kn?, Kn?, Cs), g_vals_2(Cs?, Kn?, N0?, Tv?, V).
@@ -342,11 +347,11 @@ ns_join([], Ys, Ys?).
 ns_join([X|Xs], Ys, [X?|Zs?]) :- ns_join(Xs?, Ys?, Zs).
 
 %% --- What is printed --------------------------------------------------------
-%% button(C, N, X, Fields, Unders): the button of X for the implication N of the contract C.  A field has its label, its variable and what it is of: an agent that the act creates, one whose phone the phone of X meets, another agent, a motion, or another value.
+%% button(C, N, X, Fields, Unders): the button of X for the implication N of the contract C.  A field has its label, its variable, what it is of --- an agent that the act creates, one whose phone the phone of X meets, another agent, or another value --- and the type of the variable, motion for a motion.
 %% consent(N, X, P, Ts): the guard X of N consented to it at an earlier act, by the atom of X with the predicate P and the arguments Ts.  stand(N, M, M1): the acts of N stand from the act of M until that of M1.  find(N): the phone finds an atom that N adds.  give(N, V, G): the app gives V of N.
 %% wrong(C, N, What, Names): the fault What of the act N of the contract C, or of a line of its pragmas.
-GOf     ::= created ; met ; agent ; motion ; value.
-GField  ::= field(Constant, Constant, GOf).
+GOf     ::= created ; met ; agent ; value.
+GField  ::= field(Constant, Constant, GOf, Constant).
 GFields ::= [] ; [GField | GFields].
 GOut    ::= button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; give(Constant, Constant, GGiven)
           ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
@@ -388,7 +393,7 @@ g_under_acts([_|Us], Ms?) :- otherwise | g_under_acts(Us?, Ms).
 %% What the implementation pragmas say of an act, by the acts of other contracts that it is.
 procedure g_said(GRefs?, GReads?, GEntries).
 g_said([], _, []).
-g_said([ref(C, N, _)|Rs], Rd, Es?) :- ground(Rd?) | g_read_of(Rd?, C?, E1), g_of_act(E1?, N?, E2), g_said(Rs?, Rd?, E3), g_app(E2?, E3?, Es).
+g_said([ref(C, N)|Rs], Rd, Es?) :- ground(Rd?) | g_read_of(Rd?, C?, E1), g_of_act(E1?, N?, E2), g_said(Rs?, Rd?, E3), g_app(E2?, E3?, Es).
 procedure g_of_act(GEntries?, Constant?, GEntries).
 g_of_act([], _, []).
 g_of_act([stands(N, M, M1)|Es], A, [stands(N?, M?, M1?)|Fs?]) :- N? =?= A? | g_of_act(Es?, A?, Fs).
@@ -428,32 +433,32 @@ g_cx_acts(gx(_, _, _, _, Os, _), C, As?) :- g_acts_of(Os?, C?, As).
 procedure g_acts(XImps?, GActs?, Constant?, GCx?, GOuts?, GOuts).
 g_acts([], _, _, _, Us, Us?).
 g_acts([vgi(N, H, B, Q, Av, _)|Is], As, C, Cx, U0, Us?) :- ground(As?), ground(C?), ground(Cx?), ground(N?), ground(H?), ground(B?), ground(Q?) |
-    g_acts(Is?, As?, C?, Cx?, U0?, U1), g_act_by(As?, N?, A), parties(H?, B?, Q?, Ag, Cr), g_act(A?, C?, imp(N?, H?, B?, Q?, Ag?, Cr?, Av?), Cx?, U1?, Us).
+    g_acts(Is?, As?, C?, Cx?, U0?, U1), g_act_by(As?, N?, A), parties(H?, B?, Q?, Ag, Cr), g_act(A?, C?, imp(N?, H?, B?, Q?, Ag?, Cr?, Av?, []), Cx?, U1?, Us).
 procedure g_act_by(GActs?, Constant?, GOne).
 g_act_by([], _, none).
 g_act_by([act(J, N, M, Vs, Fs)|_], K, some(act(J?, N?, M?, Vs?, Fs?))) :- N? =?= K? | true.
 g_act_by([_|As], K, A?) :- otherwise | g_act_by(As?, K?, A).
 procedure g_act(GOne?, Constant?, GImp?, GCx?, GOuts?, GOuts).
 g_act(none, _, _, _, Us, Us?).
-g_act(some(act(_, _, N, _, _)), C, imp(_, H, _, [], Ag, _, _), gx(_, _, Fp, _, _, _), U0, Us?) :- g_finds(H?, Fp?, [], no, _, A), g_several(Ag?, S), b_and(A?, S?, T), b_not(T?, W), g_wrong_if(W?, C?, N?, 'an act of several agents with no guard adds an atom for the phone to find', [], U0?, Us).
-g_act(some(act(K, _, N, _, _)), C, imp(I, H, B, [G|Gs], Ag, Cr, Av), gx(Ds, Mo, Fp, Is, Os, Rs), U0, Us?) :- ground(K?), ground(C?), ground(N?), ground(I?), ground(H?), ground(Os?), ground(Rs?) |
+g_act(some(act(_, _, N, _, _)), C, imp(_, H, _, [], Ag, _, _, _), gx(_, _, Fp, _, _, _), U0, Us?) :- g_finds(H?, Fp?, [], no, _, A), g_several(Ag?, S), b_and(A?, S?, T), b_not(T?, W), g_wrong_if(W?, C?, N?, 'an act of several agents with no guard adds an atom for the phone to find', [], U0?, Us).
+g_act(some(act(K, _, N, Ty, _)), C, imp(I, H, B, [G|Gs], Ag, Cr, Av, _), gx(Ds, Mo, Fp, Is, Os, Rs), U0, Us?) :- ground(K?), ground(C?), ground(N?), ground(I?), ground(H?), ground(Os?), ground(Rs?) |
     g_refs([from(C?, K?)], Os?, [], Rf), g_said(Rf?, Rs?, Sd), g_hits([from(C?, K?)], Os?, Rs?, [], Hs), g_finds(H?, Fp?, [], no, Fv, Fa),
-    g_act_1(Hs?, Sd?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, [G?|Gs?], Ag?, Cr?, Av?), Ds?, Mo?, Is?, Os?, U0?, Us).
+    g_act_1(Hs?, Sd?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, [G?|Gs?], Ag?, Cr?, Av?, Ty?), Ds?, Mo?, Is?, Os?, U0?, Us).
 procedure g_several(XNames?, XB).
 g_several([_, _|_], yes).
 g_several(_, no) :- otherwise | true.
 %% An act has a button, is standing, or adds an atom for the phone to find.
 procedure g_act_1(GHits?, GEntries?, XB?, XNames?, Constant?, Constant?, GImp?, XDecls?, XNames?, XImps?, GOwners?, GOuts?, GOuts).
-g_act_1(Hs, Sd, Fa, Fv, C, N, imp(I, H, B, Q, Ag, Cr, Av), Ds, Mo, Is, Os, U0, Us?) :- ground(Sd?), ground(C?), ground(N?), ground(I?), ground(Hs?), ground(Fa?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Av?), ground(Ds?), ground(Mo?) |
-    g_standing(Sd?, St), g_app_gives(Sd?, Ap), g_say(Sd?, I?, U1?, Us), g_alone_acts(St?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?), Ap2?, Ds?, Mo?, U2?, U1), n_two(Ap?, Ap1, Ap2),
+g_act_1(Hs, Sd, Fa, Fv, C, N, imp(I, H, B, Q, Ag, Cr, Av, Ty), Ds, Mo, Is, Os, U0, Us?) :- ground(Sd?), ground(C?), ground(N?), ground(I?), ground(Hs?), ground(Fa?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Av?), ground(Ty?), ground(Ds?), ground(Mo?) |
+    g_standing(Sd?, St), g_app_gives(Sd?, Ap), g_say(Sd?, I?, U1?, Us), g_alone_acts(St?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), Ap2?, Ds?, Mo?, U2?, U1), n_two(Ap?, Ap1, Ap2),
     g_some_way(Hs?, St1?, Fa?, C?, N?, U3?, U2), g_yes_two(St2?, St1, _), g_yes_two(St?, St2, _),
-    g_inits(imp(I?, H?, B?, Q?, Ag?, Cr?, Av?), Ds?, In), g_buttons(Hs?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?), In?, Ap1?, Ds?, Mo?, Is?, Os?, U0?, U3).
+    g_inits(imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), Ds?, In), g_buttons(Hs?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), In?, Ap1?, Ds?, Mo?, Is?, Os?, U0?, U3).
 procedure n_two(XNames?, XNames, XNames).
 n_two(X, X?, X?) :- ground(X?) | true.
 procedure g_yes_two(XB?, XB, XB).
 g_yes_two(X, X?, X?) :- ground(X?) | true.
 procedure g_inits(GImp?, XDecls?, XNames).
-g_inits(imp(_, H, B, Q, Ag, Cr, Av), Ds, In?) :- ground(H?), ground(B?), ground(Q?) | ls_vars(H?, Ag?, V1), ls_vars(B?, V1?, V2), initiators(Q?, V2?, H?, B?, Q?, Cr?, Av?, Ds?, In).
+g_inits(imp(_, H, B, Q, Ag, Cr, Av, _), Ds, In?) :- ground(H?), ground(B?), ground(Q?) | ls_vars(H?, Ag?, V1), ls_vars(B?, V1?, V2), initiators(Q?, V2?, H?, B?, Q?, Cr?, Av?, Ds?, In).
 %% The condition on the act: no line, or the lines of several contracts.
 procedure g_some_way(GHits?, XB?, XB?, Constant?, Constant?, GOuts?, GOuts).
 g_some_way([], no, no, C, N, Us, [wrong(C?, N?, 'the act has no button, is not standing, and adds no atom for the phone to find', [])|Us?]).
@@ -462,9 +467,9 @@ g_some_way(_, _, _, _, _, Us, Us?) :- otherwise | true.
 %% The values of an act that the app requests with no button: each has a value, or is that of the atom, or of the agent met.
 procedure g_alone_acts(XB?, XB?, XNames?, Constant?, Constant?, GImp?, XNames?, XDecls?, XNames?, GOuts?, GOuts).
 g_alone_acts(no, no, _, _, _, _, _, _, _, Us, Us?).
-g_alone_acts(St, Fa, Fv, C, N, imp(I, H, B, [G|Gs], Ag, Cr, Av), Ap, Ds, Mo, U0, Us?) :- otherwise, ground(I?), ground(G?), ground(Gs?), ground(H?), ground(B?), ground(C?), ground(N?), ground(Ag?), ground(Fa?) |
+g_alone_acts(St, Fa, Fv, C, N, imp(I, H, B, [G|Gs], Ag, Cr, Av, Ty), Ap, Ds, Mo, U0, Us?) :- otherwise, ground(I?), ground(G?), ground(Gs?), ground(H?), ground(B?), ground(C?), ground(N?), ground(Ag?), ground(Fa?) |
     n_union(Ap?, Fv?, Kn), introduced([G?|Gs?], [G?|Gs?], H?, B?, In), g_met_of(St?, In?, Ag?, Mt), n_union(Mt?, Kn?, K1),
-    g_vals(imp(I?, H?, B?, [G?], Ag?, Cr?, Av?), G?, K1?, [], Ds?, Mo?, V), g_open(V?, C?, N?, U1?, Us), g_found_out(Fa?, I?, U0?, U1).
+    g_vals(imp(I?, H?, B?, [G?], Ag?, Cr?, Av?, Ty?), G?, K1?, [], Ds?, Mo?, V), g_open(V?, C?, N?, U1?, Us), g_found_out(Fa?, I?, U0?, U1).
 procedure g_found_out(XB?, Constant?, GOuts?, GOuts).
 g_found_out(yes, N, Us, [found_by(N?)|Us?]).
 g_found_out(no, _, Us, Us?).
@@ -482,46 +487,44 @@ g_buttons([], _, _, _, _, _, _, _, _, _, Us, Us?).
 g_buttons([hit(D, Tv, Es)|_], C, N, Im, In, Ap, Ds, Mo, Is, Os, U0, Us?) :- g_button(Es?, D?, Tv?, C?, N?, Im?, In?, Ap?, Ds?, Mo?, Is?, Os?, U0?, Us).
 procedure g_button(GEntries?, Constant?, XNames?, Constant?, Constant?, GImp?, XNames?, XNames?, XDecls?, XNames?, XImps?, GOwners?, GOuts?, GOuts).
 g_button([], _, _, _, _, _, _, _, _, _, _, _, Us, Us?).
-g_button([has(_, X, Ls, Un)|Es], D, Tv, C, N, imp(I, H, B, Q, Ag, Cr, Av), In, Ap, Ds, Mo, Is, Os, U0, Us?) :-
-    ground(X?), ground(C?), ground(N?), ground(I?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Av?), ground(In?), ground(Ap?), ground(Ds?), ground(Mo?), ground(Is?), ground(Os?), ground(D?), ground(Tv?), ground(Un?) |
-    g_button(Es?, D?, Tv?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?), In?, Ap?, Ds?, Mo?, Is?, Os?, U0?, U1),
+g_button([has(_, X, Ls, Un)|Es], D, Tv, C, N, imp(I, H, B, Q, Ag, Cr, Av, Ty), In, Ap, Ds, Mo, Is, Os, U0, Us?) :-
+    ground(X?), ground(C?), ground(N?), ground(I?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Av?), ground(Ty?), ground(In?), ground(Ap?), ground(Ds?), ground(Mo?), ground(Is?), ground(Os?), ground(D?), ground(Tv?), ground(Un?) |
+    g_button(Es?, D?, Tv?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), In?, Ap?, Ds?, Mo?, Is?, Os?, U0?, U1),
     n_in(X?, Q?, A1), n_in(X?, In?, A2), g_who(A1?, A2?, X?, C?, N?, U2?, Us),
-    g_vals(imp(I?, H?, B?, Q?, Ag?, Cr?, Av?), X?, Ap?, Tv?, Ds?, Mo?, Vl), introduced(Q?, Q?, H?, B?, Me), g_motion_vars(B?, Mo?, Mv),
+    g_vals(imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), X?, Ap?, Tv?, Ds?, Mo?, Vl), introduced(Q?, Q?, H?, B?, Me),
     b_and(A3?, A4?, A5), g_yes_two(A1b?, A3, _), g_yes_two(A2b?, A4, _), n_in(X?, Q?, A1b), n_in(X?, In?, A2b),
-    g_fields(A5?, Vl?, Tv?, Ls?, Cr?, Me?, Av?, Mv?, Fs, C?, N?, X?, U3?, U2),
-    n_minus(Q?, [X?], Ot), g_unders_ok(Un?, Ot?, C?, D?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?), Is?, Os?, [button(C?, I?, X?, Fs?, Un?)|U1?], U3).
+    g_fields(A5?, Vl?, Tv?, Ls?, Cr?, Me?, Av?, Ty?, Fs, C?, N?, X?, U3?, U2),
+    n_minus(Q?, [X?], Ot), g_unders_ok(Un?, Ot?, C?, D?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), Is?, Os?, [button(C?, I?, X?, Fs?, Un?)|U1?], U3).
 g_button([_|Es], D, Tv, C, N, Im, In, Ap, Ds, Mo, Is, Os, U0, Us?) :- otherwise | g_button(Es?, D?, Tv?, C?, N?, Im?, In?, Ap?, Ds?, Mo?, Is?, Os?, U0?, Us).
 procedure g_who(XB?, XB?, Constant?, Constant?, Constant?, GOuts?, GOuts).
 g_who(no, _, X, C, N, Us, [wrong(C?, N?, 'the button is of no guard of the act', [X?])|Us?]).
 g_who(yes, no, X, C, N, Us, [wrong(C?, N?, 'the button is of a guard that is no initiator', [X?])|Us?]).
 g_who(yes, yes, _, _, _, Us, Us?).
-%% The variables that a motion phrase of the body has as its motion.
-procedure g_motion_vars(XLits?, XNames?, XNames).
-g_motion_vars([], _, []).
-g_motion_vars([pos(at(_, P, [M|_]))|Ls], Mo, Vs?) :- ground(Mo?) | n_in(P?, Mo?, A), g_motion_vars(Ls?, Mo?, V1), t_vars(M?, [], M1), given_pass1(A?, M1?, V1?, Vs).
-g_motion_vars([_|Ls], Mo, Vs?) :- otherwise | g_motion_vars(Ls?, Mo?, Vs).
 %% A label for each field; the fields are known only where the button is of an initiator that guards the act.
-procedure g_fields(XB?, GVals?, XNames?, XNames?, XNames?, XNames?, XNames?, XNames?, GFields, Constant?, Constant?, Constant?, GOuts?, GOuts).
+procedure g_fields(XB?, GVals?, XNames?, XNames?, XNames?, XNames?, XNames?, GVars?, GFields, Constant?, Constant?, Constant?, GOuts?, GOuts).
 g_fields(no, _, _, _, _, _, _, _, [], _, _, _, Us, Us?).
 g_fields(yes, vals(_, [L|Ls]), _, _, _, _, _, _, [], C, N, _, Us, [wrong(C?, N?, 'the variable is computed from itself', [L?|Ls?])|Us?]).
-g_fields(yes, vals(Fs, []), Tv, Ls, Cr, Me, Av, Mv, Gs?, C, N, X, U0, Us?) :- ground(Fs?), ground(Ls?), ground(C?), ground(N?) |
-    n_minus(Fs?, Tv?, Un), g_wrong_some(Un?, C?, N?, 'the text of the act has not the variable', U1?, Us), g_labelled(Ls?, Fs?, Cr?, Me?, Av?, Mv?, Gs, A), g_wrong_labels(A?, C?, N?, X?, Ls?, Fs?, U0?, U1).
+g_fields(yes, vals(Fs, []), Tv, Ls, Cr, Me, Av, Ty, Gs?, C, N, X, U0, Us?) :- ground(Fs?), ground(Ls?), ground(C?), ground(N?) |
+    n_minus(Fs?, Tv?, Un), g_wrong_some(Un?, C?, N?, 'the text of the act has not the variable', U1?, Us), g_labelled(Ls?, Fs?, Cr?, Me?, Av?, Ty?, Gs, A), g_wrong_labels(A?, C?, N?, X?, Ls?, Fs?, U0?, U1).
 procedure g_wrong_some(XNames?, Constant?, Constant?, String?, GOuts?, GOuts).
 g_wrong_some([], _, _, _, Us, Us?).
 g_wrong_some([X|Xs], C, N, S, Us, [wrong(C?, N?, S?, [X?|Xs?])|Us?]).
 procedure g_wrong_labels(XB?, Constant?, Constant?, Constant?, XNames?, XNames?, GOuts?, GOuts).
 g_wrong_labels(yes, _, _, _, _, _, Us, Us?).
 g_wrong_labels(no, C, N, X, Ls, Fs, Us, [wrong(C?, N?, 'the labels of the button are not one for each field', Xs?)|Us?]) :- ns_join(['of'|Fs?], [], F1), ns_join(Ls?, F1?, L1), ns_join([X?, 'has'], L1?, Xs).
-procedure g_labelled(XNames?, XNames?, XNames?, XNames?, XNames?, XNames?, GFields, XB).
+procedure g_labelled(XNames?, XNames?, XNames?, XNames?, XNames?, GVars?, GFields, XB).
 g_labelled([], [], _, _, _, _, [], yes).
-g_labelled([L|Ls], [F|Fs], Cr, Me, Av, Mv, [field(L?, F?, K?)|Gs?], A?) :- ground(F?), ground(Cr?), ground(Me?), ground(Av?), ground(Mv?) | n_in(F?, Cr?, A1), n_in(F?, Me?, A2), n_in(F?, Av?, A3), n_in(F?, Mv?, A4), g_field_of(A1?, A2?, A3?, A4?, K), g_labelled(Ls?, Fs?, Cr?, Me?, Av?, Mv?, Gs, A).
+g_labelled([L|Ls], [F|Fs], Cr, Me, Av, Ty, [field(L?, F?, K?, T?)|Gs?], A?) :- ground(F?), ground(Cr?), ground(Me?), ground(Av?), ground(Ty?) | n_in(F?, Cr?, A1), n_in(F?, Me?, A2), n_in(F?, Av?, A3), g_field_of(A1?, A2?, A3?, K), g_type(Ty?, F?, T), g_labelled(Ls?, Fs?, Cr?, Me?, Av?, Ty?, Gs, A).
 g_labelled(_, _, _, _, _, _, [], no) :- otherwise | true.
-procedure g_field_of(XB?, XB?, XB?, XB?, GOf).
-g_field_of(yes, _, _, _, created).
-g_field_of(no, yes, _, _, met).
-g_field_of(no, no, yes, _, agent).
-g_field_of(no, no, no, yes, motion).
-g_field_of(no, no, no, no, value).
+procedure g_field_of(XB?, XB?, XB?, GOf).
+g_field_of(yes, _, _, created).
+g_field_of(no, yes, _, met).
+g_field_of(no, no, yes, agent).
+g_field_of(no, no, no, value).
+procedure g_type(GVars?, Constant?, Constant).
+g_type([], _, none).
+g_type([v(X, T)|_], Y, T?) :- X? =?= Y? | true.
+g_type([_|Vs], Y, T?) :- otherwise | g_type(Vs?, Y?, T).
 
 %% One line under the button for each other guard.
 procedure g_unders_ok(GUnders?, XNames?, Constant?, Constant?, Constant?, GImp?, XImps?, GOwners?, GOuts?, GOuts).
@@ -534,7 +537,7 @@ g_unders_ok([at_act(X, M)|Un], Ot, C, D, N, Im, Is, Os, U0, Us?) :- ground(X?), 
 %% The consent of X at an earlier act of M: the body has an atom of X of a predicate that the implications of M add only at their guards, and that no other implication adds.  The line is of the contract D, and M is an act of D; the implications of M are those of the set that are this act.
 procedure g_at_act(XB?, Constant?, Constant?, Constant?, Constant?, Constant?, GImp?, XImps?, GOwners?, GOuts?, GOuts).
 g_at_act(no, _, _, _, _, _, _, _, _, Us, Us?).
-g_at_act(yes, X, M, C, D, N, imp(I, _, B, _, _, _, _), Is, Os, U0, Us?) :- ground(X?), ground(Os?) | g_same_acts(Os?, Os?, D?, M?, Ms), ls_at(B?, X?, B1), g_consent(B1?, Ms?, Is?, I?, X?, M?, C?, N?, U0?, Us).
+g_at_act(yes, X, M, C, D, N, imp(I, _, B, _, _, _, _, _), Is, Os, U0, Us?) :- ground(X?), ground(Os?) | g_same_acts(Os?, Os?, D?, M?, Ms), ls_at(B?, X?, B1), g_consent(B1?, Ms?, Is?, I?, X?, M?, C?, N?, U0?, Us).
 %% The names of the implications of the set that are the act M of the contract D.
 procedure g_same_acts(GOwners?, GOwners?, Constant?, Constant?, XNames).
 g_same_acts([], _, _, _, []).
@@ -545,7 +548,7 @@ g_same_in([act(_, none, _, _, _)|As], C, Os, D, M, N0, Ns?) :- g_same_in(As?, C?
 g_same_in([act(K, N, _, _, _)|As], C, Os, D, M, N0, Ns?) :- N? =?\= none, ground(C?), ground(Os?), ground(D?), ground(M?) | g_same_in(As?, C?, Os?, D?, M?, N0?, N1), g_refs([from(C?, K?)], Os?, [], Rs), g_has_ref(Rs?, D?, M?, A), n_put(A?, N?, N1?, Ns).
 procedure g_has_ref(GRefs?, Constant?, Constant?, XB).
 g_has_ref([], _, _, no).
-g_has_ref([ref(C, N, _)|_], D, M, yes) :- C? =?= D?, N? =?= M? | true.
+g_has_ref([ref(C, N)|_], D, M, yes) :- C? =?= D?, N? =?= M? | true.
 g_has_ref([_|Rs], D, M, A?) :- otherwise | g_has_ref(Rs?, D?, M?, A).
 procedure g_consent(XLits?, XNames?, XImps?, Constant?, Constant?, Constant?, Constant?, Constant?, GOuts?, GOuts).
 g_consent([], _, _, _, X, M, C, N, Us, [wrong(C?, N?, 'no atom of the guard shows its consent at the earlier act', [X?, M?])|Us?]).
@@ -603,8 +606,13 @@ g_kept_in([], _, _, Fs, Fs?, Us, Us?).
 g_kept_in([kept(P)|Es], C, Ps, F0, Fs?, U0, Us?) :- ground(P?), ground(C?), ground(Ps?) | g_pred(Ps?, P?, Q), g_kept_1(Q?, P?, C?, F0?, F1, U1?, Us), g_kept_in(Es?, C?, Ps?, F1?, Fs, U0?, U1).
 g_kept_in([_|Es], C, Ps, F0, Fs?, U0, Us?) :- otherwise | g_kept_in(Es?, C?, Ps?, F0?, Fs, U0?, Us).
 procedure g_kept_1(Constant?, GToks?, Constant?, XNames?, XNames, GOuts?, GOuts).
-g_kept_1(none, P, C, Fs, Fs?, Us, [wrong(C?, S?, 'the phrase that the phone keeps is no phrase of the vocabulary', [])|Us?]) :- g_text(P?, S).
+g_kept_1(none, P, C, Fs, Fs?, Us, [wrong(C?, S?, 'the phrase that the phone keeps is no phrase of the vocabulary', [])|Us?]) :- g_spaced(P?, P1), g_text(P1?, S).
 g_kept_1(Q, _, _, F0, Fs?, Us, Us?) :- Q? =?\= none | n_add(Q?, F0?, Fs).
+
+procedure g_spaced(GToks?, GToks).
+g_spaced([], []).
+g_spaced([T], [T?]).
+g_spaced([T, U|Ts], [T?, s|Us?]) :- g_spaced([U?|Ts?], Us).
 
 %% The lines "Wrong", or, if there is none, a term for each button and each other thing that the pragmas say, and last the term that the tables read.
 procedure g_prints(GOuts?, XNames?, XNames?).

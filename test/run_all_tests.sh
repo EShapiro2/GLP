@@ -7603,6 +7603,8 @@ cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 
 check "CVGI coins: 3 random runs, with counted atoms and one agent for several variables" "3 runs of coins, 0 with a failure" "$cvgi_runs"
 algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")
 check "The algorithms of the computable phrases: each goal of each NAME.test.txt gives its value (IVMAT, Appendix B)" "^exit 0$" "$algs_out"
+prag_out=$(sh "$CVA/platform/pragmas_test.sh" 2>&1; echo "exit $?")
+check "The reader of the pragmas by Appendix B of IVMAT: four contracts, and each planted fault is found" "^exit 0$" "$prag_out"
 plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
 check "The programs of six contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
 echo ""
