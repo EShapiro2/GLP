@@ -1002,39 +1002,8 @@ LOOK = {'Time': '\U0001f570\ufe0f, identity', 'Place': '\U0001f4cd, network', 'I
 IFP_NONE = {'Time', 'Place', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)
 IFP_RULES = {
-    'Auction': [('Bid: Bob [Bid]', 'Bid: Bob [Bid] <bid>')],     # no condition binds the bid (GRH T5, 2026-12-29)
-        # an act renamed in a sphere (Maths #37's file 68, item 19)
-    'Agora': [('Withdraw: Carol [Withdraw]', 'Withdraw: Carol [Withdraw] [Withdraw wanted]'), ('  Alice [Withdraw own]', '  Alice [Withdraw own] [Withdraw own wanted]'),     # Currencies T29, 2026-12-29 20:07 UTC
-              ('Swap, Escrow: Alice [Swap item for coin] <issuer wanted> <amount wanted> [Swap item for bond] <issuer wanted> <maturity wanted> <amount wanted> [Swap items] <item wanted>',
-               'Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <maturity wanted> <amount wanted> [Swap items] <item wanted>')],     # the same, 20:43 UTC
-    # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
-    'Encounters': [('Nearby: those nearby.', 'Encountered: those encountered.')],     # Alice has no fact of who is nearby (GSA T15, 2026-12-29 20:52 UTC)
-    'Warded Groups': [('  Wendy [Wards join] <guardian>', '  Alice [Wards join] <group>'), ('  Will: Wendy asks you to join the group.', "  Wendy: Alice asks that Will join your group.\n  Will: Alice asks you to join Wendy's group."),
-                      ('  Alice: Wendy asks that Will join the group.', None), ('  Bob: Wendy asks that your ward Will join the group.', "  Bob: Alice asks that your ward Will join Wendy's group."),     # the button is of an initiator (CSSN T24, 2026-12-29 20:53 UTC)
-                      ('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
-                      ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None),
-                      ('  Alice: Bob asks that your ward Wendy join the group.', '  Alice: Bob asks that your ward Wendy join the group.\n  Alice [Guardian join]')],     # CSSN T24, 2026-12-29 14:31 UTC; a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
-    # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
-    'Mutual Credit': [('Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>', 'Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]')],
-    'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
-    'Distrust': [('Propagate: Alice [Propagate] <person>', None)],     # record item 334
-    'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
-                  ('  Wendy: Alice asks to be your guardian.', None),
-                  ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
-    'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
-    'Constitution': [('Join: Bob [Join] <organisation> <officer> <votes>', 'Join: Bob [Join] <votes>'), ('  Proposer [Proposal of Orga for Join] <person>', '  Proposer [Proposal of Orga for Join]'), ('Leave, Expel: Decider [Expel] <person> <votes>', 'Leave, Expel: Decider [Expel] <votes>'), ('  Proposer [Proposal of Orga for Expel] <person>', '  Proposer [Proposal of Orga for Expel]'), ('  Decider [Officer expel] <person> <votes>', '  Decider [Officer expel] <votes>'), ('  Proposer [Proposal of Orga for Officer expel] <person>', '  Proposer [Proposal of Orga for Officer expel]'), ('  Proposer [Proposal of Orga for Amend] <amender> <amendment>', '  Proposer [Proposal of Orga for Amend] <amendment>')],
-    # a name that a condition binds has no field (GO T20's branch at de967a3e5, 2026-12-28 19:45 UTC; IVMAT T3, 19:48 UTC)
-    'Coins': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem] <issuer wanted>', 'Redeem: Alice [Redeem]\nAsk: Alice [Ask]')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
-    'Bonds': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', 'Redeem: Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
-    'Denominated Currencies': [('Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>', 'Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('  Alice [Redeem] <issuer wanted>', '  Alice [Redeem]'), ('  Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', '  Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
     'Notes': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>')],
-    'AppStore': [('Listing: Carol [List] [Delist] <prog> <bob>', 'Listing: Carol [List] [Delist] <prog>'), ('Install from store: Alice [Install from store] <prog> <bob>', 'Install from store: Alice [Install from store] <prog>')],     # GSA T14, the same; GSA T15, 2026-12-28 19:12 UTC
-    'Community Market': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],     # Send listing, the sender's act (GO T18, 16:11 UTC)
-    'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
-    'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
 }
-for _n, _rs in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interface-rules-go.json'), encoding='utf-8')).items():     # the buttons of GO's contracts without a field for a name that a condition binds: GO T20's GLP branch claude/project-thread-1qhwaq at 07d348204 (2026-12-28 20:14 UTC)
-    IFP_RULES[_n] = IFP_RULES.get(_n, []) + [tuple(r) for r in _rs]
 NO_ACT = {'Identity': ['Establish'], 'Acquaintance': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
 
