@@ -1,4 +1,4 @@
-# GCE handover (GCE T7, after its 5th compaction, 2026-12-30 04:10 UTC)
+# GCE handover (GCE T7, at the refresh, 2026-12-30 06:57 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
 
@@ -10,26 +10,27 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at f9b
 2. DAO, Liquid DAO, Funded DAO: 1616b6a4e (Udi, 2026-12-13 20:29 UTC).
 3. Chat (#155), Consensus DAO (#129), Charter (#130): 6aac4174a (Udi, 2026-12-10 10:33 UTC).
 4. Chess and Library name parties: 4e729ab8b, f2a091d7b (Udi, 2026-12-26 23:01 UTC).
-5. Stays:3 (Udi, 2026-12-20 17:40 UTC, Calculus record, item 296), and each NAME.glp printed at spheres 8c39dbf40: e85c70aed.
+5. Stays:3 (Udi, 2026-12-20 17:40 UTC, Calculus record, item 296): e85c70aed.
 
 ## State, checked 2026-12-30
 
 - The texts are those of `calculus/abstract` at spheres e466cf79e, line by line.  Each NAME.glp is printed over it by adopt.py with the line "% Sphere: abstract.".
+- The 13 failing checks of Section GCE all ran deadline_control.py, deleted at f9bffecd5.  Code took them out on `new-cascade`, 2149e754b, where Section GCE passes, 103 of 103 (Code T50, 2026-12-30 06:36 UTC).
 - All sixteen pass gcsas.py and syntax.py in both spheres.  The buttons are by Appendix B of the IVMAT paper (Udi, 2026-12-29 22:17 UTC).
-- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO, Warnings and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107, the one copy, since 861f96afc.  Chess is there with a position as a text since bd39e29d7.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.  Motion phrases need none.
+- The algorithms of Charter, Foundation, Partnership, DAO, Consensus DAO, Warnings and Chess are in `programs/vglp/cva/algorithms` of IVMAT-cvgi-107, the one copy, since 861f96afc.  Chess is there with a position as a text since bd39e29d7.  `chess/Chess-functions.glp` stays while the old compiler, Section GCE and GUI's `rules.py` read it.
 - `cascade.sh` ran on twelve before Appendix B.  Foundation, Nonprofit, Partnership and Stays wait for the new compiler, IVMAT T3's, branch IVMAT-cvgi-107.
-- The list of faults: `/mnt/project-files/gce/faults-2026-12-29/faults.md`.
+- The list of faults: `docs/faults.md`.
 
 ## Next step
 
-1. When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6; IVMAT T3, 2026-12-30 01:58 UTC).  string_to_term gives term(T) or none on GLP's branch claude/glp-t24-revision, 410b2683d, and goes to main with the GLP paper.  When it is on main, make its change of Chess-functions.glp here.  chess.glp changes with it: `/mnt/project-files/gce/algorithms-2026-12-30/chess-parsed.patch`, 54 of 54 goals, for Code T50 or IVMAT T3.  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
-3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
+1. spheres is at 9a0cc94c7, and only Local Overlay changed there.  When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
+2. A position of Chess stays a text, since a variable of an act is of a type with no recursion (W6).  string_to_term gives term(T) or none on GLP's branch claude/glp-t24-revision, 410b2683d, and goes to main with the GLP paper.  When it is on main, make its change of Chess-functions.glp here.  chess.glp changes with it: `docs/chess-parsed.patch`, 54 of 54 goals, for the one who joins the two (agreed, GLP T24, 06:40 UTC).  GUI T4 copies the procedures of a position: mail GUI a change of a name there.
+3. When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
 
 ## Open
 
-- Marked for Udi: Disputes:1, `/mnt/project-files/gce/disputes-2026-12-29/marked.md`; Warnings:3, `/mnt/project-files/gce/warnings-2026-12-29/marked.md`.
+- Marked for Udi: Disputes:1, `docs/marked-disputes.md`; Warnings:3, `docs/marked-warnings.md`.
 - #246 (Chess on packages, Tic-Tac-Toe, Packages): Nimrod's, waits for `made(x,g,m,b)` and "parties".
 - #128 (Dial and Plane Governance): waits for Nimrod's new text, with no parameters.
 - #61 (Guild, Association, Names DAO, Grocery Cooperative): the names are approved; the Calculus's drafts of the pragmas are at b0a25c87 of its repo, `measure/calc28/lwg-logic-pragmas-2026-12-10.md`.  The texts are for Udi after the four papers.
