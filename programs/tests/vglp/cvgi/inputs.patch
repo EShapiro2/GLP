@@ -1,0 +1,79 @@
+diff --git a/calculus/digital/Digital-Acquaintance/interface-pragmas.txt b/calculus/digital/Digital-Acquaintance/interface-pragmas.txt
+index 19ed94eca..c94339e41 100644
+--- a/calculus/digital/Digital-Acquaintance/interface-pragmas.txt
++++ b/calculus/digital/Digital-Acquaintance/interface-pragmas.txt
+@@ -1,7 +1,7 @@
+ Digital Acquaintance
+ Interface pragmas.
+ Look: 👋, social
+-Contacts: those Alice knows.
++Contacts: Alice knows Bob.
+ Acquaint: Alice [Acquaint] <person>
+   Bob: Alice wishes that you know each other.
+ Introduce: Alice [Introduce]
+diff --git a/calculus/digital/Digital-Disputes/logic-pragmas.txt b/calculus/digital/Digital-Disputes/logic-pragmas.txt
+index e0ca83a29..ffb8d1b59 100644
+--- a/calculus/digital/Digital-Disputes/logic-pragmas.txt
++++ b/calculus/digital/Digital-Disputes/logic-pragmas.txt
+@@ -6,7 +6,8 @@ Alice, Bob and Carol are persons, Orga an organisation, Issue a dispute, Ruling
+ 2. ■ Decide: Carol may decide Issue between Alice and Bob in Orga with the ruling Ruling.
+ 3. ○ Abide. Alice and Bob will abide by the decision of Carol.
+ Logic pragmas.
+-Vocabulary: z has d between x and y raised to w = raised(z,d,x,y,w); z has w's decision on d between x and y with the ruling r = decision(z,w,d,x,y,r); w has d between x and y to arbitrate in z = case(w,z,d,x,y); z has a case of d = dispute(z,d); x has the ruling r on d in z = ruling(x,z,d,r).
++Vocabulary: z has d between x and y raised to w = raised(z,d,x,y,w); z has w's decision on d between x and y with the ruling r = decision(z,w,d,x,y,r); w has d between x and y to arbitrate in z = case(w,z,d,x,y); z has a case of d = dispute(z,d); x has the ruling r on d in z = ruling(x,z,d,r); z is to warn x by m = to_warn(z,m,x).
++Computable: z is to warn x by m.
+ x is an arbiter of z: x holds the role Arbiter in z.
+ After x raises d with y in z to w, which requires that z does not have a case of d: z has a case of d, z has d between x and y raised to w and w has d between x and y to arbitrate in z.
+ After w decides d between x and y in z with the ruling r: no longer z has d between x and y raised to w, no longer w has d between x and y to arbitrate in z, z has w's decision on d between x and y with the ruling r, x has the ruling r on d in z and y has the ruling r on d in z.
+diff --git a/calculus/digital/Digital-Friendship/interface-pragmas.txt b/calculus/digital/Digital-Friendship/interface-pragmas.txt
+index 2eb25f796..45873a70a 100644
+--- a/calculus/digital/Digital-Friendship/interface-pragmas.txt
++++ b/calculus/digital/Digital-Friendship/interface-pragmas.txt
+@@ -1,7 +1,7 @@
+ Digital Friendship
+ Interface pragmas.
+ Look: 🤝, social
+-Friends: the friends of Alice.
++Friends: Alice counts Bob as a friend.
+ Befriend: Alice [Befriend]
+   Bob: Alice asks to be your friend.
+ Unfriend: Alice [Unfriend]
+diff --git a/calculus/digital/Digital-Guardians/interface-pragmas.txt b/calculus/digital/Digital-Guardians/interface-pragmas.txt
+index 6c10de950..e6d73a165 100644
+--- a/calculus/digital/Digital-Guardians/interface-pragmas.txt
++++ b/calculus/digital/Digital-Guardians/interface-pragmas.txt
+@@ -1,7 +1,7 @@
+ Digital Guardians
+ Interface pragmas.
+ Look: 🛡️, care
+-Guardianships: those Alice is a guardian of.
++Guardianships: Alice is a guardian of Wendy.
+ Create: Alice [Create] <name>
+ Guardian decisions: Carol [Make guardian]
+   Bob: Carol asks you to be a guardian of the ward Wendy.
+diff --git a/calculus/digital/Digital-Organisation/interface-pragmas.txt b/calculus/digital/Digital-Organisation/interface-pragmas.txt
+index 224d313b1..a3c1d0c23 100644
+--- a/calculus/digital/Digital-Organisation/interface-pragmas.txt
++++ b/calculus/digital/Digital-Organisation/interface-pragmas.txt
+@@ -1,7 +1,7 @@
+ Digital Organisation
+ Interface pragmas.
+ Look: 🏛️, governance
+-Organisations: those Alice is a participant of.
++Organisations: Alice is a participant of Orga.
+ Create: Alice [Create] <name>
+ Found: Alice [Found] <organisation> <bylaws> <role>
+   Carol [Found by an organisation] <organisation> <act> <role>
+diff --git a/calculus/digital/Digital-Ward/interface-pragmas.txt b/calculus/digital/Digital-Ward/interface-pragmas.txt
+index 026952cdd..1b4d07857 100644
+--- a/calculus/digital/Digital-Ward/interface-pragmas.txt
++++ b/calculus/digital/Digital-Ward/interface-pragmas.txt
+@@ -1,7 +1,7 @@
+ Digital Ward
+ Interface pragmas.
+ Look: 🧸, care
+-Wards: those Alice is a guardian of.
++Wards: Alice is a guardian of Wendy.
+ Create: Alice [Create] <name>
+ Retire: Alice [Retire]
+ Undertake: Alice [Undertake] <contract>
