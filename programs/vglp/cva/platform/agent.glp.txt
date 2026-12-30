@@ -62,8 +62,8 @@ Nets   ::= [] ; [Net | Nets].
 Request ::= undertake ; meet(Agent) ; request(Vol) ; cancel(Vol).
 About   ::= attempt(Att, Act) ; greeting(Agent).
 %% A report of the machine: the atoms that it shows, upto(P, Vs, N) for the atoms P(Vs, M) with M at most N.
-Fact    ::= fact(Constant, Values) ; upto(Constant, Values, Integer).
-Report  ::= [] ; [Fact | Report].
+Finding    ::= fact(Constant, Values) ; upto(Constant, Values, Integer).
+Report  ::= [] ; [Finding | Report].
 Input   ::= person(Request) ; approval(About, YesNo) ; net(Net) ; report(Report) ; own.
 Inputs  ::= [] ; [Input | Inputs].
 %% What the agent goal shows: each input that it read, each volition that its person comes to be willing or no more willing by it, and each own act that it took.
@@ -89,7 +89,7 @@ Decs   ::= [] ; [Dec | Decs].
 Proto  ::= pr(Vols, Agents, Agents, Agents, Integer, Props, Msgs, Busy, Atts, Heards, Refs, Decs).
 %% What the agent is; whether it has undertaken the contract of the protocol.
 Kind   ::= is_person ; is_operated ; is_other.
-Who    ::= who(Agent, Kind, YesNo).
+Owner    ::= who(Agent, Kind, YesNo).
 %% The agents that it sent hello to and received hello from, the attempts that its person is asked to approve, and those that the person refused.
 Asks   ::= asks(Agents, Agents, Atts, Atts).
 %% The own acts taken, the count at which each class began to wait, the count at the last reading of an input, whether an own input is unread, and the seed.
@@ -101,7 +101,7 @@ At     ::= at(Constant, Values).
 Ats    ::= [] ; [At | Ats].
 GoOn   ::= stay ; go(Act) ; more.
 Mach   ::= mach(Report, Ats, GoOn).
-State  ::= st(Who, Store, Proto, Asks, Sched).
+State  ::= st(Owner, Store, Proto, Asks, Sched).
 
 %% --- Own acts ---------------------------------------------------------------
 %% The liveness classes, and what the agent does by an own act.
@@ -1012,7 +1012,7 @@ willing_now(yes, I, st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C)
 %% Willing: the agent has undertaken the contract of the protocol, is present, and has no decline with the volition.  It is a person, or it is operated and has undertaken a contract.  An agent that a Willing started is present once the act that creates it is taken at it.
 procedure may_will(State?, Vol?, YesNo).
 may_will(st(W, St, pr(_, _, _, _, _, _, _, _, _, _, _, Dc), _, _), I, B?) :- present(W?, St?, A), declined_vol(Dc?, I?, C), opposite(C?, D), both(A?, D?, B).
-procedure present(Who?, Store?, YesNo).
+procedure present(Owner?, Store?, YesNo).
 present(who(_, _, no), _, no).
 present(who(_, is_person, yes), _, yes).
 present(who(_, is_operated, yes), St, B?) :- rows(undertook, St?, Rs), some_row(Rs?, B).

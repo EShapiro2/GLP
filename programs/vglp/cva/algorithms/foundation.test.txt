@@ -1,8 +1,8 @@
 all_trustees(m, o, [rel(has_officer,[[a],[b]]), rel(vote,[[a,m],[c,m],[b,n]])], R3). %% no
 all_trustees(m, o, [rel(vote,[[a,m],[b,m],[c,m]]), rel(has_officer,[[a],[b]])], R1). %% yes
 all_trustees(m, o, [rel(has_officer,[[a]])], R2). %% no
-keeps_purpose(to_have_bylaws(parts([part(other, any), part(purpose, "to teach")])), o, [rel(vote,[[a,m]]), rel(bylaws,[[parts([part(purpose, "to teach")])]])], P1). %% yes
-keeps_purpose(to_have_bylaws(parts([part(purpose, "to earn")])), o, [rel(bylaws,[[parts([part(purpose, "to teach")])]])], P2). %% no
-keeps_purpose(to_have_bylaws(parts([part(other, any)])), o, [rel(bylaws,[[parts([part(purpose, "to teach")])]])], P3). %% no
-keeps_purpose(to_have_bylaws(parts([part(other, any)])), o, [rel(bylaws,[[parts([part(other, all)])]])], P4). %% no
-keeps_purpose(to_admit(b), o, [rel(bylaws,[[parts([part(purpose, "to teach")])]])], P5). %% no
+keeps_purpose(to_have_bylaws(bylaws("to teach", rule(other, officer, any), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)), o, [rel(vote, [[a,m]]),rel(bylaws, [[bylaws("to teach", none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], P1). %% yes
+keeps_purpose(to_have_bylaws(bylaws("to earn", none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)), o, [rel(bylaws, [[bylaws("to teach", none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], P2). %% no
+keeps_purpose(to_have_bylaws(bylaws("", rule(other, officer, any), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)), o, [rel(bylaws, [[bylaws("to teach", none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], P3). %% no
+keeps_purpose(to_have_bylaws(bylaws("", rule(other, officer, any), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)), o, [rel(bylaws, [[bylaws("", rule(other, officer, all), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], P4). %% yes
+keeps_purpose(to_admit(b), o, [rel(bylaws, [[bylaws("to teach", none, none, none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], P5). %% no

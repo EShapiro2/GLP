@@ -7579,6 +7579,8 @@ algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")
 check "The algorithms of the computable phrases: each goal of each NAME.test.txt gives its value (IVMAT, Appendix B)" "^exit 0$" "$algs_out"
 prag_out=$(sh "$CVA/platform/pragmas_test.sh" 2>&1; echo "exit $?")
 check "The reader of the pragmas by Appendix B of IVMAT: four contracts, and each planted fault is found" "^exit 0$" "$prag_out"
+type_out=$(sh "$CVA/platform/types_test.sh" 2>&1; echo "exit $?")
+check "The types of the values in the acts, by W6 and W8 of the Calculus: a wrong type is named with its act" "^exit 0$" "$type_out"
 plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
 check "The programs of six contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
 app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")

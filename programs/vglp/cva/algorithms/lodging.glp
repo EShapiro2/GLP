@@ -1,6 +1,6 @@
-%% The algorithms of the computable phrases of Lodging (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  A listing is a value with the parts place, a place; first and last, the dates of the first and the last night; and the terms of a deal, price, that of a night, deposit, fee and cancellation (community_network.glp).
-imported procedure atoms#part(Constant?, Value?, Bound).
-imported procedure atoms#number_part(Constant?, Value?, Integer?, Bound).
+%% The algorithms of the computable phrases of Lodging (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  A listing is lodging(Place, First, Last, Price, Deposit, Fee, Cancellation), whose last four fields are the terms of a deal (community_network.glp).
+%% Type: listing = Lodging.
+%% Type: agreement = Lodging.
 imported procedure community_network#price(Value?, Bound).
 imported procedure community_network#deposit(Value?, Bound).
 imported procedure community_network#to_customer(Bound?, Value?, Bound).
@@ -8,11 +8,14 @@ imported procedure community_network#to_provider(Bound?, Value?, Bound).
 
 %% "x sees that the place of l is p", "the first night of l is e" and "the last night of l is e".
 exported procedure place_of(Value?, Bound).
-place_of(L, P?) :- atoms # part(place, L?, P).
+place_of(lodging(P, _, _, _, _, _, _), bound(P?)).
+place_of(_, unbound) :- otherwise | true.
 exported procedure first_night(Value?, Bound).
-first_night(L, E?) :- atoms # number_part(first, L?, 0, E).
+first_night(lodging(_, E, _, _, _, _, _), bound(E?)) :- integer(E?), E? >= 0 | true.
+first_night(_, unbound) :- otherwise | true.
 exported procedure last_night(Value?, Bound).
-last_night(L, E?) :- atoms # number_part(last, L?, 0, E).
+last_night(lodging(_, _, E, _, _, _, _), bound(E?)) :- integer(E?), E? >= 0 | true.
+last_night(_, unbound) :- otherwise | true.
 
 %% "x sees that the terms of the lodging l set the payment at n", and "the deposit at m".
 exported procedure lodging_payment(Value?, Bound).

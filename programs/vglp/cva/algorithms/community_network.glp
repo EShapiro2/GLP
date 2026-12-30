@@ -1,18 +1,26 @@
 %% The algorithms of the computable phrases of Community Network (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  Its motion phrase, to_set_stake, has none.
-%% THE TERMS OF A DEAL, a listing, a job or a lodging, are the parts of the value:
+%% THE TERMS OF A DEAL are the last four fields of a listing, a job and a lodging:
 %%   price          the payment, in community coins; of a lodging, that of a night.  At least 1.
 %%   deposit        the coins that the provider locks.  At least 1.
-%%   fee            the coins of the arbiter; a deal with no such part has none.
+%%   fee            the coins of the arbiter, or 0.
 %%   cancellation   the coins that go to the customer on cancellation, of the payment and the deposit.  The rest goes to the provider.
-imported procedure atoms#part(Constant?, Value?, Bound).
-imported procedure atoms#number_part(Constant?, Value?, Integer?, Bound).
+Terms ::= noterms ; terms(Integer, Integer, Integer, Integer).
+procedure terms_of(Value?, Terms).
+terms_of(listing(_, _, P, D, F, C), terms(P?, D?, F?, C?)).
+terms_of(job(_, _, P, D, F, C), terms(P?, D?, F?, C?)).
+terms_of(lodging(_, _, _, P, D, F, C), terms(P?, D?, F?, C?)).
+terms_of(_, noterms) :- otherwise | true.
+%% A whole number of at least M.
+procedure at_least(Integer?, Integer?, Bound).
+at_least(N, M, bound(N?)) :- integer(N?), N? >= M? | true.
+at_least(_, _, unbound) :- otherwise | true.
 
 %% "w sees that the terms of k set the arbiter's fee at n".
 exported procedure arbiter_fee(Value?, Bound).
-arbiter_fee(K, N?) :- ground(K?) | atoms # part(fee, K?, V), fee_of(V?, K?, N).
-procedure fee_of(Bound?, Value?, Bound).
-fee_of(unbound, parts(_), bound(0)).
-fee_of(_, K, N?) :- otherwise | atoms # number_part(fee, K?, 0, N).
+arbiter_fee(K, N?) :- terms_of(K?, T), fee(T?, N).
+procedure fee(Terms?, Bound).
+fee(terms(_, _, F, _), N?) :- at_least(F?, 0, N).
+fee(noterms, unbound).
 
 %% "x sees that n is less than m", and "x sees that n less m is k", where k is a number, so not less than 0.
 exported procedure lt(Value?, Value?, YesNo).
@@ -24,16 +32,27 @@ remainder(_, _, unbound) :- otherwise | true.
 
 %% --- For the heirs ------------------------------------------------------------
 exported procedure price(Value?, Bound).
-price(L, N?) :- atoms # number_part(price, L?, 1, N).
+price(L, N?) :- terms_of(L?, T), price_in(T?, N).
+procedure price_in(Terms?, Bound).
+price_in(terms(P, _, _, _), N?) :- at_least(P?, 1, N).
+price_in(noterms, unbound).
 exported procedure deposit(Value?, Bound).
-deposit(L, M?) :- atoms # number_part(deposit, L?, 1, M).
+deposit(L, M?) :- terms_of(L?, T), deposit_in(T?, M).
+procedure deposit_in(Terms?, Bound).
+deposit_in(terms(_, D, _, _), M?) :- at_least(D?, 1, M).
+deposit_in(noterms, unbound).
+procedure cancellation(Value?, Bound).
+cancellation(L, C?) :- terms_of(L?, T), cancellation_in(T?, C).
+procedure cancellation_in(Terms?, Bound).
+cancellation_in(terms(_, _, _, K), C?) :- at_least(K?, 0, C).
+cancellation_in(noterms, unbound).
 %% What goes to the customer on cancellation, and to the provider, of the payment and the deposit; none if the terms give the customer more than both.
 exported procedure to_customer(Bound?, Value?, Bound).
 to_customer(N, L, P?) :- shares(N?, L?, P, _).
 exported procedure to_provider(Bound?, Value?, Bound).
 to_provider(N, L, Q?) :- shares(N?, L?, _, Q).
 procedure shares(Bound?, Value?, Bound, Bound).
-shares(N, L, P?, Q?) :- ground(L?) | deposit(L?, M), atoms # number_part(cancellation, L?, 0, C), divide(N?, M?, C?, P, Q).
+shares(N, L, P?, Q?) :- ground(L?) | deposit(L?, M), cancellation(L?, C), divide(N?, M?, C?, P, Q).
 procedure divide(Bound?, Bound?, Bound?, Bound, Bound).
 divide(bound(N), bound(M), bound(C), bound(C?), bound(Q?)) :- integer(N?), integer(M?), integer(C?), C? =< N? + M? | Q := N? + M? - C?.
 divide(_, _, _, unbound, unbound) :- otherwise | true.

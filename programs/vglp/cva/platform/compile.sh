@@ -2,6 +2,7 @@
 # compile.sh TERM OUT [FILE ...] --- the program of the contracts of TERM, by Section 8 of the IVMAT paper.
 # TERM is what term.sh prints, six lines: the set of the contracts, their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, and their pragmas.
 # The third line is empty: pragmas.glp.txt reads the sixth, and prints it.  A line of a pragma, or an act, of which Appendix B of the paper does not hold is named, and there is no program.
+# So is an act of which the type of a value is not as W6 and W8 of the Calculus have it, which types.sh finds.
 # A term with no fifth and sixth line has it for a test: says(MOTIONS, FACTS, CONSENTS), and says([],[],[]) where it is empty.  MOTIONS are the computable predicates that
 # make a motion, FACTS the predicates that a machine finds, and CONSENTS the acts to which a person consented at an earlier act.
 # The fourth line is a list with heir(M, MS) for each contract of the set and each that one of them inherits from: M is the name of
@@ -34,17 +35,25 @@ if [ -n "$(sed -n 6p "$T")" ]; then
   if ! sh "$D/pragmas.sh" "$T" > "$W/pragmas"; then grep '^%% Wrong' "$W/pragmas" >&2; exit 1; fi
   SAYS=$(sed -n '/^says(/p' "$W/pragmas")
 fi
+if [ -n "$(sed -n 5p "$T")" ]; then
+  if ! sh "$D/types.sh" "$T" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
+fi
 print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
 print tables "$(sed -n 2p "$T"),$SAYS" 'The values' as_shown &
 P=$!
 if [ -n "$OFFERS" ]; then print offers "$(sed -n 2p "$T"),$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
-if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons"; cat "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
+if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons"; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
 fi
+# The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.
+sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables")" > "$W/values"
+{ grep -v '^Value ::=' "$W/tables"; cat "$W/values"; } > "$W/t"; mv "$W/t" "$W/tables"
 mkdir "$O"
 cat "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$@" > "$O/self.glp"
+TWO=$(sed -n 's/^\([A-Z][A-Za-z_0-9]*\) *::=.*/\1/p' "$O/self.glp" | sort | uniq -d | paste -sd' ' -)
+if [ -n "$TWO" ]; then echo "%% Wrong: two types of one name: $TWO." >&2; exit 1; fi
 if [ -n "$APP" ]; then sed 's/^procedure starts_up(/exported procedure starts_up(/' "$D/goal.glp.txt" | cat - "$D/questions.vglp.txt" > "$O/agents.vglp"; fi
 # The modules that the files of OUT import, until each is there.
 while M=$(sed -n 's/^imported procedure \([a-z_0-9]*\)#.*/\1/p' "$O"/*.glp | sort -u | while read -r m; do [ -f "$O/$m.glp" ] || [ -f "$O/$m.vglp" ] || echo "$m"; done); [ -n "$M" ]; do

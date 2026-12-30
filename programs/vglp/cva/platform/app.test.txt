@@ -2,7 +2,7 @@
 %% ============================================================================
 %% A test of the app: persons who press buttons, by a list of steps, on phones that meet.
 %% ============================================================================
-%% A step waits until the screen has what it is for: a button with the title, that shows each of the values, pressed with the values of its fields; an open question on an act of the implication; a button Cancel.  till(P) waits until the agent has an atom of P, and gone(P) until it has none; lacks_button(T) goes on only if there is no button T.  clock(M) is the minute M of the phone, which its machine reports.
+%% A step waits until the screen has what it is for: a button with the title, that shows each of the values, pressed with the values of its fields; an open question on an act of the implication, or of any; a button Cancel.  till(P) waits until the agent has an atom of P, and gone(P) until it has none; lacks_button(T) goes on only if there is no button T.  clock(M) is the minute M of the phone, which its machine reports.
 Step   ::= undertakes_it ; press(Constant, Values, Values) ; say(Constant, YesNo) ; cancel_one ; till(Constant) ; gone(Constant) ; lacks_button(Constant) ; clock(Integer) ; finding(Constant, Values) ; leaving(Agent) ; meeting(Agent) ; new_key(Agent).
 Steps  ::= [] ; [Step | Steps].
 Actor  ::= actor(Agent, Kind, Steps).
@@ -29,6 +29,7 @@ acts_on([press(T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _), S1?, Xs?, X1) :-
 acts_on(Ss, _, Ss?, Xs?, Xs) :- otherwise | true.
 procedure asked_on(Open_qs?, Constant?, Askeds).
 asked_on([], _, []).
+asked_on([open_q(attempt(E, G), _, _)|_], any, [attempt(E?, G?)]).
 asked_on([open_q(Q, M, _)|_], N, [Q?]) :- M? =?= N? | true.
 asked_on([_|Os], N, Qs?) :- otherwise | asked_on(Os?, N?, Qs).
 procedure acts_say(Askeds?, Step?, Steps?, Steps, Events, Events?).

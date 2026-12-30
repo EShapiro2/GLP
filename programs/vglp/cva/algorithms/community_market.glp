@@ -1,4 +1,6 @@
-%% The algorithms of the computable phrases of Community Market (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  A listing is a value with the parts good, a text; delivery, a text; and the terms of a deal, price, deposit, fee and cancellation (community_network.glp).
+%% The algorithms of the computable phrases of Community Market (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  A listing is listing(Good, Delivery, Price, Deposit, Fee, Cancellation), whose last four fields are the terms of a deal (community_network.glp).
+%% Type: listing = Listing.
+%% Type: agreement = Listing.
 imported procedure community_network#price(Value?, Bound).
 imported procedure community_network#deposit(Value?, Bound).
 imported procedure community_network#to_customer(Bound?, Value?, Bound).

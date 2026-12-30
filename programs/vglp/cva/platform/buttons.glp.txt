@@ -2,7 +2,7 @@
 %% ============================================================================
 %% The buttons of the app of a contract, as a table (IVMAT, Appendix B).
 %% ============================================================================
-%% buttons(Set, Recipients, Says, Acts, Outs) prints, by what the reader of the pragmas printed, Outs, a row for each button, for each act that is standing, and for each act that adds an atom that the phone finds: the contract, the act, the title, the names of its needed variables with a value by the state, its fields, what it is, and its cases.  It prints also the questions of the acts, their implications, the implied undertakings, and the phrases.
+%% buttons(Set, Recipients, Says, Acts, Outs, Exports, Heirs) prints, by what the reader of the pragmas printed, Outs, a row for each button, for each act that is standing, and for each act that adds an atom that the phone finds: the contract, the act, the title, the names of its needed variables with a value by the state, its fields, what it is, and its cases.  It prints also the questions of the acts, their implications, the implied undertakings, and the phrases.
 %% A case is of an act of the tables: its shape, the literals by which the state gives its ways and by which the app offers them, the patterns of the needed variables and of the fields, the serials, the literals that compute a value from a field, the values that a procedure of the owner computes, the literals after them, and the other conditions.
 %% --- The act in the text ----------------------------------------------------
 BImp    ::= no_imp ; bimp(Constant, XLits, XLits, XNames, XNames, XNames).
@@ -365,8 +365,12 @@ procedure b_v_types_1(Integer?, PArgs).
 b_v_types_1(N, [in(var('Value')), in(var('Integer')), out(var('Bound'))]) :- N? =< 0 | true.
 b_v_types_1(N, [in(var('Value'))|As?]) :- N? > 0 | N1 := N? - 1, b_v_types_1(N1?, As).
 
-exported procedure buttons(XSet?, XRecs?, XSays?, GActsOf?, GOuts?, XExports?).
-buttons(set(Ds, Cs), Rc, Sy, acts(Os), Us, Es) :- ground(Ds?), ground(Cs?), ground(Us?) | own_decls(Ds?, D0), b_twice_d(D0?, D1, D2), alone(D2?, D3), sups(Cs?, Su), said(Sy?, S1), b_procs(Us?, [], Fs), b_given_items(Fs?, Es?, Im, Gi), items_app(Im?, [declared(given, [in(var('Constant')), in(var('Agent')), in(var('Values')), in(var('Integer')), in(var('Integer')), out(var('Bound'))])|Gi?], I0), b_print(D1?, D3?, Cs?, Su?, Rc?, S1?, Os?, Us?, I0?).
+exported procedure buttons(XSet?, XRecs?, XSays?, GActsOf?, GOuts?, XExports?, Heirs?).
+buttons(set(Ds, Cs), Rc, Sy, Ao, Us, Es, Hs) :- ground(Ds?), ground(Sy?), ground(Es?) | b_motion_preds(Sy?, Mo), algs_of(Ds?, Mo?, Es?, Hs?, no, As), g_decls(As?, Ds?, D1), buttons_1(set(D1?, Cs?), Rc?, Sy?, Ao?, Us?, Es?).
+procedure b_motion_preds(XSays?, XNames).
+b_motion_preds(says(Mo, _, _), Mo?).
+procedure buttons_1(XSet?, XRecs?, XSays?, GActsOf?, GOuts?, XExports?).
+buttons_1(set(Ds, Cs), Rc, Sy, acts(Os), Us, Es) :- ground(Ds?), ground(Cs?), ground(Us?) | own_decls(Ds?, D0), b_twice_d(D0?, D1, D2), alone(D2?, D3), sups(Cs?, Su), said(Sy?, S1), b_procs(Us?, [], Fs), b_given_items(Fs?, Es?, Im, Gi), items_app(Im?, [declared(given, [in(var('Constant')), in(var('Agent')), in(var('Values')), in(var('Integer')), in(var('Integer')), out(var('Bound'))])|Gi?], I0), b_print(D1?, D3?, Cs?, Su?, Rc?, S1?, Os?, Us?, I0?).
 procedure b_twice_d(XDecls?, XDecls, XDecls).
 b_twice_d(D, D?, D?) :- ground(D?) | true.
 procedure b_print(XDecls?, XDecls?, XContracts?, XSups?, XRecs?, XSays?, GOwners?, GOuts?, PItems?).
