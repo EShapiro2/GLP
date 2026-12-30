@@ -1,0 +1,15 @@
+% test: repeated_writer_inverted
+% expected: fail
+% description: Condition 4 of Definition "Well-Typed Clause" (TGLP,
+%   well-typing.tex), its second sentence.  p places its Number X where the
+%   reader of its output r(X) assigns the value: the path to X in the moded head
+%   has a mode inversion.  main would give V = r(0.5) at r(Integer?).
+
+Ri ::= r(Integer?).
+Rn ::= r(Number?).
+
+procedure p(Number?, Rn).
+p(X, r(X)) :- number(X?) | true.
+
+procedure main(Ri).
+main(Y?) :- p(0.5, Y).

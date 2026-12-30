@@ -1,0 +1,10 @@
+% test: repeated_writer_in_body
+% expected: fail
+% description: Condition 4 of Definition "Well-Typed Clause" (TGLP,
+%   well-typing.tex), its second sentence: a writer that occurs more than once
+%   occurs only in the head.  X occurs in the head and in the body.
+
+Boxed ::= s(Integer?).
+
+procedure w(Integer?, Boxed).
+w(X, Y?) :- integer(X?) | Y = s(X).

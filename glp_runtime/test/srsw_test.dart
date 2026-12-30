@@ -233,11 +233,12 @@ k(X, Y?) :- real(X?) | pair(X?, X?, Y).
   test('real/1, "Ground: yes", licenses a writer twice', () {
     // "If the success of a guard implies that X? is bound to a ground term,
     // then both X and X? may occur multiple times in the clause" (GLP-Spec
-    // glp.tex, Remark "Guards and SRSW", 831f315).  From 2026-10-02 (905a9ed8,
-    // on bbff21d, undone by 831f315) it was refused.
+    // glp.tex, Remark "Guards and SRSW", 831f315); in a typed program a writer
+    // does so only in the head (TGLP well-typing.tex, Definition "Well-Typed
+    // Clause", condition 4).
     final program = GlpCompiler().compile('''
-procedure w(Term?, Term).
-w(X, Y?) :- real(X?) | Y = s(X).
+procedure w(Term?, Term?).
+w(X, X) :- real(X?) | true.
 ''');
     expect(program, isNotNull);
   });

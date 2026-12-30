@@ -333,10 +333,9 @@ foo(X, Y?) :- known(X?) | bar(X?, Y).
 
 Here `X?` appears twice in the clause — once in the guard (`known(X?)`) and once in the body (`bar(X?, Y)`).  The guard occurrence does not consume the single-reader allowance, so the single body occurrence is valid.  Note that `known/1` does not imply groundness, so this is not the ground-guard relaxation of Section 3.3 — it is the guard-occurrence rule.
 
-Under a groundness-implying guard on `X?`, both `X` and `X?` may occur more than once, in the head as in the body (`programs/tests/srsw/ground_writer_multi_ok.glp`):
+Under a groundness-implying guard on `X?`, `X?` may occur more than once in the clause, and `X` more than once in the head (`programs/tests/srsw/ground_writer_multi_ok.glp`):
 
 ```prolog
-w(X, Y?) :- integer(X?) | Y = s(X).
 two(R, R) :- ground(R?) | true.
 ```
 
@@ -910,7 +909,7 @@ The checker compares a writer and its reader only when both occur in one program
 
 ### 16.5 No Value Where the Other Party Gives It
 
-On a path of a clause head or a body goal that ends at a functor or a constant, mode inversions occur at most once (TGLP, `sections/well-typing.tex`, `def:well-typed-clause`, condition 4).  So a clause writes a variable, never a value, at a `?` slot of a term it gives.
+On a path of a clause head or a body goal that ends at a functor or a constant, mode inversions occur at most once (TGLP, `sections/well-typing.tex`, `def:well-typed-clause`, condition 4).  So a clause writes a variable, never a value, at a `?` slot of a term it gives.  By the same condition a writer that occurs more than once occurs only in the head, with no mode inversion above it: `s(X, r(X)) :- integer(X?) | true` with `procedure s(Integer?, R)` and `R ::= r(Integer?)` places the value of `X` where the reader of the output gives it, and is refused.
 
 ```prolog
 procedure consumer(Channel(Stream(Item), Closed)?).
@@ -1193,7 +1192,7 @@ Consequences:
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 2.26 | 2026-12-30 | §3: a reader of a constant type occurs once unless a guard implies it ground, by TGLP (`076f1e7`; Udi, 2026-10-15), and the compiler refuses it otherwise; until then the section allowed it |
+| 2.26 | 2026-12-30 | §3: a reader of a constant type occurs once unless a guard implies it ground, by TGLP (`076f1e7`; Udi, 2026-10-15), and the compiler refuses it otherwise; until then the section allowed it.  §16.5: a repeated writer, by the second sentence of condition 4 (Moded-Types `d2d1eba`) |
 | 2.25 | 2026-12-29 | §18.1 and §18.3: no program has `_` or `_?` in its types, by TGLP, and the type checker refuses it; meta-interpreters are no exception; the examples have `Term` |
 | 2.24 | 2026-10-12 | §3.4 states the Remark "Guards and SRSW" as GLP-Spec (`831f315`, Udi's sentence restored, 2026-10-12) and TGLP both state it, pointing to both: under a groundness-implying guard on `X?`, both `X` and `X?` may occur multiple times in the clause, in the head as in the body; the sentence that `X` still occurs once is gone (GLP, 2026-10-12 07:30 UTC). |
 | 2.23 | 2026-10-12 | §8.1 says what GLP-Spec says of guards and defined guards, Definition "Guarded Clause" and appendix "Guards, Kernel and Seam Predicates", and no more (GLP, 2026-10-12): the call-graph unfoldability rule, the recursion ban, the multi-clause PE limit and the error text `Unknown guard predicate`, in no paper, removed, with the "Practical implication" resting on them, §8.2's "safe special case" and §8.3's last sentence.  §3.5: the sentence that a type alias does not inherit the constant-type relaxation, which TGLP `b32934d` contradicts, deleted as GLP ruled (Integration, 2026-09-23), with the error, the workaround and the advice resting on it, and the heading that stated it; `MutualRef` among the primitive types (GLP-Spec "Predefined types"). |

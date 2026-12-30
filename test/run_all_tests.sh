@@ -1974,8 +1974,8 @@ POSITIVE_FILES=(
     # and srsw/writer_twice_no_ground in Section D. A guard occurrence counts
     # toward SRSW, so X? in a guard plus once in the body is legal; and a
     # groundness-implying guard licenses multiple occurrences of both halves,
-    # the reader X? (ground_guard_multi_ok) and the writer X, in the head as in
-    # the body (ground_writer_multi_ok; GLP-Spec 831f315).
+    # the reader X? (ground_guard_multi_ok) and the writer X in the head
+    # (ground_writer_multi_ok; GLP-Spec 831f315).
     "$GLP_DIR/programs/tests/srsw/guard_occurrence_ok.glp"
     "$GLP_DIR/programs/tests/srsw/ground_guard_multi_ok.glp"
     "$GLP_DIR/programs/tests/srsw/ground_writer_multi_ok.glp"
@@ -2085,6 +2085,10 @@ NEGATIVE_FILES=(
     # Out of a channel.
     "$TC_DIR/negative/head/value_at_second_inversion.glp"
     "$TC_DIR/negative/body/value_at_second_inversion.glp"
+    # The same condition on a writer that a guard lets occur more than once: it
+    # occurs only in the head, with no mode inversion above it.
+    "$TC_DIR/negative/head/repeated_writer_inverted.glp"
+    "$TC_DIR/negative/body/repeated_writer_in_body.glp"
     "$TC_DIR/negative/subtyping/value_below_contravariant_slot.glp"
     "$GLP_DIR/programs/tests/mad_w_clean.glp"
 
@@ -2391,9 +2395,9 @@ check "pairing: a variable with no writer" "Variable \"Y\" has no writer" "$srsw
 srsw_neq=$(echo -e "$GLP_DIR/programs/tests/srsw/neq_not_ground.glp\n:quit" | "$REPL_RUN" 2>&1)
 check "=?\\= grounds nothing: a reader twice after it is refused" "Reader variable \"X?\" occurs 2 times" "$srsw_neq"
 
-# A groundness-implying guard licenses a repeated writer, in the head as in
-# the body (glp.tex Remark "Guards and SRSW", 831f315): without one it is
-# refused, and the diagnostic says so; with one the clause loads
+# A groundness-implying guard licenses a repeated writer in the head (glp.tex
+# Remark "Guards and SRSW", 831f315; TGLP well-typing.tex, condition 4): without
+# one it is refused, and the diagnostic says so; with one the clause loads
 # (ground_writer_multi_ok, Section B) and its goal reduces only where the
 # occurrences meet one term, the writer mgu of the goal and the head
 # (Definitions "Writer MGU", "GLP Goal/Clause Reduction").
@@ -2402,7 +2406,6 @@ check "a writer twice without a groundness-implying guard is refused" "Writer va
 check "a writer twice in the head without a guard is refused" "Writer variable \"R\" occurs 2 times in the head of the clause two(R, R) without a groundness-implying guard" "$srsw_wtwice"
 srsw_wmulti=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/tests/srsw/ground_writer_multi_ok.glp
-w(3, Yw1).
 same_ground(3, 3, Sg1).
 same_ground(3, 4, Sg2).
 same_ground(f(1), f(1), Sg3).
@@ -2410,7 +2413,10 @@ same_ground(f(1), f(2), Sg4).
 :quit
 HEREDOC
 2>&1)
-check "a writer in the head and the body under integer/1 runs" "Yw1 = s(3)" "$srsw_wmulti"
+srsw_wbody=$(echo -e "$TC_DIR/negative/body/repeated_writer_in_body.glp\n:quit" | "$REPL_RUN" 2>&1)
+check "a writer in the head and the body under integer/1 is refused" "The writer X occurs more than once, and it occurs outside the head" "$srsw_wbody"
+srsw_winv=$(echo -e "$TC_DIR/negative/head/repeated_writer_inverted.glp\n:quit" | "$REPL_RUN" 2>&1)
+check "a repeated writer below a mode inversion is refused" "The writer X occurs more than once, and a mode inversion is above it in the head" "$srsw_winv"
 check "a writer twice in the head: one term reduces" "Sg1 = yes" "$srsw_wmulti"
 check "a writer twice in the head: two terms do not" "Sg2 = no" "$srsw_wmulti"
 check "a writer twice in the head: one structure reduces" "Sg3 = yes" "$srsw_wmulti"
