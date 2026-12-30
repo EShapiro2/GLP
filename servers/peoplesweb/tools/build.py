@@ -418,6 +418,7 @@ if VILLAGERS:
 # them, and not those of programs/ (ChatGPT's review of 2026-12-27 of the
 # Children contracts, through Code T49).
 BASES = set()
+RELATIONS_OF_LINE = ('inherits from', 'is a subcontract of', 'extends', 'restricts', 'instantiates', 'unites', 'renames', 'composes', 'lifts', 'weakens', 'augments', 'strengthens', 'relaxes', 'amends')
 _master = os.path.join(VILLAGERS or '', 'MASTER.txt')
 _over = re.search(r'calculus/(abstract|digital) at ', read(_master)) if VILLAGERS and not ALONE and os.path.exists(_master) else None
 OVER = SUBSITES[SUB]['path'] if ALONE else _over.group(1) if _over else ''
@@ -427,11 +428,35 @@ if _over and os.path.isdir(_abs):
         if f not in VILL and os.path.exists(os.path.join(_abs, f, 'contract.txt')):
             texts[f] = os.path.join(_abs, f, 'contract.txt')
             BASES.add(f)
+# On the live site a contract of programs/ may be written from a contract that
+# programs/ has no text of, as 'DAO is a subcontract of Acquaintance.': the
+# abstract sphere has its one text.  So the site takes from there each such
+# contract, and each that calculus/SPHERES.txt gives to main and main no
+# longer holds, as Warded Groups (the branch new-cascade, 2026-12-30).
+_sph = os.path.join(GLP, 'calculus', 'SPHERES.txt')
+if not VILLAGERS and not ALONE and os.path.exists(_sph):
+    _there = {file_of(m.group(1)): m.group(1) for m in re.finditer(r'^([^|\n]+?) \| abstract \| ', read(_sph), re.M)
+              if os.path.exists(os.path.join(GLP, 'calculus', 'abstract', file_of(m.group(1)), 'contract.txt'))}
+    _first = re.compile(r'^\S.*? (?:' + '|'.join(RELATIONS_OF_LINE) + r')\b[^.]*', re.M)
+    want = {file_of(m.group(1)) for m in re.finditer(r'^([^|\n]+?) \| abstract \| main\s*$', read(_sph), re.M)} - set(texts)
+    todo = list(texts) + sorted(want & set(_there))
+    while todo:
+        n = todo.pop()
+        if n not in texts:
+            texts[n] = os.path.join(GLP, 'calculus', 'abstract', n, 'contract.txt')
+            BASES.add(n)
+        title, *rest = [l for l in read(texts[n]).split('\n') if l.strip() and not l.startswith('%')]
+        line = next((l for l in rest[:3] if l.startswith(title.split(': ')[0] + ' ') and _first.match(l)), '')
+        todo += [f for f, x in _there.items() if f not in texts and re.search(r'(?<![A-Za-z])' + re.escape(x) + r'(?![A-Za-z])', re.sub(r'\([^()]*\)', '', line))]
 
 # The owners, as cascade.sh's table names them; else the first word of the % Owner line.
 owners = {}
 for m in re.finditer(r'^#\s+[a-z]+\s+([A-Z][A-Za-z]*)\s+(\S+)\s+programs/', read(os.path.join(GLP, 'cascade.sh')), re.M):
     owners[m.group(1)] = m.group(2)
+# Its branches name the directory of a contract's owner: the owner of a contract that has its text in calculus/abstract only.
+for m in re.finditer(r'FILE=([A-Z][A-Za-z-]*);\s+OWNER="([^"$]+)"', read(os.path.join(GLP, 'cascade.sh'))):
+    if m.group(1) not in MAIN_TEXTS:
+        owners.setdefault(m.group(1), next((w for d, w, *_ in sorted(directories.DIRECTORIES, key=lambda x: -len(x[0])) if (m.group(2) + '/').startswith(d + '/')), ''))
 
 
 # The six relations of the Calculus (calculus/README.md, The relations):
@@ -607,7 +632,7 @@ for c in cat.values():
     if ALONE:
         mt = MAIN_TEXTS.get(c['id'])
         mo = next((l for l in read(mt).split('\n') if l.startswith('% Owner:')), '% Owner: ') if mt else '% Owner: '
-        c['owner'] = (re.sub(r'[^A-Za-z].*$', '', mo[len('% Owner:'):].strip()) or owners.get(c['id'], '')) if mt else ''
+        c['owner'] = (re.sub(r'[^A-Za-z].*$', '', mo[len('% Owner:'):].strip()) or owners.get(c['id'], '')) if mt else owners.get(c['id'], '')
     c['source'] = 'example' if c['meta'] and re.search(r'an (example|experimental) contract', c['meta'][0]) else 'paper'
 
 def has_platform(n):
@@ -743,7 +768,7 @@ if ALONE or BASES:
     # on main reaches the spheres when main is merged here, and not before.
     subprocess.run([sys.executable, '-I', os.path.join(GLP, 'calculus', 'tools', 'spheres.py'), '--tree', _tree, '--ref', 'HEAD'], check=True, stdout=subprocess.DEVNULL,
                    env={**os.environ, 'GLP_DIR': GLP})
-    _s = os.path.join(_tree, OVER)
+    _s = os.path.join(_tree, OVER or 'abstract')
     os.makedirs(os.path.join(_s, 'sections'), exist_ok=True)
     # A contract expand.py names in a FAIL line has no full contract shown.
     _e = subprocess.run([sys.executable, '-I', os.path.join('tools', 'expand.py')], cwd=_s, capture_output=True, text=True)

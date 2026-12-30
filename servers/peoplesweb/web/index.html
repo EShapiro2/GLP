@@ -392,12 +392,17 @@ function citeHtml(P){
 // is hidden.
 // The contract at the pole, the one written from no other: GKK, Knowledge
 // by the names of calculus/NAMES.txt.
-const ROOT = (D.contracts.find(c => !c.extends.some(p => C[p])) || D.contracts[0]).id;
+// Where several contracts are written from no other, the one that most are
+// written from, through any number of others, is at the pole, and the others
+// are on the first ring, with no arrow (2026-12-30).
+const TOPS = D.contracts.filter(c => !c.extends.some(p => C[p])).map(c => c.id);
+const FROM = {}; const from = id => FROM[id] || (FROM[id] = new Set(C[id].extends.filter(p => C[p]).flatMap(p => [p, ...from(p)])));
+const ROOT = TOPS.length > 1 ? TOPS.map(t => [t, D.contracts.filter(c => from(c.id).has(t)).length]).reduce((a, b) => b[1] > a[1] ? b : a)[0] : TOPS[0] || D.contracts[0].id;
 const DEPTH = {}, PHI = {}, KIDS = {}, LAT = {}, RING = [], WAY = {}, TAIL = {};
 function depthOf(id){
   if (DEPTH[id] !== undefined) return DEPTH[id];
   const ps = C[id].extends.filter(p => C[p]);
-  return DEPTH[id] = ps.length ? 1 + Math.max(...ps.map(depthOf)) : 0;
+  return DEPTH[id] = ps.length ? 1 + Math.max(...ps.map(depthOf)) : id === ROOT ? 0 : 1;
 }
 // Two layouts are made, the tree under each contract's first parent and the
 // tree under its parent on the ring next above, and the one whose arrows reach
@@ -428,6 +433,7 @@ function layoutWith(rule, probe){
   // Where to start: each contract in the range of its first parent, the range
   // shared among its children by how many leaves each has below it.
   D.contracts.forEach(c => { const p = rule ? c.extends.filter(x => C[x]).sort((x, y) => DEPTH[y] - DEPTH[x])[0] : c.extends.find(x => C[x]); if (p) (KIDS[p] = KIDS[p] || []).push(c.id); });
+  TOPS.forEach(t => { if (t !== ROOT) (KIDS[ROOT] = KIDS[ROOT] || []).push(t); });
   const leaves = id => (KIDS[id] || []).reduce((n, k) => n + leaves(k), 0) || 1;
   (function place(id, lo, hi){
     PHI[id] = (lo + hi) / 2;
