@@ -6,7 +6,7 @@ Run by the hourly sweep as root, after tools/papers_sync.py, whose PDFs in PAPER
     PAPERS_SRC        where its own bare repository is kept (default /var/lib/glp/papers-src)
     PAPERS_PUSH_TOKEN the file holding a GitHub token with write access to the contents of EShapiro2/GLP, which Udi places (default /etc/glp/github-papers-token)
 
-The branch holds one commit, the PDFs as they now are, with no parent: each change replaces it, so that the PDFs, a few megabytes each, are not kept in GLP's history once superseded.  A sweep whose PDFs are those last published pushes nothing.  Without the token, or when the push fails, nothing is published and the failure is printed.  For a test, PAPERS_REMOTE names the repository to push to in place of GitHub's, and no token is read.
+The branch holds one commit, the PDFs as they now are, with no parent: each change replaces it, so that the PDFs, a few megabytes each, are not kept in GLP's history once superseded.  Beside the PDF of each paper of TEXT_TOO (tools/papers.py) goes its text, papers/<NAME>.txt, made from that PDF by pdftotext.  A sweep whose PDFs are those last published pushes nothing.  Without the token, or when the push fails, nothing is published and the failure is printed.  For a test, PAPERS_REMOTE names the repository to push to in place of GitHub's, and no token is read.
 """
 import base64
 import datetime as dt
@@ -14,6 +14,9 @@ import json
 import os
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from papers import TEXT_TOO  # noqa: E402
 
 OUT = os.environ.get('PAPERS_DIR', '/var/lib/glp/papers')
 SRC = os.environ.get('PAPERS_SRC', '/var/lib/glp/papers-src')
@@ -65,6 +68,15 @@ def main():
     for n in names:
         blobs[n[:-4]] = git(repo, 'hash-object', '-w', os.path.join(OUT, n))
         git(repo, 'update-index', '--add', '--cacheinfo', f'100644,{blobs[n[:-4]]},papers/{n}', env=index)
+        if n[:-4] in TEXT_TOO:
+            # The text of this same PDF and nothing else; where it cannot be made, the PDF goes without it.
+            t = os.path.join(SRC, n[:-4] + '.txt')
+            try:
+                subprocess.run(['pdftotext', '-layout', os.path.join(OUT, n), t], check=True, capture_output=True, timeout=300)
+            except (OSError, subprocess.SubprocessError) as e:
+                print(f'papers: no text of {n}: {e}')
+                continue
+            git(repo, 'update-index', '--add', '--cacheinfo', f"100644,{git(repo, 'hash-object', '-w', t)},papers/{n[:-4]}.txt", env=index)
     tree = git(repo, 'write-tree', env=index)
     if tree == last.get('tree'):
         return
