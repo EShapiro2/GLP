@@ -104,8 +104,12 @@ Backed Community Bank:7 First issue for Orga: by a fact: Alice
 Backed Community Bank:7 Issue denominated bond for Orga: by a fact: Alice
 Basic Democratic Organ:1 Create: Alice
 Basic Democratic Organ:1 Found: Alice
+Basic Democratic Organ:2 Propose: Bob
+Basic Democratic Organ:3 Vote: Bob
+Basic Democratic Organ:4 Act: Bob
 Basic Democratic Organ:5 Make guardian: Bob
-Basic Democratic Organ:5 Admit: Bob
+Basic Democratic Organ:5 Admit: Bob, Carol
+Basic Democratic Organ:5 Remove: Bob, Carol
 Booking:1 Book: by a fact: Alice
 Booking:2 Cancel: by a fact: Alice
 Central Bank:1 Leave: Bob
@@ -156,15 +160,15 @@ Community Market:5 Recommend: by a fact: Alice, Bob
 Community Network:1 Set stake: by a fact: Alice
 Community Network:1 Send stake: by a fact: Bob
 Community Network:2 Send arbiter: by a fact: Bob, Carol
-Community Network:2 Raise: by a fact: Alice, Carol
-Community Network:2 Provider raise: by a fact: Bob, Carol
-Community Network:2 Arbitrate: by a fact: Carol
-Community Network:2 Arbitrate for the customer: by a fact: Carol
-Community Network:2 Arbitrate for the provider: by a fact: Carol
-Community Network:2 Arbitrate without fee: by a fact: Carol
-Community Network:2 Arbitrate for the customer without fee: by a fact: Carol
-Community Network:2 Arbitrate for the provider without fee: by a fact: Carol
-Community Network:2 Arbitrate for the fee: by a fact: Carol
+Community Network:2 Raise: Bob; by a fact: Alice, Carol
+Community Network:2 Provider raise: Alice; by a fact: Bob, Carol
+Community Network:2 Arbitrate: by a fact: Alice, Bob, Carol
+Community Network:2 Arbitrate for the customer: by a fact: Alice, Bob, Carol
+Community Network:2 Arbitrate for the provider: by a fact: Alice, Bob, Carol
+Community Network:2 Arbitrate without fee: by a fact: Alice, Bob, Carol
+Community Network:2 Arbitrate for the customer without fee: by a fact: Alice, Bob, Carol
+Community Network:2 Arbitrate for the provider without fee: by a fact: Alice, Bob, Carol
+Community Network:2 Arbitrate for the fee: by a fact: Alice, Bob, Carol
 Community Network:3 Found: Alice
 Community Network:3 Join: Bob; by a fact: Alice
 Constitution:1 Join: Bob; by a fact: Alice
@@ -265,8 +269,12 @@ Digital Backed Community Bank:7 First issue for Orga: by a fact: Alice
 Digital Backed Community Bank:7 Issue denominated bond for Orga: by a fact: Alice
 Digital Basic Democratic Organ:1 Create: Alice
 Digital Basic Democratic Organ:1 Found: Alice
+Digital Basic Democratic Organ:2 Propose: Bob
+Digital Basic Democratic Organ:3 Vote: Bob
+Digital Basic Democratic Organ:4 Act: Bob
 Digital Basic Democratic Organ:5 Make guardian: Bob
-Digital Basic Democratic Organ:5 Admit: Bob
+Digital Basic Democratic Organ:5 Admit: Bob, Carol
+Digital Basic Democratic Organ:5 Remove: Bob, Carol
 Digital Booking:1 Book: by a fact: Alice
 Digital Booking:2 Cancel: by a fact: Alice
 Digital Central Bank:1 Leave: Bob
@@ -317,15 +325,15 @@ Digital Community Market:5 Recommend: by a fact: Alice, Bob
 Digital Community Network:1 Set stake: by a fact: Alice
 Digital Community Network:1 Send stake: by a fact: Bob
 Digital Community Network:2 Send arbiter: by a fact: Bob, Carol
-Digital Community Network:2 Raise: by a fact: Alice, Carol
-Digital Community Network:2 Provider raise: by a fact: Bob, Carol
-Digital Community Network:2 Arbitrate: by a fact: Carol
-Digital Community Network:2 Arbitrate for the customer: by a fact: Carol
-Digital Community Network:2 Arbitrate for the provider: by a fact: Carol
-Digital Community Network:2 Arbitrate without fee: by a fact: Carol
-Digital Community Network:2 Arbitrate for the customer without fee: by a fact: Carol
-Digital Community Network:2 Arbitrate for the provider without fee: by a fact: Carol
-Digital Community Network:2 Arbitrate for the fee: by a fact: Carol
+Digital Community Network:2 Raise: Bob; by a fact: Alice, Carol
+Digital Community Network:2 Provider raise: Alice; by a fact: Bob, Carol
+Digital Community Network:2 Arbitrate: by a fact: Alice, Bob, Carol
+Digital Community Network:2 Arbitrate for the customer: by a fact: Alice, Bob, Carol
+Digital Community Network:2 Arbitrate for the provider: by a fact: Alice, Bob, Carol
+Digital Community Network:2 Arbitrate without fee: by a fact: Alice, Bob, Carol
+Digital Community Network:2 Arbitrate for the customer without fee: by a fact: Alice, Bob, Carol
+Digital Community Network:2 Arbitrate for the provider without fee: by a fact: Alice, Bob, Carol
+Digital Community Network:2 Arbitrate for the fee: by a fact: Alice, Bob, Carol
 Digital Community Network:3 Found: Alice
 Digital Community Network:3 Join: Bob; by a fact: Alice
 Digital Constitution:1 Join: Bob; by a fact: Alice
@@ -449,10 +457,10 @@ Digital Liquid DAO:3 Count for: by a fact: Carol, Dave
 Digital Liquid DAO:3 Count own for: by a fact: Alice, Dave
 Digital Liquid DAO:3 Count against: by a fact: Carol, Dave
 Digital Liquid DAO:3 Count own against: by a fact: Alice, Dave
-Digital Local Overlay:1 Point friend: by a fact: Alice, Bob
+Digital Local Overlay:1 Point friend: Alice, Bob
 Digital Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Digital Local Overlay:3 Unpoint: by a fact: Alice, Bob
-Digital Local Overlay:4 Share: by a fact: Alice, Bob
+Digital Local Overlay:4 Share: Alice, Bob
 Digital Local Overlay:4 Send location: by a fact: Alice, Bob
 Digital Local Overlay:4 Stop sharing: by a fact: Alice, Bob
 Digital Lodging:1 Post listing: by a fact: Bob
@@ -469,8 +477,8 @@ Digital Lodging:4 Host cancel: by a fact: Alice, Bob
 Digital Lodging:4 Host cancel for the traveller: by a fact: Alice, Bob
 Digital Lodging:4 Host cancel for the host: by a fact: Alice, Bob
 Digital Lodging:4 No-show: by a fact: Alice, Bob
-Digital Lodging:5 Raise: by a fact: Alice, Bob, Carol
-Digital Lodging:5 Provider raise: by a fact: Alice, Bob, Carol
+Digital Lodging:5 Raise: Bob; by a fact: Alice, Carol
+Digital Lodging:5 Provider raise: Alice; by a fact: Bob, Carol
 Digital Lodging:6 Recommend: by a fact: Alice, Bob
 Digital Matching:1 Return: by a fact: Alice, Bob
 Digital Matching:2 Meet: Alice, Carol
@@ -509,7 +517,7 @@ Digital Organisation:4 End officer: by a fact: Bob, Carol
 Digital Organisation:4 Officer unfriend: by a fact: Bob
 Digital Organisation:4 Retired officer: by a fact: Bob
 Digital Organisation:5 Amend: by a fact: Alice
-Digital Overlay:1 Point friend: by a fact: Alice, Bob
+Digital Overlay:1 Point friend: Alice, Bob
 Digital Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Digital Overlay:3 Unpoint: by a fact: Alice, Bob
 Digital Partnership:1 Join: Bob; by a fact: Alice
@@ -525,7 +533,7 @@ Digital Promoted Gossip:1 Post: Alice
 Digital Promoted Gossip:2 Tell: Bob; by a fact: Alice
 Digital Promoted Gossip:3 Keep: by a fact: Alice
 Digital Recommendations:1 Recommend: by a fact: Alice, Bob
-Digital Recommendations:2 Show: by a fact: Alice, Bob, Carol
+Digital Recommendations:2 Show: Carol; by a fact: Alice, Bob
 Digital Recommendations:3 Withdraw: by a fact: Alice, Bob
 Digital Recommendations:3 Withdraw shown: by a fact: Alice, Bob, Carol
 Digital Resilient Feeds:1 Redundant point: by a fact: Alice, Bob, Carol
@@ -722,10 +730,10 @@ Liquid DAO:3 Count for: by a fact: Carol, Dave
 Liquid DAO:3 Count own for: by a fact: Alice, Dave
 Liquid DAO:3 Count against: by a fact: Carol, Dave
 Liquid DAO:3 Count own against: by a fact: Alice, Dave
-Local Overlay:1 Point friend: by a fact: Alice, Bob
+Local Overlay:1 Point friend: Alice, Bob
 Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Local Overlay:3 Unpoint: by a fact: Alice, Bob
-Local Overlay:4 Share: by a fact: Alice, Bob
+Local Overlay:4 Share: Alice, Bob
 Local Overlay:4 Send location: by a fact: Alice, Bob
 Local Overlay:4 Stop sharing: by a fact: Alice, Bob
 Lodging:1 Post listing: by a fact: Bob
@@ -742,8 +750,8 @@ Lodging:4 Host cancel: by a fact: Alice, Bob
 Lodging:4 Host cancel for the traveller: by a fact: Alice, Bob
 Lodging:4 Host cancel for the host: by a fact: Alice, Bob
 Lodging:4 No-show: by a fact: Alice, Bob
-Lodging:5 Raise: by a fact: Alice, Bob, Carol
-Lodging:5 Provider raise: by a fact: Alice, Bob, Carol
+Lodging:5 Raise: Bob; by a fact: Alice, Carol
+Lodging:5 Provider raise: Alice; by a fact: Bob, Carol
 Lodging:6 Recommend: by a fact: Alice, Bob
 Matching:1 Return: by a fact: Alice, Bob
 Matching:2 Meet: Alice, Carol
@@ -782,7 +790,7 @@ Organisation:4 End officer: by a fact: Bob, Carol
 Organisation:4 Officer unfriend: by a fact: Bob
 Organisation:4 Retired officer: by a fact: Bob
 Organisation:5 Amend: by a fact: Alice
-Overlay:1 Point friend: by a fact: Alice, Bob
+Overlay:1 Point friend: Alice, Bob
 Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Overlay:3 Unpoint: by a fact: Alice, Bob
 Partnership:1 Join: Bob; by a fact: Alice
@@ -815,7 +823,7 @@ Public Websites:2 Push: Alice
 Public Websites:2 Abandon: Alice
 Public Websites:2 Drop: by a fact: Alice
 Recommendations:1 Recommend: by a fact: Alice, Bob
-Recommendations:2 Show: by a fact: Alice, Bob, Carol
+Recommendations:2 Show: Carol; by a fact: Alice, Bob
 Recommendations:3 Withdraw: by a fact: Alice, Bob
 Recommendations:3 Withdraw shown: by a fact: Alice, Bob, Carol
 Rendezvous:1 Open server: Carol

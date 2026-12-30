@@ -83,12 +83,18 @@ def setting(p):
         p.take('Make ward guardian', {'Wendy': w, 'Will': 'Wendy', 'Alice': 'Carol', 'Bob': 'Alice'})
 
 
+DEAL = ('Orga', 'Deal', 'Gov', 'Dollar', 'Sum', 'Total')
 ORGA = [('Found', {}), ('Ward acquaint', {'Alice': 'Alice', 'Wendy': 'Orga', 'Bob': 'Bob'}),
         ('Propose', {'Bob': 'Alice'}), ('given', [('knows', ('Wendy', 'Orga'))])]
 MEMBER = [('given', [('participant', (x, 'Orga')) for x in ('Bob', 'Wendy')] + [('has_participant', ('Orga', x)) for x in ('Bob', 'Wendy')])]
 SERVER = [('Open server', {})]
 DIR = [('Open directory', {}), ('Allow', {'Alice': 'Carol', 'Wendy': 'Dora', 'Act': 'ListMe'})]
 LINK = SERVER + [('Sign link', {}), ('Invite by link', {})]
+PROPOSED = [('Found', {}), ('Propose', {'Bob': 'Alice'})]
+MEMBERS = PROPOSED + [('given', [a for x in ('Bob', 'Wendy') for a in (('guardian', (x, 'Demos')), ('has_guardian', ('Demos', x)))])]
+FRIEND = PROPOSED + [('given', [a for x in ('Bob', 'Wendy') for a in (('friend', (x, 'Demos')), ('friend', ('Demos', x)))])]
+LOCK = [('given', [('role', ('Carol', 'Orga', 'Arbiter')), ('has_role', ('Orga', 'Carol', 'Arbiter'))] + [('arbiter_of', (x, 'Carol', 'Orga')) for x in ('Alice', 'Bob')]
+         + [a for x, y in (('Alice', 'Bob'), ('Alice', 'Wendy'), ('Wendy', 'Bob')) for a in (('customer_lock', (x, y) + DEAL), ('provider_lock', (y, x) + DEAL))])]
 # (contract, the steps before, the act, its names[, the names that another row of the act plays])
 PLAYS = [
     ('Rendezvous', [], 'Open server', {}),
@@ -120,6 +126,16 @@ PLAYS = [
     ('AppStore', [('Open store', {})], 'Trust store', {}),
     ('Public Websites', [], 'Open mirror', {'Mira': 'Dave'}),
     ('Digital Encounters', [], 'Open place', {}),
+    ('Digital Basic Democratic Organ', MEMBERS[:1] + MEMBERS[2:], 'Propose', {}),
+    ('Digital Basic Democratic Organ', MEMBERS, 'Vote', {}),
+    ('Digital Basic Democratic Organ', MEMBERS, 'Act', {}),
+    ('Digital Basic Democratic Organ', FRIEND, 'Admit', {'Carol': 'Alice'}, ['Carol']),
+    ('Digital Basic Democratic Organ', MEMBERS, 'Remove', {'Carol': 'Alice'}),
+    ('Digital Community Network', LOCK, 'Raise', {}),
+    ('Digital Community Network', LOCK, 'Provider raise', {}),
+    ('Digital Community Market', [], 'Point friend', {}),
+    ('Digital Community Market', [('given', [('recommendation', ('Bob', 'Alice', 'Skill'))])], 'Show', {}),
+    ('Digital Rides', [], 'Share', {}),
 ]
 
 
