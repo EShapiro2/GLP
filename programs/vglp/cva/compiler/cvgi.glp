@@ -261,13 +261,18 @@ undertaking2(no, L, H, H1?) :- l_app(H?, [L?], H1).
 procedure given(Constant?, XLits?, XLits?, XNames?, XNames?, XNames?, XDecls?, XNames).
 given(X, H, B, Q, Cr, Av, Ds, G?) :- ground(H?), ground(B?), ground(Q?), ground(Ds?), ground(Av?) |
     ls_at(B?, X?, B1), ls_prim(B1?, Ds?, B2), ls_vars(B2?, [X?], G1),
-    n_in(X?, Q?, A), given_head(A?, H?, B?, Q?, Cr?, Av?, G2), n_union(G1?, G2?, G3),
+    n_in(X?, Q?, A), given_head(A?, X?, H?, B?, Q?, Cr?, Av?, G2), n_union(G1?, G2?, G3),
     values_at(B?, X?, Ds?, Fs), given_more(yes, Fs?, Av?, G3?, G).
-procedure given_head(XB?, XLits?, XLits?, XNames?, XNames?, XNames?, XNames).
-given_head(no, _, _, _, _, _, []).
-given_head(yes, H, B, Q, Cr, Av, G?) :- ground(H?), ground(Q?) |
-    introduced(Q?, Q?, H?, B?, In), ls_vars(H?, [], Vs), n_minus(Av?, Cr?, A1), n_minus(A1?, In?, A2), n_minus(Vs?, A2?, G).
-%% The agents of the introductory implications that the implication is or augments.
+procedure given_head(XB?, Constant?, XLits?, XLits?, XNames?, XNames?, XNames?, XNames).
+given_head(no, _, _, _, _, _, _, []).
+given_head(yes, X, H, B, Q, Cr, Av, G?) :- ground(H?) |
+    introduced_with(Q?, X?, H?, B?, In), ls_vars(H?, [], Vs), n_minus(Av?, Cr?, A1), n_minus(A1?, In?, A2), n_minus(Vs?, A2?, G).
+%% The agents that are with X in an introductory implication that the implication is or augments, and X if there is any.
+procedure introduced_with(XNames?, Constant?, XLits?, XLits?, XNames).
+introduced_with([], _, _, _, []).
+introduced_with([Y|Ys], X, H, B, Zs?) :- ground(X?), ground(Y?), ground(H?), ground(B?) |
+    introduced([X?, Y?], [X?, Y?], H?, B?, Z1), introduced_with(Ys?, X?, H?, B?, Z2), n_union(Z1?, Z2?, Zs).
+%% The agents of the introductory implications that the implication is or augments, the two agents of each in Q.
 procedure introduced(XNames?, XNames?, XLits?, XLits?, XNames).
 introduced([], _, _, _, []).
 introduced([X|Xs], Q, H, B, Zs?) :- ground(Q?), ground(H?), ground(B?) |

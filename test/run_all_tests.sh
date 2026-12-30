@@ -7545,7 +7545,7 @@ echo ""
 
 CVGI="$GLP_DIR/programs/tests/vglp/cvgi"
 cvgi_tmp=$(mktemp -d "${TMPDIR:-/tmp}/cvgi.XXXXXX")
-for cvgi_n in friendship no_guard recipient coins; do
+for cvgi_n in friendship no_guard recipient coins hosts; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
     cvgi_same=$(python3 "$CVA/compiler/cvgi_compare.py" "$CVGI/$cvgi_n.cvgi" "$cvgi_tmp/$cvgi_n.out" 2>&1 | tail -3)
     check "CVGI $cvgi_n: cvgi.glp prints what cvgi.py printed" "; 0 differences; 0 literals printed twice" "$cvgi_same"

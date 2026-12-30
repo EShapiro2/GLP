@@ -74,7 +74,7 @@ def load(tree):
         vs, Q, H, agentvars = L['vs'], L['Q'], L['H'], set(L['agents']) | set(L['agentnames'])
         out = {x} | {y for l in L['bpos'] if l[2][0] == x for y in vs(l)}
         if x in Q:
-            intro = space['introduced'](Q, H, L['B'])
+            intro = {y for z in Q if z != x for y in space['introduced']([x, z], H, L['B'])}
             out |= {y for l in H for y in vs(l) if y not in agentvars or y in L['created'] or y in intro}
         grew = True
         while grew:
@@ -302,7 +302,7 @@ class Mapping:
         vs = lambda l: set(vars_of(l[2], d['consts']))
         out = {x} | {y for l in B if not l[0] and self.prim(d, l) and l[2][0] == x for y in vs(l)}
         if x in Q:
-            intro = self.syntax['introduced'](Q, H, B)
+            intro = {y for z in Q if z != x for y in self.syntax['introduced']([x, z], H, B)}
             out |= {y for l in H for y in vs(l) if y not in names or y in created or y in intro}
         grew = True
         while grew:
