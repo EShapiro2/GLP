@@ -590,9 +590,9 @@ Digital Websites:2 Publish: Alice
 Digital Websites:2 Supersede: Alice
 Digital Websites:2 Supersede homepage: Alice
 Digital Websites:2 Retract: Alice
-Digital Websites:3 Read: Bob; by a fact: Alice
+Digital Websites:3 Read: Alice, Bob
 Digital Websites:3 Send: by a fact: Alice, Bob
-Digital Websites:3 Read homepage: Bob; by a fact: Alice
+Digital Websites:3 Read homepage: Alice, Bob
 Digital Websites:3 Send homepage: by a fact: Alice, Bob
 Digital Workers' Cooperative:1 Pay for work: by a fact: Alice, Bob
 Digital Workers' Cooperative:1 Vote to pay: by a fact: Bob, Carol
@@ -893,9 +893,9 @@ Websites:2 Publish: Alice
 Websites:2 Supersede: Alice
 Websites:2 Supersede homepage: Alice
 Websites:2 Retract: Alice
-Websites:3 Read: Bob; by a fact: Alice
+Websites:3 Read: Alice, Bob
 Websites:3 Send: by a fact: Alice, Bob
-Websites:3 Read homepage: Bob; by a fact: Alice
+Websites:3 Read homepage: Alice, Bob
 Websites:3 Send homepage: by a fact: Alice, Bob
 Workers' Cooperative:1 Pay for work: by a fact: Alice, Bob
 Workers' Cooperative:1 Vote to pay: by a fact: Bob, Carol
