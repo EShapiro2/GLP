@@ -454,7 +454,10 @@ owners = {}
 for m in re.finditer(r'^#\s+[a-z]+\s+([A-Z][A-Za-z]*)\s+(\S+)\s+programs/', read(os.path.join(GLP, 'cascade.sh')), re.M):
     owners[m.group(1)] = m.group(2)
 # Its branches name the directory of a contract's owner: the owner of a contract that has its text in calculus/abstract only.
-for m in re.finditer(r'FILE=([A-Z][A-Za-z-]*);\s+OWNER="([^"$]+)"', read(os.path.join(GLP, 'cascade.sh'))):
+# They name its paper's repository too, for a contract whose % Owner line names no paper.
+PAPER_AT = {}
+for m in re.finditer(r'FILE=([A-Z][A-Za-z-]*);\s+OWNER="([^"$]+)";(?:\s+PAPER="[^"$]*/([A-Za-z0-9_-]+)")?', read(os.path.join(GLP, 'cascade.sh'))):
+    PAPER_AT[m.group(1)] = m.group(3) or ''
     if m.group(1) not in MAIN_TEXTS:
         owners.setdefault(m.group(1), next((w for d, w, *_ in sorted(directories.DIRECTORIES, key=lambda x: -len(x[0])) if (m.group(2) + '/').startswith(d + '/')), ''))
 
@@ -879,8 +882,11 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     c['label'] = f"{c['name']}: {t}" if t != c['name'] else c['name'] 
     c['cascade'] = n in compiled
     c['dir'] = os.path.relpath(os.path.dirname(MAIN_TEXTS.get(n, texts[n])), GLP) if n in texts and n not in VILL else ''
-    c['paper'] = cite_of(SUBSITES[SUB].get('paper', SUB), served, paper_state) if n in VILL else paper_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''), served, paper_state)
-    c['paperKey'] = key_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''))
+    _own = next((l for l in c['meta'] if l.startswith('% Owner:')), '')
+    if not ALONE and n not in VILL and key_of(_own) is None and 'No paper' not in _own and PAPER_AT.get(n):
+        _own = f"% Owner: {c['owner'] or 'none'} ({PAPER_AT[n]})"
+    c['paper'] = cite_of(SUBSITES[SUB].get('paper', SUB), served, paper_state) if n in VILL else paper_of(_own, served, paper_state)
+    c['paperKey'] = key_of(_own)
     c['schemaHeader'], c['schemas'] = parse_schemas(os.path.join(d, 'schemas.txt'))
     c['verdict'] = read(os.path.join(d, 'verdict.txt')).strip() if os.path.exists(os.path.join(d, 'verdict.txt')) else ''
     c['live'], c['noteBefore'], c['layers'] = n in compiled, '', {}
