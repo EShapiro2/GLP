@@ -19,22 +19,22 @@ PERF = os.environ.get("PERF", "perf")
 
 # The innermost frame that matches names the phase.
 PHASE = [
-    ("suspension", r"suspendGoalFCP|suspendGoal|suspendNode|_armedFrom|suspensionsOf|new Suspension|_suspendOnVariable|suspendOnWriter|_pushSuspension|execNoMoreClauses"),
-    ("wake-up", r"enqueueReactivatedGoal|_removeFromSuspended|_walkAndActivate|leaveReaders|wakeIdle|wakeWidowed|_occurrences"),
-    ("commit", r"execCommit|applySigmaHat|applyBindings|CommitOps|_convertTentative|bindWriter|releaseWait|fireBoundCallbacks|firePendingCallback"),
+    ("suspension", r"suspendGoalFCP|new Suspension|_suspendOnVariable|suspendOnWriter|_pushSuspension|execNoMoreClauses"),
+    ("wake-up", r"enqueueReactivatedGoal|_removeFromSuspended|_walkAndActivate|isSuspendedOn|wakeIdle|wakeWidowed|_occurrences"),
+    ("commit", r"execCommit|applySigmaHat|_convertTentative|_committedVariable|bindWriter|releaseWait|fireBoundCallbacks|firePendingCallback"),
     ("kernels", r"Kernel|kernel|_stream|_arith"),
-    ("guards", r"execGuard|_evaluateGuard|execGround|execKnown|execUnknown|execNoReaders|execOtherwise|_guard|_undecided|_termVariables|_dereferenceWithTracking|_evaluateArith|_compleGuard|_completeGuardStructure|_groundEquality|_evalua"),
+    ("guards", r"execGuard|_evaluateGuard|execGround|execKnown|execUnknown|execNoReaders|execOtherwise|_guard|_undecided|_termVariables|_dereferenceWithTracking|_evaluateArith|_valueOf|_readersOfGoal|_variableAt|_decideGround|_compleGuard|_completeGuardStructure|_groundEquality|_evalua"),
     ("body: building goals and terms", r"execPut|execSet|_completeBodyStructure|_bodyStructureDone|_unifyVariableWriteBody|_structureTargetWriter"),
     ("head: matching", r"execHead|execGet|execUnify|_unifyVariable|_buildTentative|_readStructure|execPush|execPop|_matchRepeated|_writerMgu|_isGoalWriter|_isUnboundWriterCell|_followBoundChain|_finalUnboundVar"),
     ("spawn", r"ByteRunner\._spawn|addGoal|_requeue|new GoalRecord"),
     ("clause control", r"clearClause|_applyNextClauseByte|nextClauseByte|execClauseTry|_clauseFails|_indexedArg"),
     ("dispatch loop", r"runWithStatus"),
-    ("scheduler", r"Scheduler|GoalQueue|GoalTable|goalOf|beginDrain|setCurrentGoal|goalEnded|goalRecordOf|RunnerContext\.reset|QueueList"),
+    ("scheduler", r"Scheduler|GoalQueue|goalOf|goalEnded|goalRecordOf|RunnerContext\.reset|QueueList"),
 ]
 PHASE = [(n, re.compile(r)) for n, r in PHASE]
 
 OPERATION = [
-    ("tables of cells in arrays", r"CellTable|CellSet|_CellSetIterator"),
+    ("tables of cells in arrays", r"CellTable"),
     ("hash maps and sets", r"LinkedHash|_HashBase|_HashVMBase|_CompactIterator|_CompactLinked|_CompactEntries|_CompactValues|_CompactKeys|HashMap|HashSet|SuspensionSet|get:hashCode|hashCode|_HashAbstract|new _Map|new _Set|SetBase|MapBase|_mapGet"),
     ("allocation of objects", r"stub Allocate|stub _Allocate|new _GrowableList|_GrowableList\.|new _List|AllocateArray|allocateVariable|allocateValue|new VarRef|new HeapCell"),
     ("dereferencing", r"derefAddr|isFullyBound|isReaderBound|getReaderValue|getValue|dereference|tryWriterForReader|pairedReaderAddr"),
@@ -44,7 +44,7 @@ OPERATION = [
 OPERATION = [(n, re.compile(r)) for n, r in OPERATION]
 
 # The engine's own functions, for the callers of the hash operations and of the allocations.
-ENGINE = r"(new )?(OpExecutors|ByteRunner|GlpRuntime|HeapFCP|CommitOps|SuspendOps|Scheduler|RunnerContext|GoalQueue|GoalTable|CellTable|CellSet|SuspensionSet|BodyKernel|_[a-z]\w+$|_[a-z]\w+Kernel)"
+ENGINE = r"(new )?(OpExecutors|ByteRunner|GlpRuntime|HeapFCP|CommitOps|SuspendOps|Scheduler|RunnerContext|GoalQueue|CellTable|SuspensionSet|BodyKernel|_[a-z]\w+$|_[a-z]\w+Kernel)"
 
 def build():
     aot = f"{rc.REPO}/glp_runtime/.dart_tool/engine_bench.aot"

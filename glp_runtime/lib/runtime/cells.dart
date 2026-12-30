@@ -3,7 +3,8 @@ import 'heap_fcp.dart' show HeapCell;
 /// A table of heap cells, each with a value, in the order they were entered:
 /// the tentative writer substitution σ̂w of a clause try, each goal writer the
 /// head assigned with what it is assigned; or, entered with [add], a set of
-/// cells.  A key is compared by identity.
+/// cells.  A guard's walk of a term enters structures too (`_termVariables`).
+/// A key is compared by identity.
 ///
 /// A clause try enters a cell or two, so the table is an array searched from
 /// its start, which a cleared table keeps for the next try.  Past
