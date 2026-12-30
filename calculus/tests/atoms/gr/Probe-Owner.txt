@@ -1,0 +1,7 @@
+Probe Owner
+Probe Owner inherits from Acquaintance.
+Alice and Bob are persons.
+1. ■ Register: Alice and Bob may jointly register, provided Alice and Bob know each other.
+Logic pragmas.
+Vocabulary: x tracks y = track(y,x).
+After x and y register: x tracks y.

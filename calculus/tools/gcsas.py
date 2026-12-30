@@ -4518,12 +4518,15 @@ def main():
     names = order([a for a in sys.argv[1:] if not a.startswith("-")] or allnames, w)
     global REMOVE
     REMOVE = REMOVE or "--remove" in sys.argv
-    bad = 0
+    bad = set()
     for n in names:
         unwrite(n)
     for n in names:
         res = []
         try:
+            off = [p for p in first_line(w.contract(n), w.known)[0] if p in bad]
+            if off:
+                raise Err("%s: %s, which it %s, has a fault" % (n, off[0], "is a subcontract of" if off[0] in supers(n, w.contract(n).first) else "inherits from"))
             sas, own = compile_contract(w, n)
             write_sas(w, n, sas)
             flat = unite_names([e for e in text_at_defaults(w, n, expand_text(w, n, own)) if not e.get("generic")], n)      # printed at the defaults; inherited open (expand_schemas keeps w.sasx open); an act of notes in its kinds' forms only
@@ -4568,9 +4571,9 @@ def main():
         except Err as ex:
             if os.environ.get("GCSAS_TRACE"): import traceback; traceback.print_exc()
             res.append("ERROR " + str(ex))
-            unwrite(n)
         if any("NO" in r or "ERROR" in r for r in res):
-            bad += 1
+            bad.add(n)
+            unwrite(n)
         if NO_WARD.get(n):
             print("%-10s no ward's form, its kinds first met in a contract that binds GO's states: %s" % (n, ", ".join(dict.fromkeys(NO_WARD[n]))))
         for (c, l, nm), (kl, kn) in sorted(REMOVED.items()):
@@ -4584,7 +4587,7 @@ def main():
     print("names: %d names of two kinds neither of which is under the other" % len(two))
     for n, x, ks in two:
         print("kinds: %s: %s is %s" % (n, x, " and ".join("%s ('%s')" % k for k in ks)))
-    print("%d contracts, %d with a fault" % (len(names), bad))
+    print("%d contracts, %d with a fault" % (len(names), len(bad)))
     return 1 if bad else 0
 
 

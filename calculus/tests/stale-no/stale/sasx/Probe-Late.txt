@@ -1,0 +1,2 @@
+Probe Late (expanded schemas)
+Acquaintance:1+Probe Late:1 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.

@@ -5,9 +5,11 @@ Probe Twin commute yes; return yes; recover same
 Probe Both commute yes; return yes; recover same
 Probe Box  commute yes; return yes; recover equivalent
 Probe Judge commute yes; return yes; recover same
+Probe Rack commute yes; return yes; recover same
 Probe Rule commute yes; return yes; recover same
+Probe Tray commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-8 contracts, 0 with a fault
+10 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -40,6 +42,12 @@ Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Probe Judge:1 ■ Pick: has(Alice,Thing) <- judges(Alice,Thing) guarded by Alice.
+--- sasx/Probe-Rack.txt
+Probe Rack (expanded schemas)
+Probe Rack:0 - | A *pet* is a ward that lives with a person.
+Probe Rack:0 - | Alice is a person, First and Second pets, Low and High numbers.
+Probe Rack:1 ■ Pair: kept(Alice,First,Second) <- listed(Alice,First), listed(Alice,Second) guarded by Alice.
+Probe Rack:2 ■ Range: range(Alice,Low,High) <- reads(Alice,Low), reads(Alice,High) guarded by Alice.
 --- sasx/Probe-Rule.txt
 Probe Rule (expanded schemas)
 Probe Rule:0 - | Alice, Bob and Carol are persons, Thing a thing.
@@ -55,6 +63,11 @@ Probe Shelf:0 - | Alice, Bob and Carol are persons, Thing a thing.
 Probe Shelf:1 ■ Drop: ~holds(Alice,Thing) <- holds(Alice,Thing) guarded by Alice.
 Probe Shelf:2 ■ Give: ~holds(Alice,Thing), holds(Bob,Thing) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob.
 Probe Shelf:3 ■ Store: kept(Alice,Bob,Carol) <- knows(Alice,Bob), knows(Alice,Carol) guarded by Alice.
+--- sasx/Probe-Tray.txt
+Probe Tray (expanded schemas)
+Probe Tray:0 - | Alice is a person, First a pet, Low a number.
+Probe Tray:1 ■ Single: kept(Alice,First,First), finished(Alice) <- listed(Alice,First) guarded by Alice.
+Probe Tray:2 ■ Point: range(Alice,Low,Low), finished(Alice) <- reads(Alice,Low) guarded by Alice.
 --- sasx/Probe-Twin.txt
 Probe Twin (expanded schemas)
 Probe Twin:0 - | Alice, Bob and Carol are persons, Thing a thing.
@@ -76,9 +89,13 @@ Probe Box:4 Pass: C1, the head has holds(Alice,Thing), holds(Bob,Thing), and the
 Probe Box:5 Twice: C1, the head has kept(Alice,Bob,Bob), and the act augments no act of a supercontract that has it
 --- syntax Probe-Judge
 no fault
+--- syntax Probe-Rack
+no fault
 --- syntax Probe-Rule
 the union, 'x judges t' is computable in Probe Rule and not in Probe Judge
 --- syntax Probe-Shelf
 no fault
+--- syntax Probe-Tray
+Probe Tray:1 Single: C1, the head has kept(Alice,First,First), and the act augments no act of a supercontract that has it
 --- syntax Probe-Twin
 no fault

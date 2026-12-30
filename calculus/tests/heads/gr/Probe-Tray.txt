@@ -1,0 +1,9 @@
+Probe Tray
+Probe Tray is a subcontract of Probe Rack.
+Alice is a person, First a pet, Low a number.
+1. ■ Single: Alice may store First twice, provided Alice lists First.
+2. ■ Point: Alice may set the range to Low, provided Alice reads Low.
+Logic pragmas.
+Vocabulary: x has finished = finished(x).
+After x stores y twice: x keeps y beside y and x has finished.
+After x sets the range to n: x has the range from n to n and x has finished.

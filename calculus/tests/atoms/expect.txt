@@ -3,12 +3,13 @@ Acquaintance commute yes; return yes; recover same
 Probe Alike commute yes; return yes; recover same
 Probe Bond commute yes; return yes; recover equivalent
 Probe Clash commute yes; return yes; recover same
+Probe Owner commute yes; return yes; recover same
 Probe Purse commute yes; return yes; recover same
 Probe Track commute yes; return yes; recover same
 Probe Twice commute yes; return yes; recover same
 Probe Value commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-9 contracts, 0 with a fault
+10 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -48,6 +49,13 @@ Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Probe Clash:1 ■ Take: item(Alice,coin,Thing,Bob) <- knows(Alice,Bob) guarded by Alice.
+--- sasx/Probe-Owner.txt
+Probe Owner (expanded schemas)
+Probe Owner:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Owner:1 ■ Register: track(Bob,Alice) <- knows(Alice,Bob), knows(Bob,Alice) guarded by Alice, Bob.
 --- sasx/Probe-Purse.txt
 Probe Purse (expanded schemas)
 Probe Purse:0 - | Alice, Bob and Carol are persons, Thing a thing, Kind a kind.
@@ -120,6 +128,13 @@ Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
 Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
 Probe Clash:1 ■ Take: Alice may Alice holds the coin Thing of Bob, provided Alice knows Bob.
+--- flat/Probe-Owner.txt
+Probe Owner (flat text)
+Probe Owner:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is a person and Bob is a person.
+Acquaintance:2 ■ Introduce: Alice and Bob may jointly Bob knows Carol, provided Alice is a person, Bob is a person, Carol is a person, Alice knows Bob, Bob knows Alice and Alice knows Carol.
+Probe Owner:1 ■ Register: Alice and Bob may jointly Alice tracks Bob, provided Alice knows Bob and Bob knows Alice.
 --- flat/Probe-Purse.txt
 Probe Purse (flat text)
 Probe Purse:0 - | Alice, Bob and Carol are persons, Thing a thing, Kind a kind.
@@ -163,6 +178,8 @@ no fault
 no fault
 --- syntax Probe-Clash
 the atoms of 'x holds a red k of y' and 'x holds the coin t of y' have a common instance, and not exactly one is an instance of the other
+--- syntax Probe-Owner
+the first argument of the atom of 'x tracks y' is not its first place
 --- syntax Probe-Purse
 no fault
 --- syntax Probe-Track

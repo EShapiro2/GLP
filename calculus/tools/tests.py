@@ -100,6 +100,9 @@ def run_case(case):
     gcsas.REMOVED.clear()
     gcsas.NO_WARD.clear()
     gcsas.binds_sas.__defaults__[0].clear()
+    psi = gcsas.psi
+    if os.path.exists(os.path.join(d, 'no-return')):      # a map of the tool is broken, so its result is NO with no error
+        gcsas.psi = lambda entries, lex: []
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         sys.argv = ['gcsas.py']
@@ -107,6 +110,8 @@ def run_case(case):
             gcsas.main()
         except Exception as ex:
             print('EXCEPTION %s: %s' % (type(ex).__name__, ex))
+        finally:
+            gcsas.psi = psi
     out = buf.getvalue().rstrip('\n').split('\n')
     sx = os.path.join(d, 'sasx')
     for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:

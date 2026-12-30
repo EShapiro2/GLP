@@ -1,0 +1,7 @@
+Probe Late
+Probe Late is a subcontract of Acquaintance.
+Alice and Bob are persons.
+1. ■ Follow: Alice may start to follow Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x follows y = follows(x,y).
+After x starts to follow y: x follows y.

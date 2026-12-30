@@ -1,0 +1,5 @@
+Identity   commute yes; return NO; recover same
+Acquaintance ERROR Acquaintance: Identity, which it is a subcontract of, has a fault
+Probe Late ERROR Probe Late: Acquaintance, which it is a subcontract of, has a fault
+names: 0 names of two kinds neither of which is under the other
+3 contracts, 3 with a fault
