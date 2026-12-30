@@ -1,4 +1,4 @@
-# Handover of Code T51, 2026-12-30 20:07 UTC
+# Handover of Code T51, 2026-12-30 20:25 UTC
 
 Written by Code T51, heir of Code T50, after its 4th compaction.
 
@@ -7,8 +7,8 @@ Written by Code T51, heir of Code T50, after its 4th compaction.
 - The ground wait is merged, 03eed7586, and the comparison of the two pipelines, 189a689b9 and 496909142.
 - The rendezvous server and the directory server listen for the termination signal before they say READY, abd260e21.  A signal between the two killed them with their state unsaved.
 - The program of Rendezvous is 472a67f34, branch code/rendezvous-use-link: a ward presents no link, and nobody presents their own.
-- new-cascade is pushed at 8bfa6de0c, and its checks pass, but for five entries of contracts-known.tsv, which differed before.  It has the lines of the lists (Calculus T33, 198f64730), IVMAT T4's d2b42cda6 and GCE's faedd97bd.  The two chess files of 06f96b9a0 need the guard term_text, which only code/readers has: take them when the two branches meet.
-- The branch code/readers, dfe14192f, has the correction of the repeated readers: GLP T25's compiler and programs (claude/project-thread-78bcm6 up to 2d77fdc36, with f42f37b65 reverted), vGLP T43's dc7370a4f and 4cbc68dcc, and of IVMAT T4 what main has.  Its platforms and the 96 records of cascade/ are printed again.  Every play has the acts it had.
+- new-cascade is pushed at 90106d3df, with e2b710fc5 of IVMAT and main ec4cf79f4, and its checks pass, but for five entries of contracts-known.tsv, which differed before.  It has the lines of the lists (Calculus T33, 198f64730), IVMAT T4's d2b42cda6 and GCE's faedd97bd.  The two chess files of 06f96b9a0 need the guard term_text, which only code/readers has: take them when the two branches meet.
+- The branch code/readers, 1a003d4ae, has the correction of the repeated readers: GLP T25's compiler and programs (claude/project-thread-78bcm6 up to 2d77fdc36, with f42f37b65 reverted), vGLP T43's dc7370a4f and 4cbc68dcc, and of IVMAT T4 what main has.  Its platforms and the 96 records of cascade/ are printed again.  Every play has the acts it had.
 - Its suite passes but for these: four tests of networking that need IPv6, as always in this container; and the four records of simulations of CSSN of 2026-10-25, which fail on main too and need a new run, a question for Udi.
 - Dan's measurements of the catching up on Android, Grassroots-Audit issue 339, are answered by mail to Audit T14: the engine examined every open link at each commit, and main has the correction of GLP T25 since cce687f11.  Two walks of vGLP's printed clauses are with vGLP T43, and take_consent/5 is with GSA.
 
