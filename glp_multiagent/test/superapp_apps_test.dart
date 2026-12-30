@@ -26,9 +26,9 @@ import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
-import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 
 import 'helpers/air.dart';
+import 'helpers/certified_friendship.dart';
 import 'programs_dir.dart';
 
 /// One phone: the app's host, its network, and what its person sees.
@@ -223,14 +223,10 @@ void main() {
   final air = Air();
   final phones = <_Phone>[];
 
-  setUpAll(() async {
-    // The certified mini-app the phones carry: an artefact (gitignored) written into the
-    // super-app's directory, where load_file/2 reads it, as the app's bundle has it
-    // (tool/sync_glp_assets.sh).
-    final out = await Process.run('bash', ['-c', "printf ':artefact ../programs/apps/gsg ../programs/social/graph/core\\n:quit\\n' | bin/glpc"],
-        workingDirectory: Directory('$programs/../glp_runtime').absolute.path);
-    expect('${out.stdout}${out.stderr}', contains('gsg.glpw'));
-  });
+  // The certified mini-app the phones carry.
+  late final CertifiedFriendship app;
+  setUpAll(() async => app = await CertifiedFriendship.make(programs, 'apps'));
+  tearDownAll(() => app.delete());
 
   Future<_Phone> phone(String name, {AirKeyPair? of, AgentStateStore? store}) async {
     final kp = of ?? generateKeyPair();
@@ -282,14 +278,9 @@ void main() {
     // Each installs it by home's requests, as the SG plays do: trust the compiler's key its
     // certificate carries, then install the artefact under the name friendship (GSG Programs:4;
     // home.vglp, trust and install).
-    final compiler = Artefact.certifiedFromBytes(
-            File('$programs/social/graph/core/gsg.glpw').readAsBytesSync())!
-        .certificate
-        .compilerKey!
-        .hex;
     for (final p in [alice, bob]) {
-      p.request(GStruct('trust', [GAtom(compiler)]));
-      p.request(const GStruct('install', [GAtom('friendship'), GString('gsg.glpw')]));
+      p.request(GStruct('trust', [GAtom(app.compiler)]));
+      p.request(GStruct('install', [const GAtom('friendship'), GString(app.name)]));
     }
     await alice.until(() => alice.host.apps.containsKey('friendship'));
     await bob.until(() => bob.host.apps.containsKey('friendship'));
@@ -443,7 +434,7 @@ void main() {
     expect(alice.host.agent.firstStart, isFalse);
     expect(alice.host.apps.keys, contains('friendship'));
     for (final p in [alice, bob]) {
-      p.request(const GStruct('install', [GAtom('second'), GString('gsg.glpw')]));
+      p.request(GStruct('install', [const GAtom('second'), GString(app.name)]));
     }
     await alice.until(() => alice.invitationCard(bob.key, 'second') != null);
     // The invitation has the mini-app's source identity, and Bob reads his own name for that source (agent.glp,
