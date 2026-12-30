@@ -2605,6 +2605,12 @@ def expand_schemas(w, n):
             continue
         entries = instantiate_schemas(entries, derive_atoms([i for i in binds_sas(w, p) if not given_apart(w, n, p, i)], w.lexicon(p).votes))      # for the motions of p's own chain, as expand_text has it (w.binds(p)): the acts another contract of the first line brings on votes keep its rule, or take n's Default (Democratic Community: Community's treasurers do not decide Constitution's Join and Expel)
     entries = kind_forms(w, n, entries)
+    seen = set()
+    for e in own:        # the acts and the citations of a clause have different names (the same item)
+        if e["kind"] in ("act", "cite") and not e.get("voteact"):
+            if (e["label"], e["name"]) in seen:
+                raise Err("%s: two acts or citations of the clause have the name %s" % (e["label"], e["name"]))
+            seen.add((e["label"], e["name"]))
     cite_name = {}       # an act this contract has cited by its name: the name that the first such citation gave it (the Calculus, Definition Full text, item 3)
     for e in own:
         if e["kind"] == "cite" and e.get("relax"):
@@ -2617,6 +2623,8 @@ def expand_schemas(w, n):
                 if len(hit) != 1:
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
+            if not one:      # the Calculus, Definition Acts and citations of a contract, item 2 (its file 120)
+                raise Err("%s: a citation is of one act, and %s%s is of %d" % (e["label"], e["target"], " " + e["tname"] if e["tname"] else "", len(own_acts(entries, hit))))
             for i in hit:
                 name = cite_name.get(id(entries[i]))
                 o = put_in(dict(entries[i]), e)

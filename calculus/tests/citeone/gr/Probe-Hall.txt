@@ -1,0 +1,8 @@
+Probe Hall
+Probe Hall inherits from Acquaintance.
+Alice is a person, Orga a party, Slot a slot.
+1. ■ Booking. Book: Alice may book Slot in Orga, provided Alice knows Orga. Hold: Alice may hold Slot in Orga, provided Alice knows Orga.
+Logic pragmas.
+Vocabulary: x has a booking of s in z = booking(x,z,s); x has s on hold in z = on_hold(x,z,s); x is a guest of z = guest(x,z).
+After x books s in z: x has a booking of s in z.
+After x holds s in z: x has s on hold in z.
