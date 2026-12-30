@@ -750,6 +750,7 @@ RULES_DIG = [
     # The Calculus, Section 2.1: a condition that no name is in a place is written `not ... any' (Calculus T32, 2026-12-29)
     ('Public Websites', 'logic-pragmas.txt', 'w is free with d: d holds w for no one.', 'w is free with d: d does not hold w for any.'),
     ('Public Websites', 'logic-pragmas.txt', 'x has not adopted d: x has adopted d under no one.', 'x has not adopted d: x has not adopted d under any.'),
+    ('Public Websites', 'logic-pragmas.txt', 'After x sends d s in place of r:', 'After x sends d s in place of r, which requires that x has not sent the copy s to d:'),     # clause 2, 'after she changed them' (GW T8, 89aa8e5cc)
     ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one', 'Club does not have Slot of Court partnered by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'provided Club has Slot of Court booked by no one', 'provided Club does not have Slot of Court booked by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Carol has fewer outstanding bookings in Club than the bound', 'Club sees that Carol has fewer outstanding bookings than the bound'),     # as Booking (GO T20, 2026-12-29 21:24 UTC)
