@@ -21,7 +21,7 @@ import 'boot_program.dart';
 /// Integer.  On the multi-isolate path it is the agents' program, a program
 /// directory (TGLP 6ce148a, "Entry and the absence of a boot module").
 const _illTyped = '''
-procedure agent_init(_?, _?).
+procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
 agent_init(_, _) :- takes_integer(hello).
 
 procedure takes_integer(Integer?).
@@ -30,7 +30,7 @@ takes_integer(_).
 
 /// The same module with that body atom corrected.
 const _wellTyped = '''
-procedure agent_init(_?, _?).
+procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
 agent_init(_, _) :- takes_integer(7).
 
 procedure takes_integer(Integer?).

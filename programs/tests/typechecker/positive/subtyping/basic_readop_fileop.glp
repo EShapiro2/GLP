@@ -6,8 +6,8 @@
 %   Body-body pair X/X?: writer X at ReadOpStream, reader X? at FileOpStream?.
 % Paper reference: Section 4.6 (Subtyping), Definition 4.9
 
-FileOp ::= read(_?,_) ; write(_?,_?) ; delete(_?).
-ReadOp ::= read(_?,_).
+FileOp ::= read(Term?,Term) ; write(Term?,Term?) ; delete(Term?).
+ReadOp ::= read(Term?,Term).
 
 FileOpStream ::= [] ; [FileOp|FileOpStream].
 ReadOpStream ::= [] ; [ReadOp|ReadOpStream].

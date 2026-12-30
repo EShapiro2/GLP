@@ -3,7 +3,7 @@
 % description: POSITIVE control for non_complementary_types.glp
 % All variable pairs have complementary types
 
-MyList ::= [] ; [_|MyList].
+MyList ::= [] ; [Term|MyList].
 
 procedure copy(MyList?, MyList).
 

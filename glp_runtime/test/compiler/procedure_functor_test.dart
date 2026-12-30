@@ -118,7 +118,7 @@ void main() {
 
     test('procedure(a) in a term is a structure, procedure alone a constant',
         () {
-      final m = _module('procedure t(_).\nt(X?) :- X = f(procedure(a), procedure).\n');
+      final m = _module('procedure t(Term).\nt(X?) :- X = f(procedure(a), procedure).\n');
       final goal = m.procedures.single.clauses.single.body!.single;
       final f = goal.args[1] as StructTerm;
       expect((f.args[0] as StructTerm).functor, 'procedure');

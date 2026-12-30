@@ -197,7 +197,7 @@ probe(A?, B?, C?, D?) :- A := 1/0, B := 7 // 0, C := 7 mod 0, D := 2+2.
     test('=.. on the empty list aborts in the kernel', () async {
       final engine = fresh();
       engine.loadSource('''
-procedure comp(_).
+procedure comp(Term).
 comp(T?) :- T =.. [].
 ''');
 

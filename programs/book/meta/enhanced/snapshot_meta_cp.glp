@@ -10,11 +10,15 @@
 %% Uses chain(Left, Right) for short-circuit termination detection.
 
 %% Type definitions
-%% Chain carries arbitrary terms — meta-interpreter exception to tight typing
-Chain ::= chain(Stream(_)?, Stream(_)).
-ShotList ::= [] ; [_ | ShotList].
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal)
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+%% Chain carries the shots, each with the goals taken so far.
+Shot ::= shot(Stream(Goal)).
+Chain ::= chain(Stream(Shot)?, Stream(Shot)).
 
-procedure run(_?, Chain).
+procedure run(Goal?, Chain).
 run(true, chain(Chain, Chain?)).                 %% halt - close circuit
 run((A, B), chain(Left, Right?)) :-              %% fork - split chain
     run(A?, chain(Left?, Middle)),
@@ -30,7 +34,9 @@ run(Goal, chain([shot(Ps)|Left], [shot([Goal?|Ps?])|Right?])) :-  %% shot
     run(Goal?, chain(Left?, Right)).
 
 %% Object program: merge
-procedure reduce(_?, _).
+procedure reduce(Goal?, Goal).
+reduce(true, true).
+reduce((A, B), (A?, B?)).
 reduce(merge([X|Xs], Ys, [X?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge(Xs, [Y|Ys], [Y?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge([], [], []), true).

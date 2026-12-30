@@ -9,5 +9,5 @@ procedure(T) id(T?, T).
 id(X, X?).
 procedure(T) relay2(T?, T).
 relay2(A, B?) :- id(A?, B).
-procedure go(_).
+procedure go(Term).
 go(S?) :- relay2(5, S).

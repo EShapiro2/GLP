@@ -58,7 +58,7 @@ void main() {
     final e = GlpEngine(rootSelfGlpPath: _root);
     expect(
         e.loadSource('''
-exported procedure eq(_?, _?, Constant).
+exported procedure eq(Term?, Term?, Constant).
 eq(X, Y, yes) :- X? =?= Y? | true.
 eq(_, _, no) :- otherwise | true.
 ''', filename: 'doubled_quote.glp'),

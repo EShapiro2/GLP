@@ -49,7 +49,7 @@ const _guardCalls = <String, String>{
       'procedure t(Integer?).\nt(A) :- pick5(A?, B) | use(B?).\n',
 };
 
-const _use = 'procedure use(_?).\nuse(_).\n';
+const _use = 'procedure use(Term?).\nuse(_).\n';
 
 Matcher get _refused => throwsA(predicate((Object e) =>
     '$e'.contains('(anonymous reader) is not permitted in program clauses')));

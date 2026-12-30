@@ -36,7 +36,7 @@ void main() {
         final s = e.toString();
         return s.contains(
                 'No instantiation of tagger/1 is found for the call '
-                'tagger(Ch?): no site of the call supplies a type for X, Y') &&
+                'tagger(ch([], _)): no site of the call supplies a type for X, Y') &&
             s.contains('tagger/1 is not parametrically well-typed, so the '
                 'call is refused');
       }, 'refuses the call, naming the parameters no site supplies')),

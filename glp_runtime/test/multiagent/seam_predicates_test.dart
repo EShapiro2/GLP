@@ -1006,8 +1006,9 @@ go :- punch_udp('203.0.113.7:41234').
       final network = _SeamNetwork()..onDeclare = PlaceEvent.entered;
       final engine = _engine(out, network);
       engine.loadSource('''
-procedure watch(_?).
+procedure watch(Stream(PlaceEvent)?).
 watch([E|_]) :- ground(E?) | send_to_user([E?]).
+watch([]).
 procedure go.
 go :- declare(place(home, 100, E)), watch(E?).
 ''');
@@ -1506,9 +1507,10 @@ emit(none) :- send_to_user([none]).
     // closing would show; a stream that carries nothing more leaves `more`
     // suspended at quiescence.
     const watchPlace = '''
-procedure watch(_?).
+procedure watch(Stream(PlaceEvent)?).
 watch([E|Es]) :- ground(E?) | send_to_user([E?]), more(Es?).
-procedure more(_?).
+watch([]).
+procedure more(Stream(PlaceEvent)?).
 more([E|_]) :- ground(E?) | send_to_user([E?]).
 more([]) :- send_to_user([closed]).
 ''';
@@ -1638,9 +1640,10 @@ go :- declare(place(home, 100, E)), watch(E?), remove(place(home)),
 ${watchPlace}procedure go.
 go :- declare(place(home, 100, E1)), watch(E1?), declare(place(home, 200, E2)),
     watch2(E2?).
-procedure watch2(_?).
+procedure watch2(Stream(PlaceEvent)?).
 watch2([E|Es]) :- ground(E?) | send_to_user([second(E?)]), more2(Es?).
-procedure more2(_?).
+watch2([]).
+procedure more2(Stream(PlaceEvent)?).
 more2([E|_]) :- ground(E?) | send_to_user([second(E?)]).
 more2([]) :- send_to_user([second(closed)]).
 ''');
@@ -1664,9 +1667,10 @@ more2([]) :- send_to_user([second(closed)]).
 ${watchPlace}procedure go.
 go :- declare(place(home, 100, E1)), declare(place(home, 200, E2)),
     watch(E1?), watch2(E2?), remove(place(home)).
-procedure watch2(_?).
+procedure watch2(Stream(PlaceEvent)?).
 watch2([E|Es]) :- ground(E?) | send_to_user([second(E?)]), more2(Es?).
-procedure more2(_?).
+watch2([]).
+procedure more2(Stream(PlaceEvent)?).
 more2([E|_]) :- ground(E?) | send_to_user([second(E?)]).
 more2([]) :- send_to_user([second(closed)]).
 ''');

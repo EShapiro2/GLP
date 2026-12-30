@@ -44,7 +44,7 @@ Feed    ::= feed(List(String), YesNo?).
 %% ---------------------------------------------------------------------------
 
 %% The primitive and constant questions.
-exported procedure inputs(Channel(Stream(_), Stream(Output))?).
+exported procedure inputs(Channel(Stream(Term), Stream(Output))?).
 inputs(ch(_, Out?)) :-
     button_q(O1), buttons_q(O2), text_q(O3), integer_q(O4), real_q(O5),
     date_q(O6), peer_q(O7),
@@ -53,7 +53,7 @@ inputs(ch(_, Out?)) :-
 
 %% The structured questions: a form, a menu of forms, a picker, a thread and
 %% an input box.
-exported procedure forms(Channel(Stream(_), Stream(Output))?).
+exported procedure forms(Channel(Stream(Term), Stream(Output))?).
 forms(ch(_, Out?)) :-
     form_q(O1), menu_q(O2), pick_q([alice, bob, carol], O3),
     feed_q(["one", "two"], O4), lines_q(O5),
@@ -61,7 +61,7 @@ forms(ch(_, Out?)) :-
     merge(M3?, O5?, Out).
 
 %% Two responders' cards, open at once.
-exported procedure cards(Channel(Stream(_), Stream(Output))?).
+exported procedure cards(Channel(Stream(Term), Stream(Output))?).
 cards(ch(_, Out?)) :-
     card_q(alice, O1), card_q(bob, O2),
     merge(O1?, O2?, Out).

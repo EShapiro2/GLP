@@ -1,5 +1,6 @@
-%% Struct constructor at _? (input) position - INVALID (coverage failure)
-%% Per spec v0.6: _? accepts consumed terms, but coverage requires
-%% clauses to accept ALL input paths. pair(X,Y) alone doesn't cover _?.
-procedure foo(_?).
+%% Struct constructor at Term? (input) position - INVALID (coverage failure)
+%% Term? is the type of every consumed term (TGLP typed-glp.tex, "Type
+%% Declarations"), and coverage requires
+%% clauses to accept ALL input paths. pair(X,Y) alone doesn't cover Term?.
+procedure foo(Term?).
 foo(pair(X, Y)).

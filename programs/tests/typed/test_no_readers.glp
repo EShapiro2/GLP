@@ -6,5 +6,14 @@
 % The property that separates no_readers from ground — a term carrying a writer
 % and no reader succeeds — went untested, as did suspension.
 
-exported procedure test_no_readers(_?, Constant).
+exported procedure test_no_readers(Term?, Constant).
 test_no_readers(X, ok) :- no_readers(X?) | true.
+
+% Terms with a place that its reader gives a value to: a goal may have a writer
+% there, which no Term? position may hold.
+Holed ::= f(Term?) ; foo(Constant, Bar) ; [Constant|HoledTail].
+Bar ::= bar(Term?).
+HoledTail ::= [Constant|Stream(Constant)?].
+
+exported procedure test_no_readers_hole(Holed?, Constant).
+test_no_readers_hole(X, ok) :- no_readers(X?) | true.

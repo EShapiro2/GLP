@@ -1,5 +1,6 @@
-%% A term of type Opaque passed on at the wildcard: refused, Opaque being
+%% A term of type Opaque passed on at the wildcard, which term_to_string/2 has in
+%% its catalogue signature: refused, Opaque being
 %% below itself alone ("a program can only pass a term of it on").
 
-procedure pass(Opaque?, Stream(_)).
-pass(E, [E?]).
+procedure pass(Opaque?, String).
+pass(E, S?) :- term_to_string(E?, S).
