@@ -128,7 +128,8 @@ class CallEnv {
 }
 
 /// A register file indexed from 0, growing as it is written: the argument
-/// registers a body goal is built in ([RunnerContext.argSlots]).  Reading a
+/// registers a body goal is built in ([RunnerContext.argSlots]).  It doubles
+/// when it grows, so N registers written in order take time N.  Reading a
 /// register never written gives null.  [clear] empties the registers written
 /// since the last clear and nothing more.
 class RegisterFile {
@@ -139,7 +140,7 @@ class RegisterFile {
 
   void operator []=(int i, Term? v) {
     if (i >= _r.length) {
-      _r.length = i + 8;
+      _r.length = 2 * i + 8;
     }
     _r[i] = v;
     if (i >= _hi) _hi = i + 1;
@@ -159,7 +160,8 @@ class RegisterFile {
 /// The clause's variable registers by index ([RunnerContext.clauseVars]):
 /// codegen's clause variables and temp registers from 0 upwards, and the
 /// structure sentinels -1 and -2 and the anonymous variables from -3 down
-/// ([RunnerContext.freshVoidVar]) below.  Two arrays, one each way; a
+/// ([RunnerContext.freshVoidVar]) below.  Two arrays, one each way, each
+/// doubling when it grows; a
 /// register never written, or removed, reads null.
 class ClauseVars {
   List<Object?> _pos = List<Object?>.filled(16, null, growable: true);
@@ -175,12 +177,12 @@ class ClauseVars {
 
   void operator []=(int i, Object? v) {
     if (i >= 0) {
-      if (i >= _pos.length) _pos.length = i + 16;
+      if (i >= _pos.length) _pos.length = 2 * i + 16;
       _pos[i] = v;
       if (i >= _hiPos) _hiPos = i + 1;
     } else {
       final j = -1 - i;
-      if (j >= _neg.length) _neg.length = j + 8;
+      if (j >= _neg.length) _neg.length = 2 * j + 8;
       _neg[j] = v;
       if (j >= _hiNeg) _hiNeg = j + 1;
     }

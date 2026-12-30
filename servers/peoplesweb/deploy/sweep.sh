@@ -38,9 +38,9 @@ fi
   systemctl is-enabled -q peoplesweb-children.timer || systemctl enable -q --now peoplesweb-children.timer
   systemctl is-enabled -q peoplesweb-main.timer || systemctl enable -q --now peoplesweb-main.timer; } ||
   echo "sweep: installing the units of deploy/ failed" >&2
-# The TeX packages a paper needs beyond the first install (README.md): the Calculus has Chinese text since GCC cc7113ba (2026-11-29), by CJKutf8 with the fonts gbsn and gkai, and its build failed here from then on, so papers/Calculus.pdf stayed as built that morning (Code T46, 2026-12-13).  A missing one is installed; a failure is reported and the sweep goes on.
+# The TeX packages a paper needs beyond the first install (README.md): the Calculus has Chinese text since GCC cc7113ba (2026-11-29), by CJKutf8 with the fonts gbsn and gkai, and its build failed here from then on, so papers/Calculus.pdf stayed as built that morning (Code T46, 2026-12-13).  poppler-utils has pdftotext, which tools/papers_publish.py runs.  A missing one is installed; a failure is reported and the sweep goes on.
 need=
-for p in latex-cjk-common latex-cjk-chinese latex-cjk-chinese-arphic-gbsn00lp latex-cjk-chinese-arphic-gkai00mp; do
+for p in latex-cjk-common latex-cjk-chinese latex-cjk-chinese-arphic-gbsn00lp latex-cjk-chinese-arphic-gkai00mp poppler-utils; do
 	dpkg -s "$p" > /dev/null 2>&1 || need="$need $p"
 done
 [ -z "$need" ] || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $need; } ||

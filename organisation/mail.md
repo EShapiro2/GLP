@@ -11,5 +11,5 @@ A session reads this file before it sends mail or writes to an inbox.
 - Never send idle talk, and do not confirm or agree unless the recipient is waiting on it.
 - After `Sent:`, the sender nudges the recipient, "Read your mail: <inbox>, <time> UTC".  Never ask Udi to tell a session to read its mail, or to push mail.
 - Append only: no entry is ever altered and no inbox is ever replaced.
-- Mail between a Cowork session and the threads goes through the coordinator.  A thread of Papers Grassroots and a thread of another project mail each other, and the nudge goes through the two coordinators.
+- Mail between a Cowork session and the threads goes through the coordinator.  A thread of Papers Grassroots and a thread of another project mail each other, and the nudge goes through the two coordinators.  So do a thread of Optimisation Grassroots and a thread of another project (Udi, 2026-12-29 22:04 UTC).
 - An announcement goes to `to_all` only, never copied into each inbox.  It wakes nobody: its writer nudges every running session, and mails each project it gives work its part.

@@ -95,9 +95,22 @@ SOURCES.update({
     # PDF on the GLP papers branch: "huh? you have access to the repo").
     # Its main file is anonymous, so no author is named.
     'Calculus': {'repo': 'GCC-Grassroots-Contracts-Calculus', 'main': 'main.tex'},
+    # The digital paper, on the branch papers for the auditors, who close a
+    # finding when its correction is in a PDF there (Udi, 2026-12-29 22:33 UTC,
+    # "yes, with anonymous authors", copied to Website T11 by the coordinator).
+    # It is built only while its main file is anonymous (ANONYMOUS_ONLY), and
+    # the site does not serve it (BRANCH_ONLY).  IVMAT has the same yes and
+    # comes here when its thread names the commit to build from.
+    'Digital': {'repo': 'DigitalRealisation-of-Grassroots-Contracts', 'main': 'main.tex'},
     # GGGA is not built: "GGGA is but a draft, so dont show it" (Udi,
     # 2026-11-12, to Audit #1, reported by Audit #1).
 })
+# Papers whose PDF is published only with anonymous authors: tools/papers_sync.py builds none from a main file that is not anonymous.
+ANONYMOUS_ONLY = {'Digital', 'IVMAT'}
+# Papers that the auditors read on the branch papers: tools/papers_publish.py puts the text of each one's PDF beside it, <NAME>.txt, since they cannot open a PDF there (Audit T13, 2026-12-29 23:03 UTC).
+TEXT_TOO = {'Calculus', 'Digital'}
+# Papers whose PDF is on the branch papers of GLP and not on the site: tools/build.py leaves them out.
+BRANCH_ONLY = {'Digital', 'IVMAT'}
 for _d, _p in {'GSC': 'GSC', 'GC': 'GC', 'GB': 'GB', 'SGC': 'SGC'}.items():
     BY_DIR[_d].setdefault('pdf', _p)
 
