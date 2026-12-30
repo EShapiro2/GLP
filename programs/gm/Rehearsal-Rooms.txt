@@ -1,7 +1,7 @@
 % Rehearsal Rooms: the contract, the one copy, its owner's.
 % Owner: GM (Udi, 2026-11-18, approving the recommendation, reported by the coordinator).
 % Paper: GM, Grassroots Matching, in preparation (EShapiro2/GM-Grassroots-Matching), which prints it in its box.
-% Last changed: 2026-12-29, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: the line "Renaming of Booking" is deleted, since the Calculus has no such line (Calculus T32, 2026-12-29 16:39 UTC); before, the same day, GM T4: the clause Organisation ward acquaint is deleted, since Guardians:4 has its effect (Udi, 2026-12-29 12:14 UTC, "yes to all", reported by Maths #50; Calculus record item 343); before, 2026-11-18, written from the paper at GM main 794a6a2; first line as Udi approved it, 2026-11-18, on the Calculus's recommendation; the Logic pragmas are the Calculus's, in calculus/contracts; no Interface pragmas yet. Renamed from Rehearsals, 2026-11-19 (Udi, 2026-11-19, reported by the coordinator: "change rehearsals to rehearsal rooms").
+% Last changed: 2026-12-30, GM T5: the app makes the meeting key and the post, by the Interface pragmas and the Implementation pragmas (the IVMAT paper, branch revision at c424c48, Appendix B, "Buttons"); before, 2026-12-29, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: the line "Renaming of Booking" is deleted, since the Calculus has no such line (Calculus T32, 2026-12-29 16:39 UTC); before, the same day, GM T4: the clause Organisation ward acquaint is deleted, since Guardians:4 has its effect (Udi, 2026-12-29 12:14 UTC, "yes to all", reported by Maths #50; Calculus record item 343); before, 2026-11-18, written from the paper at GM main 794a6a2; first line as Udi approved it, 2026-11-18, on the Calculus's recommendation; the Logic pragmas are the Calculus's, in calculus/contracts; no Interface pragmas yet. Renamed from Rehearsals, 2026-11-19 (Udi, 2026-11-19, reported by the coordinator: "change rehearsals to rehearsal rooms").
 Rehearsal Rooms
 Rehearsal Rooms inherits from Booking and Partners.
 The activity is music, the place is a *studio*, an organisation that has rehearsal rooms, and the time is a slot.
@@ -10,3 +10,5 @@ Rehearsal Rooms inherits from Booking and Partners.
 The activity is music, the place is a *studio*, an organisation that has rehearsal rooms, and the time is a slot.
 Interface pragmas
 Look: 🎸, sharing
+Implementation pragmas
+Given by the app: Post of Post, by new_music_plan from <rendezvous server> <studio> <slot> <who you are> <whom you seek>.

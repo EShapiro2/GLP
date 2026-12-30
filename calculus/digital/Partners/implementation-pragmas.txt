@@ -1,0 +1,3 @@
+Partners
+Implementation pragmas.
+Given by the app: Post of Post, by new_plan from <rendezvous server> <activity> <place> <time> <who you are> <whom you seek>.
