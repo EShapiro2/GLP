@@ -1,11 +1,11 @@
-# Code T50's handover, 2026-12-30 01:06 UTC
+# Code T50's handover, 2026-12-30 05:09 UTC
 
 Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
 ## Now
 
-1. **GLP T24's branches.**  `claude/glp-t24-run` joined with `main` is cf79d56c3, in tests; merge it if only four IPv6 tests fail.  Then `claude/glp-t24-defined-guards` d58c76a5d.  `main` has one red test, mutual_ref_test, which the first corrects.
-2. `claude/glp-t24-type-hashes` 211dcadf0: test only.  Do not merge it, nor any `opt/` branch, until the coordinator sends Udi's yes.
+1. **GLP T24's branches.**  `claude/glp-t24-wildcard` 58e56c9fc, joined with `main` as b32df2fc0, has its 96 records in print; merge it when they are as on `main`.  Its other tests pass.
+2. `claude/glp-t24-type-hashes` 211dcadf0 passes all tests.  Do not merge it, nor any `opt/` branch, until the coordinator sends Udi's yes.
 3. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`.  Propose the IPv6 addresses that it prints for `services.json` to GSA T15 (issue 227).
 4. **Code's two rule files**: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  At Udi's yes, merge both.
 5. Udi, 20:01 UTC: IVMAT is finished and implemented fully before anything else.  A request of IVMAT T3 comes first.
@@ -20,16 +20,16 @@ Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the 
 
 ## Held
 
-Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres` 98e9dcf7a, or newer, go these branches:
+Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  They are together on the branch `new-cascade`: `main`, `spheres`, IVMAT T3's `IVMAT-cvgi-107`, and the branches of the owners.
 
-- GSA `claude/project-thread-4dxepw` 34b633e6f; GO `claude/project-thread-1qhwaq` c2dae2d9a; GM `claude/project-thread-qlnybi` 5596f1b8b, `programs/gm` only.
-- GCE `claude/project-thread-1gjma6` 216d2196b; GW `claude/gw-t7-w7-conditions` 59e362a50; GFF `claude/project-thread-cayr2n` 69b2a1ecc.
-- Currencies `claude/project-thread-bus81m`; GRH `GRH`; GGGA `claude/ggga-t6-distrust` 02aea3da4; GUI `claude/project-thread-m9hj8o`.
-- CSSN `claude/cssn-children-app-1798350706`; `Website-site`; `IVMAT-cvgi-107`, whose algorithms win in a conflict with GO's.
+- Each hour join there what is new, with this list: `calculus-new-cascade`, `spheres`, `IVMAT-cvgi-107`; CSSN `claude/cssn-app-retire-1798563489`; GW `claude/gw-t7-w7-conditions`; GGGA `claude/ggga-t6-distrust`; GRH `GRH`; and `claude/project-thread-` with 4dxepw for GSA, qlnybi for GM, 1gjma6 for GCE, 1qhwaq for GO, m9hj8o for GUI, cayr2n for GFF, bus81m for Currencies.
+- On a conflict ask the owner to merge `new-cascade` into its branch.  The algorithms have one copy, that of `IVMAT-cvgi-107`.
+- Then run `app_test.sh` and `types_test.sh` of `programs/vglp/cva/platform`, `test.sh` of `programs/vglp/cva/algorithms`, and `calculus/tools/spheres.py --check --ref HEAD` with `GLP_DIR` set; push.
+- Three checks of Section K fail there, of the older compiler; they go when the super-app has an app of the new compiler.
+- Not joined yet: `Website-site`.  At GCE's commit that prints Warnings, delete the three checks of `deadline_control.py` in Section GCE (GCE T7, 30 December, 03:57 UTC).
+- Compile no app from `spheres` with the older compiler.
 
-At the join add to each owner's file `% Sphere: digital.` or `% Sphere: abstract.`; `Chess-functions.glp` goes with the new compiler.  Until then compile no app from `spheres`.
-
-Proposed to Udi: all of them go to `main` in one step, after the comparison.  I make the branch `new-cascade` when IVMAT T3's compiler prints its first app.
+Proposed to Udi: all of it goes to `main` in one step, after the comparison.
 
 ## Rules that came
 

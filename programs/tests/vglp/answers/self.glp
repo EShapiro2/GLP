@@ -1,0 +1,25 @@
+%% The program of answers_test.dart: two vGLP modules whose volitional procedures have answer types, and a goal in place of the app, which answers their questions (IVMAT, Section 7 and Appendix B, "The questions in GLP").
+YesNo    ::= yes ; no.
+Colour   ::= red ; shade(Integer).
+%% The questions of the program: each has its inputs and the place of its answer, and the name of its module, since both modules have a procedure ask.
+Question ::= one_ask(Integer, YesNo?) ; two_ask(Colour?).
+Seen     ::= one(Integer) ; two.
+Seens    ::= [] ; [Seen | Seens].
+imported procedure one#two(Integer, Integer, Stream(Question)).
+imported procedure two#ask(Integer, Stream(Question)).
+
+%% app(Qs, Bs, Cs, Sn): the answers to the questions Qs of one.vglp are Bs, and of two.vglp are Cs, in turn; Sn are the questions, as the app shows them.
+YesNos   ::= [] ; [YesNo | YesNos].
+Colours  ::= [] ; [Colour | Colours].
+procedure app(Stream(Question)?, YesNos?, Colours?, Seens).
+app([], _, _, []).
+app([one_ask(N, B?)|Qs], [B|Bs], Cs, [one(N?)|Sn?]) :- app(Qs?, Bs?, Cs?, Sn).
+app([two_ask(C?)|Qs], Bs, [C|Cs], [two|Sn?]) :- app(Qs?, Bs?, Cs?, Sn).
+
+exported procedure play_two(YesNos?, Integer, Integer, Seens).
+play_two(Bs, A?, B?, Sn?) :- one # two(A, B, Qs), app(Qs?, Bs?, [], Sn).
+exported procedure play_colour(Colour?, Integer, Seens).
+play_colour(C, N?, Sn?) :- two # ask(N, Qs), app(Qs?, [], [C?], Sn).
+%% The question of two.vglp has the answer C, and those of one.vglp have the answers Bs.
+exported procedure play_open(Colour?, YesNos?, Integer, Integer, Integer).
+play_open(C, Bs, N?, A?, B?) :- two # ask(N, Q1), one # two(A, B, Q2), merge(Q1?, Q2?, Qs), app(Qs?, Bs?, [C?], _).
