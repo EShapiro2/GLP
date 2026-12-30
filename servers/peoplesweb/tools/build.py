@@ -779,16 +779,13 @@ if ALONE or BASES:
     FULL_FAILS = {re.split(r'(?::\d+)?: | cites ', l[len('FAIL: '):], maxsplit=1)[0] for l in (_e.stdout + _e.stderr).split('\n') if l.startswith('FAIL: ')}
     if FULL_FAILS:
         print('build.py: no full contract for %s; expand.py fails on it' % ', '.join(sorted(FULL_FAILS)))
-    # The implications of the contracts that a repository takes from the abstract sphere, by the Calculus's tool, into sasx/.
-    if VILLAGERS and OVER == 'abstract':
-        subprocess.run([sys.executable, '-I', os.path.join('tools', 'gcsas.py')] + sorted(cat[n]['name'] for n in BASES & KEEP), cwd=_s, stdout=subprocess.DEVNULL)
 
 
 def printed_schemas(n):
     """The implications of the text that a repository's site shows, as the
-    repository prints them, contracts/n/full-schemas.txt, or as the tool does
-    for a contract of the sphere; none where neither has them."""
-    p = os.path.join(VILLAGERS, n, 'full-schemas.txt') if n in VILL else os.path.join(FULLS, '..', 'sasx', n + '.txt')
+    repository prints them: contracts/n/full-schemas.txt, and for a contract
+    of the sphere that it inherits from, contracts/inherited/n.txt."""
+    p = os.path.join(VILLAGERS, n, 'full-schemas.txt') if n in VILL else os.path.join(VILLAGERS, 'inherited', n + '.txt')
     return parse_calculus(read(p)) if os.path.exists(p) else ([], [])
 
 
