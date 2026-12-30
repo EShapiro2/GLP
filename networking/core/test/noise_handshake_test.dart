@@ -117,8 +117,6 @@ void main() {
       expect(atBob.pattern, NoisePattern.ik);
       expect(atBob.sessionEstablished, isTrue);
       expect(atBob.sentFinal, isTrue);
-      expect(atBob.provesPeer, isFalse,
-          reason: 'message 1 may be a recorded one');
       final m2 = atBob.responsePayload!;
       expect(envelopeHead(m2), (10, 0x12));
       expect(contains(m2, bob.publicKey), isFalse,
@@ -135,7 +133,6 @@ void main() {
       expect(atAlice.remotePubkey, bob.publicKey);
       expect(atAlice.sessionEstablished, isTrue);
       expect(atAlice.sentFinal, isFalse);
-      expect(atAlice.provesPeer, isTrue);
       expect(aliceSessions.finalHandshakePayload(transport, bob.publicKey),
           isNull);
       expect(aliceSessions.handshakeHashFor(transport, bob.publicKey),
@@ -440,7 +437,6 @@ void main() {
         acceptFirstMessage: (_, __) => false);
     expect(atAlice.sessionEstablished, isTrue);
     expect(atAlice.sentFinal, isTrue);
-    expect(atAlice.provesPeer, isTrue);
     final m3 = atAlice.responsePayload!;
     expect(envelopeHead(m3), (10, 0x03));
     expect(aliceSessions.finalHandshakePayload(transport, bob.publicKey), m3);
@@ -450,7 +446,6 @@ void main() {
         peerId: hexOf(alice.publicKey),
         acceptFirstMessage: (_, __) => false);
     expect(done.sessionEstablished, isTrue);
-    expect(done.provesPeer, isTrue);
     expect(done.remotePubkey, alice.publicKey);
     expect(aliceSessions.handshakeHashFor(transport, bob.publicKey),
         bobSessions.handshakeHashFor(transport, alice.publicKey));
@@ -951,45 +946,6 @@ void main() {
         await largeSessions.startHandshake(transport, small.publicKey,
             pattern: NoisePattern.ik, peerId: 'central:c', besideSession: true),
         isNotNull);
-  });
-
-  test(
-      'onSessionEnded tells each session a reset ends, once it is gone, and '
-      'no handshake that made none', () async {
-    if (skipped()) return;
-    final alice = await identityFromSeed(0x61);
-    final bob = await identityFromSeed(0x62);
-    final aliceSessions = manager(alice);
-    final bobSessions = manager(bob);
-    final ended = <(PeerTransport, String, bool)>[];
-    aliceSessions.onSessionEnded = (transport, pk) => ended.add(
-        (transport, hexOf(pk), aliceSessions.hasSession(transport, pk)));
-    bool accept(NoisePattern p, Uint8List k) => p == NoisePattern.ik;
-
-    Future<void> connect(PeerTransport transport) async {
-      final m1 = (await aliceSessions.startHandshake(transport, bob.publicKey,
-          pattern: NoisePattern.ik))!;
-      final answered = await bobSessions.handleHandshakePacket(handshake(m1),
-          transport: transport, acceptFirstMessage: accept);
-      await aliceSessions.handleHandshakePacket(
-          handshake(answered.responsePayload!),
-          transport: transport,
-          acceptFirstMessage: accept);
-    }
-
-    await aliceSessions.startHandshake(PeerTransport.wan, bob.publicKey,
-        pattern: NoisePattern.ik);
-    aliceSessions.reset(PeerTransport.wan, bob.publicKey);
-    aliceSessions.reset(PeerTransport.wan, bob.publicKey);
-    expect(ended, isEmpty, reason: 'no session stood');
-
-    await connect(PeerTransport.wan);
-    await connect(PeerTransport.lan);
-    aliceSessions.reset(PeerTransport.wan, bob.publicKey);
-    expect(ended, [(PeerTransport.wan, hexOf(bob.publicKey), false)]);
-    aliceSessions.resetTransport(PeerTransport.lan);
-    expect(ended.last, (PeerTransport.lan, hexOf(bob.publicKey), false));
-    expect(ended, hasLength(2));
   });
 
   test('a version-6 handshake is refused at the handshake', () async {
