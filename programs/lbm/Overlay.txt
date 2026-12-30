@@ -22,6 +22,7 @@ Vocabulary: x points to y = points_to(x,y).
 After x points to y, which requires that x does not point to y: x points to y.
 After x ceases pointing to y: no longer x points to y.
 Interface pragmas
+Look: 👉, network
 Pointing: the persons Alice points to.
 Point friend: Alice [Point friend]
 Point transitive: Alice [Point transitive]

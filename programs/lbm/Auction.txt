@@ -46,6 +46,7 @@ After x withdraws x's call c: no longer x has the call c open.
 Computable: x is a rider; x is a driver; the bidding period of x's call c has ended; x sees that the pickup point of c is p; x sees that the destination of c is p; no pickup of x's ride is recorded within the maximum pickup delay; the terms of x's call c select y; the terms of x's call c select no bidder.
 Functional: x sees that the pickup point of c is p; x sees that the destination of c is p.
 Interface pragmas
+Look: 🔨, network
 Rides: the persons Alice rides with.
 Call: Alice [Call] <ride>
 Bid: Bob [Bid] <bid>
