@@ -1,0 +1,75 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Ward       commute yes; return equivalent; recover equivalent
+Probe Club commute yes; return equivalent; recover same
+Probe School untakable Probe Club:1+Probe School:1 Person add: it requires person(Bob) and ward(Bob), and no agent is both
+Probe School commute yes; return equivalent; recover equivalent
+Probe Class untakable Probe Club:1+Probe School:1 Person add: it requires person(Bob) and ward(Bob), and no agent is both
+Probe Class commute yes; return equivalent; recover same
+Probe Nursery untakable Probe Club:1+Probe Nursery:1 Nursery add: it requires person(Wendy) and ward(Wendy), and no agent is both
+Probe Nursery ERROR Probe Club:1+Probe Nursery:1 Nursery add: it requires person(Wendy) and ward(Wendy), and no agent is both; commute yes; return equivalent; recover equivalent
+names: 0 names of two kinds neither of which is under the other
+7 contracts, 1 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Class.txt
+Probe Class (expanded schemas)
+Probe Class:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Probe Club:1 ■ | Members.
+Probe Club:1 ■ Ward add: has_member(Alice,Wendy) <- ward(Wendy), knows(Alice,Wendy) guarded by Alice.
+Probe School:1 ■ | Only wards are members.
+Probe Class:1 ■ Greet: greeted(Alice,Wendy) <- ward(Wendy), knows(Alice,Wendy) guarded by Alice.
+--- sasx/Probe-Club.txt
+Probe Club (expanded schemas)
+Probe Club:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Probe Club:1 ■ | Members.
+Probe Club:1 ■ Add: has_member(Alice,Bob) <- person(Bob), knows(Alice,Bob) guarded by Alice.
+Probe Club:1 ■ Ward add: has_member(Alice,Wendy) <- ward(Wendy), knows(Alice,Wendy) guarded by Alice.
+--- sasx/Probe-School.txt
+Probe School (expanded schemas)
+Probe School:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
+Probe Club:1 ■ | Members.
+Probe Club:1 ■ Ward add: has_member(Alice,Wendy) <- ward(Wendy), knows(Alice,Wendy) guarded by Alice.
+Probe School:1 ■ | Only wards are members.
+--- sasx/Ward.txt
+Ward (expanded schemas)
+Ward:0 - | Alice, Bob and Carol are persons, Wendy a ward, Con a contract.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ward:0 - | A ward takes an act by its guardian.
+Ward:1 ■ Create: ward(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy) <- person(Alice) guarded by Alice.
+Ward:2 ■ Retire: retired(Wendy), ~has_guardian(Wendy,Alice), ~guardian(Alice,Wendy) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice), ~retired(Wendy) guarded by Alice.
+Ward:3 ■ Undertake: undertake(Wendy,Con) <- guardian(Alice,Wendy), has_guardian(Wendy,Alice) guarded by Alice.
