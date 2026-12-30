@@ -3,11 +3,11 @@ Digital Gossip:0 - | *Posts* have a *budget*: what a post has when made, and the
 Village Life:0 - | Alice, Bob, Carol and Dave are persons, Post and Reply posts, Budget and Part numbers, Wendy and Will wards, Con a contract, Act an act, Now and Next times, Link an invitation link, Serial a serial, Perm a permission, Req a request, Key and Pair meeting keys, Tome a thing, Day and Today dates, Grupo a group, Text a message, Visit a visit.
 Digital Gossip:0 - | Computable: x sees that n is a budget of a new post; x sees that n covers the cost of a forward; x sees that the gossip protocol forwards p to y from the rest of n with m.
 Digital Gossip:0 - | Functional: x sees that the gossip protocol forwards p to y from the rest of n with m.
-Digital Gossip:1 ■ Post: made(Alice,Post), post(Alice,Post), budget(Alice,Post,Budget) <- new_budget(Alice,Budget), ~made(Alice,Post) guarded by Alice.
-Digital Gossip:2 ■ Tell: post_from(Bob,Post,Alice), post(Bob,Post), budget(Bob,Post,Part) <- post(Alice,Post), budget(Alice,Post,Budget), covers(Alice,Budget), friend(Alice,Bob), friend(Bob,Alice), protocol(Alice,Post,Bob,Budget,Part) guarded by Alice.
+Digital Gossip:1+Anonymous Matching:1 ■ Post: made(Alice,Post), post(Alice,Post), budget(Alice,Post,Budget), meeting_key(Alice,Key) <- new_budget(Alice,Budget), ~made(Alice,Post), post_key(Alice,Post,Key), ~meeting_key(Alice,Key), names_server(Alice,Post,Dave), knows(Alice,Dave) guarded by Alice.
+Digital Gossip:2+Anonymous Matching:1 ■ Tell: post_from(Bob,Post,Alice), post(Bob,Post), budget(Bob,Post,Part), knows_key(Bob,Key) <- post(Alice,Post), budget(Alice,Post,Budget), covers(Alice,Budget), friend(Alice,Bob), friend(Bob,Alice), protocol(Alice,Post,Bob,Budget,Part), post_key(Alice,Post,Key) guarded by Alice.
 Digital Matching:0 - | Posts have a *test*, whether two *match*.
 Digital Matching:0 - | Computable: x sees that p and q match.
-Digital Matching:1 ■ Return: forwarded_post(Bob,Reply,Alice), post_from(Alice,Reply,Bob), post(Alice,Reply) <- post_from(Bob,Post,Alice), post(Bob,Reply), match(Bob,Post,Reply), ~post_from(Alice,Reply,Bob), ~forwarded_post(Bob,Reply,Alice).
+Digital Matching:1+Anonymous Matching:1 ■ Return: forwarded_post(Bob,Reply,Alice), post_from(Alice,Reply,Bob), post(Alice,Reply), knows_key(Alice,Pair) <- post_from(Bob,Post,Alice), post(Bob,Reply), match(Bob,Post,Reply), ~post_from(Alice,Reply,Bob), ~forwarded_post(Bob,Reply,Alice), post_key(Bob,Reply,Pair).
 Digital Matching:2+Anonymous Matching:1 ■ Meet: knows(Alice,Carol), knows(Carol,Alice) <- person(Alice), person(Carol), made(Alice,Post), made(Carol,Reply), post(Alice,Reply), post(Carol,Post), match(Alice,Post,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), address_by(Alice,Carol,Key,Pair,Dave), address_by(Carol,Alice,Pair,Key,Dave), pair_server(Alice,Post,Reply,Dave) guarded by Alice, Carol.
 Digital Acquaintance:0 - | Reflexive: x knows y.
 Digital Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
@@ -77,9 +77,10 @@ Anonymous Rendezvous:1 ■ Learn key: knows_key(Alice,Pair) <- ~knows_key(Alice,
 Anonymous Rendezvous:1+Anonymous Matching:1 ■ Present: presented_keys(Dave,Key,Pair,Alice) <- meeting_key(Alice,Key), knows_key(Alice,Pair), knows(Alice,Dave), rendezvous_server(Dave), ~presented_keys(Dave,Key,Pair,Alice), made(Alice,Post), post(Alice,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), pair_server(Alice,Post,Reply,Dave) guarded by Alice.
 Anonymous Rendezvous:1 ■ Match: ~presented_keys(Dave,Key,Pair,Alice), ~presented_keys(Dave,Pair,Key,Bob), address_by(Alice,Bob,Key,Pair,Dave), address_by(Bob,Alice,Pair,Key,Dave) <- presented_keys(Dave,Key,Pair,Alice), presented_keys(Dave,Pair,Key,Bob).
 Anonymous Matching:0 - | Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
-Anonymous Matching:0 - | Computable: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
+Anonymous Matching:0 - | Computable: x sees that p carries the public key of k; x sees that p names d; x sees that the one of p and q whose public key has the smaller hash names d.
 Anonymous Matching:0 - | Functional: x sees that p carries the public key of k.
 Anonymous Matching:1 ■ | Meet.
+Anonymous Matching:1 ■ | Key is a new key pair.
 Free Matching:0 - | The budget of a post is an integer, the cost of a forward is one, and the gossip protocol is forwarding to any friend with the budget less one.
 Jobs:0 - | A post is a *vacancy*, stating the work and whom it seeks, or a *candidacy*, stating who its maker is and the work they seek. A vacancy and a candidacy match when each states what the other seeks.
 Help:0 - | A post is a *service*, stating work its maker does, or a *need*, stating work its maker seeks done. A service and a need match when the service is the work the need seeks.

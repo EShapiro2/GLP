@@ -3,7 +3,7 @@
 Villagers is a grassroots contract that we designed to address the needs of villagers.
 This branch has its 13 contracts: Villagers, the six groups that it unites, and the six contracts that the village adds to the digital sphere, with Digital Children, printed from EShapiro2/Children.
 
-They are printed here from the repository of the paper, EShapiro2/Villagers, at commit 371ea38f5afa555df26af870389a7d9600a7e699.
+They are printed here from the repository of the paper, EShapiro2/Villagers, at commit fff14df5239d01476162110f113f134fb93a0d67.
 This branch is not merged into main.
 
 For each contract NAME, the directory `contracts/NAME/` has:
