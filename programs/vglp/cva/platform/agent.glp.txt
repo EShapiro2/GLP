@@ -93,7 +93,7 @@ Proto  ::= pr(Vols, Agents, Agents, Agents, Integer, Props, Msgs, Busy, Atts, He
 %% What the agent is; whether it has undertaken the contract of the protocol.
 Kind   ::= is_person ; is_operated ; is_other.
 Owner    ::= who(Agent, Kind, YesNo).
-%% The agents that it sent hello to and received hello from; the attempts that its person is asked to approve, and those that the person refused; the requests that the person refused, the last of each proposer with each volition; and the number of times that it became willing each volition.
+%% The agents that it sent hello to and received hello from; the attempts that its person is asked to approve, and those that the person refused; the requests that the person refused; and the number of times that it became willing each volition.
 %% A request is the attempts of one proposer with one volition and one such number.
 Req    ::= req(Agent, Vol, Integer).
 Reqs   ::= [] ; [Req | Reqs].
@@ -1044,15 +1044,10 @@ approved_1(sent_with(_), yes, _, G, S, S1?) :- ground(S?) | vol_of(G?, I), may_w
 procedure refuses(Consent?, Att?, Act?, Integer?, State?, State).
 refuses(by(_, _), E, _, _, st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv?, As?, [E?|No?], Rq?, Si?), C?)).
 refuses(asks, e(P, _, _), G, R, st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
-        st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, [Q1?|Rq1?], Si?), C?)) :- ground(Rc?), ground(Me?) |
-    vol_of(G?, I), request_twice(req(P?, I?, R?), Q1, Q2), no_request(Rq?, Q2?, Rq1, Q3), refused_all(Rc?, Me?, Q3?, No?, No1).
+        st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, Rq1?, Si?), C?)) :- ground(Rc?), ground(Me?) |
+    vol_of(G?, I), request_twice(req(P?, I?, R?), Q1, Q2), with(Q1?, Rq?, Rq1), refused_all(Rc?, Me?, Q2?, No?, No1).
 procedure request_twice(Req?, Req, Req).
 request_twice(Q, Q?, Q?) :- ground(Q?) | true.
-%% The requests without that of the proposer with the volition; and the request again.
-procedure no_request(Reqs?, Req?, Reqs, Req).
-no_request([], Q, [], Q?).
-no_request([req(P, I, _)|Qs], req(P1, J, R), Qs?, req(P1?, J?, R?)) :- P? =?= P1?, I? =?= J? | true.
-no_request([Q|Qs], Q1, [Q?|Rs?], Q2?) :- otherwise | no_request(Qs?, Q1?, Rs, Q2).
 %% The attempts in the record of a request that the person refused.
 procedure refused_all(Msgs?, Agent?, Req?, Atts?, Atts).
 refused_all([], _, _, No, No?).
