@@ -543,6 +543,9 @@ RULES = [
     ('Local Overlay', 'logic-pragmas.txt', 'only if the bound is d, Alice points to more than d persons', 'only if Alice points to more than d persons'),
     ('Local Overlay', 'logic-pragmas.txt', 'Vocabulary: the bound is n, for x = bound(x,n);', 'Vocabulary: x points to more than d persons = over_bound(x);'),
     ('Local Overlay', 'logic-pragmas.txt', 'Environment: the bound is n, for x;', 'Environment: x points to more than d persons;'),
+    # and so of the two other contracts printed here that counted atoms, each in the words that it had
+    ('Consensus DAO', 'logic-pragmas.txt', "Alice holds the votes of more than 0 persons against Prop of Alice's Delos", "Alice holds any's vote against Prop of Alice's Delos"),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w).', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w); x has a w-pointer to fewer than d persons = few_pointers(x,w).\nEnvironment: x has a w-pointer to fewer than d persons.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
