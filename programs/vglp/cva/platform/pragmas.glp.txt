@@ -384,8 +384,11 @@ GOf     ::= created ; met ; agent ; value.
 GField  ::= field(Constant, Constant, GOf, Constant).
 GFields ::= [] ; [GField | GFields].
 GOut    ::= button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; give(Constant, Constant, GGiven)
-          ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
+          ; motion(Constant, GMWords, GFields) ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
 GOuts   ::= [] ; [GOut | GOuts].
+%% The words of a motion phrase `z is to F by m', those of F: each word, or the number of the argument that is in its place.
+GMWord  ::= word(Constant) ; hole(Integer).
+GMWords ::= [] ; [GMWord | GMWords].
 
 %% The words that are wrong, the buttons of no act of the contract, and the acts that a pragma of the implementation names that are not there.
 procedure g_strays(GOwners?, GReads?, GOuts?, GOuts).
@@ -608,8 +611,8 @@ pragmas(set(Ds, Cs), acts(Os), pragmas(Ts), Es, Hs) :- ground(Ds?), ground(Cs?),
     g_words(Ts?, Ps), g_reads(Os?, Ts?, Rs), g_all(Ps?, Rs?, Ds?, Cs?, Os?, Es?, Hs?).
 procedure g_all(GPhrases?, GReads?, XDecls?, XContracts?, GOwners?, XExports?, Heirs?).
 g_all(Ps, Rs, Ds, Cs, Os, Es, Hs) :- ground(Ps?), ground(Rs?), ground(Ds?), ground(Cs?), ground(Os?) |
-    g_motions(Ps?, Ds?, Mo), n_two(Mo?, M1, M2), algs_of(Ds?, M1?, Es?, Hs?, no, As), g_decls(As?, Ds?, D1),
-    g_kept(Rs?, Ps?, [], Fp, U1?, Us), g_strays(Os?, Rs?, U2?, U1), g_imps(Cs?, Is), g_all_1(M2?, Fp?, D1?, Cs?, Is?, Os?, Rs?, U2, Us?).
+    g_motions(Ps?, Ds?, Mo), n_two(Mo?, M1, M2a), n_two(M2a?, M2, M3), algs_of(Ds?, M1?, Es?, Hs?, no, As), g_decls(As?, Ds?, D1),
+    g_kept(Rs?, Ps?, [], Fp, U1?, Us), g_strays(Os?, Rs?, U2a?, U1), g_imps(Cs?, Is0), g_imps_two(Is0?, Is, Is1), g_motion_outs(Ps?, M3?, Is1?, Os?, U2?, U2a), g_all_1(M2?, Fp?, D1?, Cs?, Is?, Os?, Rs?, U2, Us?).
 %% The truth of a computable atom depends on its arguments only also where its algorithm has no other arguments.
 procedure g_decls(Algs?, XDecls?, XDecls).
 g_decls([], Ds, Ds?).
@@ -621,12 +624,66 @@ g_decl([computable(P, Ms, Ts, _)|Ds], Q, [computable(P?, Ms?, Ts?, [])|Ds?]) :- 
 g_decl([D|Ds], Q, [D?|Es?]) :- otherwise | g_decl(Ds?, Q?, Es).
 procedure g_all_1(XNames?, XNames?, XDecls?, XContracts?, XImps?, GOwners?, GReads?, GOuts, GOuts?).
 g_all_1(Mo, Fp, Ds, Cs, Is, Os, Rs, U2?, Us) :- ground(Mo?), ground(Fp?) | g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), [], U2), g_prints(Us?, Mo?, Fp?).
+procedure g_imps_two(XImps?, XImps, XImps).
+g_imps_two(Is, Is?, Is?) :- ground(Is?) | true.
 procedure g_imps(XContracts?, XImps).
 g_imps([], []).
 g_imps([contract(_, _, Is)|Cs], Js?) :- g_imps(Cs?, J1), g_imps_app(Is?, J1?, Js).
 procedure g_imps_app(XImps?, XImps?, XImps).
 g_imps_app([], Js, Js?).
 g_imps_app([I|Is], Js, [I?|Ks?]) :- g_imps_app(Is?, Js?, Ks).
+%% The motion phrases, each with its words, and with a field for each of its arguments but the first two.  The type of an argument is that of the variable at its place in an implication that has the atom.
+procedure g_motion_outs(GPhrases?, XNames?, XImps?, GOwners?, GOuts?, GOuts).
+g_motion_outs([], _, _, _, Us, Us?).
+g_motion_outs([phrase(P, [w(_), w(is), w(to)|Ws], [_, _|Xs])|Ps], Mo, Is, Os, U0, Us?) :- ground(P?), ground(Mo?), ground(Is?), ground(Os?) | n_in(P?, Mo?, A), n_minus(Mo?, [P?], M1), g_motion_out(A?, P?, Ws?, Xs?, Is?, Os?, U1?, Us), g_motion_outs(Ps?, M1?, Is?, Os?, U0?, U1).
+g_motion_outs([_|Ps], Mo, Is, Os, U0, Us?) :- otherwise | g_motion_outs(Ps?, Mo?, Is?, Os?, U0?, Us).
+procedure g_motion_out(XB?, Constant?, GToks?, XNames?, XImps?, GOwners?, GOuts?, GOuts).
+g_motion_out(no, _, _, _, _, _, Us, Us?).
+g_motion_out(yes, P, Ws, Xs, Is, Os, Us, [motion(P?, Ms?, Fs?)|Us?]) :- ground(P?), ground(Xs?) | g_motion_words(Ws?, Xs?, no, M0), g_motion_joined(M0?, Ms), g_motion_use(Is?, P?, Os?, Xs?, Fs).
+%% A space is between two words, and at no hyphen and no apostrophe.
+procedure g_motion_words(GToks?, XNames?, XB?, GMWords).
+g_motion_words([w(by), w(_)], _, _, []).
+g_motion_words([], _, _, []).
+g_motion_words([p(C)|Ws], Xs, _, [word(C?)|Ms?]) :- g_motion_words(Ws?, Xs?, no, Ms).
+g_motion_words([w(C)|Ws], Xs, yes, [word(' ')|Ms?]) :- otherwise | g_motion_words([w(C?)|Ws?], Xs?, no, Ms).
+g_motion_words([w(C)|Ws], Xs, no, [M?|Ms?]) :- otherwise, ground(C?), ground(Xs?) | g_place(Xs?, C?, 1, M), g_motion_words(Ws?, Xs?, yes, Ms).
+g_motion_words([_|Ws], Xs, B, Ms?) :- otherwise | g_motion_words(Ws?, Xs?, B?, Ms).
+%% The words between two arguments are one text.
+procedure g_motion_joined(GMWords?, GMWords).
+g_motion_joined([word(A), word(B)|Ms], Ns?) :- string(A?), string(B?) | string_concat([A?, B?], C), g_motion_joined([word(C?)|Ms?], Ns).
+g_motion_joined([M|Ms], [M?|Ns?]) :- otherwise | g_motion_joined(Ms?, Ns).
+g_motion_joined([], []).
+procedure g_place(XNames?, Constant?, Integer?, GMWord).
+g_place([], C, _, word(C?)).
+g_place([X|_], C, K, hole(K?)) :- X? =?= C? | true.
+g_place([_|Xs], C, K, M?) :- otherwise | K1 := K? + 1, g_place(Xs?, C?, K1?, M).
+procedure g_motion_use(XImps?, Constant?, GOwners?, XNames?, GFields).
+g_motion_use([], _, _, Xs, Fs?) :- g_plain_fields(Xs?, Fs).
+g_motion_use([vgi(N, _, B, _, Av, _)|Is], P, Os, Xs, Fs?) :- ground(P?) | g_motion_at(B?, P?, Ts), g_motion_use_1(Ts?, N?, Av?, Is?, P?, Os?, Xs?, Fs).
+procedure g_motion_at(XLits?, Constant?, XTerms).
+g_motion_at([], _, []).
+g_motion_at([pos(at(_, P, [_|Ts]))|_], Q, Ts?) :- P? =?= Q? | true.
+g_motion_at([_|Ls], Q, Ts?) :- otherwise | g_motion_at(Ls?, Q?, Ts).
+procedure g_motion_use_1(XTerms?, Constant?, XNames?, XImps?, Constant?, GOwners?, XNames?, GFields).
+g_motion_use_1([], _, _, Is, P, Os, Xs, Fs?) :- g_motion_use(Is?, P?, Os?, Xs?, Fs).
+g_motion_use_1([T|Ts], N, Av, _, _, Os, Xs, Fs?) :- g_act_vars(Os?, N?, Vs), g_motion_fields(Xs?, [T?|Ts?], Av?, Vs?, Fs).
+procedure g_motion_fields(XNames?, XTerms?, XNames?, GVars?, GFields).
+g_motion_fields([X|Xs], [var(V)|Ts], Av, Vs, [field(T?, X?, O?, T1?)|Fs?]) :- ground(V?), ground(Av?), ground(Vs?) | n_in(V?, Av?, A), g_field_of(no, no, A?, O), g_type(Vs?, V?, T0), g_const_two(T0?, T, T1), g_motion_fields(Xs?, Ts?, Av?, Vs?, Fs).
+g_motion_fields([X|Xs], [_|Ts], Av, Vs, [field(value, X?, value, value)|Fs?]) :- otherwise | g_motion_fields(Xs?, Ts?, Av?, Vs?, Fs).
+g_motion_fields(_, _, _, _, []) :- otherwise | true.
+procedure g_const_two(Constant?, Constant, Constant).
+g_const_two(T, T?, T?).
+procedure g_plain_fields(XNames?, GFields).
+g_plain_fields([], []).
+g_plain_fields([X|Xs], [field(value, X?, value, value)|Fs?]) :- g_plain_fields(Xs?, Fs).
+%% The variables of the implication N, each with its type.
+procedure g_act_vars(GOwners?, Constant?, GVars).
+g_act_vars([], _, []).
+g_act_vars([of(_, _, As)|Os], N, Vs?) :- ground(N?) | g_act_vars_in(As?, Os?, N?, Vs).
+procedure g_act_vars_in(GActs?, GOwners?, Constant?, GVars).
+g_act_vars_in([], Os, N, Vs?) :- g_act_vars(Os?, N?, Vs).
+g_act_vars_in([act(_, N, _, Vs, _)|_], _, M, Vs?) :- N? =?= M? | true.
+g_act_vars_in([_|As], Os, M, Vs?) :- otherwise | g_act_vars_in(As?, Os?, M?, Vs).
 %% The predicates of the phrases that the phone keeps.
 procedure g_kept(GReads?, GPhrases?, XNames?, XNames, GOuts?, GOuts).
 g_kept([], _, Fs, Fs?, Us, Us?).
@@ -668,6 +725,7 @@ g_agreed([_|Us], Cs?) :- otherwise | g_agreed(Us?, Cs).
 procedure g_terms(GOuts?, PStrs).
 g_terms([], []).
 g_terms([button(C, N, X, Fs, Un)|Us], [T?|Ts?]) :- term_to_string(button(C?, N?, X?, Fs?, Un?), T), g_terms(Us?, Ts).
+g_terms([motion(P, Ws, Fs)|Us], [T?|Ts?]) :- term_to_string(motion(P?, Ws?, Fs?), T), g_terms(Us?, Ts).
 g_terms([found_by(N)|Us], [T?|Ts?]) :- term_to_string(found_by(N?), T), g_terms(Us?, Ts).
 g_terms([stand(N, M, M1)|Us], [T?|Ts?]) :- term_to_string(stand(N?, M?, M1?), T), g_terms(Us?, Ts).
 g_terms([give(N, V, G)|Us], [T?|Ts?]) :- term_to_string(give(N?, V?, G?), T), g_terms(Us?, Ts).
