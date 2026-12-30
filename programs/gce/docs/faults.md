@@ -47,7 +47,8 @@ I checked all sixteen contracts of GCE at spheres 8c39dbf40.  GCE's branch is cl
 ## Found on 2026-12-30 by the plays
 
 23. Closed, 2026-12-30.  A member of a Funded DAO who holds coins of their own can fund it, by calculus-revision 949a02b33.  Funded-DAO.glp is printed again.
-24. Closed, 2026-12-30.  If the bylaws let a majority or all officers decide, a motion admits, expels, appoints or makes an organ.  The phrases are in Organisation since calculus-revision fc0951354, and the compiler shows them since GLP 019fddb53.  GO T21 changes Organisation next, so that such an act ends its motion and an appointment has the role of the decision.
+24. Closed, 2026-12-30.  If the bylaws let a majority or all officers decide, a motion admits, expels, appoints or makes an organ.  The phrases are in Organisation since calculus-revision fc0951354, and the compiler shows them since GLP 019fddb53.  Since GO T21's 9aafc29ac such an act ends its motion, and an appointment has the role of the decision.  The plays of Disputes, Partnership and Warnings show it.
 25. The lists of the apps have the new form in programs/gce, and wait for Udi's yes.  The same change for calculus is lists-digital-revision.patch, /mnt/project-files/gce/lists-2026-12-30.
 26. Closed, 2026-12-30.  Cancel of Stays has now all of Pay of Coins: after it the guest knows the host too.  Logic pragmas only, by the Calculus at calculus-revision 949a02b33.  Stays remains a subcontract of Coins.
 27. In the app of Warnings, Withdraw is shown for each pair of agents that Alice knows, since no atom of hers records a warning that she gave.  In Disputes, Raise is shown for each pair of persons, since the state has no arbiter: marked-disputes.md.
+28. GLP T25's compiler refuses `ui/pictures/chessboard.glp`: offer/4, choices/3, pick_r/3 and promoted/6 read a variable twice with no ground guard.  Owner: GUI.  Mailed 2026-12-30.  `chess/Chess-functions.glp` had the same fault, and is mended.
