@@ -167,6 +167,18 @@ Future<void> main(List<String> argv) async {
     stderr.writeln('the new program is refused, and the agent runs the program '
         'it was saved under: $refusal');
   }
+  // The server listens for the termination signal before it says READY, so
+  // that a signal at any time after READY has the agent's state saved.
+  final done = Completer<void>();
+  void shutDown(ProcessSignal _) {
+    if (!done.isCompleted) done.complete();
+  }
+
+  final subscriptions = [
+    ProcessSignal.sigint.watch().listen(shutDown),
+    ProcessSignal.sigterm.watch().listen(shutDown),
+  ];
+
   // The agent is started from agent(ch(_?,_),ch(_?,_)), every agent's initial
   // goal (IGLP, Implementation Notes, "Boot": "a deployed agent is spawned by
   // its application with the same initial goal"), which initialize() posts;
@@ -177,15 +189,6 @@ Future<void> main(List<String> argv) async {
   }
   stdout.writeln('READY ${layer.boundPort} ${key.hex}');
 
-  final done = Completer<void>();
-  void shutDown(ProcessSignal _) {
-    if (!done.isCompleted) done.complete();
-  }
-
-  final subscriptions = [
-    ProcessSignal.sigint.watch().listen(shutDown),
-    ProcessSignal.sigterm.watch().listen(shutDown),
-  ];
   await done.future;
   for (final s in subscriptions) {
     await s.cancel();
