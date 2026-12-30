@@ -1,0 +1,2 @@
+Digital Foundation
+Digital Foundation inherits Foundation, and inherits from Digital Nonprofit.

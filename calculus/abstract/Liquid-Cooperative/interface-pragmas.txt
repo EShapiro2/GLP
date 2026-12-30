@@ -1,0 +1,5 @@
+Liquid Cooperative
+Interface pragmas.
+Look: 🗳️, governance
+Delegations: the DAOs in which Alice is delegating.
+Delegating: Bob [Delegate] [Revoke]

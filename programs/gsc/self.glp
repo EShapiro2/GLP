@@ -5802,6 +5802,32 @@ compile_read([], Nm, D, V?) :- ground(D?) |
 compile_read([F|Fs], Nm, _, malformed([F?|Fs?])) :- ground(F?), ground(Fs?) |
     compile # compile_malformed(Nm?, [F?|Fs?]).
 
+% A contract checked once by the Calculus's Definition "Syntax", Cs its
+% supercontracts, and compiled on that verdict, which is given back: the
+% verdict is syntax/3's, and a contract that syntax/3 refuses is not compiled.
+% The two may have the declarations functional and derived of syntax/3, which
+% the compiler to VMAT does not read.
+imported procedure compile#compile_on_verdict(Verdict?, Constant?, NDeclared?).
+exported procedure compile_contract(Constant?, YDeclared?, YDeclareds?, Verdict).
+compile_contract(Nm, C, Cs, V?) :- ground(Nm?), ground(C?), ground(Cs?) |
+    syntax(C?, Cs?, V0),
+    y_parts(C?, [], [], P),
+    compile_parts(P?, V0?, Nm?, V).
+
+procedure compile_parts(YParts?, Verdict?, Constant?, Verdict).
+compile_parts(yd(C, _, _), V0, Nm, V?) :- compile_syntax(V0?, Nm?, C?, V).
+
+procedure compile_syntax(Verdict?, Constant?, WDeclared?, Verdict).
+compile_syntax(V0, Nm, C, V0?) :- ground(V0?), ground(Nm?), ground(C?) |
+    read_faults(C?, F),
+    compile_syntax_read(F?, V0?, Nm?, C?).
+
+procedure compile_syntax_read(Faults?, Verdict?, Constant?, WDeclared?).
+compile_syntax_read([], V, Nm, C) :- ground(C?) |
+    unnamed(C?, D),
+    compile # compile_on_verdict(V?, Nm?, D?).
+compile_syntax_read([F|Fs], _, Nm, _) :- compile # compile_malformed(Nm?, [F?|Fs?]).
+
 imported procedure compile#compile_variant(Constant?, WContract?).
 exported procedure compile_variant(Constant?, WContract?).
 compile_variant(Nm, B) :- compile # compile_variant(Nm?, B?).

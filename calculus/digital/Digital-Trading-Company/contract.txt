@@ -1,0 +1,2 @@
+Digital Trading Company
+Digital Trading Company inherits Trading Company, and inherits from Digital Corporation.

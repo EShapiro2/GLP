@@ -1,0 +1,2 @@
+Digital Second-Score Auction
+Digital Second-Score Auction inherits Second-Score Auction, and inherits from Digital Local Overlay and Digital Auction.

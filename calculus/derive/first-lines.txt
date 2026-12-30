@@ -1,273 +1,294 @@
 AI Agents
-    present:  AI Agents unites a renaming of Guardians and Forwarding, and extends and augments the union (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+    present:  AI Agents inherits from Guardians and Forwarding (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
     proposed: AI Agents unites a renaming of Guardians and Forwarding, and extends and augments the union (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
 Ads
-    present:  Ads unites Community Network and Overlay, and extends the union (GRH, Grassroots Ride-Hailing, in preparation).
-    proposed: Ads unites Community Network and Overlay, and extends the union (GRH, Grassroots Ride-Hailing, in preparation).
+    present:  Ads inherits from Overlay and Backed Community Bank (GRH, Grassroots Ride-Hailing, in preparation).
+    proposed: Ads unites Overlay and Backed Community Bank, and extends the union (GRH, Grassroots Ride-Hailing, in preparation).
 Agora
-    present:  Agora extends Bonds.
+    present:  Agora inherits from Bonds.
     proposed: Agora extends Bonds.
 Anonymous Matching
-    present:  Anonymous Matching unites Matching and Anonymous Rendezvous, and weakens the union.
+    present:  Anonymous Matching inherits from Matching and Anonymous Rendezvous.
     proposed: Anonymous Matching unites Matching and Anonymous Rendezvous, and weakens the union.
 Anonymous Rendezvous
-    present:  Anonymous Rendezvous extends Rendezvous.
+    present:  Anonymous Rendezvous inherits from Rendezvous.
     proposed: Anonymous Rendezvous extends Rendezvous.
 App
-    present:  App unites Encounters, AppStore and Directory.
+    present:  App inherits from Encounters, AppStore and Directory.
     proposed: App unites Encounters, AppStore and Directory.
 AppStore
-    present:  AppStore unites Programs and Services, and extends the union (GNA, GLP Networking API and Services, in preparation).
+    present:  AppStore inherits from Programs and Services (GNA, GLP Networking API and Services, in preparation).
     proposed: AppStore unites Programs and Services, and extends the union (GNA, GLP Networking API and Services, in preparation).
 Appointments
-    present:  Appointments extends Booking.
+    present:  Appointments inherits from Booking.
     proposed: Appointments extends Booking.
 Auction
-    present:  Auction extends Local Overlay.
+    present:  Auction inherits from Local Overlay.
     proposed: Auction extends Local Overlay.
 Backchannel Feeds
-    present:  Backchannel Feeds extends Resilient Feeds.
+    present:  Backchannel Feeds inherits from Resilient Feeds.
     proposed: Backchannel Feeds extends Resilient Feeds.
 Backed Community Bank
-    present:  Backed Community Bank extends Community Bank, and weakens it.
+    present:  Backed Community Bank inherits from Community Bank.
     proposed: Backed Community Bank extends Community Bank, and weakens it.
 Bank
-    present:  Bank unites Organisation and Denominated Currencies, and extends the union (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
+    present:  Bank inherits from Organisation and Denominated Currencies (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
     proposed: Bank unites Organisation and Denominated Currencies, and extends the union (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
 Bonds
-    present:  Bonds extends Coins.
+    present:  Bonds inherits from Coins.
     proposed: Bonds extends Coins.
 Booking
-    present:  Booking extends Organisation.
+    present:  Booking inherits from Organisation.
     proposed: Booking extends Organisation.
 Carpool
-    present:  Carpool extends Free Matching.
+    present:  Carpool inherits from Free Matching.
     proposed: Carpool extends Free Matching.
 Central Bank
-    present:  Central Bank extends Bank, and weakens it.
+    present:  Central Bank inherits from Bank.
     proposed: Central Bank extends Bank, and weakens it.
+Charter
+    present:  Charter inherits from Organisation.
+    proposed: Charter weakens Organisation.
+Chat
+    present:  Chat inherits from Groups.
+    proposed: Chat augments Groups.
+Chess
+    present:  Chess inherits from Friendship.
+    proposed: Chess extends Friendship.
 Children
-    present:  Children renames Warded Groups, and extends and weakens it.
+    present:  Children inherits from Warded Groups.
     proposed: Children renames Warded Groups, and extends and weakens it.
 Coins
-    present:  Coins extends Notes.
+    present:  Coins inherits from Notes.
     proposed: Coins extends Notes.
 Commercial Bank
-    present:  Commercial Bank extends Bank, and weakens it.
+    present:  Commercial Bank inherits from Bank.
     proposed: Commercial Bank extends Bank, and weakens it.
 Community Bank
-    present:  Community Bank extends Bank.
+    present:  Community Bank inherits from Bank.
     proposed: Community Bank extends Bank.
 Community Market
-    present:  Community Market unites Community Network, Overlay and Recommendations, and extends and weakens the union (GRH, Grassroots Ride-Hailing, in preparation).
+    present:  Community Market inherits from Community Network, Overlay and Recommendations (GRH, Grassroots Ride-Hailing, in preparation).
     proposed: Community Market unites Community Network, Overlay and Recommendations, and extends and weakens the union (GRH, Grassroots Ride-Hailing, in preparation).
 Community Network
-    present:  Community Network extends Backed Community Bank, and augments it (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
+    present:  Community Network inherits from Backed Community Bank (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
     proposed: Community Network extends Backed Community Bank, and augments it (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
+Consensus DAO
+    present:  Consensus DAO inherits from DAO.
+    proposed: Consensus DAO extends DAO, and weakens it.
 Constitution
-    present:  Constitution extends Organisation, and augments it.
+    present:  Constitution inherits from Organisation.
     proposed: Constitution extends Organisation, and augments it.
 Consumers' Cooperative
-    present:  Consumers' Cooperative unites Cooperative and an augmentation of Trading Company, and extends and augments the union.
+    present:  Consumers' Cooperative inherits from Cooperative and Trading Company.
     proposed: Consumers' Cooperative unites Cooperative and an augmentation of Trading Company, and extends and augments the union.
 Cooperative
-    present:  Cooperative unites Constitution and Denominated Currencies, and extends the union (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
+    present:  Cooperative inherits from Constitution and Denominated Currencies (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
     proposed: Cooperative unites Constitution and Denominated Currencies, and extends the union (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
 Cooperative DAO
-    present:  Cooperative DAO extends Cooperative.
+    present:  Cooperative DAO inherits from Cooperative.
     proposed: Cooperative DAO extends Cooperative.
 Corporation
-    present:  Corporation unites Organisation and Denominated Currencies, and extends the union (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
+    present:  Corporation inherits from Organisation and Denominated Currencies (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
     proposed: Corporation unites Organisation and Denominated Currencies, and extends the union (SGC, Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy, https://arxiv.org/abs/2609.27727).
 DAO
-    present:  DAO extends Knowledge.
+    present:  DAO inherits from Knowledge.
     proposed: DAO extends Knowledge.
 Dating
-    present:  Dating extends Free Matching.
+    present:  Dating inherits from Free Matching.
     proposed: Dating extends Free Matching.
 Democratic Community
-    present:  Democratic Community unites an augmentation of Community Bank and Constitution.
+    present:  Democratic Community inherits from Community Bank and Constitution.
     proposed: Democratic Community unites an augmentation of Community Bank and Constitution.
 Denominated Coins
-    present:  Denominated Coins lifts Coins, and extends and weakens it.
+    present:  Denominated Coins inherits from Coins.
     proposed: Denominated Coins lifts Coins, and extends and weakens it.
 Denominated Currencies
-    present:  Denominated Currencies unites a weakening of a lift of Bonds and Denominated Coins, and extends and augments the union.
+    present:  Denominated Currencies inherits from Bonds and Denominated Coins.
     proposed: Denominated Currencies unites a weakening of a lift of Bonds and Denominated Coins, and extends and augments the union.
 Directory
-    present:  Directory extends Rendezvous.
+    present:  Directory inherits from Rendezvous.
     proposed: Directory extends Rendezvous.
 Disputes
-    present:  Disputes extends Organisation.
+    present:  Disputes inherits from Organisation.
     proposed: Disputes extends Organisation.
 Distrust
-    present:  Distrust extends Friendship.
+    present:  Distrust inherits from Friendship.
     proposed: Distrust extends Friendship.
 Encounters
-    present:  Encounters extends Knowledge (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+    present:  Encounters inherits from Knowledge (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
     proposed: Encounters extends Knowledge (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
 Feeds
-    present:  Feeds extends Labelled Overlay, and weakens it.
+    present:  Feeds inherits from Labelled Overlay.
     proposed: Feeds extends Labelled Overlay, and weakens it.
 Forwarding
-    present:  Forwarding extends Friendship.
+    present:  Forwarding inherits from Friendship.
     proposed: Forwarding extends Friendship.
 Foundation
-    present:  Foundation weakens Nonprofit.
+    present:  Foundation inherits from Nonprofit.
     proposed: Foundation weakens Nonprofit.
 Free Matching
-    present:  Free Matching extends Anonymous Matching.
+    present:  Free Matching inherits from Anonymous Matching.
     proposed: Free Matching extends Anonymous Matching.
 Friendship
-    present:  Friendship extends Knowledge.
+    present:  Friendship inherits from Knowledge.
     proposed: Friendship extends Knowledge.
 Funded DAO
-    present:  Funded DAO unites DAO and Coins, and extends the union.
+    present:  Funded DAO inherits from DAO and Coins.
     proposed: Funded DAO unites DAO and Coins, and extends the union.
 Gigs
-    present:  Gigs unites Community Network, Overlay and Recommendations, and extends and weakens the union (GRH, Grassroots Ride-Hailing, in preparation).
+    present:  Gigs inherits from Community Network, Overlay and Recommendations (GRH, Grassroots Ride-Hailing, in preparation).
     proposed: Gigs unites Community Network, Overlay and Recommendations, and extends and weakens the union (GRH, Grassroots Ride-Hailing, in preparation).
 Gossip
-    present:  Gossip extends Friendship.
+    present:  Gossip inherits from Friendship.
     proposed: Gossip extends Friendship.
 Groups
-    present:  Groups extends Friendship, and strengthens it.
+    present:  Groups inherits from Friendship.
     proposed: Groups extends Friendship, and strengthens it.
 Guardians
-    present:  Guardians extends Friendship.
+    present:  Guardians inherits from Friendship.
     proposed: Guardians extends Friendship.
 Help
-    present:  Help extends Free Matching.
+    present:  Help inherits from Free Matching.
     proposed: Help extends Free Matching.
 Home Exchange
-    present:  Home Exchange extends Free Matching.
+    present:  Home Exchange inherits from Free Matching.
     proposed: Home Exchange extends Free Matching.
 Jobs
-    present:  Jobs extends Free Matching.
+    present:  Jobs inherits from Free Matching.
     proposed: Jobs extends Free Matching.
 Joint Accounts
-    present:  Joint Accounts extends Coins.
+    present:  Joint Accounts inherits from Coins.
     proposed: Joint Accounts extends Coins.
 Knowledge
     present:  An *identity* is a unique cryptographic key pair.
     proposed: Knowledge.
 Labelled Overlay
-    present:  Labelled Overlay extends Overlay, and augments it.
+    present:  Labelled Overlay inherits from Overlay.
     proposed: Labelled Overlay extends Overlay, and augments it.
 Lending
-    present:  Lending extends Free Matching.
+    present:  Lending inherits from Free Matching.
     proposed: Lending extends Free Matching.
 Library
-    present:  Library extends Knowledge.
+    present:  Library inherits from Knowledge.
     proposed: Library extends Knowledge.
 Liquid Cooperative
-    present:  Liquid Cooperative extends Cooperative DAO.
+    present:  Liquid Cooperative inherits from Cooperative DAO.
     proposed: Liquid Cooperative extends Cooperative DAO.
 Liquid DAO
-    present:  Liquid DAO extends DAO.
+    present:  Liquid DAO inherits from DAO.
     proposed: Liquid DAO extends DAO.
 Local Overlay
-    present:  Local Overlay weakens Overlay.
+    present:  Local Overlay inherits from Overlay.
     proposed: Local Overlay weakens Overlay.
 Lodging
-    present:  Lodging unites Community Network, Overlay and Recommendations, and extends and weakens the union (GRH, Grassroots Ride-Hailing, in preparation).
+    present:  Lodging inherits from Community Network, Overlay and Recommendations (GRH, Grassroots Ride-Hailing, in preparation).
     proposed: Lodging unites Community Network, Overlay and Recommendations, and extends and weakens the union (GRH, Grassroots Ride-Hailing, in preparation).
 Lost and Found
-    present:  Lost and Found extends Free Matching.
+    present:  Lost and Found inherits from Free Matching.
     proposed: Lost and Found extends Free Matching.
 Matching
-    present:  Matching extends Gossip.
+    present:  Matching inherits from Gossip.
     proposed: Matching extends Gossip.
 Meeting Rooms
-    present:  Meeting Rooms extends Booking.
+    present:  Meeting Rooms inherits from Booking.
     proposed: Meeting Rooms extends Booking.
 Mutual Credit
-    present:  Mutual Credit extends Bank, and weakens it.
+    present:  Mutual Credit inherits from Bank.
     proposed: Mutual Credit extends Bank, and weakens it.
 Nonprofit
-    present:  Nonprofit weakens Corporation.
+    present:  Nonprofit inherits from Corporation.
     proposed: Nonprofit weakens Corporation.
 Notes
-    present:  Notes extends Knowledge.
+    present:  Notes inherits from Knowledge.
     proposed: Notes extends Knowledge.
 Organisation
-    present:  Organisation renames Guardians, and extends and augments it (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+    present:  Organisation inherits from Guardians (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
     proposed: Organisation renames Guardians, and extends and augments it (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
 Overlay
-    present:  Overlay extends Friendship.
+    present:  Overlay inherits from Friendship.
     proposed: Overlay extends Friendship.
 Partners
-    present:  Partners extends Free Matching.
+    present:  Partners inherits from Free Matching.
     proposed: Partners extends Free Matching.
 Partnership
-    present:  Partnership weakens Corporation.
+    present:  Partnership inherits from Corporation.
     proposed: Partnership weakens Corporation.
 Programs
-    present:  Programs extends Forwarding (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+    present:  Programs inherits from Forwarding (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
     proposed: Programs extends Forwarding (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+Promoted Community Market
+    present:  Promoted Community Market inherits from Promoted Matching and Community Market.
+    proposed: Promoted Community Market unites an augmentation of Promoted Matching and Community Market, and weakens the union.
 Promoted Gossip
-    present:  Promoted Gossip unites Gossip and Community Bank, and extends and augments the union.
+    present:  Promoted Gossip inherits from Gossip and Community Bank.
     proposed: Promoted Gossip unites Gossip and Community Bank, and extends and augments the union.
 Promoted Matching
-    present:  Promoted Matching unites an augmentation of Anonymous Matching and Promoted Gossip, and extends the union.
+    present:  Promoted Matching inherits from Anonymous Matching and Promoted Gossip.
     proposed: Promoted Matching unites an augmentation of Anonymous Matching and Promoted Gossip, and extends the union.
 Provenance Groups
-    present:  Provenance Groups unites Groups and a strengthening of AI Agents, and extends and augments the union (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+    present:  Provenance Groups inherits from Groups and AI Agents (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
     proposed: Provenance Groups unites Groups and a strengthening of AI Agents, and extends and augments the union (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+Public Websites
+    present:  Public Websites inherits from Websites and Services (GNA, GLP Networking API and Services, in preparation).
+    proposed: Public Websites unites Websites and Services, and extends the union (GNA, GLP Networking API and Services, in preparation).
 Recommendations
-    present:  Recommendations extends Knowledge.
+    present:  Recommendations inherits from Knowledge.
     proposed: Recommendations extends Knowledge.
 Rehearsal Rooms
-    present:  Rehearsal Rooms unites Booking and Partners, and extends the union.
+    present:  Rehearsal Rooms inherits from Booking and Partners.
     proposed: Rehearsal Rooms unites Booking and Partners, and extends the union.
 Rendezvous
-    present:  Rendezvous extends Services.
+    present:  Rendezvous inherits from Services.
     proposed: Rendezvous extends Services.
 Resilient Feeds
-    present:  Resilient Feeds extends Feeds.
+    present:  Resilient Feeds inherits from Feeds.
     proposed: Resilient Feeds extends Feeds.
 Rides
-    present:  Rides unites Community Network and Second-Score Auction, and extends and augments the union (GRH, Grassroots Ride-Hailing, in preparation).
+    present:  Rides inherits from Community Network and Second-Score Auction (GRH, Grassroots Ride-Hailing, in preparation).
     proposed: Rides unites Community Network and Second-Score Auction, and extends and augments the union (GRH, Grassroots Ride-Hailing, in preparation).
 Second-Score Auction
-    present:  Second-Score Auction weakens Auction.
+    present:  Second-Score Auction inherits from Auction.
     proposed: Second-Score Auction weakens Auction.
 Secure Friendship
-    present:  Secure Friendship extends Friendship.
+    present:  Secure Friendship inherits from Friendship.
     proposed: Secure Friendship extends Friendship.
 Separating Distrust
-    present:  Separating Distrust weakens Distrust.
+    present:  Separating Distrust inherits from Distrust.
     proposed: Separating Distrust weakens Distrust.
 Services
-    present:  Services extends Guardians (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
+    present:  Services inherits from Guardians (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
     proposed: Services extends Guardians (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231).
 Shareholding Corporation
-    present:  Shareholding Corporation unites Corporation and an augmentation of a lift of Shares, and extends and augments the union.
+    present:  Shareholding Corporation inherits from Corporation and Shares.
     proposed: Shareholding Corporation unites Corporation and an augmentation of a lift of Shares, and extends and augments the union.
 Shares
-    present:  Shares unites Organisation and Notes, and extends the union.
+    present:  Shares inherits from Organisation and Notes.
     proposed: Shares unites Organisation and Notes, and extends the union.
 Short Feeds
-    present:  Short Feeds extends Feeds.
+    present:  Short Feeds inherits from Feeds.
     proposed: Short Feeds extends Feeds.
 Single-Person Company
-    present:  Single-Person Company weakens Corporation.
+    present:  Single-Person Company inherits from Corporation.
     proposed: Single-Person Company weakens Corporation.
 Stays
-    present:  Stays extends Coins.
+    present:  Stays inherits from Coins.
     proposed: Stays extends Coins.
 Tennis Courts
-    present:  Tennis Courts unites Booking and Partners, and extends and weakens the union.
-    proposed: Tennis Courts unites Booking and Partners, and extends and weakens the union.
+    present:  Tennis Courts inherits from Booking and Partners.
+    proposed: Tennis Courts unites Booking and Partners, and extends and augments the union.
 Trading Company
-    present:  Trading Company extends Corporation.
+    present:  Trading Company inherits from Corporation.
     proposed: Trading Company extends Corporation.
 Warded Groups
-    present:  Warded Groups unites Groups and a strengthening of Guardians, and extends and augments the union.
+    present:  Warded Groups inherits from Groups and Guardians.
     proposed: Warded Groups unites Groups and a strengthening of Guardians, and extends and augments the union.
 Warnings
-    present:  Warnings extends Organisation, and weakens it.
+    present:  Warnings inherits from Organisation.
     proposed: Warnings extends Organisation, and weakens it.
+Websites
+    present:  Websites inherits from Friendship.
+    proposed: Websites extends Friendship.
 Workers' Cooperative
-    present:  Workers' Cooperative extends Cooperative.
+    present:  Workers' Cooperative inherits from Cooperative.
     proposed: Workers' Cooperative extends Cooperative.

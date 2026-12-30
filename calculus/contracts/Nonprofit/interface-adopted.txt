@@ -7,7 +7,7 @@ Nondistribution: Alice [Pay] <sum>
   Bob: AliceOfficer asks for your consent to pay for alice.
   Alice [Pay for Bob] <bobofficer> <sum>
   BobOfficer: Alice asks for your consent to pay for bob.
-  AliceOfficer [Pay for Alice and Bob] <bobofficer> <dollar>
+  AliceOfficer [Pay for Alice and Bob] <dollar>
   BobOfficer: AliceOfficer asks for your consent to pay for alice and bob.
   Alice [Pay accepted coins]
   AliceOfficer [Pay accepted coins for Alice]

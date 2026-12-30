@@ -1,0 +1,2 @@
+Digital Liquid Cooperative
+Digital Liquid Cooperative inherits Liquid Cooperative, and inherits from Digital Cooperative DAO.

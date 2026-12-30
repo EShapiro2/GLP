@@ -1,0 +1,12 @@
+S: Seals
+Alice and Bob are persons, Item an item, Seals and Chain lists of signatures.
+1. ■ Forward: Alice may give Bob Item with the signatures Seals, provided Alice knows Bob and Alice holds Item with the signatures Seals.
+2. ■ Ask: Alice may ask Bob for Item, provided Alice knows Bob.
+3. ■ Carry: Alice passes Item to Bob with the signatures Chain, provided Alice knows Bob, Alice has a request of Bob for Item, Alice holds Item with the signatures Seals and Alice signs Item after Seals with Chain.
+Logic pragmas.
+Vocabulary: x knows y = knows(x,y); x holds t with the signatures s = holds(x,t,s); y has a request of x for t = request(y,x,t); x signs t after s with r = signs(x,t,s,r).
+Computable: x signs t after s with r.
+Functional: x signs t after s with r.
+After x gives y t with the signatures s: y holds t with the signatures s.
+After x asks y for t, which requires that y does not have a request of x for t: y has a request of x for t.
+After x passes t to y with the signatures s: no longer x has a request of y for t and y holds t with the signatures s.

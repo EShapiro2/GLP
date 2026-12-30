@@ -1,0 +1,2 @@
+Digital Cooperative DAO
+Digital Cooperative DAO inherits Cooperative DAO, and inherits from Digital Cooperative.

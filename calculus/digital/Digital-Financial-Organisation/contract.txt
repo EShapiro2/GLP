@@ -1,0 +1,2 @@
+Digital Financial Organisation
+Digital Financial Organisation inherits Financial Organisation, and inherits from Digital Organisation and Digital Denominated Currencies.
