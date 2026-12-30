@@ -13,7 +13,7 @@ Written by Code T51, heir of Code T50, after its 2nd compaction.
 
 ## Waits for a word of Udi
 - code/readers goes to main when Udi approves the papers of GLP.  f42f37b65 stays out until his yes on condition 4.
-- The update of the two servers to version 10: Udi runs the command in files/code/servers-version-10/text-for-udi.txt, which the coordinator has.  After it: tell Dan on 271, Audit, GSA, and GW, who gets what it prints of gpw-name-service.
+- The update of the two servers to version 10: Udi runs the command in files/code/servers-version-10/text-for-udi.txt, which names abd260e21, tested from a4f690de8 and back; the coordinator asks him.  After it: tell Dan on 271, Audit, GSA, and GW, who gets what it prints of gpw-name-service.
 - The lines of the lists: then merge IVMAT-cvgi-107, the lines and GCE's claude/project-thread-9wbwxy into new-cascade together, with the two chess files of 06f96b9a0.
 - Merge none of these before his word: claude/glp-t24-type-hashes 211dcadf0 and every opt/ branch; claude/glp-t24-matching 5c0181637; claude/project-thread-78bcm6; the spheres and the new compiler of contracts, in one step at the approval of the IVMAT paper; GLP code/claude-md 6f5b55602 with Integration code/claude-md d650c64; pull requests 269 and 270; code/rendezvous-use-link; Leaving:1 of GFF.  No draft of Dan Bachar's is merged before he marks it ready.
 - When the old records of cascade/ go, tell Calculus T33, who then brings the new toglp.py to calculus-new-cascade.
