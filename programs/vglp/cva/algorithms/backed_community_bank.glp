@@ -1,0 +1,173 @@
+%% backed_community_bank.glp --- the algorithms of the computable phrases of Backed Community Bank (IVMAT, Appendix B, "Computable phrases", kind 2).  The form is in ../compiler/README.md.  Its motion phrases, to_record_in, to_record_out and to_record_insolvent, have none.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#among(Value?, Values?, YesNo).
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+%% The fraction f, as two numbers P and Q, f = P/Q.  It is a parameter of the contract, and the developer writes its value here; 1/2 is for the tests.
+procedure fraction(Integer, Integer).
+fraction(1, 2).
+
+%% "Orga's reserve is the Dollars recorded in the account and the Dollar-denominated coins of its treasurers that Orga holds, less the coins of the fraction f of the treasurers of whom it holds the most.  Orga is backed when the coins and bonds that it issued and does not hold are at most its reserve."
+%% The notes that an act takes from the agent and gives to it: issuer, type, denomination and number.
+Move  ::= gives(Value, Value, Value, Value) ; gets(Value, Value, Value, Value).
+Moves ::= [] ; [Move | Moves].
+Ints  ::= [] ; [Integer | Ints].
+
+%% --- The phrases of clauses 1 to 5 -------------------------------------------
+exported procedure stays_backed_swapping(Value?, Value?, Value?, Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_swapping(Y, T, C, N, W, U, M, Me, St, B?) :- ground(C?) | backed_after(Me?, St?, [gives(Y?, T?, C?, N?), gets(W?, U?, C?, M?)], B).
+exported procedure stays_backed_giving(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_giving(Y, T, C, N, Me, St, B?) :- backed_after(Me?, St?, [gives(Y?, T?, C?, N?)], B).
+exported procedure stays_backed_drawing(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_drawing(Y, C, N, W, Me, St, B?) :- ground(C?), ground(N?) | backed_after(Me?, St?, [gives(Y?, coin, C?, N?), gets(W?, coin, C?, N?)], B).
+exported procedure stays_backed_giving_coins(Value?, Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_giving_coins(Y, C, N, Me, St, B?) :- backed_after(Me?, St?, [gives(Y?, coin, C?, N?)], B).
+exported procedure stays_backed_redeeming(Value?, Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_redeeming(Y, C, W, Me, St, B?) :- ground(C?) | backed_after(Me?, St?, [gives(Y?, coin, C?, 1), gets(W?, coin, C?, 1)], B).
+exported procedure stays_backed_giving_coin(Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_giving_coin(Y, C, Me, St, B?) :- backed_after(Me?, St?, [gives(Y?, coin, C?, 1)], B).
+exported procedure stays_backed_giving_bonds(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_giving_bonds(Y, C, E, N, Me, St, B?) :- backed_after(Me?, St?, [gives(Y?, bond(E?), C?, N?)], B).
+exported procedure stays_backed_giving_bond(Value?, Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_giving_bond(Y, C, E, Me, St, B?) :- backed_after(Me?, St?, [gives(Y?, bond(E?), C?, 1)], B).
+
+exported procedure stays_backed_with(Value?, Value?, Agent?, Store?, YesNo).
+stays_backed_with(Y, R, Me, St, B?) :- ground(St?) | treasurers(St?, Ts), treasurer_role(Q), with_role(R?, Q?, Y?, Ts?, Us), backed(Me?, St?, Us?, [], B).
+exported procedure stays_backed_without(Value?, Agent?, Store?, YesNo).
+stays_backed_without(Y, Me, St, B?) :- ground(St?) | treasurers(St?, Ts), all_but(Y?, Ts?, Us), backed(Me?, St?, Us?, [], B).
+exported procedure stays_backed_alone(Agent?, Store?, YesNo).
+stays_backed_alone(Me, St, B?) :- backed(Me?, St?, [], [], B).
+
+%% "gives no Orga-coin or Orga-bond, and gives a treasurer's coin only to a treasurer, or for an Orga-coin or another treasurer's coin."
+%% A person keeps the guarantees by any act.
+exported procedure keeps_swapping(Value?, Value?, Value?, Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+keeps_swapping(Y, T, N, W, V, U, M, Me, St, B?) :- ground(Me?), ground(St?), ground(Y?), ground(V?) |
+    treasurers(St?, Ts), covers(U?, V?, Y?, Me?, Ts?, N?, M?, C), is_organisation(St?, O), keeps(O?, Me?, St?, Y?, T?, W?, C?, B).
+exported procedure keeps_giving(Value?, Value?, Value?, Agent?, Store?, YesNo).
+keeps_giving(Y, T, W, Me, St, B?) :- ground(St?) | is_organisation(St?, O), keeps(O?, Me?, St?, Y?, T?, W?, no, B).
+exported procedure keeps_redeeming(Value?, Value?, Value?, Agent?, Store?, YesNo).
+keeps_redeeming(Y, W, V, Me, St, B?) :- keeps_swapping(Y?, coin, 1, W?, V?, coin, 1, Me?, St?, B).
+exported procedure keeps_giving_coin(Value?, Value?, Agent?, Store?, YesNo).
+keeps_giving_coin(Y, W, Me, St, B?) :- keeps_giving(Y?, coin, W?, Me?, St?, B).
+exported procedure keeps_giving_bond(Value?, Value?, Agent?, Store?, YesNo).
+keeps_giving_bond(Y, W, Me, St, B?) :- keeps_giving(Y?, bond(any), W?, Me?, St?, B).
+
+exported procedure all_treasurers(Value?, Agent?, Store?, YesNo).
+all_treasurers(M, _, St, B?) :- ground(St?) | treasurers(St?, Ts), atoms # rows(vote, St?, Rs), atoms # firsts(Rs?, [M?], Xs), atoms # each_among(Ts?, Xs?, B).
+exported procedure other_treasurers(Value?, Value?, Agent?, Store?, YesNo).
+other_treasurers(X, M, _, St, B?) :- ground(St?) | treasurers(St?, Ts), all_but(X?, Ts?, Us), atoms # rows(vote, St?, Rs), atoms # firsts(Rs?, [M?], Xs), atoms # each_among(Us?, Xs?, B).
+
+%% --- The reserve ------------------------------------------------------------
+%% Whether the agent is backed after the moves, with its treasurers of today; and with the treasurers given.  A person has no reserve.
+procedure backed_after(Agent?, Store?, Moves?, YesNo).
+backed_after(Me, St, Ms, B?) :- ground(St?) | treasurers(St?, Ts), backed(Me?, St?, Ts?, Ms?, B).
+procedure backed(Agent?, Store?, Values?, Moves?, YesNo).
+backed(Me, St, Ts, Ms, B?) :- ground(St?) | is_organisation(St?, O), backed_1(O?, Me?, St?, Ts?, Ms?, B).
+procedure backed_1(YesNo?, Agent?, Store?, Values?, Moves?, YesNo).
+backed_1(no, _, _, _, _, yes).
+backed_1(yes, Me, St, Ts, Ms, B?) :- ground(Me?), ground(St?), ground(Ms?) |
+    atoms # rows(first_issued, St?, R1), atoms # rows(notes_issued, St?, R2), atoms # rows(bonds_issued, St?, R3), atoms # rows(recorded_account, St?, R4), atoms # rows(note, St?, R5),
+    ground_rows(R5?, N1, N2),
+    total(R1?, 0, I1), total(R2?, I1?, I2), total(R3?, I2?, I3), total(R4?, 0, A),
+    own(N1?, Me?, 0, H1), own_moves(Ms?, Me?, H1?, H2),
+    denomination(St?, D), coins_of_each(Ts?, D?, N2?, Ms?, Cs), kept(Cs?, K),
+    enough(I3?, H2?, A?, K?, B).
+procedure enough(Integer?, Integer?, Integer?, Integer?, YesNo).
+enough(I, H, A, K, yes) :- I? - H? =< A? + K? | true.
+enough(_, _, _, _, no) :- otherwise | true.
+procedure ground_rows(Rows?, Rows, Rows).
+ground_rows(Rs, Rs?, Rs?) :- ground(Rs?) | true.
+
+%% The sum of the last values of the rows.
+procedure total(Rows?, Integer?, Integer).
+total([], S, S?).
+total([R|Rs], S, Z?) :- integer(S?) | number_of(R?, N), S1 := S? + N?, total(Rs?, S1?, Z).
+procedure number_of(Values?, Integer).
+number_of([], 0).
+number_of([N], N?) :- integer(N?) | true.
+number_of([_|Vs], N?) :- otherwise | number_of(Vs?, N).
+%% The notes of the agent's own issue that it holds, of any type and denomination, and then after the moves.
+procedure own(Rows?, Agent?, Integer?, Integer).
+own([], _, S, S?).
+own([[Y, _, _, N]|Rs], Me, S, Z?) :- Y? =?= Me?, integer(N?), integer(S?) | S1 := S? + N?, own(Rs?, Me?, S1?, Z).
+own([_|Rs], Me, S, Z?) :- otherwise | own(Rs?, Me?, S?, Z).
+procedure own_moves(Moves?, Agent?, Integer?, Integer).
+own_moves([], _, S, S?).
+own_moves([gives(Y, _, _, N)|Ms], Me, S, Z?) :- Y? =?= Me?, integer(N?), integer(S?) | S1 := S? - N?, own_moves(Ms?, Me?, S1?, Z).
+own_moves([gets(Y, _, _, N)|Ms], Me, S, Z?) :- Y? =?= Me?, integer(N?), integer(S?) | S1 := S? + N?, own_moves(Ms?, Me?, S1?, Z).
+own_moves([_|Ms], Me, S, Z?) :- otherwise | own_moves(Ms?, Me?, S?, Z).
+%% The denomination of the coins that the agent issued, that of its account.
+procedure denomination(Store?, Value).
+denomination(St, D?) :- atoms # rows(issued_in, St?, Rs), first_value(Rs?, D).
+procedure first_value(Rows?, Value).
+first_value([[D|_]|_], D?).
+first_value([[]|_], none).
+first_value([], none).
+%% The coins of each treasurer that the agent holds after the moves, in increasing order.
+procedure coins_of_each(Values?, Value?, Rows?, Moves?, Ints).
+coins_of_each([], _, _, _, []).
+coins_of_each([T|Ts], D, Rs, Ms, Cs?) :- ground(T?), ground(D?), ground(Rs?), ground(Ms?) |
+    coins_of(Rs?, T?, D?, 0, S), coins_moved(Ms?, T?, D?, S?, C), coins_of_each(Ts?, D?, Rs?, Ms?, C1), insert(C?, C1?, Cs).
+procedure coins_of(Rows?, Value?, Value?, Integer?, Integer).
+coins_of([], _, _, S, S?).
+coins_of([[Y, coin, C, N]|Rs], T, D, S, Z?) :- Y? =?= T?, C? =?= D?, integer(N?), integer(S?) | S1 := S? + N?, coins_of(Rs?, T?, D?, S1?, Z).
+coins_of([_|Rs], T, D, S, Z?) :- otherwise | coins_of(Rs?, T?, D?, S?, Z).
+procedure coins_moved(Moves?, Value?, Value?, Integer?, Integer).
+coins_moved([], _, _, S, S?).
+coins_moved([gives(Y, coin, C, N)|Ms], T, D, S, Z?) :- Y? =?= T?, C? =?= D?, integer(N?), integer(S?) | S1 := S? - N?, coins_moved(Ms?, T?, D?, S1?, Z).
+coins_moved([gets(Y, coin, C, N)|Ms], T, D, S, Z?) :- Y? =?= T?, C? =?= D?, integer(N?), integer(S?) | S1 := S? + N?, coins_moved(Ms?, T?, D?, S1?, Z).
+coins_moved([_|Ms], T, D, S, Z?) :- otherwise | coins_moved(Ms?, T?, D?, S?, Z).
+procedure insert(Integer?, Ints?, Ints).
+insert(X, [], [X?]).
+insert(X, [Y|Ys], [X?, Y?|Ys?]) :- X? =< Y? | true.
+insert(X, [Y|Ys], [Y?|Zs?]) :- otherwise | insert(X?, Ys?, Zs).
+%% The sum of the coins, less those of the fraction f of the treasurers of whom the agent holds the most.
+procedure kept(Ints?, Integer).
+kept(Cs, S?) :- ground(Cs?) | length_of(Cs?, 0, L), fraction(P, Q), left_after(L?, P?, Q?, K), sum_first(K?, Cs?, 0, S).
+procedure left_after(Integer?, Integer?, Integer?, Integer).
+left_after(L, P, Q, K?) :- integer(L?), integer(P?), integer(Q?) | K := L? - (P? * L?) // Q?.
+procedure length_of(Ints?, Integer?, Integer).
+length_of([], L, L?).
+length_of([_|Xs], K, L?) :- integer(K?) | K1 := K? + 1, length_of(Xs?, K1?, L).
+procedure sum_first(Integer?, Ints?, Integer?, Integer).
+sum_first(K, [C|Cs], S, Z?) :- integer(K?), K? > 0, integer(C?), integer(S?) | K1 := K? - 1, S1 := S? + C?, sum_first(K1?, Cs?, S1?, Z).
+sum_first(_, _, S, S?) :- otherwise | true.
+
+%% --- The treasurers ---------------------------------------------------------
+procedure treasurer_role(Value).
+treasurer_role('Treasurer').
+procedure is_organisation(Store?, YesNo).
+is_organisation(St, B?) :- atoms # rows(organisation, St?, Rs), some_row(Rs?, B).
+procedure some_row(Rows?, YesNo).
+some_row([], no).
+some_row([_|_], yes).
+procedure treasurers(Store?, Values).
+treasurers(St, Ts?) :- atoms # rows(has_role, St?, Rs), treasurer_role(Q), atoms # firsts(Rs?, [Q?], Ts).
+procedure with_role(Value?, Value?, Value?, Values?, Values).
+with_role(R, Q, Y, Ts, [Y?|Us?]) :- R? =?= Q?, ground(Y?) | all_but(Y?, Ts?, Us).
+with_role(_, _, _, Ts, Ts?) :- otherwise | true.
+procedure all_but(Value?, Values?, Values).
+all_but(_, [], []).
+all_but(X, [Y|Ys], Zs?) :- X? =?= Y? | all_but(X?, Ys?, Zs).
+all_but(X, [Y|Ys], [Y?|Zs?]) :- otherwise | all_but(X?, Ys?, Zs).
+
+%% --- The guarantees ---------------------------------------------------------
+%% keeps(O, Me, St, Y, T, W, C, B): O is whether the agent is an organisation; it gives Y-notes of type T to W, and C is whether what it gets covers them.
+procedure keeps(YesNo?, Agent?, Store?, Value?, Value?, Value?, YesNo?, YesNo).
+keeps(no, _, _, _, _, _, _, yes).
+keeps(yes, Me, _, Y, _, _, _, no) :- Y? =?= Me? | true.
+keeps(yes, Me, St, Y, coin, W, C, B?) :- Y? =?\= Me? | treasurers(St?, Ts), ground_values_2(Ts?, T1, T2), atoms # among(Y?, T1?, G), atoms # among(W?, T2?, A), keeps_1(G?, A?, C?, B).
+keeps(yes, _, _, _, _, _, _, yes) :- otherwise | true.
+procedure ground_values_2(Values?, Values, Values).
+ground_values_2(Vs, Vs?, Vs?) :- ground(Vs?) | true.
+%% A treasurer's coin; it goes to a treasurer; it is covered.
+procedure keeps_1(YesNo?, YesNo?, YesNo?, YesNo).
+keeps_1(no, _, _, yes).
+keeps_1(yes, yes, _, yes).
+keeps_1(yes, no, C, C?).
+%% The agent gets M V-notes of type U for N Y-coins: they cover them if they are coins of the agent or of another treasurer, and as many.
+procedure covers(Value?, Value?, Value?, Agent?, Values?, Value?, Value?, YesNo).
+covers(coin, V, _, Me, _, N, M, yes) :- V? =?= Me?, integer(N?), integer(M?), N? =< M? | true.
+covers(coin, V, Y, _, Ts, N, M, B?) :- V? =?\= Y?, integer(N?), integer(M?), N? =< M? | atoms # among(V?, Ts?, B).
+covers(_, _, _, _, _, _, _, no) :- otherwise | true.

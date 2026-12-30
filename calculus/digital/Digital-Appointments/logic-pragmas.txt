@@ -1,0 +1,3 @@
+Digital Appointments
+Digital Appointments inherits from Digital Booking.
+A resource is the time of a *provider*, an officer of the organisation.

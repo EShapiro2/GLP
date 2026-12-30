@@ -1,0 +1,9 @@
+Warnings
+Interface pragmas.
+Look: ⚠️, governance
+Warn: Alice [Warn] <case>
+Answer: Bob [Answer] <text>
+Withdrawal: Alice [Withdraw]
+  Carol [Annul] <motion>
+Expel: Alice [Expel]
+  Carol [Officer expel]

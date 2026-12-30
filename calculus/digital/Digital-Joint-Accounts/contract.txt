@@ -1,0 +1,2 @@
+Digital Joint Accounts
+Digital Joint Accounts inherits Joint Accounts, and inherits from Digital Coins.

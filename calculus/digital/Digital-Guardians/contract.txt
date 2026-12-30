@@ -1,0 +1,2 @@
+Digital Guardians
+Digital Guardians inherits Guardians, and inherits from Digital Ward and Digital Friendship.

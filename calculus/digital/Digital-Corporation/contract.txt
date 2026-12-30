@@ -1,0 +1,2 @@
+Digital Corporation
+Digital Corporation inherits Corporation, and inherits from Digital Financial Organisation.

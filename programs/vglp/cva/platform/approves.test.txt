@@ -1,0 +1,9 @@
+
+%% An approval by a draw from the number of the attempt: a person says yes four times of five, and yes to each hello.
+procedure approve(Agent?, About?, Inputs).
+approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
+approve(_, attempt(e(P, K, A), G), [approval(attempt(e(P?, K?, A?), G?), B?)]) :- integer(K?), integer(A?), ground(P?), ground(G?) |
+    D := (K? * 7) + (A? * 3) + 11, random(D?, 5, V, _), says(V?, B).
+procedure says(Integer?, YesNo).
+says(1, no).
+says(_, yes) :- otherwise | true.

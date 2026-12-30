@@ -1,0 +1,24 @@
+Guardians
+Interface pragmas.
+Guardianships: those Alice is a guardian of.
+Create: Alice [Create] <name>
+Guardian decisions: Carol [Make guardian]
+  Bob: Carol asks you to be a guardian of the ward Wendy.
+  Alice [Make ward guardian]
+  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.
+  Carol [End guardian]
+  Bob [Resign] [Guardian unfriend]
+  Alice [Allow] <act> [Disallow] <act>
+Ward and person: Alice [Ward acquaint]
+  Bob: Alice wishes that you and her ward Wendy know each other.
+  Alice [Ward befriend]
+  Bob: Alice asks that you and her ward Wendy befriend.
+  Alice [Ward unfriend]
+  Bob [Unfriend]
+  Alice [Person unfriend]
+Wards: Alice [Wards acquaint]
+  Bob: Alice wishes that her ward Wendy and your ward Will know each other.
+  Alice [Wards befriend]
+  Bob: Alice asks that Wendy and your ward Will befriend.
+  Alice [Wards of one guardian befriend]
+Retire: Alice [Retire]

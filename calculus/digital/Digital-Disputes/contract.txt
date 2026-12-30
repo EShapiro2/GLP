@@ -1,0 +1,2 @@
+Digital Disputes
+Digital Disputes inherits Disputes, and inherits from Digital Organisation.

@@ -1,0 +1,3 @@
+Digital Bank
+Digital Bank inherits from Digital Financial Organisation.
+A *bank* is an organisation whose business is issuing coins and bonds against the coins and bonds it holds.

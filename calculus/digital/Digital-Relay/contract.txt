@@ -1,0 +1,2 @@
+Digital Relay
+Digital Relay inherits Relay, and inherits from Digital Friendship.

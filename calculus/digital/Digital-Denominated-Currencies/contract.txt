@@ -1,0 +1,2 @@
+Digital Denominated Currencies
+Digital Denominated Currencies inherits Denominated Currencies, and inherits from Digital Bonds and Digital Denominated Coins.

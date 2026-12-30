@@ -41,7 +41,7 @@ fr(no, no, _, B, B?).
 
 procedure better(WEdge?, BestW?, BestW).
 better(E, none, best(E?)).
-better(we(X, Y, W), best(we(X2, Y2, W2)), best(we(X?, Y?, W?))) :- W? < W2? | true.
+better(we(X, Y, W), best(we(_, _, W2)), best(we(X?, Y?, W?))) :- W? < W2? | true.
 better(we(_, _, W), best(we(X2, Y2, W2)), best(we(X2?, Y2?, W2?))) :- W? >= W2? | true.
 
 procedure mem(CList?, Constant?, Ans).

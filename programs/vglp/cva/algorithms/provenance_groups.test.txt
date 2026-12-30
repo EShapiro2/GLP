@@ -1,0 +1,1 @@
+judges_message("hello", "bob", "wendy", [rel(ward, [[]]), rel(has_guardian, [["alice"]]), rel(friend, [["alice"], ["bob"]]), rel(allowed, [['WardEnd'], ['WardSign'], ['WardForward'], ['AgentMessage']]), rel(item, [["hello"]])], J1). %% no

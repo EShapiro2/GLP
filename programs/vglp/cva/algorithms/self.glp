@@ -1,0 +1,56 @@
+%% The algorithms of the computable phrases of the contracts (IVMAT, Appendix B, "Computable phrases"): a module for each contract that declares such a phrase, written by the owner of the contract.  The form is in ../compiler/README.md, "The algorithms of the computable phrases".
+%% The types here are those of a compiled program.  The compiler copies the modules that a program needs beside it, and their types are then those of the program, whose Value has the terms of its contracts.
+%% A value: a constant, or a term of the contracts.  A signed term is a constant, the string of type SignedTerm that sign/3 gives, and so are a key and a hash.
+%% A value with parts is parts(Ps): each part has its name, as price, and its value.  A part is found by its name.  The type is recursive, so such a value is in no head of an act with a guard (the Calculus, W6).
+%% The types of GO have fixed fields.  A new value of a guarded act has no agent in it (the Calculus, W8), so the bylaws name an organ by the hash of its public key.
+%%   bylaws(Purpose, E1, ..., E16)                                    of Organisation (organisation.glp).
+%%   listing(Good, Delivery, Price, Deposit, Fee, Cancellation)       of Community Market.  Good and Delivery are texts.
+%%   job(Work, Deadline, Price, Deposit, Fee, Cancellation)           of Gigs.  Work is a text, and Deadline a date.
+%%   lodging(Place, First, Last, Price, Deposit, Fee, Cancellation)   a listing of Lodging.  First and Last are the dates of the first and the last night, and Price is that of a night.
+%%   ad(Message, Profile, Currency, Budget, View, Click, Cap)         of Ads.
+%%   profile(F1, ..., F8)                                             of a member and of an ad, in Ads.
+Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws(Value) ; to_admit(Value) ; to_expel(Value) ; to_set_stake(Value)
+         ; bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry)
+         ; listing(Constant, Constant, Integer, Integer, Integer, Integer)
+         ; job(Constant, Integer, Integer, Integer, Integer, Integer)
+         ; lodging(Constant, Integer, Integer, Integer, Integer, Integer, Integer)
+         ; ad(Constant, Profile, Constant, Integer, Integer, Integer, Integer)
+         ; profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact)
+         ; post(Constant, Constant, Stated).
+%% The same types with their names, for the arguments that a contract declares by them.
+Bylaws  ::= bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry).
+%% A text of Organisation: the bylaws, or a deed, which is a constant.
+Text    ::= Constant ; Bylaws.
+Listing ::= listing(Constant, Constant, Integer, Integer, Integer, Integer).
+Job     ::= job(Constant, Integer, Integer, Integer, Integer, Integer).
+Lodging ::= lodging(Constant, Integer, Integer, Integer, Integer, Integer, Integer).
+Ad      ::= ad(Constant, Profile, Constant, Integer, Integer, Integer, Integer).
+Profile ::= profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact).
+Part   ::= part(Constant, Value).
+Parts  ::= [] ; [Part | Parts].
+Values ::= [] ; [Value | Values].
+%% An entry of the bylaws.  Of two entries of one name the first holds.
+%%   rule(Act, Who, Votes)                 those who vote on the act and may take it, and how many votes decide it.
+%%   number(Name, N)                       a number that the bylaws name, as the bound of Booking.
+%%   resource(Name, From, Length, Slots)   a resource of Booking (booking.glp).
+Entry   ::= none ; rule(Constant, Who, Votes) ; number(Constant, Integer) ; resource(Constant, Integer, Integer, Integer).
+Entries ::= [] ; [Entry | Entries].
+Who     ::= participant ; officer ; role(Constant) ; organ(Constant).
+Votes   ::= any ; majority ; all ; at_least(Integer).
+%% A value of a profile with its name, as fact(town, haifa).
+Fact    ::= none ; fact(Constant, Constant).
+Facts   ::= [] ; [Fact | Facts].
+%% An agent is its public key, a constant.
+Agent  ::= Constant.
+YesNo  ::= yes ; no.
+%% The atoms of the local state of an agent: for each predicate its rows, one for each atom, of the arguments of the atom without its agent.
+Rows   ::= [] ; [Values | Rows].
+Rel    ::= rel(Constant, Rows).
+Store  ::= [] ; [Rel | Store].
+%% The answer of a functional phrase: its last argument, or none.
+Bound  ::= unbound ; bound(Value).
+%% A post of GM has the public key of a meeting key, the hash of the public key of a rendezvous server, and what it states (posts.glp).  Stated has what the posts of each contract state, and the test of a contract says no to a post of another.
+Post    ::= post(Constant, Constant, Stated).
+Stated  ::= Constant ; profile(Eight_words, Eight_words) ; vacancy(Eight_words, Eight_words) ; candidacy(Eight_words, Eight_words) ; service(Eight_words) ; need(Eight_words) ; loan(Eight_words) ; gift(Eight_words) ; wish(Eight_words) ; plan(Constant, Constant, Constant, Eight_words, Eight_words) ; loss(Eight_words) ; find(Eight_words) ; commute(Constant, Constant, Role) ; home(Eight_words, Eight_words, Eight_words, Eight_words) ; offer(Eight_words, Listing) ; request(Eight_words, Integer).
+Eight_words ::= words(Constant, Constant, Constant, Constant, Constant, Constant, Constant, Constant).
+Role    ::= drives ; rides ; either.

@@ -2,8 +2,8 @@
 """deadline_control.py --- controls of Warnings' Expel deadline (Grassroots-Audit #136), on the schema as printed.
 
 Reads the condition of sas(expel, ...) and sas(officer_expel, ...) in Warnings.glp beside this file, as
-calculus/tools/adopt.py prints it --- cardinality([X1, EnoughD], atom(warning_on, [Orga, X1, Bob, num(EnoughD)]),
-gt(num(Today), plus(num(EnoughD), num(P)))), num(Enough)), ge(num(Enough), num(K)) --- and evaluates it on states of
+calculus/tools/adopt.py prints it --- ge(cardinality([X1, TwoD], atom(warning_on, [Orga, X1, Bob, num(TwoD)]),
+gt(num(Today), plus(num(TwoD), num(P)))), num(K)) --- and evaluates it on states of
 warnings, each a person and the date of the warning, at a date Today.  Prints one line per control, "<name> ok" or
 "<name> WRONG", and exits 1 if any is wrong.  Standard library only.
 """
@@ -15,17 +15,16 @@ src = open(os.path.join(HERE, "Warnings.glp")).read()
 
 def condition(act):
     line = next(l for l in src.split("\n") if l.strip().startswith("sas(%s," % act))
-    m = re.search(r"cardinality\(\['X1', 'EnoughD'\], atom\(warning_on, \['Orga', 'X1', 'Bob', num\('EnoughD'\)\]\), "
-                  r"gt\(num\('Today'\), plus\(num\('EnoughD'\), num\((\d+)\)\)\)\), num\('Enough'\)\), "
-                  r"ge\(num\('Enough'\), num\((\d+)\)\)", line)
+    m = re.search(r"ge\(cardinality\(\['X1', 'TwoD'\], atom\(warning_on, \['Orga', 'X1', 'Bob', num\('TwoD'\)\]\), "
+                  r"gt\(num\('Today'\), plus\(num\('TwoD'\), num\((\d+)\)\)\)\), num\((\d+)\)\)", line)
     if not m:
         sys.exit("deadline_control.py: the condition of %s is not the counted one this control reads" % act)
     return int(m.group(1)), int(m.group(2))
 
 
 def enabled(act, warnings, today):
-    """warnings: [(person, date)] that Orga holds to Bob; the act is enabled when Enough, the number of persons whose
-    warning was given more than P days before Today, is at least K."""
+    """warnings: [(person, date)] that Orga holds to Bob; the act is enabled when the number of persons whose
+    warning was given more than P days before Today is at least K."""
     p, k = condition(act)
     enough = len({x for x, d in warnings if today > d + p})
     return enough >= k

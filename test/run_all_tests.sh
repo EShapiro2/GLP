@@ -68,7 +68,7 @@ MODED="$GLP_DIR/programs/tests/moded_types"
 # red nor a rot, and Section Q's rot guard reads only the KNOWN_RED entries of
 # the half that ran.  Every section stands alone: the REPL build below is made
 # for every run, and the asset step is QF's own.
-ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR"
+ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR LOAD"
 FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE OR"
 GLP_SECTIONS="${GLP_SECTIONS:-all}"
 RUN_FAST=0
@@ -7533,6 +7533,59 @@ rm -f "$CVA_NAMES"
 unset CONTRACT_NAMES
 echo ""
 
+# =============================================================================
+# Section VG, continued: the mapping from volition-guarded implications to
+# communicating ones (IVMAT, Section 3), and the check of the voters (Section
+# 6), cvgi.glp, held to what its test in
+# Python printed (programs/tests/vglp/cvgi/README.md), with the check of each
+# implication and random runs by the propositions of IVMAT, Section 4.
+# =============================================================================
+echo "=== Section VG: The mapping to communicating implications ==="
+echo ""
+
+CVGI="$GLP_DIR/programs/tests/vglp/cvgi"
+cvgi_tmp=$(mktemp -d "${TMPDIR:-/tmp}/cvgi.XXXXXX")
+for cvgi_n in friendship no_guard recipient coins; do
+    { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
+    cvgi_same=$(python3 "$CVA/compiler/cvgi_compare.py" "$CVGI/$cvgi_n.cvgi" "$cvgi_tmp/$cvgi_n.out" 2>&1 | tail -3)
+    check "CVGI $cvgi_n: cvgi.glp prints what cvgi.py printed" "; 0 differences; 0 literals printed twice" "$cvgi_same"
+    cvgi_ok=$(python3 "$CVA/compiler/cvgi_check.py" "$CVGI/$cvgi_n.cvgi" 2>&1 | tail -3)
+    check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
+done
+check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
+for cvgi_n in friendship payment overdue renewed computed counted one_agent message; do
+    { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
+    cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
+    cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
+    check "CVGI $cvgi_n: the check of the voters in GLP finds the recipients that its test in Python finds" "^<$cvgi_py>$" "<$cvgi_glp>"
+    check "CVGI $cvgi_n: the check of the voters succeeds" "succeeds" "$(cat "$cvgi_tmp/$cvgi_n.voters")"
+done
+check "CVGI friendship: the person introduced is a recipient of an introduction" "recipient(digital_acquaintance_2, Carol)" "$(cat "$cvgi_tmp/friendship.voters")"
+check "CVGI payment: the payee is a recipient of the payment" "recipient(payment_2, Bob)" "$(cat "$cvgi_tmp/payment.voters")"
+check_not "CVGI overdue: the payee votes on the payment, which a mark of his forbids" "recipient(payment_2" "$(cat "$cvgi_tmp/overdue.voters")"
+check_not "CVGI renewed: the payee votes on the payment, since a renewal adds the payer's atom again" "recipient(payment_2" "$(cat "$cvgi_tmp/renewed.voters")"
+check_not "CVGI computed: the payee votes on the payment, since a phrase of his act is computed from his credits" "recipient(payment_2" "$(cat "$cvgi_tmp/computed.voters")"
+check_not "CVGI counted: the payee votes on the payment, since it requires a counted atom of him" "recipient(payment_2" "$(cat "$cvgi_tmp/counted.voters")"
+check_not "CVGI one_agent: the person who joins votes, since the invited may be one agent with the inviter" "recipient(q_3" "$(cat "$cvgi_tmp/one_agent.voters")"
+check "CVGI message: the receiver of a message is its recipient, though the sender may be the receiver" "recipient(p_2, Bob)" "$(cat "$cvgi_tmp/message.voters")"
+rm -rf "$cvgi_tmp"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
+check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/no_guard.cvgi" no_guard --runs 10 --seed 1 2>&1 | tail -3)
+check "CVGI no_guard: 10 random runs, an act with no guard removes the wills of its volition" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 3 --seed 1 2>&1 | tail -3)
+check "CVGI coins: 3 random runs, with counted atoms and one agent for several variables" "3 runs of coins, 0 with a failure" "$cvgi_runs"
+algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")
+check "The algorithms of the computable phrases: each goal of each NAME.test.txt gives its value (IVMAT, Appendix B)" "^exit 0$" "$algs_out"
+prag_out=$(sh "$CVA/platform/pragmas_test.sh" 2>&1; echo "exit $?")
+check "The reader of the pragmas by Appendix B of IVMAT: four contracts, and each planted fault is found" "^exit 0$" "$prag_out"
+type_out=$(sh "$CVA/platform/types_test.sh" 2>&1; echo "exit $?")
+check "The types of the values in the acts, by W6 and W8 of the Calculus: a wrong type is named with its act" "^exit 0$" "$type_out"
+plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
+check "The programs of six contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
+app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
+check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
+echo ""
 
 fi  # Section VG
 
@@ -12181,6 +12234,11 @@ gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "ex
 for gce_n in App Friendship Groups Chess; do
     check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
 done
+# The tools that print them, on small contracts made up in the test: a subcontract has the acts of its supercontracts,
+# a functional phrase gives its last value, and a start screen has the questions (programs/gce/ui/tools/checks.py).
+gce_uic=$(python3 "$GLP_DIR/programs/gce/ui/tools/checks.py" 2>&1; echo "exit $?")
+check_not "GCE: the tools of the UI layer on made-up contracts" "FAILED" "$gce_uic"
+check "GCE: checks.py of the UI layer exits 0" "^exit 0$" "$gce_uic"
 echo ""
 fi  # Section GCE
 
@@ -12378,6 +12436,58 @@ or_contracts=$(cd "$GLP_DIR" && python3 -I tools/myenglish/contracts_check.py 2>
 check "OR: no contract has more failures of the text check than contracts-known.tsv gives it" "^exit 0$" "$or_contracts"
 echo ""
 fi  # Section OR
+
+if _section LOAD; then
+# =============================================================================
+# Section LOAD: every program directory of programs/ loads, and the corrected programs of P99 answer
+# =============================================================================
+#
+# No test loaded programs/p99 until 2026-12-29: seven of its programs named a
+# variable that they did not use, or read one twice with no guard that grounds
+# it, and did not load since the check of SRSW ran on each linked program
+# (36974729f, 2026-09-18).  So each directory under programs/ whose self.glp
+# exports a procedure is loaded here, four at a time.  Left out: programs/tests,
+# whose directories have their own sections and some of which are to be refused,
+# and the platforms and plays of programs/social/spm, which are parts of the
+# program programs/social/spm and call its modules.
+echo "=== Section LOAD: every program directory loads ==="
+echo ""
+load_dirs=$(cd "$GLP_DIR" && git ls-files programs | grep '/self\.glp$' | grep -v -e '^programs/self\.glp$' -e '^programs/tests/' -e '^programs/social/spm/gsg/' -e '^programs/social/spm/secure_gsg/' | while IFS= read -r f; do grep -q '^exported procedure' "$f" && dirname "$f"; done)
+load_out=$(printf '%s\n' "$load_dirs" | xargs -P 4 -I DIR sh -c 'o=$(printf "%s\n:quit\n" "$1/DIR" | "$2" 2>&1); case $o in *"Loaded program"*) echo "loaded DIR" ;; *) echo "refused DIR" ;; esac' sh "$GLP_DIR" "$REPL_RUN")
+for d in $load_dirs; do check "LOAD $d loads" "^loaded $d\$" "$load_out"; done
+
+load_misc=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/misc
+knights_tour(5, 1, 1, R).
+von_koch([a, b, c], [e(a, b), e(b, c)], N).
+:limit 20000000
+sudoku([5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9], S).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P91, a knight's tour of 25 squares" "R = found(\[k(1, 1), k(2, 3)\(, k([1-5], [1-5])\)\{23\}\])" "$load_misc"
+check "LOAD P92, the graceful numbers of a path of three" "N = found(\[nn(a, 2), nn(b, 1), nn(c, 3)\])" "$load_misc"
+check "LOAD P97, a sudoku" "S = found(\[5, 3, 4, 6, 7, 8, 9, 1, 2, 6, 7, 2, 1, 9, 5, 3, 4, 8, 1, 9, 8, 3, 4, 2, 5, 6, 7, 8, 5, 9, 7, 6, 1, 4, 2, 3, 4, 2, 6, 8, 5, 3, 7, 9, 1, 7, 1, 3, 9, 2, 4, 8, 5, 6, 9, 6, 1, 5, 3, 7, 2, 8, 4, 2, 8, 7, 4, 1, 9, 6, 3, 5, 3, 4, 5, 2, 8, 6, 1, 7, 9\])" "$load_misc"
+load_graphs=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/graphs
+paths(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), a, c, P).
+spanning_trees(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), S).
+mst(wgraph([a, b, c], [we(a, b, 3), we(b, c, 1), we(a, c, 2)]), T).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P81, the two paths of a triangle" "P = \[\[a, c\], \[a, b, c\]\]" "$load_graphs"
+check "LOAD P83, the three spanning trees of a triangle" "S = \[\[e(a, b), e(b, c)\], \[e(a, b), e(a, c)\], \[e(a, c), e(b, c)\]\]" "$load_graphs"
+check "LOAD P84, the lightest spanning tree" "T = \[we(b, c, 1), we(a, c, 2)\]" "$load_graphs"
+load_btrees=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/btrees
+hbal_tree_nodes(4, H).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P60, the four height-balanced trees of four nodes" "H = \[t(x, t(x, t(x, nil, nil), nil), t(x, nil, nil)), t(x, t(x, nil, t(x, nil, nil)), t(x, nil, nil)), t(x, t(x, nil, nil), t(x, t(x, nil, nil), nil)), t(x, t(x, nil, nil), t(x, nil, t(x, nil, nil)))\]" "$load_btrees"
+echo ""
+fi  # Section LOAD
 
 # =============================================================================
 # SUMMARY

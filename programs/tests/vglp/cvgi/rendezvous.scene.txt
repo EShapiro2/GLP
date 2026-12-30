@@ -1,0 +1,8 @@
+
+%% A scene in which Alice signs a link of her ward's server: her name is the key of the agent of the test, with which alone the runtime signs.
+exported procedure signs_a_link.
+signs_a_link :- self_key(K), key_name(K?, A), signs_a_link_1(A?).
+procedure key_name(Key?, Agent).
+key_name(K, K?).
+procedure signs_a_link_1(Agent?).
+signs_a_link_1(A) :- ground(A?) | scene([actor(A?, is_person, [clock(1), undertakes_it, press('Acquaint', [], [bob]), new_key(wendy), press('Create', [], ['Wendy']), press('Open server', [wendy], []), press('Sign link', [wendy], []), press('Invite by link', [wendy], [])]), actor(bob, is_person, [clock(1), undertakes_it, say(any, yes)]), actor(wendy, is_operated, [clock(1)])]).

@@ -1,0 +1,21 @@
+Websites
+Websites is a subcontract of Friendship.
+A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
+Alice and Bob are persons, Page and Old pages, Path a path, Vis a visibility.
+1. ■ Open: Alice may open her website with the homepage Page, provided Alice is a person and Alice has as a first homepage Page.
+2. ■ Pages. Publish: Alice may publish Page under Path as Vis, provided Alice is a person, Alice has opened her website and Alice does not read Path as the empty path. Supersede: Alice may replace Old under Path as Vis by Page, provided Alice is a person. Supersede homepage: Alice may replace her homepage Old by Page, provided Alice is a person. Retract: Alice may retract Page under Path as Vis, provided Alice is a person.
+3. ■ Read: Bob may ask Alice for the page under Path, provided Bob is a person and Alice and Bob are friends. Send: Alice sends Bob Page under Path, provided Alice and Bob are friends, Alice has the request of Bob for the page under Path and Alice has the page Page under Path as Vis. Read homepage: Bob may ask for the homepage of Alice, provided Bob is a person and Alice and Bob are friends. Send homepage: Alice sends Bob the homepage Page, provided Alice and Bob are friends, Alice has the homepage request of Bob and Alice has the homepage Page.
+Logic pragmas.
+Vocabulary: x has opened x's website = website(x); x has the homepage t = homepage(x,t); x has the page t under p as v = page(x,t,p,v); y has received t under p from x = read_page(y,x,p,t); y has received the homepage t of x = read_homepage(y,x,t); x has the request of y for the page under p = page_request(x,y,p); x has the homepage request of y = homepage_request(x,y); x has as a first homepage t = first_homepage(x,t); x reads p as the empty path = empty_path(x,p).
+p is unused by x: x does not have the page any under p as any.
+After x opens x's website with the homepage t, which requires that x has not opened x's website: x has opened x's website and x has the homepage t.
+After x publishes t under p as v, which requires that p is unused by x: x has the page t under p as v.
+After x replaces s under p as v by t: no longer x has the page s under p as v and x has the page t under p as v.
+After x replaces x's homepage s by t: no longer x has the homepage s and x has the homepage t.
+After x retracts t under p as v: no longer x has the page t under p as v.
+After y asks x for the page under p, which requires that x does not have the request of y for the page under p: x has the request of y for the page under p.
+After x sends y t under p: no longer x has the request of y for the page under p and y has received t under p from x.
+After y asks for the homepage of x, which requires that x does not have the homepage request of y: x has the homepage request of y.
+After x sends y the homepage t: no longer x has the homepage request of y and y has received the homepage t of x.
+Computable: x has as a first homepage t; x reads p as the empty path.
+Functional: x has as a first homepage t.

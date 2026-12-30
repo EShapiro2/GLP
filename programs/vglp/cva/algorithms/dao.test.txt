@@ -1,0 +1,4 @@
+dao_majority_for(p, d, x, [rel(listed,[[x,d],[y,d],[z,d],[w,e]]), rel(vote_for,[[x,p,d,x],[y,p,d,x],[w,p,d,x]])], R5). %% yes
+dao_majority_for(p, d, x, [rel(listed,[[x,d],[y,d],[z,d],[v,d]]), rel(vote_for,[[x,p,d,x],[y,p,d,x],[w,p,d,x]])], R6). %% no
+dao_majority_against(p, d, x, [rel(listed,[[x,d]]), rel(vote_for,[[x,p,d,x]])], R7). %% no
+dao_majority_against(p, d, x, [rel(listed,[[x,d]]), rel(vote_against,[[x,p,d,x]])], R1). %% yes

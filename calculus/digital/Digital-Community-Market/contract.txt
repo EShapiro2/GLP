@@ -1,0 +1,2 @@
+Digital Community Market
+Digital Community Market inherits Community Market, and inherits from Digital Community Network, Digital Overlay and Digital Recommendations.

@@ -4,23 +4,27 @@
  *
  * Given the platform the contract compiles to, it numbers each place as the platform's request does and takes
  * the proposer's place from the platform's request widget (platform.js); otherwise from the contract's schemas.
- * Given a UI style, it refuses one its checker refuses (Proposition 3: no UI style loses an option) and writes
+ * Given a UI style, it refuses one its checker refuses (the paper's prop:look: no UI style loses an option) and writes
  * the look of each typed place, each list and each action beside it, and the look of the whole app.
- * It refuses a description with errors, and one that is not complete (Proposition 1).  What it writes names
+ * It refuses a description with errors, and one that is not complete (prop:cover).  What it writes names
  * each act by its schema and each place by its number in the act's request, the I-th argument of the
  * request being the I-th of the act's places; the app finds the rest in the contract its platform declares.
  */
 const fs = require('fs'), G = require('./ui.js');
 
-function compile(sim, text, platformText, lookText) {
+/* tell: what is given each warning of the two checkers, which are of the UI structure and the UI style and not of the
+ * printed description */
+function compile(sim, text, platformText, lookText, tell = () => {}) {
   const plat = platformText ? require('./platform.js').read(platformText) : null;
   const warnings = [];
   const spec = {acts: G.acts(sim), vocab: sim.vocab, env: sim.env, personal: G.personal(sim)};
   const P = G.resolve(spec, G.read(text)), R = G.check(spec, P.ui);
   if (P.errors.length) throw new Error(P.errors.map(e => 'line ' + e.line + ': ' + e.msg).join('\n'));
-  if (!R.complete) throw new Error('not complete: ' + Object.values(R.acts).filter(a => !a.covered).map(a => a.button).join(', '));
+  if (!R.complete) throw new Error('not complete: ' + (R.inbox ? [] : ['the start screen has no QUESTIONS']).concat(Object.values(R.acts).filter(a => !a.covered).map(a => a.button)).join(', '));
   const LK = G.readLook(lookText || ''), LR = G.checkLook(spec, P.ui, LK, require('./pictures.js'));
   if (!LR.ok) throw new Error('the look: ' + LR.errors.map(e => 'line ' + e.line + ': ' + e.msg).join('\n'));
+  for (const w of R.placement) tell('the UI structure, line ' + w.line + ': ' + w.msg);
+  for (const w of LR.warnings) tell('the UI style, line ' + w.line + ': ' + w.msg);
   let AT = null;
   /* a button's look: the style's sentences on it, then those kept to the screen it is on ("Join ON Group") */
   const lookOf = n => { const r = Object.assign({}, LK.of[n] || {}, (AT && LK.of[n + ' ON ' + AT]) || {}); if (!Object.keys(r).length) return null; return Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'line' && !k.endsWith('Line'))); };
@@ -62,6 +66,8 @@ function compile(sim, text, platformText, lookText) {
       for (let k = 1; k <= arity; k++) {
         if (k === me || places[k]) continue;
         const nm = pa ? pa.names[k - 1] : a.names[k - 1];
+        /* a value a function of the contract gives (the first position) is the platform's to compute */
+        if (sch && (sch.derived || []).includes(nm)) continue;
         const e = sch && (sch.pre || []).find(x => (sim.env || []).includes(x.p) && !x.neg && x.args[0] === who && x.args.slice(1).includes(nm));
         if (e) places[k] = {env: e.p, name: nm};
       }
@@ -101,5 +107,5 @@ function compile(sim, text, platformText, lookText) {
 module.exports = compile;
 if (require.main === module) {
   const args = process.argv.slice(2), li = args.indexOf('--style'), look = li >= 0 ? fs.readFileSync(args.splice(li, 2)[1], 'utf8') : null;
-  process.stdout.write(JSON.stringify(compile(JSON.parse(fs.readFileSync(args[0])), fs.readFileSync(args[1], 'utf8'), args[2] ? fs.readFileSync(args[2], 'utf8') : null, look), null, 1) + '\n');
+  process.stdout.write(JSON.stringify(compile(JSON.parse(fs.readFileSync(args[0])), fs.readFileSync(args[1], 'utf8'), args[2] ? fs.readFileSync(args[2], 'utf8') : null, look, w => process.stderr.write('warning: ' + w + '\n')), null, 1) + '\n');
 }

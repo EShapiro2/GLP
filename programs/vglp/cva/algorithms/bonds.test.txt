@@ -1,0 +1,4 @@
+has_come(3, ann, [rel(time,[[4320]])], R1). %% yes
+has_come(3, ann, [rel(time,[[4319]])], R2). %% no
+has_come(0, ann, [rel(time,[[0]])], R3). %% yes
+has_come(0, ann, [], R4). %% no
