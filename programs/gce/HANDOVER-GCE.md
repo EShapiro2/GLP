@@ -1,4 +1,4 @@
-# GCE handover (GCE T7, after its 4th compaction, 2026-12-29 23:00 UTC)
+# GCE handover (GCE T7, after its 5th compaction, 2026-12-30 04:10 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.  The next thread is GCE T8.
 
