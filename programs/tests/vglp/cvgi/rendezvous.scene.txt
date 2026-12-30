@@ -6,3 +6,16 @@ procedure key_name(Key?, Agent).
 key_name(K, K?).
 procedure signs_a_link_1(Agent?).
 signs_a_link_1(A) :- ground(A?) | scene([actor(A?, is_person, [clock(1), undertakes_it, press('Acquaint', [], [bob]), new_key(wendy), press('Create', [], ['Wendy']), press('Open server', [wendy], []), press('Sign link', [wendy], []), press('Invite by link', [wendy], [])]), actor(bob, is_person, [clock(1), undertakes_it, say(any, yes)]), actor(wendy, is_operated, [clock(1)])]).
+%% A scene in which Alice registers a link and presents it herself, which the server refuses; Bob then presents it, and the server gives Alice and Bob the address of each other by it; Bob and Carol present it again, and the server refuses them, since the link is spent.  The test makes the link by link_at, with the serial and the minute that Alice's app has: the signature of a term by a key is always the same.
+imported procedure rendezvous#link_at(PeerAddress?, Agent?, Value?, Value?, Integer?, Bound).
+exported procedure uses_a_link.
+uses_a_link :- self_key(K), key_name(K?, A), uses_a_link_1(A?).
+procedure uses_a_link_1(Agent?).
+uses_a_link_1(A) :- ground(A?) | rendezvous # link_at(address('192.0.2.1:4000'), A?, wendy, 7, 1, L), uses_a_link_2(L?, A?).
+procedure uses_a_link_2(Bound?, Agent?).
+uses_a_link_2(unbound, _).
+uses_a_link_2(bound(L), A) :- ground(L?), ground(A?) | scene([
+    actor(A?, is_person, [clock(1), undertakes_it, press('Acquaint', [], [bob]), press('Acquaint', [], [carol]), new_key(wendy), press('Create', [], ['Wendy']), press('Ward acquaint', [bob, wendy], []), press('Ward acquaint', [carol, wendy], []), press('Open server', [wendy], []), press('Sign link', [wendy], []), press('Invite by link', [wendy], []), looks(wendy, registered, [L?, A?]), press('Use link', [wendy], [L?]), refused_act(rendezvous_30(L?, A?, wendy)), cancel_one, wills_none, press('Befriend', [bob], []), say(any, yes), say(any, yes)]),
+    actor(bob, is_person, [clock(1), undertakes_it, say(any, yes), say(any, yes), say(any, yes), till(friend), press('Use link', [wendy], [L?]), till(address), press('Use link', [wendy], [L?]), refused_act(rendezvous_30(L?, bob, wendy)), cancel_one, wills_none, press('Unfriend', [A?], [])]),
+    actor(carol, is_person, [clock(1), undertakes_it, say(any, yes), say(any, yes), looks(wendy, spent, [L?, A?]), press('Use link', [wendy], [L?]), refused_act(rendezvous_30(L?, carol, wendy)), cancel_one, wills_none, press('Befriend', [A?], []), say(any, yes), say(any, yes)]),
+    actor(wendy, is_operated, [clock(1)])]).
