@@ -1,0 +1,4 @@
+signed_once("text", "text", N1). %% 1
+signed_once("text", "other", N2). %% 0
+signed_twice("text", "text", N3). %% 2
+signed_twice("text", "other", N4). %% 0

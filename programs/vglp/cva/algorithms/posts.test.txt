@@ -1,12 +1,12 @@
-mutual(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "b"), part(server, d2), part(kind, profile), part(states, parts([part(word, man), part(word, tall)])), part(seeks, parts([part(word, baker), part(word, woman)]))]), A1). %% yes
-mutual(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "b"), part(server, d2), part(kind, profile), part(states, parts([part(word, man)])), part(seeks, parts([part(word, tall)]))]), A2). %% no
-serves(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "a"), part(server, d1), part(kind, need), part(seeks, parts([part(word, baker)]))]), A3). %% yes
-serves(parts([part(key, "a"), part(server, d1), part(kind, need), part(seeks, parts([part(word, baker)]))]), parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), A4). %% no
-alike(parts([part(key, "a"), part(server, d1), part(kind, loss), part(states, parts([part(word, red), part(word, bag)]))]), parts([part(key, "a"), part(server, d1), part(kind, find), part(states, parts([part(word, bag), part(word, red)]))]), A5). %% yes
-alike(parts([part(key, "a"), part(server, d1), part(kind, loss), part(states, parts([part(word, red), part(word, bag)]))]), parts([part(key, "a"), part(server, d1), part(kind, find), part(states, parts([part(word, bag)]))]), A6). %% no
-agree(time, parts([part(key, "a"), part(server, d1), part(kind, plan), part(time, 5)]), parts([part(key, "a"), part(server, d1), part(kind, plan), part(time, 5)]), A7). %% yes
-agree(time, parts([part(key, "a"), part(server, d1), part(kind, plan)]), parts([part(key, "a"), part(server, d1), part(kind, plan)]), A8). %% no
-has(kind, parts([part(key, "a"), part(server, d1), part(kind, plan)]), plan, A9). %% yes
-has(kind, p, plan, A10). %% no
+serves(words(woman, baker, '', '', '', '', '', ''), words(baker, '', '', '', '', '', '', ''), A1). %% yes
+serves(words(baker, '', '', '', '', '', '', ''), words(woman, baker, '', '', '', '', '', ''), A2). %% no
+serves(words(baker, '', '', '', '', '', '', ''), words('', '', '', '', '', '', '', ''), A3). %% yes
+serves(words(a, b, c, d, e, f, g, h), words(h, a, '', '', '', '', '', ''), A4). %% yes
+alike(words(red, bag, '', '', '', '', '', ''), words(bag, red, '', '', '', '', '', ''), A5). %% yes
+alike(words(red, bag, '', '', '', '', '', ''), words(bag, '', '', '', '', '', '', ''), A6). %% no
+listed(words(red, bag, '', '', '', '', '', ''), A7). %% [red, bag]
+names("8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", "d1", A8). %% yes
+names("8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", "d2", A9). %% no
+names("8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35", 3, A10). %% no
 both(yes, no, A11). %% no
 either(no, yes, A12). %% yes

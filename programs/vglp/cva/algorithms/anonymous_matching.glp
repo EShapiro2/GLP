@@ -1,20 +1,18 @@
 %% anonymous_matching.glp --- the algorithms of the computable phrases of Anonymous Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
-imported procedure atoms#part(Constant?, Value?, Bound).
-
+%% Type: post = Post.
+%% Each contract that inherits from this one has this type of a post.
 %% "Each post carries the public key of a meeting key of its maker, and names a rendezvous server."
+imported procedure posts#names(Constant?, Value?, YesNo).
+
 exported procedure post_key(Value?, Bound).
-post_key(P, K?) :- atoms # part(key, P?, K).
+post_key(post(K, _, _), bound(K?)).
+post_key(_, unbound) :- otherwise | true.
 
 %% "at the rendezvous server named by the post whose public key has the smaller hash."
-exported procedure pair_server(Value?, Value?, Bound).
-pair_server(P, Q, D?) :- ground(P?), ground(Q?) | post_key(P?, K), post_key(Q?, L), first_post(K?, L?, P?, Q?, R), server_of(R?, D).
-procedure server_of(Bound?, Bound).
-server_of(bound(P), D?) :- atoms # part(server, P?, D).
-server_of(unbound, unbound).
-procedure first_post(Bound?, Bound?, Value?, Value?, Bound).
-first_post(bound(K), bound(L), P, Q, R?) :- string(K?), string(L?) | hash(K?, H), hash(L?, I), smaller(H?, I?, P?, Q?, R).
-first_post(_, _, _, _, unbound) :- otherwise | true.
-procedure smaller(Hash?, Hash?, Value?, Value?, Bound).
-smaller(H, I, P, _, bound(P?)) :- H? @< I? | true.
-smaller(H, I, _, Q, bound(Q?)) :- I? @< H? | true.
-smaller(_, _, _, _, unbound) :- otherwise | true.
+exported procedure pair_server(Value?, Value?, Value?, YesNo).
+pair_server(post(K, S, _), post(L, T, _), D, B?) :- string(K?), string(L?) | hash(K?, H), hash(L?, I), smaller(H?, I?, S?, T?, D?, B).
+pair_server(_, _, _, no) :- otherwise | true.
+procedure smaller(Hash?, Hash?, Constant?, Constant?, Value?, YesNo).
+smaller(H, I, S, _, D, B?) :- H? @< I? | posts # names(S?, D?, B).
+smaller(H, I, _, T, D, B?) :- I? @< H? | posts # names(T?, D?, B).
+smaller(_, _, _, _, _, no) :- otherwise | true.
