@@ -24,7 +24,7 @@ goals() {
 for n in "$@"; do
   case $n in
     agent) goals ;;
-    friendship) OFFERS=1 run $n "runs([alice,bob,carol],1,40,1)." '^seed(1, [1-9][0-9]*, \[\],' "$D/persons.glp.txt" ;;
+    friendship) OFFERS=1 run $n "runs([alice,bob,carol],1,40,1)." '^seed(1, [1-9][0-9]*, \[\],.*n(digital_friendship_1, ' "$D/persons.glp.txt" ;;
     coins|bonds) OFFERS=1 run $n "runs([alice,bob],1,40,1)." '^seed(1, [1-9][0-9]*, \[\],' "$D/persons.glp.txt" ;;
     withdrawn) run $n "$(cat "$C/$n.goal")" '^ended(3, \[\])' "$D/script.glp.txt" ;;
     links) sed "4s/heir('rendezvous',/heir('links_test',/" "$C/rendezvous.term" > "$W/$n.term"; run $n "$(cat "$C/$n.goal")" '^ended([1-9][0-9]*, \[\])' "$D/script.glp.txt" ;;

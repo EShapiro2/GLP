@@ -20,8 +20,8 @@ test_numbers(st(_, _, _, asks(_, _, _, _, _, Ns), _), Ns?).
 %% The attempts that the person of z refused: the first of a request of alice, the first of her next request, and the second of the first request, which arrives last.  The person refused the first request, so the person has refused it too.
 exported procedure test_refused(Atts).
 test_refused(No?) :- test_state(z, is_operated, yes, [], [], S0), test_read(approval(attempt(e(alice, 1, 1), by_hand(z, alice)), no), S0?, S1),
-    test_read(net(msg(alice, protocol(att(e(alice, 3, 1), by_hand(z, alice), 2)))), S1?, S2), test_read(approval(attempt(e(alice, 3, 1), by_hand(z, alice)), no), S2?, S3),
-    test_read(net(msg(alice, protocol(att(e(alice, 2, 1), by_hand(z, alice), 1)))), S3?, S4), test_no(S4?, No).
+    test_read(net(msg(z, protocol(att(e(alice, 3, 1), by_hand(z, alice), 2)))), S1?, S2), test_read(approval(attempt(e(alice, 3, 1), by_hand(z, alice)), no), S2?, S3),
+    test_read(net(msg(z, protocol(att(e(alice, 2, 1), by_hand(z, alice), 1)))), S3?, S4), test_no(S4?, No).
 %% The agent goal reads an input once its agent state is ground.
 procedure test_read(Input?, State?, State).
 test_read(I, S, S1?) :- ground(S?) | read(I?, S?, S1, O, []), test_drops(O?).
