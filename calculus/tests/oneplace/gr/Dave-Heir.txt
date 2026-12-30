@@ -1,0 +1,7 @@
+Dave Heir
+Dave Heir inherits from Dave Number.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Greet: Alice may greet Dave, provided Alice knows Dave.
+Logic pragmas.
+Vocabulary: x has greeted y = greeted(x,y).
+After x greets y: x has greeted y.

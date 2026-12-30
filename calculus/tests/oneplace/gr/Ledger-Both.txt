@@ -1,0 +1,3 @@
+Ledger Both
+Ledger Both inherits from Ledger First and Ledger Second.
+Logic pragmas.

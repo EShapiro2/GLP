@@ -1,0 +1,5 @@
+Ledger Greet
+Ledger Greet inherits from Ledger.
+Alice and Bob are persons, Sum a number.
+1. ■ Greet: Ledger:1 Greet, only if Alice holds Sum Bob-notes.
+Logic pragmas.

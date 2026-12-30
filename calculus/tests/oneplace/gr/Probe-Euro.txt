@@ -1,0 +1,5 @@
+Probe Euro
+Probe Euro inherits from Probe First.
+Alice is a person, Euro a fiat currency, Total a number.
+1. ■ Issue: Notes:1 Issue, only if Alice holds Total Euro-denominated Alice-notes.
+Logic pragmas.

@@ -1,0 +1,5 @@
+Gift First
+Gift First inherits from Probe Gift.
+Dollar is a fiat currency.
+Logic pragmas.
+Vocabulary: x holds n f-denominated y-notes = note(x,y,f,*n).
