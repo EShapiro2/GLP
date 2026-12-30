@@ -9650,6 +9650,9 @@ play_home(alice, yes, [msg(agent, person, befriend_intro(carol, bob, error))], C
 play_home(alice, no, [msg(agent, person, befriend_intro(carol, bob, error))], CN, LN).
 play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, connected(carol)), msg(agent, person, nearby([bob, carol])), msg(agent, person, nearby([bob, carol, dave]))], CB, LB).
 play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, nearby([])), msg(agent, person, nearby([bob]))], CR, LR).
+play_home(alice, befriend, [msg(agent, person, known(bob)), msg(agent, person, nearby([bob])), msg(agent, person, nearby([])), msg(agent, person, nearby([carol]))], CK, LK).
+play_home(alice, befriend, [msg(agent, person, nearby([bob])), msg(agent, person, known(carol)), msg(agent, person, known(carol))], CJ, LJ).
+play_home(alice, befriend, [msg(agent, person, connected(bob)), msg(agent, person, known(bob))], CF, LF).
 play_home(bob, introduce, [msg(agent, person, connected(alice)), msg(agent, person, connected(carol))], CX, LX).
 :quit
 HEREDOC
@@ -9684,6 +9687,9 @@ check "SG super-app home: each person nearby whom the person knows gets a card w
 check "SG super-app home: picking befriend on a card is the person's request to befriend that person, no key typed" "CB = \[msg(person, alice, connect(bob)), msg(person, alice, connect(dave))\]" "$sg_home"
 check "SG super-app home: a person who leaves and comes back is offered a new card" "LR = \[nearby(bob), nearby(bob) | " "$sg_home"
 check "SG super-app home: the card of a person who left is ended, and befriends nobody" "CR = \[msg(person, alice, connect(bob))\]" "$sg_home"
+check "SG super-app home: a person the person comes to know, by a link, is offered a card, once, nearby or not, which befriends them (GSA paper, Section 4: two who know each other befriend by Friendship:1; EShapiro2/GLP issue 247)" "CK = \[msg(person, alice, connect(bob)), msg(person, alice, connect(carol))\]" "$sg_home"
+check "SG super-app home: coming to know a person ends no other card" "CJ = \[msg(person, alice, connect(bob)), msg(person, alice, connect(carol))\]" "$sg_home"
+check "SG super-app home: a friend one comes to know is offered no card" "CF = \[\]" "$sg_home"
 check "SG super-app home: two friends, home draws a card of the two with the button introduce (GKK's pragma Introduction, Alice [Introduce])" "LX = \[introduction(alice, carol) | " "$sg_home"
 check "SG super-app home: picking introduce is the person's act of GKK:3, the later friend introduced to the earlier" "CX = \[msg(person, bob, introduce(carol, alice))\]" "$sg_home"
 check_not "SG super-app home: no failed goal" "→ failed" "$sg_home"

@@ -71,7 +71,10 @@
 %% question, which closes the question and takes the card off the screen
 %% (vGLP, Section "Elicitation": "A question whose reader the program drops is
 %% closed, and the construct process takes it off the screen").  A person who
-%% comes back is offered a new card.
+%% comes back is offered a new card.  A person the person comes to know,
+%% known(K), by a link, a key or an encounter, is offered the same card, nearby
+%% or not, and it stands until they are friends (GSA paper, Section 4: "Two who
+%% know each other befriend by Friendship:1 over the channel between them").
 %%
 %% What the super-app tells the person is not a question: superapp/4
 %% (self.glp) sends it to the person on the program's own end of the person
@@ -184,12 +187,13 @@ Befriend     ::= befriend.
 NearbyPerson ::= nearby(Friend, Befriend?).
 
 %% The cards that stand and the friends: card(K, E), K the person offered and E
-%% ended once K is no longer nearby or is a friend; offered(Cs, Fs), Cs the
-%% cards and Fs the friends.
+%% ended once K is no longer nearby or is a friend; offered(Cs, Fs, Kn), Cs the
+%% cards, Fs the friends and Kn the persons the person has come to know, whose
+%% cards stand though they are not nearby.
 Ended   ::= ended.
 Card    ::= card(Key, Ended?).
 Cards   ::= [] ; [Card | Cards].
-Offered ::= offered(Cards, List(Key)).
+Offered ::= offered(Cards, List(Key), List(Key)).
 
 %% =============================================================================
 %% The person's answer to a friend who asks to connect.
@@ -388,15 +392,37 @@ friends_told([M | Ms], [M? | Out?], Ks?) :-
 friends_told([], [], []).
 
 %% offer(Ks, Id, Cd, Cd1, Cmds): the persons Ks are those now nearby whom the
-%% person knows: the card of each person not in Ks is ended, and each of Ks
-%% with no card and not a friend is given one, Cd1 the cards that then stand and
+%% person knows: the card of each person not in Ks, and not one the person has
+%% come to know, is ended, and each of Ks with no card and not a friend is given one, Cd1 the cards that then stand and
 %% the friends.
 procedure offer(List(Key)?, Key?, Offered?, Offered, Stream(UserInMsg)).
-offer(Ks, Id, offered(Cs, Fs), offered(Cs2?, Fs1?), Cmds?) :-
-    ground(Ks?), ground(Fs?) |
+offer(Ks, Id, offered(Cs, Fs, Kn), offered(Cs2?, Fs1?, Kn1?), Cmds?) :-
+    ground(Ks?), ground(Fs?), ground(Kn?) |
     Fs1 = Fs?,
-    keep(Cs?, Ks?, Cs1, Held),
+    Kn1 = Kn?,
+    both(Ks?, Kn?, Stay),
+    keep(Cs?, Stay?, Cs1, Held),
     offer_new(Ks?, Held?, Fs?, Id?, Cs1?, Cs2, Cmds).
+
+%% both(Ks, Kn, Js): the persons of Ks and of Kn.
+procedure both(List(Key)?, List(Key)?, List(Key)).
+both([K | Ks], Kn, [K? | Js?]) :- both(Ks?, Kn?, Js).
+both([], Kn, Kn?).
+
+%% known_offer(K, Id, Cd, Cd1, Cmds): the person has come to know K, who is
+%% given a card where they have none and are not a friend; no card is ended.
+procedure known_offer(Key?, Key?, Offered?, Offered, Stream(UserInMsg)).
+known_offer(K, Id, offered(Cs, Fs, Kn), offered(Cs2?, Fs1?, [K? | Kn?]), Cmds?) :-
+    ground(K?), ground(Fs?) |
+    Fs1 = Fs?,
+    held(Cs?, Cs1, Held),
+    offer_new([K?], Held?, Fs?, Id?, Cs1?, Cs2, Cmds).
+
+%% held(Cs, Cs1, Held): Cs1 the cards Cs, and Held their persons.
+procedure held(Cards?, Cards, List(Key)).
+held([card(K, E?) | Cs], [card(K?, E) | Cs1?], [K? | Held?]) :-
+    ground(K?) | held(Cs?, Cs1, Held).
+held([], [], []).
 
 %% keep(Cs, Ks, Cs1, Held): the cards of Cs whose persons are among Ks are Cs1,
 %% their persons Held; the others are ended.
@@ -436,7 +462,7 @@ offer_one(_, _, _, Ks, Held, Fs, Id, Cs, Cs1?, Cmds?) :-
 %% befriended(K, Cd, Cd1): K is a friend, and the card of K, where one stands,
 %% is ended.
 procedure befriended(Key?, Offered?, Offered).
-befriended(K, offered(Cs, Fs), offered(Cs1?, [K? | Fs?])) :-
+befriended(K, offered(Cs, Fs, Kn), offered(Cs1?, [K? | Fs?], Kn?)) :-
     ground(K?) | end_card(K?, Cs?, Cs1).
 
 procedure end_card(Key?, Cards?, Cards).
@@ -470,7 +496,7 @@ exported procedure (Stream(Request)?)*home(Key?, AgentToUserStream?, Stream(User
     ground(Id?) |
     friends_told(Outs?, Outs1, Friends),
     copy_keys(Friends?, Fr1, Fr2),
-    serve(Reqs?, Id?, offered([], []), Outs1?, Cmds0, Os),
+    serve(Reqs?, Id?, offered([], [], []), Outs1?, Cmds0, Os),
     made(Cmds0?, Cmds1, Installed),
     introductions(Id?, [], Fr1?, Cmds2),
     friends_made(Fr2?, Befriended),
@@ -521,6 +547,14 @@ serve(Reqs, Id, Cd, [msg(agent, person, invited(From, App)) | Outs], Cmds?, Os?)
 serve(Reqs, Id, Cd, [msg(agent, person, nearby(Ks)) | Outs], Cmds?, Os?) :-
     ground(Id?), ground(Ks?) |
     offer(Ks?, Id?, Cd?, Cd1, Picks),
+    merge(Picks?, Cmds1?, Cmds),
+    serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os).
+
+%% A person the person has come to know, by a link, a key or an encounter: a
+%% card with befriend where they have none and are not a friend.
+serve(Reqs, Id, Cd, [msg(agent, person, known(K)) | Outs], Cmds?, Os?) :-
+    ground(Id?), ground(K?) |
+    known_offer(K?, Id?, Cd?, Cd1, Picks),
     merge(Picks?, Cmds1?, Cmds),
     serve(Reqs?, Id?, Cd1?, Outs?, Cmds1, Os).
 
