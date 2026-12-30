@@ -625,7 +625,16 @@ acts_of([cand(_, S, Ls, E)|Cs], Me, K, St, G0, Gs?) :- ground(Me?), ground(K?), 
     solve(Ls?, Me?, K?, St?, [E?], Es), shaped(Es?, S?, G0?, G1), acts_of(Cs?, Me?, K?, St?, G1?, Gs).
 procedure shaped(Envs?, Shape?, Acts?, Acts).
 shaped([], _, Gs, Gs?).
-shaped([E|Es], S, G0, Gs?) :- ground(S?) | filled(S?, E?, G), first_of(G?, H), with(H?, G0?, G1), shaped(Es?, S?, G1?, Gs).
+shaped([E|Es], S, G0, Gs?) :- ground(S?) | filled(S?, E?, G), proposed_as(G?, H), with_each(H?, G0?, G1), shaped(Es?, S?, G1?, Gs).
+%% The act with the first of its tuples.  If the act has no guard, one agent of the first tuple is its proposer (IVMAT, Section 3, "The proposer"), so an agent that has the act with another tuple does not propose it.
+procedure proposed_as(Act?, Acts).
+proposed_as(G, Hs?) :- ground(G?) | first_of(G?, H), sides_of(G?, S), proposed_as_1(S?, G?, H?, Hs).
+procedure proposed_as_1(Sides?, Act?, Act?, Acts).
+proposed_as_1(sides([], _, _), G, H, []) :- G? =?\= H? | true.
+proposed_as_1(_, _, H, [H?]) :- otherwise | true.
+procedure with_each(Acts?, Acts?, Acts).
+with_each([], Gs, Gs?).
+with_each([H|Hs], Gs, Js?) :- with(H?, Gs?, Is), with_each(Hs?, Is?, Js).
 %% The act with the first of its tuples.
 procedure first_act(Tuple?, Tuples?, Act).
 first_act(tuple(_, G), [], G?).

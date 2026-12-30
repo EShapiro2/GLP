@@ -7468,6 +7468,8 @@ type_out=$(sh "$CVA/platform/types_test.sh" 2>&1; echo "exit $?")
 check "The types of the values in the acts, by W6 and W8 of the Calculus: a wrong type is named with its act" "^exit 0$" "$type_out"
 plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
 check "The programs of the contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
+step_out=$(sh "$CVA/platform/steps.sh" 2>&1; echo "exit $?")
+check "Each step of a run of a compiled program is a ready implication of the printed contract, with the same state after it, and five planted faults are found (IVMAT, Sections 3 and 8)" "^exit 0$" "$step_out"
 app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
 check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
 echo ""
