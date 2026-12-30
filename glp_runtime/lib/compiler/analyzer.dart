@@ -1,5 +1,6 @@
 import 'ast.dart';
 import 'error.dart';
+import 'guard_groundness.dart';
 import 'partial_evaluator.dart' show PartialEvaluator;
 import '../analysis/type_checker/type_ast.dart';
 import '../analysis/type_checker/program_dfa.dart' show ProgramDFA, buildProgramDFA, UnknownTypeError;
@@ -534,13 +535,6 @@ class Analyzer {
     'true',   // true is body-only, not a guard
   };
 
-  // The type-checking guards whose success implies the argument is ground
-  // ([_analyzeGuard]).
-  static const _typeCheckOps = ['number', 'integer', 'real', 'string', 'constant'];
-
-  // The comparison guards, which ground both operands ([_analyzeGuard]).
-  static const _comparisonOps = ['<', '>', '=<', '>=', '=:=', '=\\=', '@<'];
-
   void _analyzeGuard(Guard guard, VariableTable varTable) {
     // Reject body-only constructs in guard position
     if (_invalidInGuardPosition.contains(guard.predicate)) {
@@ -568,87 +562,10 @@ class Analyzer {
       }
     }
 
-    // Special handling for ground/1
-    // ground(X?) implies the argument is fully ground (no unbound variables)
-    if (guard.predicate == 'ground' && guard.args.length == 1) {
-      final arg = guard.args[0];
-      if (arg is VarTerm) {
-        // ground(X?) licenses X and X? more than once (Remark "Guards and
-        // SRSW")
-        varTable.markGrounded(arg.name, byReader: arg.isReader);
-      }
-    }
-
-    // Type-checking guards whose success implies the argument is ground: the
-    // catalogue's "Ground: yes" (GLP-Spec appendix-guards.tex; TGLP glp.tex,
-    // Remark "Guards and SRSW").  `compound` and `list` are "Ground: no" ---
-    // `compound(f(X?))` and `list([X?])` succeed with X? unbound --- and mark
-    // nothing (GLP, 2026-09-28).  `atom` and `tuple` are not in the catalogue
-    // and are not guards: removed from the runtime on 2026-10-01 (GLP, approved
-    // by Udi), with this table and the partial evaluator.  `real` is "Ground:
-    // yes" since GLP-Spec 12be29b (GLP #3 Cowork, 2026-10-02 22:19 UTC).
-    if (_typeCheckOps.contains(guard.predicate) && guard.args.length == 1) {
-      final arg = guard.args[0];
-      if (arg is VarTerm) {
-        // Mark X grounded: X and X? may occur more than once.
-        varTable.markGrounded(arg.name, byReader: arg.isReader);
-      }
-    }
-
-    // module/1 guard marks argument as ground (ModuleTerm is ground)
-    if (guard.predicate == 'module' && guard.args.length == 1) {
-      final arg = guard.args[0];
-      if (arg is VarTerm) {
-        varTable.markGrounded(arg.name, byReader: arg.isReader);
-      }
-    }
-
-    // `is_mutual_ref` marks nothing: the catalogue gives it "Ground: no"
-    // (GLP-Spec appendix-guards.tex).  A repeated `Ref?` is licensed by the
-    // occurrence's TYPE --- "A reader of type MutualRef may also occur more than
-    // once" (TGLP typed-glp.tex, 350eb7d) --- in [_markTypeLicensedVars], where
-    // the guard's own occurrence has the `MutualRef?` it narrows `Ref?` to.
-    // Until 2026-10-01 it marked its argument grounded, which licensed a
-    // repeated WRITER as well, and the root self.glp's mwm_main/2 and mwm1/4
-    // read Ref? twice on that mark alone (GLP, 2026-10-01).
-
-    // `unknown` marks nothing: the catalogue gives it "Ground: no" (GLP-Spec
-    // appendix-guards.tex) --- it succeeds on an unbound variable --- so it
-    // licenses no repeated occurrence (TGLP glp.tex, Remark "Guards and SRSW";
-    // GLP, 2026-09-28).  Until 2026-09-29 it marked its argument grounded.
-
-    // `wait` and `wait_until` mark nothing: the catalogue's time-guard table
-    // has no Ground column (GLP-Spec appendix-guards.tex, Time guards), so
-    // neither licenses a repeated occurrence (TGLP glp.tex, Remark "Guards and
-    // SRSW").  A repeated `D?` of type Number is licensed by its type, a
-    // constant type, as any reader of one is (TGLP typed-glp.tex, "Readers of
-    // constant types").  Until 2026-10-02 each marked its argument grounded,
-    // which licensed a repeated writer as well.
-
-    // Comparison guards implicitly test groundness of both operands
-    // Per spec: comparison guards require both operands to be bound numeric values,
-    // which means they're ground. This allows multiple reader occurrences.
-    // Arguments may be complex arithmetic expressions, so extract all reader variables.
-    if (_comparisonOps.contains(guard.predicate) && guard.args.length == 2) {
-      for (final arg in guard.args) {
-        _extractAndMarkGroundedVars(arg, varTable);
-      }
-    }
-
-    // Ground equality.  =?= "succeeds if both arguments are ground and equal",
-    // Ground "yes (both)", and marks both (GLP-Spec appendix-guards.tex,
-    // bbff21d).  =?\= marks nothing, Ground "no": it "succeeds if no readers
-    // substitution makes them ground and equal", f(a, Z?) =?\= f(b, W?) with
-    // Z? and W? unbound among its successes.  Until 2026-10-02 it marked both,
-    // so neq_pair(X, Y, pair(X?, X?, Y?, Y?)) :- X? =?\= Y? | true loaded, and
-    // its call neq_pair(f(a, Z?), f(b, W?), P) bound P to a term holding one
-    // unbound variable twice (Integration #4 Code, 2026-10-02 10:52 UTC).
-    if (guard.predicate == '=?=' && guard.args.length == 2) {
-      for (final arg in guard.args) {
-        if (arg is VarTerm) {
-          varTable.markGrounded(arg.name, byReader: arg.isReader);
-        }
-      }
+    // The variables the guard's success makes ground: X and X? may each occur
+    // more than once (Remark "Guards and SRSW").
+    for (final v in groundedBy(guard)) {
+      varTable.markGrounded(v.name, byReader: v.isReader);
     }
 
     // Analyze guard arguments
@@ -658,33 +575,6 @@ class Analyzer {
     for (final arg in guard.args) {
       _analyzeTerm(arg, varTable, inHeadOrBody: false);
     }
-  }
-
-  /// Extract all reader variables from a term and mark them as grounded.
-  /// Used for arithmetic comparison guards where arguments may be complex expressions.
-  ///
-  /// A list is walked along its spine in a loop and its elements by recursive
-  /// calls, so the depth used is the nesting of the term's elements and not the
-  /// length of a list (TGLP well-typing.tex, Definition "Well-Typed Clause",
-  /// puts no bound on a term's size).
-  void _extractAndMarkGroundedVars(Term term, VariableTable varTable) {
-    Term? t = term;
-    while (t is ListTerm) {
-      if (t.head != null) {
-        _extractAndMarkGroundedVars(t.head!, varTable);
-      }
-      t = t.tail;
-    }
-    if (t is VarTerm) {
-      // Mark the variable grounded: X and X? may occur more than once.
-      varTable.markGrounded(t.name, byReader: t.isReader);
-    } else if (t is StructTerm) {
-      // Recurse into structure arguments (e.g., X? + 1 has args [X?, 1])
-      for (final arg in t.args) {
-        _extractAndMarkGroundedVars(arg, varTable);
-      }
-    }
-    // ConstTerm and UnderscoreTerm have no variables to extract
   }
 
   /// Analyze a term, recording variable occurrences.

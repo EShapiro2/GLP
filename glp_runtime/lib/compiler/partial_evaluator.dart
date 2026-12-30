@@ -6,6 +6,7 @@
 
 import 'ast.dart';
 import 'error.dart';
+import 'guard_groundness.dart';
 import '../analysis/type_checker/root_scope.dart' show builtinProcedures;
 import '../analysis/type_checker/type_ast.dart' show TypeEnvironment;
 
@@ -64,6 +65,13 @@ class UnifySuspend extends UnifyResult {
   UnifySuspend(this.unboundReaders);
 }
 
+/// The reader occurs again in the clause and no guard makes it ground, where
+/// the unit clause's argument has a variable.
+class UnifyNotGround extends UnifyResult {
+  final String reader;
+  UnifyNotGround(this.reader);
+}
+
 // ============================================================================
 // PARTIAL EVALUATOR
 // ============================================================================
@@ -71,6 +79,11 @@ class UnifySuspend extends UnifyResult {
 /// Partial evaluator for GLP programs
 class PartialEvaluator {
   int _varCounter = 0;
+
+  /// The readers that occur more than once in the clause being transformed,
+  /// and the variables its guards make ground.
+  final Set<String> _repeatedReaders = {};
+  final Set<String> _grounded = {};
 
   /// Transform all defined guards in a program.
   /// Call this before SRSW analysis.
@@ -166,6 +179,7 @@ class PartialEvaluator {
     var currentGuards = List<Guard>.from(clause.guards!);
     var currentBody = clause.body != null ? List<Goal>.from(clause.body!) : null;
     bool changed = true;
+    _grounded.clear();
 
     // Fixpoint iteration - keep processing until no more defined guards
     while (changed) {
@@ -180,6 +194,7 @@ class PartialEvaluator {
           // This is a defined guard - reduce it
           // Rename unit clause variables to fresh names
           final renamedArgs = _renameUnitClauseVars(unitClauses[key]!);
+          _countReaders(currentHead, currentGuards, currentBody);
 
           // Unify guard arguments with unit clause arguments
           final result = _glpUnifyForPE(guard.args, renamedArgs);
@@ -207,7 +222,25 @@ class PartialEvaluator {
                 phase: 'analyzer'
               );
 
+            case UnifyNotGround(:final reader):
+              throw CompileError(
+                '$reader? occurs in the defined guard "${guard.predicate}(${guard.args.join(", ")})" and again in the clause, and no guard makes it ground.\n'
+                '  Unit clause: ${guard.predicate}(${unitClauses[key]!.join(", ")})\n'
+                '  Add the guard ground($reader?) if it is to be ground.',
+                guard.line,
+                guard.column,
+                phase: 'analyzer'
+              );
+
             case UnifySuccess(:final substitution):
+              // What a ground reader is matched with is ground.
+              for (final name in _grounded.toList()) {
+                final value = substitution['$name?'];
+                if (value != null) {
+                  _grounded.addAll(variablesOf(value).map((v) => v.name));
+                }
+              }
+
               // Apply substitution to head
               currentHead = _applySubstitutionToAtom(currentHead, substitution);
 
@@ -272,6 +305,73 @@ class PartialEvaluator {
       line: clause.line,
       column: clause.column,
     );
+  }
+
+  /// Set [_repeatedReaders] and add to [_grounded] for a clause of [head],
+  /// [guards] and [body].
+  void _countReaders(Atom head, List<Guard> guards, List<Goal>? body) {
+    _repeatedReaders.clear();
+    final seen = <String>{};
+    void count(Term t) {
+      for (final v in variablesOf(t)) {
+        if (v.isReader && !seen.add(v.name)) _repeatedReaders.add(v.name);
+      }
+    }
+
+    head.args.forEach(count);
+    for (final g in guards) {
+      g.args.forEach(count);
+      _grounded.addAll(groundedBy(g).map((v) => v.name));
+    }
+    for (final g in body ?? const <Goal>[]) {
+      g.args.forEach(count);
+    }
+  }
+
+  /// [term], an argument of the unit clause that the reader X? is matched with,
+  /// with a name for each anonymous variable: X? occurs again in the clause,
+  /// and there it has the value of the variable too.
+  Term _named(Term term) => _mapVariables(
+      term,
+      (v) => v,
+      (u) => VarTerm('PE${_varCounter++}', !_isWriterTerm(u), u.line, u.column));
+
+  /// The value of X? where X is matched with [term]: the variables of [term]
+  /// are assigned the parts of the value, so each occurs in it as a reader.
+  Term _valueOf(Term term) => _mapVariables(
+      term, (v) => VarTerm(v.name, true, v.line, v.column), (u) => u);
+
+  /// [term] with [onVar] applied to each named variable and [onAnonymous] to
+  /// each `_`.  A list is walked along its spine in a loop, as elsewhere here.
+  Term _mapVariables(Term term, Term Function(VarTerm) onVar,
+      Term Function(Term) onAnonymous) {
+    if (term is ListTerm && !term.isNil) {
+      final cells = <ListTerm>[];
+      final heads = <Term?>[];
+      Term? t = term;
+      while (t is ListTerm && !t.isNil) {
+        cells.add(t);
+        heads.add(
+            t.head != null ? _mapVariables(t.head!, onVar, onAnonymous) : null);
+        t = t.tail;
+      }
+      Term? mapped =
+          t != null ? _mapVariables(t, onVar, onAnonymous) : null;
+      for (var i = cells.length - 1; i >= 0; i--) {
+        mapped = ListTerm(heads[i], mapped, cells[i].line, cells[i].column);
+      }
+      return mapped!;
+    }
+    if (_isUnderscore(term)) return onAnonymous(term);
+    if (term is VarTerm) return onVar(term);
+    if (term is StructTerm) {
+      return StructTerm(
+          term.functor,
+          [for (final a in term.args) _mapVariables(a, onVar, onAnonymous)],
+          term.line,
+          term.column);
+    }
+    return term;
   }
 
   /// Rename the variables of the unit clause's arguments apart, to fresh
@@ -403,14 +503,12 @@ class PartialEvaluator {
     return UnifySuccess(resolved);
   }
 
-  /// Set subst[key] = value, propagating to any existing alias.
-  /// If subst[key] was previously a VarTerm (alias), also bind that variable.
+  /// The unit clause's writer [key] is matched with [value].  A call writer
+  /// that was matched with its reader before has the value too.
   void _substSet(Map<String, Term> subst, String key, Term value) {
     if (subst.containsKey(key)) {
       final old = subst[key]!;
-      if (old is VarTerm && !old.isReader && value is! VarTerm) {
-        // key was aliased to old.name; now key maps to a concrete value.
-        // Propagate: also bind old.name to the concrete value.
+      if (old is VarTerm && !old.isReader) {
         if (!subst.containsKey(old.name)) {
           subst[old.name] = value;
         }
@@ -466,9 +564,18 @@ class PartialEvaluator {
         return UnifyFail(
             'Writer ${callArg.name} cannot match the head writer ${unitArg.name}');
       } else if (unitArg is VarTerm && unitArg.isReader) {
-        // Writer vs Reader in unit clause - unusual but handle it
-        // The reader refers to a writer that should be aliased
-        subst[unitArg.name] = callArg;
+        // Call writer vs head reader: the call writer is assigned the reader
+        // (GLP-Spec appendix-term-matching.tex, row "Writer X1", column
+        // "Reader X2?").  Where the unit clause's writer has been matched, the
+        // call writer has what it was matched with; else it stands for it.
+        // Until 2026-12-30 it stood for it in both cases, and what the unit
+        // clause's writer was matched with was lost.
+        final matched = subst[unitArg.name];
+        if (matched != null) {
+          subst[callArg.name] = matched;
+        } else {
+          subst[unitArg.name] = callArg;
+        }
       } else {
         // Writer vs constant/structure: bind call writer to unit arg
         subst[callArg.name] = unitArg;
@@ -482,7 +589,8 @@ class PartialEvaluator {
 
       if (unitArg is VarTerm && !unitArg.isReader) {
         // Reader vs Writer: alias unit writer to call writer
-        subst[unitArg.name] = VarTerm(writerName, false, callArg.line, callArg.column);
+        _substSet(subst, unitArg.name,
+            VarTerm(writerName, false, callArg.line, callArg.column));
       } else if (unitArg is VarTerm && unitArg.isReader) {
         // Goal reader vs head reader: FAIL.  GLP-Spec appendix-term-matching.tex,
         // Definition "Term Matching": row "Reader X1?", column "Reader X2?".
@@ -490,17 +598,28 @@ class PartialEvaluator {
         return UnifyFail(
             'Reader $writerName? cannot match the head reader ${unitArg.name}?');
       } else {
-        // Reader vs constant/structure: add to suspension set
-        // Record what it should match - bind the writer to the unit arg
+        // Reader vs constant/structure: the head's X is matched with the unit
+        // argument in X?'s place, and any other occurrence of X? has the value
+        // ([_valueOf]).  Where the argument has a variable, its value occurs
+        // more than once then, so X? must be ground (GLP-Spec glp.tex, Remark
+        // "Guards and SRSW").  Until 2026-12-30 the other occurrences were
+        // given the unit argument itself, its writers a second time.
         suspSet.add(writerName);
-        if (subst.containsKey(writerName)) {
-          // Check structural compatibility
-          final existing = subst[writerName]!;
-          final compatResult = _checkCompatible(existing, unitArg);
-          if (compatResult != null) return compatResult;
-        } else {
+        if (!_repeatedReaders.contains(writerName)) {
           subst[writerName] = unitArg;
+          return null;
         }
+        if (!_grounded.contains(writerName) && _hasVariable(unitArg)) {
+          return UnifyNotGround(writerName);
+        }
+        final value = subst['$writerName?'];
+        if (value != null) {
+          // X? a second time in this guard: its value is matched again.
+          return _unifyTerms(value, unitArg, subst, suspSet);
+        }
+        final named = _named(unitArg);
+        subst[writerName] = named;
+        subst['$writerName?'] = _valueOf(named);
       }
       return null;
     }
@@ -592,24 +711,16 @@ class PartialEvaluator {
     return UnifyFail('Unhandled case: ${callArg.runtimeType} vs ${unitArg.runtimeType}');
   }
 
-  /// Check if two terms are structurally compatible
-  UnifyResult? _checkCompatible(Term existing, Term newTerm) {
-    // Simple structural check
-    if (existing is ConstTerm && newTerm is ConstTerm) {
-      if (existing.value != newTerm.value) {
-        return UnifyFail('Incompatible bindings: ${existing.value} vs ${newTerm.value}');
-      }
-      return null;
-    }
-    if (existing is StructTerm && newTerm is StructTerm) {
-      if (existing.functor != newTerm.functor || existing.args.length != newTerm.args.length) {
-        return UnifyFail('Incompatible structures: ${existing.functor} vs ${newTerm.functor}');
-      }
-      // Could recurse here for deeper check, but for now accept
-      return null;
-    }
-    // For now, accept other combinations (variables get resolved later)
-    return null;
+  bool _hasVariable(Term term) {
+    var found = false;
+    _mapVariables(term, (v) {
+      found = true;
+      return v;
+    }, (u) {
+      found = true;
+      return u;
+    });
+    return found;
   }
 
   bool _isUnderscore(Term term) {
@@ -660,6 +771,11 @@ class PartialEvaluator {
         // Cycle - return as is
         return term;
       }
+      final value = term.isReader ? subst['${term.name}?'] : null;
+      if (value != null) {
+        visited.add(term.name);
+        return _resolveTerm(value, subst, visited);
+      }
       if (subst.containsKey(term.name)) {
         visited.add(term.name);
         final resolved = _resolveTerm(subst[term.name]!, subst, visited);
@@ -707,6 +823,8 @@ class PartialEvaluator {
     if (term is VarTerm) {
       if (term.name == '_') return term; // underscore unchanged
       final varName = term.name;
+      final value = term.isReader ? subst['$varName?'] : null;
+      if (value != null) return _applySubstitution(value, subst);
       if (subst.containsKey(varName)) {
         final replacement = subst[varName]!;
         // If original was reader and replacement is a writer var, make it reader
