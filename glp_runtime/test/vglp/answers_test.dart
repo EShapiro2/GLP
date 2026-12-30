@@ -151,6 +151,11 @@ procedure (YesNo?)*reply(YesNo).
       });
     }
 
+    test('a question that has no answer stops no other question', () async {
+      final (_, r) = await play('play_open(C?, [yes, yes], N, A, B)');
+      expect((r['N'], r['A'], r['B']), ('_', '10', '11'));
+    });
+
     test('an answer with a value in it, of the other module', () async {
       final (_, red) = await play('play_colour(red, N, S)');
       final (_, shade) = await play('play_colour(shade(7), N, S)');

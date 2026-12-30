@@ -20,3 +20,6 @@ exported procedure play_two(YesNos?, Integer, Integer, Seens).
 play_two(Bs, A?, B?, Sn?) :- one # two(A, B, Qs), app(Qs?, Bs?, [], Sn).
 exported procedure play_colour(Colour?, Integer, Seens).
 play_colour(C, N?, Sn?) :- two # ask(N, Qs), app(Qs?, [], [C?], Sn).
+%% The question of two.vglp has the answer C, and those of one.vglp have the answers Bs.
+exported procedure play_open(Colour?, YesNos?, Integer, Integer, Integer).
+play_open(C, Bs, N?, A?, B?) :- two # ask(N, Q1), one # two(A, B, Q2), merge(Q1?, Q2?, Qs), app(Qs?, Bs?, [C?], _).
