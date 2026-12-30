@@ -358,10 +358,51 @@ b_stand_3(no, _, _, _, _, _, _, _, Rs, Rs?).
 b_stand_3(yes, V, G, X, N, M, M1, S, Rs, [R?|Rs?]) :- b_row(X?, G?, N?, fn(stands, [con(M?), con(M1?)]), [V?], [fn(fld, [con(V?), con(met), con(person)])], none, S?, R).
 
 %% --- The questions, the implications of the acts, and the implied undertakings
+%% For each act the questions of the buttons of its implication; and for a volition, the same as patterns whose variables are numbered as those of patterns_of.
 procedure b_questions(PActs?, XOuts?, GOuts?, PItems?, PItems).
 b_questions([], _, _, Is, Is?).
 b_questions([pact(F, Xs, act(N, _, _, _, _, _, _, _, _, T, _, _, _, _, _, _, _))|Ps], Ms, Us, I0, [clause(questions, [in(fn(F?, Xs?)), out(fn(list, Qs?))], [], [])|Is?]) :- ground(N?), ground(Ms?), ground(Us?) |
     b_tuple(Ms?, N?, Mv), b_args(T?, Ts), b_terms(Mv?, Ts?, Vt), b_asks(Us?, N?, Vt?, Qs), b_questions(Ps?, Ms?, Us?, I0?, Is).
+procedure b_asks_by(PActs?, XOuts?, GOuts?, PItems?, PItems).
+b_asks_by([], _, _, Is, [clause(asks_by, [in(any), out(fn(list, []))], [other], [])|Is?]).
+b_asks_by([pact(F, _, act(N, _, _, _, _, _, _, _, Vs, T, _, _, _, _, _, _, _))|Ps], Ms, Us, I0, [clause(asks_by, [in(con(F?)), out(fn(list, Qs?))], [], [])|Is?]) :- ground(N?), ground(Ms?), ground(Us?) |
+    b_tuple(Ms?, N?, Mv), b_args(T?, Ts), b_terms(Mv?, Ts?, Vt), b_asks(Us?, N?, Vt?, Q0), b_by_pats(Q0?, Vs?, Qs), b_asks_by(Ps?, Ms?, Us?, I0?, Is).
+procedure b_by_pats(XTerms?, XNames?, XTerms).
+b_by_pats([], _, []).
+b_by_pats([fn(question, [X, Y, fn(list, Ws)])|Qs], Vs, [fn(ask_by, [P?, Q?, fn(list, Us?)])|Rs?]) :- ground(Vs?) | pattern(X?, Vs?, P), pattern(Y?, Vs?, Q), b_word_pats(Ws?, Vs?, Us), b_by_pats(Qs?, Vs?, Rs).
+b_by_pats([_|Qs], Vs, Rs?) :- otherwise | b_by_pats(Qs?, Vs?, Rs).
+procedure b_word_pats(XTerms?, XNames?, XTerms).
+b_word_pats([], _, []).
+b_word_pats([fn(shown, [T])|Ws], Vs, [fn(shown_at, [P?, con(C?)])|Us?]) :- ground(T?), ground(Vs?) | pattern(T?, Vs?, P), b_name_of(T?, C), b_word_pats(Ws?, Vs?, Us).
+b_word_pats([W|Ws], Vs, [W?|Us?]) :- otherwise | b_word_pats(Ws?, Vs?, Us).
+procedure b_name_of(XTerm?, Constant).
+b_name_of(var(X), X?).
+b_name_of(_, '') :- otherwise | true.
+%% The name of each act in its text, and its values in the order of the text.
+procedure b_named_acts(PActs?, XOuts?, GOwners?, PItems?, PItems).
+b_named_acts([], _, _, Is, Is?).
+b_named_acts([pact(F, Xs, act(N, _, _, _, _, _, _, _, _, T, _, _, _, _, _, _, _))|Ps], Ms, Os, I0, [clause(named_act, [in(fn(F?, Xs?)), out(fn(list, Ws?))], [], [])|Is?]) :- ground(N?), ground(Ms?), ground(Os?) |
+    b_tuple(Ms?, N?, Mv), b_args(T?, Ts), b_terms(Mv?, Ts?, Vt), b_text(Os?, N?, Tx), b_named(Tx?, Vt?, Ws), b_named_acts(Ps?, Ms?, Os?, I0?, Is).
+%% The contract of each act, its name in the text, and its values with the names of their variables.
+procedure b_act_texts(PActs?, XOuts?, GOwners?, PItems?, PItems).
+b_act_texts([], _, _, Is, Is?).
+b_act_texts([pact(F, Xs, act(N, G, _, _, _, _, _, _, _, T, _, _, _, _, _, _, _))|Ps], Ms, Os, I0, [clause(act_text, [in(fn(F?, Xs?)), out(fn(text_of, [con(G?), con(S?), fn(list, Ns?)]))], [], [])|Is?]) :- ground(N?), ground(Ms?), ground(Os?) |
+    b_tuple(Ms?, N?, Mv), b_args(T?, Ts), b_terms(Mv?, Ts?, Vt), b_text(Os?, N?, Tx), b_name_in(Tx?, S), b_with_names(Vt?, Ns), b_act_texts(Ps?, Ms?, Os?, I0?, Is).
+procedure b_name_in(BText?, Constant).
+b_name_in(btext(S, _), S?).
+procedure b_with_names(XTh?, XTerms).
+b_with_names([], []).
+b_with_names([b(_, any)|Th], Ns?) :- b_with_names(Th?, Ns).
+b_with_names([b(var(X), T)|Th], [fn(named, [con(X?), T?])|Ns?]) :- T? =?\= any | b_with_names(Th?, Ns).
+b_with_names([_|Th], Ns?) :- otherwise | b_with_names(Th?, Ns).
+procedure b_named(BText?, XTh?, XTerms).
+b_named(btext(S, Xs), Vt, [fn(word, [con(S?)])|Ws?]) :- b_values(Xs?, Vt?, Ws).
+procedure b_values(XNames?, XTh?, XTerms).
+b_values([], _, []).
+b_values([X|Xs], Vt, Ws?) :- ground(Vt?) | b_term(X?, Vt?, T), b_values(Xs?, Vt?, W1), b_value(T?, W1?, Ws).
+procedure b_value(XTerm?, XTerms?, XTerms).
+b_value(any, Ws, Ws?).
+b_value(T, Ws, [fn(word, [con(' ')]), fn(shown, [T?])|Ws?]) :- otherwise | true.
 procedure b_asks(GOuts?, Constant?, XTh?, XTerms).
 b_asks([], _, _, []).
 b_asks([button(_, N, X, _, Un)|Us], M, Vt, Qs?) :- N? =?= M?, ground(Vt?) | b_asks(Us?, M?, Vt?, Q1), b_asks_1(Un?, X?, Vt?, Q1?, Qs).
@@ -500,6 +541,8 @@ b_facts_with([P|Ps], Us, [agreed(consent(facts, none, P?, []))|Vs?]) :- b_facts_
 procedure b_print_1(XActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOuts?, PItems?).
 b_print_1(As, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(As?), ground(D1?) | voted(As?, Vs), suited(As?, Vs?, D1?, Bs, _), named_acts(Bs?, Ps), b_print_2(Ps?, Ms?, D0?, D1?, Cs?, Su?, Mo?, Os?, Us?, I0?).
 procedure b_print_2(PActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOuts?, PItems?).
-b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?) |
-    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_look(Us?, Lk), b_questions(Ps?, Ms?, Us?, [declared(implied_acts, [in(var('Agent')), out(var('Shapes'))]), clause(implied_acts, [in(var('M_')), out(fn(list, Im?))], [], []), declared(implication, [in(var('Act')), out(var('Constant'))])|I1?], Is),
+b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?), ground(Os?) |
+    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_look(Us?, Lk),
+    b_act_texts(Ps?, Ms?, Os?, [declared(implied_acts, [in(var('Agent')), out(var('Shapes'))]), clause(implied_acts, [in(var('M_')), out(fn(list, Im?))], [], []), declared(implication, [in(var('Act')), out(var('Constant'))])|I1?], I0a), b_named_acts(Ps?, Ms?, Os?, [declared(act_text, [in(var('Act')), out(var('Act_text'))])|I0a?], I2),
+    b_asks_by(Ps?, Ms?, Us?, [declared(named_act, [in(var('Act')), out(var('Words'))])|I2?], I3), b_questions(Ps?, Ms?, Us?, [declared(asks_by, [in(var('Value')), out(var('Asks_by'))])|I3?], Is),
     p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).

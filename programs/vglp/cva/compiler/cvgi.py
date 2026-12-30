@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term | --terms] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at 1b3d719, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at c424c48, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -206,7 +206,7 @@ class Mapping:
         for c in self.contracts:
             for k, d in enumerate([d for d in self.acts if d['contract'] == c], 1):
                 d['N'] = '%s_%d' % (self.text[c], k)
-        # the implied undertaking of each contract (the Calculus, Definition "Syntax", "Sets of contracts")
+        # the implied undertaking of each contract (the Calculus, Definition "Set of contracts")
         for c in self.contracts:
             H = [L(False, 'undertake', 'Alice', self.text[c])]
             B = [L(False, 'person', 'Alice')] + [L(False, 'undertake', 'Alice', self.text[s]) for s in self.supers[c]]
@@ -255,7 +255,7 @@ class Mapping:
 
     def choices(self, d):
         """The choices of sets of variables over agents of the implication that may be one agent (the Calculus, Definition
-        "Contracts", C3, and "Acts": each two variables with one value are possibly one), the choice of no set first.  A
+        "Well-formed contract", C3, and Definition "Act": each two variables with one value are possibly one), the choice of no set first.  A
         choice is the map of each variable of a set but the first, in the order of the tuple, to the first."""
         names = [x for x in d['tvars'] if x in d['agentnames']]
         pairs = {frozenset(p) for p in d['one']}
@@ -268,7 +268,7 @@ class Mapping:
     def merged(self, d, one):
         """The implication with one variable in place of each set, and with no head atom x:phi(x) of a reflexive predicate,
         or None if no act is an instance of it: it is not well-formed, or does not create the agents that the implication
-        creates (the Calculus, "Acts")."""
+        creates (the Calculus, Definition "Act")."""
         H, B = (list(dict.fromkeys(self.put(ls, one))) for ls in d['source'])
         own = lambda l: l[1] in d['refl'] and len(l[2]) == 2 and l[2][0] == l[2][1]
         H = [l for l in H if l[0] or not own(l)]
@@ -290,7 +290,7 @@ class Mapping:
         if any(l[1] == 'undertake' and l[2][0] in Q for l in H):                                                                # C4
             return None
         prim = lambda l: self.prim(d, l)
-        if not Q and (agents != {l[2][0] for l in H} or not self.syntax['changes'](H, B, prim, isvar)):    # W5
+        if not Q and (agents != {l[2][0] for l in H} or not self.syntax['changes'](H, B, prim, isvar, d['refl'] | count)):    # W5
             return None
         inits = [x for x in (Q or sorted(agents)) if (set(vars_of([a for l in H + B for a in l[2]], d['consts'])) | set(Q)) - {x} <= self.given(d, H, B, Q, created, names | agents, x)]
         if not inits:                                                                                                           # W7

@@ -1,0 +1,19 @@
+
+%% --- Goals on procedures of the agent goal, for test.sh, with the acts of requests.term ---
+%% An agent that is operated, whose person refused an attempt in its record, votes unwilling only if it has read the message started: Said is no or yes.
+exported procedure test_put_up(YesNo?, Owns).
+test_put_up(Said, Os?) :- test_state(z, is_operated, Said?, [], [e(alice, 1, 1)], S), put_up(S?, Os).
+procedure test_state(Agent?, Kind?, YesNo?, Agents?, Atts?, State).
+test_state(Me, Kd, U, Rv, No, st(who(Me?, Kd?, U?), [], pr([], [], [], [], 0, [], [att(e(alice, 1, 1), by_hand(z, alice), 1)], free, [], [], [], []), asks([], Rv?, [], No?, [], []), sched(0, [], 0, no, 1, mach([], [], stay)))).
+%% At the undertaking the agent goal asks about each hello that came before it, and at a second answer undertake about none: Said is whether the person has undertaken before.
+exported procedure test_greetings(YesNo?, Abouts).
+test_greetings(Said, Qs?) :- test_state(alice, is_person, Said?, [bob], [], S0), test_state(alice, is_person, yes, [bob], [], S), greetings(person(undertake), S0?, S?, Qs).
+%% The numbers of times after the person of alice becomes willing one volition, is no longer willing it, and becomes willing it again, with no proposal; and then approves it once more.
+exported procedure test_times(Will_numbers).
+test_times(Ns?) :- test_state(alice, is_person, yes, [], [], S0), willing_now(yes, vol(c, [bob], []), S0?, S1), read(person(cancel(vol(c, [bob], []))), S1?, S2, Os, []), test_drops(Os?),
+    willing_now(yes, vol(c, [bob], []), S2?, S3), willing_now(yes, vol(c, [bob], []), S3?, S4), test_numbers(S4?, Ns).
+procedure test_drops(Nets?).
+test_drops([]).
+test_drops([_|Os]) :- test_drops(Os?).
+procedure test_numbers(State?, Will_numbers).
+test_numbers(st(_, _, _, asks(_, _, _, _, _, Ns), _), Ns?).

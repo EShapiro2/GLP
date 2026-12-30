@@ -7433,7 +7433,10 @@ for cvgi_n in friendship no_guard recipient coins hosts; do
     check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
 done
 check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
-for cvgi_n in friendship payment overdue renewed computed counted one_agent message; do
+{ echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/unchanged.term")" "$(sed -n 2p "$CVGI/unchanged.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/unchanged.out" 2>&1
+check "CVGI unchanged: the act with two agents is mapped" "imp(Decide, p_2, .*fn(t, \[var(Alice), var(Bob)\])" "$(cat "$cvgi_tmp/unchanged.out")"
+check_not "CVGI unchanged: the case with one agent, which may change no local state, is not mapped (the Calculus, W5)" "con(p_2), fn(t, \[var(Alice), var(Alice)\])" "$(cat "$cvgi_tmp/unchanged.out")"
+for cvgi_n in friendship payment overdue renewed computed counted one_agent message unchanged; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
     cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
     cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
@@ -7460,11 +7463,11 @@ check "CVGI coins: 3 random runs, with counted atoms and one agent for several v
 algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")
 check "The algorithms of the computable phrases: each goal of each NAME.test.txt gives its value (IVMAT, Appendix B)" "^exit 0$" "$algs_out"
 prag_out=$(sh "$CVA/platform/pragmas_test.sh" 2>&1; echo "exit $?")
-check "The reader of the pragmas by Appendix B of IVMAT: four contracts, and each planted fault is found" "^exit 0$" "$prag_out"
+check "The reader of the pragmas by Appendix B of IVMAT: each contract, and each planted fault is found" "^exit 0$" "$prag_out"
 type_out=$(sh "$CVA/platform/types_test.sh" 2>&1; echo "exit $?")
 check "The types of the values in the acts, by W6 and W8 of the Calculus: a wrong type is named with its act" "^exit 0$" "$type_out"
 plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
-check "The programs of six contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
+check "The programs of the contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
 app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
 check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
 echo ""
