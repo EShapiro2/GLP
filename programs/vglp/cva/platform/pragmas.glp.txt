@@ -611,8 +611,41 @@ pragmas(set(Ds, Cs), acts(Os), pragmas(Ts), Es, Hs) :- ground(Ds?), ground(Cs?),
     g_words(Ts?, Ps), g_reads(Os?, Ts?, Rs), g_all(Ps?, Rs?, Ds?, Cs?, Os?, Es?, Hs?).
 procedure g_all(GPhrases?, GReads?, XDecls?, XContracts?, GOwners?, XExports?, Heirs?).
 g_all(Ps, Rs, Ds, Cs, Os, Es, Hs) :- ground(Ps?), ground(Rs?), ground(Ds?), ground(Cs?), ground(Os?) |
-    g_motions(Ps?, Ds?, Mo), n_two(Mo?, M1, M2a), n_two(M2a?, M2, M3), algs_of(Ds?, M1?, Es?, Hs?, no, As), g_decls(As?, Ds?, D1),
-    g_kept(Rs?, Ps?, [], Fp, U1?, Us), g_strays(Os?, Rs?, U2a?, U1), g_imps(Cs?, Is0), g_imps_two(Is0?, Is, Is1), g_motion_outs(Ps?, M3?, Is1?, Os?, U2?, U2a), g_all_1(M2?, Fp?, D1?, Cs?, Is?, Os?, Rs?, U2, Us?).
+    g_motions(Ps?, Ds?, Mo), n_two(Mo?, M1, M2a), n_two(M2a?, M2, M3), algs_of(Ds?, M1?, Es?, Hs?, no, As), g_algs_two(As?, As1, As2), g_decls(As1?, Ds?, D1),
+    g_kept(Rs?, Ps?, [], Fp, U0?, Us), g_given(Rs?, Ps?, As2?, U1?, U0), g_strays(Os?, Rs?, U2a?, U1), g_imps(Cs?, Is0), g_imps_two(Is0?, Is, Is1), g_motion_outs(Ps?, M3?, Is1?, Os?, U2?, U2a), g_all_1(M2?, Fp?, D1?, Cs?, Is?, Os?, Rs?, U2, Us?).
+procedure g_algs_two(Algs?, Algs, Algs).
+g_algs_two(As, As?, As?) :- ground(As?) | true.
+%% A phrase has a line "Given by the developer" if and only if its algorithm is in the module of the developer.  A phrase with no algorithm at all is named by algorithms.glp.txt.
+procedure g_given(GReads?, GPhrases?, Algs?, GOuts?, GOuts).
+g_given(Rs, Ps, As, U0, Us?) :- ground(As?), ground(Ps?), ground(Rs?) | g_given_each(Rs?, Ps?, As?, [], Qs, U1?, Us), g_not_given(As?, Qs?, Rs?, U0?, U1).
+procedure g_given_each(GReads?, GPhrases?, Algs?, XNames?, XNames, GOuts?, GOuts).
+g_given_each([], _, _, Qs, Qs?, Us, Us?).
+g_given_each([read(C, Es)|Rs], Ps, As, Q0, Qs?, U0, Us?) :- ground(Ps?), ground(As?) | g_given_in(Es?, C?, Ps?, As?, Q0?, Q1, U1?, Us), g_given_each(Rs?, Ps?, As?, Q1?, Qs, U0?, U1).
+procedure g_given_in(GEntries?, Constant?, GPhrases?, Algs?, XNames?, XNames, GOuts?, GOuts).
+g_given_in([], _, _, _, Qs, Qs?, Us, Us?).
+g_given_in([developer(P)|Es], C, Ps, As, Q0, Qs?, U0, Us?) :- ground(P?), ground(C?), ground(Ps?), ground(As?) |
+    g_pred(Ps?, P?, Q), g_given_1(Q?, P?, C?, As?, Q0?, Q1, U1?, Us), g_given_in(Es?, C?, Ps?, As?, Q1?, Qs, U0?, U1).
+g_given_in([_|Es], C, Ps, As, Q0, Qs?, U0, Us?) :- otherwise | g_given_in(Es?, C?, Ps?, As?, Q0?, Qs, U0?, Us).
+procedure g_given_1(Constant?, GToks?, Constant?, Algs?, XNames?, XNames, GOuts?, GOuts).
+g_given_1(none, P, C, _, Qs, Qs?, Us, [wrong(C?, S?, 'the phrase that the developer gives is no phrase of the vocabulary', [])|Us?]) :- g_spaced(P?, P1), g_text(P1?, S).
+g_given_1(Q, P, C, As, Q0, Qs?, U0, Us?) :- ground(Q?), Q? =?\= none | n_add(Q?, Q0?, Qs), g_module_of(As?, Q?, M), g_given_2(M?, P?, C?, U0?, Us).
+procedure g_given_2(Constant?, GToks?, Constant?, GOuts?, GOuts).
+g_given_2(none, _, _, Us, Us?).
+g_given_2(developer, _, _, Us, Us?).
+g_given_2(_, P, C, Us, [wrong(C?, S?, 'the algorithm of the phrase that the developer gives is of another module than developer', [])|Us?]) :- otherwise | g_spaced(P?, P1), g_text(P1?, S).
+%% The module of the algorithm of a predicate.
+procedure g_module_of(Algs?, Constant?, Constant).
+g_module_of([], _, none).
+g_module_of([alg(P, _, M, _, _, _)|_], Q, M?) :- P? =?= Q? | true.
+g_module_of([_|As], Q, M?) :- otherwise | g_module_of(As?, Q?, M).
+%% The contract that is named is the first of the set.
+procedure g_not_given(Algs?, XNames?, GReads?, GOuts?, GOuts).
+g_not_given([], _, _, Us, Us?).
+g_not_given([alg(P, _, developer, _, _, _)|As], Qs, Rs, U0, Us?) :- ground(P?), ground(Qs?), ground(Rs?) | n_in(P?, Qs?, A), g_not_given_1(A?, P?, Rs?, U1?, Us), g_not_given(As?, Qs?, Rs?, U0?, U1).
+g_not_given([_|As], Qs, Rs, U0, Us?) :- otherwise | g_not_given(As?, Qs?, Rs?, U0?, Us).
+procedure g_not_given_1(XB?, Constant?, GReads?, GOuts?, GOuts).
+g_not_given_1(no, P, [read(C, _)|_], Us, [wrong(C?, P?, 'the algorithm is of the developer, and no line has it as given by the developer', [])|Us?]).
+g_not_given_1(_, _, _, Us, Us?) :- otherwise | true.
 %% The truth of a computable atom depends on its arguments only also where its algorithm has no other arguments.
 procedure g_decls(Algs?, XDecls?, XDecls).
 g_decls([], Ds, Ds?).
