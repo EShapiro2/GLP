@@ -24,6 +24,7 @@ After x redeems a y-bond due e against a z-bond due f: no longer x holds a y-bon
 Computable: x sees that e has come.
 Counted: x holds n y-bonds due e; z holds n w-bonds due e in escrow from x for y on k.
 Interface pragmas
+Look: 🧾, money
 Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>
   Bob: Alice asks to swap coins or bonds with you.
 Pay: Alice [Pay] <amount>

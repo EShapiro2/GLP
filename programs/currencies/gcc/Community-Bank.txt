@@ -19,5 +19,6 @@ x is a member of z: x is a participant of z.
 x is a treasurer of z: x holds the role Treasurer in z.
 After x swaps n x-coins for n z-coins: no longer x holds n x-coins, z holds n x-coins, no longer z holds n z-coins and x holds n z-coins.
 Interface pragmas
+Look: 🏧, money
 Draw: Alice [Draw] <amount>
 Issue denominated bond: Alice [Issue denominated bond] <maturity> <denomination> <amount>
