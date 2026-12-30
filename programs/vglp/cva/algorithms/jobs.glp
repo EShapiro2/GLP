@@ -1,12 +1,14 @@
 %% jobs.glp --- the algorithm of the test of Jobs, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
 %% "A post is a *vacancy*, stating the work and whom it seeks, or a *candidacy*, stating who its maker is and the work they seek. A vacancy and a candidacy match when each states what the other seeks."
-imported procedure posts#pair(Value?, Constant?, Value?, Constant?, YesNo).
-imported procedure posts#mutual(Value?, Value?, YesNo).
+imported procedure posts#serves(Words?, Words?, YesNo).
 imported procedure posts#both(YesNo?, YesNo?, YesNo).
-imported procedure posts#either(YesNo?, YesNo?, YesNo).
+Post ::= post(Constant, Constant, Job).
+Job  ::= vacancy(Words, Words) ; candidacy(Words, Words).
 
 exported procedure match(Value?, Value?, YesNo).
-match(P, Q, B?) :- ground(P?), ground(Q?) | fills(P?, Q?, X), fills(Q?, P?, Y), posts # either(X?, Y?, B).
-%% The first is a vacancy, and the second a candidacy for it.
-procedure fills(Value?, Value?, YesNo).
-fills(P, Q, B?) :- ground(P?), ground(Q?) | posts # pair(P?, vacancy, Q?, candidacy, X), posts # mutual(P?, Q?, Y), posts # both(X?, Y?, B).
+match(post(_, _, vacancy(W, S)), post(_, _, candidacy(P, R)), B?) :- fills(W?, S?, P?, R?, B).
+match(post(_, _, candidacy(P, R)), post(_, _, vacancy(W, S)), B?) :- fills(W?, S?, P?, R?, B).
+match(_, _, no) :- otherwise | true.
+%% The work W, for one whom S says, and the person P, who seeks the work R.
+procedure fills(Words?, Words?, Words?, Words?, YesNo).
+fills(W, S, P, R, B?) :- posts # serves(W?, R?, X), posts # serves(P?, S?, Y), posts # both(X?, Y?, B).
