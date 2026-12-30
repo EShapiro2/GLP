@@ -1,4 +1,4 @@
-# GCE handover (GCE T8, after its 1st compaction, 2026-12-30 13:35 UTC)
+# GCE handover (GCE T8, after its 1st compaction, 2026-12-30 13:45 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.
 
@@ -7,7 +7,7 @@ GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this fil
 The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade 134a4ed5d.  The contracts of GCE T7 (41620ccef) are in new-cascade.  The branch adds:
 
 1. Twenty plays of the sixteen contracts, `NAME.scene` and `NAME.seen`, and `plays.sh`, which runs them: c3c5b5c7b, 84e45b381.
-2. The new lines of the lists of ten contracts, by IVMAT 38d0b53: a4ba37b3c.  They go into new-cascade together with IVMAT-cvgi-107 c19f8a325 and the lines of the other contracts, `/mnt/project-files/gce/lists-2026-12-30/lists-digital-revision.patch`.
+2. The new lines of the lists of ten contracts, by IVMAT 38d0b53: a4ba37b3c and 7a970ead5.  They wait for Udi's yes, which the coordinator asks (2026-12-30 13:35 UTC), and nobody merges the branch before it.  Then they go into new-cascade together with IVMAT-cvgi-107 c19f8a325 and the lines of the other contracts, `/mnt/project-files/gce/lists-2026-12-30/lists-digital-revision.patch`.
 
 ## State, checked 2026-12-30
 
