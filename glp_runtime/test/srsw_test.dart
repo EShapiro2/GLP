@@ -230,27 +230,21 @@ k(X, Y?) :- real(X?) | pair(X?, X?, Y).
     expect(program, isNotNull);
   });
 
-  test('real/1, "Ground: yes", licenses a writer twice', () {
-    // "If the success of a guard implies that X? is bound to a ground term,
-    // then both X and X? may occur multiple times in the clause" (GLP-Spec
-    // glp.tex, Remark "Guards and SRSW", 831f315).  From 2026-10-02 (905a9ed8,
-    // on bbff21d, undone by 831f315) it was refused.
-    final program = GlpCompiler().compile('''
+  test('a writer twice is refused, whatever the guard', () {
+    // A guard whose success implies that X? is bound to a ground term lets the
+    // reader X? occur more than once, and not the writer X (GLP-Spec glp.tex,
+    // Definition "SRSW of a Guarded Clause").
+    for (final guard in ['real(X?)', 'ground(X?)', 'known(X?)']) {
+      expect(
+          () => GlpCompiler().compile('''
 procedure w(Term?, Term).
-w(X, Y?) :- real(X?) | Y = s(X).
-''');
-    expect(program, isNotNull);
-  });
-
-  test('without a groundness-implying guard the writer twice is refused', () {
-    expect(
-        () => GlpCompiler().compile('''
-procedure w(Term?, Term).
-w(X, Y?) :- known(X?) | Y = s(X).
+w(X, Y?) :- $guard | Y = s(X).
 '''),
-        throwsA(predicate(
-            (e) => '$e'.contains('Writer variable "X" occurs 2 times without '
-                'a groundness-implying guard'),
-            'the writer twice refused')));
+          throwsA(predicate(
+              (e) => '$e'.contains('Writer variable "X" occurs 2 times; '
+                  'a writer occurs at most once'),
+              'the writer twice refused')),
+          reason: guard);
+    }
   });
 }

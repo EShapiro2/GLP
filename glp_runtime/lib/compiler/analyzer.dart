@@ -55,14 +55,6 @@ class VariableTable {
   // Track guard context
   final Set<String> _groundedVars = {};
 
-  // The variables a groundness-implying guard grounds at an occurrence of the
-  // READER X?, which is what the relaxation of the writer is conditioned on:
-  // "if the success of a guard implies that X? is bound to a ground term, then
-  // both X and X? may occur multiple times in the clause" (GLP-Spec glp.tex,
-  // Remark "Guards and SRSW", 831f315), guard arguments being "readers paired
-  // to head writers" (Definition "Guarded Clause").
-  final Set<String> _groundedByReaderVars = {};
-
   // The variables an occurrence of which has the type `MutualRef` ("A reader of
   // type MutualRef may occur more than once", TGLP
   // typed-constant-readers.tex).  Such a reader may occur more than once in
@@ -115,12 +107,8 @@ class VariableTable {
     writerInfo.firstOccurrence ??= node;
   }
 
-  /// Mark [varName] grounded by a groundness-implying guard; [byReader] when
-  /// the guard's occurrence is the reader X?.
-  void markGrounded(String varName, {required bool byReader}) {
-    _groundedVars.add(varName);
-    if (byReader) _groundedByReaderVars.add(varName);
-  }
+  /// Mark [varName] grounded by a groundness-implying guard.
+  void markGrounded(String varName) => _groundedVars.add(varName);
 
   bool isGrounded(String varName) => _groundedVars.contains(varName);
 
@@ -141,20 +129,6 @@ class VariableTable {
       _widowedVars[varName] = asReader;
 
   bool isWidowed(String varName) => _widowedVars.containsKey(varName);
-
-  /// Whether the WRITER may occur more than once: "if the success of a guard
-  /// implies that X? is bound to a ground term, then both X and X? may occur
-  /// multiple times in the clause" (GLP-Spec glp.tex, Remark "Guards and
-  /// SRSW", 831f315; TGLP glp.tex, the Remark of the same name) --- in the head
-  /// as in the body.  The guard's occurrence is the reader X?, and X occurs in
-  /// the head: "if X? occurs in a guard, its paired writer X must occur in the
-  /// head" (the same Remark).  The groundness-implying guards are those
-  /// [Analyzer._analyzeGuard] marks.  The type `MutualRef` allows a repeated
-  /// reader and no repeated writer (TGLP typed-constant-readers.tex), so it
-  /// does not reach here.
-  bool allowsMultipleWriters(String varName) =>
-      _groundedByReaderVars.contains(varName) &&
-      (_vars[varName]?.writerOccurrencesHead ?? 0) > 0;
 
   /// Mark a variable whose type at some occurrence is `MutualRef` (TGLP
   /// typed-constant-readers.tex).
@@ -229,34 +203,23 @@ class VariableTable {
         continue;
       }
 
-      // Check writer occurrences.  SRSW requires SO, "every variable occurs in
-      // it at most once" (GLP-Spec glp.tex, Definitions "Single-Occurrence (SO)
-      // Invariant" and "GLP Program"), and the one relaxation of the writer is
-      // the guard's: "if the success of a guard implies that X? is bound to a
-      // ground term, then both X and X? may occur multiple times in the
-      // clause" (Remark "Guards and SRSW", 831f315, Udi's sentence restored on
-      // 2026-10-12; TGLP glp.tex, the same Remark) --- in the head as in the
-      // body ([allowsMultipleWriters]).  Without that guard the writer occurs
-      // once; twice in the HEAD the diagnostic names the clause.  From
-      // 2026-10-02 (b4cd4191, 905a9ed8, on GLP-Spec bbff21d, undone by
-      // 831f315) a writer twice was refused whatever the guards.
-      if (info.writerOccurrences > 1 && !allowsMultipleWriters(info.name)) {
-        // A groundness-implying guard that grounds X here, but not as the
-        // reader X? with X in the head, licenses no repeated writer.
-        final why = isGrounded(info.name)
-            ? '; a groundness-implying guard licenses a repeated writer X only '
-                'through its reader X?, with X in the head'
-            : ' without a groundness-implying guard';
+      // Check writer occurrences.  A writer occurs at most once in a clause,
+      // whatever its guards: a guard whose success implies that X? is bound to
+      // a ground term lets the reader X? occur more than once, and not X
+      // (GLP-Spec glp.tex, Definition "SRSW of a Guarded Clause"; TGLP
+      // glp.tex, Remark "Guards and SRSW").  Twice in the head, the diagnostic
+      // names the clause.
+      if (info.writerOccurrences > 1) {
         if (info.writerOccurrencesHead > 1) {
           final line = head?.line ?? info.firstOccurrence?.line ?? 0;
           final clause = head != null ? ' of the clause $head' : '';
           violations.add(
-            'Line $line: Writer variable "${info.name}" occurs ${info.writerOccurrencesHead} times in the head$clause$why'
+            'Line $line: Writer variable "${info.name}" occurs ${info.writerOccurrencesHead} times in the head$clause; a writer occurs at most once'
           );
         } else {
           final line = info.firstOccurrence?.line ?? 0;
           violations.add(
-            'Line $line: Writer variable "${info.name}" occurs ${info.writerOccurrences} times$why'
+            'Line $line: Writer variable "${info.name}" occurs ${info.writerOccurrences} times; a writer occurs at most once'
           );
         }
       }
@@ -566,7 +529,7 @@ class Analyzer {
     // The variables the guard's success makes ground: X and X? may each occur
     // more than once (Remark "Guards and SRSW").
     for (final v in groundedBy(guard, _definedGuards)) {
-      varTable.markGrounded(v.name, byReader: v.isReader);
+      varTable.markGrounded(v.name);
     }
 
     // The arguments.  An occurrence in a defined guard counts as one in the

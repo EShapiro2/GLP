@@ -302,7 +302,7 @@ twice(N, R?) :- integer(N?) | use(N?, N?, R).
 
 ### 3.3 The Guards
 
-If a guard establishes that a variable is ground, both its writer and its reader may occur multiple times (GLP-Spec glp.tex and TGLP glp.tex, Remark "Guards and SRSW", `rem:guards-srsw`: "then both X and X? may occur multiple times in the clause"; §3.4):
+If a guard establishes that a variable is ground, its reader may occur multiple times (GLP-Spec glp.tex and TGLP glp.tex, Remark "Guards and SRSW", `rem:guards-srsw`; §3.4):
 
 ```prolog
 broadcast(Msg, Out1, Out2, Out3) :- ground(Msg?) |
@@ -317,13 +317,13 @@ Guards that imply groundness include: `ground/1`, `integer/1`, `real/1`, `number
 
 ### 3.4 Guard Occurrences and SRSW Counting
 
-GLP-Spec's Remark "Guards and SRSW" (`GLP-Spec/sections/glp.tex`, `rem:guards-srsw`) and TGLP's Remark of the same name (`TGLP/sections/glp.tex`, `rem:guards-srsw`) govern how the occurrences of a variable in a guard count toward SRSW, and are the authority.  Both state it in the same words:
+GLP-Spec's Remark "Guards and SRSW" (`GLP-Spec/sections/glp.tex`, `rem:guards-srsw`) and TGLP's Remark of the same name (`TGLP/sections/glp.tex`, `rem:guards-srsw`) govern how the occurrences of a variable in a guard count toward SRSW, and are the authority:
 
 > Guard occurrences count toward SRSW satisfaction: if X? occurs in a guard, its paired writer X must occur in the head and X? may additionally occur once in the body.
 >
-> Furthermore, if the success of a guard implies that X? is bound to a ground term, then both X and X? may occur multiple times in the clause.
+> Furthermore, if the success of a guard implies that X? is bound to a ground term, then X? may occur multiple times in the clause.
 
-GLP-Spec names the groundness-implying guards as "those the catalogue's Ground column marks" (`GLP-Spec/sections/appendix-guards.tex`, `appendix:guards-system`), and the catalogue says of them: "The 'Ground' column indicates whether success of the guard implies that the argument is ground; such guards permit multiple occurrences of both the writer and the reader in the clause" (`ef658d5`; until then "of the reader in the clause body").  Its arithmetic comparisons table has the Ground column too since `ef658d5`, "yes" in every row.  TGLP lists `ground`, `integer`, `number`, `string`, `constant`, the arithmetic comparisons and `=?=`, and says that `known` and `compound` do not imply groundness.
+GLP-Spec names the groundness-implying guards as "those the catalogue's Ground column marks" (`GLP-Spec/sections/appendix-guards.tex`, `appendix:guards-system`), and such guards permit multiple occurrences of the reader in the clause.  Its arithmetic comparisons table has the Ground column too since `ef658d5`, "yes" in every row.  TGLP lists `ground`, `integer`, `number`, `string`, `constant`, the arithmetic comparisons and `=?=`, and says that `known` and `compound` do not imply groundness.
 
 **Example:**
 
@@ -333,14 +333,14 @@ foo(X, Y?) :- known(X?) | bar(X?, Y).
 
 Here `X?` appears twice in the clause — once in the guard (`known(X?)`) and once in the body (`bar(X?, Y)`).  The guard occurrence does not consume the single-reader allowance, so the single body occurrence is valid.  Note that `known/1` does not imply groundness, so this is not the ground-guard relaxation of Section 3.3 — it is the guard-occurrence rule.
 
-Under a groundness-implying guard on `X?`, both `X` and `X?` may occur more than once, in the head as in the body (`programs/tests/srsw/ground_writer_multi_ok.glp`):
+Under a groundness-implying guard on `X?`, `X?` may occur more than once, and `X` occurs once (`programs/tests/srsw/ground_writer_once.glp`).  Two arguments that have to be one ground term have two writers in the head, and are compared by `=?=` (`programs/tests/srsw/ground_equal_ok.glp`):
 
 ```prolog
-w(X, Y?) :- integer(X?) | Y = s(X).
-two(R, R) :- ground(R?) | true.
+w(X, Y?) :- integer(X?) | Y = s(X?).
+two(R, S) :- R? =?= S? | true.
 ```
 
-A goal reduces with such a clause only where the goal and the head have a writer mgu (GLP-Spec `glp.tex`, Definitions "Writer MGU" and "GLP Goal/Clause Reduction"): `two(3, 3)` reduces, `two(3, 4)` and `two(f(1), f(2))` fail, and `two(X?, 3)` suspends until `X?` is assigned.  Without such a guard, `two(R, R) :- true.` is an SRSW violation.
+`two(3, 3)` reduces, `two(3, 4)` and `two(f(1), f(2))` fail, and `two(X?, 3)` suspends until `X?` is assigned.
 
 ---
 

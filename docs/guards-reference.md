@@ -214,11 +214,11 @@ process(X, Y?) :- ground(X) | Y = computed(X?).  % Would fail, not suspend
 
 ## Ground Guards - SRSW Relaxation
 
-Per the formal definition, variables occur as reader/writer pairs with exactly one of each. The exception: when a guard guarantees groundness, both the writer and the reader may occur more than once, because a ground term contains no unbound writer.
+Per the formal definition, variables occur as reader/writer pairs with exactly one of each. The exception: when a guard guarantees groundness, the reader may occur more than once, because a ground term contains no unbound writer.
 
 ### The Rule
 
-GLP-Spec glp.tex, Remark "Guards and SRSW" (`831f315`, restored 2026-10-12 with Udi's approval; TGLP glp.tex states the same): "if the success of a guard implies that X? is bound to a ground term, then both X and X? may occur multiple times in the clause."  The analyzer licenses a repeated writer only where such a guard grounds it at its reader and the writer occurs in the head; elsewhere it refuses: `Writer variable "X" occurs 2 times ... without a groundness-implying guard`.  The withdrawn reading of 2026-10-02 (`bbff21d`, a writer once whatever the guard) is undone.
+GLP-Spec glp.tex, Definition "SRSW of a Guarded Clause" (TGLP glp.tex, Remark "Guards and SRSW", states the same): if the success of a guard implies that X? is bound to a ground term, then X? may occur multiple times in the clause.  The writer X occurs at most once, whatever the guards: `Writer variable "X" occurs 2 times; a writer occurs at most once`.  Two arguments that have to be one ground term have two writers in the head, and are compared by `=?=`.
 
 ### Why This Works
 
@@ -234,13 +234,13 @@ check(X) :- known(X?) | true.
 
 is valid because X appears as writer in the head and X? appears as reader in the guard, satisfying SRSW with one writer and one reader.
 
-This is distinct from the multiple-occurrence relaxation below. Guard reader counting ensures guards participate in SRSW validation. The relaxation below determines which guards permit the writer and the reader of a variable to appear multiple times.
+This is distinct from the multiple-occurrence relaxation below. Guard reader counting ensures guards participate in SRSW validation. The relaxation below determines which guards permit the reader of a variable to appear multiple times.
 
 ### Guards That Imply Groundness
 
-The catalogue (GLP-Spec appendix-guards.tex, "Guard predicates", `ef658d5`): "The 'Ground' column indicates whether success of the guard implies that the argument is ground; such guards permit multiple occurrences of both the writer and the reader in the clause" (Remark "Guards and SRSW").  Until `ef658d5` it said "of the reader in the clause body".
+The catalogue (GLP-Spec appendix-guards.tex, "Guard predicates"): the "Ground" column indicates whether success of the guard implies that the argument is ground; such guards permit multiple occurrences of the reader in the clause.
 
-| Guard | Implies Ground | Allows Multiple Occurrences of X and X? |
+| Guard | Implies Ground | Allows Multiple Occurrences of X? |
 |-------|----------------|-------------------------|
 | ✅ `ground(X?)` | Yes | ✅ Yes |
 | ✅ `constant(X?)` | Yes | ✅ Yes |
@@ -315,7 +315,7 @@ The SRSW analyzer must:
    - Arithmetic comparisons: `<`, `=<`, `>`, `>=`, `=:=`, `=\=` (Ground "yes" in every row of their table, GLP-Spec `ef658d5`)
 3. For variables with ground-guaranteeing guards:
    - Mark variable as "ground-certified" for this clause
-   - Allow multiple occurrences of both its writer and its reader in the clause: "such guards permit multiple occurrences of both the writer and the reader in the clause" (GLP-Spec appendix-guards.tex, `ef658d5`)
+   - Allow multiple occurrences of its reader in the clause
 4. For variables without such guards:
    - Enforce strict single-occurrence constraint
 

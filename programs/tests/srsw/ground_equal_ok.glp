@@ -1,0 +1,12 @@
+%% Positive SRSW fixture.  Two arguments that have to be one ground term have
+%% two writers in the head, and are compared by =?=, which succeeds if they
+%% are ground and equal (GLP-Spec appendix-guards.tex).  A writer twice in the
+%% head is refused, srsw/ground_writer_once.glp.
+Boxed ::= s(Integer).
+procedure w(Integer?, Boxed).
+w(X, Y?) :- integer(X?) | Y = s(X?).
+
+Same ::= yes ; no.
+procedure same_ground(Term?, Term?, Same).
+same_ground(R, S, yes) :- R? =?= S? | true.
+same_ground(_, _, no) :- otherwise | true.

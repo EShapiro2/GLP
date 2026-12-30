@@ -185,17 +185,10 @@ twice(N) :- integer(N?) | true.
 '''), isEmpty);
     });
 
-    test('is_mutual_ref licenses no repeated WRITER; ground/1 does', () {
-      // The type licence is the reader's alone, SRSW* being SRSW "with that
-      // same permission, its paired writer occurring once" (TGLP
-      // typed-glp.tex), and is_mutual_ref is "Ground: no".  ground/1 is
-      // "Ground: yes": "if the success of a guard implies that X? is bound to
-      // a ground term, then both X and X? may occur multiple times in the
-      // clause" (GLP-Spec glp.tex, Remark "Guards and SRSW", 831f315).  So a
-      // writer in the head and again at a produced position of the body, or
-      // twice in the head, is refused under is_mutual_ref and loads under
-      // ground/1.  From 2026-10-02 (b4cd4191, 905a9ed8, on GLP-Spec bbff21d,
-      // undone by 831f315) it was refused under both.
+    test('no repeated WRITER, under is_mutual_ref or under ground/1', () {
+      // The type licence is the reader's alone, and so is that of a
+      // groundness-implying guard (GLP-Spec glp.tex, Definition "SRSW of a
+      // Guarded Clause").
       expect(refusal('''
 procedure sink_w(MutualRef).
 sink_w(X?) :- allocate_mutual_reference(X, S), drain(S?).
@@ -204,13 +197,13 @@ drain(_).
 procedure two(MutualRef?).
 two(R) :- is_mutual_ref(R?) | sink_w(R).
 '''), contains(
-          'Writer variable "R" occurs 2 times without a groundness-implying guard'));
+          'Writer variable "R" occurs 2 times; a writer occurs at most once'));
       expect(refusal('''
 procedure sink_w(Term).
 sink_w(X?) :- X = done.
 procedure two(Term?).
 two(R) :- ground(R?) | sink_w(R).
-'''), isEmpty);
+'''), contains('Writer variable "R" occurs 2 times'));
       expect(refusal('''
 procedure two(MutualRef?, MutualRef?).
 two(R, R) :- is_mutual_ref(R?) | true.
@@ -218,7 +211,7 @@ two(R, R) :- is_mutual_ref(R?) | true.
       expect(refusal('''
 procedure two(Term?, Term?).
 two(R, R) :- ground(R?) | true.
-'''), isEmpty);
+'''), contains('Writer variable "R" occurs 2 times in the head'));
     });
 
     test("the root's mwm/2 runs, its Ref declared MutualRef?", () async {

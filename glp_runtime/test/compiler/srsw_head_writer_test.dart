@@ -1,30 +1,18 @@
 // glp_runtime/test/compiler/srsw_head_writer_test.dart
 //
-// A writer occurring more than once in a clause, in the head as in the body:
-// licensed by a guard whose success implies that its reader is bound to a
-// ground term, and refused without one.
+// A writer occurring more than once in a clause, in the head or in the body,
+// is refused, whatever the guards; and the programs that compare two arguments
+// by =?=, which a repeated head writer stood for, run as the guard says.
 //
-// Spec: GLP-Spec sections/glp.tex, Definition "GLP Program": a clause
-// satisfies SRSW "if it satisfies SO", and Definition "Single-Occurrence (SO)
-// Invariant": "every variable occurs in it at most once".  Remark "Guards and
-// SRSW" (831f315, Udi's sentence restored on 2026-10-12; TGLP glp.tex, the
-// Remark of the same name): "if X? occurs in a guard, its paired writer X
-// must occur in the head ... Furthermore, if the success of a guard implies
-// that X? is bound to a ground term, then both X and X? may occur multiple
-// times in the clause."  The groundness-implying guards are the catalogue's
-// "Ground: yes" (appendix-guards.tex) and the arithmetic comparisons, whose
-// "Success implies both arguments are ground" there and which TGLP's Remark
-// names.  A goal reduces with such a clause if the goal and the head have a
-// writer mgu (Definitions "Writer MGU", "GLP Goal/Clause Reduction"): the
-// goal subterms a repeated head writer meets must be one term.
+// Spec: GLP-Spec sections/glp.tex, Definition "SRSW of a Guarded Clause": a
+// guard whose success implies that X? is bound to a ground term lets the
+// reader X? occur more than once.  "Every variable occurs in it at most once"
+// (Definition "Single-Occurrence (SO) Invariant") holds of the writer X.
 //
-// From 2026-10-02 (b4cd4191, then 905a9ed8 on GLP-Spec bbff21d, undone by
-// 831f315) a writer twice was refused whatever the guards.  Before, the guard
-// licensed it and the engine ran it wrong: the second head occurrence's
-// get_variable overwrote the first, so h1(same(To), To) :- ground(To?) | true
-// reduced h1(same(4), 3); get_value compared by identity, so two(R, R) :-
-// ground(R?) | true failed two(3, 3); and put_variable refused a writer of the
-// body that the head had given a value.
+// The guard licensed a repeated writer from 2026-10-12 (831f315) to the
+// revision of 2026-12-30: with p(X, r(X)) :- number(X?) | true, p a procedure
+// of (Number?, Rn), a well-typed program gave a real at an Integer (GLP #24
+// and Lean T4, 2026-12-30).
 
 import 'dart:io';
 
@@ -103,56 +91,56 @@ rt.Term _term(GlpRuntime runtime, rt.Term t) {
   return rt.VarRef(r);
 }
 
-/// The writer, or the reader, of a fresh unbound variable.
+/// The writer of a fresh unbound variable.
 rt.Term _writer(GlpRuntime runtime) =>
     rt.VarRef(runtime.heap.allocateVariable().$1);
-(rt.Term, rt.Term) _pair(GlpRuntime runtime) {
-  final (w, r) = runtime.heap.allocateVariable();
-  return (rt.VarRef(w), rt.VarRef(r));
-}
 
 rt.Term _c(Object v) => rt.ConstTerm(v);
 rt.Term _s(String f, List<rt.Term> args) => rt.StructTerm(f, args);
 
 void main() {
-  group('a writer twice in the head, under a groundness-implying guard, loads',
-      () {
-    final licensed = [
-      // The case of b4cd4191, in a structure and at top level, under ground/1.
+  group('a writer twice in the head is refused under a groundness-implying '
+      'guard', () {
+    final refused = [
       'h1(same(To), To) :- ground(To?) | true.\n',
-      // GLP's test (GLP #3 Cowork, 2026-10-12 07:30 UTC).
       'two(R, R) :- ground(R?) | true.\n',
-      // Twice nested, under integer/1, "Ground: yes".
+      // Twice nested.
       'p(f(X), g(X)) :- integer(X?) | true.\n',
       // In a list, under an arithmetic comparison.
       'p([X, X]) :- X? > 0 | true.\n',
-      // Under =?=, "Ground: yes (both)".
       'p(X, X, Y) :- X? =?= Y? | true.\n',
       // Three times.
       'p(X, f(X), [X]) :- ground(X?) | true.\n',
+      // The reader first.
+      'rfirst(R?, R, R) :- ground(R?) | true.\n',
     ];
-    for (final clause in licensed) {
-      test(clause.trim(), () => expect(_compileError(clause), isEmpty));
+    for (final clause in refused) {
+      test(clause.trim(), () {
+        final e = _compileError(clause);
+        expect(e, contains('SRSW violation'), reason: e);
+        expect(e, contains('times in the head of the clause'), reason: e);
+        expect(e, contains('a writer occurs at most once'), reason: e);
+      });
     }
   });
 
-  group('a writer twice in the head without such a guard is refused', () {
+  group('a writer twice in the head is refused without such a guard', () {
     final refused = {
       // The case of b4cd4191 without its guard.
       'h1(same(To), To) :- true.\n':
           'Writer variable "To" occurs 2 times in the head of the clause '
-              'h1(same(To), To) without a groundness-implying guard',
+              'h1(same(To), To); a writer occurs at most once',
       'h1(same(To), To).\n':
           'Writer variable "To" occurs 2 times in the head of the clause '
-              'h1(same(To), To) without a groundness-implying guard',
+              'h1(same(To), To); a writer occurs at most once',
       // GLP's test, without the guard.
       'two(R, R) :- true.\n':
           'Writer variable "R" occurs 2 times in the head of the clause '
-              'two(R, R) without a groundness-implying guard',
+              'two(R, R); a writer occurs at most once',
       // Under known/1, "Ground: no".
       'two(R, R) :- known(R?) | true.\n':
           'Writer variable "R" occurs 2 times in the head of the clause '
-              'two(R, R) without a groundness-implying guard',
+              'two(R, R); a writer occurs at most once',
       // Under =?\=, "Ground: no".
       'p(X, X, Y) :- X? =?\\= Y? | true.\n':
           'Writer variable "X" occurs 2 times in the head',
@@ -195,58 +183,37 @@ h1(same(To), To) :- true.
     });
   });
 
-  group('a writer in the head and again in the body', () {
-    final licensed = [
-      // Under integer/1, "Ground: yes".
+  group('a writer in the head and again in the body is refused', () {
+    final refused = [
+      // Under a groundness-implying guard.
       'p(X, Y?) :- integer(X?) | Y = s(X).\n',
-      // Under ground/1, at a produced position of a body goal.
       'p(X, Y?) :- ground(X?) | q(X, Y).\nq(A?, b) :- A = c.\n',
-      // Under =?=, which grounds both of its arguments.
       'p(X, Z, Y?) :- X? =?= Z? | Y = s(X).\n',
-      // Under an arithmetic comparison.
       'p(X, Y?) :- X? > 0 | Y = s(X).\n',
       // Twice in the body.
       'p(X, Y?, Z?) :- ground(X?) | Y = s(X), Z = s(X).\n',
-    ];
-    for (final clause in licensed) {
-      test('loads: ${clause.trim().replaceAll('\n', ' ')}',
-          () => expect(_compileError(clause), isEmpty));
-    }
-
-    final refused = {
-      // Without a guard.
-      'p(X, Y?) :- Y = s(X).\n': ' without a groundness-implying guard',
-      'p(X, Y?, Z?) :- Y = s(X), Z = s(X).\n':
-          ' without a groundness-implying guard',
-      // Under known/1, "Ground: no".
-      'p(X, Y?) :- known(X?) | Y = s(X).\n':
-          ' without a groundness-implying guard',
-      // Twice in the body under a guard on its reader, the head holding the
-      // reader: "if X? occurs in a guard, its paired writer X must occur in
-      // the head" (Remark "Guards and SRSW").
-      'p(X?) :- ground(X?) | X = a, X = b.\n':
-          'licenses a repeated writer X only through its reader X?, with X in '
-              'the head',
+      'p(X?) :- ground(X?) | X = a, X = b.\n',
+      // Without such a guard.
+      'p(X, Y?) :- Y = s(X).\n',
+      'p(X, Y?, Z?) :- Y = s(X), Z = s(X).\n',
+      'p(X, Y?) :- known(X?) | Y = s(X).\n',
       // In the head and again as a guard's argument, which is a reader's
       // place: "Guard arguments are readers paired to head writers" (glp.tex,
       // Definition "Guarded Clause").
-      'p(X, Y?) :- ground(X) | Y = s(X?).\n':
-          'licenses a repeated writer X only through its reader X?, with X in '
-              'the head',
-    };
-    for (final MapEntry(key: clause, value: why) in refused.entries) {
-      test('refused: ${clause.trim().replaceAll('\n', ' ')}', () {
+      'p(X, Y?) :- ground(X) | Y = s(X?).\n',
+    ];
+    for (final clause in refused) {
+      test(clause.trim().replaceAll('\n', ' '), () {
         final e = _compileError(clause);
         expect(e, contains('SRSW violation'), reason: e);
         expect(e, contains('Writer variable "X" occurs '), reason: e);
-        expect(e, contains(why), reason: e);
+        expect(e, contains('a writer occurs at most once'), reason: e);
       });
     }
 
-    test('a writer once in the head and once in a guard-free body is refused '
-        'by the general count, not the head\'s', () {
+    test('by the general count, not the head\'s', () {
       final e = _compileError('p(X) :- q(X).\n');
-      expect(e, contains('without a groundness-implying guard'), reason: e);
+      expect(e, contains('a writer occurs at most once'), reason: e);
       expect(e, isNot(contains('in the head')), reason: e);
     });
   });
@@ -267,15 +234,16 @@ h1(same(To), To) :- true.
     });
   });
 
-  // The goal reduces with a clause whose head repeats a writer only if the
-  // goal and the head have a writer mgu: the subterms the occurrences meet are
-  // one term, or the goal suspends on its readers until they are, or fails.
-  group('a repeated head writer runs as the writer mgu says', () {
+  // Two arguments that have to be one ground term are compared by =?=
+  // (GLP-Spec appendix-guards.tex): it succeeds if they are ground and equal,
+  // fails if they are ground and differ, and else the goal suspends.
+  group('two arguments compared by =?= '
+      'run as the guard says', () {
     late GlpEngine two;
     setUpAll(() {
       two = _engineWith('''
 procedure two(Term?, Term?).
-two(R, R) :- ground(R?) | true.
+two(R, S) :- R? =?= S? | true.
 ''', 'two.glp');
     });
 
@@ -288,8 +256,7 @@ two(R, R) :- ground(R?) | true.
       'two([1, 2], [1, 2])': ExecutionStatus.succeeded,
       'two([1, 2], [1, 3])': ExecutionStatus.failed,
       'two(3, f(3))': ExecutionStatus.failed,
-      // An unbound reader: no writer mgu yet, one under a readers
-      // substitution, so the goal suspends.
+      // An unbound reader: the goal suspends.
       'two(X?, 3)': ExecutionStatus.suspended,
       'two(3, X?)': ExecutionStatus.suspended,
       'two(f(Z?), f(1))': ExecutionStatus.suspended,
@@ -315,7 +282,7 @@ two(R, R) :- ground(R?) | true.
       final h1 = _engineWith('''
 Same ::= same(Integer).
 procedure h1(Same?, Integer?).
-h1(same(To), To) :- ground(To?) | true.
+h1(same(To), T1) :- To? =?= T1? | true.
 ''', 'h1.glp');
       expect((await h1.runGoal('h1(same(4), 3)')).status,
           ExecutionStatus.failed);
@@ -335,9 +302,9 @@ Two ::= [Integer|One].
 One ::= [Integer|None].
 None ::= [].
 procedure p(F?, G?).
-p(f(X), g(X)) :- integer(X?) | true.
+p(f(X), g(Y)) :- X? =?= Y? | true.
 procedure q(Two?).
-q([X, X]) :- X? > 0 | true.
+q([X, Y]) :- X? =?= Y?, X? > 0 | true.
 ''', 'nested.glp');
       expect((await e.runGoal('p(f(1), g(1))')).status,
           ExecutionStatus.succeeded);
@@ -348,23 +315,20 @@ q([X, X]) :- X? > 0 | true.
     });
   });
 
-  // The body under the writer mgu: each body occurrence of the writer is the
-  // term the head gave it.
-  group('a writer twice in the body runs, given the head\'s term', () {
+  // Under a groundness-implying guard each body occurrence of the reader is the
+  // term the head gave its writer.
+  group('a reader twice in the body runs, given the head\'s term', () {
     late GlpEngine e;
     setUpAll(() {
       e = _engineWith('''
-Asked ::= s(Term?).
+Asked ::= s(Term).
 procedure dups(Term?, Asked, Asked).
-dups(X, Y?, Z?) :- ground(X?) | Y = s(X), Z = s(X).
+dups(X, Y?, Z?) :- ground(X?) | Y = s(X?), Z = s(X?).
 ''', 'dup.glp');
     });
 
-    // A writer at a consumed argument of a body goal is well-typed at no type
-    // (TGLP well-typing.tex), so the program is compiled and posted here
-    // without the type checker.
     final program = GlpCompiler().compile('''
-dupt(X, Y?, Z?) :- ground(X?) | eq(Y, X), eq(Z, X).
+dupt(X, Y?, Z?) :- ground(X?) | eq(Y, X?), eq(Z, X?).
 eq(A?, A).
 later(Y?, Z?) :- dupt(X?, Y, Z), eq(X, 7).
 ''');
@@ -399,197 +363,13 @@ later(Y?, Z?) :- dupt(X?, Y, Z), eq(X, 7).
     });
   });
 
-  // A goal writer met by any occurrence of a repeated head writer is assigned
-  // what the writer mgu assigns it, in either argument order; a goal reader
-  // met there suspends; a clash fails (GLP #5 Cowork, 2026-10-12 08:18 UTC,
-  // task A).  GLP-Spec glp.tex, Definition "Writer MGU": two(3, Y) against
-  // two(R, R) has the writer mgu {R := 3, Y := 3}, and by Definition "GLP
-  // Goal/Clause Reduction" it reduces; the row "Writer X1 / Writer X2: fail"
-  // is defined for two terms that jointly satisfy SO (appendix-term-
-  // matching.tex, Definition "Term Matching"), and a head with a repeated
-  // variable does not.  Until 2026-10-12 every one of these goal writers
-  // failed the clause.
-  group('a repeated head writer meets a goal writer as the writer mgu says',
+  // "Writer X1 / Writer X2: fail" (GLP-Spec appendix-term-matching.tex,
+  // Definition "Term Matching").
+  test('a head writer fails a goal writer, under a groundness-implying guard',
       () {
-    final program = GlpCompiler().compile('''
-two(R, R) :- ground(R?) | true.
-three(R, R, R) :- ground(R?) | true.
-nest(f(R), R) :- ground(R?) | true.
-rfirst(R?, R, R) :- ground(R?) | true.
-once(R) :- ground(R?) | true.
-''');
-
-    test('two(3, Y) reduces, Y := 3', () {
-      final (status, args, runtime) =
-          _post(program, 'two/2', (r) => [_term(r, _c(3)), _writer(r)]);
-      expect(status, ExecutionStatus.succeeded);
-      expect(_shown(runtime, args[1]), '3');
-    });
-
-    test('two(Y, 3) reduces, Y := 3', () {
-      final (status, args, runtime) =
-          _post(program, 'two/2', (r) => [_writer(r), _term(r, _c(3))]);
-      expect(status, ExecutionStatus.succeeded);
-      expect(_shown(runtime, args[0]), '3');
-    });
-
-    test('two(f(W), f(1)) reduces, W := 1', () {
-      late rt.Term w;
-      final (status, _, runtime) = _post(program, 'two/2', (r) {
-        w = _writer(r);
-        return [
-          _term(r, _s('f', [w])),
-          _term(r, _s('f', [_c(1)]))
-        ];
-      });
-      expect(status, ExecutionStatus.succeeded);
-      expect(_shown(runtime, w), '1');
-    });
-
-    test('two(f(1), f(W)) reduces, W := 1: the other order, nested', () {
-      late rt.Term w;
-      final (status, _, runtime) = _post(program, 'two/2', (r) {
-        w = _writer(r);
-        return [
-          _term(r, _s('f', [_c(1)])),
-          _term(r, _s('f', [w]))
-        ];
-      });
-      expect(status, ExecutionStatus.succeeded);
-      expect(_shown(runtime, w), '1');
-    });
-
-    test('two(Y, Z) fails: no writer mgu, and no reader to wait on', () {
-      final (status, args, runtime) =
-          _post(program, 'two/2', (r) => [_writer(r), _writer(r)]);
-      expect(status, ExecutionStatus.failed);
-      expect(_shown(runtime, args[0]), '_');
-      expect(_shown(runtime, args[1]), '_');
-    });
-
-    test('two(X?, 3) suspends on X?', () {
-      final (status, _, _) = _post(
-          program, 'two/2', (r) => [_pair(r).$2, _term(r, _c(3))]);
-      expect(status, ExecutionStatus.suspended);
-    });
-
-    test('two(3, 4) fails', () {
-      final (status, _, _) = _post(
-          program, 'two/2', (r) => [_term(r, _c(3)), _term(r, _c(4))]);
-      expect(status, ExecutionStatus.failed);
-    });
-
-    test('a goal reader met by either occurrence suspends, and the goal '
-        'writer is left unassigned: two(Y, X?), two(X?, Y)', () {
-      final (s1, a1, r1) =
-          _post(program, 'two/2', (r) => [_writer(r), _pair(r).$2]);
-      expect(s1, ExecutionStatus.suspended);
-      expect(_shown(r1, a1[0]), '_');
-      final (s2, a2, r2) =
-          _post(program, 'two/2', (r) => [_pair(r).$2, _writer(r)]);
-      expect(s2, ExecutionStatus.suspended);
-      expect(_shown(r2, a2[1]), '_');
-    });
-
-    test('no ground term for the writers fails: two(f(Y), f(Z)), '
-        'two(Y, f(W))', () {
-      expect(
-          _post(program, 'two/2', (r) => [
-                _term(r, _s('f', [_writer(r)])),
-                _term(r, _s('f', [_writer(r)]))
-              ]).$1,
-          ExecutionStatus.failed);
-      expect(
-          _post(program, 'two/2',
-              (r) => [_writer(r), _term(r, _s('f', [_writer(r)]))]).$1,
-          ExecutionStatus.failed);
-    });
-
-    test('a clash fails though a reader waits elsewhere: two(f(X?, 1), '
-        'f(2, 3)); without the clash it suspends: two(f(W, X?), f(1, 2))', () {
-      expect(
-          _post(program, 'two/2', (r) => [
-                _term(r, _s('f', [_pair(r).$2, _c(1)])),
-                _term(r, _s('f', [_c(2), _c(3)]))
-              ]).$1,
-          ExecutionStatus.failed);
-      late rt.Term w;
-      final (status, _, runtime) = _post(program, 'two/2', (r) {
-        w = _writer(r);
-        return [
-          _term(r, _s('f', [w, _pair(r).$2])),
-          _term(r, _s('f', [_c(1), _c(2)]))
-        ];
-      });
-      expect(status, ExecutionStatus.suspended);
-      expect(_shown(runtime, w), '_', reason: 'a suspended clause commits '
-          'nothing');
-    });
-
-    test('three(Y, Z, 3) reduces, Y := 3 and Z := 3: two goal writers met '
-        'at one position take the term a later occurrence gives', () {
-      final (status, args, runtime) = _post(program, 'three/3',
-          (r) => [_writer(r), _writer(r), _term(r, _c(3))]);
-      expect(status, ExecutionStatus.succeeded);
-      expect(_shown(runtime, args[0]), '3');
-      expect(_shown(runtime, args[1]), '3');
-    });
-
-    test('three(f(Y), f(Z), f(3)) reduces; three(Y, Z, W) fails', () {
-      late rt.Term y, z;
-      final (status, _, runtime) = _post(program, 'three/3', (r) {
-        y = _writer(r);
-        z = _writer(r);
-        return [
-          _term(r, _s('f', [y])),
-          _term(r, _s('f', [z])),
-          _term(r, _s('f', [_c(3)]))
-        ];
-      });
-      expect(status, ExecutionStatus.succeeded);
-      expect(_shown(runtime, y), '3');
-      expect(_shown(runtime, z), '3');
-      expect(
-          _post(program, 'three/3',
-              (r) => [_writer(r), _writer(r), _writer(r)]).$1,
-          ExecutionStatus.failed);
-    });
-
-    test('in a structure first: nest(f(Y), 3) and nest(f(3), Y) reduce, '
-        'Y := 3', () {
-      late rt.Term y;
-      final (s1, _, r1) = _post(program, 'nest/2', (r) {
-        y = _writer(r);
-        return [_term(r, _s('f', [y])), _term(r, _c(3))];
-      });
-      expect(s1, ExecutionStatus.succeeded);
-      expect(_shown(r1, y), '3');
-      final (s2, a2, r2) = _post(program, 'nest/2',
-          (r) => [_term(r, _s('f', [_c(3)])), _writer(r)]);
-      expect(s2, ExecutionStatus.succeeded);
-      expect(_shown(r2, a2[1]), '3');
-    });
-
-    test('under a suspended goal reader: nest(X?, Y) suspends on X?, where '
-        'X? := f(3) would give Y := 3', () {
-      final (status, args, runtime) =
-          _post(program, 'nest/2', (r) => [_pair(r).$2, _writer(r)]);
-      expect(status, ExecutionStatus.suspended);
-      expect(_shown(runtime, args[1]), '_');
-    });
-
-    test('the reader first: rfirst(W0, Y, 3) reduces, W0 and Y 3', () {
-      final (status, args, runtime) = _post(program, 'rfirst/3',
-          (r) => [_writer(r), _writer(r), _term(r, _c(3))]);
-      expect(status, ExecutionStatus.succeeded);
-      expect(_shown(runtime, args[0]), '3');
-      expect(_shown(runtime, args[1]), '3');
-    });
-
-    test('a head writer occurring once still fails a goal writer, under the '
-        'same guard: once(Y)', () {
-      expect(_post(program, 'once/1', (r) => [_writer(r)]).$1,
-          ExecutionStatus.failed);
-    });
+    final program =
+        GlpCompiler().compile('once(R) :- ground(R?) | true.\n');
+    expect(_post(program, 'once/1', (r) => [_writer(r)]).$1,
+        ExecutionStatus.failed);
   });
 }
