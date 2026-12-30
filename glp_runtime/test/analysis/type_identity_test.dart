@@ -623,7 +623,7 @@ keep(_).
 
   group('the tables, built over one automaton for the scope', () {
     // buildTypeIdentityTables minimises the union of the declarations'
-    // automata once; typeIdentityHex builds each declaration's apart.
+    // automata once; typeIdentityHex minimises each declaration's apart.
     int compare(TypeEnvironment env, String where) {
       final TypeIdentityTables tables;
       try {
@@ -666,6 +666,69 @@ keep(_).
       }
       return n;
     }
+
+    test('each identity is the one of type-automaton/1', () {
+      // Recorded from the runtime of GLP 3c99abbae.  An identity is in the
+      // saved states and the certificates of agents, so a change of the
+      // construction must change [typeAutomatonPrintVersion].
+      final env = buildModuleTypeEnvironment(
+          Parser(Lexer(r"""
+Even ::= [] ; [Integer | Odd].
+Odd ::= [] ; [Integer | Even].
+Deep ::= a(Deep1) ; b.
+Deep1 ::= a(Deep2) ; b.
+Deep2 ::= a(Deep2) ; c.
+Reply ::= ask(Integer, Reply?) ; 'it''s "x"\\y' ; 0 ; '0' ; Even.
+Str(X) ::= [] ; [X | Str(X)].
+exported procedure even(Even?, Odd).
+even(_, []).
+procedure deep(Deep?, Deep1?, Deep2).
+deep(_, _, c).
+procedure reply(Reply?, Term, Real?, _, _?).
+reply(_, 0, _, 0, _).
+procedure start.
+start.
+procedure(X, Y) pair(Str(X)?, Str(Y)).
+pair([A|As], [A?|Bs?]) :- pair(As?, Bs).
+pair([], []).
+""").tokenize()).parseModule(),
+          ancestorScope: TypeEnvironment.empty());
+      final ids = {
+        for (final k in ['even/2', 'deep/3', 'reply/5', 'start/0'])
+          k: typeIdentityHex(env.procedures[k]!, env),
+        for (final t in ['Even', 'Odd', 'Deep', 'Deep2', 'Reply', 'Term'])
+          t: typeIdentityOfTypeHex(TypeRef(t, 0, 0), env.types),
+        'pair/2 at a, b': opaqueInstanceIdentityHex(
+            env.paramProcDecls['pair/2']!, ['a' * 64, 'b' * 64], env),
+      };
+      expect(ids, {
+        'even/2':
+            '5ebe43a2f5477d23fb8dbf9ffa7a07a3490c03654503108cf3b94d8d6bdf13d5',
+        'deep/3':
+            '08a5a6347aac20e3248b6cebe5500c17be9b24e5f7c4844bbb916c3e73d0e49c',
+        'reply/5':
+            'e35a1f1b2fa92bb17f34885d599f97971b00d6999b54b8ef185d33d9a7560891',
+        'start/0':
+            '2ae64cb9c95050a91600766abad8389c60579e298e7bf8567a57b2b6877d5708',
+        'Even':
+            '740b9d5a546cf6f30b803b54fae66254a9119d089635a2ac429be84af5903673',
+        'Odd':
+            '740b9d5a546cf6f30b803b54fae66254a9119d089635a2ac429be84af5903673',
+        'Deep':
+            'f4fe625411ef0ee6ee6935e1eea9f2f785a24fe8169419b88b764229430ac66b',
+        'Deep2':
+            '715f8f6f2b0ea804fd491bbaa3fe39c791eaa979b6b92b42076a526c6ec03503',
+        'Reply':
+            '0b4fa307479f17492955f556817dea5e401e5a89a51cd0753f85b334931a2d21',
+        'Term':
+            'e65e796e9239c1c7a5d5ef98dc60ca2eb0e3a676aded52883b00d038e21a4619',
+        'pair/2 at a, b':
+            '8cf90a2677affae65c34ca2952f9eabc0bf18c1685586113af32ad37e422b011',
+      });
+      expect(buildTypeIdentityTables(env).declared, {
+        for (final k in ['even/2', 'deep/3', 'reply/5', 'start/0']) k: ids[k],
+      });
+    });
 
     // The scope typeIdentityTablesForModule tables.
     TypeEnvironment envOf(String source) {

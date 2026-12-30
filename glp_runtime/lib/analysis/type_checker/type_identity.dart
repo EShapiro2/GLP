@@ -23,7 +23,7 @@
 //      taking each state's outgoing transitions in sorted label order and
 //      numbering states in visit order.  Isomorphic minimised automata give
 //      byte-identical prints.
-//   4. Hash.  `hashOfPrint` — the same SHA-256-of-canonical-print construction
+//   4. Hash.  `hashOfBytes` — the same SHA-256-of-canonical-print construction
 //      that builds the module source identity h(M) in `wire/flattening.dart`.
 //      One construction serves both, which is what "the type identity refines
 //      the source hash" (modules.tex §Dynamic Activation) means in code.
@@ -131,8 +131,8 @@ class _State {
   String toString() => '${kind.name}:$name${dual ? '?' : ''}';
 }
 
-/// The partition class a state starts in.  Only the three final kinds are
-/// distinguished up front; everything else is separated by its transitions.
+/// The class of a state's kind.  Only the final kinds are distinguished;
+/// everything else is separated by its transitions.
 /// `_` and `_?` are separate classes: one accepts any produced term, the other
 /// any consumed term, and neither is the other.
 int _initialClass(_State s) {
@@ -146,8 +146,7 @@ int _initialClass(_State s) {
     case _Kind.prim:
       return 3;
     case _Kind.opaque:
-      // Each label is a class of its own ([_minimise] numbers them 4, 5, ...);
-      // this is the first of them.
+      // Each label is a class of its own, which [_kindSuffix] tells apart.
       return 4;
   }
 }
@@ -272,20 +271,10 @@ class _Expansion {
     return t;
   }
 
+  /// The transitions of the state of [decl], and of every state they reach.
   void expand(ProcDecl decl) {
-    transitions[_State.proc] = _procTransitions(decl);
-    _expandWork([_State.proc, ...transitions[_State.proc]!.values]);
-  }
-
-  /// The sub-automaton reachable from [start], a type's state: the expansion
-  /// step of the type identity of a type.
-  void expandFrom(_State start) {
-    _expandWork([start]);
-  }
-
-  /// The transitions of each state of [work], and of every state they reach,
-  /// the last of [work] taken first.
-  void _expandWork(List<_State> work) {
+    final start = transitions[_State.proc] = _procTransitions(decl);
+    final work = [...start.values];
     while (work.isNotEmpty) {
       final s = work.removeLast();
       if (transitions.containsKey(s)) continue;
@@ -502,143 +491,27 @@ Set<(String, bool)> bareInlinedParameters(
 }
 
 // =============================================================================
-// Step 2 — minimisation
+// Steps 2 to 4 — minimisation, canonical serialisation, hash
 // =============================================================================
 
-/// Moore partition refinement.  Returns each state's block number.
-Map<_State, int> _minimise(Map<_State, Map<String, _State>> transitions) {
-  // An opaque state's class is its label's: 4, 5, ... in label order.
-  final labels = {
-    for (final s in transitions.keys)
-      if (s.kind == _Kind.opaque) s.name
-  }.toList()
-    ..sort();
-  final labelClass = {
-    for (var i = 0; i < labels.length; i++) labels[i]: _initialClass(_State.opaque('')) + i,
-  };
-  var block = <_State, int>{
-    for (final s in transitions.keys)
-      s: s.kind == _Kind.opaque ? labelClass[s.name]! : _initialClass(s),
-  };
-
-  while (true) {
-    final signatures = <_State, String>{};
-    for (final entry in transitions.entries) {
-      final labels = entry.value.keys.toList()..sort();
-      final parts = [
-        '${block[entry.key]}',
-        for (final l in labels) '$l>${block[entry.value[l]!]}',
-      ];
-      signatures[entry.key] = parts.join('|');
-    }
-
-    final distinct = signatures.values.toSet().toList()..sort();
-    final bySignature = {
-      for (var i = 0; i < distinct.length; i++) distinct[i]: i,
-    };
-    final next = <_State, int>{
-      for (final e in signatures.entries) e.key: bySignature[e.value]!,
-    };
-
-    final before = block.values.toSet().length;
-    block = next;
-    if (bySignature.length == before) return block;
-  }
-}
-
-// =============================================================================
-// Step 3 — canonical serialisation
-// =============================================================================
-
-/// The canonical print of the minimised type automaton of [decl], expanded
-/// against [env]'s type definitions.
-String canonicalTypeAutomatonPrint(ProcDecl decl, TypeEnvironment env) {
-  final expansion = _Expansion(env.types)..expand(decl);
-  return _canonicalPrint(expansion.transitions, _State.proc);
-}
-
-/// Steps 2 and 3 over an expanded automaton: minimise [transitions] and print
-/// the quotient breadth-first from [startState]'s block.
-String _canonicalPrint(
-    Map<_State, Map<String, _State>> transitions, _State startState) {
-  final block = _minimise(transitions);
-
-  // Quotient: one representative's transitions per block, targets as blocks.
-  final quotient = <int, Map<String, int>>{};
-  for (final entry in transitions.entries) {
-    final b = block[entry.key]!;
-    quotient.putIfAbsent(b, () {
-      return {
-        for (final t in entry.value.entries) t.key: block[t.value]!,
-      };
-    });
-  }
-  final kindOf = <int, String>{};
-  for (final s in transitions.keys) {
-    kindOf.putIfAbsent(block[s]!, () => _kindSuffix(s));
-  }
-
-  // Breadth-first walk from the start block, transitions in sorted label order,
-  // states numbered in visit order.
-  final start = block[startState]!;
-  final number = <int, int>{start: 0};
-  final order = <int>[start];
-  for (var i = 0; i < order.length; i++) {
-    final labels = quotient[order[i]]!.keys.toList()..sort();
-    for (final l in labels) {
-      final target = quotient[order[i]]![l]!;
-      if (number.containsKey(target)) continue;
-      number[target] = order.length;
-      order.add(target);
-    }
-  }
-
-  final lines = <String>[typeAutomatonPrintVersion];
-  for (final b in order) {
-    lines.add('s${number[b]}${kindOf[b]}');
-    final labels = quotient[b]!.keys.toList()..sort();
-    for (final l in labels) {
-      lines.add('  $l -> s${number[quotient[b]![l]!]}');
-    }
-  }
-  return '${lines.join('\n')}\n';
-}
-
-// =============================================================================
-// Step 4 — hash
-// =============================================================================
-
-/// The type identity of [decl]: SHA-256 of its canonical automaton print.
-Uint8List typeIdentity(ProcDecl decl, TypeEnvironment env) =>
-    hashOfPrint(canonicalTypeAutomatonPrint(decl, env));
-
-/// The type identity of [decl] as lowercase hex — the form the tables carry.
-String typeIdentityHex(ProcDecl decl, TypeEnvironment env) =>
-    hex(typeIdentity(decl, env));
-
-// =============================================================================
-// Steps 1 to 4 for every declaration of a scope at once
-// =============================================================================
-
-/// The type identities of the declarations of one scope, computed over one
-/// automaton: the union of the declarations' automata, whose states are the
-/// scope's types.
+/// The type automaton of one or more declarations or types over one expansion:
+/// the union of their automata, minimised once.
 ///
-/// Each identity equals [typeIdentityHex]'s, which builds the declaration's
-/// automaton apart from the others.  The states reachable from a state are
-/// closed under transitions, so two of them are equivalent in the union exactly
-/// when they are equivalent in the declaration's own automaton, and the
-/// quotient of the one is the quotient of the other.  The canonical print
-/// numbers the states in the order of its own walk, so it depends on no
-/// numbering of the union's.
+/// The identity of each is as if it were alone.  The states reachable from a
+/// state are closed under transitions, so two of them are equivalent in the
+/// union exactly when they are equivalent in the automaton of the one
+/// declaration, and the quotient of the one is the quotient of the other.  The
+/// canonical print numbers the states in the order of its own walk, so it
+/// depends on no numbering of the union's.
 ///
-/// Used in order: [expand] on each declaration, [minimise], then [identityHex]
-/// on what [expand] returned.
-class _ScopeAutomaton {
+/// Used in order: [expand] on each declaration, or [expandFrom] on each type,
+/// then [minimise], then [identityHex] or [print] on what [expand] returned, or
+/// [printOfType].
+class _Automaton {
   final _Expansion _expansion;
 
   /// The states of the union, numbered in the order they are added: those of
-  /// the declarations [expand] returned on.
+  /// the declarations and types [expand] and [expandFrom] returned on.
   final _index = <_State, int>{};
   final _states = <_State>[];
 
@@ -655,14 +528,21 @@ class _ScopeAutomaton {
   /// transitions as labels and blocks, which determine the print.
   final _byStart = <String, String>{};
 
-  _ScopeAutomaton(Map<String, TypeDef> types) : _expansion = _Expansion(types);
+  _Automaton(this._expansion);
 
   /// Step 1: the transitions of [decl]'s own state, with every state reachable
   /// from it added to the union.  Throws what [_Expansion.expand] throws, and
   /// then adds none.
   Map<String, _State> expand(ProcDecl decl) {
     final start = _expansion._procTransitions(decl);
-    final work = [...start.values];
+    _add([...start.values]);
+    return start;
+  }
+
+  /// Step 1 for the type whose state is [start].
+  void expandFrom(_State start) => _add([start]);
+
+  void _add(List<_State> work) {
     final added = <_State>{};
     while (work.isNotEmpty) {
       final s = work.removeLast();
@@ -673,7 +553,6 @@ class _ScopeAutomaton {
       _index[s] = _states.length;
       _states.add(s);
     }
-    return start;
   }
 
   /// Step 2: Moore partition refinement of the union.  A state starts in the
@@ -742,20 +621,44 @@ class _ScopeAutomaton {
     return String.fromCharCodes(units);
   }
 
-  /// Steps 3 and 4: the hash of the canonical print from the state whose
-  /// transitions are [start], as [_canonicalPrint] writes it.
+  /// Steps 3 and 4: the hash of the canonical print of a declaration, [start]
+  /// the transitions of its own state.
   String identityHex(Map<String, _State> start) {
-    final labels = start.keys.toList()..sort();
-    final targets = Int32List.fromList(
-        [for (final l in labels) _block[_index[start[l]!]!]]);
+    final (labels, targets) = _blocksOf(start);
     final key = '${labels.join()}${targets.join(',')}';
-    return _byStart[key] ??= hex(hashOfBytes(_print(labels, targets)));
+    return _byStart[key] ??=
+        hex(hashOfBytes(_print(_BlockPrint('', labels, targets))));
   }
 
-  Uint8List _print(List<String> labels, Int32List targets) {
+  /// Step 3: the canonical print of a declaration, [start] the transitions of
+  /// its own state.
+  Uint8List print(Map<String, _State> start) {
+    final (labels, targets) = _blocksOf(start);
+    return _print(_BlockPrint('', labels, targets));
+  }
+
+  /// Step 3: the canonical print of the type whose state is [start].
+  Uint8List printOfType(_State start) => _print(null, _block[_index[start]!]);
+
+  (List<String>, Int32List) _blocksOf(Map<String, _State> start) {
+    final labels = start.keys.toList()..sort();
+    return (
+      labels,
+      Int32List.fromList([for (final l in labels) _block[_index[start[l]!]!]])
+    );
+  }
+
+  /// The breadth-first walk from a declaration's own state, [root], which no
+  /// transition leads to, or from the block [startBlock] of a type's: the
+  /// transitions in sorted label order, the states numbered in visit order.
+  Uint8List _print(_BlockPrint? root, [int startBlock = 0]) {
     _walk++;
     final out = _Bytes()..text('$typeAutomatonPrintVersion\n');
-    final order = <_BlockPrint>[_BlockPrint('', labels, targets)];
+    if (root == null) {
+      _walkOf[startBlock] = _walk;
+      _number[startBlock] = 0;
+    }
+    final order = <_BlockPrint>[root ?? _blocks[startBlock]];
     for (var i = 0; i < order.length; i++) {
       final b = order[i];
       out
@@ -793,6 +696,36 @@ class _BlockPrint {
       : head = utf8.encode('$kindSuffix\n'),
         lines = [for (final l in labels) utf8.encode('  $l -> s')];
 }
+
+/// The canonical print of the minimised type automaton of the declaration
+/// [decl], expanded by [expansion].
+Uint8List _printOfDecl(_Expansion expansion, ProcDecl decl) {
+  final a = _Automaton(expansion);
+  final start = a.expand(decl);
+  a.minimise();
+  return a.print(start);
+}
+
+/// The canonical print of the minimised type automaton of the type whose state
+/// is [start], expanded by [expansion].
+Uint8List _printOfType(_Expansion expansion, _State start) {
+  final a = _Automaton(expansion)..expandFrom(start);
+  a.minimise();
+  return a.printOfType(start);
+}
+
+/// The canonical print of the minimised type automaton of [decl], expanded
+/// against [env]'s type definitions.
+String canonicalTypeAutomatonPrint(ProcDecl decl, TypeEnvironment env) =>
+    utf8.decode(_printOfDecl(_Expansion(env.types), decl));
+
+/// The type identity of [decl]: SHA-256 of its canonical automaton print.
+Uint8List typeIdentity(ProcDecl decl, TypeEnvironment env) =>
+    hashOfBytes(_printOfDecl(_Expansion(env.types), decl));
+
+/// The type identity of [decl] as lowercase hex — the form the tables carry.
+String typeIdentityHex(ProcDecl decl, TypeEnvironment env) =>
+    hex(typeIdentity(decl, env));
 
 /// A growing buffer of bytes.
 class _Bytes {
@@ -840,8 +773,7 @@ String canonicalTypePrint(TypeExpr type, Map<String, TypeDef> types) {
   // T at the produced mode: `T?` names the same type, consumed.
   var start = e._resolve(type, false);
   if (start.dual) start = _State(start.kind, start.name, false);
-  e.expandFrom(start);
-  return _canonicalPrint(e.transitions, start);
+  return utf8.decode(_printOfType(e, start));
 }
 
 /// The label the canonical print gives `Opaque`, the union of all opaque
@@ -876,9 +808,8 @@ String canonicalOpaqueInstancePrint(
   final e = _Expansion({...env.types, ...inst.typeDefs}, opaque: {
     for (var i = 0; i < labels.length; i++)
       '$abstractTypePrefix${template.typeParams[i]}': labels[i],
-  })
-    ..expand(inst.decl);
-  return _canonicalPrint(e.transitions, _State.proc);
+  });
+  return utf8.decode(_printOfDecl(e, inst.decl));
 }
 
 /// The type identity of the opaque instance D⟨[labels]⟩ of [template], as
@@ -983,8 +914,8 @@ OpaqueEntry? opaqueEntryOf({
       return null;
     }
     if (t.kind == _Kind.check || t.kind == _Kind.proc) return null;
-    final e = _Expansion(entryEnv.types)..expandFrom(t);
-    typeIds.add(hex(hashOfPrint(_canonicalPrint(e.transitions, t))));
+    typeIds
+        .add(hex(hashOfBytes(_printOfType(_Expansion(entryEnv.types), t))));
   }
   final String entryId;
   try {
@@ -1602,7 +1533,7 @@ TypeIdentityTables buildTypeIdentityTables(TypeEnvironment env,
   final parametric = <String>{};
   final unresolved = <String>{};
 
-  final scope = _ScopeAutomaton(env.types);
+  final scope = _Automaton(_Expansion(env.types));
   final resolved = <(ProcDecl, Map<String, _State>)>[];
   for (final decl in decls ?? env.procedures.values) {
     if (decl.imported) continue;
