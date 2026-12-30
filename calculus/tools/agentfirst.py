@@ -26,19 +26,15 @@ NEW = {
     "y is furthest from x among the persons x points to": [("x sees that y is furthest from x among the persons x points to", None, False)],
     "no check-in at l is recorded on the first night while x is at the place": [("x sees that no check-in at l is recorded on the first night while x is at the place", None, False)],
     "the votes decide m according to the bylaws of z": [("z sees that the votes decide m according to the bylaws of z", None, False)],
-    "the bylaws of z entitle x to propose motions": [("x sees that the bylaws of z entitle x to propose motions", None, False)],
-    "the bylaws of z entitle x to vote on m": [("x sees that the bylaws of z entitle x to vote on m", None, False)],
     "y is the bidder on x's call c whose admissible bid has the highest score, ties broken as the terms say":
         [("x sees that y is the bidder on x's call c whose admissible bid has the highest score, ties broken as the terms say", None, False)],
-    "p suits x in z": [("x sees that p suits x in z", None, False)],
     "the current date is e, for x": [("x sees that the current date is e", None, True)],
     "n is a budget of a new post, for x": [("x sees that n is a budget of a new post", None, False)],
     "the gossip protocol forwards p to y with m of the rest of n, for x": [("x sees that the gossip protocol forwards p to y from the rest of n with m", None, True)],
-    "the gossip protocol leaves x n of p": [("x sees that the gossip protocol leaves of p the budget n", None, True)],
     "x has s as public pages": [("x has as public pages s", None, True)],
     "x has t as a first homepage": [("x has as a first homepage t", None, True)],
     "p carries the public key of k, for x": [("x sees that p carries the public key of k", None, True)],
-    "d is named by the one of p and q whose public key has the smaller hash, for x": [("x sees that the one of p and q whose public key has the smaller hash names d", None, True)],
+    "d is named by the one of p and q whose public key has the smaller hash, for x": [("x sees that the one of p and q whose public key has the smaller hash names d", None, False)],
     "n is the arbiter's fee of k, for w": [("w sees that the terms of k set the arbiter's fee at n", None, True)],
 }
 for _l in 'lj':
