@@ -111,6 +111,7 @@ class _State {
 
   static const check = _State(_Kind.check, '', false);
   static const proc = _State(_Kind.proc, '', false);
+  static _State procNamed(String key) => _State(_Kind.proc, key, false);
   static _State wildcard(bool dual) => _State(_Kind.wildcard, '', dual);
   static _State type(String name, bool dual) => _State(_Kind.type, name, dual);
   static _State prim(String name, bool dual) => _State(_Kind.prim, name, dual);
@@ -130,29 +131,10 @@ class _State {
   String toString() => '${kind.name}:$name${dual ? '?' : ''}';
 }
 
-/// The partition class a state starts in.  Only the three final kinds are
-/// distinguished up front; everything else is separated by its transitions.
-/// `_` and `_?` are separate classes: one accepts any produced term, the other
-/// any consumed term, and neither is the other.
-int _initialClass(_State s) {
-  switch (s.kind) {
-    case _Kind.check:
-      return 0;
-    case _Kind.wildcard:
-      return s.dual ? 1 : 2;
-    case _Kind.proc:
-    case _Kind.type:
-    case _Kind.prim:
-      return 3;
-    case _Kind.opaque:
-      // Each label is a class of its own ([_minimise] numbers them 4, 5, ...);
-      // this is the first of them.
-      return 4;
-  }
-}
-
 /// The suffix the canonical print writes for a state's kind; empty for an
-/// ordinary (non-final) state.
+/// ordinary (non-final) state, which only its transitions separate from
+/// another.  `_` and `_?` are apart: one accepts any produced term, the other
+/// any consumed term.
 String _kindSuffix(_State s) {
   switch (s.kind) {
     case _Kind.check:
@@ -271,27 +253,27 @@ class _Expansion {
     return t;
   }
 
-  void expand(ProcDecl decl) {
-    transitions[_State.proc] = _procTransitions(decl);
-    _expandWork([_State.proc, ...transitions[_State.proc]!.values]);
-  }
+  /// Adds the automaton of [decl], its own state [as].
+  void expand(ProcDecl decl, [_State as = _State.proc]) =>
+      _add(as, _procTransitions(decl));
 
-  /// The sub-automaton reachable from [start], a type's state: the expansion
-  /// step of the type identity of a type.
-  void expandFrom(_State start) {
-    _expandWork([start]);
-  }
+  /// Adds the automaton of the type whose state is [start].
+  void expandFrom(_State start) => _add(start, _transitionsOf(start));
 
-  /// The transitions of each state of [work], and of every state they reach,
-  /// the last of [work] taken first.
-  void _expandWork(List<_State> work) {
+  /// Adds [start], with the transitions [out], and every state reachable from
+  /// it, the transitions of each in sorted label order; none where one of them
+  /// names an unknown type.
+  void _add(_State start, Map<String, _State> out) {
+    final added = {start: out};
+    final work = [...out.values];
     while (work.isNotEmpty) {
       final s = work.removeLast();
-      if (transitions.containsKey(s)) continue;
-      final t = _transitionsOf(s);
-      transitions[s] = t;
-      work.addAll(t.values);
+      if (transitions.containsKey(s) || added.containsKey(s)) continue;
+      work.addAll((added[s] = _transitionsOf(s)).values);
     }
+    added.forEach((s, out) => transitions[s] = {
+          for (final l in out.keys.toList()..sort()) l: out[l]!,
+        });
   }
 
   Map<String, _State> _procTransitions(ProcDecl decl) {
@@ -505,43 +487,25 @@ Set<(String, bool)> bareInlinedParameters(
 // =============================================================================
 
 /// Moore partition refinement.  Returns each state's block number.
+///
+/// [transitions] may hold the automata of several declarations: the states
+/// reachable from a state are closed under transitions, so two of them are
+/// equivalent here exactly when they are in the automaton of one declaration.
 Map<_State, int> _minimise(Map<_State, Map<String, _State>> transitions) {
-  // An opaque state's class is its label's: 4, 5, ... in label order.
-  final labels = {
-    for (final s in transitions.keys)
-      if (s.kind == _Kind.opaque) s.name
-  }.toList()
-    ..sort();
-  final labelClass = {
-    for (var i = 0; i < labels.length; i++) labels[i]: _initialClass(_State.opaque('')) + i,
+  var signatures = {
+    for (final MapEntry(key: s, value: out) in transitions.entries)
+      s: '${_kindSuffix(s)} ${out.keys.join(' ')}',
   };
-  var block = <_State, int>{
-    for (final s in transitions.keys)
-      s: s.kind == _Kind.opaque ? labelClass[s.name]! : _initialClass(s),
-  };
-
-  while (true) {
-    final signatures = <_State, String>{};
-    for (final entry in transitions.entries) {
-      final labels = entry.value.keys.toList()..sort();
-      final parts = [
-        '${block[entry.key]}',
-        for (final l in labels) '$l>${block[entry.value[l]!]}',
-      ];
-      signatures[entry.key] = parts.join('|');
-    }
-
-    final distinct = signatures.values.toSet().toList()..sort();
-    final bySignature = {
-      for (var i = 0; i < distinct.length; i++) distinct[i]: i,
+  for (var before = 0;;) {
+    final number = <String, int>{};
+    final block = signatures.map(
+        (s, sig) => MapEntry(s, number.putIfAbsent(sig, () => number.length)));
+    if (number.length == before) return block;
+    before = number.length;
+    signatures = {
+      for (final MapEntry(key: s, value: out) in transitions.entries)
+        s: '${block[s]} ${out.values.map((t) => block[t]).join(' ')}',
     };
-    final next = <_State, int>{
-      for (final e in signatures.entries) e.key: bySignature[e.value]!,
-    };
-
-    final before = block.values.toSet().length;
-    block = next;
-    if (bySignature.length == before) return block;
   }
 }
 
@@ -551,56 +515,30 @@ Map<_State, int> _minimise(Map<_State, Map<String, _State>> transitions) {
 
 /// The canonical print of the minimised type automaton of [decl], expanded
 /// against [env]'s type definitions.
-String canonicalTypeAutomatonPrint(ProcDecl decl, TypeEnvironment env) {
-  final expansion = _Expansion(env.types)..expand(decl);
-  return _canonicalPrint(expansion.transitions, _State.proc);
-}
+String canonicalTypeAutomatonPrint(ProcDecl decl, TypeEnvironment env) =>
+    _canonicalPrint(
+        (_Expansion(env.types)..expand(decl)).transitions, _State.proc);
 
-/// Steps 2 and 3 over an expanded automaton: minimise [transitions] and print
-/// the quotient breadth-first from [startState]'s block.
+/// Step 3 over an expanded automaton: the breadth-first walk from [start], a
+/// state standing for its [block], the states numbered in visit order.
 String _canonicalPrint(
-    Map<_State, Map<String, _State>> transitions, _State startState) {
-  final block = _minimise(transitions);
-
-  // Quotient: one representative's transitions per block, targets as blocks.
-  final quotient = <int, Map<String, int>>{};
-  for (final entry in transitions.entries) {
-    final b = block[entry.key]!;
-    quotient.putIfAbsent(b, () {
-      return {
-        for (final t in entry.value.entries) t.key: block[t.value]!,
-      };
-    });
-  }
-  final kindOf = <int, String>{};
-  for (final s in transitions.keys) {
-    kindOf.putIfAbsent(block[s]!, () => _kindSuffix(s));
-  }
-
-  // Breadth-first walk from the start block, transitions in sorted label order,
-  // states numbered in visit order.
-  final start = block[startState]!;
-  final number = <int, int>{start: 0};
-  final order = <int>[start];
+    Map<_State, Map<String, _State>> transitions, _State start,
+    [Map<_State, int>? block]) {
+  block ??= _minimise(transitions);
+  final number = {block[start]!: 0};
+  final order = [start];
+  final out = StringBuffer('$typeAutomatonPrintVersion\n');
   for (var i = 0; i < order.length; i++) {
-    final labels = quotient[order[i]]!.keys.toList()..sort();
-    for (final l in labels) {
-      final target = quotient[order[i]]![l]!;
-      if (number.containsKey(target)) continue;
-      number[target] = order.length;
-      order.add(target);
+    out.write('s$i${_kindSuffix(order[i])}\n');
+    for (final MapEntry(key: l, value: to) in transitions[order[i]]!.entries) {
+      final n = number.putIfAbsent(block[to]!, () {
+        order.add(to);
+        return number.length;
+      });
+      out.write('  $l -> s$n\n');
     }
   }
-
-  final lines = <String>[typeAutomatonPrintVersion];
-  for (final b in order) {
-    lines.add('s${number[b]}${kindOf[b]}');
-    final labels = quotient[b]!.keys.toList()..sort();
-    for (final l in labels) {
-      lines.add('  $l -> s${number[quotient[b]![l]!]}');
-    }
-  }
-  return '${lines.join('\n')}\n';
+  return out.toString();
 }
 
 // =============================================================================
@@ -944,12 +882,6 @@ class _Agreement {
 
   String abstractMark(_State s) => 'abstract:${s.name}:${s.dual}';
 
-  // A state's class in a view: its initial class, and for an opaque state its
-  // label too, two opaque states being one exactly when their labels are
-  // equal (`Opaque` among them, [opaqueUnionLabel]).
-  String viewClass(_State s) => s.kind == _Kind.opaque
-      ? '${_initialClass(s)}:${s.name}'
-      : '${_initialClass(s)}';
   bool isImportAbstract(_State s) =>
       s.kind == _Kind.type && importedParams.contains(s.name);
 
@@ -978,7 +910,7 @@ class _Agreement {
       for (final h in ie.inlinedHoles[s] ?? const <(String, bool)>{})
         abstractMark(_State.type(h.$1, h.$2)),
     };
-    final base = isImportAbstract(s) ? abstractMark(s) : viewClass(s);
+    final base = isImportAbstract(s) ? abstractMark(s) : _kindSuffix(s);
     return _View(base, marks, {
       for (final e in ie.of(s).entries) e.key: _Side(false, e.value),
     });
@@ -1015,7 +947,7 @@ class _Agreement {
           break;
       }
     }
-    return _View(viewClass(s), marks, out);
+    return _View(_kindSuffix(s), marks, out);
   }
 
   _View? view(_Side x) => x.export ? exportView(x.state) : importView(x.state);
@@ -1173,7 +1105,7 @@ class _Agreement {
           final rest = e.value.skip(1);
           final name = '$_instancePrefix${e.key}';
           instances[name] = _View(
-            '${_initialClass(_State.type(name, false))}',
+            _kindSuffix(_State.type(name, false)),
             {
               for (final m in first.marks)
                 if (rest.every((v) => v.marks.contains(m))) m,
@@ -1213,8 +1145,8 @@ class _Side {
   int get hashCode => Object.hash(export, state);
 }
 
-/// A state as the walk sees it: its partition class, the abstract types it
-/// is or inlines, and its transitions.
+/// A state as the walk sees it: its class ([_kindSuffix]), the abstract types
+/// it is or inlines, and its transitions.
 class _View {
   final String cls;
   final Set<String> marks;
@@ -1393,6 +1325,9 @@ TypeIdentityTables buildTypeIdentityTables(TypeEnvironment env,
   final parametric = <String>{};
   final unresolved = <String>{};
 
+  // One automaton for the scope, minimised once.
+  final scope = _Expansion(env.types);
+  final resolved = <ProcDecl>[];
   for (final decl in decls ?? env.procedures.values) {
     if (decl.imported) continue;
     final key = decl.key;
@@ -1400,15 +1335,21 @@ TypeIdentityTables buildTypeIdentityTables(TypeEnvironment env,
       parametric.add(key);
       continue;
     }
-    final String identity;
     try {
-      identity = typeIdentityHex(decl, env);
+      scope.expand(decl, _State.procNamed(key));
+      resolved.add(decl);
     } on UnknownTypeError {
       unresolved.add(key);
-      continue;
     }
-    declared[key] = identity;
-    if (decl.exported) exported[key] = identity;
+  }
+  final block = _minimise(scope.transitions);
+  final ofBlock = <int, String>{}; // equal declarations have one identity
+  for (final decl in resolved) {
+    final state = _State.procNamed(decl.key);
+    final identity = ofBlock[block[state]!] ??=
+        hex(hashOfPrint(_canonicalPrint(scope.transitions, state, block)));
+    declared[decl.key] = identity;
+    if (decl.exported) exported[decl.key] = identity;
   }
 
   return TypeIdentityTables(
