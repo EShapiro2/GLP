@@ -28,6 +28,9 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 
 - **A COLLABORATOR MAY OWN A PROJECT AS UDI DOES, AND THE PROJECT BEHAVES THE SAME FOR BOTH.**  Udi's yes is still needed for the language, the Calculus and another project's contract.
 - A collaborator's code comes as pull requests to GLP.
+- **NO DRAFT OF DAN BACHAR'S IS MERGED BEFORE HE MARKS IT READY**  (Udi, 2026-12-30 12:28 UTC, "yes", to the coordinator's "We take the scores out until Dan marks them ready, and merge no draft of Dan's from now on.  Do you approve?").
+- By Dan's request, the content of such a draft goes in no paper before he marks it ready (issue 362 of the audit repo, item 3).
+- Before a merge of a pull request of Dan's, Code reads on GitHub that it is no draft.  A question to Udi on such a pull request says whether it is a draft (Coordination T26, 2026-12-30).
 
 ## The coordinator and the refresh
 
