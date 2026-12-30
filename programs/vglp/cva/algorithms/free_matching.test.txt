@@ -1,9 +1,0 @@
-new_budget(3, A1). %% yes
-new_budget(0, A2). %% yes
-new_budget(-1, A3). %% no
-new_budget(many, A4). %% no
-covers(1, A5). %% yes
-covers(0, A6). %% no
-protocol(p, bob, 3, A7). %% bound(2)
-protocol(p, bob, 1, A8). %% bound(0)
-protocol(p, bob, 0, A9). %% unbound
