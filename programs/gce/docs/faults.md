@@ -1,4 +1,4 @@
-# Faults and limitations that GCE knows (GCE T7, 2026-12-29; GCE T8, 2026-12-30 13:50 UTC)
+# Faults and limitations that GCE knows (GCE T7, 2026-12-29; GCE T8, 2026-12-30 13:35 UTC)
 
 I checked all sixteen contracts of GCE at spheres 8c39dbf40.  GCE's branch is claude/project-thread-1gjma6 of EShapiro2/GLP, at e85c70aed.  Each mail named here was sent at 14:28 or 14:29 UTC.
 
