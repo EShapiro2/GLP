@@ -2,7 +2,7 @@ Recommendations
 Recommendations is a subcontract of Acquaintance.
 Alice, Bob and Carol are persons, Skill a skill or a service.
 1. ◆ Recommend: Alice may recommend Bob for Skill, provided Alice knows Bob.
-2. ■ Show: Bob may show Carol Alice's recommendation for Skill, provided Bob holds Alice's recommendation for Skill and Bob knows Carol.
+2. ■ Show: Bob may show Carol Alice's recommendation for Skill, provided Carol is a person, Bob holds Alice's recommendation for Skill and Bob knows Carol.
 3. ■ Withdraw: Alice may withdraw her recommendation of Bob for Skill. Alice may not make it again. Withdraw shown: Bob ends Carol's sight of Alice's withdrawn recommendation for Skill, provided Bob does not hold Alice's recommendation for Skill.
 Logic pragmas.
 Vocabulary: x has recommended y for s = recommended(x,y,s); y holds x's recommendation for s = recommendation(y,x,s); y has shown z x's recommendation for s = shown(y,z,x,s); z sees x's recommendation of y for s = sees(z,x,y,s).
