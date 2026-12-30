@@ -1,4 +1,4 @@
-# GCE handover (GCE T8, after its 1st compaction, 2026-12-30 13:38 UTC)
+# GCE handover (GCE T8, after its 1st compaction, 2026-12-30 13:58 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.
 
@@ -11,21 +11,19 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade 134a4ed5d.
 
 ## State, checked 2026-12-30
 
-- All sixteen are syntactically grassroots in both spheres, by calculus-revision 6c75734ac.
-- All sixteen compile, and all twenty plays pass, with IVMAT-cvgi-107 c19f8a325, calculus-revision 6f0e3a756, the lists, and the two lines below.
-- Each NAME.glp is the one that adopt.py prints, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.  Funded-DAO.glp is the exception: item 1 of the next step.
-- `plays.sh` waits for two lines of others: `C="${SCENES:-$R/programs/tests/vglp/cvgi}"` in IVMAT's app_test.sh, and `(?![A-Za-z])` in `possibly()` of the Calculus's gcsas.py, for Funded DAO.
-- The list of faults: `docs/faults.md`, 23 to 27 are new.
+- All sixteen compile, and all twenty plays pass, with IVMAT-cvgi-107 019fddb53, calculus-revision 949a02b33 and the lists.  Foundation, Partnership and Stays have the Logic pragmas of 949a02b33.
+- Each NAME.glp is the one that adopt.py prints, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.
+- `plays.sh` runs where IVMAT-cvgi-107 019fddb53 and calculus-revision 949a02b33 are merged.
+- The list of faults: `docs/faults.md`.
 
 ## Next step
 
-1. When the Calculus has mended `possibly()`, print Funded-DAO.glp again and commit it.
-2. When both lines are in new-cascade, merge it, run `plays.sh`, and propose to Code that Section GCE runs it.
-3. When a motion can appoint, admit and expel (fault 24), add the play `/mnt/project-files/gce/motions-2026-12-30/Disputes.scene`.
-4. When Udi has answered on "Stays inherits from Coins and Time." (fault 26), take the line, print Stays again and run its plays.
-5. Chess: Udi rejected `term(T) or none`, so docs/chess-parsed.patch is deleted.  GLP T25's guard term_text (a99e362b3 of claude/project-thread-78bcm6) needs a clause with it and one with otherwise where chess.glp reads a text.  Code joins the two after Udi's yes to GLP's papers.
-6. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
-7. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
+1. After Udi's yes to the lists, tell Code T51 to merge this branch with IVMAT-cvgi-107, digital-revision and the patch, and propose that Section GCE runs `plays.sh` (9 minutes on 4 cores).
+2. GO T21 changes Organisation: Join, Expel, Officer expel, Appoint, Establish and End officer each take a motion and end it (GCE_inbox.md, 2026-12-30 13:47 UTC, items 7 to 9; GCE agreed at 13:56 UTC).  Then change the plays of Charter, Disputes, Foundation, Partnership and Warnings, take the shorter line Join of Foundation and Partnership, print the contracts and run the plays.
+3. With to_appoint declared, add the play of an appointment, `programs/tests/vglp/cvgi/disputes.scene` of IVMAT, to the plays of Partnership or Disputes, if IVMAT's test does not suffice.
+4. Chess: Udi rejected `term(T) or none`, so docs/chess-parsed.patch is deleted.  GLP T25's guard term_text (a99e362b3 of claude/project-thread-78bcm6) needs a clause with it and one with otherwise where chess.glp reads a text.  Code joins the two after Udi's yes to GLP's papers.
+5. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
+6. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
 
 ## Open
 

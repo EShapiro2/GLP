@@ -20,7 +20,7 @@ Bob is a person, Orga a foundation, Motion a motion.
 3. ○ Purpose. The trustees will use the coins of Orga only for its purpose.
 Logic pragmas.
 Vocabulary: z sees that m keeps the purpose of z = keeps_purpose(z,m); z sees that every trustee of z voted for m = all_trustees(z,m).
-Computable: z sees that m keeps the purpose of z; z sees that every trustee of z voted for m; z is to admit y by m.
+Computable: z sees that m keeps the purpose of z; z sees that every trustee of z voted for m.
 Interface pragmas
 Look: 🎗️, care
 Join: Bob [Join]
