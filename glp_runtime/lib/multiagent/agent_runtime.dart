@@ -239,6 +239,13 @@ class AgentRuntime {
   /// A cycle is being taken, or one is scheduled to be.
   bool _pumping = false;
 
+  /// Whether the agent's local state stands, its start's own event the first
+  /// taken ([_begin]).  Until then no event is taken and no save is made: the
+  /// layer delivers the messages it kept as soon as the runtime listens to it,
+  /// while the saved state is still being read, and a message applied before
+  /// the state stands is applied to nothing, and acknowledged.
+  bool _begun = false;
+
   GlpRuntime? _runtime;
   MadContext? _ctx;
   Scheduler? _scheduler;
@@ -485,7 +492,7 @@ class AgentRuntime {
       _output('[INIT] Restored the agent\'s saved state');
       await store!.saveIncarnation(_ctx!.incarnation);
       await store.saveRunning(true);
-      await _submit(const _Resume());
+      await _begin(const _Resume());
       // The person's screen is not part of the local state: at a restart the
       // runtime grants refresh, an Input addressed to no construct, in the
       // person's place, once, and the dispatcher has every construct draw
@@ -513,7 +520,7 @@ class AgentRuntime {
       await store.saveIncarnation(_ctx!.incarnation);
       await store.saveRunning(true);
     }
-    await _submit(const _Boot());
+    await _begin(const _Boot());
     _firstStart = true;
     _initialized = true;
     updateStats();
@@ -1159,6 +1166,17 @@ class AgentRuntime {
     return done.future;
   }
 
+  /// Take the start's own [event], the boot or the restart, ahead of the
+  /// events that came while the agent's local state was made or restored, and
+  /// those after it.
+  Future<void> _begin(_AgentEvent event) {
+    final done = Completer<void>();
+    _events.addFirst((event, done));
+    _begun = true;
+    _startPump();
+    return done.future;
+  }
+
   /// Submit [request] of the host, taken after the cycle in hand and the
   /// requests before it; completes when it is taken.
   Future<void> _submitRequest(_HostRequest request) {
@@ -1242,17 +1260,19 @@ class AgentRuntime {
   static const _goalsToLogFirst = 200000;
 
   /// Take the host's next request, or null where none waits, or where the
-  /// initial start still waits: there is no state to save before it.
+  /// agent's local state does not stand ([_begun]) or its initial start still
+  /// waits: there is no state to save before it.
   (_AgentEvent, Completer<void>)? _takeRequest() {
-    if (_hostRequests.isEmpty) return null;
+    if (_hostRequests.isEmpty || (!_begun && !_disposed)) return null;
     if (!_disposed && _events.any((entry) => entry.$1 is _Boot)) return null;
     return _hostRequests.removeFirst();
   }
 
-  /// Take the next event, or null where none waits, or where the agent is
-  /// suspended and takes none: what arrived waits for [resume].
+  /// Take the next event, or null where none waits, where the agent's local
+  /// state does not stand yet ([_begun]), or where the agent is suspended and
+  /// takes none: what arrived waits for [resume].
   (_AgentEvent, Completer<void>)? _takeEvent() {
-    if (_events.isEmpty || (_suspended && !_disposed)) return null;
+    if (_events.isEmpty || ((!_begun || _suspended) && !_disposed)) return null;
     return _events.removeFirst();
   }
 
