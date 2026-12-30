@@ -3,4 +3,5 @@ Interface pragmas.
 Look: 📣, network
 Posting: Bob [Post] <ad>
   Alice [Pass]
+Showing: Alice [Set profile] <profile>
 Viewing and clicking: Alice [View] [Click]
