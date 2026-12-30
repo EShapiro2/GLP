@@ -45,7 +45,7 @@ Digital Labelled Overlay:4 ■ Point friend: pointer(Alice,Bob,Bob) <- friend(Al
 Digital Labelled Overlay:4 ■ Unpoint friend: ~pointer(Alice,Bob,Bob) <- pointer(Alice,Bob,Bob), ~friend(Alice,Bob).
 Digital Feeds:0 - | A *feed* is named by its author.
 Digital Feeds:0 - | Bob and Carol are possibly one person.
-Digital Feeds:1 ■ Post: item(Alice,Item,Alice) <- ~item(Alice,Item,Alice) guarded by Alice.
+Digital Feeds:1 ■ Post: item(Alice,Item,Alice) <- person(Alice), ~item(Alice,Item,Alice) guarded by Alice.
 Digital Feeds:1 ■ | Alice has a feed, and the item is created or received.
 Digital Feeds:2 ■ Deliver: item(Alice,Item,Carol), item_from(Alice,Item,Carol,Bob), delivered(Bob,Item,Carol,Alice) <- pointer(Alice,Bob,Carol), knows(Bob,Alice), item(Bob,Item,Carol), ~item(Alice,Item,Carol), ~delivered(Bob,Item,Carol,Alice) possibly Bob=Carol.
 Digital Ward:0 - | A ward takes an act by its guardian.
