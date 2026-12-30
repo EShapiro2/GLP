@@ -1085,14 +1085,9 @@ def interfaces(abstract, digital, dname):
 
 
 IMP = 'implementation-pragmas.txt'
-# Implementation pragmas of the owner's text on GLP main, carried into the digital contract, with the owner's changes:
-# GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
-IMP_RULES = {
-    # the owner's text has them all: GLP branch claude/project-thread-4dxepw 543d25b85 (GSA T15, 2026-12-30)
-    'Directory': [], 'Rendezvous': [], 'Digital Encounters': [], 'Digital Time': [], 'Digital Place': [],
-    # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
-    'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
-}
+# The Implementation pragmas of a digital contract are those of its owner's text (GW T7, 2026-12-30 06:57 UTC), and these lines,
+# fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
+IMP_ADDED = {'Digital Auction': ['Given by the developer: x is a rider.', 'Given by the developer: x is a driver.']}
 
 
 def implementation_of(text):
@@ -1113,23 +1108,13 @@ def implementations(digital):
     if not owners.GLP:
         raise SystemExit("spheres.py: no clone of GLP for the owners' Interface pragmas: set GLP_DIR")
     files = owners.owner_files(REF)
-    for n, rules in IMP_RULES.items():
+    for n, fs in digital.items():
         x = n[len('Digital '):] if n.startswith('Digital ') else n
         f = files.get(NM.file_of(x)) or files.get(NM.glp_name(x)) or files.get(x)
-        if not f and any(old for old, _ in rules):      # a contract new in the spheres, as Place, has no owner's text on main yet
-            raise SystemExit("spheres.py: no text of %s on GLP main for its Implementation pragmas" % n)
         ls = implementation_of(f[2]) if f else []
-        for old, new in rules:
-            if old is None:
-                if new not in ls:      # the owner's text on main may have it already
-                    ls.append(new)
-            elif old not in ls:
-                raise SystemExit("spheres.py: the Implementation rule of %s does not apply: %r" % (n, old[:60]))
-            elif new is None:
-                ls.remove(old)
-            else:
-                ls[ls.index(old)] = new
-        digital[n][IMP] = '\n'.join([n, 'Implementation pragmas.'] + ls) + '\n'
+        ls += [l for l in IMP_ADDED.get(n, []) if l not in ls]
+        if ls:
+            fs[IMP] = '\n'.join([n, 'Implementation pragmas.'] + ls) + '\n'
 
 
 def spheres_txt(how):
