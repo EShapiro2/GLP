@@ -4,7 +4,7 @@ and the checker's verdict on them.
 
     python3 tools/toglp.py [NAME ...]          writes glp/NAME.glp.txt, the term, for the contracts named or all
     python3 tools/toglp.py --check [NAME ...]  also runs check(Term, V) of GLP's programs/gsc and writes glp/VERDICTS.txt
-    python3 tools/toglp.py --syntax [NAME ...] runs syntax(Term, Supercontracts, V) in its place, the Calculus's Definition Syntax
+    python3 tools/toglp.py --syntax [NAME ...] runs syntax(Term, Supercontracts, V) in its place, the Calculus's Definitions Syntax to Well-formed contract
     python3 tools/toglp.py --syntax-goal NAME  prints 'C, [C1, ..., Cn]' on one line, what syntax/3 reads: the term of NAME and those of its supercontracts
 
 Reads sasx/NAME.txt, written by tools/gcsas.py.  The term is sas(Name, Names, Vars, Head, Body, Constraint, Guards)
@@ -707,7 +707,7 @@ ESTABLISH = 'Identity:0 ○ Be a person: identity(Alice), person(Alice) <- ~iden
 
 
 def with_identity(acts):
-    """The acts of a contract whose persons are given, as GLP runs them (Calculus, Definition Syntax: Identity declares
+    """The acts of a contract whose persons are given, as GLP runs them (Calculus, Definition Well-formed contract, C2: Identity declares
     person, and by C4 no act gives it).  GLP gives each agent its identity by an act: a person establishes their own
     when they start, by Be a person, one name in every contract, with no button: the app requests it at the undertaking (IVMAT, Appendix B, "Undertaking"; IVMAT T3, 2026-12-30 00:44 UTC), and an act that creates an agent (one in its head, no guard and in no body literal) gives it one,
     as Enter did on main.  A contract with an act that gives person has both already."""
@@ -814,7 +814,7 @@ def contract_term(n, syn=False):
             ORIGINS[n].append((re.match(r"\w+\(('[^']*'|\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
     body = '[' + ',\n '.join(out) + ']'
     body = 'reflexive([%s], %s)' % (', '.join(refl), body) if refl else body
-    # A derived predicate (the Calculus, Definition Syntax) has a form in the term for syntax/3 only: derived([clause(P,
+    # A derived predicate (the Calculus, Definition Predicates and types) has a form in the term for syntax/3 only: derived([clause(P,
     # [X1, ..., Xk], Atoms), ...], C); the term for check/2, whose language is GSC's, has none.
     lits = [l for e in acts for l in e['head'] + e['body']]
     der = {p: c for p, c in w.lexicon(n).der_clauses().items() if any(l[1] == p for l in lits)}
@@ -858,7 +858,7 @@ def term_hash(t):
 
 def check(t, glp, supers=None):
     """The verdict of GLP's programs/gsc on the term t: check/2, the definition of the GSC paper, or, supers the terms of
-    the supercontracts, syntax/3, the Calculus's Definition Syntax."""
+    the supercontracts, syntax/3, the Calculus's Definitions Syntax to Well-formed contract."""
     env = dict(os.environ)
     one = lambda x: x.replace('\n', '')
     call = 'check(%s, V)' % one(t) if supers is None else 'syntax(%s, [%s], V)' % (one(t), ', '.join(map(one, supers)))

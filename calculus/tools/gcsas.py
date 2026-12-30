@@ -1590,7 +1590,7 @@ def compile_contract(w, n):
                     if put:
                         e["put"] = (put.group(1), put.group(2))
                     # An augmentation may add an effect of any predicate its contract declares, those it inherits among them
-                    # (the Calculus, Definition Syntax: "An implication C' augments an implication C if the head, the body
+                    # (the Calculus, Definition Introduction and augmentation: "An implication C' augments an implication C if the head, the body
                     # and the guards of C' include those of C"; C1: "the head of each has only predicates that it declares").
                     sas_n.append(e)
                     own_n.append(dict(e, conds=phrases_of(conds, lex, ACTOR), persons=[p for p, _ in persons_of(cons, lex)] if cons else [],
@@ -2157,7 +2157,7 @@ def number(own):
 def one_act(w, n, own):
     """Let two acts, each of the full text of a contract of the first line of n or cited by n, have origins that are acts of
     one name of one contract.  Then each name has one type in both, and a fact that both have from one contract is in both
-    the same fact in the phrases of n (the Calculus, Section 3.3, the contracts considered, its file 117, item 4).  A fact
+    the same fact in the phrases of n (the Calculus, Section 3.3, the contracts considered).  A fact
     is from the contract whose act, or whose citation, adds it: by the names Dollar and Euro in the new place of the
     denomination, the one note of Issue would be two."""
     memo, read = w.__dict__.setdefault("_one", {}), w.__dict__.setdefault("_cites", {})
@@ -2191,7 +2191,7 @@ def one_act(w, n, own):
             memo["facts", t, k] = out
         return memo["facts", t, k]
     names = lambda e: {x for l in e["head"] + e["body"] for x in (a.lstrip(MARK) for a in l[2]) if re.fullmatch(NAME, x)} | {g for g in e["guards"] if re.fullmatch(NAME, g)}
-    def named(t, x):    # the type of the name x in t (Definition Full text)
+    def named(t, x):    # the type of the name x in t (Definition Names of a full text)
         if ("name", t, x) not in memo:
             ks = kinds_line(w.contract(t)).get(x)
             memo["name", t, x] = frozenset(ks) if ks else next((y for y in (named(p, x) for p in line(t)) if y), frozenset())
@@ -2359,7 +2359,7 @@ def reader_edges(e, taken, kn, agents):
     names = [a.lstrip(MARK) for l in e["head"] + e["body"] for a in l[2]] + [g for g in e["guards"] if "(" not in g]
     names = [x for x in dict.fromkeys(names) if x in agents]
     # in a joint act of two organisations, the officer of one knows the officer of the other, so that the act has an
-    # initiator (the Calculus, Definition Syntax, W7; GO T18, 2026-12-19, class B of calculus/tools/syntax.py)
+    # initiator (the Calculus, Definition Well-formed implication, W7; GO T18, 2026-12-19, class B of calculus/tools/syntax.py)
     names += [o for o in taken.values() if o not in names]
     return [(False, kn, (o, r)) for o in taken.values() for r in names if r != o]
 
@@ -2636,7 +2636,7 @@ def keep_last(xs):
 
 def supers(n, first):
     """The supercontracts a first line 'N is a subcontract of A, B and C.' names: N has their vocabulary and none of
-    their acts (the Calculus, Definition Syntax, C1 and C2; GRH item 3, Udi 2026-12-19 09:37 UTC)."""
+    their acts (the Calculus, Definition Well-formed contract, C1 and C2; GRH item 3, Udi 2026-12-19 09:37 UTC)."""
     m = re.match(re.escape(n) + r" is a subcontract of (.*)$", strip_refs(first or "").rstrip(".")) if first else None
     return set(re.split(r", | and ", m.group(1))) if m else set()
 
@@ -2697,7 +2697,7 @@ def expand_schemas(w, n):
             if not one:      # the Calculus, Definition Acts and citations of a contract, item 2 (its file 120)
                 raise Err("%s: a citation is of one act, and %s%s is of %d" % (e["label"], e["target"], " " + e["tname"] if e["tname"] else "", len(own_acts(entries, hit))))
             for i in hit:
-                name = cite_name.get(id(entries[i]))
+                name = cite_name.get(key(entries[i]))
                 o = put_in(dict(entries[i]), e)
                 mp = cite_map(w, n, e, o)
                 then = [(x, p, tuple(mp.get(a, a) for a in args)) for x, p, args in e.get("then", [])]
@@ -2716,9 +2716,7 @@ def expand_schemas(w, n):
                     o["guards"], o["must"] = g2, m2
                 o["must"] = o.get("must", []) + [g for g in (map_guard(g, mp) for g in e.get("must", [])) if g not in o.get("must", [])]
                 o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
-                if name:         # the Calculus, Section 3.3, the contracts considered (its file 117, item 4)
-                    raise Err("%s: %s cites one act twice, as %s and as %s" % (e["label"], n, name, e["name"]))
-                elif one and not name:
+                if one and not name:         # the name of an act is that of its first citation (the Calculus, Definition Full text)
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
                 if gen:
@@ -2731,7 +2729,7 @@ def expand_schemas(w, n):
                     j = i
                     entries[i] = o
                     if one or name:       # a citation of several acts names none of them (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
-                        cite_name[id(o)] = o["name"]
+                        cite_name[key(o)] = o["name"]
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:
@@ -3704,7 +3702,7 @@ def expand_text(w, n, own):
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
             for i in hit:
-                name = cite_name.get(id(entries[i]))
+                name = cite_name.get(key(entries[i]))
                 o = put_in(dict(entries[i]), e, True)
                 mp = cite_map(w, n, e, o, True)
                 o["effects"] = o["effects"] + [(x, map_text(s, mp)) for x, s in e.get("effects", [])]
@@ -3719,9 +3717,7 @@ def expand_text(w, n, own):
                     o["persons"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o["persons"]]
                     o["must"] = [dn + x[len(dold):] if x == dold or x.startswith(dold + ",") else x for x in o.get("must", [])]
                 o["label"], o["mark"] = o["label"] + ("" if name else "+" + e["label"]), e["mark"]
-                if name:         # the Calculus, Section 3.3, the contracts considered (its file 117, item 4)
-                    raise Err("%s: %s cites one act twice, as %s and as %s" % (e["label"], n, name, e["name"]))
-                elif one and not name:
+                if one and not name:         # the name of an act is that of its first citation (the Calculus, Definition Full text)
                     renamed(o, e["name"])
                 o["names"] = dict(o.get("names", {}), **{e["label"]: o["name"]})
                 if gen:
@@ -3734,7 +3730,7 @@ def expand_text(w, n, own):
                     j = i
                     entries[i] = o
                     if one or name:       # a citation of several acts names none of them (Backed Community Bank: Pay: Notes:3 is of Pay and of Pay issuer)
-                        cite_name[id(o)] = o["name"]
+                        cite_name[key(o)] = o["name"]
                 if gen:
                     entries[j + 1:j + 1] = [dict(v, of=key(entries[i])) for v in new_votes(entries, gen[2])]
         else:

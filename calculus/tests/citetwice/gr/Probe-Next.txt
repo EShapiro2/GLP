@@ -1,0 +1,4 @@
+Probe Next
+Probe Next inherits from Probe Twice.
+Alice is a person, Orga a party, Slot a slot.
+Logic pragmas.

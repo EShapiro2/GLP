@@ -287,7 +287,7 @@ class Deriver:
         return out
 
     def is_sub(self, n):
-        """n's first line is 'N is a subcontract of A.': n has none of A's acts but those it cites (the Calculus, Definition Syntax)."""
+        """n's first line is 'N is a subcontract of A.': n has none of A's acts but those it cites (the Calculus, Definition Well-formed contract, C1)."""
         return self.first_line(n).startswith(n + " is a subcontract of ")
 
     def supers(self, n, seen=None):
