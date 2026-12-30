@@ -723,15 +723,23 @@ g_decl([], _, []).
 g_decl([computable(P, Ms, Ts, _)|Ds], Q, [computable(P?, Ms?, Ts?, [])|Ds?]) :- P? =?= Q? | true.
 g_decl([D|Ds], Q, [D?|Es?]) :- otherwise | g_decl(Ds?, Q?, Es).
 procedure g_all_1(XNames?, XNames?, XDecls?, XContracts?, XImps?, GOwners?, GReads?, GOuts, GOuts?).
-g_all_1(Mo, Fp, Ds, Cs, Is, Os, Rs, U2?, Us) :- ground(Mo?), ground(Fp?), ground(Cs?), ground(Rs?) | g_look(Cs?, Rs?, Lk), g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), Lk?, U2), g_prints(Us?, Mo?, Fp?).
-%% The icon and the family of colours of the app, by the line "Look" of its contract, the first of the set.
-procedure g_look(XContracts?, GReads?, GOuts).
-g_look([], _, []).
-g_look([contract(C, _, _)|_], Rs, Us?) :- ground(C?) | g_read_of(Rs?, C?, Es), g_look_in(Es?, C?, Us).
-procedure g_look_in(GEntries?, Constant?, GOuts).
-g_look_in([], _, []).
-g_look_in([look(Ts)|_], C, [U?]) :- g_cut(Ts?, ',', S, W, _), g_text(S?, S1), g_text(W?, W1), g_look_is(S1?, W1?, C?, U).
-g_look_in([_|Es], C, Us?) :- otherwise | g_look_in(Es?, C?, Us).
+g_all_1(Mo, Fp, Ds, Cs, Is, Os, Rs, U2?, Us) :- ground(Mo?), ground(Fp?), ground(Cs?), ground(Rs?), ground(Os?) | g_look(Cs?, Os?, Rs?, Lk), g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), Lk?, U2), g_prints(Us?, Mo?, Fp?).
+%% The icon and the family of colours of the app, by the line "Look" of its contract, the first of the set, or of the contracts that this one inherits from.  If several of them have different lines, it is that of the one among them that inherits from each of the others.
+procedure g_look(XContracts?, GOwners?, GReads?, GOuts).
+g_look([], _, _, []).
+g_look([contract(C, _, _)|_], Os, Rs, Us?) :- ground(C?), ground(Os?) | g_above([C?], [], Os?, Cs), g_look_hits(Cs?, Rs?, H0), g_top(H0?, Os?, Hs), g_look_of(Hs?, C?, Us).
+procedure g_look_hits(XNames?, GReads?, GHits).
+g_look_hits([], _, []).
+g_look_hits([C|Cs], Rs, Hs?) :- ground(C?), ground(Rs?) | g_read_of(Rs?, C?, Es), g_look_in(Es?, C?, H1?, Hs), g_look_hits(Cs?, Rs?, H1).
+procedure g_look_in(GEntries?, Constant?, GHits?, GHits).
+g_look_in([], _, Hs, Hs?).
+g_look_in([look(Ts)|_], C, Hs, [hit(C?, [], [look(Ts?)])|Hs?]).
+g_look_in([_|Es], C, Hs, Is?) :- otherwise | g_look_in(Es?, C?, Hs?, Is).
+procedure g_look_of(GHits?, Constant?, GOuts).
+g_look_of([], _, []).
+g_look_of([hit(C, _, [look(Ts)])], _, [U?]) :- g_cut(Ts?, ',', S, W, _), g_text(S?, S1), g_text(W?, W1), g_look_is(S1?, W1?, C?, U).
+g_look_of([H, H1|Hs], C, [wrong(C?, 'Look', 'the app has lines from several contracts', Ns?)]) :- g_hit_names([H?, H1?|Hs?], Ns).
+g_look_of(_, _, []) :- otherwise | true.
 procedure g_look_is(String?, String?, Constant?, GOut).
 g_look_is("", _, C, wrong(C?, 'Look', 'the line has no icon', [])).
 g_look_is(S, "", C, wrong(C?, 'Look', 'the line has no family of colours', [])) :- S? =?\= "" | true.

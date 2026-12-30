@@ -26,4 +26,5 @@ button(digital_denominated_currencies, digital_denominated_currencies_30, 'Alice
 button(digital_denominated_currencies, digital_denominated_currencies_31, 'Alice', [], [])
 button(digital_denominated_currencies, digital_denominated_currencies_32, 'Alice', [], [])
 button(digital_denominated_currencies, digital_denominated_currencies_33, 'Alice', [], [])
+looks('💱', money)
 says([], [time], [])
