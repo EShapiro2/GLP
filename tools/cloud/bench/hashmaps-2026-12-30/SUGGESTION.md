@@ -1,6 +1,6 @@
 # Draft of the suggestion to the coordinator of Coordination Grassroots
 
-**Out of date, do not send**: it is of the first form of the engine, 523 lines longer than main.  The shorter form is described in `../HANDOVER-hashmaps.md`.
+**Out of date, do not send**: it is of the first form of the engine, 523 lines longer than main.  The shorter form is described in `docs/handover-optimisation-hashmaps-2026-12-30.md`.
 
 Not sent.  The coordinator of Optimisation Grassroots sends it.
 

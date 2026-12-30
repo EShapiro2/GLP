@@ -1,5 +1,4 @@
 running at the stop:
-backed_community_bank
 bank
 not begun:
 cooperative
