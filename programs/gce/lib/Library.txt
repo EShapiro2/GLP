@@ -26,7 +26,7 @@ After y returns t borrowed from x until e: no longer y holds t of x until e and 
 Interface pragmas
 Look: 📚, sharing
 Shelf: Alice has Tome on the shelf.
-Borrowed: Bob holds Tome of Alice until Day.
+Borrowed: Alice holds Tome of Bob until Day.
 Shelve: Alice [Shelve] <tome>
 Lend: Alice [Lend] <day>
   Bob: Alice offers to lend you a thing.
