@@ -260,7 +260,10 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
       // eb40e65, Implementation Notes, "Persistence", When;
       // [SuperAppHost.save], [BackgroundSave]).
       final background = _background = BackgroundSave(
-          save: host.save, resume: host.resume, onFault: _caught);
+          save: host.save,
+          resume: host.resume,
+          inBackground: platformInBackground,
+          onFault: _caught);
       try {
         await host.start();
       } finally {

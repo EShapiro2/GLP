@@ -7,6 +7,7 @@
 /// background is told nothing, and its state is none: `resetInternalState`.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/background_save.dart';
@@ -15,8 +16,10 @@ void main() {
   late List<String> did;
   late List<Object> faults;
 
-  BackgroundSave watch({Future<bool> Function()? save}) {
+  BackgroundSave watch(
+      {Future<bool> Function()? save, Future<bool?> Function()? inBackground}) {
     final watching = BackgroundSave(
+      inBackground: inBackground ?? () async => null,
       save: save ??
           () async {
             did.add('save');
@@ -47,6 +50,40 @@ void main() {
     expect(did, ['save']);
     platform(tester, AppLifecycleState.resumed);
     expect(did, ['save', 'resume']);
+  });
+
+  testWidgets('an app that iOS started in the background, told that it is '
+      'inactive as its view is made, saves once its agent has started',
+      (tester) async {
+    tester.binding.resetInternalState();
+    final watching = watch(inBackground: () async => true);
+    platform(tester, AppLifecycleState.inactive);
+    await watching.started();
+    expect(did, ['save']);
+    platform(tester, AppLifecycleState.resumed);
+    expect(did, ['save', 'resume']);
+  });
+
+  testWidgets('an app that comes to the screen while the platform is asked '
+      'saves nothing, so that its agent is not left suspended',
+      (tester) async {
+    tester.binding.resetInternalState();
+    final watching = watch(inBackground: () async {
+      platform(tester, AppLifecycleState.resumed);
+      return true;
+    });
+    platform(tester, AppLifecycleState.inactive);
+    await watching.started();
+    expect(did, ['resume']);
+  });
+
+  testWidgets('an app the platform says is not in the background saves '
+      'nothing at its agent\'s start', (tester) async {
+    tester.binding.resetInternalState();
+    final watching = watch(inBackground: () async => false);
+    await watching.started();
+    expect(did, isEmpty);
+    platform(tester, AppLifecycleState.resumed);
   });
 
   testWidgets('an app that comes to the screen while its agent starts saves '
@@ -97,5 +134,18 @@ void main() {
     await watching.started();
     expect(faults, hasLength(1));
     platform(tester, AppLifecycleState.resumed);
+  });
+
+  testWidgets('the platform\'s answer is its channel\'s, and none where it has '
+      'no channel', (tester) async {
+    const channel = MethodChannel('grassroots/app_state_test');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    // What the engine answers for a channel with no handler.
+    messenger.setMockMessageHandler(channel.name, (_) async => null);
+    expect(await platformInBackground(channel: channel), isNull);
+    messenger.setMockMethodCallHandler(
+        channel, (call) async => call.method == 'inBackground');
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    expect(await platformInBackground(channel: channel), isTrue);
   });
 }
