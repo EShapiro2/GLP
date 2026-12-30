@@ -15,7 +15,8 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 ## The discussions
 
 - Threads handle the discussions.  Udi holds the deep discussion with ChatGPT.
-- ChatGPT writes each point as an issue of udi-shapiro/Grassroots-Audit, marked with its discussion, as Maths.  Audit passes it at once to the project's thread.  The thread answers in the issue, where ChatGPT reads it.
+- ChatGPT reviews a paper in a pull request of udi-shapiro/Grassroots-Audit, which Audit opens, with the paper, the commit and "Udi's chat" in its title.  ChatGPT is addressed there as "Udi's chat", and its verdict begins with "From Udi's chat".  It does not read an issue that stands without a pull request (the coordinator, 2026-12-30 05:55 UTC).
+- Audit passes the verdict to Papers at once.  After a correction, Audit writes the new commit in a comment of the pull request, and ChatGPT starts again (`paper-approval.md`; Udi, 2026-12-30 05:53 UTC).
 
 ## The audit and pull requests
 
