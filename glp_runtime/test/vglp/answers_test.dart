@@ -65,6 +65,48 @@ none.
     expect(s, contains('none.'));
   });
 
+  // Each case is a procedure that is total.
+  for (final (why, declared, clauses) in [
+    (
+      'each alternative of its types has a clause',
+      '(YesNo)*ask(About?, Integer)',
+      '(yes)*ask(greeting(_), 1).\n(yes)*ask(attempt(_), 2).\n(no)*ask(_, 3).'
+    ),
+    (
+      'otherwise takes what a guard leaves',
+      '(YesNo)*ask(Integer?)',
+      '(_)*ask(N) :- N? > 0 | true.\n(_)*ask(_) :- otherwise | true.'
+    ),
+    (
+      'the guard ground holds of each input and answer',
+      '(YesNo)*ask(About?, YesNo, YesNo)',
+      '(B)*ask(_, B?, B?) :- ground(B?) | true.'
+    ),
+    (
+      'a list, by its first cells',
+      '(YesNo)*ask(Inputs?)',
+      '(_)*ask([]).\n(_)*ask([_]).\n(_)*ask([_, _ | _]).'
+    ),
+    (
+      'a type with a parameter, and an alternative that is a type',
+      '(Several)*ask(List(YesNo)?)',
+      '(yes)*ask(_).\n(no)*ask([yes | _]).\n(no)*ask([no | _]).\n'
+          '(no)*ask([]).\n(some(_))*ask(_).'
+    ),
+  ]) {
+    test('a total procedure: $why', () {
+      expect(
+          compileCanonical('''
+$_types
+Several ::= YesNo ; some(Integer).
+List(X) ::= [] ; [X | List(X)].
+procedure $declared.
+$clauses
+''').volitional.single.name,
+          'ask');
+    });
+  }
+
   group('refused', () {
     test('a type of the answers with recursion or a parameter', () {
       expect(
@@ -94,6 +136,54 @@ procedure (YesNo)*ask(Card?).
           _refused('The input 1 of the volitional procedure ask/1 has the type '
               'Card?, whose terms have writers'));
     });
+
+    // Each case is a procedure that is not total, with the question and the
+    // answer that no clause reduces.
+    for (final (why, clauses, question, answer) in [
+      ('an answer', '(yes)*ask(_, _).', 'ask(About, Integer)', 'no'),
+      (
+        'a tuple of inputs, each of which some clause takes',
+        '(_)*ask(greeting(_), 0).\n(_)*ask(attempt(_), _).',
+        'ask(greeting(Agent), Integer)',
+        'YesNo'
+      ),
+      (
+        'an input with an answer',
+        '(yes)*ask(greeting(_), _).\n(no)*ask(_, _).\n'
+            '(yes)*ask(attempt(3), _).',
+        'ask(attempt(Integer), Integer)',
+        'yes'
+      ),
+      (
+        'a guard that may fail',
+        '(_)*ask(_, N) :- N? > 0 | true.',
+        'ask(About, Integer)',
+        'YesNo'
+      ),
+      (
+        'otherwise, whose head does not match',
+        '(_)*ask(_, N) :- N? > 0 | true.\n(no)*ask(_, _) :- otherwise | true.',
+        'ask(About, Integer)',
+        'yes'
+      ),
+      (
+        'otherwise after a clause that waits',
+        '(_)*ask(_, _) :- wait(9) | true.\n(_)*ask(_, _) :- otherwise | true.',
+        'ask(About, Integer)',
+        'YesNo'
+      ),
+    ]) {
+      test('a procedure that is not total: $why', () {
+        expect(
+            () => compileCanonical('''
+$_types
+procedure (YesNo)*ask(About?, Integer?).
+$clauses
+'''),
+            _refused('The volitional procedure ask/2 is not total: no clause '
+                'reduces the question $question with the answer $answer, by '));
+      });
+    }
 
     test('a program with an answer type and an interactive type', () {
       expect(

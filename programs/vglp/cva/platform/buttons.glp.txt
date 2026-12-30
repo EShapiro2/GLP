@@ -335,7 +335,7 @@ procedure b_fact_in(GOuts?, Constant?, XB).
 b_fact_in([], _, no).
 b_fact_in([agreed(consent(facts, _, P, _))|_], Q, yes) :- P? =?= Q? | true.
 b_fact_in([_|Us], Q, A?) :- otherwise | b_fact_in(Us?, Q?, A).
-%% A row for each guard of a standing act that has each needed variable but one, of the agent whose phone its phone meets.
+%% A row for each guard of a standing act that has each needed variable, or each but one, of the agent whose phone its phone meets.
 procedure b_stand(BImp?, Constant?, Constant?, Constant?, BSet?, XTerms?, XTerms).
 b_stand(no_imp, _, _, _, _, Rs, Rs?).
 b_stand(bimp(G, H, B, Q, Cr, Av), N, M, M1, S, R0, Rs?) :- ground(Q?) | b_stand_each(Q?, bimp(G?, H?, B?, Q?, Cr?, Av?), N?, M?, M1?, S?, R0?, Rs).
@@ -351,6 +351,7 @@ procedure b_stand_1(BNeed?, XNames?, Constant?, BImp?, Constant?, Constant?, Con
 b_stand_1(need(_, Ot), Gn, X, I, N, M, M1, S, R0, Rs?) :- n_minus(Ot?, Gn?, Vs), b_stand_2(Vs?, I?, X?, N?, M?, M1?, S?, R0?, Rs).
 procedure b_stand_2(XNames?, BImp?, Constant?, Constant?, Constant?, Constant?, BSet?, XTerms?, XTerms).
 b_stand_2([V], bimp(G, _, _, _, _, Av), X, N, M, M1, S, R0, Rs?) :- ground(V?) | n_in(V?, Av?, A), b_stand_3(A?, V?, G?, X?, N?, M?, M1?, S?, R0?, Rs).
+b_stand_2([], bimp(G, _, _, _, _, _), X, N, M, M1, S, Rs, [R?|Rs?]) :- b_row(X?, G?, N?, fn(stands, [con(M?), con(M1?)]), [], [], none, S?, R).
 b_stand_2(_, _, _, _, _, _, _, Rs, Rs?) :- otherwise | true.
 procedure b_stand_3(XB?, Constant?, Constant?, Constant?, Constant?, Constant?, Constant?, BSet?, XTerms?, XTerms).
 b_stand_3(no, _, _, _, _, _, _, _, Rs, Rs?).

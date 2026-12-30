@@ -120,7 +120,7 @@ def well_formed(H, B, Q, names, dec):
         out = {x}.union(*(vs(ts) for s, y, p, ts in B if s == 'pos' and y == x and prim(p)))
         if x in Q:
             pers = {y for y in Q if ('pos', y, 'person', []) in B}
-            intro = {z for y in pers for z in pers - {y} for w, v in ((y, z), (z, y)) if any(s == 'pos' and a == w and ('var', v) in ts for s, a, p, ts in H)}
+            intro = {y for z in pers - {x} if x in pers for y in (x, z) for w, v in ((x, z), (z, x)) if any(s == 'pos' and a == w and ('var', v) in ts for s, a, p, ts in H)}
             out |= {y for s, a, p, ts in H for y in vs(ts) | {a} if y not in names or y in created or y in intro}
         while True:
             more = set()

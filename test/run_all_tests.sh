@@ -7425,7 +7425,7 @@ echo ""
 
 CVGI="$GLP_DIR/programs/tests/vglp/cvgi"
 cvgi_tmp=$(mktemp -d "${TMPDIR:-/tmp}/cvgi.XXXXXX")
-for cvgi_n in friendship no_guard recipient coins; do
+for cvgi_n in friendship no_guard recipient coins hosts; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
     cvgi_same=$(python3 "$CVA/compiler/cvgi_compare.py" "$CVGI/$cvgi_n.cvgi" "$cvgi_tmp/$cvgi_n.out" 2>&1 | tail -3)
     check "CVGI $cvgi_n: cvgi.glp prints what cvgi.py printed" "; 0 differences; 0 literals printed twice" "$cvgi_same"
@@ -7453,6 +7453,8 @@ cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends 
 check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/no_guard.cvgi" no_guard --runs 10 --seed 1 2>&1 | tail -3)
 check "CVGI no_guard: 10 random runs, an act with no guard removes the wills of its volition" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
+cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/hosts.cvgi" hosts --runs 5 --seed 1 2>&1 | tail -3)
+check "CVGI hosts: 5 random runs, in which only the introducer starts an introduction" "5 runs of hosts, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 3 --seed 1 2>&1 | tail -3)
 check "CVGI coins: 3 random runs, with counted atoms and one agent for several variables" "3 runs of coins, 0 with a failure" "$cvgi_runs"
 algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")

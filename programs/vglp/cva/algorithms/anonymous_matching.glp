@@ -1,7 +1,7 @@
 %% anonymous_matching.glp --- the algorithms of the computable phrases of Anonymous Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
 %% Type: post = Post.
 %% Each contract that inherits from this one has this type of a post.
-%% "Each post carries the public key of a meeting key of its maker, and names a rendezvous server."
+%% "Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows."
 imported procedure posts#names(Constant?, Value?, YesNo).
 
 exported procedure post_key(Value?, Bound).

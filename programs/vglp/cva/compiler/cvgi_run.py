@@ -59,6 +59,11 @@ SCENARIOS = {
     'no_guard': dict(persons=['alice', 'bob'], others=[], meets=[('alice', 'bob')], acts=[
         ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('meet', ('alice', 'bob')), ('meet', ('bob', 'alice')),
         ('clear', ('alice', 'bob')), ('clear', ('bob', 'alice'))]),
+    # the test contract hosts: Alice introduces herself to Bob, whom she knows no fact of, and Carol is their host
+    'hosts': dict(persons=['alice', 'bob', 'carol'], others=[], meets=[('alice', 'bob'), ('bob', 'carol'), ('alice', 'carol')], acts=[
+        ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('undertake_p', ('carol',)),
+        ('meet', ('alice', 'bob')), ('meet', ('carol', 'bob')), ('meet', ('alice', 'carol')),
+        ('host', ('alice', 'bob', 'carol')), ('host', ('bob', 'alice', 'carol')), ('host', ('carol', 'bob', 'alice'))]),
     # the test contract coins: a counted predicate, a removal with the anonymous variable, an issuer who may be the payer
     # or the payee, a phrase computed from the coins that an agent holds, and Give, an act with no guard
     'coins': dict(persons=['alice', 'bob', 'carol'], others=[], meets=[('alice', 'bob'), ('bob', 'carol'), ('alice', 'carol')], acts=[
@@ -188,7 +193,7 @@ class Contract:
     def __init__(self, path):
         self.decl, self.acts, self.imps = read(path)
         self.types = Types(self.decl, self.acts)
-        self.source, self.supers, self.contract_of = {}, {}, {}
+        self.source, self.supers, self.contract_of, self.firsts = {}, {}, {}, {}
         for line in open(path, encoding='utf-8'):
             line = line.rstrip('\n')
             if line.startswith('Source contract '):
@@ -234,6 +239,22 @@ class Contract:
                 out.append(N)
         assert len(out) == 1, 'the act %s of the scenario is %s' % (act, ', '.join(out) or 'no act of the contract')
         return out[0]
+
+    def first(self, name, t):
+        """t is the first of the tuples of its act, the act of the implication name with the tuple t: of the tuples with which
+        the literals of the implication are the same ground literals, and its guards the same agents."""
+        if (name, t) not in self.firsts:
+            s, tvars = self.source[name], self.acts[name]['tvars']
+            env, parts = dict(zip(tvars, t)), (s['head'], s['body'], [('+', False, 'guard', (('v', x),)) for x in s['guards']])
+            gs = [{(l[1], l[2], tuple(image(a, env) for a in l[3])) for l in part} for part in parts]
+            envs = [{}]
+            for part, g in zip(parts, gs):
+                for l in part:
+                    envs = [e2 for e in envs for g1 in g if g1[:2] == (l[1], l[2]) and len(g1[2]) == len(l[3])
+                            for e2 in matches([('c', "'_'") if a == ('_',) else a for a in l[3]], g1[2], e)]
+            same = [e for e in envs if [{(l[1], l[2], tuple(image(a, e) for a in l[3])) for l in part} for part in parts] == gs]
+            self.firsts[name, t] = t == min(tuple(e.get(x, env[x]) for x in tvars) for e in same)
+        return self.firsts[name, t]
 
     def names(self, t, out=None):
         from cvgi_check import variables
@@ -302,6 +323,9 @@ class World:
                 if ts[2][0] == 'v' and ts[2][1] not in env and not neg:
                     yield dict(env, **{ts[2][1]: ('c', n)})
                 elif (ground(ts[2], env) == ('c', n)) != neg:
+                    yield env
+            elif pred == 'first':
+                if self.con.first(ground(ts[1], env)[1], ground(ts[2], env)[2]) != neg:
                     yield env
             elif pred in ALGORITHMS:
                 a = env[ts[0][1]][1]
