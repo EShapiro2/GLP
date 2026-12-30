@@ -1,0 +1,6 @@
+all_directors(m, orga, [rel(has_role,[[a,'Director'],[b,'Lender']]), rel(vote,[[a,m]])], R1). %% yes
+all_directors(m, orga, [rel(has_role,[[a,'Director'],[b,'Director']]), rel(vote,[[a,m]])], R2). %% no
+directors_lend(bob, 50, 400, orga, [rel(has_role,[[a,'Director'],[b,'Director'],[c,'Director']]), rel(director_vote_lend,[[a,bob,50,400],[b,bob,50,400]])], R3). %% yes
+directors_lend(bob, 50, 400, orga, [rel(has_role,[[a,'Director'],[b,'Lender'],[c,'Director']]), rel(director_vote_lend,[[a,bob,50,400],[b,bob,50,400]])], R4). %% no
+majority_limit(carol, 100, orga, [rel(has_role,[[a,'Director']]), rel(vote_limit,[[a,carol,100]])], R5). %% yes
+majority_limit(carol, 200, orga, [rel(has_role,[[a,'Director']]), rel(vote_limit,[[a,carol,100]])], R6). %% no

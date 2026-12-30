@@ -1,0 +1,17 @@
+%% ============================================================================
+%% The three questions of the agent goal (Section 8), each a goal of a volitional procedure whose clause writes the answer on the input of the agent goal.
+%% ============================================================================
+%% A clause that reads the answer in its guard is taken once there is an answer.  The compiler of vGLP shows only the answer, so the clauses of approve write the attempt in it when the question is asked, and said_2 writes the answer on the input.  Here vGLP and Section 7 of the paper still differ (vGLP T42, 2026-12-30).
+%% The person of the agent answers a request question: they undertake the contract, meet an agent, or request or cancel the volition of an act.
+exported procedure (Answer?)*request(Agent?, Inputs).
+(A)*request(_, [person(R?)]) :- ground(A?) | as_request(A?, R).
+%% The person answers an approval question, which shows the attempt by its three numbers, or the agent that sent hello.
+exported procedure (Approval)*approve(Agent?, About?, Inputs).
+(on_hello(Q?, B))*approve(_, greeting(Q), In?) :- ground(Q?) | said_2(greeting(Q?), B?, In).
+(on_attempt(P?, K?, A?, B))*approve(_, attempt(e(P, K, A), G), In?) :- ground(P?), integer(K?), integer(A?) | said_2(attempt(e(P?, K?, A?), G?), B?, In).
+%% The person leaves the answer of this question to the machine.
+exported procedure (Shown?)*machine(Agent?, Inputs).
+(S)*machine(_, [report(R?)]) :- ground(S?) | as_report(S?, R).
+
+procedure said_2(About?, YesNo?, Inputs).
+said_2(Q, B, [approval(Q?, B?)]) :- ground(B?) | true.

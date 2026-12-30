@@ -70,6 +70,61 @@ void main() {
       expect(staleOn(Underlay.wan), {toHex(pubkey)});
       expect(staleOn(Underlay.lan), isEmpty);
     });
+
+    test(
+        'opening a path is not traffic: a path that has carried none ages '
+        'from when it opened, and one opened after the peer\'s last traffic '
+        'on that underlay ages from its opening (device run 8, 2026-12-19)',
+        () {
+      final now = DateTime.now();
+      final silentSinceOpened =
+          Uint8List.fromList(List.generate(32, (i) => (i + 101) % 256));
+      final justOpened =
+          Uint8List.fromList(List.generate(32, (i) => (i + 133) % 256));
+      final reopenedAfterOldTraffic =
+          Uint8List.fromList(List.generate(32, (i) => (i + 165) % 256));
+      final heardSinceOpened =
+          Uint8List.fromList(List.generate(32, (i) => (i + 197) % 256));
+
+      final stale = computeStaleIpPeerPubkeys(
+        peers: [
+          // No traffic at all on the WAN, its path opened 31 s ago.
+          PeerState(publicKey: silentSinceOpened, lastSeen: now),
+          // No traffic at all on the WAN, its path opened 5 s ago.
+          PeerState(publicKey: justOpened, lastSeen: now),
+          // Traffic 60 s ago on an earlier path; this one opened 5 s ago.
+          PeerState(
+            publicKey: reopenedAfterOldTraffic,
+            lastSeen: now,
+            lastWanSeen: now.subtract(const Duration(seconds: 60)),
+          ),
+          // Opened 31 s ago, traffic 5 s ago.
+          PeerState(
+            publicKey: heardSinceOpened,
+            lastSeen: now,
+            lastWanSeen: now.subtract(const Duration(seconds: 5)),
+          ),
+        ],
+        underlay: Underlay.wan,
+        connectedPubkeys: {
+          toHex(silentSinceOpened),
+          toHex(justOpened),
+          toHex(reopenedAfterOldTraffic),
+          toHex(heardSinceOpened),
+        },
+        pathOpenedAt: {
+          toHex(silentSinceOpened): now.subtract(const Duration(seconds: 31)),
+          toHex(justOpened): now.subtract(const Duration(seconds: 5)),
+          toHex(reopenedAfterOldTraffic):
+              now.subtract(const Duration(seconds: 5)),
+          toHex(heardSinceOpened): now.subtract(const Duration(seconds: 31)),
+        },
+        staleThreshold: const Duration(seconds: 20),
+        now: now,
+      );
+
+      expect(stale, equals({toHex(silentSinceOpened)}));
+    });
   });
 
   group('computeStaleBlePeerPubkeys', () {

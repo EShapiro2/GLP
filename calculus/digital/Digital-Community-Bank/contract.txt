@@ -1,0 +1,2 @@
+Digital Community Bank
+Digital Community Bank inherits Community Bank, and inherits from Digital Bank.

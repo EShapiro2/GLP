@@ -1,0 +1,11 @@
+slot(room, 1920, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], R1). %% yes
+slot(room, 1950, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], R2). %% no
+slot(room, 2400, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], R3). %% yes
+slot(room, 2460, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], R4). %% no
+slot(roof, 1920, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]])], R5). %% no
+slot(room, 1920, orga, [], R6). %% no
+under_bound(ann, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]]),rel(slot_booked, [[room,1920,ann],[room,1980,ben]])], R7). %% yes
+under_bound(ann, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]]),rel(slot_booked, [[room,1920,ann],[room,1980,ann]])], R8). %% no
+under_bound(ann, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]]),rel(time, [[1979]]),rel(slot_booked, [[room,1920,ann],[room,1980,ann]])], R9). %% no
+under_bound(ann, orga, [rel(bylaws, [[bylaws("", number(bound, 2), resource(room, 480, 60, 9), none, none, none, none, none, none, none, none, none, none, none, none, none, none)]]),rel(time, [[1980]]),rel(slot_booked, [[room,1920,ann],[room,1980,ann]])], R10). %% yes
+under_bound(ann, orga, [], R11). %% no

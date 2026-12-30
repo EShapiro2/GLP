@@ -1,0 +1,53 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Probe Hall commute yes; return yes; recover same
+Probe Club commute yes; return yes; recover equivalent
+Probe Court commute yes; return yes; recover equivalent
+names: 0 names of two kinds neither of which is under the other
+5 contracts, 0 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Club.txt
+Probe Club (expanded schemas)
+Probe Club:0 - | Alice, Bob and Carol are persons, Orga and Club parties, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Hall:1+Probe Club:1 ■ Book: booking(Alice,Orga,Slot), held_with(Club,Slot,Carol) <- knows(Alice,Orga), ~held_with(Club,Slot,_) guarded by Alice.
+--- sasx/Probe-Court.txt
+Probe Court (expanded schemas)
+Probe Court:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Hall:1+Probe Court:1 ■ Book: booking(Alice,Orga,Slot), held_with(Orga,Slot,Carol) <- knows(Alice,Orga), knows(Alice,Carol), ~held_with(Orga,Slot,_) guarded by Alice.
+--- sasx/Probe-Hall.txt
+Probe Hall (expanded schemas)
+Probe Hall:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Hall:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+--- syntax Acquaintance
+no fault
+--- syntax Identity
+no fault
+--- syntax Probe-Club
+Probe Hall:1+Probe Club:1 Book: W7, no initiator: Alice is not given Carol, Club
+Probe Hall:1+Probe Club:1 Book: W8, Carol of a head atom is no agent and in no primitive body atom
+Probe Hall:1+Probe Club:1 Book: W9, Club has no guard and no agent it creates
+--- syntax Probe-Court
+no fault
+--- syntax Probe-Hall
+no fault

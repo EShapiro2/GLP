@@ -1,0 +1,2 @@
+Digital Charter
+Digital Charter inherits Charter, and inherits from Digital Organisation.

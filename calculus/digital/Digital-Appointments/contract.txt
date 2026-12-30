@@ -1,0 +1,2 @@
+Digital Appointments
+Digital Appointments inherits Appointments, and inherits from Digital Booking.

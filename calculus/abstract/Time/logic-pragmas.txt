@@ -1,0 +1,11 @@
+Time
+Time is a subcontract of Identity.
+A *time* is a number of minutes, counted from one *first minute*, the same for all. The *current date* of a party is the date of the party's current time.
+Alice is a party, Now and Next times.
+1. ■ The current time. First time: Alice starts at the time Now, provided Alice sees that the first minute is Now. Next time: Alice passes from the time Now to the time Next, provided Alice sees that the minute after Now is Next.
+Logic pragmas.
+Vocabulary: x has the current time t = time(x,t); x sees that the current date is e = today(x,e); x sees that the first minute is t = first_minute(x,t); x sees that the minute after t is u = next_minute(x,t,u); x sees that n is more than m = gt(x,n,m); x sees that n is at most m = le(x,n,m); x sees that m plus k is n = sum(x,m,k,n); x sees that m times k is n = product(x,m,k,n).
+Computable: x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that n is more than m; x sees that n is at most m; x sees that m plus k is n; x sees that m times k is n.
+Functional: x has the current time t; x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that m plus k is n; x sees that m times k is n.
+After x starts at the time t, which requires that x does not have the current time any: x has the current time t.
+After x passes from the time t to the time u, which requires that x has the current time t and x does not have the current time u: no longer x has the current time any and x has the current time u.

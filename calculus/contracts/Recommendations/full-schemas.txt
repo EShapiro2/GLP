@@ -9,5 +9,5 @@ Knowledge:2 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), p
 Knowledge:3 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Recommendations:1 ◆ Recommend: recommended(Alice,Bob,Skill), recommendation(Bob,Alice,Skill) <- knows(Alice,Bob), ~recommended(Alice,Bob,Skill) guarded by Alice.
 Recommendations:2 ■ Show: shown(Bob,Carol,Alice,Skill), sees(Carol,Alice,Bob,Skill) <- recommendation(Bob,Alice,Skill), knows(Bob,Carol), ~shown(Bob,Carol,Alice,Skill) guarded by Bob.
-Recommendations:3 ■ Withdraw: ~recommendation(Bob,Alice,Skill), ~shown(Bob,_,Alice,Skill), ~sees(_,Alice,Bob,Skill) <- recommendation(Bob,Alice,Skill) guarded by Alice.
+Recommendations:3 ■ Withdraw: ~recommendation(Bob,Alice,Skill), ~shown(Bob,_,Alice,Skill), ~sees(_,Alice,Bob,Skill) <- recommended(Alice,Bob,Skill), recommendation(Bob,Alice,Skill) guarded by Alice.
 Recommendations:3 ■ | Alice may not make it again.

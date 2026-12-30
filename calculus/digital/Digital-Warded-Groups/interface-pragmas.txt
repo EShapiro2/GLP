@@ -1,0 +1,25 @@
+Digital Warded Groups
+Interface pragmas.
+Look: 👥, care
+A ward's messages: Wendy [Ward message] <text>
+  Wendy [Ward post] <text>
+  Wendy [Ward post own] <text>
+A ward's group: Wendy [Ward create] <name>
+  Wendy [Ward close]
+  Alice [Guardian close] <group>
+A ward's memberships: Bob [Ward join]
+  Alice: Bob asks that your ward Wendy join the group.
+  Alice [Guardian join]
+  Alice [Wards join] <group>
+  Wendy: Alice asks that Will join your group.
+  Will: Alice asks you to join Wendy's group.
+  Bob: Alice asks that your ward Will join Wendy's group.
+  Wendy [Wards of one guardian join]
+  Will: Wendy asks you to join the group.
+  Alice: Wendy asks that Will join the group.
+  Alice [Ward withdraw] <group>
+  Wendy [Ward leave]
+  Wendy [Ward remove]
+  Wendy [Ward add]
+  Bob: Wendy asks you to join the group.
+  Alice: Wendy asks that Bob join the group.

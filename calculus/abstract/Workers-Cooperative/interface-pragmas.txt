@@ -1,0 +1,7 @@
+Workers' Cooperative
+Interface pragmas.
+Look: 🛠️, sharing
+Pay for work: Alice [Pay for work] <amount> <denomination>
+  Carol [Vote to pay] <amount>
+Distribute: Alice [Distribute] <denomination>
+  Carol [Vote to distribute]

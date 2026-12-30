@@ -1,0 +1,13 @@
+%% The algorithms of the computable phrases of Central Bank (GO; IVMAT, Appendix B, "Computable phrases", kind 2).
+imported procedure organisation#most_holders(Value?, Constant?, Values?, Store?, YesNo).
+imported procedure organisation#each_holder(Value?, Value?, Store?, YesNo).
+
+%% "z sees that every governor of z voted for m".
+exported procedure all_governors(Value?, Agent?, Store?, YesNo).
+all_governors(M, _, St, B?) :- organisation # each_holder('Governor', M?, St?, B).
+%% "More than half of the committee members of z voted to set the policy rate for e at n".
+exported procedure majority_rate(Value?, Value?, Agent?, Store?, YesNo).
+majority_rate(E, N, _, St, B?) :- organisation # most_holders('Committee', vote_rate, [E?, N?], St?, B).
+%% "More than half of the governors of z voted to lend y n z-coins due e".
+exported procedure governors_lend(Value?, Value?, Value?, Agent?, Store?, YesNo).
+governors_lend(Y, N, E, _, St, B?) :- organisation # most_holders('Governor', governor_vote_lend, [Y?, N?, E?], St?, B).

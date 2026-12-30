@@ -1,0 +1,15 @@
+%% The code of an AI agent (GAI; IVMAT, Appendix B, "Computable phrases", kind 2).  The form is in ../compiler/README.md.
+%% "An *AI agent* is a ward whose judgement is by its code" (AI Agents).  So the algorithm of each phrase of judgement is the code of the agent.  Its developer writes it here, from the terms of the phrase, the agent Z and the atoms of its state St.  If an app has several AI agents, Z says which one judges.
+%% The code below is of an agent that judges to take no act.  A guardian allows an agent each act that it takes by judgement, and may end the allowance, whatever the code is.
+
+%% "z judges to end the friendship with y": judges_end(Y, Z, St, yes).
+exported procedure judges_end(Value?, Agent?, Store?, YesNo).
+judges_end(_, _, _, no).
+
+%% "z judges to answer s with t": judges_sign(S, Z, St, bound(T)).
+exported procedure judges_sign(Value?, Agent?, Store?, Bound).
+judges_sign(_, _, _, unbound).
+
+%% "z judges to forward t to y": judges_forward(T, Y, Z, St, yes).
+exported procedure judges_forward(Value?, Value?, Agent?, Store?, YesNo).
+judges_forward(_, _, _, _, no).

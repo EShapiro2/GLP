@@ -1,0 +1,27 @@
+%% The algorithms of the computable phrases of Workers' Cooperative (GO; IVMAT, Appendix B, "Computable phrases", kind 2).
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure organisation#most_participants(Constant?, Values?, Store?, YesNo).
+imported procedure organisation#participants(Store?, Values).
+
+%% "More than half of the members of z voted to pay y n w-coins", and "to distribute a w-coin to y": each participant is a member.
+exported procedure majority_pay(Value?, Value?, Value?, Agent?, Store?, YesNo).
+majority_pay(Y, W, N, _, St, B?) :- organisation # most_participants(vote_pay, [Y?, W?, N?], St?, B).
+exported procedure majority_distribute(Value?, Value?, Agent?, Store?, YesNo).
+majority_distribute(Y, W, _, St, B?) :- organisation # most_participants(vote_distribute, [Y?, W?], St?, B).
+
+%% "z has distributed no more coins to y than to any other member": the last value of an atom of distributed is the number of coins.
+exported procedure least_share(Value?, Agent?, Store?, YesNo).
+least_share(Y, _, St, B?) :- ground(St?), ground(Y?) |
+    atoms # rows(distributed, St?, Rs), organisation # participants(St?, Xs), rows_twice(Rs?, R1, R2), share_of(Y?, R1?, N), none_below(Xs?, N?, R2?, B).
+procedure rows_twice(Rows?, Rows, Rows).
+rows_twice(Rs, Rs?, Rs?) :- ground(Rs?) | true.
+procedure share_of(Value?, Rows?, Integer).
+share_of(_, [], 0).
+share_of(Y, [[X, N]|_], N?) :- Y? =?= X?, integer(N?) | true.
+share_of(Y, [_|Rs], N?) :- otherwise | share_of(Y?, Rs?, N).
+procedure none_below(Values?, Integer?, Rows?, YesNo).
+none_below([], _, _, yes).
+none_below([X|Xs], N, Rs, B?) :- ground(Rs?), integer(N?) | share_of(X?, Rs?, M), not_below(M?, N?, Xs?, Rs?, B).
+procedure not_below(Integer?, Integer?, Values?, Rows?, YesNo).
+not_below(M, N, Xs, Rs, B?) :- N? =< M? | none_below(Xs?, N?, Rs?, B).
+not_below(_, _, _, _, no) :- otherwise | true.

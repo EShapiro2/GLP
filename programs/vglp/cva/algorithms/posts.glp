@@ -1,0 +1,35 @@
+%% posts.glp --- a post of the contracts of GM, and what several of their algorithms need.
+%% A post is of an answer type, with no recursion (the Calculus, W6): Post ::= post(Constant, Constant, Stated).  The first field is the public key of the meeting key of its maker.  The second is the hash of the public key of the rendezvous server that it names.  The third is what the contract says that a post states, as profile(Who, Seeks), and the type Stated of self.glp has it for each contract.
+%% A post has no agent in it, since its maker puts it in the head of Post and the Calculus has there no agent that is not in the state of the maker (W8).  From a hash nobody finds the agent, and one who knows the agent sees that the hash is its.
+%% What a post states or seeks is words(W1, ..., W8), up to eight words, each a constant, with '' in the place of a word that is not there.  A thing is what a post seeks if it has each word that the post seeks.
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+%% The first words have each word that the second seek.
+exported procedure serves(Eight_words?, Eight_words?, YesNo).
+serves(Ws, Us, B?) :- listed(Ws?, Xs), listed(Us?, Ys), atoms # each_among(Ys?, Xs?, B).
+%% The two have the same words.
+exported procedure alike(Eight_words?, Eight_words?, YesNo).
+alike(Ws, Us, B?) :- ground(Ws?), ground(Us?) | serves(Ws?, Us?, X), serves(Us?, Ws?, Y), both(X?, Y?, B).
+
+%% The words, in a list, and the words of a list, or none if they are more than eight.
+exported procedure listed(Eight_words?, Values).
+listed(words(A, B, C, D, E, F, G, H), Ws?) :- real_words([A?, B?, C?, D?, E?, F?, G?, H?], Ws).
+procedure real_words(Values?, Values).
+real_words([], []).
+real_words([''|Ws], Us?) :- real_words(Ws?, Us).
+real_words([W|Ws], [W?|Us?]) :- otherwise | real_words(Ws?, Us).
+
+%% The hash of the public key of an agent, by which a post names it.
+exported procedure names(Constant?, Value?, YesNo).
+names(H, D, B?) :- string(D?) | hash(D?, G), equal(H?, G?, B).
+names(_, _, no) :- otherwise | true.
+exported procedure equal(Constant?, Constant?, YesNo).
+equal(X, Y, yes) :- X? =?= Y? | true.
+equal(_, _, no) :- otherwise | true.
+
+exported procedure both(YesNo?, YesNo?, YesNo).
+both(yes, B, B?).
+both(no, _, no).
+exported procedure either(YesNo?, YesNo?, YesNo).
+either(no, B, B?).
+either(yes, _, yes).

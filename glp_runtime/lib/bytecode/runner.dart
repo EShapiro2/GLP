@@ -1,9 +1,8 @@
-import 'dart:async' show Timer;
 import 'dart:collection' show Queue, SetBase;
 
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/terms.dart';
-import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
+import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapFCP, HeapCell;
 import 'package:glp_runtime/runtime/commit.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart';
 import 'opcodes.dart';
@@ -125,7 +124,8 @@ class CallEnv {
 }
 
 /// A register file indexed from 0, growing as it is written: the argument
-/// registers a body goal is built in ([RunnerContext.argSlots]).  Reading a
+/// registers a body goal is built in ([RunnerContext.argSlots]).  It doubles
+/// when it grows, so N registers written in order take time N.  Reading a
 /// register never written gives null.  [clear] empties the registers written
 /// since the last clear and nothing more.
 class RegisterFile {
@@ -136,7 +136,7 @@ class RegisterFile {
 
   void operator []=(int i, Term? v) {
     if (i >= _r.length) {
-      _r.length = i + 8;
+      _r.length = 2 * i + 8;
     }
     _r[i] = v;
     if (i >= _hi) _hi = i + 1;
@@ -156,7 +156,8 @@ class RegisterFile {
 /// The clause's variable registers by index ([RunnerContext.clauseVars]):
 /// codegen's clause variables and temp registers from 0 upwards, and the
 /// structure sentinels -1 and -2 and the anonymous variables from -3 down
-/// ([RunnerContext.freshVoidVar]) below.  Two arrays, one each way; a
+/// ([RunnerContext.freshVoidVar]) below.  Two arrays, one each way, each
+/// doubling when it grows; a
 /// register never written, or removed, reads null.
 class ClauseVars {
   List<Object?> _pos = List<Object?>.filled(16, null, growable: true);
@@ -172,12 +173,12 @@ class ClauseVars {
 
   void operator []=(int i, Object? v) {
     if (i >= 0) {
-      if (i >= _pos.length) _pos.length = i + 16;
+      if (i >= _pos.length) _pos.length = 2 * i + 16;
       _pos[i] = v;
       if (i >= _hiPos) _hiPos = i + 1;
     } else {
       final j = -1 - i;
-      if (j >= _neg.length) _neg.length = j + 8;
+      if (j >= _neg.length) _neg.length = 2 * j + 8;
       _neg[j] = v;
       if (j >= _hiNeg) _hiNeg = j + 1;
     }
@@ -873,6 +874,10 @@ class _TermVariables {
   bool writer = false;
   bool mutualRef = false;
 
+  /// Whether the walk met a binding of σ̂, or a global name: what it found is
+  /// then not kept with the term.
+  bool unkept = false;
+
   /// The structures the walk examined, a structure carrying the ground mark
   /// counted once and its arguments not examined.
   int structures = 0;
@@ -919,6 +924,15 @@ final class _WalkFrame {
 /// is what a further occurrence of it is; until 2026-12-26 a further
 /// occurrence was not ground, so f(X?, X?) was never marked, nor what held it
 /// (audit issue 339).
+///
+/// A ground test that suspends keeps with the structure it tested the
+/// unassigned readers it met ([StructTerm.groundWait]), and a later walk that
+/// comes to the structure examines what those readers are assigned in place of
+/// its arguments, so a list that one goal writes and another tests ground is
+/// walked once and not again at each new element.  Nothing is kept when the
+/// walk met an unassigned writer or a mutual reference, the test then failing,
+/// or a binding of σ̂ or a global name.  When such a structure is found ground,
+/// every structure in it is marked ([_markGround]).
 _TermVariables _termVariables(RunnerContext cx, Object? term,
     {bool mark = false}) {
   final heap = cx.rt.heap;
@@ -957,6 +971,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
           if (w != null && cx.sigmaHat.containsKey(w)) {
             t = cx.sigmaHat[w];
             tentative = true;
+            out.unkept = true;
           } else if (heap.isReaderBound(addr)) {
             t = heap.getReaderValue(addr);
           } else {
@@ -967,6 +982,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
           if (cx.sigmaHat.containsKey(addr)) {
             t = cx.sigmaHat[addr];
             tentative = true;
+            out.unkept = true;
           } else if (heap.isFullyBound(addr)) {
             t = heap.getValue(addr);
           } else {
@@ -976,6 +992,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
         } else if (heap.isValue(addr)) {
           t = heap.getValue(addr);
         } else {
+          out.unkept = true;
           return false;
         }
       } else if (t is StructTerm) {
@@ -984,9 +1001,17 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
         final met = structGround[t];
         if (met != null) return decided(met && !tentative);
         structGround[t] = false;
-        frames.add(_WalkFrame(t.args, t, tentative, through));
+        final wait = t.groundWait;
+        frames.add(_WalkFrame(
+            wait == null
+                ? t.args
+                : [for (final r in wait.readers) VarRef(r)],
+            t,
+            tentative,
+            through));
         return true;
       } else if (t is _TentativeStruct) {
+        out.unkept = true;
         if (structGround[t] == null) {
           structGround[t] = false;
           frames.add(_WalkFrame(t.args, null, true, null));
@@ -996,8 +1021,9 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
         out.mutualRef = true;
         return false;
       } else {
-        return decided(
-            !tentative && t is! GlobalNameTerm && t is! HeapCell);
+        final constant = t is! GlobalNameTerm && t is! HeapCell;
+        if (!constant) out.unkept = true;
+        return decided(!tentative && constant);
       }
     }
   }
@@ -1005,6 +1031,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
   // A bare int is a variable's address at the top only: inside a tentative
   // structure it is a constant.
   examine(term is HeapCell ? VarRef(term) : term);
+  final tested = frames.isEmpty ? null : frames.first.struct;
   while (frames.isNotEmpty) {
     final f = frames.last;
     if (f.next < f.args.length) {
@@ -1014,7 +1041,12 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
       final struct = f.struct;
       if (f.ground && struct != null) {
         structGround[struct] = true;
-        if (mark) struct.groundMark = true;
+        if (mark) {
+          if (struct.groundWait != null) {
+            out.structures += _markGround(heap, struct);
+          }
+          struct.groundMark = true;
+        }
         final through = f.through;
         if (through != null && !f.tentative) {
           for (final v in through) {
@@ -1027,7 +1059,49 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
       }
     }
   }
+  if (mark &&
+      tested != null &&
+      out.readers.isNotEmpty &&
+      !out.writer &&
+      !out.mutualRef &&
+      !out.unkept) {
+    final readers = out.readers.toList(growable: false);
+    final wait = tested.groundWait;
+    if (wait == null) {
+      tested.groundWait = GroundWait(readers);
+    } else {
+      wait.readers = readers;
+    }
+  }
   return out;
+}
+
+/// Marks [struct], ground on the heap's bindings, and every structure in it
+/// that has no mark, and returns their number.  A walk that took a structure's
+/// kept readers ([StructTerm.groundWait]) in place of its arguments has not
+/// come to the structures in it.
+int _markGround(HeapFCP heap, StructTerm struct) {
+  var marked = 0;
+  final pending = <StructTerm>[struct];
+  while (pending.isNotEmpty) {
+    final s = pending.removeLast();
+    if (s.groundMark) continue;
+    s
+      ..groundMark = true
+      ..groundWait = null;
+    marked++;
+    for (final arg in s.args) {
+      Object? t = arg;
+      while (t is VarRef) {
+        final addr = t.addr;
+        t = heap.isReader(addr)
+            ? heap.getReaderValue(addr)
+            : heap.getValue(addr);
+      }
+      if (t is StructTerm && !t.groundMark) pending.add(t);
+    }
+  }
+  return marked;
 }
 
 /// ground/1 on [arg], the argument the generic guard call built
@@ -1354,25 +1428,13 @@ GuardResult _waitOnTimer(RunnerContext cx, int deadline) {
   // Store wait state for this goal
   cx.rt.setWaitReader(cx.goalId, readerAddr);
 
-  // Track pending timer
-  cx.rt.incrementPendingTimers();
-
-  // Start timer that binds writer when it fires.  The goal's record keeps
-  // it while it has not fired, so that a goal reduced with another clause,
-  // or ended, cancels it ([Runtime.releaseWait]).
-  final rt = cx.rt;
-  final goalId = cx.goalId;
-  rt.startWaitTimer(goalId, deadline, () {
-    rt.waitTimerFired(goalId);
-    // Bind writer to 0 (any value works)
-    final reactivated = rt.heap.bindVariableConst(writerAddr, 0);
-    // Enqueue reactivated goals and clean up suspended map
-    for (final goalRef in reactivated) {
-      rt.enqueueReactivatedGoal(goalRef);
-    }
-    // Decrement pending timer count
-    rt.decrementPendingTimers();
-  });
+  // Arm the timer that binds the writer when it fires, and count it pending
+  // until its firing is applied ([GlpRuntime.armWait], where the firing's
+  // comments are).  Until 2026-12-17 the timer was armed here, in the code
+  // GlpRuntime.armWait now holds, which a restart shares to re-arm a
+  // restored wait ([GlpRuntime.rearmRestoredWaits]; GLP Task 5a,
+  // requirement 5).
+  cx.rt.armWait(cx.goalId, deadline, writerAddr, readerAddr);
 
   // Suspend on the timer's reader, which the runtime binds: it is no
   // reader of the guard's argument ([_guardUndecided] decides those).
@@ -1653,10 +1715,11 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
 
     case 'widowed_writer':
     case 'widowed_reader':
-      // The GLP paper 07835e1, appendix-guards.tex, the guard table:
+      // The GLP paper 6596c6b, appendix-guards.tex, the guard table:
       // widowed_writer(X), "the reader paired to the writer the argument
-      // stands for occurs in no goal of the agent and in no link end the
-      // agent holds, the goal being reduced not counted"; widowed_reader(X?),
+      // stands for is reachable from no goal of the agent, the goal being
+      // reduced not counted, and occurs in no link end the agent holds";
+      // widowed_reader(X?),
       // "the writer paired to the reader the argument stands for" likewise;
       // each declared in its one mode, `procedure widowed_writer(_).` and
       // `procedure widowed_reader(_?).`.  The head's binding makes the
@@ -1664,15 +1727,15 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
       // the guard, its pair in the head, neither elsewhere): a head reader X?
       // against the goal's unbound writer W makes X stand for W
       // ([execHeadVariable]), and a head writer X against the goal's reader
-      // R? makes X? stand for R?.  The occurrences asked of are the agent's
+      // R? makes X? stand for R?.  The variables reachable are those of the agent's
       // state as the store saves it, the goal being reduced left out
       // ([GlpRuntime.cellOccurs]); a variable sent to another agent occurs in
       // its link end, until the end is retired (IGLP cec4682, Definition
       // "Retire").  An argument that is not an unassigned variable of the
       // guard's mode --- a value, a reader whose writer is assigned, or a
       // variable of the other mode --- is never widowed, and the guard fails.
-      // While the paired variable occurs the goal suspends on a reader the
-      // scheduler assigns at quiescence once it occurs nowhere
+      // While the paired variable is reachable the goal suspends on a reader the
+      // scheduler assigns at quiescence once it is reachable from nowhere
       // ([GlpRuntime.wakeWidowed]): the guard is monotonic.
       if (args.isEmpty) return GuardResult.failure;
       final heap = cx.rt.heap;
@@ -4403,7 +4466,7 @@ mixin OpExecutors {
       // under the writer mgu); until 2026-10-12 it was refused here.
       final (writerAddr, readerAddr) = cx.rt.heap.allocateVariable();
       cx.rt.heap.bindVariableStruct(writerAddr, value.functor, value.args,
-          groundMark: value.groundMark);
+          groundMark: value.groundMark, groundWait: value.groundWait);
       cx.argSlots[argSlot] = VarRef(readerAddr);
     } else if (value is ConstTerm) {
       // A constant the head gave the variable, in either mode, as a

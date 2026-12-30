@@ -1,0 +1,8 @@
+committed(alice, digital_identity_0(alice))
+committed(alice, digital_acquaintance_0(alice))
+committed(alice, digital_organisation_0(alice))
+committed(alice, digital_organisation_25(Chair, bylaws(to share, rule(other, officer, majority), none, none, none, none, none, none, none, none, none, none, none, none, none, none, none), alice, orga))
+committed(alice, digital_organisation_27(to_do(buy a table), alice, orga))
+committed(alice, digital_organisation_28(to_do(buy a table), alice, orga))
+committed(alice, digital_organisation_29(buy a table, to_do(buy a table), alice, orga))
+→ suspended

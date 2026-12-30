@@ -31,3 +31,6 @@ programs/sglp/runs/
 
 # Python byte code, written when the Calculus tools run (Section CALC, cascade.sh)
 __pycache__/
+
+# The suite's run directories where the Mac's Grassroots/tmp is not (test/run_all_tests.sh)
+/tmp/

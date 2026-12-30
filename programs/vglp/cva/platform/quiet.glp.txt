@@ -1,0 +1,4 @@
+
+%% A program with no app does not show the states of its agent goals.
+procedure shows_state(State?, Shows, Shows?).
+shows_state(_, Sh?, Sh).

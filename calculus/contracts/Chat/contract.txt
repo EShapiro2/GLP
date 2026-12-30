@@ -1,0 +1,4 @@
+Chat
+Chat inherits from Groups.
+Alice and Bob are persons and Today a date.
+1. ■ Message: Groups:1, only if the current date is Today, and then Alice has sent the message to Bob on Today and Bob has received it from Alice on Today.

@@ -1,7 +1,7 @@
-%% widowed_writer/1 and widowed_reader/1 (the GLP paper 07835e1,
+%% widowed_writer/1 and widowed_reader/1 (the GLP paper 6596c6b,
 %% appendix-guards.tex, the guard table's two rows): widowed_writer(X) succeeds when the reader paired to the writer X
-%% occurs in no goal of the agent and in no link end the agent holds, the
-%% goal being reduced not counted; widowed_reader(X?) when the writer paired to the
+%% is reachable from no goal of the agent, the goal being reduced not
+%% counted, and occurs in no link end the agent holds; widowed_reader(X?) when the writer paired to the
 %% reader X? does.  The clause's variable stands for the goal's: a head reader
 %% X? against the goal's writer W, a head writer X against the goal's reader
 %% R? (glp.tex, Remark "Guards and SRSW": the variable in the guard, its pair
@@ -10,11 +10,13 @@
 %%   watch(W, O), holder(W?, T?), release(T)    O = widowed, once holder/2 ends
 %%   watch(W, O), holder(W?, T?)                suspended: holder/2 holds W?
 %%   watch(W, O), keeper(W?, 4611686018427387904, T?)   suspended, whatever the integer
+%%   watch(W, O), box(W?, B), opened(B?, T?)    suspended: W? is in the term
+%%                                              assigned to opened/2's B?
 %%   wait(R?, O), assign(R)                     O = got(hello): assigned first
 %%   wait(R?, O), owner(R, T?)                  suspended: owner/2 holds R
 %%
 %% watch/2 suspends while holder/2 holds W?, and is re-tried at quiescence
-%% once W? occurs nowhere.  wait/2's widowed_reader(X?) succeeds once the writer
+%% once W? is reachable from no goal and no link end.  wait/2's widowed_reader(X?) succeeds once the writer
 %% paired to R? occurs nowhere, which in one agent no well-typed program
 %% brings about, the checker refusing a head that leaves an output
 %% unassigned: the writer goes with a link end retired, at a crash of the
@@ -28,6 +30,17 @@ watch(X?, widowed) :- widowed_writer(X) | true.
 
 procedure holder(Constant?, Go?).
 holder(_, go).
+
+%% A variable is reachable from a goal also "if it occurs in a term that the
+%% agent has assigned to a reader reachable from the goal, and the assignment
+%% has not yet been communicated" (the GLP paper, the same section).
+Box ::= box(Constant).
+
+procedure box(Constant?, Box).
+box(X, box(X?)).
+
+procedure opened(Box?, Go?).
+opened(_, go).
 
 procedure release(Go).
 release(go).

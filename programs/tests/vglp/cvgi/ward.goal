@@ -1,0 +1,1 @@
+script_of([alice],[z],[by(alice,person(undertake)),wills(alice,p_0(alice)),wills(alice,create(z,alice)),wills(z,raise(z)),wills(alice,prepare(alice)),wills(alice,mark(alice)),wills(z,raise(z))],1).

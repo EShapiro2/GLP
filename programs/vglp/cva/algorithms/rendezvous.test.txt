@@ -1,0 +1,6 @@
+serial("no link", S1). %% unbound
+expired("no link", "rv", [rel(time, [[5]])], X1). %% no
+permission_of("no permission", "bob", "rv", P1). %% no
+recipient("no permission", "alice", [], R1). %% no
+new_link("alice", "rv", 7, 100, L1). %% unbound
+new_permission("bob", "alice", "rv", 7, 100, L2). %% unbound

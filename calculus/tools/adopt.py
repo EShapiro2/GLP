@@ -48,6 +48,17 @@ under "Implementation pragmas", NAME.glp also has, after it, the type Intro, pro
 Intro) and introduction_named(name, introduction(PRED)), as a NAME.glp written by hand had them, which cascade.sh and
 the compile.sh of programs/cssn and programs/apps read; with no such line, none, and those read no_introduction.
 
+A CONTRACT OVER A SPHERE.  An adopted file with the line "% Sphere: abstract." or "% Sphere: digital." among its
+% lines, as programs/cssn/Children.txt, is compiled from its text there and from calculus/abstract/ or
+calculus/digital/ for every contract it is written from, and from no other place: the contracts of a sphere are in one
+copy, calculus/abstract/ and calculus/digital/ (tools/spheres.py), and programs/ may have another contract of the same
+name.  --adopted-check compares such a file with the text of its contract in its sphere, where the sphere has it.
+
+NAME.glp also has origins_named(name, Os), an entry for each schema: the contract its act has its origin in, and then
+each contract that cites the act (toglp.py, origins).  Warded Groups has two acts of one name, Create of Groups and
+Create of Ward, origin(create, ['Groups', 'Warded Groups']) and origin(create_2, ['Ward', 'Guardians']), and the compiler
+of vGLP takes a line of the Interface pragmas of Groups for the first.
+
 A contract not adopted is read from calculus/NAME/ in the checkout, or, where the checkout has no calculus/NAME/, as
 on the branches migration and main, from calculus/NAME/ of the branch Calculus (origin/Calculus or Calculus) of the
 clone, by git show; with that branch not fetched, it names the contract as missing and the command that fetches it.
@@ -68,6 +79,8 @@ PATHS = os.path.join(ROOT, 'PATHS.txt')
 CALC_REFS = ('origin/Calculus', 'Calculus')      # the branch of GLP where calculus/NAME/ of every contract is
 LP, IP = 'Logic pragmas', 'Interface pragmas'
 IMPL = 'Implementation pragmas'
+SPHERES = ('abstract', 'digital')
+SPHERE = re.compile(r'^% Sphere:\s*(\w+)\.?\s*$')      # the sphere an adopted file is written over
 INTRO = re.compile(r'^Introduction\s*:\s*([a-z][a-z0-9_]*)\.?\s*$')
 IFACE = ('Pragmas', 'Interface pragmas')
 OUTS = [('sas', '%s.txt', 'schemas.txt'), ('exp', '%s.txt', 'full-contract.txt'), ('gx', '%s.txt', 'full-pragmas.txt'),
@@ -180,7 +193,7 @@ def compose(pct, rev, gr, iface):
     return '\n'.join(out) + '\n'
 
 
-def calculus_text(name):
+def calculus_text(name, stop=True):
     """The Calculus's contract.txt and logic-pragmas.txt of NAME: from rev/ and gr/ beside the tools, on the branch
     code; from calculus/NAME/ or calculus/contracts/NAME/ in the checkout of GLP; or else from calculus/NAME/ of GLP's branch Calculus, by git."""
     for c, g in ((os.path.join(ROOT, 'rev', NM.file_of(name) + '.txt'), os.path.join(ROOT, 'gr', NM.file_of(name) + '.txt')),
@@ -191,10 +204,14 @@ def calculus_text(name):
         if os.path.exists(c) and os.path.exists(g):
             return read(c), read(g)
     ref = calc_ref()
+    if not stop and not ref:
+        return None
     for d in ((NM.file_of(name), GLP_NAME(name)) if ref else ()):
         c, g = git('show', '%s:calculus/%s/contract.txt' % (ref, d)), git('show', '%s:calculus/%s/logic-pragmas.txt' % (ref, d))
         if c.returncode == 0 and g.returncode == 0:
             return c.stdout.decode('utf-8'), g.stdout.decode('utf-8')
+    if not stop:
+        return None
     if ref:
         die('no text of %s: not adopted in %s, and not in calculus/%s/ of the checkout or of %s' % (name, GLP, name, ref))
     die('no text of %s: not adopted in %s, and no calculus/%s/ in the checkout; fetch the branch Calculus: git -C %s fetch origin Calculus' % (name, GLP, name, GLP))
@@ -262,9 +279,53 @@ def texts(name, path):
     return calculus_text(name)
 
 
-def written_from(name, ps):
+def over_sphere(name, path):
+    """The sphere of the adopted file of NAME at PATH, by its line "% Sphere: abstract." or "% Sphere: digital."; None
+    with no such line; another sphere, or two lines, is an error."""
+    p = os.path.join(GLP, path.strip())
+    if not p.endswith('.txt'):
+        return None
+    of = [m.group(1) for m in map(SPHERE.match, split(read(p))[0]) if m]
+    if of and (len(of) > 1 or of[0] not in SPHERES):
+        die('%s: "%% Sphere: %s."; a sphere is %s, named once' % (name, ', '.join(of), ' or '.join(SPHERES)))
+    return of[0] if of else None
+
+
+def sphere_paths(sphere):
+    """{NAME: directory} of the contracts of a sphere, calculus/abstract/NAME/ or calculus/digital/NAME/."""
+    d = os.path.join(ROOT, sphere)
+    if not os.path.isdir(d):
+        die('no %s: the contracts of the %s sphere are not in this checkout' % (d, sphere))
+    return {NM.name_of(f): os.path.join(d, f) for f in sorted(os.listdir(d)) if os.path.exists(os.path.join(d, f, 'contract.txt'))}
+
+
+def sphere_text(name, sphere, d):
+    """The contract and Logic pragmas of NAME of a sphere, D its directory there.  The contract of Digital X is in the
+    sphere its first line only, and in full what spheres.py makes of X."""
+    c = read(os.path.join(d, 'contract.txt'))
+    if sphere == 'digital':
+        import spheres
+        c = spheres.digital_contract(name)
+    return c, read(os.path.join(d, 'logic-pragmas.txt'))
+
+
+def tools_form(rev, gr):
+    """REV with the first line of its Logic pragmas, which has the relations ("Children renames Warded Groups, ...") the
+    tools read; the contract itself says "inherits from"."""
+    r, g = rev.split('\n'), gr.split('\n')
+    if len(r) > 1 and len(g) > 1:
+        r[1] = g[1]
+    return '\n'.join(r)
+
+
+def written_from(name, ps, sphere=None):
     """{NAME: (contract, Logic pragmas)} of NAME and every contract it is written from, by the first lines, each from
-    its line of the paths."""
+    its line of the paths; over a sphere, each but NAME from the directory of the sphere."""
+    if sphere:
+        ps = dict(sphere_paths(sphere), **{name: ps[name]})
+        texts_of = lambda n: texts(n, ps[n]) if n == name else sphere_text(n, sphere, ps[n])
+    else:
+        texts_of = lambda n: texts(n, ps[n])
     out, todo = {}, [name]
     while todo:
         n = todo.pop()
@@ -272,9 +333,11 @@ def written_from(name, ps):
             continue
         if n not in ps:
             die('%s, which a contract compiled is written from, is not among the contracts found' % n)
-        out[n] = texts(n, ps[n])
+        out[n] = texts_of(n)
+        if sphere:
+            out[n] = (tools_form(*out[n]), out[n][1])
         ls = lines(out[n][0])
-        if len(ls) > 1 and re.match(re.escape(n) + r' (inherits|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b', ls[1]):
+        if len(ls) > 1 and re.match(re.escape(n) + r' (inherits|is a subcontract of|extends|restricts|strengthens|instantiates|composes|relaxes|weakens|augments|renames|lifts|unites)\b', ls[1]):
             first = re.sub(r' \([^()]*\)', '', ls[1])
             todo += [w for _, _, w in NM.find(first[len(n):], ps)]      # the known names, longest first (tools/names.py)
     return out
@@ -282,11 +345,44 @@ def written_from(name, ps):
 
 def compiled(name):
     """{file: text} of what NAME compiles to, from a temporary rev/ and gr/ of NAME and the contracts it is written from."""
+    return compile_tree(name, texts_for(name)), paths()[name].strip()
+
+
+def texts_for(name):
+    """{NAME: (rev, gr)} of NAME and the contracts it is written from, by the paths."""
     ps = paths()
     if name not in ps:
         die('%s is not in %s: not adopted in %s%s' % (name, PATHS if os.path.exists(PATHS) else 'the contracts found', GLP,
             '' if calc_ref() else '; its text is on the branch Calculus, not in this clone: git -C %s fetch origin Calculus, then adopt.py --paths' % GLP))
-    return compile_tree(name, written_from(name, ps)), ps[name].strip()
+    return written_from(name, ps, over_sphere(name, ps[name]))
+
+
+def fill_tree(tmp, texts):
+    """TEXTS, {contract: (rev, gr)}, and the Calculus's compilers in the directory TMP."""
+    for d in ('rev', 'gr', 'tools'):
+        os.makedirs(os.path.join(tmp, d))
+    for n, (rev, gr) in texts.items():
+        for d, t in (('rev', rev), ('gr', gr)):
+            with open(os.path.join(tmp, d, NM.file_of(n) + '.txt'), 'w', encoding='utf-8', newline='') as f:
+                f.write(t)
+    for t in ('gcsas.py', 'toglp.py', 'expand.py', 'revtex.py', 'names.py', 'nameslines.py', 'emph.py', 'syntax.py'):
+        shutil.copy(os.path.join(TOOLS, t), os.path.join(tmp, 'tools', t))
+    shutil.copy(os.path.join(TOOLS, '..', 'NAMES.txt'), os.path.join(tmp, 'NAMES.txt'))      # the names (tools/names.py)
+
+
+def syntax_goal(name, texts):
+    """'C, [C1, ..., Cn]' on one line: the term of NAME, compiled from TEXTS, and those of its supercontracts, what
+    syntax/3 and compile_contract/4 of programs/gsc read (toglp.py --syntax-goal; Code T50, 2026-12-29 15:20 UTC)."""
+    tmp = tempfile.mkdtemp(prefix='adopt-')
+    try:
+        fill_tree(tmp, texts)
+        for step in (('tools/gcsas.py', name), ('tools/toglp.py', '--syntax-goal', name)):
+            r = subprocess.run([sys.executable] + list(step), cwd=tmp, capture_output=True, text=True)
+            if r.returncode != 0:
+                die('%s: %s failed, exit %d: %s' % (name, os.path.basename(step[0]), r.returncode, (r.stdout + r.stderr).replace(tmp, '.').strip()[-400:]))
+        return r.stdout.strip()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def compile_tree(name, texts):
@@ -294,15 +390,7 @@ def compile_tree(name, texts):
     {contract: (rev, gr)}, NAME and the contracts it is written from."""
     tmp = tempfile.mkdtemp(prefix='adopt-')
     try:
-        for d in ('rev', 'gr', 'tools'):
-            os.makedirs(os.path.join(tmp, d))
-        for n, (rev, gr) in texts.items():
-            for d, t in (('rev', rev), ('gr', gr)):
-                with open(os.path.join(tmp, d, NM.file_of(n) + '.txt'), 'w', encoding='utf-8', newline='') as f:
-                    f.write(t)
-        for t in ('gcsas.py', 'toglp.py', 'expand.py', 'revtex.py', 'names.py', 'nameslines.py', 'emph.py'):
-            shutil.copy(os.path.join(TOOLS, t), os.path.join(tmp, 'tools', t))
-        shutil.copy(os.path.join(TOOLS, '..', 'NAMES.txt'), os.path.join(tmp, 'NAMES.txt'))      # the names (tools/names.py)
+        fill_tree(tmp, texts)
         run = lambda *a: subprocess.run([sys.executable] + list(a), cwd=tmp, capture_output=True, text=True)
         out = {}
         for step in (('tools/gcsas.py', name), ('tools/expand.py', '--out', os.path.join(tmp, 'expanded.tex')), ('tools/toglp.py', name)):
@@ -317,6 +405,8 @@ def compile_tree(name, texts):
             if not os.path.exists(p):
                 die('%s: no %s printed; %s' % (name, f, ' | '.join((r.stdout + r.stderr).strip()[-300:] for r in steps)))
             out[f] = read(p)
+        p = os.path.join(tmp, 'glp', NM.file_of(name) + '.origins.txt')
+        out['origins'] = read(p) if os.path.exists(p) else ''
         sys.path.insert(0, TOOLS)
         import relations
         out['relations.txt'] = relations.text(name, tmp)      # the verdict of each relation of the first line, on these schemas
@@ -355,9 +445,10 @@ def targets(name, root=None):
     manifest.md) is cascade.sh's.  A contract not yet adopted has no NAME.txt and no NAME.glp beside it."""
     root = root or GLP
     out, path = compiled(name)
-    check_stamp(name, out['term.glp.txt'])
+    if not over_sphere(name, path):      # the stamp in calculus/contracts/ is of the contract of the same name there
+        check_stamp(name, out['term.glp.txt'])
     intro = introduction(name, read(os.path.join(GLP, path))) if path.endswith('.txt') else None
-    glp = module(name, out.pop('term.glp.txt'), intro)      # the term goes into NAME.glp, and term.glp.txt is not written
+    glp = module(name, out.pop('term.glp.txt'), intro, out.pop('origins'))      # the term goes into NAME.glp, and term.glp.txt is not written
     rec = os.path.join(root, 'cascade', NM.file_of(name))
     files = {os.path.join(rec, f): t for f, t in out.items()}
     files[os.path.join(rec, NM.file_of(name) + '.glp')] = glp
@@ -388,7 +479,12 @@ def introduction(name, text):
     return found[0] if found else None
 
 
-def module(name, term, intro=None):
+def quoted(c):
+    """A name as a quoted constant of GLP: an apostrophe in it is written twice (GLP-Spec, appendix-lp.tex)."""
+    return "'%s'" % c.replace("'", "''")
+
+
+def module(name, term, intro=None, origins=''):
     """NAME.glp: the full schemas, the Calculus's term.glp.txt, in the form of programs/gsc/README.md, "Writing a
     contract": a file of its own, procedure contract_named(Constant?, SDeclared), one clause returning the contract
     under its name, the name in lower case with every other character an underscore, as cascade.py names it."""
@@ -404,6 +500,14 @@ def module(name, term, intro=None):
                  'Intro ::= no_introduction ; introduction(Constant).\n'
                  'procedure introduction_named(Constant?, Intro).\n'
                  'introduction_named(%s, introduction(%s)).\n' % (ident, intro, intro, ident, intro))
+    if origins:
+        body += ('\n%% origins_named(%s, Os): the schemas of the term, each with the\n'
+                 '%% contract its act has its origin in, and then each contract that cites the act.\n'
+                 'Contracts ::= [] ; [Constant | Contracts].\n'
+                 'Origin ::= origin(Constant, Contracts).\n'
+                 'Origins ::= [] ; [Origin | Origins].\n'
+                 'procedure origins_named(Constant?, Origins).\n'
+                 'origins_named(%s, [%s]).\n' % (ident, ident, ', '.join("origin(%s, [%s])" % (s, ', '.join(quoted(c) for c in cs.split('+'))) for s, cs in (l.split(' ', 1) for l in origins.split('\n') if l))))
     return body
 
 
@@ -422,14 +526,18 @@ def main():
         names = NM.names_in(os.path.join(d, 'gr'))
         texts = {n: (read(os.path.join(d, 'rev', NM.file_of(n) + '.txt')), read(os.path.join(d, 'gr', NM.file_of(n) + '.txt'))) for n in names}
         out = compile_tree(a[2], texts)
+        org = out.pop('origins')
         print('%s: compiled; printed %s' % (a[2], ', '.join(sorted(out))))
-        glp = module(a[2], out['term.glp.txt'])      # NAME.glp: its file and the atom of contract_named, NAMES.txt's fourth column
+        glp = module(a[2], out['term.glp.txt'], None, org)      # NAME.glp: its file and the atom of contract_named, NAMES.txt's fourth column
         print('%s.glp: %s' % (NM.file_of(a[2]), ' '.join(l.split(', ')[0] + ', ...' for l in glp.split('\n') if l.startswith('contract_named('))))
+        print('\n'.join(l for l in glp.split('\n') if l.startswith('origins_named(')))
         return
     if not GLP:
         die('no clone of GLP: set GLP_DIR')
     if a[:1] == ['--write'] and len(a) == 3:
         write_adopted(a[1], a[2])
+    elif a[:1] == ['--syntax-goal'] and len(a) == 2:
+        print(syntax_goal(a[1], texts_for(a[1])))
     elif a == ['--paths']:
         write_paths()
     elif a == ['--split-check']:
@@ -453,7 +561,13 @@ def main():
             if not f.endswith('.txt'):
                 continue
             k += 1
-            rev, gr = calculus_text(n)
+            sph = over_sphere(n, path)
+            at = sphere_paths(sph).get(n) if sph else None
+            t = sphere_text(n, sph, at) if at else calculus_text(n, stop=False)
+            if t is None:
+                bad.append('%s: no text of the Calculus' % path.strip())
+                continue
+            rev, gr = t
             _, arev, agr, _ = split(read(f))
             d = [(w, first(x, y)) for w, x, y in (('contract', arev, rev), ('Logic pragmas', agr, gr)) if x != y]
             if d:
@@ -473,7 +587,7 @@ def main():
             with open(p, 'w', encoding='utf-8', newline='') as f:
                 f.write(t)
     else:
-        die('usage: adopt.py --write NAME DIR | --paths | NAME [--out DIR] | --check NAME [--out DIR] | --split-check | --adopted-check')
+        die('usage: adopt.py --write NAME DIR | --paths | NAME [--out DIR] | --check NAME [--out DIR] | --syntax-goal NAME | --split-check | --adopted-check')
 
 
 if __name__ == '__main__':

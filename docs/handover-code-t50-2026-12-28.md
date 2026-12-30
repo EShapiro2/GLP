@@ -1,42 +1,48 @@
-# Code T50's handover, 2026-12-28 18:40 UTC
+# Code T50's handover, 2026-12-30 01:06 UTC
 
-Written after Code T50's first compaction.  Code T50 stays and goes on.  Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
+Code T49's handover, `docs/handover-code-t49-2026-12-28.md`, has the rules, the held items and the setup of a machine; this file has only what changed since.
 
-## Main
+## Now
 
-`main` is 59d4747ba.  Code T50 pushed four commits on 2026-12-28:
-
-- b9bccb772: Coordination T25's row of Audit in `organisation/projects.md`.
-- c9502d4d4: the text check passes a relative clause, as "A guardian that is a ward takes its acts by its guardians in turn" (Maths #50).
-- ea7115f4d: GSA T15's fix of audit issue 341, the reconnection at a new address.
-- 59d4747ba: `tools/live/update_servers.sh` keeps the queues unless `--move-queues` is given.
-
-Udi ran `update_servers.sh` at 17:26 UTC, and the servers run 59d4747ba.
+1. **GLP T24's branches.**  `claude/glp-t24-run` joined with `main` is cf79d56c3, in tests; merge it if only four IPv6 tests fail.  Then `claude/glp-t24-defined-guards` d58c76a5d.  `main` has one red test, mutual_ref_test, which the first corrects.
+2. `claude/glp-t24-type-hashes` 211dcadf0: test only.  Do not merge it, nor any `opt/` branch, until the coordinator sends Udi's yes.
+3. **The two servers** run a4f690de8, protocol version 9; `main` has version 10, and the two refuse each other.  The command for Udi is with the coordinator, sources in `/mnt/project-files/code/servers-2026-12-29-version-10/`.  When it has run: tell Dan on pull request 271, Audit T13 and GSA T15, and send GW T7 what it prints of `gpw-name-service`.  Propose the IPv6 addresses that it prints for `services.json` to GSA T15 (issue 227).
+4. **Code's two rule files**: GLP `code/claude-md` 6f5b55602, Integration `code/claude-md` d650c64.  At Udi's yes, merge both.
+5. Udi, 20:01 UTC: IVMAT is finished and implemented fully before anything else.  A request of IVMAT T3 comes first.
+6. The previous cascade is the commit 52b8c808e, with no tag, as GitHub refuses one from here.
 
 ## Open
 
-1. **Coordination T25's mail of 18:24 UTC**: merge 846e17f7b of branch `claude/project-thread-rejhcc-claudese` (entry 43 of `organisation/claudese.md`, three entries of Section 41 of the style guide), and judge its five constructions for the text check.  Not done yet.
-2. **Pull request 275** (Dan, networking), 96eb909a8.  GSA T15 says yes to 26 of its 37 commits, no to the three of GNA's decision 52, and eight wait.  The 26 do not apply on `main` without the others, so Dan writes the split and restores three files.  When Dan pushes: test the join with `main` (networking, core, glue, `servers/directory`, the app), ask GSA's yes, merge, and answer on GitHub.  It conflicts with 256 and with 271.
-3. **The servers.**  The unit `directory` was "failed" before Udi's run; the cause is not known.  My recommendation, a separate clone for the servers and a page that shows whether the units run, is on the coordinator's reminder list until the four papers are done.  Nothing is merged for it before.  Its sources are in the project files, `code/servers-2026-12-28/`.
-4. Every held item of Code T49's handover is still held.  `claude/project-thread-8q5633` is b7951efd1 now.
+1. A phone with a saved agent needs a fresh install at its next build (GSA T15).
+2. **Pull requests 269, 270** (Yuval) wait on his answer to GFF T11's findings, and on Udi's yes.  Texts on 230, 237, 245 and 246 are with Audit.
+3. Known faults: `/mnt/project-files/code/known-faults-2026-12-29.md`.
+4. The four records of `simulation/CSSN/2026-10-25` fail until CSSN's new runs.
 
-## Rules that came today
+## Held
 
-- Code puts no question to Udi.  Each goes to the coordinator as the full text for him, after `python3 -I tools/myenglish/check.py --udi`, with its sources in the project files first.
-- Udi, 13:43 UTC: "we are still revising ivmat so wait till we are done".  Nothing of IVMAT's branch is merged.
-- The coordinator, 15:28 UTC: nudge a thread by a message to the thread, not to its session.
+Udi, 29 December, 14:12 UTC: "no" to lifting the holds.  Nothing of the spheres and nothing of the compiler of contracts goes to `main` until the Calculus, the digital paper, IVMAT and CSSN are done.  With `spheres` 98e9dcf7a, or newer, go these branches:
 
-## The two scheduled tasks
+- GSA `claude/project-thread-4dxepw` 34b633e6f; GO `claude/project-thread-1qhwaq` c2dae2d9a; GM `claude/project-thread-qlnybi` 5596f1b8b, `programs/gm` only.
+- GCE `claude/project-thread-1gjma6` 216d2196b; GW `claude/gw-t7-w7-conditions` 59e362a50; GFF `claude/project-thread-cayr2n` 69b2a1ecc.
+- Currencies `claude/project-thread-bus81m`; GRH `GRH`; GGGA `claude/ggga-t6-distrust` 02aea3da4; GUI `claude/project-thread-m9hj8o`.
+- CSSN `claude/cssn-children-app-1798350706`; `Website-site`; `IVMAT-cvgi-107`, whose algorithms win in a conflict with GO's.
 
-They are made again, in Code T50's account: the hourly sweep at minute 3, and the daily print at 21:47 UTC.  The first daily print is tonight.  Of today's commits only ea7115f4d changed sources of programs: `programs/social/graph/core`, `programs/examples/rendezvous` and `test/run_all_tests.sh`.  Find the rows that rest on them before the print.
+At the join add to each owner's file `% Sphere: digital.` or `% Sphere: abstract.`; `Chess-functions.glp` goes with the new compiler.  Until then compile no app from `spheres`.
+
+Proposed to Udi: all of them go to `main` in one step, after the comparison.  I make the branch `new-cascade` when IVMAT T3's compiler prints its first app.
+
+## Rules that came
+
+- Udi, 14:03 UTC: "Your task is to make sure that the code is ALWAYS aligned with the papers, no need to prompt you, to tell you, no excuses."
+- Udi, 21:45 UTC: new code is in GLP; a reason for another language goes to the coordinator first.
+- Code puts no question to Udi, but to the coordinator, sources in the project files first.
+- At a merge that touches programs or the engine run QD and LOAD.
+
+## Scheduled
+
+Hourly sweep at minute 3, daily print 21:47 UTC.
 
 ## This machine
 
-- Clones: `/home/user/glp` (main), `/home/user/grassroots-mail`, `/home/user/integration`, `/home/user/gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
-- Flutter 3.47.9 is at `/home/user/sdk/flutter`.  The tests run as the user `fl`: `su fl -c 'bash <script>'`, with `/tmp/fl.env` for the PATH.
-- This machine has no IPv6: four tests of networking fail here, on `main` too.
-- The worktree `/home/user/wt-275` has the join of 275 with `main` b9bccb772.
-
-## The next step
-
-Do item 1.  Then the hourly sweep, and the daily print at 21:47 UTC.
+- In `/home/user`: `glp`, `grassroots-mail`, `integration`, `gcc-grassroots-contracts-calculus` (`check.py --test` needs it).
+- Flutter 3.47.9: `/home/user/sdk/flutter`.  Tests run as `fl`, PATH in `/tmp/fl.env`; the suite needs `xxd`.

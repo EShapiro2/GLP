@@ -1,0 +1,2 @@
+Digital Democratic Community
+Digital Democratic Community inherits Democratic Community, and inherits from Digital Community Bank and Digital Constitution.

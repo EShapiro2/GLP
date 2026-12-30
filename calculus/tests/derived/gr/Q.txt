@@ -1,0 +1,9 @@
+Q: Clauses
+Alice and Bob are persons.
+1. ■ Record: Alice may record Bob, provided Alice knows Bob and Alice is old by Bob.
+Logic pragmas.
+Vocabulary: x knows y = knows(x,y); x is over n years older than y = older(x,n,y); x is old by y = old(x,y); x is linked to y = linked(x,y); x has recorded y = recorded(x,y).
+Computable: x is over n years older than y.
+x is old by y if x is over n years older than y.
+x is linked to y if y knows x and x is old by y.
+After x records y: x has recorded y.

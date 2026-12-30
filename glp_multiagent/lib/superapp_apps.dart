@@ -17,9 +17,9 @@ import 'ui_runtime/agent_surface.dart';
 /// install), and the name the person reads.
 const Map<String, String> carriedTitles = {'friendship': 'Friendship', 'groups': 'Groups', 'coins': 'Coins'};
 
-/// How a mini-app's screen is drawn: its surface, which a host may wrap, as with a description of
-/// its screens; by default the surface as it is.
-typedef AppScreenBuilder = Widget Function(String app, String title, Widget surface);
+/// How a mini-app's screen is drawn: its surface, which a host may wrap, as with the app's card
+/// (app_cards.dart), and the way back to home; by default the surface as it is.
+typedef AppScreenBuilder = Widget Function(String app, String title, Widget surface, VoidCallback home);
 
 class SuperAppScreens extends StatefulWidget {
   final SuperAppHost host;
@@ -92,7 +92,15 @@ class _SuperAppScreensState extends State<SuperAppScreens> {
             ? widget.home
             : ui.bridge.constructs.isEmpty
                 ? Center(child: Text('Opening ${_title(at)}…', style: const TextStyle(color: Colors.grey)))
-                : (widget.appScreen ?? (a, t, surface) => surface)(at, _title(at), AgentSurface(agentId: host.agentId, runtime: ui)),
+                // Each mini-app's screen has a key of its own, so that where the person is in one is not kept in another.
+                : KeyedSubtree(
+                    key: ValueKey('superapp:screen:$at'),
+                    child: (widget.appScreen ?? (a, t, surface, home) => surface)(
+                        at,
+                        _title(at),
+                        AgentSurface(agentId: host.agentId, runtime: ui),
+                        () => setState(() => _at = null)),
+                  ),
       ),
     ]);
   }

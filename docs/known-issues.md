@@ -384,7 +384,7 @@ This closes the reader/writer-address-confusion family root for the single-isola
 
 ## Issue 10: `..=/2` is only half-wired in the toolchain (not just a missing clause)
 
-**Status**: Parked (2026-06-17) — bigger than a missing clause; needs compiler work. Re-scoped after an attempt.
+**Status**: Fixed (2026-08-02, commit `413ee2f25`): `programs/self.glp` has the clause of `..=/2`, and Section ZG of `test/run_all_tests.sh` tests it.  On `main` of 2026-12-29, `L ..= T?` with T = foo(a,b) gives L = [foo, a, b].  The rest of this entry is as it was before.
 **Discovered**: 2026-06-10 (while testing Issue 0a); re-scoped 2026-06-17
 **Affects**: Any program using the decomposition operator `..=`
 
@@ -544,6 +544,8 @@ Two coupled gaps, both fixed:
 
 ## Issue 15: Suspended agent goal not re-awoken when NetIn is bound after suspension via nested merge
 
+**Status (2026-12-29)**: `glp_runtime/test/multiagent/clause_select_probe_test.dart` is no longer skipped: GLP T24 corrected its program at `4b524cefc`, and it passes.
+
 **Status (RESOLVED — phantom, 2026-06-22)**: Not a runtime wake-up bug. Instrumented `NoMoreClauses` showed the friend-intro goal suspends on **UserIn**, not NetIn — NetIn is already bound with a committable intro, but the legacy clause's head `intro(Other, Ch?)` reads the channel slot with a **reader**, which cannot match the channel structure delivered there (a head reader matches only a writer). Canonical `social/graph` already has the correct polarity (`intro(Other, Ch)` head-writer captures, body forwards `Ch?`) and uses no `merge`-into-NetIn, so the legacy timing isn't even expressible there — i.e. the bug lived only in the stale `tests/agent_roundtrip` fixtures. It's a **typing/legacy-fixture artifact**. The red gate `probe15_intro_test` (+ `probe15_intro_boot.glp`) was **eliminated**; `clause_select_probe_test` (rotted sibling scaffolding) is retired (skip). No runtime fix; canonical is correct. The pre-resolution status is preserved below.
 
 **Status**: Open — owned by the madGLP/IGLP session. Full report: `docs/agent-netin-wakeup-stall-bug.md`.
@@ -644,7 +646,9 @@ When an agent isolate loads a program whose scope is incompletely supplied, `bui
 
 ## Issue 20: a parameter-inspecting procedure that nothing instantiates is checked by nothing
 
-**Status**: Half fixed (2026-08-03).  The silence is fixed — a program load now names every such procedure.  What the measurement then showed is open: 45 procedures across five programs are checked by nothing, and each is a place a type error can sit undetected.
+**Status**: Fixed (2026-09-18, commit `18edde330`): a procedure that inspects a type parameter and that no call in the program instantiates rejects the program (`glp_runtime/lib/compiler/program_linker.dart`; `programs/tests/param_unchecked/` is the test).  So no program on `main` has an unchecked procedure, and the rest of this entry is as it was before.
+
+**Status until then**: Half fixed (2026-08-03).  The silence is fixed — a program load now names every such procedure.  What the measurement then showed is open: 45 procedures across five programs are checked by nothing, and each is a place a type error can sit undetected.
 **Layer**: type checker (`lib/analysis/type_checker/type_checker.dart`), surfaced by the program linker (`lib/compiler/program_linker.dart`).
 
 A parameterised procedure that inspects a type parameter has no well-typing of its own and acquires one only per instantiation (`parameterized-types.tex` sec:programs-and-modules).  Loaded standalone it is rejected; inside a program, one that no call instantiates goes **unchecked**, which the paper licenses — "a procedure with no caller in its program goes unchecked" (sec:abstract-parameters).  Until 2026-08-03 the checker said nothing at all about it, so a program containing wholly unchecked clauses printed a clean verdict, indistinguishable from one whose clauses had all been verified.

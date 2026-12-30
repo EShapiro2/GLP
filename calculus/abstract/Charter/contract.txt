@@ -1,0 +1,5 @@
+Charter
+Charter inherits from Organisation.
+A *chartered organisation* is an organisation whose bylaws are its *charter*: its acts are decided as the bylaws say, but the charter is amended only when as many have voted on the amendment as the organisation has officers.
+Alice is a person, Orga an organisation.
+1. ■ Amend: Organisation:5 Amend, only if Orga holds at least as many votes on the amendment as it has officers.

@@ -76,7 +76,9 @@
   },
   "forward": {
    "button": "Forward",
-   "adds": [],
+   "adds": [
+    "forwarding"
+   ],
    "removes": []
   },
   "publish": {
@@ -102,7 +104,9 @@
   },
   "offer": {
    "button": "Offer",
-   "adds": [],
+   "adds": [
+    "forwarding_program"
+   ],
    "removes": []
   },
   "install_own": {
@@ -122,6 +126,7 @@
   "invite": {
    "button": "Invite",
    "adds": [
+    "forwarding_program",
     "participant"
    ],
    "removes": [],
@@ -129,10 +134,11 @@
   },
   "leave": {
    "button": "Leave",
-   "adds": [],
+   "adds": [
+    "leaving"
+   ],
    "removes": [
-    "installed",
-    "participant"
+    "installed"
    ]
   },
   "enter": {
@@ -463,7 +469,16 @@
     "schema": "sign",
     "button": "Sign",
     "mine": true
-   },
+   }
+  ],
+  "forwarding": [
+   {
+    "schema": "forward",
+    "button": "Forward",
+    "mine": true
+   }
+  ],
+  "receiving": [
    {
     "schema": "forward",
     "button": "Forward",
@@ -477,16 +492,6 @@
     "mine": true
    },
    {
-    "schema": "offer",
-    "button": "Offer",
-    "mine": false
-   },
-   {
-    "schema": "invite",
-    "button": "Invite",
-    "mine": false
-   },
-   {
     "schema": "install_from_store",
     "button": "Install from store",
     "mine": true
@@ -497,6 +502,30 @@
     "schema": "trust",
     "button": "Trust",
     "mine": true
+   }
+  ],
+  "forwarding_program": [
+   {
+    "schema": "offer",
+    "button": "Offer",
+    "mine": true
+   },
+   {
+    "schema": "invite",
+    "button": "Invite",
+    "mine": true
+   }
+  ],
+  "receiving_program": [
+   {
+    "schema": "offer",
+    "button": "Offer",
+    "mine": false
+   },
+   {
+    "schema": "invite",
+    "button": "Invite",
+    "mine": false
    }
   ],
   "installed": [
@@ -525,6 +554,13 @@
    {
     "schema": "invite",
     "button": "Invite",
+    "mine": true
+   }
+  ],
+  "leaving": [
+   {
+    "schema": "leave",
+    "button": "Leave",
     "mine": true
    }
   ],
@@ -892,12 +928,80 @@
     "t"
    ]
   },
+  "signed_item": {
+   "phrase": "x holds the item t with the signatures s",
+   "vars": [
+    "x",
+    "t",
+    "s"
+   ]
+  },
+  "forwarding": {
+   "phrase": "x is forwarding t to y",
+   "vars": [
+    "x",
+    "t",
+    "y"
+   ]
+  },
+  "receiving": {
+   "phrase": "y is receiving t from x",
+   "vars": [
+    "y",
+    "t",
+    "x"
+   ]
+  },
+  "signs_first": {
+   "phrase": "x signs t first with s",
+   "vars": [
+    "x",
+    "t",
+    "s"
+   ]
+  },
+  "signs_after": {
+   "phrase": "x signs t after s with r",
+   "vars": [
+    "x",
+    "t",
+    "s",
+    "r"
+   ]
+  },
   "program": {
    "phrase": "x holds p of y",
    "vars": [
     "x",
     "p",
     "y"
+   ]
+  },
+  "signed_program": {
+   "phrase": "x holds p of y with the signatures s",
+   "vars": [
+    "x",
+    "p",
+    "y",
+    "s"
+   ]
+  },
+  "forwarding_program": {
+   "phrase": "x is forwarding p of z to y",
+   "vars": [
+    "x",
+    "p",
+    "z",
+    "y"
+   ]
+  },
+  "receiving_program": {
+   "phrase": "y is receiving p of z from x",
+   "vars": [
+    "y",
+    "p",
+    "z",
+    "x"
    ]
   },
   "trusts_developer": {
@@ -922,6 +1026,14 @@
     "p",
     "z",
     "y"
+   ]
+  },
+  "leaving": {
+   "phrase": "x is leaving p of z",
+   "vars": [
+    "x",
+    "p",
+    "z"
    ]
   },
   "store": {
@@ -1014,7 +1126,13 @@
       "lists_shown",
       "lists_unshown",
       "lists_program",
-      "listing_signed"
+      "listing_signed",
+      "signed_program",
+      "forwarding",
+      "forwarding_program",
+      "receiving",
+      "receiving_program",
+      "leaving"
      ],
      "opens": "Person",
      "starts": null,
@@ -1685,6 +1803,21 @@
      "told": false
     },
     {
+     "kind": "list",
+     "title": "Signatures",
+     "items": {
+      "facts": "signed_item",
+      "keep": null
+     },
+     "with": [],
+     "opens": null,
+     "starts": null,
+     "empty": "No signatures yet.",
+     "look": null,
+     "order": null,
+     "told": false
+    },
+    {
      "kind": "action",
      "schema": "enter",
      "button": "Enter",
@@ -2128,7 +2261,13 @@
       "permission_received",
       "program",
       "installed",
-      "participant"
+      "participant",
+      "signed_program",
+      "forwarding",
+      "forwarding_program",
+      "receiving",
+      "receiving_program",
+      "leaving"
      ]
     },
     {
@@ -2687,11 +2826,28 @@
   "friend": [
    1
   ],
+  "forwarding": [
+   2
+  ],
+  "receiving": [
+   2
+  ],
   "program": [
    2
   ],
   "trusts_developer": [
    1
+  ],
+  "forwarding_program": [
+   2,
+   3
+  ],
+  "receiving_program": [
+   2,
+   3
+  ],
+  "signed_program": [
+   2
   ],
   "installed": [
    2
@@ -2699,6 +2855,9 @@
   "participant": [
    2,
    3
+  ],
+  "leaving": [
+   2
   ],
   "has_guardian": [
    1

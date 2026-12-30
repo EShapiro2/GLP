@@ -13,7 +13,6 @@ import 'package:grassroots_networking_core/src/models/underlay.dart';
 import 'package:grassroots_networking_core/src/models/underlay_api.dart';
 import 'package:grassroots_networking_core/src/store/store.dart';
 
-import 'helpers/event_waits.dart';
 import 'helpers/sodium_test_bootstrap.dart';
 
 /// Hermetic host candidates (see the glare test).
@@ -160,9 +159,12 @@ void main() {
     expect(addressReports, [(null, null)]);
     expect(wan.getPublicAddress(), isNull);
 
-    // networkIdentity and onNetworkChanged: the construction-time read.
-    await stateWhere(
-        layer.store, (state) => state.localNetwork.networkId != null);
+    // networkIdentity and onNetworkChanged: the construction-time read, of
+    // the machine's own interfaces, waited on as the read landing rather
+    // than as a fingerprint, which a host with only loopback and link-local
+    // addresses does not have (Dan, 2026-12-20); until 2026-12-20 the wait
+    // was for `networkId != null`.
+    await layer.debugLocalNetworkRead;
     expect(wan.networkIdentity(), layer.store.state.localNetwork.networkId);
     expect(networkReports,
         wan.networkIdentity() == null ? isEmpty : [(null, wan.networkIdentity())]);

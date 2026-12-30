@@ -1438,6 +1438,14 @@ procedure compile_given(Verdict?, Constant?, NContract?, Verdict).
 compile_given(V0, Nm, C, V0?) :- ground(V0?), ground(Nm?), ground(C?) |
     compile_on(V0?, Nm?, C?).
 
+% A contract given as a term, compiled on the verdict given: the caller has
+% checked it by another definition, as syntax.glp's (self.glp,
+% compile_contract/4).
+exported procedure compile_on_verdict(Verdict?, Constant?, NDeclared?).
+compile_on_verdict(V, Nm, D) :- ground(V?), ground(Nm?), ground(D?) |
+    ndecl_schemas(D?, C),
+    compile_on(V?, Nm?, C?).
+
 % A fixture that changes a contract in one place, by name and the contract it
 % changes (contracts.glp, variant/3).
 exported procedure compile_variant(Constant?, WContract?).

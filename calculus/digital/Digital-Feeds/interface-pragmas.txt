@@ -1,0 +1,5 @@
+Digital Feeds
+Interface pragmas.
+Posts: the items Alice holds.
+Feeds: the items Alice holds, by feed, each once.
+Post: Alice [Post] <item>

@@ -1,14 +1,15 @@
 %% Chess-functions.glp --- the functions of Chess (GCE, programs/gce/chess/Chess.txt), as typed GLP procedures
 %% that the app compiler's platform calls (vGLP Section 5.4; Grassroots-Audit #157, Finding 1; GLP #120, #174).
-%% One procedure for each function of the contract's Logic pragmas, its places in order and its value last:
-%%   b is the first position               first(B)
-%%   s is the side to move of b            side(B?, S)          S is 1 (white) or 2 (black)
-%%   v is the mate of b                    mate(B?, V)          V is 1 or 0
-%%   v is the draw of b                    draw(B?, V)          V is 1 or 0, a draw the player to move may claim
-%%   v is the automatic draw of b          autodraw(B?, V)      V is 1 or 0, a draw that ends the game
-%%   v is the legality of c after b        follows(C?, B?, V)   V is 1 where some legal move on b gives c, else 0
-%%   v is the maturity of b                mature(B?, V)        V is 1 where more than one move was made on b
-%% These seven are exported, as Chess.txt's Functions line names them.  legal(M?, B?, V), after(M?, B?, C) and
+%% One procedure for each computable phrase of the contract's Logic pragmas, its places in order but for x, since
+%% each person computes the same.  A functional phrase has its value last; each other has V last, 1 where it holds, else 0:
+%%   x sees that the first position is b                      first(B)
+%%   x sees that the side to move of b is s                   side(B?, S)          S is 1 (white) or 2 (black)
+%%   x sees that the side to move of b is checkmated          mate(B?, V)
+%%   x sees that b may be claimed drawn                       draw(B?, V)          by the player to move
+%%   x sees that b ends the game drawn                        autodraw(B?, V)
+%%   x sees that c is legal after b                           follows(C?, B?, V)   some legal move on b gives c
+%%   x sees that both have moved before b                     mature(B?, V)        more than one move was made on b
+%% These seven are exported, as Chess.txt's Computable line names them.  legal(M?, B?, V), after(M?, B?, C) and
 %% plies(B?, N), the legality of a move, the position after it and the moves made, are local, and Section GCE
 %% checks them.  follows is written with legal_pos and after_pos, and mature with plies_s (below).
 %% A position and a move are constants, the text term_to_string prints of the position's term and the

@@ -11,40 +11,41 @@
 %%   (nothing)       => the suspended UserIn-clause head blocks the committable
 %%                      NetIn clause — a clause-selection / scheduling bug.
 %%
+%% Until 2026-12-29 the program did not type-check and its test was skipped.
+%% Now keep/2 closes UserIn only once the NetIn clause has committed, so
+%% got_intro is shown only if that clause commits while UserIn is unbound.
+%%
 %% Run from glp_runtime/:
-%%   printf '/Users/udi/Grassroots/GLP/programs/tests/clause_select_probe.glp\ngo.\n:quit\n' | dart run bin/glp_repl.dart
+%%   printf 'load ../programs/tests/clause_select_probe.glp\ngo.\n:quit\n' | bin/glpc
 
-
-%% Faithful to clause 232: the NetIn message is a 3-field msg whose content is
-%% intro(Other, Ch) with Ch a CHANNEL carrying an unbound writer (as charlie's
-%% new_channel produces). The matching clause captures Ch and guards ground(Other?).
-Chan ::= ch(Stream(Constant), Stream(Constant)?).
-NContent ::= intro(Constant, Chan).
+NContent ::= intro(Constant, Stream(Constant)).
 NMsg ::= m(Constant, Constant, NContent).
 UMsg ::= u(Constant).
+Shown ::= got_user(Constant) ; got_user_catchall ; got_intro(Constant, Constant, Constant).
 
-procedure p(Stream(UMsg)?, Stream(NMsg)?).
-%% UserIn clauses (tried first) — heads suspend on unbound UserIn.
-p([u(X) | Us], Net) :- ground(X?) | send_to_user([got_user(X?)]), p(Us?, Net?).
-%% USER CATCH-ALL with otherwise, positioned BEFORE the net clause — exactly as
-%% agent/4 has it. Its head matches UserIn; with UserIn unbound it suspends, and
-%% its otherwise cannot resolve until the prior user clauses fail.
-p([_ | Us], Net) :- ground(other), otherwise | send_to_user([got_user_catchall]), p(Us?, Net?).
-%% NetIn intro clause AFTER the user catch-all — mirrors agent/4 clause 232.
-p(Us, [m(From, To, intro(Other, Ch)) | Ns]) :-
-    ground(To?), ground(Other?) |
-    send_to_user([got_intro(From?, To?, Other?)]), use_ch(Ch?), p(Us?, Ns?).
-p([], []).
+procedure p(Stream(UMsg)?, Stream(NMsg)?, Constant).
+%% UserIn clauses (tried first) --- heads suspend on unbound UserIn.
+p([u(X) | Us], Net, D?) :- ground(X?), X? =?= user | send_to_user([got_user(X?)]), p(Us?, Net?, D).
+%% The user catch-all with otherwise, before the net clause: with UserIn unbound
+%% it suspends too.
+p([_ | Us], Net, D?) :- otherwise | send_to_user([got_user_catchall]), p(Us?, Net?, D).
+%% The NetIn clause, after the user catch-all.
+p(Us, [m(From, To, intro(Other, _)) | Ns], done) :-
+    ground(From?), ground(To?), ground(Other?) |
+    send_to_user([got_intro(From?, To?, Other?)]), ended(Us?, Ns?).
+p([], [], none).
 
-procedure use_ch(Chan?).
-use_ch(_).
+procedure ended(Stream(UMsg)?, Stream(NMsg)?).
+ended([_ | Us], Ns) :- ended(Us?, Ns?).
+ended(Us, [_ | Ns]) :- ended(Us?, Ns?).
+ended([], []).
 
-%% Deliver via a merge a 3-field intro whose channel has an UNBOUND write end,
-%% leaving UserIn unbound (never produced).
+%% keep(D, Us, S): Us and S are unbound until D is known.
+procedure keep(Constant?, Stream(UMsg), Stream(Constant)).
+keep(D, [], []) :- ground(D?) | true.
+
+%% The message comes by a merge and carries a stream that has no element yet.
 procedure go.
-go :- p(U?, Net?),
-      merge([m(charlie, bob, intro(alice, ch([], _)))], [], Net),
-      keep(U).
-
-procedure keep(Stream(UMsg)).
-keep(_).
+go :- p(U?, Net?, D),
+      merge([m(charlie, bob, intro(alice, S?))], [], Net),
+      keep(D?, U, S).
