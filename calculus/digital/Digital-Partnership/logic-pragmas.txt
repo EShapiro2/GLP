@@ -6,4 +6,4 @@ Bob is a person, Orga a partnership, Motion a motion.
 2. ○ Partners' liability. Every partner will be accountable at law for the undertakings of Orga, with Orga.
 Logic pragmas.
 Vocabulary: z sees that every partner of z voted for m = all_partners(z,m).
-Computable: z sees that every partner of z voted for m; z is to admit y by m.
+Computable: z sees that every partner of z voted for m.

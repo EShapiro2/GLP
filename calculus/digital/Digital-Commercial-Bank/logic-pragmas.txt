@@ -18,4 +18,4 @@ z has the lending limit of x at the number n: z holds the lending limit of x at 
 the earlier lending limit of x in z has ended: no longer z holds the lending limit of x at any number and no longer x has the lending limit at any number in z.
 After v votes to set the lending limit of x in z at n, which requires that z does not hold v's vote to set the lending limit of x at n: z holds v's vote to set the lending limit of x at n.
 After w sets the lending limit of x in z at n: the earlier lending limit of x in z has ended, z has the lending limit of x at the number n and no longer z holds any's vote to set the lending limit of x at n.
-Computable: z sees that every director of z voted for m; z is to end the participation of y by m; more than half of the directors of z voted to lend y n z-coins due e; more than half of the directors of z voted to set the lending limit of x at n.
+Computable: z sees that every director of z voted for m; more than half of the directors of z voted to lend y n z-coins due e; more than half of the directors of z voted to set the lending limit of x at n.
