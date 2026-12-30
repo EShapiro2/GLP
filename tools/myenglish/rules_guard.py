@@ -20,7 +20,8 @@ import sys
 FILES = ['organisation/claude.md', 'organisation/writing-style-guide.md', 'organisation/claudese.md',
          # the seven rule files of the slim rules (Udi, 2026-12-14 05:19 UTC), each read before the act claude.md names
          'organisation/udi.md', 'organisation/papers.md', 'organisation/contracts.md', 'organisation/code.md',
-         'organisation/mail.md', 'organisation/sessions.md', 'organisation/repos.md']
+         'organisation/mail.md', 'organisation/sessions.md', 'organisation/repos.md',
+         'organisation/paper-approval.md']
 # The commit that wrote the rule; the commits before it are not read.
 GUARD_BASE = 'a33a8ce86'
 APPROVAL = re.compile(r'\(Udi, \d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2}|\bUdi approved\b')
