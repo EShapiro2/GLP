@@ -351,6 +351,7 @@ Digital Distrust:2 Cease: by a fact: Alice, Carol
 Digital Encounters:1 Open place: Alice
 Digital Encounters:1 Close place: by a fact: Alice
 Digital Encounters:2 Encounter: Alice, Bob
+Digital Feeds:1 Post: Alice
 Digital Feeds:2 Deliver: by a fact: Alice, Bob, Carol
 Digital Feeds:3 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
 Digital Feeds:3 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
@@ -625,6 +626,7 @@ Distrust:2 Cease: by a fact: Alice, Carol
 Encounters:1 Open place: Alice
 Encounters:1 Close place: by a fact: Alice
 Encounters:2 Encounter: Alice, Bob
+Feeds:1 Post: Alice
 Feeds:2 Deliver: by a fact: Alice, Bob, Carol
 Feeds:3 Labeled point transitive: by a fact: Alice, Bob, Carol, Dave
 Feeds:3 Labeled point transitive friend: by a fact: Alice, Bob, Carol, Dave
