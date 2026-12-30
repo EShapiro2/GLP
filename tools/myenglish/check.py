@@ -384,7 +384,9 @@ SYNTAX = [
     # Udi, 2026-12-29 13:46 UTC, to Maths #50 (claudese.md, 44): "NEVER say  A and B when A implies B !!!".
     ('two counts of one thing, "has one X and one Y"', r'\b(?:has|have|with)\s+(?:exactly\s+|only\s+)?(one|a single)\s+[\w-]+\s+and\s+(?:exactly\s+|only\s+)?\1\s+[\w-]+',
      'if the first implies the second, say the first; else two sentences (claudese.md, 44)'),
-    ('a consequence said beside its cause', r',?\s\b(?:and|but)\s+(?:so|hence|thus|therefore|consequently|accordingly|as a result|as a consequence|it follows that)\b(?!\s+(?:on|forth|far|long|much|many)\b)',
+    ('a consequence said beside its cause', r',?\s\b(?:and|but)\s+(?:so|hence|thus|therefore|consequently|accordingly|as a result|as a consequence|it follows that)\b(?!\s+(?:on|forth|far|long|much|many)\b)'
+     # ", and so may Mira": Mira may too, which is no consequence.
+     r'(?!\s+(?:may|can|must|will|does|do|did|is|are|has|have)\s+(?:(?-i:[A-Z])[\w-]*|the|an?|each|every|any|all|he|she|they|it|his|her|their)\b)',
      'say the one thing, and show it by an example (claudese.md, 44)'),
     ('a mathematical object, a text or a tool as the actor',
      r'\b(?:(?:the|a|an|this|that|its|each|every)\s+(?:[\w-]+\s+){0,2})?' + INANIMATE + r'\s+(?:does not\s+|cannot\s+|can\s+|will\s+|must\s+)?' + AGENTIVE + r'\b',
