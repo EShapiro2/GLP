@@ -29,8 +29,8 @@ digital sphere has Digital X for each abstract X that a contract of the digital 
     python3 calculus/tools/spheres.py --check   prints what differs from what is written, and exits 1 if anything does
     python3 calculus/tools/spheres.py --tree D  writes D/abstract and D/digital, a tree of the tools each (gr/, rev/,
                                                 NAMES.txt, tools/), on which tools/gcsas.py is run
-    --ref REF, after any of them                reads the owners' texts of GLP at REF (default: origin/main); the build
-                                                of the site has --ref HEAD, so a change of main waits for the merge
+    --ref REF, after any of them                reads the owners' texts of GLP at REF (default: HEAD, the commit that the
+                                                clone is at, so that the tool and the texts are of one commit)
 """
 import json, os, re, shutil, sys
 
@@ -42,7 +42,7 @@ import onesum
 import anyeffect
 import counted
 
-REF = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else 'origin/main'
+REF = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else 'HEAD'
 SRC, ABS, DIG = (os.path.join(ROOT, d) for d in ('contracts', 'abstract', 'digital'))
 FILES = ('contract.txt', 'logic-pragmas.txt')
 
