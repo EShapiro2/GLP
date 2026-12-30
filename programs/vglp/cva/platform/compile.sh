@@ -30,6 +30,12 @@ print() {
   if ! grep -q "^$4(" "$W/$1"; then cat "$W/$1.out" >&2; exit 1; fi
 }
 EXPORTS=$(sh "$D/exports.sh")
+# The recipients are those that the check of Section 6 finds, unless the second line of TERM names some, for a test.
+RECS=$(sed -n 2p "$T")
+if [ -z "$RECS" ] || [ "$RECS" = "[]" ]; then
+  { echo "load ../programs/vglp/cva/compiler/cvgi.glp"; echo ":limit 2000000000"; printf 'voters(%s).\n' "$(sed -n 1p "$T")"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/voters.out" &
+  V=$!
+fi
 SAYS=$(sed -n 3p "$T"); [ -n "$SAYS" ] || SAYS='says([],[],[])'
 if [ -n "$(sed -n 6p "$T")" ]; then
   if ! sh "$D/pragmas.sh" "$T" > "$W/pragmas"; then grep '^%% Wrong' "$W/pragmas" >&2; exit 1; fi
@@ -40,14 +46,10 @@ if [ -n "$(sed -n 5p "$T")" ]; then
   if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
   KINDS=$(sed -n '/^kinds(/p' "$W/types"); grep -v '^kinds(' "$W/types" > "$W/t"; mv "$W/t" "$W/types"
 fi
-# The recipients are those that the check of Section 6 finds, unless the second line of TERM names some, for a test.
-RECS=$(sed -n 2p "$T")
-if [ -z "$RECS" ] || [ "$RECS" = "[]" ]; then
-  { echo "load ../programs/vglp/cva/compiler/cvgi.glp"; echo ":limit 2000000000"; printf 'voters(%s).\n' "$(sed -n 1p "$T")"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/voters.out" &
-  V=$!
-fi
 print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
+# The table of the buttons needs neither the recipients nor the other tables, and is made at the same time.
+if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons" & B=$!; fi
 if [ -n "$V" ]; then
   wait $V
   if ! grep -q '→ succeeds' "$W/voters.out"; then cat "$W/voters.out" >&2; exit 1; fi
@@ -57,7 +59,7 @@ print tables "$RECS,$SAYS,$KINDS" 'The values' as_shown &
 P=$!
 if [ -n "$OFFERS" ]; then print offers "$RECS,$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
-if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons"; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
+if [ -n "$APP" ]; then wait $B; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
 fi
 # The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.
