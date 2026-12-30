@@ -1,8 +1,8 @@
 Digital Joint Accounts
 Interface pragmas.
 Look: 💳, money
-Joint: the joint money Alice shares.
-Accounts: the accounts Alice shares.
+Joint: Alice keeps Sum Carol-coins in Acct with Bob.
+Accounts: Alice holds the joint account Acct with Bob.
 Open account: Alice [Open account] <acct>
   Bob: Alice asks to open a joint account with you.
 Account deposit: Alice [Account deposit] <sum>

@@ -1129,6 +1129,9 @@ def interfaces(abstract, digital, dname):
                 continue
             for old, new in rs:
                 t = '\n' + fs[IFP]
+                if not new:      # the line goes: Lent of Library, whose lender has no atom of a loan, and a list that the contract inherits (IVMAT T4, docs/lists-2026-12-30.md of the IVMAT repo)
+                    fs[IFP] = t.replace('\n' + old + '\n', '\n')[1:]
+                    continue
                 if '\n' + new + '\n' in t and '\n' + old + '\n' not in t.replace('\n' + new + '\n', '\n\n'):      # the owner's text has the line already
                     continue
                 if t.count('\n' + old + '\n') != 1:
@@ -1171,6 +1174,12 @@ IMP_RULES = {
                            (None, 'Encounter: let Alice have met each such person with a smaller key that her phone reaches, and each such person at her place that it reaches.  If a person with a larger key whom she has not met cannot take her place, since their phone does not reach another person there, her phone makes a new place at her position.')],
     # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
     # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
+    # Alice writes the text of a page, and her app signs it (IVMAT, Appendix B, Buttons, item 2; GW T7, GLP ab42d288e)
+    'Digital Websites': [('Open: an environment predicate, first_homepage(Alice, Page): Page is the public page with the text "Alice\'s homepage", with Alice\'s name, which Alice\'s app writes and she signs.', 'Open: a computable predicate, first_homepage(Alice, Page): Page is the public page with the text "Alice\'s homepage", with Alice named by her key, which the app shows by her name; Alice\'s app writes it and she signs it.  Its algorithm is first_homepage of programs/vglp/cva/algorithms/websites.glp.'),
+                         ('Pages: an environment predicate, empty_path(Alice, Path): Path is the empty path.', 'Pages: a computable predicate, empty_path(Alice, Path): Path is the empty path.  Its algorithm is empty_path of the same file.'),
+                         (None, 'Given by the app: Page of Publish, by signed_page from <page>.'),
+                         (None, 'Given by the app: Page of Supersede, by new_version from <page>.'),
+                         (None, 'Given by the app: Page of Supersede homepage, by new_homepage from <page>.')],
     'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
     'Digital Local Overlay': [(None, 'Send location: Alice stands on [Share] until [Stop sharing].')],     # clause 4 (GRH T5, 79b1f5a)
     # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
