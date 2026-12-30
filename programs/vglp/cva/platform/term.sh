@@ -2,7 +2,7 @@
 # term.sh TREE SPHERE NAME > TERM --- the contract NAME with its supercontracts, as compile.sh reads it, a file of seven lines.
 # TREE is the tree of the sphere that ../compiler/cvgi.py reads, and SPHERE the directory of its contracts, calculus/digital of the branch spheres, with the pragmas of each contract C in C/interface-pragmas.txt, C/implementation-pragmas.txt and C/logic-pragmas.txt.
 # The first five lines and the seventh, the texts of the contracts, are those of cvgi.py --terms.  The sixth is pragmas([text(C, KIND, LINES), ...]): the lines of the pragmas of each contract that the fifth names, as words.
-# KIND is interface, implementation or words, the last for the vocabulary of the logic pragmas.  A line is line(I, WORDS), I yes if it is indented, and a word is w(X), act(N) for [N], label(L) for <L>, p(C) for the sign C, or s for a space.
+# KIND is interface, implementation or words, the last for the vocabulary of the logic pragmas and the phrases that they declare computable.  A line is line(I, WORDS), I yes if it is indented, and a word is w(X), act(N) for [N], label(L) for <L>, p(C) for the sign C, or s for a space.
 set -e
 D=$(cd "$(dirname "$0")" && pwd)
 W=$(mktemp); trap 'rm "$W"' EXIT
@@ -18,7 +18,7 @@ sed 5q "$W"
         function add(t) { o = o (o == "" ? "" : ",") t }
         function q(t) { gsub(/\\/, "\\\\", t); gsub(/\047/, "\\\047", t); return "\047" t "\047" }
         /^(Interface|Implementation|Logic) pragmas\.[ \r]*$/ { on = 1; next }
-        !on || /^[ \r]*$/ || (k == "words" && !/^Vocabulary: /) { next }
+        !on || /^[ \r]*$/ || (k == "words" && !/^(Vocabulary|Computable): /) { next }
         { sub(/[ \r]+$/, ""); i = /^ /; sub(/^ +/, ""); o = ""
           while ($0 != "") {
             if (match($0, /^ +/)) { add("s"); n = RLENGTH }

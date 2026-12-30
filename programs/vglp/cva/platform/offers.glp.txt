@@ -53,7 +53,7 @@ offers_by([Y|Ys], Im, F, Xs, G, H, B, Q, Cr, Av, Vs, Us, Ds, O0, [fn(offer, [con
 %% The literals of the conditions that give values by the local state.
 procedure l_apart(XLits?, XDecls?, XLits).
 l_apart([], _, []).
-l_apart([pos(at(X, P, Ts))|Ls], Ds, Ms?) :- P? =?\= person, ground(Ds?) | kind_of(P?, Ds?, K), l_apart(Ls?, Ds?, M1), l_apart_1(K?, pos(at(X?, P?, Ts?)), M1?, Ms).
+l_apart([pos(at(X, P, Ts))|Ls], Ds, Ms?) :- P? =?\= person, ground(Ds?), ground(P?) | kind_of(P?, Ds?, K), l_apart(Ls?, Ds?, M1), l_apart_1(K?, pos(at(X?, P?, Ts?)), M1?, Ms).
 l_apart([_|Ls], Ds, Ms?) :- otherwise | l_apart(Ls?, Ds?, Ms).
 procedure l_apart_1(XKind?, XLit?, XLits?, XLits).
 l_apart_1(computed, _, Ls, Ls?).

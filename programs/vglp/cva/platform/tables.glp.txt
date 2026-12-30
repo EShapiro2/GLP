@@ -455,14 +455,14 @@ willers([_|_], Z, _, Z?).
 procedure ways_for(XNames?, XAct?, XNames?, XSups?, XDecls?, XTerms).
 ways_for([], _, _, _, _, []).
 ways_for([Y|Ys], act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of), Ns, Us, Ds, [fn(way_of, [con(K?), fn(list, Ls?), fn(list, Cs?)])|Ws?]) :-
-    ground(Y?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Nm?), ground(Ns?), ground(Us?), ground(Ds?), ground(Vs?) |
+    ground(Y?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Nm?), ground(Ns?), ground(Us?), ground(Ds?), ground(Vs?), ground(G?) |
     conditions(Y?, G?, H?, B?, Q?, Cr?, Us?, C), records(C?, Y?, Ag?, Nm?, Cr?, Ds?, R), lits_by(R?, Ns?, Vs?, Ds?, Ls), place(Vs?, Y?, 1, K), vars_of(Cr?, Cv), patterns(Cv?, Vs?, Cs),
     ways_for(Ys?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Ns?, Us?, Ds?, Ws).
 %% The candidates of the proposers: the shape of the act, whose variables that the volition does not give are numbered, and the literals by which they have values; no two variables over agents have one value.
 procedure cands_for(XNames?, Constant?, XTerms?, XAct?, XNames?, XSups?, XDecls?, XTerms).
 cands_for([], _, _, _, _, _, _, []).
 cands_for([P|Ps], F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of), Ns, Us, Ds, [fn(cand_of, [con(K?), fn(S?, Ts?), fn(list, Ls?)])|Cs?]) :-
-    ground(P?), ground(F?), ground(Xs?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Av?), ground(Vs?), ground(T?), ground(Iv?), ground(Ns?), ground(Us?), ground(Ds?) |
+    ground(P?), ground(F?), ground(Xs?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Av?), ground(Vs?), ground(T?), ground(Iv?), ground(Ns?), ground(Us?), ground(Ds?), ground(G?), ground(N?) |
     conditions(P?, G?, H?, B?, Q?, Cr?, Us?, C), propose_by(Q?, yes, P?, N?, T?, C?, Vs?, Iv?, Ds?, L0), lits_by(L0?, Ns?, Vs?, Ds?, L1), n_both(Vs?, Av?, Dv), pairs_apart(Dv?, Vs?, L2), ts_app(L1?, L2?, Ls),
     shape_name(F?, S), patterns(Xs?, Vs?, Ts), place(Vs?, P?, 1, K),
     cands_for(Ps?, F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Ns?, Us?, Ds?, Cs).
@@ -480,7 +480,7 @@ pairs_with([Y|Ys], P, Ns, T0, [fn(apart, [P?, U?])|Ts?]) :- ground(P?), ground(N
 procedure free_cands(PActs?, XSups?, XDecls?, XTerms).
 free_cands([], _, _, []).
 free_cands([pact(F, Xs, act(N, G, H, B, [], Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of))|As], Us, Ds, Cs?) :-
-    ground(H?), ground(B?), ground(Ag?), ground(Cr?), ground(Av?), ground(Vs?), ground(T?), ground(Nm?), ground(In?), ground(Us?), ground(Ds?) |
+    ground(H?), ground(B?), ground(Ag?), ground(Cr?), ground(Av?), ground(Vs?), ground(T?), ground(Nm?), ground(In?), ground(Us?), ground(Ds?), ground(G?) |
     proposers([], In?, act(N?, G?, H?, B?, [], Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Us?, Ds?, Ps),
     free_cand(Ps?, F?, Xs?, G?, H?, B?, Cr?, Av?, Vs?, Us?, Ds?, C1?, Cs), free_cands(As?, Us?, Ds?, C1).
 free_cands([_|As], Us, Ds, Cs?) :- otherwise | free_cands(As?, Us?, Ds?, Cs).

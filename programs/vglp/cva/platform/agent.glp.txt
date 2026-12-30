@@ -694,14 +694,14 @@ is_ready(st(who(Me, K, J), St, P, A, C), G, B?) :- ground(Me?) | conds(G?, Me?, 
 procedure my_attempt(State?, Integer?, Integer?, Att).
 my_attempt(st(who(Me, _, _), _, _, _, _), K, A, e(Me?, K?, A?)).
 procedure up_try_1(YesNo?, Integer?, Integer?, Act?, State?, Owns?, Owns).
-up_try_1(no, K, _, _, _, Os, [own(c_try(K?), drops(K?))|Os?]).
-up_try_1(yes, K, A, G, S, O0, Os?) :- ground(S?), integer(A?) | B := A? + 1, my_attempt(S?, K?, B?, E), is_first(S?, E?, F), up_try_2(F?, K?, A?, G?, S?, O0?, Os).
+up_try_1(no, K, _, _, _, Os, [own(c_try(K?), drops(K?))|Os?]) :- ground(K?) | true.
+up_try_1(yes, K, A, G, S, O0, Os?) :- ground(S?), integer(A?), ground(K?) | B := A? + 1, my_attempt(S?, K?, B?, E), is_first(S?, E?, F), up_try_2(F?, K?, A?, G?, S?, O0?, Os).
 procedure up_try_2(YesNo?, Integer?, Integer?, Act?, State?, Owns?, Owns).
 up_try_2(no, _, _, _, _, Os, Os?).
 up_try_2(yes, K, A, G, S, O0, Os?) :- ground(G?) | is_ready(S?, G?, B), up_try_3(B?, K?, A?, G?, O0?, Os).
 procedure up_try_3(YesNo?, Integer?, Integer?, Act?, Owns?, Owns).
-up_try_3(yes, K, A, G, Os, [own(c_try(K?), attempts(K?, A?, G?))|Os?]).
-up_try_3(no, K, A, G, Os, [own(c_try(K?), drops_refused(K?, A?, G?))|Os?]).
+up_try_3(yes, K, A, G, Os, [own(c_try(K?), attempts(K?, A?, G?))|Os?]) :- ground(K?) | true.
+up_try_3(no, K, A, G, Os, [own(c_try(K?), drops_refused(K?, A?, G?))|Os?]) :- ground(K?) | true.
 
 %% What the record puts up: votes, decisions, closings, the removal of late votes and wounds, and retractions.
 procedure up_record(State?, Owns?, Owns).
@@ -872,14 +872,14 @@ my_decs([declined(I, _, E, X)|Ds], Ws, O0, Os?) :- ground(Ws?), ground(E?) |
 procedure do(Deed?, State?, State, Nets, Nets?).
 do(stays, S, S?, O?, O).
 do(meets(Q), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, [Q?|M?], S?, K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O).
-do(proposes(G), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N1?, [prop(N1?, 0, G?)|Pr?], Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- integer(N?) | N1 := N? + 1.
+do(proposes(G), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N1_1?, [prop(N1_2?, 0, G?)|Pr?], Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- integer(N?) | N1 := N? + 1, int_twice(N1?, N1_1, N1_2).
 do(drops(J), st(W, St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, S?, K?, N?, Pr1?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- no_number(Pr?, J?, Pr1).
 do(drops_refused(J, B, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, By, V, H, R, D), A, C),
    st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, Pr1?, Rc?, By?, V?, H?, [refused(G?, e(Me?, J?, B1?), Me?)|R?], D?), A?, C?), O?, O) :- integer(B?), integer(J?), ground(Me?) |
     B1 := B? + 1, no_number(Pr?, J?, Pr1).
 do(attempts(J, B, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, _, V, H, R, D), asks(Sn, Rv, As, No, Rq, Si), C),
-   st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, [prop(J?, B1?, G?)|Pr1?], [L?|Rc?], busy(e(Me?, J?, B1?)), V?, H?, R?, D?), asks(Sn?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- integer(B?), integer(J?), ground(Me?), ground(G?), ground(Si?) |
-    B1 := B? + 1, no_number(Pr?, J?, Pr1), voters_but(G?, Me?, Ys), vol_of(G?, I), times_willing(Si?, I?, Nr), attempt_twice(att(e(Me?, J?, B1?), G?, Nr?), L, L1), to_all(Ys?, L1?, O, O1?).
+   st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, [prop(J?, B1_1?, G?)|Pr1?], [L?|Rc?], busy(e(Me?, J?, B1_2?)), V?, H?, R?, D?), asks(Sn?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- integer(B?), integer(J?), ground(Me?), ground(G?), ground(Si?) |
+    B1 := B? + 1, no_number(Pr?, J?, Pr1), voters_but(G?, Me?, Ys), vol_of(G?, I), times_willing(Si?, I?, Nr), attempt_twice(att(e(Me?, J?, B1_3?), G?, Nr?), L, L1), to_all(Ys?, L1?, O, O1?), int_twice(B1?, B1_1, B1_r1), int_twice(B1_r1?, B1_2, B1_3).
 do(votes_yes(E, G), st(who(Me, Kd, U), St, pr(Ws, M, S, K, N, Pr, Rc, _, V, H, R, D), A, C),
    st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, S?, K?, N?, Pr?, [yes(E?, G?, Me?)|Rc?], busy(E?), V?, H?, R?, D?), A?, C?), O?, O1) :- ground(E?), ground(G?), ground(Me?) |
     to_proposer(E?, yes(E?, G?, Me?), O, O1?).
@@ -1324,3 +1324,6 @@ from_net([M|Ms], [net(M?)|Is?]) :- from_net(Ms?, Is).
 %% The agent state at the start.
 procedure first_state(Agent?, Kind?, Integer?, State).
 first_state(Me, Kd, Sd, st(who(Me?, Kd?, no), [], pr([], [], [], [], 0, [], [], free, [], [], [], []), asks([], [], [], [], [], []), sched(0, [], 0, no, Sd?, mach([], [], stay)))).
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure int_twice(Integer?, Integer, Integer).
+int_twice(X, X?, X?) :- ground(X?) | true.

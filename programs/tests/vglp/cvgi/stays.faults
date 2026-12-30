@@ -10,3 +10,5 @@ s/w('Kept'),s,w('by'),s,w('the'),s,w('phone')/w('Kept'),s,w('by'),s,w('a'),s,w('
 s/w('Kept'),s,w('by'),s,w('the'),s,w('phone'),p(':'),s,w('x')/w('Kept'),s,w('by'),s,w('the'),s,w('phone'),p(':'),s,w('x'),s,w('never')/|digital_time: x never has the current time t: the phrase that the phone keeps is no phrase of the vocabulary.
 s/w('🛏️'),p(','),s,w('sharing')/w('🛏️')/|digital_stays: Look: the line has no family of colours.
 s/w('🛏️'),p(','),s,w('sharing')/p(','),s,w('sharing')/|digital_stays: Look: the line has no icon.
+s/w('Contacts'),p(':'),s,w('Alice'),s,w('knows'),s,w('Bob')/w('Contacts'),p(':'),s,w('those'),s,w('Alice'),s,w('knows')/|digital_acquaintance: Contacts: the line of the list is no fact of a phrase of the vocabulary.
+s/w('Contacts'),p(':'),s,w('Alice'),s,w('knows'),s,w('Bob')/w('Contacts'),p(':'),s,w('Alice'),s,w('knows'),s,w('Bobby')/|digital_acquaintance: Contacts: the word in the place of an agent is no name of the contract Bobby.
