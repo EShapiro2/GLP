@@ -8,6 +8,7 @@ for each act of each clause, a sentence in the grammar of Section 1.1 (tools/SAS
     sas/NAME.txt    its schemas: the schemas of its own acts, its citations as restrictions, its first line
     flat/NAME.txt   its flat text: the operations of its first line and citations applied on the text
     sasx/NAME.txt   its expanded schemas: the same operations applied on the schemas of sas/
+    origins/NAME.txt   the origin of each of its acts, for syntax.py: 'CLAUSE NAME: CLAUSE NAME'
     gx/NAME.txt     its expanded sentences, in the grammar, written from sasx/NAME.txt
 and checks, for each contract:
     recover   the contract recovered from sas/NAME.txt alone is gr/NAME.txt (same: character for character;
@@ -2141,16 +2142,15 @@ def instantiate_schemas(entries, items):
     return entries
 
 
-def number(own):
-    """Two acts that a contract adds in one clause with one name are two acts, each its own origin (the Calculus,
-    Definition Full text, item 4): the second and later have their number, which key has."""
+def distinct(n, own):
+    """The names of the parametric acts that n adds are different (the Calculus, Definition Acts and citations of a
+    contract, item 1), so that the contract and the name of an act are its origin.  Two citations may have one name."""
     seen = {}
     for e in own:
         if e["kind"] == "act" and not e.get("voteact"):
-            k = (e["label"], e["name"])
-            seen[k] = seen.get(k, 0) + 1
-            if seen[k] > 1:
-                e["nth"] = seen[k]
+            if e["name"] in seen:
+                raise Err("%s: two acts have the name %s, of %s and of %s" % (n, e["name"], seen[e["name"]], e["label"]))
+            seen[e["name"]] = e["label"]
     return own
 
 
@@ -2218,7 +2218,17 @@ def key(e):
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
     Currency:1), are one act (Calculus #9, 2026-11-19)."""
     first = e["label"].split("+")[0]
-    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("text"), e.get("kinds"), e.get("nth"), e.get("via") or e.get("viau"))
+    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("text"), e.get("kinds"), e.get("via") or e.get("viau"))
+
+
+def origin(w, e):
+    """The origin of the act e: its contract and clause, and its name there, whatever name e has (the Calculus,
+    Definition Full text, item 4); None if that contract has no such act, or several."""
+    of = lambda x: key(x)[:2]
+    clause = of(e)[0]
+    t = clause.rsplit(":", 1)[0]
+    xs = [x["name"] for x in expand_schemas(w, t) if x["kind"] == "act" and of(x) == of(e)]
+    return (clause, xs[0]) if len(xs) == 1 else None
 
 
 def more(a, b):
@@ -2681,7 +2691,7 @@ def expand_schemas(w, n):
         entries = instantiate_schemas(entries, derive_atoms([i for i in binds_sas(w, p) if not given_apart(w, n, p, i)], w.lexicon(p).votes))      # for the motions of p's own chain, as expand_text has it (w.binds(p)): the acts another contract of the first line brings on votes keep its rule, or take n's Default (Democratic Community: Community's treasurers do not decide Constitution's Join and Expel)
     entries = kind_forms(w, n, entries)
     cite_name = {}       # an act this contract has cited by its name: the name that the first such citation gave it (the Calculus, Definition Full text, item 3)
-    for e in number(own):
+    for e in distinct(n, own):
         if e["kind"] == "cite" and e.get("relax"):
             relax_schemas(w, n, e, entries)
         elif e["kind"] == "cite":
@@ -3679,6 +3689,8 @@ def expand_text(w, n, own):
     parents, subs, _ = first_line(c, w.known)
     entries, have = [], {}
     for p in [q for q in parents if q not in supers(n, c.first)]:
+        if p not in w.flat:
+            raise Err("%s: %s, which it inherits from, has a fault" % (n, p))
         inherit(entries, have, renamed_entries(w, n, p, instantiate_text(w, w.flat[p], derive_items(subs.get(p, []), w.lexicon(p)), p, n), True), ("effects", "conds", "persons"))
     entries = settle_copies(w, n, entries)
     for p in parents:
@@ -3688,7 +3700,7 @@ def expand_text(w, n, own):
             entries = instantiate_text(w, entries, [item], q, n)
     entries = kind_forms(w, n, entries, True)
     cite_name = {}       # an act this contract has cited by its name: the name that the first such citation gave it (the Calculus, Definition Full text, item 3)
-    for e in number(own):
+    for e in distinct(n, own):
         if e["kind"] == "cite" and e.get("relax"):
             relax_text(w, n, e, entries)
         elif e["kind"] == "cite":
@@ -4510,6 +4522,7 @@ def main():
             put("flat", n, [w.contract(n).title + " (flat text)"] + [flat_line(e) for e in flat])
             UNTAKABLE.update({(n,) + k: v for k, v in gone.items()})
             put("sasx", n, [w.contract(n).title + " (expanded schemas)"] + [schema_line(e) for e in sx])
+            put("origins", n, ["%s %s: %s %s" % ((e["label"], e["name"]) + o) for e in sx if e["kind"] == "act" for o in [origin(w, e)] if o])
             w.sasx[n] = sx
             put("gx", n, expanded(w, n))
             w.sasx[n] = sx0

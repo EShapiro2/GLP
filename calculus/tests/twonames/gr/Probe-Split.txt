@@ -1,0 +1,9 @@
+Probe Split
+Probe Split inherits from Acquaintance.
+Alice is a person, Orga a party, Slot a slot.
+1. ■ Book: Alice may book Slot in Orga, provided Alice knows Orga.
+2. ■ Book: Alice may hold Slot in Orga, provided Alice knows Orga.
+Logic pragmas.
+Vocabulary: x has a booking of s in z = booking(x,z,s); x has s on hold in z = on_hold(x,z,s).
+After x books s in z: x has a booking of s in z.
+After x holds s in z: x has s on hold in z.

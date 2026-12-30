@@ -1,0 +1,5 @@
+Probe Twin
+Probe Twin inherits from Probe Pair.
+Alice, Bob and Carol are persons.
+1. ■ Meet: Probe Pair:1 Greet. Meet: Probe Pair:1 Tell, only if Bob does not know Carol.
+Logic pragmas.

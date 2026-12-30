@@ -27,7 +27,7 @@ def reload_tools():
             importlib.reload(sys.modules[m])
 
 
-WRITTEN = ('sas', 'sasx', 'sasx-all', 'flat', 'gx', 'back')     # what a case's run writes beside its sources
+WRITTEN = ('sas', 'sasx', 'sasx-all', 'origins', 'flat', 'gx', 'back')     # what a case's run writes beside its sources
 
 
 def run(case):
@@ -127,6 +127,7 @@ def run_case(case):
         os.chdir(d)
         try:
             w = gcsas.World(NM.names_in('gr'))
+            syntax.ORIGINS.clear()
             for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
                 fs = syntax.check(NM.name_of(f[:-4]), w)
                 out += ['--- syntax ' + f[:-4]] + (fs or ['no fault'])

@@ -1,0 +1,85 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Probe Pure commute yes; return yes; recover equivalent
+Probe Heir commute yes; return yes; recover equivalent
+Probe Kept commute yes; return yes; recover equivalent
+Probe Meet commute yes; return yes; recover equivalent
+Probe Pair commute yes; return yes; recover equivalent
+Probe Twin commute yes; return yes; recover equivalent
+names: 0 names of two kinds neither of which is under the other
+8 contracts, 0 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Heir.txt
+Probe Heir (expanded schemas)
+Probe Heir:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1+Probe Pure:1+Probe Heir:1 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob), ~knows(Alice,Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Pure:2 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+--- sasx/Probe-Kept.txt
+Probe Kept (expanded schemas)
+Probe Kept:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1+Probe Kept:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob), ~knows(Alice,Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Kept:2 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+--- sasx/Probe-Meet.txt
+Probe Meet (expanded schemas)
+Probe Meet:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1+Probe Meet:1 ■ Meet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob), ~knows(Alice,Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Meet:2 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+--- sasx/Probe-Pair.txt
+Probe Pair (expanded schemas)
+Probe Pair:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Pair:1 ■ | Two acts.
+Probe Pair:1 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Probe Pair:1 ■ Tell: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Probe-Pure.txt
+Probe Pure (expanded schemas)
+Probe Pure:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1+Probe Pure:1 ■ Meet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Pure:2 ■ Greet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+--- sasx/Probe-Twin.txt
+Probe Twin (expanded schemas)
+Probe Twin:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Pair:1 ■ | Two acts.
+Probe Pair:1+Probe Twin:1 ■ Meet: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Probe Pair:1+Probe Twin:1 ■ Meet: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol), ~knows(Bob,Carol) guarded by Alice, Bob.
+--- syntax Acquaintance
+no fault
+--- syntax Identity
+no fault
+--- syntax Probe-Heir
+Acquaintance:1+Probe Pure:1+Probe Heir:1 Greet: C3, the act or its origin is introductory, and the act has additions
+--- syntax Probe-Kept
+Acquaintance:1+Probe Kept:1 Acquaint: C3, the act or its origin is introductory, and the act has additions
+--- syntax Probe-Meet
+Acquaintance:1+Probe Meet:1 Meet: C3, the act or its origin is introductory, and the act has additions
+--- syntax Probe-Pair
+no fault
+--- syntax Probe-Pure
+no fault
+--- syntax Probe-Twin
+no fault

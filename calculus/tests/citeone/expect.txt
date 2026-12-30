@@ -1,8 +1,8 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
-Probe Twin commute yes; return yes; recover same
-Probe Both ERROR Probe Both:1: a citation is of one act, and Probe Twin:1 Book is of 2
 Probe Hall commute yes; return yes; recover same
+Probe Twin commute yes; return yes; recover equivalent
+Probe Both ERROR Probe Both:1: a citation is of one act, and Probe Twin:1 Book is of 2
 Probe Heir commute yes; return yes; recover same
 Probe Named commute yes; return yes; recover equivalent
 Probe Unnamed ERROR Probe Unnamed:1: a citation is of one act, and Probe Hall:1 is of 2
@@ -36,9 +36,10 @@ Probe Heir:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
 Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Hall:1 ■ | Booking.
+Probe Hall:1+Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Hall:1+Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
 Probe Twin:1 ■ | Booking.
-Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
-Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
 Probe Heir:1 ■ Leave: left(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
 --- sasx/Probe-Named.txt
 Probe Named (expanded schemas)
@@ -55,6 +56,7 @@ Probe Twin:0 - | Alice, Bob and Carol are persons, Orga a party, Slot a slot.
 Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Hall:1 ■ | Booking.
+Probe Hall:1+Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
+Probe Hall:1+Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
 Probe Twin:1 ■ | Booking.
-Probe Twin:1 ■ Book: booking(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.
-Probe Twin:1 ■ Book: on_hold(Alice,Orga,Slot) <- knows(Alice,Orga) guarded by Alice.

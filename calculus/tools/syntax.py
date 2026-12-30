@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """syntax.py [NAME ...] --- the verdict of the Calculus on each contract: syntactically grassroots, or the conditions of
 Definitions Well-formed implication and Well-formed contract (the Calculus, Section 3.1) that its implications fail.  Run from the top of a tree of the tools, after
-tools/gcsas.py (sas/, sasx/); calculus/tools/spheres.py --tree D writes one for each sphere.
+tools/gcsas.py (sas/, sasx/, origins/); calculus/tools/spheres.py --tree D writes one for each sphere.
 
     python3 tools/syntax.py            every contract of sasx/, a line each, and the count
     python3 tools/syntax.py NAME ...   the contracts named
 
 The implications of a contract are its expanded schemas (sasx/, the full text: Definition Full text), each with its
-origin, the label before its name.  The checks, by the names of the paper:
+origin, the act of origins/ that gcsas.py writes.  The checks, by the names of the paper:
 
     W1 Head        each head literal is of a primitive predicate; no x:phi(x) of a reflexive phi; no deletion of a
                    persistent predicate ('Persistent: ...' of the Logic pragmas)
@@ -101,7 +101,7 @@ def check(n, w):
     der = lex.der_clauses()
     func, pers, cntd = (pragma_preds(w, n, k) for k in ('Functional', 'Persistent', 'Counted'))
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
-    acts = [e for e in toglp.schemas(n, agents=True) if e['kind'] == 'act']
+    acts = acts_of(n)
     # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
     # the currency Dollar, as toglp.py writes the term (val(C))
     values, _, kinds = toglp.values_of(n, set(), set(), set())
@@ -255,7 +255,10 @@ def check(n, w):
                 faults.append('%s: C1, the head has %s, no predicate of the contract' % (lab, l[1]))
         if is_introductory(e):
             intro.append(e)
-        if not c3(e, origin_of(e)):
+        o = origin_of(e)
+        if o is None:
+            faults.append('%s: C3, the origin of the act is not found' % lab)
+        elif not c3(e, o):
             faults.append('%s: C3, the act or its origin is introductory, and the act has additions' % lab)
     INTRO[n] = bool(intro)
     return list(dict.fromkeys(faults))
@@ -279,19 +282,31 @@ def c3(e, o):
     return not (adds and (is_introductory(e) or is_introductory(o)))
 
 
-ORIGINS = {}     # contract -> its acts, each by its origin
+def acts_of(n):
+    """The acts of n in sasx/, each with its origin, 'CLAUSE NAME', the line of origins/ in the same order that has its
+    label and its name: two citations of one clause may have one name."""
+    lines = [l.split(': ') for l in gcsas.get('origins', n)]
+    acts = [e for e in toglp.schemas(n, agents=True) if e['kind'] == 'act']
+    for e in acts:
+        l = next((l for l in lines if l[0] == '%s %s' % (e['label'], e['name'])), None)
+        e['origin'] = l and l[1]
+        if l:
+            lines.remove(l)
+    return acts
+
+
+ORIGINS = {}     # contract -> its acts (acts_of)
 
 
 def origin_of(e):
-    """The act e as the contract that it is of has it, or e."""
-    k = gcsas.key(e)
-    t = k[0].rsplit(':', 1)[0]
+    """The act e as the contract that it is of has it, whatever name e has; None if it is not found."""
+    if not e['origin']:
+        return None
+    t = re.match(r'(.*?):\d+ ', e['origin']).group(1)
     if t not in ORIGINS:
-        try:
-            ORIGINS[t] = {gcsas.key(x): x for x in toglp.schemas(t, agents=True) if x['kind'] == 'act'}
-        except gcsas.Err:
-            ORIGINS[t] = {}
-    return ORIGINS[t].get(k, e)
+        ORIGINS[t] = acts_of(t)
+    xs = [x for x in ORIGINS[t] if x['origin'] == e['origin']]
+    return xs[0] if len(xs) == 1 else None
 
 
 INTRO = {}     # contract -> it has an introductory implication

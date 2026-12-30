@@ -3,4 +3,3 @@ Probe Both inherits from Probe Twin.
 Alice is a person, Orga a party, Slot a slot.
 1. ■ Book: Probe Twin:1 Book, only if Alice is a guest of Orga.
 Logic pragmas.
-Vocabulary: x is a guest of z = guest(x,z).

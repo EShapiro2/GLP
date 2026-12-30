@@ -1,0 +1,6 @@
+Probe Meet
+Probe Meet inherits from Acquaintance.
+Alice and Bob are persons.
+1. ■ Meet: Acquaintance:1 Acquaint, only if Alice does not know Bob.
+2. ■ Greet: Alice and Bob may jointly come to know each other, provided Alice is a person and Bob is a person.
+Logic pragmas.
