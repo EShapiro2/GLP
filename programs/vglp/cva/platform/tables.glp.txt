@@ -524,9 +524,19 @@ procedure made_items(XForms?, PItems).
 made_items([], [clause(made, [in(any), in(any), out(con(none))], [other], [])]).
 made_items([form(F, Us)|Fs], [clause(made, [in(con(F?)), in(fn(list, Us?)), out(fn(F?, Us?))], [], [])|Is?]) :- ground(F?), ground(Us?) | made_items(Fs?, Is).
 
+%% --- The kinds of the values in the answers ----------------------------------
+%% types.glp.txt prints them, kinds(As, Fs): ak(N, [vk(X, K), ...]) has the kind K of each variable X of the implication N that is not plain, and fk(F, Ks) those of the arguments of the term of the functor F.
+%% The kind of a value is motion, the name of a type of ../algorithms/self.glp, or plain.  A value of the last is a constant or a term of a contract that is no motion, as bond(e).
+PVk     ::= vk(Constant, Constant).
+PVks    ::= [] ; [PVk | PVks].
+PAk     ::= ak(Constant, PVks).
+PAks    ::= [] ; [PAk | PAks].
+PFk     ::= fk(Constant, XNames).
+PFks    ::= [] ; [PFk | PFks].
+PKinds  ::= kinds(PAks, PFks).
 %% --- All the tables ---------------------------------------------------------
-exported procedure tables(XSet?, XRecs?, XSays?).
-tables(set(Ds, Cs), Rc, Sy) :- ground(Ds?), ground(Cs?) | own_decls(Ds?, D0), alone(D0?, D1), sups(Cs?, Us), said(Sy?, S1), tables_1(D1?, Cs?, Us?, Rc?, S1?, Is), p_items(Is?, Ss), send_to_user(Ss?).
+exported procedure tables(XSet?, XRecs?, XSays?, PKinds?).
+tables(set(Ds, Cs), Rc, Sy, Ks) :- ground(Ds?), ground(Cs?) | own_decls(Ds?, D0), alone(D0?, D1), sups(Cs?, Us), said(Sy?, S1), tables_1(D1?, Cs?, Us?, Rc?, S1?, Ks?, Is), p_items(Is?, Ss), send_to_user(Ss?).
 %% The tables need no list of the predicates on which a computable one depends, and without them each test that the declarations are ground is short.
 procedure alone(XDecls?, XDecls).
 alone([], []).
@@ -538,35 +548,97 @@ said(says(Ms, Fs, Cs), says(M1?, F1?, C1?)) :- own_names(Ms?, M1), own_names(Fs?
 procedure own_consents(XConsents?, XConsents).
 own_consents([], []).
 own_consents([consent(N, X, P, Ts)|Cs], [consent(N?, X?, P1?, Ts?)|Ds?]) :- own_name(P?, P1), own_consents(Cs?, Ds).
-procedure tables_1(XDecls?, XContracts?, XSups?, XRecs?, XSays?, PItems).
-tables_1(Ds, Cs, Us, Rc, Sy, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?, Rc?, Ds?, As, _), tables_2(As?, Us?, Ds?, Sy?, Is).
-procedure tables_2(XActs?, XSups?, XDecls?, XSays?, PItems).
-tables_2(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), named_acts(Bs?, Ps), tables_3(Ps?, Us?, Ds?, Sy?, Is).
-procedure tables_3(PActs?, XSups?, XDecls?, XSays?, PItems).
-tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?), ground(Sy?) | vols(As?, [], Vs), vols_four(Vs?, V1, V2, _, _), tables_4(As?, V1?, Us?, Ds?, Sy?, I0), answers_items(V2?, As?, Ds?, Sy?, I1), items_app(I0?, I1?, Is).
+procedure tables_1(XDecls?, XContracts?, XSups?, XRecs?, XSays?, PKinds?, PItems).
+tables_1(Ds, Cs, Us, Rc, Sy, Ks, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?, Rc?, Ds?, As, _), tables_2(As?, Us?, Ds?, Sy?, Ks?, Is).
+procedure tables_2(XActs?, XSups?, XDecls?, XSays?, PKinds?, PItems).
+tables_2(As, Us, Ds, Sy, Ks, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), named_acts(Bs?, Ps), tables_3(Ps?, Us?, Ds?, Sy?, Ks?, Is).
+procedure tables_3(PActs?, XSups?, XDecls?, XSays?, PKinds?, PItems).
+tables_3(As, Us, Ds, Sy, Ks, Is?) :- ground(As?), ground(Us?), ground(Ds?), ground(Sy?) | vols(As?, [], Vs), vols_four(Vs?, V1, V2, _, _), tables_4(As?, V1?, Us?, Ds?, Sy?, I0), answers_items(V2?, As?, Ds?, Sy?, Ks?, I1), items_app(I0?, I1?, Is).
 
 %% --- The types of the answers -----------------------------------------------
-%% An answer has no recursive type (Section 7).  So a value in an answer is a constant or a term with constants.  The volition of an act with a guard is a term of the values of the variables of its agents and of its head.
-procedure answers_items(PVols?, PActs?, XDecls?, XSays?, PItems).
-answers_items(Vs, As, Ds, says(Ms, Fp, _), [heading('The types of the answers.'), type('Ans', [var('Ans_field')|Fa?]), type('Wish', Wt?), type('Shown', [fn(shown, Sh?)])|Is?]) :- ground(Ds?) |
-    guarded(Vs?, Gd), vols_four(Gd?, G1, G2, G3, G4), motion_forms(Ms?, Ds?, Fm), clause_forms(Ds?, Fm?, Fc), forms(As?, Fc?, Fo), forms_two(Fo?, Fo1, Fo2), ans_types(Fo1?, Fa), wish_types(G1?, Wt),
-    names_two(Fp?, F1, F2), shown_types(F1?, Ds?, Sh, St), items_app(St?, [declared(ans_made, [in(var('Constant')), in(var('Ans_fields')), out(var('May_ans'))])|I0?], Is), ans_items(Fo2?, [heading('The answer for the volition of an act, and the volition.'), declared(wish_made, [in(var('Constant')), in(var('Anss')), out(var('May_wish'))])|I1?], I0),
-    wish_items(G2?, [declared(wish_parts, [in(var('Wish')), out(var('Constant')), out(var('Constant')), out(var('Values'))])|I2?], I1), wish_part_items(G3?, [declared(wish_pats, [in(var('Constant')), out(var('Pats'))])|I25?], I2), wish_pat_items(G4?, [heading('The report of the machine, by the answer to its question, and the answer by the report.')|I3?], I25), report_items(F2?, Ds?, I3).
-procedure ans_types(XForms?, XTerms).
-ans_types([], []).
-ans_types([form(F, Us)|Fs], [fn(F?, Vs?)|Gs?]) :- fields_each(Us?, Vs), ans_types(Fs?, Gs).
-procedure fields_each(XTerms?, XTerms).
-fields_each([], []).
-fields_each([_|Ts], [var('Ans_field')|Us?]) :- fields_each(Ts?, Us).
-%% A term of constants, by its functor.
-procedure ans_items(XForms?, PItems?, PItems).
-ans_items([], I0, [clause(ans_made, [in(any), in(any), out(con(no_ans))], [other], [])|I0?]).
-ans_items([form(F, Us)|Fs], I0, [clause(ans_made, [in(con(F?)), in(fn(list, V1?)), out(fn(may_ans, [fn(F?, V2?)]))], [], [])|Is?]) :- ground(F?) | numbered(Us?, 'A_', 1, Vs), terms_two(Vs?, V1, V2), ans_items(Fs?, I0?, Is).
+%% An answer has no recursive type (Section 7).  Ans has the plain values, and Ans_motion the motions.  The volition of an act with a guard is a term of the values of the variables of its agents and of its head, each of its kind.
+procedure answers_items(PVols?, PActs?, XDecls?, XSays?, PKinds?, PItems).
+answers_items(Vs, As, Ds, says(Ms, Fp, _), kinds(Ka, Kf), [heading('The types of the answers.'), type('Ans', [var('Constant')|Fa?]), type('Ans_motion', [var('Constant')|Fm1?]), type('Wish', Wt?), type('Shown', [fn(shown, Sh?)])|Is?]) :- ground(Ds?), ground(Ms?), ground(Ka?), ground(Kf?) |
+    guarded(Vs?, Gd), vols_four(Gd?, G1, G2, G3, G4), motion_forms(Ms?, Ds?, Fm), clause_forms(Ds?, Fm?, Fc), forms(As?, Fc?, F0), forms_kinds(F0?, Ms?, Kf?, Fo), kforms_four(Fo?, Fo1, Fo2, Fo3, Fo4), ans_types(Fo1?, no, Fa), ans_types(Fo2?, yes, Fm1), wish_types(G1?, Ka?, Wt),
+    names_two(Fp?, F1, F2), shown_types(F1?, Ds?, Sh, St), items_app(St?, [heading('The answer for the volition of an act, and the volition.'), declared(form_kinds, [in(var('Constant')), out(var('Constant')), out(var('Constants'))])|I00?], Is), kind_items(Fo3?, [declared(ans_made, [in(var('Constant')), in(var('Tags')), out(var('May_tag'))])|I0?], I00),
+    ans_items(Fo4?, [declared(wish_made, [in(var('Constant')), in(var('Tags')), out(var('May_wish'))])|I1?], I0),
+    wish_items(G2?, Ka?, [declared(wish_parts, [in(var('Wish')), out(var('Constant')), out(var('Constant')), out(var('Values'))])|I2?], I1), wish_part_items(G3?, [declared(wish_pats, [in(var('Constant')), out(var('Pats')), out(var('Constants'))])|I25?], I2), wish_pat_items(G4?, Ka?, [heading('The report of the machine, by the answer to its question, and the answer by the report.')|I3?], I25), report_items(F2?, Ds?, I3).
+%% The terms, each with whether it is a motion, and the kinds of its arguments.  An argument of a term that is no motion is a constant, or of a type of ../algorithms/self.glp.
+KForm   ::= kform(Constant, XB, XTerms, XNames).
+KForms  ::= [] ; [KForm | KForms].
+procedure forms_kinds(XForms?, XNames?, PFks?, KForms).
+forms_kinds([], _, _, []).
+forms_kinds([form(F, Us)|Fs], Ms, Ks, [kform(F?, A1?, Us?, Ns?)|Gs?]) :- ground(F?), ground(Us?), ground(Ms?), ground(Ks?) | n_in(F?, Ms?, A), xb_two(A?, A1, A2), kinds_at(Ks?, F?, N0), form_kinds_of(Us?, N0?, A2?, Ns), forms_kinds(Fs?, Ms?, Ks?, Gs).
+procedure xb_two(XB?, XB, XB).
+xb_two(yes, yes, yes).
+xb_two(no, no, no).
+procedure kinds_at(PFks?, Constant?, XNames).
+kinds_at([], _, []).
+kinds_at([fk(G, Ns)|_], F, Ns?) :- G? =?= F? | true.
+kinds_at([_|Ks], F, Ns?) :- otherwise | kinds_at(Ks?, F?, Ns).
+procedure form_kinds_of(XTerms?, XNames?, XB?, XNames).
+form_kinds_of([], _, _, []).
+form_kinds_of([_|Us], [plain|Ns], no, [con|Ks?]) :- form_kinds_of(Us?, Ns?, no, Ks).
+form_kinds_of([_|Us], [], no, [con|Ks?]) :- form_kinds_of(Us?, [], no, Ks).
+form_kinds_of([_|Us], [], yes, [plain|Ks?]) :- form_kinds_of(Us?, [], yes, Ks).
+form_kinds_of([_|Us], [N|Ns], A, [N?|Ks?]) :- otherwise | form_kinds_of(Us?, Ns?, A?, Ks).
+procedure kforms_four(KForms?, KForms, KForms, KForms, KForms).
+kforms_four(X, X?, X?, X?, X?) :- ground(X?) | true.
+%% The type of a kind, and the functor of a value of it in a list of values.
+procedure kind_type(Constant?, Constant).
+kind_type(plain, 'Ans').
+kind_type(con, 'Constant').
+kind_type(motion, 'Ans_motion').
+kind_type(K, K?) :- otherwise | true.
+procedure kinds_types(XNames?, XTerms).
+kinds_types([], []).
+kinds_types([K|Ks], [var(T?)|Ts?]) :- kind_type(K?, T), kinds_types(Ks?, Ts).
+procedure kinds_tags(XNames?, XTerms?, XTerms).
+kinds_tags([K|Ks], [V|Vs], [fn(T?, [V?])|Ts?]) :- string(K?) | string_concat(['a_', K?], T), kinds_tags(Ks?, Vs?, Ts).
+kinds_tags(_, _, []) :- otherwise | true.
+procedure kinds_cons(XNames?, XTerms).
+kinds_cons([], []).
+kinds_cons([K|Ks], [con(K?)|Ts?]) :- kinds_cons(Ks?, Ts).
+%% The alternatives of Ans, or those of Ans_motion.
+procedure ans_types(KForms?, XB?, XTerms).
+ans_types([], _, []).
+ans_types([kform(F, A, _, Ks)|Fs], B, [fn(F?, Vs?)|Gs?]) :- A? =?= B? | kinds_types(Ks?, Vs), ans_types(Fs?, B?, Gs).
+ans_types([_|Fs], B, Gs?) :- otherwise | ans_types(Fs?, B?, Gs).
+procedure kind_items(KForms?, PItems?, PItems).
+kind_items([], I0, [clause(form_kinds, [in(any), out(con(none)), out(fn(list, []))], [other], [])|I0?]).
+kind_items([kform(F, A, _, Ks)|Fs], I0, [clause(form_kinds, [in(con(F?)), out(con(K?)), out(fn(list, Ts?))], [], [])|Is?]) :- motion_kind(A?, K), kinds_cons(Ks?, Ts), kind_items(Fs?, I0?, Is).
+procedure motion_kind(XB?, Constant).
+motion_kind(yes, motion).
+motion_kind(no, plain).
+procedure ans_items(KForms?, PItems?, PItems).
+ans_items([], I0, [clause(ans_made, [in(any), in(any), out(con(no_tag))], [other], [])|I0?]).
+ans_items([kform(F, A, Us, Ks)|Fs], I0, [clause(ans_made, [in(con(F?)), in(fn(list, V1?)), out(fn(may_tag, [fn(T?, [fn(F?, V2?)])]))], [], [])|Is?]) :- ground(F?) | terms_two(Us?, U1, V2), kinds_tags(Ks?, U1?, V1), motion_kind(A?, K), kind_tag(K?, T), ans_items(Fs?, I0?, Is).
+procedure kind_tag(Constant?, Constant).
+kind_tag(K, T?) :- string(K?) | string_concat(['a_', K?], T).
 procedure terms_two(XTerms?, XTerms, XTerms).
 terms_two(X, X?, X?) :- ground(X?) | true.
 %% The variables of a volition, by their numbers in the patterns of its act.
 procedure wish_vars(PVol?, Constant, Constant, XTerms).
 wish_vars(vol(C, pact(F, _, act(_, _, _, _, _, Ag, _, _, Vs, _, _, _, _, _, _, _, _)), Rw), F?, C?, Ns?) :- rows_vars(Rw?, Ag?, Xs), vars_numbers(Vs?, Xs?, 1, Ns).
+%% The kinds of these variables.
+procedure wish_kinds(PVol?, PAks?, XNames).
+wish_kinds(vol(_, pact(_, _, act(N, _, _, _, _, Ag, _, _, Vs, _, _, _, _, _, _, _, _)), Rw), Ka, Ks?) :- rows_vars(Rw?, Ag?, Xs), var_kinds_at(Ka?, N?, Kv), vars_kinds(Vs?, Xs?, Kv?, Ks).
+procedure var_kinds_at(PAks?, Constant?, PVks).
+var_kinds_at([], _, []).
+var_kinds_at([ak(M, Ks)|_], N, Ks?) :- M? =?= N? | true.
+var_kinds_at([_|As], N, Ks?) :- otherwise | var_kinds_at(As?, N?, Ks).
+procedure vars_kinds(XNames?, XNames?, PVks?, XNames).
+vars_kinds([], _, _, []).
+vars_kinds([V|Vs], Xs, Kv, Ks?) :- ground(V?), ground(Xs?), ground(Kv?) | n_in(V?, Xs?, B), var_kind(Kv?, V?, K), vars_kinds(Vs?, Xs?, Kv?, K0), kind_put(B?, K?, K0?, Ks).
+procedure var_kind(PVks?, Constant?, Constant).
+var_kind([], _, plain).
+var_kind([vk(X, K)|_], V, K?) :- X? =?= V? | true.
+var_kind([_|Kv], V, K?) :- otherwise | var_kind(Kv?, V?, K).
+procedure kind_put(XB?, Constant?, XNames?, XNames).
+kind_put(yes, K, Ks, [K?|Ks?]).
+kind_put(no, _, Ks, Ks?).
+procedure vol_two(PVol?, PVol, PVol).
+vol_two(V, V?, V?) :- ground(V?) | true.
 procedure rows_vars(PRows?, XNames?, XNames).
 rows_vars([], Xs, Xs?).
 rows_vars([row(_, _, Ts)|Rs], X0, Xs?) :- ts_vars(Ts?, X0?, X1), rows_vars(Rs?, X1?, Xs).
@@ -578,21 +650,21 @@ var_number(yes, K, Ns, [fn(x, [con(K?)])|Ns?]).
 var_number(no, _, Ns, Ns?).
 procedure wish_name(Constant?, Constant).
 wish_name(F, G?) :- name_with('w_', F?, G).
-procedure wish_types(PVols?, XTerms).
-wish_types([], [con(no_act)]).
-wish_types([V|Vs], Ts?) :- wish_types_1([V?|Vs?], Ts).
-procedure wish_types_1(PVols?, XTerms).
-wish_types_1([], []).
-wish_types_1([V|Vs], [fn(G?, As?)|Ts?]) :- wish_vars(V?, F, _, Ns), wish_name(F?, G), ans_each(Ns?, As), wish_types_1(Vs?, Ts).
+procedure wish_types(PVols?, PAks?, XTerms).
+wish_types([], _, [con(no_act)]).
+wish_types([V|Vs], Ka, Ts?) :- wish_types_1([V?|Vs?], Ka?, Ts).
+procedure wish_types_1(PVols?, PAks?, XTerms).
+wish_types_1([], _, []).
+wish_types_1([V|Vs], Ka, [fn(G?, As?)|Ts?]) :- ground(Ka?) | vol_two(V?, W1, W2), wish_vars(W1?, F, _, _), wish_kinds(W2?, Ka?, Ks), wish_name(F?, G), kinds_types(Ks?, As), wish_types_1(Vs?, Ka?, Ts).
 procedure ans_each(XTerms?, XTerms).
 ans_each([], []).
 ans_each([_|Ts], [var('Ans')|Us?]) :- ans_each(Ts?, Us).
-procedure wish_items(PVols?, PItems?, PItems).
-wish_items([], I0, [clause(wish_made, [in(any), in(any), out(con(no_wish))], [other], [])|I0?]).
-wish_items([V|Vs], I0, [clause(wish_made, [in(con(F1?)), in(fn(list, V1?)), out(fn(may_wish, [fn(G?, V2?)]))], [], [])|Is?]) :- wish_vars(V?, F, _, Ns), constants_two(F?, F1, F2), wish_name(F2?, G), numbered(Ns?, 'A_', 1, Us), terms_two(Us?, V1, V2), wish_items(Vs?, I0?, Is).
-procedure wish_pat_items(PVols?, PItems?, PItems).
-wish_pat_items([], I0, [clause(wish_pats, [in(any), out(fn(list, []))], [other], [])|I0?]).
-wish_pat_items([V|Vs], I0, [clause(wish_pats, [in(con(F?)), out(fn(list, Ns?))], [], [])|Is?]) :- wish_vars(V?, F, _, Ns), wish_pat_items(Vs?, I0?, Is).
+procedure wish_items(PVols?, PAks?, PItems?, PItems).
+wish_items([], _, I0, [clause(wish_made, [in(any), in(any), out(con(no_wish))], [other], [])|I0?]).
+wish_items([V|Vs], Ka, I0, [clause(wish_made, [in(con(F1?)), in(fn(list, V1?)), out(fn(may_wish, [fn(G?, V2?)]))], [], [])|Is?]) :- ground(Ka?) | vol_two(V?, W1, W2), wish_vars(W1?, F, _, Ns), wish_kinds(W2?, Ka?, Ks), constants_two(F?, F1, F2), wish_name(F2?, G), numbered(Ns?, 'A_', 1, Us), terms_two(Us?, U1, V2), kinds_tags(Ks?, U1?, V1), wish_items(Vs?, Ka?, I0?, Is).
+procedure wish_pat_items(PVols?, PAks?, PItems?, PItems).
+wish_pat_items([], _, I0, [clause(wish_pats, [in(any), out(fn(list, [])), out(fn(list, []))], [other], [])|I0?]).
+wish_pat_items([V|Vs], Ka, I0, [clause(wish_pats, [in(con(F?)), out(fn(list, Ns?)), out(fn(list, Ts?))], [], [])|Is?]) :- ground(Ka?) | vol_two(V?, W1, W2), wish_vars(W1?, F, _, Ns), wish_kinds(W2?, Ka?, Ks), kinds_cons(Ks?, Ts), wish_pat_items(Vs?, Ka?, I0?, Is).
 procedure constants_two(Constant?, Constant, Constant).
 constants_two(C, C?, C?) :- constant(C?) | true.
 procedure wish_part_items(PVols?, PItems?, PItems).

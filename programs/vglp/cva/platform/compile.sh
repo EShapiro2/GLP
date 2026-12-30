@@ -35,12 +35,14 @@ if [ -n "$(sed -n 6p "$T")" ]; then
   if ! sh "$D/pragmas.sh" "$T" > "$W/pragmas"; then grep '^%% Wrong' "$W/pragmas" >&2; exit 1; fi
   SAYS=$(sed -n '/^says(/p' "$W/pragmas")
 fi
+KINDS='kinds([],[])'
 if [ -n "$(sed -n 5p "$T")" ]; then
-  if ! sh "$D/types.sh" "$T" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
+  if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
+  KINDS=$(sed -n '/^kinds(/p' "$W/types"); grep -v '^kinds(' "$W/types" > "$W/t"; mv "$W/t" "$W/types"
 fi
 print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
-print tables "$(sed -n 2p "$T"),$SAYS" 'The values' as_shown &
+print tables "$(sed -n 2p "$T"),$SAYS,$KINDS" 'The values' as_shown &
 P=$!
 if [ -n "$OFFERS" ]; then print offers "$(sed -n 2p "$T"),$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P

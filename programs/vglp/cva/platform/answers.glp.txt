@@ -6,12 +6,11 @@
 Answer   ::= undertake ; meet(Constant) ; request(Wish) ; cancel(Wish).
 %% An approval question shows an attempt, by its three numbers, or the agent that sent hello, and has the answer yes or no.
 Approval ::= on_attempt(Constant, Integer, Integer, YesNo?) ; on_hello(Constant, YesNo?).
-Anss     ::= [] ; [Ans | Anss].
-May_ans  ::= no_ans ; may_ans(Ans).
-Ans_fields    ::= [] ; [Ans_field | Ans_fields].
-May_field ::= no_field ; may_field(Ans_field).
-May_fields ::= no_fields ; may_fields(Ans_fields).
-May_anss ::= no_anss ; may_anss(Anss).
+%% A value of an answer with its kind, a_K: Tagged, which types.glp.txt prints, has a functor for each kind.
+Tags     ::= [] ; [Tagged | Tags].
+May_tag  ::= no_tag ; may_tag(Tagged).
+May_tags ::= no_tags ; may_tags(Tags).
+Constants ::= [] ; [Constant | Constants].
 May_wish ::= no_wish ; may_wish(Wish).
 May_answer ::= no_answer ; may_answer(Answer).
 
@@ -24,7 +23,7 @@ as_request(cancel(W), cancel(I?)) :- wish_vol(W?, I).
 procedure wish_vol(Wish?, Vol).
 wish_vol(W, I?) :- wish_parts(W?, N, C, Vs), wish_act(N?, Vs?, C?, I).
 procedure wish_act(Constant?, Values?, Constant?, Vol).
-wish_act(N, Vs, C, I?) :- constant(N?) | patterns_of(N?, Ps, Ls), wish_pats(N?, Xs), fits(Xs?, Vs?, [], F), vol_fit(F?, C?, Ps?, Ls?, I).
+wish_act(N, Vs, C, I?) :- constant(N?) | patterns_of(N?, Ps, Ls), wish_pats(N?, Xs, _), fits(Xs?, Vs?, [], F), vol_fit(F?, C?, Ps?, Ls?, I).
 procedure vol_fit(Fit?, Constant?, Pats?, HeadPs?, Vol).
 vol_fit(fit(E), C, Ps, Ls, I?) :- vol_at(C?, Ps?, Ls?, E?, I).
 vol_fit(no_fit, C, _, _, vol(C?, [], [])).
@@ -51,33 +50,30 @@ wish_in([], _, _, no_wish).
 wish_in([N|Ns], As, Hs, W?) :- ground(N?), ground(As?), ground(Hs?) | patterns_of(N?, Ps, Ls), as_volition(Ps?, Ls?, As?, Hs?, Es), as_agent(N?, M), wish_by(Es?, M?, Ns?, As?, Hs?, W).
 procedure wish_by(Envs?, Constant?, Values?, Agents?, Heads?, May_wish).
 wish_by([], _, Ns, As, Hs, W?) :- wish_in(Ns?, As?, Hs?, W).
-wish_by([E|_], N, _, _, _, W?) :- constant(N?) | wish_pats(N?, Xs), values_at(Xs?, E?, Vs), all_ans(Vs?, As), wish_of_ans(As?, N?, W).
-procedure wish_of_ans(May_anss?, Constant?, May_wish).
-wish_of_ans(no_anss, _, no_wish).
-wish_of_ans(may_anss(As), N, W?) :- wish_made(N?, As?, W).
-procedure all_ans(Values?, May_anss).
-all_ans([], may_anss([])).
-all_ans([V|Vs], As?) :- as_ans(V?, A), all_ans(Vs?, Bs), ans_first(A?, Bs?, As).
-procedure ans_first(May_ans?, May_anss?, May_anss).
-ans_first(may_ans(A), may_anss(As), may_anss([A?|As?])).
-ans_first(_, _, no_anss) :- otherwise | true.
-%% A value of the type of an answer: that of a field, as types.glp.txt prints it, or a term with such values.
-procedure as_ans(Value?, May_ans).
-as_ans(V, A?) :- ground(V?) | field_of(V?, F), as_ans_1(F?, V?, A).
-procedure as_ans_1(May_field?, Value?, May_ans).
-as_ans_1(may_field(F), _, may_ans(F?)).
-as_ans_1(no_field, V, A?) :- parts_of(V?, F, Vs), fields_of(Vs?, Fs), as_ans_2(Fs?, F?, A).
-procedure as_ans_2(May_fields?, Constant?, May_ans).
-as_ans_2(may_fields(Fs), F, A?) :- ans_made(F?, Fs?, A).
-as_ans_2(no_fields, _, no_ans).
-procedure field_of(Value?, May_field).
-field_of(V, may_field(V?)) :- constant(V?) | true.
-field_of(V, F?) :- otherwise | as_field(V?, F).
-procedure fields_of(Values?, May_fields).
-fields_of([], may_fields([])).
-fields_of([V|Vs], R?) :- field_of(V?, F), fields_of(Vs?, Fs), field_first(F?, Fs?, R).
-procedure field_first(May_field?, May_fields?, May_fields).
-field_first(may_field(F), may_fields(Fs), may_fields([F?|Fs?])).
-field_first(_, _, no_fields) :- otherwise | true.
+wish_by([E|_], N, _, _, _, W?) :- constant(N?) | wish_pats(N?, Xs, Ks), values_at(Xs?, E?, Vs), all_tagged(Ks?, Vs?, As), wish_of_tags(As?, N?, W).
+procedure wish_of_tags(May_tags?, Constant?, May_wish).
+wish_of_tags(no_tags, _, no_wish).
+wish_of_tags(may_tags(As), N, W?) :- wish_made(N?, As?, W).
+procedure all_tagged(Constants?, Values?, May_tags).
+all_tagged([K|Ks], [V|Vs], As?) :- kinded(K?, V?, A), all_tagged(Ks?, Vs?, Bs), tag_first(A?, Bs?, As).
+all_tagged(_, _, may_tags([])) :- otherwise | true.
+procedure tag_first(May_tag?, May_tags?, May_tags).
+tag_first(may_tag(A), may_tags(As), may_tags([A?|As?])).
+tag_first(_, _, no_tags) :- otherwise | true.
+%% The value as one of the kind K: a constant, a term of a type of ../algorithms/self.glp, or a term of a contract with a value of its kind in each place.
+procedure kinded(Constant?, Value?, May_tag).
+kinded(K, V, A?) :- constant(V?) | tag_constant(K?, V?, A).
+kinded(K, V, A?) :- otherwise, ground(V?), ground(K?) | as_def(K?, V?, D), kinded_1(D?, K?, V?, A).
+procedure kinded_1(May_tag?, Constant?, Value?, May_tag).
+kinded_1(may_tag(A), _, _, may_tag(A?)).
+kinded_1(no_tag, K, V, A?) :- parts_of(V?, F, Vs), kinded_f(F?, K?, Vs?, A).
+procedure kinded_f(Constant?, Constant?, Values?, May_tag).
+kinded_f(F, K, Vs, A?) :- constant(F?) | form_kinds(F?, M, Ks), kinded_2(K?, M?, F?, Ks?, Vs?, A).
+procedure kinded_2(Constant?, Constant?, Constant?, Constants?, Values?, May_tag).
+kinded_2(K, M, F, Ks, Vs, A?) :- K? =?= M? | all_tagged(Ks?, Vs?, As), kinded_3(As?, F?, A).
+kinded_2(_, _, _, _, _, no_tag) :- otherwise | true.
+procedure kinded_3(May_tags?, Constant?, May_tag).
+kinded_3(may_tags(As), F, A?) :- ans_made(F?, As?, A).
+kinded_3(no_tags, _, no_tag).
 procedure no_facts(Report).
 no_facts([]).
