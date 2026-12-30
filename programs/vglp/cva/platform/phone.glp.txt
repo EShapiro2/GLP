@@ -26,7 +26,7 @@ hands([request(_, A?)|Hs], hand(none, [], Qs, M, S), Xs?) :- hands(Hs?, hand(pla
 hands([request(_, A?)|Hs], hand(none, [A|As], Qs, M, S), Xs?) :- hands(Hs?, hand(none, As?, Qs?, M?, S?), Xs).
 hands([machine(_, S?)|Hs], hand(R, As, Qs, none, none), Xs?) :- hands(Hs?, hand(R?, As?, Qs?, place(S), none), Xs).
 hands([machine(_, S?)|Hs], hand(R, As, Qs, none, a_report(S)), Xs?) :- hands(Hs?, hand(R?, As?, Qs?, none, none), Xs).
-hands([approve(_, Q, B?)|Hs], hand(R, As, Qs, M, S), [asks(E?)|Xs?]) :- asked_by(Q?, E0), asked_twice(E0?, E, E1), hands(Hs?, hand(R?, As?, [open_a(E1?, B)|Qs?], M?, S?), Xs).
+hands([approve(_, Q, B?)|Hs], hand(R, As, Qs, M, S), [asks(E?)|Xs?]) :- asked_about(Q?, E0), asked_twice(E0?, E, E1), hands(Hs?, hand(R?, As?, [open_a(E1?, B)|Qs?], M?, S?), Xs).
 hands([requests(R)|Hs], H, Xs?) :- as_answer(R?, A), handed_1(A?, H?, H1), hands(Hs?, H1?, Xs).
 hands([approves(Q, B)|Hs], hand(R, As, Qs, M, S), Xs?) :- asked_by(Q?, E), given_to(Qs?, E?, B?, Q1), hands(Hs?, hand(R?, As?, Q1?, M?, S?), Xs).
 hands([reports(T)|Hs], hand(R, As, Qs, none, _), Xs?) :- hands(Hs?, hand(R?, As?, Qs?, none, a_report(T?)), Xs).
@@ -45,6 +45,9 @@ procedure asked_by(Asked?, Asked).
 asked_by(attempt(E, _), of(E?)).
 asked_by(of(E), of(E?)).
 asked_by(greeting(Q), greeting(Q?)).
+procedure asked_about(About?, Asked).
+asked_about(attempt(E, _, _), of(E?)).
+asked_about(greeting(Q), greeting(Q?)).
 procedure asked_twice(Asked?, Asked, Asked).
 asked_twice(E, E?, E?) :- ground(E?) | true.
 %% The answer goes to the question on it, which is then open no more.

@@ -54,7 +54,7 @@ two_shows([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | two_shows(Xs?, Ys, Zs).
 procedure happened(Shows?).
 happened([]).
 happened([took(_, commits(_, G))|Xs]) :- send_to_user([G?]), happened(Xs?).
-happened([read(A, approval(attempt(_, G), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
+happened([read(A, approval(attempt(_, G, _), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
 happened([_|Xs]) :- otherwise | happened(Xs?).
 %% What a person answered, and what the run ends with.
 Event  ::= answered(Agent, YesNo, Act) ; ended(Integer, Faults).
