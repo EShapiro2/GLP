@@ -3,7 +3,7 @@
 Definitions Well-formed implication and Well-formed contract (the Calculus, Section 3.1) that its implications fail.  Run from the top of a tree of the tools, after
 tools/gcsas.py (sas/, sasx/, origins/); calculus/tools/spheres.py --tree D writes one for each sphere.
 
-    python3 tools/syntax.py            every contract of sasx/, a line each, and the count
+    python3 tools/syntax.py            every contract of gr/, a line each, and the count
     python3 tools/syntax.py NAME ...   the contracts named
 
 The implications of a contract are its expanded schemas (sasx/, the full text: Definition Full text), each with its
@@ -582,7 +582,7 @@ def selftest():
 def main():
     if sys.argv[1:] == ['--test']:
         sys.exit(1 if selftest() else 0)
-    names = [NM.name_of(a) for a in sys.argv[1:]] or NM.names_in('sasx')
+    names = [NM.name_of(a) for a in sys.argv[1:]] or NM.names_in('gr')
     w = gcsas.World(NM.names_in('gr'))
     bad = 0
     for n in names:
@@ -590,7 +590,7 @@ def main():
             fs = check(n, w)
             if not fs:
                 fs = [f for f in [grassroots(w, n)] if f]
-        except gcsas.Err as e:
+        except (gcsas.Err, FileNotFoundError) as e:      # gcsas.py prints no schemas of a contract that has a fault
             fs = ['not read: %s' % e]
         bad += bool(fs)
         print('%-10s %s' % (NM.file_of(n), 'syntactically grassroots' if not fs else 'not syntactically grassroots'))
