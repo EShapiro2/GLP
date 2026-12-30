@@ -76,7 +76,7 @@ Anonymous Rendezvous:1+Anonymous Matching:1 ■ Present: presented_keys(Dave,Key
 Anonymous Rendezvous:1 ■ Match: ~presented_keys(Dave,Key,Pair,Alice), ~presented_keys(Dave,Pair,Key,Bob), address_by(Alice,Bob,Key,Pair,Dave), address_by(Bob,Alice,Pair,Key,Dave) <- presented_keys(Dave,Key,Pair,Alice), presented_keys(Dave,Pair,Key,Bob).
 Anonymous Matching:0 - | Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
 Anonymous Matching:0 - | Computable: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
-Anonymous Matching:0 - | Functional: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
+Anonymous Matching:0 - | Functional: x sees that p carries the public key of k.
 Anonymous Matching:1 ■ | Meet.
 Free Matching:0 - | The budget of a post is an integer, the cost of a forward is one, and the gossip protocol is forwarding to any friend with the budget less one.
 Jobs:0 - | A post is a *vacancy*, stating the work and whom it seeks, or a *candidacy*, stating who its maker is and the work they seek. A vacancy and a candidacy match when each states what the other seeks.

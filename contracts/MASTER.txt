@@ -1,2 +1,2 @@
-EShapiro2/GLP calculus/digital at 4fa452b6872b6e265c3e814f230587b22bf6649c, branch spheres
-EShapiro2/Children contracts/Children at ce3f938b2c4ab9ed3449ff5ab25e58b50cc59ad4
+EShapiro2/GLP calculus/digital at ce7be83f274a5794ebe661298da1bf3490ca8a8b, branch spheres
+EShapiro2/Children contracts/Children at 92d44dd6b5e7d6e2b0f349800dd475ba88f5023d

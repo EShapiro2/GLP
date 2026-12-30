@@ -1,5 +1,5 @@
 Village Commons (expanded schemas)
-Village Commons:0 - | Alice, Bob and Carol are persons, Wendy and Will wards, Con a contract, Dave a service, Act an act, Gov, Orga and Club organisations, Motion a motion, Role a role, Deed and Bylaws texts, Res and Court resources, Slot a slot, Post and Reply posts, Budget and Part numbers, Now and Next times, Link an invitation link, Serial a serial, Perm a permission, Req a request, Key and Pair meeting keys.
+Village Commons:0 - | Alice, Bob and Carol are persons, Wendy and Will wards, Con a contract, Dave a service, Act an act, Gov and Orga organisations, Motion a motion, Role a role, Deed and Bylaws texts, Res a resource, Slot a slot, Post and Reply posts, Budget and Part numbers, Now and Next times, Link an invitation link, Serial a serial, Perm a permission, Req a request, Key and Pair meeting keys.
 Digital Acquaintance:0 - | Reflexive: x knows y.
 Digital Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Digital Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
@@ -111,15 +111,15 @@ Anonymous Rendezvous:1+Anonymous Matching:1 ■ Present: presented_keys(Dave,Key
 Anonymous Rendezvous:1 ■ Match: ~presented_keys(Dave,Key,Pair,Alice), ~presented_keys(Dave,Pair,Key,Bob), address_by(Alice,Bob,Key,Pair,Dave), address_by(Bob,Alice,Pair,Key,Dave) <- presented_keys(Dave,Key,Pair,Alice), presented_keys(Dave,Pair,Key,Bob).
 Anonymous Matching:0 - | Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
 Anonymous Matching:0 - | Computable: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
-Anonymous Matching:0 - | Functional: x sees that p carries the public key of k; x sees that the one of p and q whose public key has the smaller hash names d.
+Anonymous Matching:0 - | Functional: x sees that p carries the public key of k.
 Anonymous Matching:1 ■ | Meet.
 Free Matching:0 - | The budget of a post is an integer, the cost of a forward is one, and the gossip protocol is forwarding to any friend with the budget less one.
 Partners:0 - | A post is a *plan*, stating an activity, its place and its time, and whom its maker seeks for it. Two plans match when they are of the same activity, place and time and each maker is whom the other seeks.
 Tennis Courts:0 - | The activity is tennis, the place is a *club*, an organisation that has a fixed number of courts, and the time is a slot.
 Tennis Courts:0 - | A booking is of the one who books and of a *partner*, and counts among the outstanding bookings of each.
-Tennis Courts:2 ■ Cancel partner: ~partnered(Club,Court,Slot,Carol), ~booking(Carol,Club,Court,Slot) <- ~slot_booked(Club,Court,Slot,_), partnered(Club,Court,Slot,Carol), booking(Carol,Club,Court,Slot).
-Tennis Courts:3 ■ Withdraw as partner: ~partnered(Club,Court,Slot,Carol), ~booking(Carol,Club,Court,Slot) <- partnered(Club,Court,Slot,Carol), booking(Carol,Club,Court,Slot) guarded by Carol.
-Tennis Courts:4 ■ Partner: partnered(Club,Court,Slot,Carol), booking(Carol,Club,Court,Slot) <- booking(Alice,Club,Court,Slot), slot_booked(Club,Court,Slot,Alice), ~partnered(Club,Court,Slot,_), knows(Alice,Carol), participant(Carol,Club), has_participant(Club,Carol), under_bound(Club,Carol) guarded by Alice, Carol.
+Tennis Courts:2 ■ Cancel partner: ~partnered(Orga,Res,Slot,Carol), ~booking(Carol,Orga,Res,Slot) <- ~slot_booked(Orga,Res,Slot,_), partnered(Orga,Res,Slot,Carol), booking(Carol,Orga,Res,Slot).
+Tennis Courts:3 ■ Withdraw as partner: ~partnered(Orga,Res,Slot,Carol), ~booking(Carol,Orga,Res,Slot) <- partnered(Orga,Res,Slot,Carol), booking(Carol,Orga,Res,Slot) guarded by Carol.
+Tennis Courts:4 ■ Partner: partnered(Orga,Res,Slot,Carol), booking(Carol,Orga,Res,Slot) <- booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~partnered(Orga,Res,Slot,_), knows(Alice,Carol), participant(Carol,Orga), has_participant(Orga,Carol), under_bound(Orga,Carol) guarded by Alice, Carol.
 Rehearsal Rooms:0 - | The activity is music, the place is a *studio*, an organisation that has rehearsal rooms, and the time is a slot.
 Tools:0 - | A resource is a *tool*, a thing that the organisation owns and its participants use. A tool is *withdrawn* while it cannot be used.
 Tools:1 ◆ Hand over: tool_held(Orga,Res,Alice), tool_handed(Orga,Res,Alice,Slot,Carol) <- officer(Carol,Orga), has_officer(Orga,Carol), knows(Carol,Alice), booking(Alice,Orga,Res,Slot), slot_booked(Orga,Res,Slot,Alice), ~tool_withdrawn(Orga,Res), ~tool_held(Orga,Res,_) guarded by Carol, Alice.
