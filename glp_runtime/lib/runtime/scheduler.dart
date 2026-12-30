@@ -29,21 +29,27 @@ class DrainResult {
   /// calls, and one that suspends or fails reduces not at all.
   final int reductions;
   final ExecutionStatus status;
-  final Set<HeapCell> blockingReaders;  // the readers causing suspension
 
+  final Set<HeapCell> Function() _blockingReaders;
   final List<String> Function() _suspendedGoals;
 
-  /// The goals the drain left suspended, as text, made when it is first read:
-  /// a drain whose caller does not read it formats none of them.
+  /// The readers some goal is suspended on, of a drain that ended suspended,
+  /// and the goals the drain left suspended, as text.  Each is found in the
+  /// machine when it is first read, so it is read before the machine goes on;
+  /// a drain whose caller does not read them, as an agent's do not, spends
+  /// nothing on the goals that wait.
+  late final Set<HeapCell> blockingReaders = _blockingReaders();
   late final List<String> suspendedGoals = _suspendedGoals();
 
-  DrainResult(this.goalsRun, this.status, List<String> suspendedGoals, [this.blockingReaders = const {}, this.reductions = 0])
-      : _suspendedGoals = (() => suspendedGoals);
+  DrainResult(this.goalsRun, this.status, List<String> suspendedGoals, [Set<HeapCell> blockingReaders = const {}, this.reductions = 0])
+      : _suspendedGoals = (() => suspendedGoals),
+        _blockingReaders = (() => blockingReaders);
 
-  /// A result whose suspended goals are formatted by [suspendedGoals] when the
-  /// list is first read.
-  DrainResult.deferred(this.goalsRun, this.status, List<String> Function() suspendedGoals, [this.blockingReaders = const {}, this.reductions = 0])
-      : _suspendedGoals = suspendedGoals;
+  /// A result whose suspended goals and blocking readers are found when they
+  /// are first read.
+  DrainResult.deferred(this.goalsRun, this.status, List<String> Function() suspendedGoals, Set<HeapCell> Function() blockingReaders, [this.reductions = 0])
+      : _suspendedGoals = suspendedGoals,
+        _blockingReaders = blockingReaders;
 }
 
 class Scheduler {
@@ -443,10 +449,8 @@ class Scheduler {
       status = ExecutionStatus.succeeded;
     }
 
-    // The text of the goals left suspended, in the order they suspended: the
-    // goals found now, each written when the list is read.  A capped drain,
-    // which drains again as a rule, finds them too when its list is read.
-    List<(String, CallEnv?)> left() {
+    // The text of the goals left suspended, in the order they suspended.
+    List<String> suspendedList() {
       if (suspendedHere == 0) return const [];
       final goals = [
         for (final g in rt.heldGoals)
@@ -454,18 +458,14 @@ class Scheduler {
       ]..sort((a, b) => a.suspendedSince.compareTo(b.suspendedSince));
       return [
         for (final g in goals)
-          (_procName(runners[g.program] ?? rt.runners[g.program], g.pc), g.env)
+          _stripArity(_formatGoal(
+              _procName(runners[g.program] ?? rt.runners[g.program], g.pc),
+              g.env))
       ];
     }
 
-    final found = status == ExecutionStatus.capped ? null : left();
-    List<String> suspendedList() => [
-          for (final (name, env) in found ?? left())
-            _stripArity(_formatGoal(name, env))
-        ];
-
     // The readers some goal is suspended on
-    final blockingReaders = status == ExecutionStatus.suspended
+    Set<HeapCell> blockingReaders() => status == ExecutionStatus.suspended
         ? rt.suspended.keys.toSet()
         : <HeapCell>{};
 
@@ -520,7 +520,7 @@ class Scheduler {
             ? ExecutionStatus.failed
             : last.status);
     return DrainResult.deferred(
-        run, status, () => last.suspendedGoals, last.blockingReaders, reductions);
+        run, status, () => last.suspendedGoals, () => last.blockingReaders, reductions);
   }
 
   /// One event's cycle at a madGLP agent (IGLP, Implementation Notes,
@@ -580,7 +580,7 @@ class Scheduler {
     var reductions = 0;
     ExecutionStatus lastStatus = ExecutionStatus.succeeded;
     List<String> Function() lastSuspended = () => [];
-    Set<HeapCell> lastBlockingReaders = {};
+    Set<HeapCell> Function() lastBlockingReaders = () => {};
 
     while (totalCycles < maxCycles) {
       // Run synchronous drain until queue is empty
@@ -594,7 +594,7 @@ class Scheduler {
       reductions += result.reductions;
       lastStatus = result.status;
       lastSuspended = () => result.suspendedGoals;
-      lastBlockingReaders = result.blockingReaders;
+      lastBlockingReaders = () => result.blockingReaders;
 
       // The Sends, and the drain again while they leave the machine idle with
       // a goal waiting on when_idle, which it re-tries; at the cap the run

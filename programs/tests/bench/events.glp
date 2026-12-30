@@ -1,0 +1,20 @@
+% events.glp: goals that wait, and a consumer of a stream of events (events_bench.dart).
+
+% start(K, In): K pairs of goals that wait for one another, and a consumer of In.
+exported procedure start(Integer?, Stream(Integer)?).
+start(K, In) :- pairs(K?), sum(In?, 0).
+
+procedure pairs(Integer?).
+pairs(0).
+pairs(K) :- K? > 0 |
+    K1 := K? - 1,
+    pass(X?, Y),
+    pass(Y?, X),
+    pairs(K1?).
+
+procedure pass(Integer?, Integer).
+pass(1, 1).
+
+procedure sum(Stream(Integer)?, Integer?).
+sum([], _).
+sum([X|Xs], S) :- S1 := S? + X?, sum(Xs?, S1?).

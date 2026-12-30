@@ -432,8 +432,9 @@ class GlpRuntime {
     _armedWaits.remove(wait);
   }
 
-  /// The wait of the goal [goal], if it began one, is over though its timer has not fired:
-  /// the goal was reduced with a clause that does not wait on it, or ended.
+  /// The wait of the goal [goal], if it began one, is over though its timer
+  /// has not fired: the goal was reduced with a clause that does not wait on
+  /// it, or ended.
   /// The timer is cancelled and no longer pending, and the wait's reader is
   /// forgotten.  wait(D) "suspends for D milliseconds then succeeds" and
   /// wait_until(T) "suspends until the current time is at or past timestamp
