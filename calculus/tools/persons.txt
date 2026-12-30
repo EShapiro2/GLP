@@ -24,14 +24,17 @@ AppStore:3 Trust store: Alice
 AppStore:3 Untrust store: by a fact: Alice
 AppStore:4 Install from store: by a fact: Alice
 AppStore:4 Give program: by a fact: Alice
+Auction:1 Call: Alice
 Auction:1 Send call: by a fact: Alice, Bob
 Auction:1 Forward call: by a fact: Alice, Bob, Carol
 Auction:2 Bid: by a fact: Alice, Bob
 Auction:3 Award: by a fact: Alice, Bob
+Auction:3 Close: by a fact: Alice
 Auction:4 Pickup: by a fact: Alice, Bob
 Auction:5 Arrive: by a fact: Alice, Bob
 Auction:5 Driver arrive: by a fact: Alice, Bob
 Auction:6 Cancel: by a fact: Alice, Bob
+Auction:7 Withdraw: by a fact: Alice
 Backchannel Feeds:1 Back forward: by a fact: Alice, Bob, Carol, Dave
 Backed Community Bank:1 Leave: Bob
 Backed Community Bank:1 Officer leave: by a fact: Bob
@@ -182,14 +185,17 @@ Digital Ads:1 Post: by a fact: Bob
 Digital Ads:1 Send ad: by a fact: Alice, Bob
 Digital Ads:1 Pass: by a fact: Alice, Bob, Carol
 Digital Ads:2 Set profile: by a fact: Alice
+Digital Auction:1 Call: Alice
 Digital Ads:2 Show: by a fact: Alice, Bob
 Digital Ads:3 View: by a fact: Alice, Bob
 Digital Ads:3 Click: by a fact: Alice, Bob
 Digital Auction:1 Send call: by a fact: Alice, Bob
+Digital Auction:3 Close: by a fact: Alice
 Digital Auction:1 Forward call: by a fact: Alice, Bob, Carol
 Digital Auction:2 Bid: by a fact: Alice, Bob
 Digital Auction:3 Award: by a fact: Alice, Bob
 Digital Auction:4 Pickup: by a fact: Alice, Bob
+Digital Auction:7 Withdraw: by a fact: Alice
 Digital Auction:5 Arrive: by a fact: Alice, Bob
 Digital Auction:5 Driver arrive: by a fact: Alice, Bob
 Digital Auction:6 Cancel: by a fact: Alice, Bob
@@ -449,10 +455,10 @@ Digital Liquid DAO:3 Count for: by a fact: Carol, Dave
 Digital Liquid DAO:3 Count own for: by a fact: Alice, Dave
 Digital Liquid DAO:3 Count against: by a fact: Carol, Dave
 Digital Liquid DAO:3 Count own against: by a fact: Alice, Dave
-Digital Local Overlay:1 Point friend: by a fact: Alice, Bob
+Digital Local Overlay:1 Point friend: Alice, Bob
 Digital Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Digital Local Overlay:3 Unpoint: by a fact: Alice, Bob
-Digital Local Overlay:4 Share: by a fact: Alice, Bob
+Digital Local Overlay:4 Share: Alice, Bob
 Digital Local Overlay:4 Send location: by a fact: Alice, Bob
 Digital Local Overlay:4 Stop sharing: by a fact: Alice, Bob
 Digital Lodging:1 Post listing: by a fact: Bob
@@ -509,7 +515,7 @@ Digital Organisation:4 End officer: by a fact: Bob, Carol
 Digital Organisation:4 Officer unfriend: by a fact: Bob
 Digital Organisation:4 Retired officer: by a fact: Bob
 Digital Organisation:5 Amend: by a fact: Alice
-Digital Overlay:1 Point friend: by a fact: Alice, Bob
+Digital Overlay:1 Point friend: Alice, Bob
 Digital Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Digital Overlay:3 Unpoint: by a fact: Alice, Bob
 Digital Partnership:1 Join: Bob; by a fact: Alice
@@ -538,6 +544,7 @@ Digital Rides:1 Driver arrive in full: by a fact: Alice, Bob
 Digital Rides:1 Cancel for the rider: by a fact: Alice, Bob
 Digital Second-Score Auction:1 Point transitive: by a fact: Alice, Bob, Carol
 Digital Second-Score Auction:2 Award: by a fact: Alice, Bob
+Digital Second-Score Auction:2 Close: by a fact: Alice
 Digital Second-Score Auction:3 Arrive: by a fact: Alice, Bob
 Digital Second-Score Auction:3 Driver arrive: by a fact: Alice, Bob
 Digital Second-Score Auction:4 Cancel: by a fact: Alice, Bob
@@ -722,10 +729,10 @@ Liquid DAO:3 Count for: by a fact: Carol, Dave
 Liquid DAO:3 Count own for: by a fact: Alice, Dave
 Liquid DAO:3 Count against: by a fact: Carol, Dave
 Liquid DAO:3 Count own against: by a fact: Alice, Dave
-Local Overlay:1 Point friend: by a fact: Alice, Bob
+Local Overlay:1 Point friend: Alice, Bob
 Local Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Local Overlay:3 Unpoint: by a fact: Alice, Bob
-Local Overlay:4 Share: by a fact: Alice, Bob
+Local Overlay:4 Share: Alice, Bob
 Local Overlay:4 Send location: by a fact: Alice, Bob
 Local Overlay:4 Stop sharing: by a fact: Alice, Bob
 Lodging:1 Post listing: by a fact: Bob
@@ -782,7 +789,7 @@ Organisation:4 End officer: by a fact: Bob, Carol
 Organisation:4 Officer unfriend: by a fact: Bob
 Organisation:4 Retired officer: by a fact: Bob
 Organisation:5 Amend: by a fact: Alice
-Overlay:1 Point friend: by a fact: Alice, Bob
+Overlay:1 Point friend: Alice, Bob
 Overlay:2 Point transitive: by a fact: Alice, Bob, Carol
 Overlay:3 Unpoint: by a fact: Alice, Bob
 Partnership:1 Join: Bob; by a fact: Alice
@@ -836,6 +843,7 @@ Rides:1 Driver arrive in full: by a fact: Alice, Bob
 Rides:1 Cancel for the rider: by a fact: Alice, Bob
 Second-Score Auction:1 Point transitive: by a fact: Alice, Bob, Carol
 Second-Score Auction:2 Award: by a fact: Alice, Bob
+Second-Score Auction:2 Close: by a fact: Alice
 Second-Score Auction:3 Arrive: by a fact: Alice, Bob
 Second-Score Auction:3 Driver arrive: by a fact: Alice, Bob
 Second-Score Auction:4 Cancel: by a fact: Alice, Bob
