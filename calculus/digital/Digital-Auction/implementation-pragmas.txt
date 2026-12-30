@@ -1,0 +1,4 @@
+Digital Auction
+Implementation pragmas.
+Given by the developer: x is a rider.
+Given by the developer: x is a driver.
