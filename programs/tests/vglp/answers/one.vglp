@@ -1,0 +1,11 @@
+%% A volitional procedure whose clauses are tried in their order with the answer, and an ordinary procedure whose second question waits for the answer to the first.
+exported procedure (YesNo)*ask(Integer?, Integer).
+(yes)*ask(0, 10).
+(yes)*ask(N, M?) :- M := N? + 1.
+(_)*ask(_, 0).
+
+%% two(A, B): B is the result of the question on the result A of a question on 0.
+exported procedure two(Integer, Integer).
+two(A?, B?) :- ask(0, A0), both(A0?, A, A1), ask(A1?, B).
+procedure both(Integer?, Integer, Integer).
+both(N, N?, N?) :- integer(N?) | true.

@@ -443,16 +443,7 @@ class VglpProgram {
       interactive: [
         for (final s in [...layers, ...modules])
           for (var i = 0; i < fronts[s]!.interactive.length; i++)
-            ProgramInteractive(
-                fronts[s]!.interactive[i].type,
-                fronts[s]!.interactive[i].readerMode,
-                fronts[s]!.interactive[i].params,
-                fronts[s]!.interactive[i].line,
-                fronts[s]!.interactive[i].column,
-                (name) => resolveIn(s, name),
-                source: s,
-                functor: stems[(s, i)],
-                widgets: widgetsAt(s, i)),
+            _interactiveOf(s, i, resolveIn, stems, widgetsAt),
       ],
       scopeReaching: scopeReachingFor(key),
       resolvable: resolvable,
@@ -463,6 +454,38 @@ class VglpProgram {
       resolveSelf: (name) => resolveIn(key, name),
       definerOf: definerOf,
     );
+  }
+
+  /// The interactive type [i] of the source [s], or, where it is an answer
+  /// type, the question of its volitional procedure, whose functor is the name
+  /// of the procedure, with the name of its module where two modules of the
+  /// program have a volitional procedure of that name.
+  ProgramInteractive _interactiveOf(
+      String s,
+      int i,
+      TypeDef? Function(String source, String name) resolveIn,
+      Map<(String, int), String> stems,
+      Map<String, String>? Function(String s, int i) widgetsAt) {
+    final t = fronts[s]!.interactive[i];
+    TypeDef? resolve(String name) => resolveIn(s, name);
+    if (!t.isAnswerType(resolve)) {
+      return ProgramInteractive(
+          t.type, t.readerMode, t.params, t.line, t.column, resolve,
+          source: s, functor: stems[(s, i)], widgets: widgetsAt(s, i));
+    }
+    final name = t.question!.functor;
+    final asking = {
+      for (final m in [...layers, ...modules])
+        if (fronts[m]!.volitional.values.any((v) => v.name == name)) m
+    };
+    final from = _declaredIn[(s, i)] ?? s;
+    return ProgramInteractive(
+        t.question!, t.readerMode, t.params, t.line, t.column, resolve,
+        source: s,
+        functor: asking.length < 2
+            ? name
+            : '${modulePrefix(layers.contains(from) ? ppath.dirname(from) : from)}_$name',
+        answered: true);
   }
 
   /// The functor stem of each interactive type of the program, t without its

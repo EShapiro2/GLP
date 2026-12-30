@@ -653,14 +653,15 @@ procedure (Outer)*nested(YesNo, String).
       expect(s, isNot(contains('pending')));
     });
 
-    test('a writer-mode type the person writes nowhere holds no question, and '
-        'its construct withdraws at once', () {
+    test('a writer-mode type with no reader in it is an answer type, and its '
+        'question has no construct (IVMAT, Section 7 and Appendix B)', () {
       final s = compile('''
 Note ::= note(String).
 procedure (Note)*tell(String?).
 (note(T?))*tell(T).
 ''').source;
-      expect(s, contains('construct(Id, note_w(_), _, [withdraw(Id?)]).'));
+      expect(s, contains('Question ::= tell(String, Note?).'));
+      expect(s, isNot(contains('construct')));
     });
   });
 
@@ -757,14 +758,14 @@ procedure (T)*mixed(YesNo).
     test('the same type in both modes is two', () {
       final c = compile('''
 YesNo ::= yes ; no.
-procedure (YesNo?)*ask(Integer?).
-(yes)*ask(_).
-procedure (YesNo)*tell(Integer?).
-(no)*tell(_).
+Card ::= card(YesNo?).
+procedure (Card?)*ask(Integer?).
+(card(yes))*ask(_).
+procedure (Card)*tell(Integer?).
+(card(_))*tell(_).
 ''');
-      expect(c.functors, {'YesNo?': 'yesNo_r', 'YesNo': 'yesNo_w'});
-      expect(c.source,
-          contains('Question ::= yesNo_r(YesNo?) ; yesNo_w(YesNo).'));
+      expect(c.functors, {'Card?': 'card_r', 'Card': 'card_w'});
+      expect(c.source, contains('Question ::= card_r(Card?) ; card_w(Card).'));
     });
 
     test('two moded types that give one functor are told apart in the order '
@@ -1210,7 +1211,8 @@ procedure (Card)*see(YesNo).
               'an argument of a tuple" (vGLP, Definition',
               l4,
               c4));
-      // A writer-mode type that holds no question at all, refused the same.
+      // A writer-mode type with no reader in it is an answer type (IVMAT,
+      // Section 7), and a list cell may be in it.
       const none = '''
 Nil ::= [].
 Pair ::= [Integer | Nil].
@@ -1218,15 +1220,8 @@ Note ::= note(Pair).
 procedure (Note)*tell(Integer?).
 (note([N?]))*tell(N).
 ''';
-      final (l5, c5) = at(none, 'procedure');
-      expect(
-          () => compile(none),
-          refusedAt(
-              'The interactive type Note is refused: the program writes '
-              'Pair, a list cell of which is neither a Stream nor a List, and '
-              'an interactive type is "built from',
-              l5,
-              c5));
+      expect(compile(none).source,
+          contains('Question ::= tell(Integer, Note?).'));
     });
 
     test('its flat form, a Stream or a List or a named type defined as one, '
@@ -1341,7 +1336,7 @@ procedure (Card)*see(YesNo).
       final (l1, c1) = at(beside, 'procedure');
       expect(() => compile(beside),
           refusedAt('The interactive type Card $why', l1, c1));
-      // In a structure the program writes that holds no question.
+      // In an answer type, a type with no reader in it (IVMAT, Section 7).
       const note = '''
 Note ::= note(_).
 procedure (Note)*tell(Integer?).
@@ -1349,14 +1344,16 @@ procedure (Note)*tell(Integer?).
 ''';
       final (l2, c2) = at(note, 'procedure');
       expect(() => compile(note),
-          refusedAt('The interactive type Note $why', l2, c2));
+          refusedAt('The type Note of the answers of a volitional procedure '
+              'is no answer type: note(_) has the open type _', l2, c2));
       // The element of a list the program writes.
       const thread = '''
 procedure (List(_))*tell(List(_)?).
 (Xs?)*tell(Xs).
 ''';
       expect(() => compile(thread),
-          refusedAt('The interactive type List(_) $why', 1, 1));
+          refusedAt('The type List(_) of the answers of a volitional '
+              'procedure is no answer type: List(_) has a parameter', 1, 1));
     });
 
     test('a type parameter in an interactive type is refused outright, at a '

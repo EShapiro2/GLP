@@ -4,8 +4,6 @@
 %% ============================================================================
 %% The answers to a request question.
 Answer   ::= undertake ; meet(Constant) ; request(Wish) ; cancel(Wish).
-%% An approval question shows an attempt, by its three numbers, or the agent that sent hello, and has the answer yes or no.
-Approval ::= on_attempt(Constant, Integer, Integer, YesNo?) ; on_hello(Constant, YesNo?).
 %% A value of an answer with its kind, a_K: Tagged, which types.glp.txt prints, has a functor for each kind.
 Tags     ::= [] ; [Tagged | Tags].
 May_tag  ::= no_tag ; may_tag(Tagged).
