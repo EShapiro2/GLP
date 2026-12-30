@@ -47,7 +47,7 @@ I checked all sixteen contracts of GCE at spheres 8c39dbf40.  GCE's branch is cl
 ## Found on 2026-12-30 by the plays
 
 23. Closed, 2026-12-30.  A member of a Funded DAO who holds coins of their own can fund it, by calculus-revision 949a02b33.  Funded-DAO.glp is printed again.
-24. If the bylaws let a majority or all officers decide, a motion is needed to admit, expel, appoint, or make an organ.  The compiler shows such a motion since GLP 019fddb53.  Organisation has to_admit and to_expel as computable since calculus-revision 949a02b33.  It has no to_appoint and no to_make_organ yet.  Owner: Calculus and GO.  The case: /mnt/project-files/gce/motions-2026-12-30.
+24. Closed, 2026-12-30.  If the bylaws let a majority or all officers decide, a motion admits, expels, appoints or makes an organ.  The phrases are in Organisation since calculus-revision fc0951354, and the compiler shows them since GLP 019fddb53.  GO T21 changes Organisation next, so that such an act ends its motion and an appointment has the role of the decision.
 25. The lists of the apps have the new form in programs/gce, and wait for Udi's yes.  The same change for calculus is lists-digital-revision.patch, /mnt/project-files/gce/lists-2026-12-30.
 26. Closed, 2026-12-30.  Cancel of Stays has now all of Pay of Coins: after it the guest knows the host too.  Logic pragmas only, by the Calculus at calculus-revision 949a02b33.  Stays remains a subcontract of Coins.
 27. In the app of Warnings, Withdraw is shown for each pair of agents that Alice knows, since no atom of hers records a warning that she gave.  In Disputes, Raise is shown for each pair of persons, since the state has no arbiter: marked-disputes.md.
