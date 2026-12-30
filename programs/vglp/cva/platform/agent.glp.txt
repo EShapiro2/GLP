@@ -47,6 +47,9 @@ Ways   ::= [] ; [Way | Ways].
 Cand   ::= cand(Agent, Shape, Lits, Env).
 Cands  ::= [] ; [Cand | Cands].
 Acts   ::= [] ; [Act | Acts].
+%% A tuple of an act, with the act that it gives.
+Tuple  ::= tuple(Values, Act).
+Tuples ::= [] ; [Tuple | Tuples].
 
 %% --- Messages and inputs ----------------------------------------------------
 %% An attempt: its proposer, the number of its proposal and its own number.
@@ -586,14 +589,21 @@ heard_acts([heard(_, G)|Hs], Is, G0, Gs?) :- ground(G?), ground(Is?) | vol_of(G?
 procedure heard_1(YesNo?, Act?, Acts?, Acts).
 heard_1(yes, G, Gs, Hs?) :- with(G?, Gs?, Hs).
 heard_1(no, _, Gs, Gs?).
-%% The acts of the candidates, by the agent state, each once.
+%% The acts of the candidates, by the agent state, each once and with the first of its tuples.
 procedure acts_of(Cands?, Agent?, Kind?, Store?, Acts?, Acts).
 acts_of([], _, _, _, Gs, Gs?).
 acts_of([cand(_, S, Ls, E)|Cs], Me, K, St, G0, Gs?) :- ground(Me?), ground(K?), ground(St?) |
     solve(Ls?, Me?, K?, St?, [E?], Es), shaped(Es?, S?, G0?, G1), acts_of(Cs?, Me?, K?, St?, G1?, Gs).
 procedure shaped(Envs?, Shape?, Acts?, Acts).
 shaped([], _, Gs, Gs?).
-shaped([E|Es], S, G0, Gs?) :- ground(S?) | filled(S?, E?, G), with(G?, G0?, G1), shaped(Es?, S?, G1?, Gs).
+shaped([E|Es], S, G0, Gs?) :- ground(S?) | filled(S?, E?, G), first_of(G?, H), with(H?, G0?, G1), shaped(Es?, S?, G1?, Gs).
+%% The act with the first of its tuples.
+procedure first_act(Tuple?, Tuples?, Act).
+first_act(tuple(_, G), [], G?).
+first_act(tuple(Vs, G), [tuple(Us, H)|Ts], F?) :- ground(Vs?), ground(Us?) | values_order(Vs?, Us?, O), first_two(O?, tuple(Vs?, G?), tuple(Us?, H?), T), first_act(T?, Ts?, F).
+procedure first_two(Order?, Tuple?, Tuple?, Tuple).
+first_two(after, _, U, U?).
+first_two(_, T, _, T?) :- otherwise | true.
 %% Those that the agent may propose: it has no proposal, no refusal and no decline of the act.
 procedure up_acts(Acts?, Props?, Refs?, Decs?, Report?, Owns?, Owns).
 up_acts([], _, _, _, _, Os, Os?).
