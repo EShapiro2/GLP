@@ -274,7 +274,7 @@ class Scheduler {
     // Track suspended goals by ID, each with the means to its text.
     final suspendedGoals = <int, String Function()>{};
     var cycles = 0;
-    var reductions = 0;
+    final reductionsAtEntry = rt.reductions;
     // F at entry: a goal that failed in an earlier drain has already been
     // counted, so only what this drain adds bears on its status.
     final failedAtEntry = rt.failedGoals.length;
@@ -328,8 +328,8 @@ class Scheduler {
       final goalStr = debug ? _formatGoal(procName, env) : null;
 
       // Create context, with the reduction callback for the trace when the
-      // drain is traced.  Whether the goal reduced is the context's [reduced],
-      // set at each reduction traced or not: until 2026-10-02 it was the
+      // drain is traced.  Whether the goal reduced is read from
+      // [GlpRuntime.reductions], counted traced or not: until 2026-10-02 it was the
       // callback that recorded it, which is why the callback was always set
       // and every goal was formatted for it (the bug of 2026-01-31, a goal
       // that reduced read as failed when the callback was not set).
@@ -344,15 +344,12 @@ class Scheduler {
         termFormatter: _termFormatter,
         onReduction: onReduction,
       );
-      rt.runUnderWay = cx;
+      final reductionsBefore = rt.reductions;
       final result = runner.runWithStatus(cx);
-      rt.runUnderWay = null;
 
       // Track if reduction occurred; a goal that reduced leaves the suspended
       // list.
-      final hadReduction = cx.reduced;
-      reductions += cx.reductions;
-      rt.reductionsOfEndedRuns += cx.reductions;
+      final hadReduction = rt.reductions > reductionsBefore;
       _returnContext(cx);
       if (hadReduction) suspendedGoals.remove(act.id);
 
@@ -433,7 +430,7 @@ class Scheduler {
         ? rt.suspended.keys.toSet()
         : <HeapCell>{};
 
-    return DrainResult.deferred(cycles, status, suspendedList, blockingReaders, reductions);
+    return DrainResult.deferred(cycles, status, suspendedList, blockingReaders, rt.reductions - reductionsAtEntry);
   }
 
   /// Reduce until quiescent: the queue empty and nothing runnable.

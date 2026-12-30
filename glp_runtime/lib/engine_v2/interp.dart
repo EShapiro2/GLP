@@ -814,7 +814,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
       final body = cx.spawnedGoals.join(', ');
       cx.onReduction!(cx.goalId, cx.reformatHead(), body);
     }
-    cx.reductions++;
+    cx.rt.reductions++;
 
     cx.env.update(cx.argSlots.toList());
     cx.argSlots.clear();

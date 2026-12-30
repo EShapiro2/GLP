@@ -205,7 +205,7 @@ redeem(T, Result?) :- wait_until(T?) | Result = done.
 
 *Time:*
 - `'_now'(T)` - Bind T to current Unix milliseconds since epoch
-- `'_info'(M, N)` - Bind N to the reading of the measure M of the running machine
+- `'_info'(M, N)` - Bind N to the present value of the measure M of the machine
 
 *Mutual references (O(1) stream append):*
 - `'_allocate_mutual_reference'(InitialTail, Ref)` - Create mutual reference

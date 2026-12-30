@@ -13,7 +13,7 @@ import 'package:glp_runtime/multiagent/identity.dart' show AgentSigner;
 import 'package:glp_runtime/multiagent/glp_network.dart' show Application;
 import 'package:glp_runtime/multiagent/mad_context.dart' show MadContext;
 import 'package:glp_runtime/bytecode/runner.dart'
-    show CallEnv, GoalRunner, RunnerContext;
+    show CallEnv, GoalRunner;
 
 /// What the runtime holds for one goal ([GlpRuntime._goals]): its argument
 /// registers, its program key and whether one was set, its module value and
@@ -276,15 +276,10 @@ class GlpRuntime {
     _goals[goalId]?.waitReader = null;
   }
 
-  /// The reductions of the goal runs that have ended, which the scheduler adds
-  /// to as each ends, and those of the run under way, null between runs.
-  int reductionsOfEndedRuns = 0;
-  RunnerContext? runUnderWay;
-
-  /// The reductions the machine has made since it started, up to the present
-  /// one, which info(reductions, N) reads.
-  int get reductionsMade =>
-      reductionsOfEndedRuns + (runUnderWay?.reductions ?? 0);
+  /// The reductions the machine has made, one at each proceed and one at each
+  /// tail call: a run makes up to the tail-recursion budget (machine_state.dart,
+  /// tailRecursionBudgetInit), and none where it suspends or fails.
+  int reductions = 0;
 
   /// The machine's clock (GLP-Spec appendix-guards.tex, "Clock access
   /// (now/1, set_clock/1)"): the system clock until set_clock(T) sets it to

@@ -12,6 +12,7 @@
 /// - Use heap.isWriter/isReader to check cell type
 
 import 'dart:convert';
+import 'dart:ffi' as ffi;
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -25,7 +26,6 @@ import 'package:glp_runtime/compiler/ast.dart' as ast;
 import 'package:glp_runtime/compiler/lexer.dart' show Lexer;
 import 'package:glp_runtime/compiler/parser.dart' show Parser;
 import 'machine_state.dart' show GoalRef;
-import 'processor_time.dart' show processorTime;
 import 'sim_clock.dart' show PendingToken;
 import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapCell;
@@ -614,36 +614,23 @@ BodyKernelResult setClockKernel(GlpRuntime rt, List<Object?> args) {
   return BodyKernelResult.success;
 }
 
-/// `'_info'(M?, N)`: the reading of the measure M of the running machine, an
-/// integer; info/2, after FCP's guard info/2 (Savannah/Logix/info_constants.cp
-/// of FCP).  `cpu_time`, `memory` and `peak_memory` are of the operating-system
-/// process that runs the machine, and `reductions` and `heap` of the machine.
-/// It aborts on another measure, and on cpu_time where the platform has no
-/// clock of the processor time ([processorTime]).
+/// C's clock(): the processor time of the process, in microseconds.
+final int Function() _clock = ffi.DynamicLibrary.process()
+    .lookupFunction<ffi.Long Function(), int Function()>('clock');
+
+/// `'_info'(M?, N)`: N is the present value of the measure M of the machine.
 BodyKernelResult infoKernel(GlpRuntime rt, List<Object?> args) {
-  if (args.length != 2) {
-    return kernelAbort('[ABORT] info/2: expected 2 arguments, got ${args.length}');
-  }
   final m = _deref(rt, args[0]);
-  final int? reading;
-  switch (m is ConstTerm ? m.value : null) {
-    case 'cpu_time':
-      reading = processorTime();
-      if (reading == null) {
-        return kernelAbort('[ABORT] info/2: this platform has no clock of the processor time');
-      }
-    case 'memory':
-      reading = ProcessInfo.currentRss;
-    case 'peak_memory':
-      reading = ProcessInfo.maxRss;
-    case 'reductions':
-      reading = rt.reductionsMade;
-    case 'heap':
-      reading = rt.heap.HP;
-    default:
-      return kernelAbort('[ABORT] info/2: $m is not a measure');
-  }
-  return bindResult(rt, args[1], reading, kernel: 'info/2');
+  final value = switch (m is ConstTerm ? m.value : null) {
+    'cpu_time' => _clock(),
+    'peak_memory' => ProcessInfo.maxRss,
+    'reductions' => rt.reductions,
+    'heap' => rt.heap.HP,
+    _ => null,
+  };
+  return value == null
+      ? kernelAbort('[ABORT] info/2: $m is not a measure')
+      : bindResult(rt, args[1], value, kernel: 'info/2');
 }
 
 /// `_self_module`/1 — module-as-value, producer half; the kernel behind the

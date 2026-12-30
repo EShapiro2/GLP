@@ -407,16 +407,6 @@ class RunnerContext {
   String? goalProcName;  // Procedure name for delayed head formatting
   void Function(int goalId, String head, String body)? onReduction;
 
-  /// The reductions of this run, one at its proceed and one at each tail call,
-  /// counted whether or not the run is traced: a run may make several, up to
-  /// the tail-recursion budget (machine_state.dart, tailRecursionBudgetInit),
-  /// and a run that suspends or fails before it commits to a clause makes none.
-  int reductions = 0;
-
-  /// Whether this run reduced its goal: the scheduler reads it after the run
-  /// to tell a goal that reduced from one that failed.
-  bool get reduced => reductions > 0;
-
   /// Whether this run keeps the reduction trace.  The scheduler passes
   /// [onReduction] and [goalHead] only when it traces, and a goal is formatted
   /// only for the trace, so a run that is not traced formats no goal.
@@ -486,7 +476,6 @@ class RunnerContext {
     U.touched = false;
     argSlots.clear();
     spawnedGoals.clear();
-    reductions = 0;
     E = null;
     CP = null;
     _nextVoidVar = -3;
@@ -2523,7 +2512,7 @@ mixin OpExecutors {
   /// `proceed` (0x05): the clause body has been launched (or the goal is a
   /// fact); fire the reduction trace callback, then terminate this goal run.
   StepOutcome execProceed(RunnerContext cx) {
-    cx.reductions++;
+    cx.rt.reductions++;
     if (cx.tracing) {
       final body = cx.spawnedGoals.isEmpty ? 'true' : cx.spawnedGoals.join(', ');
       cx.onReduction!(cx.goalId, cx.reformatHead(), body);
