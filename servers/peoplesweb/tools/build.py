@@ -584,7 +584,7 @@ cat = {n: contract_text(p) for n, p in texts.items()}
 # its title line first (calculus/tools/spheres.py).
 for n in BASES:
     # Its owner and its paper are those of the contract of its name on main.
-    cat[n]['meta'] = contract_text(MAIN_TEXTS[n])['meta'] if n in MAIN_TEXTS else []
+    cat[n]['meta'] = contract_text(MAIN_TEXTS[n])['meta'] if n in MAIN_TEXTS else ['% Owner: ' + owners[n]] if owners.get(n) else []
 if ALONE or BASES:
     for n in cat if ALONE else BASES | VILL:
         lp = os.path.join(os.path.dirname(texts[n]), 'logic-pragmas.txt')
