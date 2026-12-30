@@ -438,6 +438,36 @@ class ByteRunner with OpExecutors implements GoalRunner {
     return (op: ins.op, next: ins.next, a: ins.a, b: ins.b, pol: ins.pol, k: ins.k);
   }
 
+  /// Whether a goal's clause is chosen by its procedure's graph
+  /// ([ClauseGraph]).  A test sets it false to have every clause tried by its
+  /// instructions, and compares.
+  static bool clauseGraphs = true;
+
+  /// The graph of each procedure a goal was run of, by the byte offset of its
+  /// entry.
+  late final List<ClauseGraph?> _graphs =
+      List<ClauseGraph?>.filled(image.code.length, null);
+
+  /// The arity of the procedure at each entry offset.
+  late final Map<int, int> _arityByPc = () {
+    final m = <int, int>{};
+    for (final s in image.symbols) {
+      if (s.compiled) m.putIfAbsent(s.codeOffset, () => s.arity);
+    }
+    return m;
+  }();
+
+  ClauseGraph _graphAt(int entry) {
+    final tries = <int>[];
+    for (var at = entry;
+        at < image.code.length && image.code[at] == Opcode.clauseTry;
+        at = nextClauseByte(at)) {
+      tries.add(at);
+    }
+    return ClauseGraph(decodedOperandsAt, _arityByPc[entry] ?? -1, tries,
+        (at) => _repeatedHeadWriters[at]);
+  }
+
   /// A constant operand as the instruction carries it: a byte string copied,
   /// as each decode once made it afresh, the rest shared, being immutable.
   static Object? _k(Object? k) => k is Uint8List ? Uint8List.fromList(k) : k;
@@ -447,7 +477,13 @@ class ByteRunner with OpExecutors implements GoalRunner {
     final decoded = _decoded;
     final clauseKeys = _clauseKeys;
     final repeatedHeadWriters = _repeatedHeadWriters;
+    final graphs = _graphs;
     var pc = cx.kappa; // byte offset of the goal's entry instruction
+    // The graph of the procedure being run, and whether its clauses are tried
+    // by their instructions from the first, the graph having left the goal to
+    // them.
+    ClauseGraph? graph;
+    var byInstructions = !clauseGraphs;
     // The indexed argument of the goal, dereferenced, for the procedure being
     // tried: read at its first indexed clause, and again after a tail call,
     // which gives the goal new arguments.
@@ -473,40 +509,33 @@ class ByteRunner with OpExecutors implements GoalRunner {
       switch (ins.op) {
         // ===== Clause control =====
         case Opcode.clauseTry:
-          if (choosing) {
-            // The entry of a procedure, or the clause after one whose
-            // instructions ran for the graph.
-            final graph = cx.choice.resumes ? chosenBy : graphs[opStart];
-            if (graph == null && !entered) {
-              entered = true;
-              chosenBy = _graphAt(opStart);
-              if (chosenBy == null) {
-                choosing = false;
-              } else {
+          // The choice by the procedure's graph, at the goal's entry and after
+          // a clause whose instructions the graph left the decision to.
+          if (cx.choice.resumes ||
+              !byInstructions && opStart == cx.kappa) {
+            if (!cx.choice.resumes) graph = graphs[opStart] ??= _graphAt(opStart);
+            if (graph!.usable) {
+              final at = graph.choose(cx);
+              if (at >= 0) {
+                if (cx.choice.resumes) {
+                  execClauseTry(cx);
+                  cx.repeatedHeadWriters = repeatedHeadWriters[at];
+                  opStart = at;
+                  pc = (decoded[at] ??= _decodeAt(at)).next;
+                } else {
+                  pc = at; // the body of the clause selected
+                }
                 continue;
               }
-            } else if (graph != null) {
-              entered = true;
-              chosenBy = graph;
-              final at = graph.choose(cx);
               if (at == ClauseGraph.undecided) {
                 return execNoMoreClauses(cx).kind == StepKind.suspended
                     ? RunResult.suspended
                     : RunResult.terminated;
               }
-              if (at == ClauseGraph.bail) {
-                choosing = false;
-                pc = cx.kappa;
-                continue;
-              }
-              pc = at;
-              if (!cx.choice.resumes) continue; // the selected clause's body
-              // A clause whose instructions decide it.
-              execClauseTry(cx);
-              cx.repeatedHeadWriters = repeatedHeadWriters[pc];
-              pc = (decoded[pc] ??= _decodeAt(pc)).next;
-              continue;
             }
+            // Its instructions try the goal from this clause on: every clause
+            // before it was decided by its own.
+            byInstructions = true;
           }
           final key = clauseKeys[opStart];
           if (key != null) {
@@ -704,6 +733,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
             if (result != null) return result;
             if (nextPc != null) {
               indexedSlot = -1;
+              byInstructions = !clauseGraphs;
+              cx.choice.leave();
               pc = nextPc;
               continue;
             }

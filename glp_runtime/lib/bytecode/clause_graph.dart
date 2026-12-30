@@ -46,6 +46,12 @@ final class _VoidPattern extends _Pattern {
   const _VoidPattern();
 }
 
+/// An occurrence of a writer the head repeats, which its instructions match
+/// against the others ([_matchRepeatedWriter]): no test of the graph fails it.
+final class _RepeatedPattern extends _Pattern {
+  const _RepeatedPattern();
+}
+
 final class _ConstPattern extends _Pattern {
   final Object? value;
   final ConstTerm term;
@@ -79,24 +85,24 @@ final class _Operand {
   final String functor;
   final List<_Operand> args;
   final String key;
-  _Operand.position(_Position this.at)
+  _Operand.ofPosition(_Position this.at)
       : kind = position,
         term = null,
         functor = '',
         args = const [],
         key = 'p${at.id}';
-  _Operand.constant(ConstTerm this.term)
+  _Operand.ofConstant(ConstTerm this.term)
       : kind = constant,
         at = null,
         functor = '',
         args = const [],
         key = 'c${term.value.runtimeType}:${term.value.toString().length}:${term.value}';
-  _Operand.structure(this.functor, this.args)
+  _Operand.ofStructure(this.functor, this.args)
       : kind = structure,
         at = null,
         term = null,
         key = 's${functor.length}:$functor(${args.map((a) => a.key).join(',')})';
-  _Operand.unknown()
+  _Operand.ofUnknown()
       : kind = unknown,
         at = null,
         term = null,
@@ -117,8 +123,8 @@ final class _Operand {
 
   /// This operand where the positions [skipped] says so are unknown.
   _Operand withUnknown(bool Function(_Position) skipped) => switch (kind) {
-        position => skipped(at!) ? _Operand.unknown() : this,
-        structure => _Operand.structure(
+        position => skipped(at!) ? _Operand.ofUnknown() : this,
+        structure => _Operand.ofStructure(
             functor, [for (final a in args) a.withUnknown(skipped)]),
         _ => this,
       };
@@ -155,8 +161,14 @@ final class _GraphClause {
 
   /// Whether its own instructions decide it once its patterns do not fail.
   final bool runs;
+
+  /// The place of each position of its head in the order of its instructions.
+  final Map<int, int> places;
+
+  /// The place among its guards of each that suspended, by the guard's slot.
+  final Map<int, int> guardPlaces = {};
   _GraphClause(this.number, this.tryAt, this.bodyAt, this.head, this.guards,
-      this.runs);
+      this.places, this.runs);
 }
 
 /// A pattern to be tested at a position.
@@ -169,7 +181,8 @@ final class _HeadTest {
 /// A clause still in question at a node: the tests it has left, the positions
 /// where its head gives an unbound writer of the goal a term ([written]), and
 /// what it suspends on ([waits]: a position's reader as the position's number,
-/// and a guard's readers as -1 less the guard's slot).
+/// and a guard's readers as -1 less the guard's slot), in the order in which its
+/// instructions suspend.
 final class _Live {
   final _GraphClause clause;
   final List<_HeadTest> head;
@@ -177,6 +190,28 @@ final class _Live {
   final List<int> written;
   final List<int> waits;
   _Live(this.clause, this.head, this.guards, this.written, this.waits);
+
+  /// [waits] with the reader of the head's position [at] among them.
+  List<int> waitsAt(int at) {
+    final place = clause.places[at]!;
+    var i = 0;
+    while (i < waits.length && waits[i] >= 0 && clause.places[waits[i]]! < place) {
+      i++;
+    }
+    return [...waits.take(i), at, ...waits.skip(i)];
+  }
+
+  /// [among] with the readers of the guard at [place] among the clause's
+  /// guards, left in [slot], among them.
+  List<int> waitsOf(int slot, int place, List<int> among) {
+    clause.guardPlaces[slot] = place;
+    var i = 0;
+    while (i < among.length &&
+        (among[i] >= 0 || clause.guardPlaces[-1 - among[i]]! < place)) {
+      i++;
+    }
+    return [...among.take(i), -1 - slot, ...among.skip(i)];
+  }
 
   late final String key = '${clause.number}'
       ':${head.map((h) => h.at.id).join(',')}'
@@ -203,15 +238,15 @@ final class _HeadStep {
   static const int load = 0, cell = 1, assignConst = 2, assignStruct = 3,
       assignVar = 4, bindVar = 5;
   final int kind;
-  final int parent;
-  final int index;
+
+  /// The position it concerns ([_Position.id]).
+  final int at;
   final int varIndex;
   final _ConstPattern? constant;
   final _StructPattern? struct;
   _HeadStep(this.kind, _Position at,
       {this.varIndex = -1, this.constant, this.struct})
-      : parent = at.parent,
-        index = at.index;
+      : at = at.id;
 }
 
 /// A node of the graph.
@@ -228,9 +263,9 @@ final class _Node {
   int id = -1;
   int parent = -1;
   int index = 0;
-  List<Object?> constants = const [];
-  List<String> functors = const [];
-  List<int> arities = const [];
+  List<Object?> constants = _noTerms;
+  List<String> functors = _noNames;
+  List<int> arities = _noNumbers;
   Map<Object?, int>? constantIndex;
   Map<String, List<int>>? functorIndex;
   bool testsConstants = false;
@@ -239,14 +274,18 @@ final class _Node {
 
   // The successors of an outcome by its number: of a guard, and of a select
   // where the term is none of its constants and structures.
-  List<_Node?> next = const [];
+  List<_Node?> next = _noNodes;
 
-  // modes: the positions whose variable patterns are tested, and whether each
-  // needs an unbound writer of the goal; where none has one, [readersOnly].
-  List<int> modeIds = const [];
-  List<int> modeParents = const [];
-  List<int> modeIndexes = const [];
-  List<bool> modeWriters = const [];
+  // modes: the positions whose variable patterns are tested, and what each
+  // needs: an unbound writer of the goal ([wantsWriter]), or a term or a
+  // reader, which a clause variable holds ([wantsTerm]) or none does
+  // ([wantsNone]), or what no test decides ([wantsNothing]).
+  static const int wantsNone = 0, wantsTerm = 1, wantsWriter = 2,
+      wantsNothing = 3;
+  List<int> modeIds = _noNumbers;
+  List<int> modeParents = _noNumbers;
+  List<int> modeIndexes = _noNumbers;
+  List<int> modeWants = _noNumbers;
 
   // guard: the test, its slot, and its name for a call.
   _GuardTest? test;
@@ -254,14 +293,23 @@ final class _Node {
 
   // commit, run: the clause.  end, run: the readers to suspend on.
   _GraphClause? clause;
-  List<_HeadStep> steps = const [];
-  List<int> waits = const [];
+  List<_HeadStep> steps = _noSteps;
+  List<int> waits = _noNumbers;
+
+  // Every list of a node is of a fixed length, one class of list, which the
+  // compiler then reads with no call.
+  static final List<Object?> _noTerms = List.filled(0, null);
+  static final List<String> _noNames = List.filled(0, '');
+  static final List<int> _noNumbers = List.filled(0, 0);
+  static final List<_Node?> _noNodes = List.filled(0, null);
+  static final List<_HeadStep> _noSteps = List.of(const [], growable: false);
 }
 
 /// The registers of a choice, in the goal's [RunnerContext].
 final class ChoiceRegisters {
-  /// The term at each position of the graph a node came to, dereferenced; a
-  /// reader unbound or a writer unbound as the occurrence the goal holds.
+  /// The term at each position of the graph a node came to, dereferenced
+  /// there and nowhere after; an unbound reader or writer as the occurrence
+  /// the goal holds.
   List<Object?> values = List<Object?>.filled(16, null);
   int _used = 0;
 
@@ -276,22 +324,30 @@ final class ChoiceRegisters {
 
   bool get resumes => _resume != null;
 
+  /// The goal goes on to another procedure.
+  void leave() => _resume = null;
+
   void clear() {
     _resume = null;
-    if (_used > 0) {
-      values.fillRange(0, _used, null);
-      _used = 0;
+    final v = values;
+    for (var i = 0; i < _used; i++) {
+      v[i] = null;
     }
+    _used = 0;
   }
 
-  void _reserve(int positions, int slots) {
+  CellSet _readersOf(int slot) {
+    while (guardReaders.length <= slot) {
+      guardReaders.add(CellSet());
+    }
+    return guardReaders[slot];
+  }
+
+  void _reserve(int positions) {
     if (values.length < positions) {
       values = List<Object?>.filled(2 * positions, null);
     }
-    _used = positions;
-    while (guardReaders.length < slots) {
-      guardReaders.add(CellSet());
-    }
+    if (positions > _used) _used = positions;
   }
 }
 
@@ -357,7 +413,9 @@ class _ClauseReader {
     // Each clause variable: the position of its writer among the head's.
     final writers = <int, _Position>{};
     final readers = <int>{};
+    final places = <int, int>{};
     void walk(_Pattern p, _Position at) {
+      places[at.id] = places.length;
       if (p is _VarPattern) {
         if (p.isReader) {
           if (!readers.add(p.varIndex)) runs = true;
@@ -376,19 +434,32 @@ class _ClauseReader {
     for (var i = 0; i < arity; i++) {
       walk(patterns[i], graph._position(-1, i));
     }
-    if (repeated != null) runs = true;
+    if (repeated != null) {
+      runs = true;
+      _Pattern open(_Pattern p) => switch (p) {
+            _VarPattern(isReader: false) when repeated.contains(p.varIndex) =>
+              const _RepeatedPattern(),
+            _StructPattern() =>
+              _StructPattern(p.functor, [for (final a in p.args) open(a)]),
+            _ => p,
+          };
+      for (var i = 0; i < arity; i++) {
+        patterns[i] = open(patterns[i]);
+      }
+    }
 
     final guards = <_GuardTest>[];
     final slots = <int, _Operand>{};
     _Operand? variable(int v) {
       final w = writers[v];
-      return w == null ? null : _Operand.position(w);
+      return w == null ? null : _Operand.ofPosition(w);
     }
 
     while (!runs) {
       final ins = at(pc);
       if (ins.op == Opcode.commit) {
-        return _GraphClause(number, tryAt, ins.next, patterns, guards, false);
+        return _GraphClause(
+            number, tryAt, ins.next, patterns, guards, places, false);
       }
       switch (ins.op) {
         case Opcode.otherwise:
@@ -437,7 +508,8 @@ class _ClauseReader {
           if (!slot) runs = true;
       }
     }
-    return _GraphClause(number, tryAt, -1, patterns, const [], true);
+    return _GraphClause(
+        number, tryAt, -1, patterns, const [], places, true);
   }
 
   static _GuardTest? _guardTest(String name, List<_Operand> operands) {
@@ -522,11 +594,11 @@ class _ClauseReader {
         return true;
       case Opcode.putBoundConst:
         if (!_plain(ins.k)) return false;
-        slots[ins.a] = _Operand.constant(ConstTerm(ins.k));
+        slots[ins.a] = _Operand.ofConstant(ConstTerm(ins.k));
         pc = ins.next;
         return true;
       case Opcode.putBoundNil:
-        slots[ins.a] = _Operand.constant(ConstTerm(nil));
+        slots[ins.a] = _Operand.ofConstant(ConstTerm(nil));
         pc = ins.next;
         return true;
       case Opcode.putStructure:
@@ -556,7 +628,7 @@ class _ClauseReader {
         case Opcode.unifyConstant:
         case Opcode.setConstant:
           if (!_plain(ins.k)) return null;
-          args.add(_Operand.constant(ConstTerm(ins.k)));
+          args.add(_Operand.ofConstant(ConstTerm(ins.k)));
           pc = ins.next;
         case Opcode.putStructure:
           final o = _built(variable, depth + 1);
@@ -566,7 +638,7 @@ class _ClauseReader {
           return null;
       }
     }
-    return _Operand.structure(open.k as String, args);
+    return _Operand.ofStructure(open.k as String, args);
   }
 }
 
@@ -603,6 +675,10 @@ final class ClauseGraph {
   /// back or the procedure has nothing to choose by.
   ClauseGraph(DecodedAt at, int arity, List<int> tries,
       Set<int>? Function(int tryAt) repeatedWriters) {
+    if (arity < 0) {
+      _root = null;
+      return;
+    }
     final live = <_Live>[];
     for (final tryAt in tries) {
       final clause = _ClauseReader(this, at, arity, tryAt)
@@ -639,7 +715,7 @@ final class ClauseGraph {
     var s = state;
     while (true) {
       if (s.live.isEmpty) {
-        return _made(_Node.end, s, (n) => n.waits = s.waits);
+        return _made(_Node.end, s, (n) => n.waits = _fixed(s.waits));
       }
       final first = s.live.first;
       final clause = first.clause;
@@ -647,8 +723,8 @@ final class ClauseGraph {
       if (clause.runs) {
         return _made(_Node.run, s, (n) {
           n.clause = clause;
-          n.waits = s.waits;
-          n.next = [null];
+          n.waits = _fixed(s.waits);
+          n.next = List.filled(1, null);
         });
       }
       if (first.guards.isNotEmpty) {
@@ -660,7 +736,7 @@ final class ClauseGraph {
             continue;
           }
           if (s.ran) {
-            return _made(_Node.dynamicOtherwise, s, (n) => n.next = [null, null]);
+            return _made(_Node.dynamicOtherwise, s, (n) => n.next = List.filled(2, null));
           }
           s = _State([_afterGuard(first, first.waits), ...s.live.skip(1)],
               s.waits, s.suspended, s.ran);
@@ -673,7 +749,7 @@ final class ClauseGraph {
           // form no node decides.
           final runs = _Live(
               _GraphClause(clause.number, clause.tryAt, -1, clause.head,
-                  const [], true),
+                  const [], clause.places, true),
               const [], const [], first.written, const []);
           s = _State([runs, ...s.live.skip(1)], s.waits, s.suspended, s.ran);
           continue;
@@ -703,7 +779,7 @@ final class ClauseGraph {
       }
       return _made(_Node.commit, _State([first], const [], false, false), (n) {
         n.clause = clause;
-        n.steps = _stepsOf(first);
+        n.steps = _fixed(_stepsOf(first));
       });
     }
   }
@@ -718,6 +794,8 @@ final class ClauseGraph {
     _nodes[key] = node;
     return node;
   }
+
+  static List<T> _fixed<T>(List<T> list) => List<T>.of(list, growable: false);
 
   static _Live _afterGuard(_Live l, List<int> waits) =>
       _Live(l.clause, l.head, l.guards.sublist(1), l.written, waits);
@@ -836,9 +914,9 @@ final class ClauseGraph {
             }
           }
         }
-        n.constants = constants;
-        n.functors = functors;
-        n.arities = arities;
+        n.constants = _fixed(constants);
+        n.functors = _fixed(functors);
+        n.arities = _fixed(arities);
         if (constants.length > 6) {
           n.constantIndex = {
             for (var i = 0; i < constants.length; i++) constants[i]: i
@@ -857,14 +935,22 @@ final class ClauseGraph {
       });
     }
     return _made(_Node.modes, s, (n) {
-      n.modeIds = [for (final t in first.head) t.at.id];
-      n.modeParents = [for (final t in first.head) t.at.parent];
-      n.modeIndexes = [for (final t in first.head) t.at.index];
-      n.modeWriters = [
+      n.modeIds = _fixed([for (final t in first.head) t.at.id]);
+      n.modeParents = _fixed([for (final t in first.head) t.at.parent]);
+      n.modeIndexes = _fixed([for (final t in first.head) t.at.index]);
+      n.modeWants = _fixed([
         for (final t in first.head)
-          t.pattern is _VarPattern && (t.pattern as _VarPattern).isReader
-      ];
-      n.next = [null];
+          switch (t.pattern) {
+            _VarPattern(isReader: true) => _Node.wantsWriter,
+            _VarPattern() => _Node.wantsTerm,
+            _RepeatedPattern() => _Node.wantsNothing,
+            _ => s.live.any((l) => l.head.any((u) =>
+                    u.at.id == t.at.id && u.pattern is _VarPattern))
+                ? _Node.wantsTerm
+                : _Node.wantsNone,
+          }
+      ]);
+      n.next = List.filled(1, null);
     });
   }
 
@@ -895,7 +981,7 @@ final class ClauseGraph {
         return _Live(l.clause, rest, l.guards,
             gives ? [...l.written, at] : l.written, l.waits);
       case _Answer.suspends:
-        return _Live(l.clause, rest, l.guards, l.written, [...l.waits, at]);
+        return _Live(l.clause, rest, l.guards, l.written, l.waitsAt(at));
     }
   }
 
@@ -908,6 +994,7 @@ final class ClauseGraph {
   /// place), a structure ([functor] its place), or another outcome ([other]).
   _Node _selected(_Node n, {int constant = -1, int functor = -1, int other = -1}) {
     _Answer answer(_Pattern p) {
+      if (p is _RepeatedPattern) return _Answer.holds;
       if (p is _VarPattern) {
         return p.isReader == (other == _writer) ? _Answer.holds : _Answer.fails;
       }
@@ -940,10 +1027,16 @@ final class ClauseGraph {
     return _advance(n.state!, (l) {
       _Live? after = l;
       for (var i = 0; i < n.modeIds.length && after != null; i++) {
-        final writer = n.modeWriters[i];
+        final writer = n.modeWants[i] == _Node.wantsWriter;
         final at = n.modeIds[i];
         final test = after.head.where((t) => t.at.id == at).firstOrNull;
         if (test == null) continue;
+        if (n.modeWants[i] == _Node.wantsNothing) {
+          if (test.pattern is _RepeatedPattern) {
+            after = _afterHead(after, at, (_) => _Answer.holds);
+          }
+          continue;
+        }
         // What a constant or a structure meets there is not known, but where
         // the goal has a writer.
         if (!writer &&
@@ -990,7 +1083,9 @@ final class ClauseGraph {
           case _Answer.holds:
             break;
           case _Answer.suspends:
-            if (!waits.contains(-1 - slot)) waits = [...waits, -1 - slot];
+            if (!waits.contains(-1 - slot)) {
+              waits = l.waitsOf(slot, l.clause.guards.indexOf(g), waits);
+            }
         }
       }
       return rest == null
@@ -1049,6 +1144,7 @@ final class ClauseGraph {
     void walk(_Pattern p, _Position at) {
       switch (p) {
         case _VoidPattern():
+        case _RepeatedPattern():
           break;
         case _VarPattern():
           final first = set.add(p.varIndex);
@@ -1092,7 +1188,7 @@ final class ClauseGraph {
     final registers = cx.choice;
     var n = registers._resume;
     if (n == null) {
-      registers._reserve(_positions.length, _slots.length);
+      registers._reserve(_positions.length);
       n = _root!;
     } else {
       registers._resume = null;
@@ -1191,20 +1287,31 @@ final class ClauseGraph {
             final Object? t = parent < 0
                 ? env.arg(node.modeIndexes[i])
                 : (values[parent] as StructTerm).args[node.modeIndexes[i]];
-            if (t is VarRef) {
-              final cell = t.addr;
-              if (cell.tag != CellTag.WrtTag) {
-                if (node.modeWriters[i]) return bail;
-              } else if (node.modeWriters[i]) {
-                if (!_isUnboundWriterCell(cx, cell)) return bail;
-                values[ids[i]] = t;
-              } else {
-                // A writer where the clause has one: unbound it fails the
-                // clause, and bound it stands for its value.
+            final wants = node.modeWants[i];
+            if (wants == _Node.wantsWriter) {
+              if (t is! VarRef || !_isUnboundWriterCell(cx, t.addr)) {
                 return bail;
               }
-            } else if (t == null || node.modeWriters[i]) {
+              values[ids[i]] = t;
+            } else if (wants == _Node.wantsNothing) {
+              continue;
+            } else if (t is VarRef) {
+              final cell = t.addr;
+              // A writer where the clause has one: unbound it fails the
+              // clause, and bound it stands for its value.
+              if (cell.tag == CellTag.WrtTag) return bail;
+              if (wants == _Node.wantsTerm) {
+                if (cell.tag == CellTag.ValueTag) {
+                  values[ids[i]] = cell.content;
+                } else {
+                  final v = heap.derefAddr(cell);
+                  values[ids[i]] = v is VarRef ? t : v;
+                }
+              }
+            } else if (t == null) {
               return bail;
+            } else {
+              values[ids[i]] = t;
             }
           }
           n = node.next[0] ??= _moded(node);
@@ -1268,21 +1375,18 @@ final class ClauseGraph {
     }
   }
 
-  static Object? _termAt(RunnerContext cx, int parent, int index) => parent < 0
-      ? cx.env.arg(index)
-      : (cx.choice.values[parent] as StructTerm).args[index];
-
   /// Do the head steps of the selected clause: its variables loaded, and the
   /// goal's writers assigned in σ̂w.
   static void _match(RunnerContext cx, List<_HeadStep> steps) {
     final heap = cx.rt.heap;
     final vars = cx.clauseVars;
+    final values = cx.choice.values;
     for (var i = 0; i < steps.length; i++) {
       final step = steps[i];
-      final t = _termAt(cx, step.parent, step.index);
+      final t = values[step.at];
       switch (step.kind) {
         case _HeadStep.load:
-          vars[step.varIndex] = _loaded(heap, t, step.parent < 0);
+          vars[step.varIndex] = t;
         case _HeadStep.cell:
           vars[step.varIndex] = (t as VarRef).addr;
         case _HeadStep.assignConst:
@@ -1300,26 +1404,9 @@ final class ClauseGraph {
                   : held;
         case _HeadStep.bindVar:
           final held = vars[step.varIndex];
-          final cell = held is VarRef ? held.addr : held as HeapCell;
-          cx.sigmaHat[cell] = _loaded(heap, t, step.parent < 0);
+          cx.sigmaHat[held is VarRef ? held.addr : held as HeapCell] = t;
       }
     }
-  }
-
-  /// What a head writer holds that meets [t], as `get_variable` and
-  /// `unify_variable` have it: the value of a reader that is bound, and else
-  /// the occurrence itself.
-  @pragma('vm:prefer-inline')
-  static Object? _loaded(HeapFCP heap, Object? t, bool argument) {
-    if (t is VarRef) {
-      final cell = t.addr;
-      if (cell.tag == CellTag.RoTag) {
-        final v = heap.derefAddr(cell);
-        return v is VarRef ? t : v;
-      }
-      if (!argument && cell.tag == CellTag.ValueTag) return cell.content;
-    }
-    return t;
   }
 
   /// Assign the goal's writer [writer] the structure of [pattern], in σ̂w.
@@ -1340,7 +1427,9 @@ final class ClauseGraph {
       final p = args[i];
       terms[i] = switch (p) {
         _VarPattern() => _placed(cx, p.varIndex, p.isReader),
-        _VoidPattern() => VarRef(cx.rt.heap.allocateVariable().$1),
+        _VoidPattern() ||
+        _RepeatedPattern() =>
+          VarRef(cx.rt.heap.allocateVariable().$1),
         _ConstPattern() => p.term,
         _StructPattern() => _built(cx, p),
       };
@@ -1399,7 +1488,7 @@ final class ClauseGraph {
   /// to decide.  The readers it suspends on are left in its slot.
   int _decide(RunnerContext cx, _Node n) {
     final g = n.test!;
-    final readers = cx.choice.guardReaders[n.slot];
+    final readers = cx.choice._readersOf(n.slot);
     if (readers.isNotEmpty) readers.clear();
     final operands = g.operands;
     final int outcome;
@@ -1421,9 +1510,7 @@ final class ClauseGraph {
         if (readers.isEmpty) return _waitingUnknown;
         outcome = _waiting;
       case _GuardTest.type:
-        final at = operands[0].at!;
-        final t = _termAt(cx, at.parent, at.index);
-        final v = _valueOf(cx.rt.heap, t);
+        final v = cx.choice.values[operands[0].at!.id];
         if (v is ConstTerm) {
           final value = v.value;
           if (value is int) return _integer;
@@ -1446,12 +1533,10 @@ final class ClauseGraph {
         return v is MutualRefTerm ? _mutualRef : -1;
       case _GuardTest.ground:
       case _GuardTest.noReaders:
-        final at = operands[0].at!;
-        final t = _termAt(cx, at.parent, at.index);
+        final t = cx.choice.values[operands[0].at!.id];
         final ground = g.kind == _GuardTest.ground;
         if (groundTestObserver == null) {
-          final v = _valueOf(cx.rt.heap, t);
-          if (v is ConstTerm || v is StructTerm && v.groundMark) return _true;
+          if (t is ConstTerm || t is StructTerm && t.groundMark) return _true;
         }
         final vars = _termVariables(cx, t, mark: ground);
         if (ground) {
@@ -1465,9 +1550,8 @@ final class ClauseGraph {
         final x = operands[0], y = operands[1];
         if (x.kind != _Operand.unknown && y.kind != _Operand.unknown) {
           final a = _operandTerm(cx, x), b = _operandTerm(cx, y);
-          final va = _valueOf(cx.rt.heap, a), vb = _valueOf(cx.rt.heap, b);
-          if (va is ConstTerm && vb is ConstTerm) {
-            return va.value == vb.value ? _true : _false;
+          if (a is ConstTerm && b is ConstTerm) {
+            return a.value == b.value ? _true : _false;
           }
           final (decision, met) = _decideGroundEquality(a, b, cx);
           if (decision == _GroundEquality.equal) return _true;
@@ -1475,8 +1559,7 @@ final class ClauseGraph {
           readers.addCells(met);
         } else {
           final known = x.kind == _Operand.unknown ? y : x;
-          final t = _operandTerm(cx, known);
-          final v = _valueOf(cx.rt.heap, t);
+          final v = _operandTerm(cx, known);
           if (v is VarRef) {
             if (!cx.rt.heap.isReader(v.addr)) return _false;
             readers.add(v.addr);
@@ -1525,21 +1608,10 @@ final class ClauseGraph {
     return false;
   }
 
-  /// [t], its bindings followed: a value, or [t] itself where it is unbound.
-  @pragma('vm:prefer-inline')
-  static Object? _valueOf(HeapFCP heap, Object? t) {
-    if (t is! VarRef) return t;
-    final cell = t.addr;
-    if (cell.tag == CellTag.ValueTag) return cell.content;
-    final v = heap.derefAddr(cell);
-    return v is VarRef ? t : v;
-  }
-
   static Term _operandTerm(RunnerContext cx, _Operand o) {
     switch (o.kind) {
       case _Operand.position:
-        final at = o.at!;
-        return _termAt(cx, at.parent, at.index) as Term;
+        return cx.choice.values[o.at!.id] as Term;
       case _Operand.constant:
         return o.term!;
       default:
@@ -1554,8 +1626,7 @@ final class ClauseGraph {
   num? _number(RunnerContext cx, _Operand o, CellSet readers) {
     switch (o.kind) {
       case _Operand.position:
-        final at = o.at!;
-        final v = _valueOf(cx.rt.heap, _termAt(cx, at.parent, at.index));
+        final v = cx.choice.values[o.at!.id];
         if (v is ConstTerm) {
           final value = v.value;
           if (value is num) return value;

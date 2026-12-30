@@ -76,7 +76,7 @@ class CallEnv {
   CallEnv.ofList(List<Term?> args) : _args = args;
 
   static List<Term?> _listOf(Map<int, Term>? args) {
-    if (args == null || args.isEmpty) return const <Term?>[];
+    if (args == null || args.isEmpty) return List<Term?>.filled(0, null);
     var n = 0;
     for (final slot in args.keys) {
       if (slot >= n) n = slot + 1;
@@ -137,28 +137,39 @@ class CallEnv {
 /// register never written gives null.  [clear] empties the registers written
 /// since the last clear and nothing more.
 class RegisterFile {
-  List<Term?> _r = List<Term?>.filled(8, null, growable: true);
+  // Of a fixed length and replaced where it grows, as the arrays of
+  // [ClauseVars] are: one class of list, which the compiler reads and writes
+  // with no call.
+  List<Term?> _r = List<Term?>.filled(8, null);
   int _hi = 0;
 
   Term? operator [](int i) => i < _r.length ? _r[i] : null;
 
   void operator []=(int i, Term? v) {
     if (i >= _r.length) {
-      _r.length = 2 * i + 8;
+      _r = List<Term?>.filled(2 * i + 8, null)..setRange(0, _r.length, _r);
     }
     _r[i] = v;
     if (i >= _hi) _hi = i + 1;
   }
 
   void clear() {
-    if (_hi == 0) return;
-    _r.fillRange(0, _hi, null);
+    final r = _r;
+    for (var i = 0; i < _hi; i++) {
+      r[i] = null;
+    }
     _hi = 0;
   }
 
   /// The registers written since the last clear, 0 to the highest, as a new
   /// list: a goal's arguments, to become its [CallEnv].
-  List<Term?> toList() => List<Term?>.of(_r.getRange(0, _hi), growable: false);
+  List<Term?> toList() {
+    final list = List<Term?>.filled(_hi, null);
+    for (var i = 0; i < _hi; i++) {
+      list[i] = _r[i];
+    }
+    return list;
+  }
 }
 
 /// The clause's variable registers by index ([RunnerContext.clauseVars]):
@@ -168,8 +179,8 @@ class RegisterFile {
 /// doubling when it grows; a
 /// register never written, or removed, reads null.
 class ClauseVars {
-  List<Object?> _pos = List<Object?>.filled(16, null, growable: true);
-  List<Object?> _neg = List<Object?>.filled(8, null, growable: true);
+  List<Object?> _pos = List<Object?>.filled(16, null);
+  List<Object?> _neg = List<Object?>.filled(8, null);
   int _hiPos = 0;
   int _hiNeg = 0;
 
@@ -181,16 +192,19 @@ class ClauseVars {
 
   void operator []=(int i, Object? v) {
     if (i >= 0) {
-      if (i >= _pos.length) _pos.length = 2 * i + 16;
+      if (i >= _pos.length) _pos = _longer(_pos, 2 * i + 16);
       _pos[i] = v;
       if (i >= _hiPos) _hiPos = i + 1;
     } else {
       final j = -1 - i;
-      if (j >= _neg.length) _neg.length = 2 * j + 8;
+      if (j >= _neg.length) _neg = _longer(_neg, 2 * j + 8);
       _neg[j] = v;
       if (j >= _hiNeg) _hiNeg = j + 1;
     }
   }
+
+  static List<Object?> _longer(List<Object?> list, int length) =>
+      List<Object?>.filled(length, null)..setRange(0, list.length, list);
 
   bool containsKey(int i) => this[i] != null;
 
@@ -199,14 +213,16 @@ class ClauseVars {
   }
 
   void clear() {
-    if (_hiPos > 0) {
-      _pos.fillRange(0, _hiPos, null);
-      _hiPos = 0;
+    final pos = _pos;
+    for (var i = 0; i < _hiPos; i++) {
+      pos[i] = null;
     }
-    if (_hiNeg > 0) {
-      _neg.fillRange(0, _hiNeg, null);
-      _hiNeg = 0;
+    _hiPos = 0;
+    final neg = _neg;
+    for (var i = 0; i < _hiNeg; i++) {
+      neg[i] = null;
     }
+    _hiNeg = 0;
   }
 }
 
