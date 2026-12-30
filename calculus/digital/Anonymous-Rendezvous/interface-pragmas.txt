@@ -1,6 +1,6 @@
 Anonymous Rendezvous
 Interface pragmas.
 Look: 🛰️, network
-Meet: Alice [Make key] <key>
+Meet: Alice [Make key]
   Alice [Learn key] <pair>
   Alice [Present]
