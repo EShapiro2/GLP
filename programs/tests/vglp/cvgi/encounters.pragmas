@@ -1,0 +1,9 @@
+%% What the pragmas say.
+button(digital_encounters, digital_encounters_1, 'Alice', [field(person, 'Bob', met, person)], [ask('Bob', [w('Alice'), s, w(wishes), s, w(that), s, w(you), s, w(know), s, w(each), s, w(other), p('.')])])
+button(digital_encounters, digital_encounters_2, 'Alice', [], [ask('Bob', [w('Alice'), s, w(asks), s, w(to), s, w(introduce), s, w('Carol'), s, w(to), s, w(you), p('.')])])
+found_by(digital_encounters_3)
+found_by(digital_encounters_4)
+button(digital_encounters, digital_encounters_5, 'Alice', [], [])
+button(digital_encounters, digital_encounters_6, 'Alice', [], [])
+stand(digital_encounters_7, 'Open place', 'Close place')
+says([], [time, is_at], [])

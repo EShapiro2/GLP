@@ -1,0 +1,6 @@
+%% The algorithm of a computable phrase of Shareholding Corporation (GO; IVMAT, Appendix B, "Computable phrases", kind 2).  The phrase "z sees that the holders of a majority of the shares of z voted for m" has none yet, since z does not know who holds its shares (GO-Grassroots-Organisations, docs/open-faults-2026-12-29.md, item 30).
+imported procedure organisation#most_holders(Value?, Constant?, Values?, Store?, YesNo).
+
+%% "More than half of the directors of z voted to set u as a dividend".
+exported procedure majority_dividend(Value?, Agent?, Store?, YesNo).
+majority_dividend(U, _, St, B?) :- organisation # most_holders('Director', vote_dividend, [U?], St?, B).

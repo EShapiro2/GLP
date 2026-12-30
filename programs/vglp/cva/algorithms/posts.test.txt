@@ -1,0 +1,12 @@
+mutual(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "b"), part(server, d2), part(kind, profile), part(states, parts([part(word, man), part(word, tall)])), part(seeks, parts([part(word, baker), part(word, woman)]))]), A1). %% yes
+mutual(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "b"), part(server, d2), part(kind, profile), part(states, parts([part(word, man)])), part(seeks, parts([part(word, tall)]))]), A2). %% no
+serves(parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), parts([part(key, "a"), part(server, d1), part(kind, need), part(seeks, parts([part(word, baker)]))]), A3). %% yes
+serves(parts([part(key, "a"), part(server, d1), part(kind, need), part(seeks, parts([part(word, baker)]))]), parts([part(key, "a"), part(server, d1), part(kind, profile), part(states, parts([part(word, woman), part(word, baker)])), part(seeks, parts([part(word, man)]))]), A4). %% no
+alike(parts([part(key, "a"), part(server, d1), part(kind, loss), part(states, parts([part(word, red), part(word, bag)]))]), parts([part(key, "a"), part(server, d1), part(kind, find), part(states, parts([part(word, bag), part(word, red)]))]), A5). %% yes
+alike(parts([part(key, "a"), part(server, d1), part(kind, loss), part(states, parts([part(word, red), part(word, bag)]))]), parts([part(key, "a"), part(server, d1), part(kind, find), part(states, parts([part(word, bag)]))]), A6). %% no
+agree(time, parts([part(key, "a"), part(server, d1), part(kind, plan), part(time, 5)]), parts([part(key, "a"), part(server, d1), part(kind, plan), part(time, 5)]), A7). %% yes
+agree(time, parts([part(key, "a"), part(server, d1), part(kind, plan)]), parts([part(key, "a"), part(server, d1), part(kind, plan)]), A8). %% no
+has(kind, parts([part(key, "a"), part(server, d1), part(kind, plan)]), plan, A9). %% yes
+has(kind, p, plan, A10). %% no
+both(yes, no, A11). %% no
+either(no, yes, A12). %% yes

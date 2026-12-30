@@ -1,0 +1,50 @@
+%% The algorithms of the computable phrases of Booking (GO; IVMAT, Appendix B, "Computable phrases", kind 2).
+%% "An organisation has resources, each with slots.  ...  The bylaws name the bound, the number of outstanding bookings a participant may have."  The bylaws of an organisation that takes bookings (organisation.glp) have two more parts:
+%%   bound       the number of outstanding bookings that a participant may have.
+%%   resources   a value with one part for each resource, of the name of the resource.  A resource is a value with three parts, whole numbers of minutes: from, when its first slot of a day begins, counted from midnight UTC; length, of each slot; and slots, the number of its slots in a day.
+%% A slot is the minute at which it begins, a time of Time.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#part(Constant?, Value?, Bound).
+imported procedure atoms#number_part(Constant?, Value?, Integer?, Bound).
+imported procedure organisation#bylaw(Constant?, Store?, Bound).
+
+%% "z has the slot s of the resource r".
+exported procedure slot(Value?, Value?, Agent?, Store?, YesNo).
+slot(R, S, _, St, B?) :- resource(R?, St?, V), day_of(V?, D), is_slot(D?, S?, B).
+procedure resource(Value?, Store?, Bound).
+resource(R, St, V?) :- constant(R?) | organisation # bylaw(resources, St?, Rs), resource_in(Rs?, R?, V).
+resource(_, _, unbound) :- otherwise | true.
+procedure resource_in(Bound?, Constant?, Bound).
+resource_in(unbound, _, unbound).
+resource_in(bound(Rs), R, V?) :- atoms # part(R?, Rs?, V).
+%% The day of a resource: the minute from which its slots run, the length of a slot and the number of slots.
+Day ::= noday ; day(Integer, Integer, Integer).
+procedure day_of(Bound?, Day).
+day_of(unbound, noday).
+day_of(bound(V), D?) :- ground(V?) | atoms # number_part(from, V?, 0, F), atoms # number_part(length, V?, 1, L), atoms # number_part(slots, V?, 1, N), whole_day(F?, L?, N?, D).
+procedure whole_day(Bound?, Bound?, Bound?, Day).
+whole_day(bound(F), bound(L), bound(N), day(F?, L?, N?)) :- integer(F?), integer(L?), integer(N?) | true.
+whole_day(_, _, _, noday) :- otherwise | true.
+procedure is_slot(Day?, Value?, YesNo).
+is_slot(day(F, L, N), S, B?) :- integer(S?), integer(F?), S? >= F?, integer(L?) | O := (S? - F?) mod 1440, slot_at(O?, L?, N?, B).
+is_slot(_, _, no) :- otherwise | true.
+procedure slot_at(Integer?, Integer?, Integer?, YesNo).
+slot_at(O, L, N, yes) :- O? mod L? =:= 0, O? < L? * N? | true.
+slot_at(_, _, _, no) :- otherwise | true.
+
+%% "z sees that x has fewer outstanding bookings than the bound": "a booking is outstanding until its slot has passed or it is cancelled".  A slot has passed when it has ended by the current time of z; if z has no time, no slot has passed.
+exported procedure under_bound(Value?, Agent?, Store?, YesNo).
+under_bound(X, _, St, B?) :- ground(St?) | organisation # bylaw(bound, St?, N), atoms # rows(time, St?, Ts), atoms # rows(slot_booked, St?, Rs), outstanding(Rs?, X?, Ts?, St?, 0, K), below(K?, N?, B).
+procedure below(Integer?, Bound?, YesNo).
+below(K, bound(N), yes) :- integer(N?), K? < N? | true.
+below(_, _, no) :- otherwise | true.
+procedure outstanding(Rows?, Value?, Rows?, Store?, Integer?, Integer).
+outstanding([], _, _, _, K, K?).
+outstanding([[R, S, Y]|Rs], X, Ts, St, K, N?) :- X? =?= Y?, ground(Ts?), ground(St?) | resource(R?, St?, V), day_of(V?, D), passed(D?, S?, Ts?, P), one_more(P?, K?, K1), outstanding(Rs?, X?, Ts?, St?, K1?, N).
+outstanding([_|Rs], X, Ts, St, K, N?) :- otherwise | outstanding(Rs?, X?, Ts?, St?, K?, N).
+procedure passed(Day?, Value?, Rows?, YesNo).
+passed(day(_, L, _), S, [[T]|_], yes) :- integer(S?), integer(T?), S? + L? =< T? | true.
+passed(_, _, _, no) :- otherwise | true.
+procedure one_more(YesNo?, Integer?, Integer).
+one_more(yes, K, K?).
+one_more(no, K, N?) :- integer(K?) | N := K? + 1.

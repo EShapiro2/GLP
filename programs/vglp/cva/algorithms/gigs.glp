@@ -1,0 +1,21 @@
+%% The algorithms of the computable phrases of Gigs (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  A job is a value with the parts work, a text; deadline, a date; and the terms of a deal, price, deposit, fee and cancellation (community_network.glp).
+imported procedure atoms#number_part(Constant?, Value?, Integer?, Bound).
+imported procedure community_network#price(Value?, Bound).
+imported procedure community_network#deposit(Value?, Bound).
+imported procedure community_network#to_customer(Bound?, Value?, Bound).
+imported procedure community_network#to_provider(Bound?, Value?, Bound).
+
+%% "x sees that the deadline of the job j is e".
+exported procedure job_deadline(Value?, Bound).
+job_deadline(J, E?) :- atoms # number_part(deadline, J?, 0, E).
+
+%% "x sees that the terms of the job l set the payment at n", and "the deposit at m".
+exported procedure job_payment(Value?, Bound).
+job_payment(L, N?) :- community_network # price(L?, N).
+exported procedure job_deposit(Value?, Bound).
+job_deposit(L, M?) :- community_network # deposit(L?, M).
+%% "x sees that the customer's release of the job l on cancellation is p", and "the provider's release ... is q".
+exported procedure job_cancel_customer(Value?, Bound).
+job_cancel_customer(L, P?) :- ground(L?) | job_payment(L?, N), community_network # to_customer(N?, L?, P).
+exported procedure job_cancel_provider(Value?, Bound).
+job_cancel_provider(L, Q?) :- ground(L?) | job_payment(L?, N), community_network # to_provider(N?, L?, Q).

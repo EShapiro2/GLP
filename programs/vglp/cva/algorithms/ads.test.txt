@@ -1,0 +1,6 @@
+ad_currency(parts([part(message,"fresh bread"), part(currency,usd), part(budget,100), part(view,1), part(click,3), part(cap,6)]), R1). %% bound(usd)
+ad_budget(parts([part(message,"fresh bread"), part(currency,usd), part(budget,100), part(view,1), part(click,3), part(cap,6)]), R2). %% bound(100)
+view_price(parts([part(message,"fresh bread"), part(currency,usd), part(budget,100), part(view,1), part(click,3), part(cap,6)]), R3). %% bound(1)
+click_price(parts([part(message,"fresh bread"), part(currency,usd), part(budget,100), part(view,1), part(click,3), part(cap,6)]), R4). %% bound(3)
+ad_cap(parts([part(message,"fresh bread"), part(currency,usd), part(budget,100), part(view,1), part(click,3), part(cap,6)]), R5). %% bound(6)
+ad_cap(parts([part(cap,"6")]), R6). %% unbound

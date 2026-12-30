@@ -1,0 +1,66 @@
+%% The algorithms of the computable phrases of Mutual Credit (GO; IVMAT, Appendix B, "Computable phrases", kind 2).
+%% "A member is in the red by their coins in circulation less the other persons' coins they hold."  A member's coins in circulation are those that they issued and do not hold.  So a member is in the red by the coins that they issued less the coins of persons, their own included, that they hold.  "Giving" and "for" in a phrase are what an act takes from the member and gives to them.
+%% An organisation is not a member, and has no limit.  An issuer of whom x is a participant is an organisation, as the society is; x takes any other issuer for a person, since no atom of x says of another agent whether it is a person (GO-Grassroots-Organisations, docs/open-faults-2026-12-29.md).
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#among(Value?, Values?, YesNo).
+
+%% The most that a member may be in the red.
+procedure limit(Integer).
+limit(1000).
+
+%% "x stays in the red by at most 1000 coins giving n c-denominated y-notes of type t for m w-notes of type u".
+exported procedure red_swapping(Value?, Value?, Value?, Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+red_swapping(Y, T, _, N, W, U, M, _, St, B?) :- within(St?, [[Y?, T?, N?]], [[W?, U?, M?]], B).
+%% "... giving n c-denominated y-notes of type t", "giving n c-denominated y-coins", "giving a c-denominated y-coin for a w-coin", "giving a c-denominated y-coin" and "giving a y-coin".
+exported procedure red_giving(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+red_giving(Y, T, _, N, _, St, B?) :- within(St?, [[Y?, T?, N?]], [], B).
+exported procedure red_giving_coins(Value?, Value?, Value?, Agent?, Store?, YesNo).
+red_giving_coins(Y, _, N, _, St, B?) :- within(St?, [[Y?, coin, N?]], [], B).
+exported procedure red_redeeming(Value?, Value?, Value?, Agent?, Store?, YesNo).
+red_redeeming(Y, _, W, _, St, B?) :- within(St?, [[Y?, coin, 1]], [[W?, coin, 1]], B).
+exported procedure red_giving_coin(Value?, Value?, Agent?, Store?, YesNo).
+red_giving_coin(Y, _, _, St, B?) :- within(St?, [[Y?, coin, 1]], [], B).
+exported procedure red_giving_one(Value?, Agent?, Store?, YesNo).
+red_giving_one(Y, _, St, B?) :- within(St?, [[Y?, coin, 1]], [], B).
+
+%% Whether x is in the red by at most the limit after it gives and gets, each row an issuer, a type and a number.
+procedure within(Store?, Rows?, Rows?, YesNo).
+within(St, Gs, Ws, B?) :- ground(St?) | atoms # rows(organisation, St?, Os), within_1(Os?, St?, Gs?, Ws?, B).
+procedure within_1(Rows?, Store?, Rows?, Rows?, YesNo).
+within_1([_|_], _, _, _, yes).
+within_1([], St, Gs, Ws, B?) :- ground(St?) |
+    atoms # rows(first_counted, St?, R1), atoms # rows(notes_counted, St?, R2), atoms # rows(note, St?, R3), atoms # rows(participant, St?, R4), atoms # firsts(R4?, [], Os), copies(Os?, O1, O2, O3),
+    issued(R1?, R2?, I), held(R3?, O1?, H), moved(Gs?, O2?, 0, G), moved(Ws?, O3?, 0, W), limit(L), at_most(I?, H?, G?, W?, L?, B).
+procedure copies(Values?, Values, Values, Values).
+copies(Vs, Vs?, Vs?, Vs?) :- ground(Vs?) | true.
+procedure at_most(Integer?, Integer?, Integer?, Integer?, Integer?, YesNo).
+at_most(I, H, G, W, L, yes) :- I? - H? + G? - W? =< L? | true.
+at_most(_, _, _, _, _, no) :- otherwise | true.
+
+%% The coins that x issued: those of its first issue in each denomination, and its later ones.
+procedure issued(Rows?, Rows?, Integer).
+issued(R1, R2, I?) :- first_coins(R1?, 0, A), later_coins(R2?, A?, I).
+procedure first_coins(Rows?, Integer?, Integer).
+first_coins([[_, N]|Rs], S, Z?) :- integer(N?), integer(S?) | S1 := S? + N?, first_coins(Rs?, S1?, Z).
+first_coins([_|Rs], S, Z?) :- otherwise | first_coins(Rs?, S?, Z).
+first_coins([], S, S?).
+procedure later_coins(Rows?, Integer?, Integer).
+later_coins([[coin, _, N]|Rs], S, Z?) :- integer(N?), integer(S?) | S1 := S? + N?, later_coins(Rs?, S1?, Z).
+later_coins([_|Rs], S, Z?) :- otherwise | later_coins(Rs?, S?, Z).
+later_coins([], S, S?).
+
+%% The coins of x and of other persons that x holds, and those among the rows of what it gives or gets.  Os are the organisations.
+procedure held(Rows?, Values?, Integer).
+held(Rs, Os, H?) :- no_denomination(Rs?, Qs), moved(Qs?, Os?, 0, H).
+procedure no_denomination(Rows?, Rows).
+no_denomination([[Y, T, _, N]|Rs], [[Y?, T?, N?]|Qs?]) :- no_denomination(Rs?, Qs).
+no_denomination([_|Rs], Qs?) :- otherwise | no_denomination(Rs?, Qs).
+no_denomination([], []).
+procedure moved(Rows?, Values?, Integer?, Integer).
+moved([[Y, coin, N]|Rs], Os, S, Z?) :- integer(N?), ground(Os?) | atoms # among(Y?, Os?, O), add_person(O?, N?, S?, S1), moved(Rs?, Os?, S1?, Z).
+moved([_|Rs], Os, S, Z?) :- otherwise | moved(Rs?, Os?, S?, Z).
+moved([], _, S, S?).
+procedure add_person(YesNo?, Integer?, Integer?, Integer).
+add_person(yes, _, S, S?).
+add_person(no, N, S, Z?) :- integer(N?), integer(S?) | Z := S? + N?.

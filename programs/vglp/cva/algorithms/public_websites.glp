@@ -1,0 +1,25 @@
+%% The algorithm of the computable phrase "x has as public pages s" of Public Websites, whose owner is GW (IVMAT, Appendix B, "Computable phrases", kind 2).  The other two phrases of the contract, of adopting and of dropping by a motion, are motion phrases, and have none.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% The public pages of x are one text, which string_to_term/2 reads as the list of the pages, at(Path, Page) each, with Page the text that x signed, in the order of their paths.  The homepage is public, and has the empty path, so it is the first.  One website has one text, whatever the order of its atoms.  A person who has not opened a website has none.
+Entry   ::= at(Value, Value).
+Entries ::= [] ; [Entry | Entries].
+
+exported procedure public_pages(Agent?, Store?, Bound).
+public_pages(_, St, B?) :- ground(St?) |
+    atoms # rows(homepage, St?, Hs), atoms # rows(page, St?, Ps), with_homepage(Hs?, Ps?, B).
+
+procedure with_homepage(Rows?, Rows?, Bound).
+with_homepage([[H]|_], Ps, bound(S?)) :- in_order(Ps?, [], Es), term_to_string([at("", H?)|Es?], S).
+with_homepage(_, _, unbound) :- otherwise | true.
+
+%% The public pages of the rows, page(x,t,p,v) with no x, put in order.
+procedure in_order(Rows?, Entries?, Entries).
+in_order([], Es, Es?).
+in_order([[T, P, public]|Ps], Es, Fs?) :- place(P?, T?, Es?, Gs), in_order(Ps?, Gs?, Fs).
+in_order([_|Ps], Es, Fs?) :- otherwise | in_order(Ps?, Es?, Fs).
+
+procedure place(Value?, Value?, Entries?, Entries).
+place(P, T, [], [at(P?, T?)]).
+place(P, T, [at(Q, U)|Es], [at(Q?, U?)|Fs?]) :- Q? @< P? | place(P?, T?, Es?, Fs).
+place(P, T, [at(Q, U)|Es], [at(P?, T?), at(Q?, U?)|Es?]) :- otherwise | true.

@@ -1,0 +1,8 @@
+place_of(parts([part(place,hut), part(first,20800), part(last,20802), part(price,30), part(deposit,10), part(cancellation,90)]), R1). %% bound(hut)
+first_night(parts([part(place,hut), part(first,20800), part(last,20802), part(price,30), part(deposit,10), part(cancellation,90)]), R2). %% bound(20800)
+last_night(parts([part(place,hut), part(first,20800), part(last,20802), part(price,30), part(deposit,10), part(cancellation,90)]), R3). %% bound(20802)
+lodging_payment(parts([part(place,hut), part(first,20800), part(last,20802), part(price,30), part(deposit,10), part(cancellation,90)]), R4). %% bound(90)
+lodging_deposit(parts([part(place,hut), part(first,20800), part(last,20802), part(price,30), part(deposit,10), part(cancellation,90)]), R5). %% bound(10)
+lodging_cancel_customer(parts([part(place,hut), part(first,20800), part(last,20802), part(price,30), part(deposit,10), part(cancellation,90)]), R6). %% bound(90)
+lodging_cancel_provider(parts([part(place,hut), part(first,20800), part(last,20802), part(price,30), part(deposit,10), part(cancellation,90)]), R7). %% bound(10)
+lodging_payment(parts([part(first,20803), part(last,20802), part(price,30)]), R8). %% unbound
