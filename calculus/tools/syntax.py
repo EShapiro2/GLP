@@ -25,8 +25,8 @@ origin, the label before its name.  The checks, by the names of the paper:
     W6 Guard       with a guard, no variable of the head is of a recursive type, as 'Seals a list of signatures' of the names line
     W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
                    x, given defined inductively: a variable of a primitive body atom of x; x in Q, a variable of the head
-                   that is not an agent variable, or that the implication creates, or that is an agent of an introductory
-                   implication that the implication is or augments; and the last argument of a functional computable body
+                   that is not an agent variable, or that the implication creates, or that is an agent, as x is, of an
+                   introductory implication that the implication is or augments; and the last argument of a functional computable body
                    atom of x whose other variables are given by x
     Q              each guard is an agent of the implication, the agent of one of its literals
     W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
@@ -420,15 +420,15 @@ def clause_faults(der, comp):
 def given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agentvars, created):
     """The variables given by x (W7 of the Calculus, record item 331, file 99 item 1; Udi, 2026-12-28 18:24 UTC), the
     least set with those of a primitive body atom of x; with those of the head, x in Q, that are not agent variables
-    (agentvars), or that the implication creates (created), or that are agents of an introductory implication that it
-    is or augments; and with the last argument of a functional computable body atom of x that has no agent variable and
+    (agentvars), or that the implication creates (created), or that are agents, as x is, of an introductory implication
+    that it is or augments; and with the last argument of a functional computable body atom of x that has no agent variable and
     whose other variables it has.
     A computable atom whose first argument is no agent, as one of numbers (sum, product, difference) or
     of a 'Functions:' phrase written value first, is of the initiator, where the tools are to place it (Maths #37,
     2026-12-19 09:39 UTC: "A computation is of the agent x: the tools are to place a fact of numbers at the initiator")."""
     out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
     if x in Q:
-        intro = introduced(Q, H, B)
+        intro = {y for z in Q if z != x for y in introduced([x, z], H, B)}     # x and y are both agents of it
         out |= {y for l in H for y in vs(l) if y not in agentvars or y in created or y in intro}
     grew = True
     while grew:
@@ -466,6 +466,7 @@ def selftest():
         ('head agent created', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'A')], {'Y'}, True),
         ('introduction', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [F('person', 'X'), F('person', 'Y')], {'Y'}, True),
         ('introduction augmented', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('r', 'Y', 'A')], [F('person', 'X'), F('person', 'Y'), P('Y', 'A')], {'Y'}, True),
+        ('introduction, a third guard', 'Z', ['X', 'Y', 'Z'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [F('person', 'X'), F('person', 'Y'), P('Z', 'A')], {'X', 'Y'}, False),
         ('two guards, no person', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [P('X', 'A'), P('Y', 'A')], {'Y'}, False),
     ]
     bad = 0
