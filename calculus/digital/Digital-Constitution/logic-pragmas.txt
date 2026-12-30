@@ -8,4 +8,4 @@ Alice, Bob and Carol are persons, Orga a constitutional democratic community, Mo
 Logic pragmas.
 x is a member of z: x is a participant of z.
 Vocabulary: z sees that more than half of the members of z voted for m = majority(z,m); z sees that m keeps the bylaws of z egalitarian = egalitarian(z,m).
-Computable: z sees that more than half of the members of z voted for m; z is to admit y by m; z is to end the participation of y by m; z sees that m keeps the bylaws of z egalitarian.
+Computable: z sees that more than half of the members of z voted for m; z sees that m keeps the bylaws of z egalitarian.

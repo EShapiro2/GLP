@@ -32,10 +32,16 @@ origin, the act of origins/ that gcsas.py writes.  The checks, by the names of t
     W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
     W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
                    its components has a guard or an agent that the implication creates
-    C1             the head of each implication has only predicates of the contract
+    C1             the head of each implication has only predicates of the contract, and those that the contract does not
+                   declare are of literals of the head of an implication of a supercontract, with a term in place of each
+                   variable, none with an anonymous one, that the implication augments; two variables over agents that
+                   have one term, or terms possibly one in the implication, are possibly one (the Calculus at c7c4ab46;
+                   head_of_super)
     C2             it declares person and k = 0, or it does not and k >= 1; the tools read a contract with a first
                    line as k >= 1, and one with none (Identity) as declaring person
-    C3             if an implication or its origin is introductory, the implication is its origin
+    C3             if an implication or its origin is introductory, the implication is its origin; the names of the
+                   predicates that the contract declares and of those of its supercontracts are distinct (name_faults)
+    Union          each phrase is declared alike in the contract and in each contract of its first line (kind_faults)
     C4             no head has a literal of person; a head atom x:undertake(t) is in an implication with guards, x is
                    neither a guard nor possibly one with a guard, and t is of the type contract (the Calculus at f0fa5f1;
                    possibly one: Lean Paper T2, 2026-12-30 01:24 UTC)
@@ -98,6 +104,18 @@ def VS(l):
 FUNCTIONAL = {'today', 'sum', 'product', 'difference'}    # computable and functional: the value, the first argument as the tools write it
 
 
+def names_of(n, acts):
+    """The kinds of each name of the names line of n, the names of agents, and the constants: a name with no kind in the
+    names lines that is no agent is a constant the contract names, as the role Arbiter or the currency Dollar, as
+    toglp.py writes the term (val(C))."""
+    values, _, kinds = toglp.values_of(n, set(), set(), set())
+    ag = toglp.agents_of(acts, values)
+    ak = {'person'} | {k for x in ag for k in kinds.get(x, ())}
+    ag = ag | {x for x, ks in kinds.items() if ks & ak}
+    return kinds, ag, {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
+                       if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in ag}
+
+
 def check(n, w):
     lex = w.lexicon(n)
     comp = lex.env_preds() | lex.env_preds('fn') | NUM
@@ -107,14 +125,7 @@ def check(n, w):
     func, pers, cntd = ({p for t, p in said[k]} for k in ('Functional', 'Persistent', 'Counted'))
     own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
     acts = acts_of(n)
-    # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
-    # the currency Dollar, as toglp.py writes the term (val(C))
-    values, _, kinds = toglp.values_of(n, set(), set(), set())
-    ag = toglp.agents_of(acts, values)
-    ak = {'person'} | {k for x in ag for k in kinds.get(x, ())}
-    ag = ag | {x for x, ks in kinds.items() if ks & ak}
-    consts = {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
-              if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in ag}
+    kinds, ag, consts = names_of(n, acts)
     vs = lambda l: VS(l) - consts
     star = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]     # '*Sum', a number of notes, is the variable Sum
     for e in acts:
@@ -123,7 +134,8 @@ def check(n, w):
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
     agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and (l[1] not in comp or gcsas.number_of_agent(l)) and is_var(l[2][0])} | {x for x in ag if is_var(x)}
-    faults = atom_faults(lex.basic, said) + clause_faults(der, comp)
+    faults = atom_faults(lex.basic, said) + clause_faults(der, comp) + name_faults(n, w) + kind_faults(n, w)
+    mine = declares(n, w)
     intro = []
     for e in acts:
         lab = '%s %s' % (e['label'], e['name'])
@@ -258,6 +270,9 @@ def check(n, w):
                     faults.append('%s: R5, %s undertakes by an act it neither guards nor is created by, and is a person' % (lab, p_))
             elif l[1] not in own:
                 faults.append('%s: C1, the head has %s, no predicate of the contract' % (lab, l[1]))
+        foreign = [l for l in H if l[1] not in mine and l[1] in own and l[1] not in ('person', 'undertake')]
+        if foreign and not head_of_super(n, w, e, foreign):
+            faults.append('%s: C1, the head has %s, and the act augments no act of a supercontract that has it' % (lab, ', '.join('%s(%s)' % (l[1], ','.join(l[2])) for l in foreign)))
         if is_introductory(e):
             intro.append(e)
         o = origin_of(e)
@@ -451,6 +466,101 @@ def atom_faults(basic, said):
             if p == q and match(a, b, isvar, True) and match(a, anon(b), isvar, False) == match(b, anon(a), isvar, False):
                 out.append("the atoms of '%s' and '%s' have a common instance, and not exactly one is an instance of the other" % (t, u))
     return out
+
+
+KINDS = ('Reflexive', 'Persistent', 'Functional', 'Counted', 'Computable')
+
+
+def declares(n, w):
+    """The names of the predicates that n declares: those of the vocabulary of n and of each contract it inherits from,
+    and not those of its supercontracts (Definition Well-formed contract)."""
+    c = w.contract(n)
+    sup = gcsas.supers(n, c.first)
+    out = {p for t, p, a in c.own.basic + c.own.roles}
+    for q in gcsas.first_line(c, w.known)[0]:
+        if q not in sup:
+            out |= declares(q, w)
+    return out
+
+
+def name_faults(n, w):
+    """C3: the names of the predicates that n declares and of the predicates of its supercontracts are distinct."""
+    cs = [n] + sorted(gcsas.all_supers(w, n))
+    ds = {c: declares(c, w) for c in cs}
+    return ['C3, %s is declared by %s and by %s' % (p, c, d) for i, c in enumerate(cs) for d in cs[i + 1:] for p in sorted(ds[c] & ds[d])]
+
+
+def kind_faults(n, w):
+    """A union has one declaration of each predicate name, and so has a contract that inherits: each phrase of n is
+    declared as in each contract of the first line that has it."""
+    out = []
+    mine = {k: {t for t, p in pragma_phrases(w, n, k)} for k in KINDS}
+    mine['Derived'] = set(w.lexicon(n).der)
+    for q in gcsas.first_line(w.contract(n), w.known)[0]:
+        lex = w.lexicon(q)
+        his = {k: {t for t, p in pragma_phrases(w, q, k)} for k in KINDS}
+        his['Derived'] = set(lex.der)
+        for t in sorted({t for t, p, a in lex.basic} & {t for t, p, a in w.lexicon(n).basic}):
+            out += ["the union, '%s' is %s in %s and not in %s" % ((t, k.lower()) + ((n, q) if t in mine[k] else (q, n))) for k in mine if (t in mine[k]) != (t in his[k])]
+    return out
+
+
+def head_of_super(n, w, e, foreign):
+    """C1: an act o of a supercontract of n, with a term in place of each variable, that e augments and whose head has
+    the literals foreign.  Two variables over agents that have one term, or terms possibly one in e, are possibly one."""
+    strip = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]
+    for s in sorted(gcsas.all_supers(w, n)):
+        if s not in ORIGINS:
+            ORIGINS[s] = acts_of(s)
+        consts = names_of(s, ORIGINS[s])[2]
+        for o in ORIGINS[s]:
+            H, B = strip(o['head']), strip(o['body'])
+            over = {l[2][0] for l in H + B if l[2]} | set(o['guards'])
+            for env in instances(H + B, len(H), e['head'], e['body'], {c: c for c in consts}):
+                at = lambda t: subst(t, env)
+                if not {at(g) for g in o['guards']} <= set(e['guards']):
+                    continue
+                if not set(foreign) <= {(l[0], l[1], tuple(at(x) for x in l[2])) for l in H}:
+                    continue
+                if any((at(x) == at(y) or one_with_guard(at(x), [at(y)], e.get('same', []))) and not one_with_guard(x, [y], o.get('same', [])) for x in over for y in over if x < y):
+                    continue
+                if {at(x) for x in made(o['guards'], H, B)} != made(e['guards'], e['head'], e['body']) & {at(x) for x in over}:
+                    continue
+                return s, o
+    return None
+
+
+def made(Q, H, B):
+    """The agents that an implication creates."""
+    return {l[2][0] for l in H if l[2] and Q and l[2][0] not in Q and not any(l[2][0] in b[2] for b in B)}
+
+
+def subst(t, env):
+    """The term t with the term of env in place of each variable."""
+    f, k = parts(t)
+    return env.get(t, t) if k is None else '%s(%s)' % (f, ','.join(subst(x, env) for x in k))
+
+
+def instances(ls, heads, H, B, env):
+    """The terms for the variables of the literals ls, the first `heads' of them of a head, with which those are in H
+    and the others in B."""
+    if not ls:
+        yield env
+        return
+    n, p, ts = ls[0]
+    for m, q, us in (H if heads > 0 else B):
+        if n == m and p == q and len(ts) == len(us):
+            new = dict(env)
+            if all(put(t, u, new) for t, u in zip(ts, us)):
+                yield from instances(ls[1:], heads - 1, H, B, new)
+
+
+def put(t, u, env):
+    """The term u is t with a term in place of each variable, written into env."""
+    (f, k), (g, l) = parts(t), parts(u)
+    if k is None and is_var(t):
+        return not any(re.search(r'(?<![A-Za-z0-9])%s(?![A-Za-z0-9])' % re.escape(x), u) for x in WILDS) and env.setdefault(t, u) == u
+    return f == g and (k is None) == (l is None) and (k is None or len(k) == len(l) and all(put(x, y, env) for x, y in zip(k, l)))
 
 
 def clause_faults(der, comp):

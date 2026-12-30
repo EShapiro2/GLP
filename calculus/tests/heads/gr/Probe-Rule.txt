@@ -1,0 +1,7 @@
+Probe Rule
+Probe Rule inherits from Probe Judge.
+Alice is a person, Thing a thing.
+1. ■ Leave: Alice may leave Thing.
+Logic pragmas.
+After x leaves t: no longer x has t.
+Computable: x judges t.

@@ -1,0 +1,6 @@
+Probe Twin
+Probe Twin inherits from Probe Shelf.
+Alice is a person, Thing a thing.
+1. ■ Keep: Alice may keep Thing.
+Logic pragmas.
+After x keeps t: x holds t.

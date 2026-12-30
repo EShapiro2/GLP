@@ -990,6 +990,7 @@ class World:
         self.known = set(names)
         self.c, self.lex, self.flat, self.sas, self.sasx = {}, {}, {}, {}, {}
         self.written = {}  # n -> n or a contract it inherits from writes the acts taken for an organisation (party_specs)
+        self.inh, self.sup = {}, {}     # n -> the contracts n inherits from, and its supercontracts
         self.party = {}    # n -> the ward's forms n derives of the acts of parties it has (party_specs)
 
     def contract(self, n):
@@ -1928,7 +1929,7 @@ def kinds_from(w, n, origin=None, memo=None):
 
 def possibly(c):
     """What the names line says of names that are possibly one person: [(clauses or None, name, name or '*')]."""
-    nm = NAME + r"(?! (?:is |are )?possibly| an? | (?:is|are) )"
+    nm = NAME + r"(?![A-Za-z])(?! (?:is |are )?possibly| an? | (?:is|are) )"
     item = r"(?:%s|one person|any of the others)" % nm
     rx = re.compile(r"(?:in clauses? (\d+(?:(?:, | and )\d+)*) )?(%s(?:(?:, | and | or )%s)*) (?:is |are )?possibly (%s(?:(?:, | or )%s)*)" % (NAME, NAME, item, item))
     out = []
@@ -2650,18 +2651,23 @@ def supers(n, first):
     return set(re.split(r", | and ", m.group(1))) if m else set()
 
 
-def all_supers(w, n, seen=None):
-    """The supercontracts of n: those its first line names as 'N is a subcontract of A.', theirs, and those of each
-    contract it inherits from (the Calculus at 95d3e0f, Section 2.1; Definition Full text, item 5)."""
-    seen = set() if seen is None else seen
-    if n in seen or n not in w.known:
-        return set()
-    seen.add(n)
-    c = w.contract(n)
-    out = set(supers(n, c.first))
-    for q in list(out) + first_line(c, w.known)[0]:
-        out |= all_supers(w, q, seen)
-    return out
+def inherits_from(w, n):
+    """The contracts that n inherits from: those its first line names after 'inherits from', and those that each of them
+    inherits from (the Calculus, Definition Contract in the grassroots language, item 1)."""
+    if n not in w.inh:
+        ps = set(first_line(w.contract(n), w.known)[0]) - supers(n, w.contract(n).first) if n in w.known else set()
+        w.inh[n] = ps.union(*(inherits_from(w, p) for p in ps))
+    return w.inh[n]
+
+
+def all_supers(w, n):
+    """The supercontracts of n: of the contracts that n does not inherit from, those its first line names as 'N is a
+    subcontract of A.', and those of each contract that n inherits from or is a subcontract of (the Calculus, Definition
+    Contract in the grassroots language, item 2)."""
+    if n not in w.sup:
+        out = supers(n, w.contract(n).first) & w.known if n in w.known else set()
+        w.sup[n] = out.union(*(all_supers(w, q) for q in out | inherits_from(w, n))) - inherits_from(w, n)
+    return w.sup[n]
 
 
 def super_act(w, n, entries, e, text=False):
