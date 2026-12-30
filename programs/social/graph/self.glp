@@ -281,10 +281,15 @@ OsStream ::= [] ; [OsMsg | OsStream].
 %% introducer and relayed(P, End) from it; and the ask to a friend of both for
 %% a channel to Q for a program's conversation, bridge(Q), answered by an end
 %% to each, relayed(P, End) (Section 4.2: "that friend creates a channel and
-%% gives each one end of it").
+%% gives each one end of it").  At an introduction each of the two also gives
+%% the introducer what the other needs to reach it on another network, for the
+%% introducer to pass on, pass(Q, S) to the introducer and passed(P, S) from
+%% it, S a term the giver signed, naming itself and the other: its permission
+%% at a rendezvous server (Rendezvous:4), or its public address, address(P, Q,
+%% A) (audit issue 397).
 KnownMsg ::= version(Integer) ; msg(PeerContent) ; permit(SignedTerm)
            ; address(String) ; relay(Key, KnownChannel) ; relayed(Key, KnownChannel)
-           ; bridge(Key).
+           ; bridge(Key) ; pass(Key, SignedTerm) ; passed(Key, SignedTerm).
 KnownStream  ::= [] ; [KnownMsg | KnownStream].
 KnownChannel ::= ch(KnownStream, KnownStream?).
 

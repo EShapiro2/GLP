@@ -126,9 +126,14 @@ class Air {
   /// The pairs told of each other, per underlay: `<underlay> <hex> <hex>`.
   final Set<String> _met = {};
 
+  /// Every payload given the air to carry, in order, its sender's key and its
+  /// recipient's.
+  final List<(String, String)> carried = [];
+
   /// Carry [payload], and return the id the sender's `send` gives it, which
   /// the recipient receives as its senderMessageId.
   String carry(PubKey from, PubKey to, Uint8List payload) {
+    carried.add((from.hex, to.hex));
     final n = _next++;
     final id = 'm$n';
     final sent = 's$n';
@@ -188,6 +193,12 @@ class AirNetwork extends GlpNetwork {
   /// The addresses at which this layer observes its peers, by key hex,
   /// `observedPeerAddress(pk)`; none where a key is not here.
   final Map<String, String> observed = {};
+
+  /// The addresses the program gave of its peers, `declare(address(K, A))`,
+  /// as `<key hex> <address>`, and those it punched towards, `punch_udp(A)`,
+  /// each in order.
+  final List<String> addressesPut = [];
+  final List<String> punched = [];
 
   /// The agent's own public address and the fingerprint of its local
   /// network, `getPublicAddress()` and `networkIdentity()`; null where none.
@@ -318,11 +329,12 @@ class AirNetwork extends GlpNetwork {
   @override
   String? networkIdentity() => networkId;
   @override
-  void putPeerAddress(PubKey pk, String address) {}
+  void putPeerAddress(PubKey pk, String address) =>
+      addressesPut.add('${pk.hex} $address');
   @override
   String? observedPeerAddress(PubKey pk) => observed[pk.hex];
   @override
-  void punchUdp(String address) {}
+  void punchUdp(String address) => punched.add(address);
   @override
   void putRendezvousServer(PubKey pk, String address) =>
       serversPut.add('${pk.hex} $address');

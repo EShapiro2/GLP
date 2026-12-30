@@ -46,10 +46,14 @@ class SuperAppPhone {
   }
 
   /// The phone [name], a new key pair's, on [air], its host started on
-  /// `social/graph/core` of [programs], once home's request form is drawn.
+  /// `social/graph/core` of [programs], once home's request form is drawn;
+  /// [services] what the app is configured with, and [publicAddress] the
+  /// phone's own public address, none unless given.
   static Future<SuperAppPhone> start(
-      String name, Air air, String programs) async {
-    final net = AirNetwork(generateKeyPair(), air);
+      String name, Air air, String programs,
+      {List<Service> services = const [], String? publicAddress}) async {
+    final net = AirNetwork(generateKeyPair(), air)
+      ..publicAddress = publicAddress;
     final phone = SuperAppPhone(
         name,
         SuperAppHost(
@@ -59,6 +63,7 @@ class SuperAppPhone {
           network: net,
           manifest: superappManifest,
           installedApp: air.application,
+          services: services,
         ),
         net);
     await phone.host.start();
@@ -169,6 +174,12 @@ class SuperAppPhone {
   void yesIntro() {
     final c = introCard()!;
     ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('yes'));
+  }
+
+  /// No on that card.
+  void noIntro() {
+    final c = introCard()!;
+    ui.bridge.grant(c.id, _questionIn(c.view)!, const GAtom('no'));
   }
 
   /// The card home draws of a person nearby whom the person knows, the

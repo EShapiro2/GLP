@@ -51,6 +51,14 @@ reconnecting(Me, Cs, Ps, [punch(Rv, K, A) | Es], Net?) :-
     punched(D?, K?, A?),
     reconnecting(Me?, Cs?, Ps?, Es?, Net).
 
+%% What K, a person introduced, sent by the introducer (audit issue 397): K's permission held, as a friend's is, and presented where the layer has not connected K, as when the two are on different networks; K's public address, where the layer has not connected K, declared to it and punched towards.
+reconnecting(Me, Cs, Ps, [introduced(K, P) | Es], Net?) :-
+    ground(Me?), ground(K?), ground(P?), ground(Cs?) |
+    signature(P?, S),
+    connected_key(K?, Cs?, D),
+    introduced_step(S?, D?, P?, Me?, K?, Ps?, Ps1, Net, Net1?),
+    reconnecting(Me?, Cs?, Ps1?, Es?, Net1).
+
 %% The layer connected K: kept as connected.
 reconnecting(Me, Cs, Ps, [connected(K) | Es], Net?) :-
     ground(K?) |
@@ -65,6 +73,17 @@ held(signed(S, _, permission(B, A, Rv, RvAddr, Ser)), P, Me, K, Ps, [permission(
     S? =?= K?, B? =?= K?, A? =?= Me?, string(Rv?), string(RvAddr?), integer(Ser?), ground(Me?), ground(K?), ground(P?) |
     drop_fact(Me?, K?, Rv?, Ps?, Ps1).
 held(_, _, _, _, Ps, Ps?) :- otherwise | true.
+
+%% introduced_step(S, D, P, Me, K, Ps, Ps1, Net, Net0): the term P that K sent by the introducer, which signature/2 reports as S, D whether the layer has K connected.  K's address for the person, signed by K, and K not connected: declared to the layer and punched towards.  Anything else: held where it is K's permission, and presented as on a loss where K is not connected.
+procedure introduced_step(Signature?, Decision?, SignedTerm?, Key?, Key?, List(PermFact)?, List(PermFact), NetOutStream, NetOutStream?).
+introduced_step(signed(S, _, address(B, A, Ad)), no, _, Me, K, Ps, Ps?, Net0?, Net0) :-
+    S? =?= K?, B? =?= K?, A? =?= Me?, string(Ad?), ground(K?) |
+    declare(address(K?, Ad?)),
+    punch_udp(Ad?).
+introduced_step(S, D, P, Me, K, Ps, Ps1?, Net?, Net0) :-
+    otherwise, ground(P?), ground(Me?), ground(K?) |
+    held(S?, P?, Me?, K?, Ps?, Ps1),
+    unreached_step(D?, P?, Me?, K?, Net, Net0?).
 
 %% drop_fact(X, Y, D, Ps, Ps1): Ps without the fact permission(X, Y, _, D).
 procedure drop_fact(Key?, Key?, Key?, List(PermFact)?, List(PermFact)).
