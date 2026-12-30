@@ -13,9 +13,9 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade 134a4ed5d.
 
 After Udi's yes the lists go into new-cascade together with IVMAT-cvgi-107 and the lines of the other contracts, `/mnt/project-files/gce/lists-2026-12-30/lists-digital-revision.patch`.
 
-## State, checked 2026-12-30 14:40 UTC
+## State, checked 2026-12-30 15:12 UTC
 
-- All sixteen compile and all twenty plays pass with digital-revision b7186b6d1, IVMAT-cvgi-107 b3bce750b and the patch of the lists, which is over b7186b6d1 now.
+- All sixteen compile and all twenty plays pass with IVMAT-cvgi-107 b3bce750b, the patch of the lists, and digital-revision: Chat, Chess, Charter, Consensus DAO, Disputes, Foundation, Partnership and Warnings at 5dc43c1f6, the other eight at f3d28c7b9.  The patch is over 5dc43c1f6.
 - Section GCE of the suite: 103 of 103 passed.
 - Each NAME.glp is the one that adopt.py prints at calculus-new-cascade 61d054848, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.
 - The list of faults: `docs/faults.md`.
