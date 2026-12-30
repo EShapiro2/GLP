@@ -60,6 +60,9 @@ tag_first(may_tag(A), may_tags(As), may_tags([A?|As?])).
 tag_first(_, _, no_tags) :- otherwise | true.
 %% The value as one of the kind K: a constant, a term of a type of ../algorithms/self.glp, or a term of a contract with a value of its kind in each place.
 procedure kinded(Constant?, Value?, May_tag).
+kinded('Value', V, may_tag(a_Value(V?))).
+kinded('Integer', V, may_tag(a_Integer(V?))) :- integer(V?) | true.
+kinded('String', V, may_tag(a_String(V?))) :- string(V?) | true.
 kinded(K, V, A?) :- constant(V?) | tag_constant(K?, V?, A).
 kinded(K, V, A?) :- otherwise, ground(V?), ground(K?) | as_def(K?, V?, D), kinded_1(D?, K?, V?, A).
 procedure kinded_1(May_tag?, Constant?, Value?, May_tag).

@@ -1,0 +1,7 @@
+p_0(alice)
+p_0(bob)
+answered(bob, yes, meet(bob, alice))
+meet(bob, alice)
+answered(bob, no, by_post(alice, bob))
+answered(bob, no, by_hand(bob, alice))
+ended(3, [])

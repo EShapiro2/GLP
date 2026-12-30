@@ -1,0 +1,1 @@
+script([alice,bob],[by(alice,person(undertake)),by(bob,person(undertake)),wills(alice,p_0(alice)),wills(bob,p_0(bob)),by(alice,person(meet(bob))),by(bob,person(meet(alice))),wills(alice,meet(bob,alice)),wills(alice,by_hand(bob,alice)),cancels(alice,by_hand(bob,alice),0),wills(alice,by_hand(bob,alice))],1).

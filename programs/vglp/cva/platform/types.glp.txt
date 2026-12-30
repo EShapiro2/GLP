@@ -16,9 +16,9 @@ TOut    ::= t_wrong(Constant, Constant, String, Constant).
 TOuts   ::= [] ; [TOut | TOuts].
 TReach  ::= reach(XB, XB).
 
-exported procedure types(XSet?, GActsOf?, Heirs?, TMaps?, TDefs?, XNames?).
-types(set(Ds, Cs), acts(Os), Hs, Ms, Ts, Mo) :- ground(Ts?), ground(Os?), ground(Cs?), ground(Hs?), ground(Ms?) |
-    own_decls(Ds?, D1), ty_owners(Os?, Cs?, D1?, Hs?, Ms?, Ts?, Us), own_names(Mo?, M1), ty_ims(Os?, Cs?, Is), ty_kinds(Is?, M1?, Ms?, Hs?, Ks), ty_prints(Us?, Ts?, Ks?).
+exported procedure types(XSet?, GActsOf?, Heirs?, TMaps?, TDefs?, XNames?, XNames?).
+types(set(Ds, Cs), acts(Os), Hs, Ms, Ts, Mo, Fr) :- ground(Ts?), ground(Os?), ground(Cs?), ground(Hs?), ground(Ms?) |
+    own_decls(Ds?, D1), ty_owners(Os?, Cs?, D1?, Hs?, Ms?, Ts?, Us), own_names(Mo?, M1), ty_ims(Os?, Cs?, Is), ty_kinds(Is?, M1?, Ms?, Hs?, Ks), ty_prints(Us?, Ts?, Ks?, Fr?).
 procedure ty_owners(GOwners?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts).
 ty_owners([], _, _, _, _, _, []).
 ty_owners([of(C, _, As)|Os], Cs, Ds, Hs, Ms, Ts, Us?) :- ground(Cs?), ground(Ds?), ground(Hs?), ground(Ms?), ground(Ts?) | ty_owners(Os?, Cs?, Ds?, Hs?, Ms?, Ts?, U0), ty_acts(As?, C?, Cs?, Ds?, Hs?, Ms?, Ts?, U0?, Us).
@@ -208,8 +208,8 @@ ty_def_add(motion, Ns, Ns?).
 ty_def_add(K, Ns, Ms?) :- otherwise | n_add(K?, Ns?, Ms).
 
 %% --- What is printed --------------------------------------------------------
-procedure ty_prints(TOuts?, TDefs?, PKinds?).
-ty_prints(Us, Ts, Ks) :- ground(Ks?) | ty_wrongs(Us?, Ws), ty_defs_of(Ks?, Ns), term_to_string(Ks?, K), ty_prints_1(Ns?, Ts?, Is, As), p_items([heading('The types of the values in an answer.'), type('Tagged', [fn(a_plain, [var('Ans')]), fn(a_motion, [var('Ans_motion')]), fn(a_con, [var('Constant')])|As?])|Is?], Ss), ty_sent(Ws?, Ss?, K?).
+procedure ty_prints(TOuts?, TDefs?, PKinds?, XNames?).
+ty_prints(Us, Ts, Ks, Fr) :- ground(Ks?) | ty_wrongs(Us?, Ws), ty_defs_of(Ks?, N1), n_minus(Fr?, ['Agent', 'Constant', 'Integer', 'String', 'Value', 'Bound'], N2), n_union(N1?, N2?, Ns), term_to_string(Ks?, K), ty_prints_1(Ns?, Ts?, Is, As), p_items([heading('The types of the values in an answer.'), type('Tagged', [fn(a_plain, [var('Ans')]), fn(a_motion, [var('Ans_motion')]), fn(a_con, [var('Constant')]), fn(a_Integer, [var('Integer')]), fn(a_String, [var('String')]), fn(a_Value, [var('Value')])|As?])|Is?], Ss), ty_sent(Ws?, Ss?, K?).
 procedure ty_prints_1(XNames?, TDefs?, PItems, XTerms).
 ty_prints_1(Ns, Ts, [declared(tag_constant, [in(var('Constant')), in(var('Constant')), out(var('May_tag'))]), clause(tag_constant, [in(con(plain)), in(var('A_')), out(fn(may_tag, [fn(a_plain, [var('A_')])]))], [], []), clause(tag_constant, [in(con(motion)), in(var('A_')), out(fn(may_tag, [fn(a_motion, [var('A_')])]))], [], []), clause(tag_constant, [in(con(con)), in(var('A_')), out(fn(may_tag, [fn(a_con, [var('A_')])]))], [], [])|Is?], As?) :-
     ground(Ns?), ground(Ts?) | ty_tags(Ns?, As), ty_constant_items(Ns?, Ts?, [clause(tag_constant, [in(any), in(any), out(con(no_tag))], [other], []), declared(as_def, [in(var('Constant')), in(var('Value')), out(var('May_tag'))])|I1?], Is), ty_def_items(Ns?, Ts?, I1).

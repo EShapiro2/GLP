@@ -1,0 +1,7 @@
+%% What the pragmas say.
+button(p, p_1, 'Alice', [field(person, 'Bob', met, person)], [ask('Bob', [w('Alice'), s, w(asks), s, w(to), s, w(meet), s, w(you), p('.')])])
+button(p, p_2, 'Alice', [field(here, 'Here', value, place)], [])
+button(p, p_3, 'Alice', [], [])
+stand(p_4, 'Share', 'Stop sharing')
+button(p, p_5, 'Alice', [], [])
+says([], [], [])

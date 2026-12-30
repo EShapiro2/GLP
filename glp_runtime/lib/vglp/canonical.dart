@@ -127,10 +127,13 @@ import '../compiler/glp_printer.dart';
 import '../compiler/lexer.dart';
 import '../compiler/parser.dart';
 import '../compiler/token.dart';
+import '../analysis/type_checker/moded_term.dart' show sameConstant;
 import '../analysis/type_checker/type_ast.dart'
     show
+        ConstantAlt,
         DiffListAlt,
         ListConsAlt,
+        ListNilAlt,
         PrimitiveModeAlt,
         ProcArgTypeExpr,
         ProcDecl,
@@ -496,6 +499,7 @@ CanonicalProgram compileCanonical(String text,
   _checkNoAskedCall(m, volitional);
   if (answers) {
     _checkInputsGround(volitional, declsByKey, resolveHere);
+    _checkTotal(volitional, declsByKey, procsByKey, resolveHere);
   } else {
     _checkNoAnonymousTerm(m, volitional);
     _checkLaterClausesRead(m, volitional, declsByKey);
@@ -3107,6 +3111,207 @@ void _checkInputsGround(Map<String, VolitionalProcedure> volitional,
     }
   }
 }
+
+/// Every volitional procedure q is total: some clause of q reduces each
+/// question with each answer (IVMAT, Section 7, Definition "Question, Total").
+/// The arithmetic of a guard leaves this undecidable, so the test is by the
+/// heads: those of the clauses with no guard, or with only the guards of
+/// [_reducesByHead], have one that matches each tuple of ground inputs and an
+/// answer, of their types.  A procedure that is total only by another guard is
+/// refused too, and has `otherwise` in its place.
+///
+/// The type checker holds that each input path is accepted by a clause, "per
+/// input path, not per argument tuple, so a goal matching no clause may still
+/// fail" (TGLP, sections/glp-semantics.tex).
+void _checkTotal(
+    Map<String, VolitionalProcedure> volitional,
+    Map<String, ProcDecl> declsByKey,
+    Map<String, Procedure> procsByKey,
+    TypeDef? Function(String name) resolve) {
+  for (final v in volitional.values) {
+    final decl = declsByKey['${v.name}/${v.arity + 1}']!;
+    final p = procsByKey['${v.name}/${v.arity + 1}'];
+    if (p == null) continue;
+    // The columns read: the inputs, and the answer.
+    final read = [
+      for (var k = 0; k <= v.arity; k++)
+        if (k == v.arity || decl.isInputArg(k)) k
+    ];
+    final rows = <List<Term?>>[];
+    var settled = true;  // whether each clause so far reduces or fails
+    for (final c in p.clauses) {
+      final heads = [for (final k in read) c.head.args[k]];
+      final inputs = {for (final t in heads) ..._variablesOf(t)};
+      final guards = c.guards ?? const <Guard>[];
+      if (guards.every((g) => _reducesByHead(g, inputs, settled))) {
+        rows.add([for (final t in heads) _pattern(t)]);
+      }
+      settled = settled &&
+          guards.every((g) =>
+              !const {'wait', 'wait_until'}.contains(g.predicate) &&
+              g.args.every((t) => inputs.containsAll(_variablesOf(t))));
+    }
+    final missed = _uncovered(
+        rows, [for (final k in read) decl.argTypes[k]], resolve);
+    if (missed == null) continue;
+    final shown = List.filled(v.arity + 1, '_');
+    for (var i = 0; i < read.length; i++) {
+      shown[read[i]] = missed[i];
+    }
+    final question = v.arity == 0
+        ? v.name
+        : '${v.name}(${shown.sublist(0, v.arity).join(', ')})';
+    throw CompileError(
+        'The volitional procedure ${v.name}/${v.arity} is not total: no clause '
+        'reduces the question $question with the answer ${shown.last}, by its '
+        'head and with no guard but ground, known, true and otherwise (IVMAT, '
+        'Section 7, Definition "Question, Total")',
+        v.line, v.column, phase: 'analyzer');
+  }
+}
+
+/// Whether the guard [g] holds of each question and answer that the head of
+/// its clause matches, [inputs] the variables of the head that they give a
+/// ground value; or, for `otherwise`, whether it holds of each that no earlier
+/// clause reduces, as it does where each of those is [settled].
+bool _reducesByHead(Guard g, Set<String> inputs, bool settled) =>
+    switch (g.predicate) {
+      'true' => true,
+      'otherwise' => settled,
+      'ground' || 'known' =>
+        g.args.every((t) => inputs.containsAll(_variablesOf(t))),
+      _ => false,
+    };
+
+Set<String> _variablesOf(Term? t) => switch (t) {
+      VarTerm() => {t.name},
+      StructTerm() => {for (final a in t.args) ..._variablesOf(a)},
+      ListTerm() => {..._variablesOf(t.head), ..._variablesOf(t.tail)},
+      _ => const {},
+    };
+
+/// The head's argument [t] as a pattern: null where it is a variable, which
+/// matches every term.
+Term? _pattern(Term t) => t is VarTerm || t is UnderscoreTerm ? null : t;
+
+/// A tuple of ground terms of the types [types] that no row of [rows]
+/// matches, each term as text, with the name of a type for any term of it; or
+/// null where there is none.  The rows are the patterns of the clauses, each
+/// variable once.
+List<String>? _uncovered(List<List<Term?>> rows, List<TypeExpr> types,
+    TypeDef? Function(String name) resolve) {
+  if (types.isEmpty) return rows.isEmpty ? const [] : null;
+  final t = types.first;
+  final rest = types.sublist(1);
+  // The tuples whose first term is one that only a variable matches.
+  List<String>? byVariable(String shown) {
+    final missed = _uncovered(
+        [for (final r in rows) if (r.first == null) r.sublist(1)],
+        rest,
+        resolve);
+    return missed == null ? null : [shown, ...missed];
+  }
+
+  if (rows.every((r) => r.first == null)) return byVariable(_typeShown(t));
+  // The tuples whose first term is made of terms of [parts], [partsOf] the
+  // subterms of a pattern that it matches, and null of one that it does not.
+  List<String>? by(List<TypeExpr> parts, List<Term?>? Function(Term) partsOf,
+      String Function(List<String>) shown) {
+    final under = <List<Term?>>[];
+    for (final r in rows) {
+      final first = r.first;
+      final ps = first == null
+          ? List<Term?>.filled(parts.length, null)
+          : partsOf(first);
+      if (ps != null) under.add([...ps, ...r.sublist(1)]);
+    }
+    final missed = _uncovered(under, [...parts, ...rest], resolve);
+    return missed == null
+        ? null
+        : [
+            shown(missed.sublist(0, parts.length)),
+            ...missed.sublist(parts.length)
+          ];
+  }
+
+  for (final a in _alternatives(t, resolve)) {
+    final missed = switch (a) {
+      ConstantAlt() => by(
+          const [],
+          (p) => p is ConstTerm && sameConstant(p.value, a.value)
+              ? const []
+              : null,
+          (_) => typeSource(a)),
+      ListNilAlt() =>
+        by(const [], (p) => p is ListTerm && p.isNil ? const [] : null,
+            (_) => '[]'),
+      StructAlt() => by(
+          a.args,
+          (p) => p is StructTerm &&
+                  p.functor == a.functor &&
+                  p.args.length == a.args.length
+              ? [for (final x in p.args) _pattern(x)]
+              : null,
+          (ms) => '${a.functor}(${ms.join(', ')})'),
+      ListConsAlt() => by(
+          [a.head, a.tail],
+          (p) => p is ListTerm && !p.isNil
+              ? [
+                  _pattern(p.head!),
+                  _pattern(p.tail ?? ListTerm(null, null, p.line, p.column))
+                ]
+              : null,
+          (ms) => '[${ms[0]} | ${ms[1]}]'),
+      // A primitive type, whose terms are without end: past the constants of
+      // the rows it has one that only a variable matches.
+      _ => byVariable(_typeShown(a)),
+    };
+    if (missed != null) return missed;
+  }
+  return null;
+}
+
+/// The alternatives of the type [t], those of a type that is an alternative
+/// of it among them; [t] itself where it has no definition, as a primitive
+/// type has none.
+List<TypeExpr> _alternatives(
+    TypeExpr t, TypeDef? Function(String name) resolve) {
+  final out = <TypeExpr>[];
+  final seen = <String>{};
+  void walk(TypeExpr e) {
+    if (e is! TypeRef) {
+      out.add(e);
+      return;
+    }
+    if (!seen.add('${e.name}(${e.typeArgs.join(', ')})')) return;
+    final td = resolve(e.name);
+    if (td == null) {
+      out.add(e);
+      return;
+    }
+    final args = Map.fromIterables(
+        td.typeParams.take(e.typeArgs.length), e.typeArgs);
+    TypeExpr given(TypeExpr x) => mapTypeRefs(
+        x,
+        (r) =>
+            args[r.name] ??
+            (r.typeArgs.isEmpty
+                ? r
+                : TypeRef(r.name, r.line, r.column,
+                    isInput: r.isInput,
+                    typeArgs: [for (final a in r.typeArgs) given(a)])));
+    for (final a in td.alternatives) {
+      walk(given(a));
+    }
+  }
+
+  walk(t);
+  return out;
+}
+
+String _typeShown(TypeExpr t) => typeSource(t is TypeRef && t.isInput
+    ? TypeRef(t.name, t.line, t.column, typeArgs: t.typeArgs)
+    : t);
 
 /// The three procedures of the volitional procedure [p], whose answer type is
 /// that of [v].
