@@ -1,0 +1,15 @@
+pickup_point(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), A1). %% bound(place(station, 32081000, 34780000, 50))
+pickup_point(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), A2). %% bound(place(station, 32081000, 34780000, 50))
+destination(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), A3). %% bound(place(home, 32090000, 34790000, 50))
+destination(place(home, 32090000, 34790000, 50), A4). %% unbound
+period_ended(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), alice, [rel(time, [[99]])], A5). %% no
+period_ended(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), alice, [rel(time, [[100]])], A6). %% yes
+period_ended(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), alice, [], A7). %% no
+no_pickup(alice, [rel(time, [[111]]), rel(rides_with, [[bob, ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), 101]])], A8). %% no
+no_pickup(alice, [rel(time, [[112]]), rel(rides_with, [[bob, ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), 101]])], A9). %% yes
+no_pickup(alice, [rel(time, [[112]]), rel(rides_with, [[bob, ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), 101]]), rel(pickup, [[bob, 111]])], A10). %% no
+no_pickup(alice, [rel(time, [[120]]), rel(rides_with, [[bob, ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), 101]]), rel(pickup, [[bob, 112]])], A11). %% yes
+no_pickup(alice, [rel(time, [[120]])], A12). %% no
+selects(bob, ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), bid(20, 5)]])], A13). %% yes
+selects_none(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), alice, [rel(received_bid, [[bob, ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), bid(20, 5)]])], A14). %% no
+selects_none(ride(place(station, 32081000, 34780000, 50), place(home, 32090000, 34790000, 50), 100, 10, 50, 2, 20), alice, [rel(time, [[100]])], A15). %% yes

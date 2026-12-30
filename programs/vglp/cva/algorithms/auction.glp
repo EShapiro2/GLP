@@ -1,0 +1,43 @@
+%% The algorithms of the computable phrases of Auction (GRH T5, 2026-12-30; IVMAT, Appendix B, "Computable phrases").  "x is a rider" and "x is a driver" are given by the developer (developer.glp).
+%% A call is ride(Pickup, Destination, End, T, A, L, D).  End is the minute at which the bidding period ends.  T, A, L and D are its terms, the second-score terms of Second-Score Auction, which select the bidder (second_score_auction.glp).
+%% Type: call = Ride.
+%% Type: bid = Bid.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure second_score_auction#highest_score(Value?, Value?, Agent?, Store?, YesNo).
+imported procedure second_score_auction#none_admissible(Value?, Agent?, Store?, YesNo).
+
+%% "x sees that the pickup point of c is p", and "the destination of c is p".
+exported procedure pickup_point(Value?, Bound).
+pickup_point(ride(P, _, _, _, _, _, _), bound(P?)).
+pickup_point(_, unbound) :- otherwise | true.
+exported procedure destination(Value?, Bound).
+destination(ride(_, P, _, _, _, _, _), bound(P?)).
+destination(_, unbound) :- otherwise | true.
+
+%% "the bidding period of x's call c has ended": the current time of x is at least End.
+exported procedure period_ended(Value?, Agent?, Store?, YesNo).
+period_ended(ride(_, _, E, _, _, _, _), _, St, B?) :- atoms # rows(time, St?, Rs), reached(Rs?, E?, B).
+period_ended(_, _, _, no) :- otherwise | true.
+procedure reached(Rows?, Integer?, YesNo).
+reached([[T]|_], E, yes) :- integer(T?), integer(E?), T? >= E? | true.
+reached(_, _, no) :- otherwise | true.
+
+%% "no pickup of x's ride is recorded within the maximum pickup delay": x has a ride on c since t0, the current time is after t0 + T, and x has no pickup recorded at t0 + T or before.  At the minute t0 + T a pickup may still be recorded in time.
+exported procedure no_pickup(Agent?, Store?, YesNo).
+no_pickup(_, St, B?) :- ground(St?) | atoms # rows(rides_with, St?, Rides), atoms # rows(pickup, St?, Ps), atoms # rows(time, St?, Ts), last_minute(Rides?, L), missed(L?, Ps?, Ts?, B).
+procedure last_minute(Rows?, Bound).
+last_minute([[_, ride(_, _, _, D, _, _, _), T0]|_], bound(L?)) :- integer(D?), integer(T0?) | L := T0? + D?.
+last_minute(_, unbound) :- otherwise | true.
+procedure missed(Bound?, Rows?, Rows?, YesNo).
+missed(bound(L), Ps, [[T]|_], B?) :- integer(L?), integer(T?), T? > L? | none_by(Ps?, L?, B).
+missed(_, _, _, no) :- otherwise | true.
+procedure none_by(Rows?, Integer?, YesNo).
+none_by([], _, yes).
+none_by([[_, T]|_], L, no) :- integer(T?), integer(L?), T? =< L? | true.
+none_by([_|Ps], L, B?) :- otherwise | none_by(Ps?, L?, B).
+
+%% "the terms of x's call c select y", and "select no bidder".
+exported procedure selects(Value?, Value?, Agent?, Store?, YesNo).
+selects(Y, C, X, St, B?) :- second_score_auction # highest_score(Y?, C?, X?, St?, B).
+exported procedure selects_none(Value?, Agent?, Store?, YesNo).
+selects_none(C, X, St, B?) :- second_score_auction # none_admissible(C?, X?, St?, B).

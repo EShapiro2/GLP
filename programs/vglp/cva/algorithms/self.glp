@@ -9,6 +9,10 @@
 %%   lodging(Place, First, Last, Price, Deposit, Fee, Cancellation)   a listing of Lodging.  First and Last are the dates of the first and the last night, and Price is that of a night.
 %%   ad(Message, Profile, Currency, Budget, View, Click, Cap)         of Ads.
 %%   profile(F1, ..., F8)                                             of a member and of an ad, in Ads.
+%% The types of GRH have fixed fields, and no agent in them.
+%%   ride(Pickup, Destination, End, T, A, L, D)                       a call of Auction (auction.glp).  End is the minute at which the bidding period ends, and T, A, L and D are the terms.
+%%   bid(Fare, Delay)                                                 a bid of Auction: the fare that the driver asks and the minutes from the award to the pickup that the driver promises.
+%%   place(Name, Latitude, Longitude, Radius)                         a place of Place, in millionths of a degree and in metres.
 Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws(Value) ; to_admit(Value) ; to_expel(Value) ; to_set_stake(Value)
          ; bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry)
          ; listing(Constant, Constant, Integer, Integer, Integer, Integer)
@@ -16,7 +20,10 @@ Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws
          ; lodging(Constant, Integer, Integer, Integer, Integer, Integer, Integer)
          ; ad(Constant, Profile, Constant, Integer, Integer, Integer, Integer)
          ; profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact)
-         ; post(Constant, Constant, Stated).
+         ; post(Constant, Constant, Stated)
+         ; ride(Spot, Spot, Integer, Integer, Integer, Integer, Integer)
+         ; bid(Integer, Integer)
+         ; place(Constant, Integer, Integer, Integer).
 %% The same types with their names, for the arguments that a contract declares by them.
 Bylaws  ::= bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry).
 %% A text of Organisation: the bylaws, or a deed, which is a constant.
@@ -25,6 +32,9 @@ Listing ::= listing(Constant, Constant, Integer, Integer, Integer, Integer).
 Job     ::= job(Constant, Integer, Integer, Integer, Integer, Integer).
 Lodging ::= lodging(Constant, Integer, Integer, Integer, Integer, Integer, Integer).
 Ad      ::= ad(Constant, Profile, Constant, Integer, Integer, Integer, Integer).
+Spot    ::= place(Constant, Integer, Integer, Integer).
+Ride    ::= ride(Spot, Spot, Integer, Integer, Integer, Integer, Integer).
+Bid     ::= bid(Integer, Integer).
 Profile ::= profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact).
 Part   ::= part(Constant, Value).
 Parts  ::= [] ; [Part | Parts].
