@@ -174,11 +174,11 @@ agents_all([_|As], Bs?) :- otherwise | agents_all(As?, Bs).
 procedure agent_two(Agent?, Agent, Agent).
 agent_two(X, X?, X?) :- ground(X?) | true.
 %% Each agent goal with its person: the sent messages, the shows, the ports of the network, and the agents of the check.
-procedure goals(Agts?, Agents?, Integer?, Integer?, Sents, Shows, Ports, Abs, Done).
+procedure goals(Agts?, Agents?, Integer?, Integer?, Nets, Shows, Ports, Abs, Done).
 goals([], _, _, _, [], [], [], [], done).
 goals([agt(A, K, Nw)|Gs], Bs, N, Sd, Ss?, Sh?, [port(A?, In)|Ps?], [ab(A?, K?, [], [], [], [])|Cs?], D?) :- ground(A?), ground(K?), ground(Bs?), ground(N?) |
     split_random_seed(Sd?, S1, S2), split_random_seed(S1?, S3, S4), without(A?, Bs?, Xs), plays(A?, K?, Xs?, Nw?, N?, S3?, Sa?, Rq, D1),
-    agent_of(A?, K?, S4?, Rq?, In?, Out, S0), two_shows(S0?, Sa, Sb), tagged(Out?, A?, T), goals(Gs?, Bs?, N?, S2?, T1, Sc, Ps, Cs, D2), merge(T?, T1?, Ss), merge(Sb?, Sc?, Sh), all_done(D1?, D2?, D).
+    agent_of(A?, K?, S4?, Rq?, In?, T, S0), two_shows(S0?, Sa, Sb), goals(Gs?, Bs?, N?, S2?, T1, Sc, Ps, Cs, D2), merge(T?, T1?, Ss), merge(Sb?, Sc?, Sh), all_done(D1?, D2?, D).
 procedure run(Agents?, Integer?, Integer?, Check, Shows).
 run(As, N, Sd, C?, Sh2?) :- ground(As?) | agents_all(As?, Gs), goals(Gs?, As?, N?, Sd?, Ss, Sh, Ps, Cs, D), switch(Ss?, Ps?), two_shows(Sh?, Sh1, Sh2), check(Sh1?, D?, ck(Cs?, [], 0, []), C).
 procedure two_shows(Shows?, Shows, Shows).
