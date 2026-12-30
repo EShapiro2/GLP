@@ -231,6 +231,9 @@ RULES = [
     # the author of an item is a fact, which Sign and Ward sign record (GSA T15, 2026-12-30)
     ('Forwarding', 'logic-pragmas.txt', ' = signs_after(x,t,s,r).', ' = signs_after(x,t,s,r); x is the author of t = authored(x,t).'),
     ('Forwarding', 'logic-pragmas.txt', 'x does not hold the item t: x holds the item t.', 'x does not hold the item t: x holds the item t and x is the author of t.'),
+    # a ward signs and forwards by Ward sign and Ward forward, when allowed (Warded Signing:1 and 2; Lean Paper T3, 2026-12-30 16:11 UTC)
+    ('Forwarding', 'logic-pragmas.txt', 'Alice may create Item by signing it.', 'Alice may create Item by signing it, provided Alice is a person.'),
+    ('Forwarding', 'logic-pragmas.txt', 'the signatures Item carries, provided Alice holds', 'the signatures Item carries, provided Alice is a person, Bob is a person, Alice holds'),
     ('Programs', 'contract.txt', 'Programs inherits from Signing (', 'Programs is a subcontract of Signing ('),
     ('Programs', 'logic-pragmas.txt', 'Programs extends Signing (', 'Programs is a subcontract of Signing ('),
     ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay and Friendship.', 'Labelled Overlay is a subcontract of Overlay.'),
