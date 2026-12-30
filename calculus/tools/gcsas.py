@@ -1965,19 +1965,11 @@ def names_of(e, text=False):
 
 
 def cite_map(w, n, cite, hit, text=False):
-    """A citation is written in the names of its own contract: a name of it that the act cited does not have
-    stands for the one name of its kind of that act which the citation does not write; else it is one more name.
+    """The additions of a citation are added to the act cited (the Calculus, Definition Full text, item 3), so a name of
+    the citation is that name in the act: one that the act does not have is one more name, and stands for no other
+    (Lean Paper T2, 2026-12-30 02:17 UTC).
     The holder that a condition does not name is the first of those who take the act."""
-    cn, hn = names_of(cite, text) - {ACTOR}, names_of(hit, text)
-    own, theirs = kinds_from(w, n), kinds_from(w, n, hit["label"].split("+")[0].split(":")[0])
     mp = {}
-    for f in sorted(cn - hn):
-        kf = own.get(f, set())
-        if not kf or "person" in kf:
-            continue
-        cands = [x for x in sorted(hn - cn) if theirs.get(x, set()) & kf and "person" not in theirs.get(x, set())]
-        if len(cands) == 1:
-            mp[f] = cands[0]
     back = {v: k for k, v in (hit.get("taken") or {}).items()}       # an act taken for a party: the party takes it
     first = [back.get(x, x) for x in (hit["persons"] if text else hit["guards"])[:1]]
     if first and not re.fullmatch(NAME, first[0]) and re.search(r"(?<![A-Za-z])%s" % NAME, first[0][1:]):
