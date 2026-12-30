@@ -252,12 +252,6 @@ class AgentRuntime {
   int wpSize = 0;
   int mpSize = 0;
 
-  /// The safety net on one event's reduction: how many goals it may run before
-  /// the runtime declares the program non-quiescent and stops. It is not a
-  /// budget an event may quietly exceed — reaching it is reported as an error
-  /// and leaves the queue non-empty — and no program that quiesces reaches it.
-  int maxQuiescenceCycles = 200000;
-
   /// Whether set_clock/1 may set this agent's clock (the GLP paper,
   /// appendix-guards, "Clock access (now/1, set_clock/1)"): not on a
   /// smartphone, which is what this class runs; a test that sets the date
@@ -1170,8 +1164,18 @@ class AgentRuntime {
   Future<void> _submitRequest(_HostRequest request) {
     final done = Completer<void>();
     _hostRequests.add((request, done));
+    _wakeRun();
     _startPump();
     return done.future;
+  }
+
+  /// Completed at the next host request, or when the agent ends, where a run
+  /// waits for the agent to resume ([_turn]).
+  Completer<void>? _runWaits;
+
+  void _wakeRun() {
+    _runWaits?.complete();
+    _runWaits = null;
   }
 
   void _startPump() {
@@ -1184,22 +1188,58 @@ class AgentRuntime {
     while (true) {
       final next = _takeRequest() ?? _takeEvent();
       if (next == null) break;
-      final (event, done) = next;
-      if (_disposed) {
-        _log('DISPOSED: $event is not taken');
-        done.complete();
-        continue;
-      }
-      try {
-        await _cycle(event);
-        done.complete();
-      } catch (e, st) {
-        _log('CYCLE ERROR: $e\n$st');
-        done.completeError(e, st);
-      }
+      await _take(next);
     }
     _pumping = false;
   }
+
+  Future<void> _take((_AgentEvent, Completer<void>) next) async {
+    final (event, done) = next;
+    if (_disposed) {
+      _log('DISPOSED: $event is not taken');
+      done.complete();
+      return;
+    }
+    try {
+      await _cycle(event);
+      done.complete();
+    } catch (e, st) {
+      _log('CYCLE ERROR: $e\n$st');
+      done.completeError(e, st);
+    }
+  }
+
+  /// The turn a run gives the host's event loop ([Scheduler.drainAndSend]),
+  /// [goalsRun] goals into it; false where the agent has ended, and the run
+  /// with it.
+  ///
+  /// The agent takes no event in it.  A save the host asked for is made here,
+  /// for the application may end before the run does: the goals still to be
+  /// reduced are in the state saved, and the run goes on when the agent
+  /// resumes, or after the restart ([_Resume]).
+  Future<bool> _turn(int goalsRun) async {
+    if (goalsRun >= _goalsToLog) {
+      _log('RUN: $goalsRun goals so far, GQ=${_runtime!.gq.length}');
+      _goalsToLog *= 2;
+    }
+    await Future<void>.delayed(Duration.zero);
+    while (true) {
+      final request = _takeRequest();
+      if (request != null) {
+        await _take(request);
+      } else if (_disposed) {
+        return false;
+      } else if (!_suspended) {
+        return true;
+      } else {
+        await (_runWaits ??= Completer<void>()).future;
+      }
+    }
+  }
+
+  /// The goals after which a run in progress is next logged.
+  int _goalsToLog = _goalsToLogFirst;
+  static const _goalsToLogFirst = 200000;
 
   /// Take the host's next request, or null where none waits, or where the
   /// initial start still waits: there is no state to save before it.
@@ -1719,12 +1759,13 @@ class AgentRuntime {
   /// [_runAndSend] drains, then performs the Sends and waits for the layer's answer to each, and again while a goal waits on when_idle ([Scheduler.drainAndSend]): "the runtime waits for its answer and, on a refusal, keeps the message and sends it again later" (IGLP b014a9e, Implementation Notes, "Networking Seam", The contract).
   Future<String?> _runAndSend() async {
     if (!_runStarts()) return null;
+    _goalsToLog = _goalsToLogFirst;
     try {
       var messagesFlushed = 0;
       final result = await _scheduler!.drainAndSend(() {
         messagesFlushed += _ctx!.flushMessages();
         return _ctx!.answered();
-      }, maxCycles: maxQuiescenceCycles, debug: _tracing);
+      }, turn: _turn, debug: _tracing);
       return _runDone(result, messagesFlushed);
     } catch (e, st) {
       _log('RUN ERROR: $e\n$st');
@@ -1744,23 +1785,12 @@ class AgentRuntime {
   String _runDone(DrainResult result, int messagesFlushed) {
     _log('RUN: status=${result.status}, goals=${result.goalsRun}');
     goalCount += result.goalsRun;
-    if (result.status == ExecutionStatus.capped) {
-      _reportCapped(result.goalsRun);
-    }
     if (messagesFlushed > 0) {
       _log('RUN: flushed $messagesFlushed messages');
     }
     updateStats();
     _log('RUN: done (status=${result.status.name})');
     return result.status.name;
-  }
-
-  /// The net caught something, which for a program that quiesces it never does: the run stopped after [goalsRun] goals.  Say so where the person and the log both see it, and say what is left standing: a run stopped here is half a run, and nothing that follows it means what it says.
-  void _reportCapped(int goalsRun) {
-    _output('[ERROR] The program did not quiesce: stopped after '
-        '$goalsRun goals with ${_runtime!.gq.length} '
-        'still queued (the limit is $maxQuiescenceCycles).');
-    _log('RUN: CAPPED after $goalsRun goals, GQ=${_runtime!.gq.length}');
   }
 
   // =========================================================================
@@ -1803,6 +1833,7 @@ class AgentRuntime {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _wakeRun();
     _log('DISPOSED: the agent takes no event and saves nothing');
     final network = _ctx?.network;
     if (network != null) {
