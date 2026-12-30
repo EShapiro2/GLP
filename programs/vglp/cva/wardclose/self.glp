@@ -110,9 +110,12 @@ Slots ::= s(Slot, Slot, Slot).
 procedure reorder(Stream(Net)?, Slots?, Stream(Net)).
 reorder([M|Ms], Ss, Out?) :- ground(M?), ground(Ss?) |
     hold_rule(M?, H),
-    slot_of(H?, Ss?, S),
-    reorder1(S?, H?, M?, Ms?, Ss?, Out).
+    duplicate(H?, H1, H2),
+    slot_of(H1?, Ss?, S),
+    reorder1(S?, H2?, M?, Ms?, Ss?, Out).
 reorder([], _, []).
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
 procedure reorder1(Slot?, Integer?, Net?, Stream(Net)?, Slots?, Stream(Net)).
 reorder1(open, H, M, Ms, Ss, Out?) :- H? > 0 |
     set_slot(H?, Ss?, held(M?), Ss1),
