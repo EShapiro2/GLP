@@ -226,6 +226,9 @@ RULES = [
     ('Distrust', 'logic-pragmas.txt', 'Distrust extends Friendship.', 'Distrust is a subcontract of Friendship.'),
     ('Forwarding', 'contract.txt', 'Signing inherits from Friendship.', 'Signing is a subcontract of Friendship.'),
     ('Forwarding', 'logic-pragmas.txt', 'Signing extends Friendship.', 'Signing is a subcontract of Friendship.'),
+    # the author of an item is a fact, which Sign and Ward sign record (GSA T15, 2026-12-30)
+    ('Forwarding', 'logic-pragmas.txt', ' = signs_after(x,t,s,r).', ' = signs_after(x,t,s,r); x is the author of t = authored(x,t).'),
+    ('Forwarding', 'logic-pragmas.txt', 'x does not hold the item t: x holds the item t.', 'x does not hold the item t: x holds the item t and x is the author of t.'),
     ('Programs', 'contract.txt', 'Programs inherits from Signing (', 'Programs is a subcontract of Signing ('),
     ('Programs', 'logic-pragmas.txt', 'Programs extends Signing (', 'Programs is a subcontract of Signing ('),
     ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay and Friendship.', 'Labelled Overlay is a subcontract of Overlay.'),
@@ -536,6 +539,13 @@ RULES = [
     ('Shareholding Corporation', 'logic-pragmas.txt', '; x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n)', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'Bob holds a share of Orga, Bob holds Held shares of Orga', 'Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga'),
     ('Programs', 'logic-pragmas.txt', '= participant(x,p,z,y)', '= program_participant(x,p,z,y)'),     # Organisation has participant (GCE T7, 2026-12-29 22:24 UTC; GSA T15)
+    # no literal of the Calculus (Definition Syntax) counts atoms, so "x points to more than d persons" is computable, with d a number of the contract (GRH T5, 2026-12-30 03:42 UTC)
+    ('Local Overlay', 'logic-pragmas.txt', 'only if the bound is d, Alice points to more than d persons', 'only if Alice points to more than d persons'),
+    ('Local Overlay', 'logic-pragmas.txt', 'Vocabulary: the bound is n, for x = bound(x,n);', 'Vocabulary: x points to more than d persons = over_bound(x);'),
+    ('Local Overlay', 'logic-pragmas.txt', 'Environment: the bound is n, for x;', 'Environment: x points to more than d persons;'),
+    # and so of the two other contracts printed here that counted atoms, each in the words that it had
+    ('Consensus DAO', 'logic-pragmas.txt', "Alice holds the votes of more than 0 persons against Prop of Alice's Delos", "Alice holds any's vote against Prop of Alice's Delos"),
+    ('Resilient Feeds', 'logic-pragmas.txt', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w).', 'Vocabulary: y has been pointed to by x with a w-pointer = pointed(y,x,w); x has a w-pointer to fewer than d persons = few_pointers(x,w).\nEnvironment: x has a w-pointer to fewer than d persons.'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -601,6 +611,15 @@ RULES_DIG = [
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'provided Alice holds the one-time key Key,', 'provided Alice holds the meeting key Key,'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'x holds the one-time key k = one_time_key(x,k)', 'x holds the meeting key k = meeting_key(x,k)'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', ': x holds the one-time key k;', ': x holds the meeting key k;'),
+    # the two phrases of keys are facts, which Make key and Learn key record (GSA T15, 2026-12-30): neither is computed from the terms or from the state of the person
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key. Key is a new key pair. Learn key: Alice may record the public key of Pair. Present:'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After x presents to d the keys', 'After x makes the meeting key k, which requires x does not hold the meeting key k: x holds the meeting key k.\nAfter x records the public key of k, which requires x does not know the public key of k: x knows the public key of k.\nAfter x presents to d the keys'),
+    ('Anonymous Rendezvous', 'logic-pragmas.txt', '\nEnvironment: x holds the meeting key k; x knows the public key of k.', ''),
+    # a post has the meeting key of its maker and names a server that its maker knows; its maker holds the key by Post, and by Tell and Return the receiver knows its public key, so no person types a key (GM T4, 2026-12-30)
+    ('Anonymous Matching', 'logic-pragmas.txt', 'Alice and Carol are persons, Dave', 'Alice, Bob and Carol are persons, Dave'),
+    ('Anonymous Matching', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Post: Gossip:1, only if Alice sees that Post carries the public key of Key, Alice does not hold the meeting key Key, Alice sees that Post names Dave and Alice knows Dave, and then Alice holds the meeting key Key. Key is a new key pair. Tell: Gossip:2, only if Alice sees that Post carries the public key of Key, and then Bob knows the public key of Key. Return: Matching:1, only if Bob sees that Reply carries the public key of Pair, and then Alice knows the public key of Pair. Present:'),
+    ('Anonymous Matching', 'logic-pragmas.txt', '; d is named by the one of p and q whose public key has the smaller hash, for x = pair_server', '; x sees that p names d = names_server(x,p,d); d is named by the one of p and q whose public key has the smaller hash, for x = pair_server'),
+    ('Anonymous Matching', 'logic-pragmas.txt', '\nEnvironment: p carries the public key of k, for x;', '\nEnvironment: p carries the public key of k, for x; x sees that p names d;'),
     ('Anonymous Matching', 'contract.txt', 'of a one-time key of its maker', 'of a meeting key of its maker'),
     ('Anonymous Matching', 'contract.txt', 'with the one-time keys of the two posts', 'with the meeting keys of the two posts'),
     ('Anonymous Matching', 'logic-pragmas.txt', 'of a one-time key of its maker', 'of a meeting key of its maker'),
@@ -608,9 +627,9 @@ RULES_DIG = [
     # Maths #37, 2026-12-19 15:34 UTC, at Udi's 15:30 UTC "ok, apply all changes and push": docs/marked-changes-68-2026-12-19.md of the Calculus repo, items 13 to 17 and 20
     ('Promoted Community Market', '*', 'An *offer* is a listing of Community Market,', 'An *offer* is a listing of Digital Community Market,'),     # item 13
     # GM T4, 2026-12-29: whether Alice is a seller or a buyer of the network is not in her state alone, so no algorithm computes 'Post suits Alice in Orga' (IVMAT, Appendix B, "Computable phrases"); a contract cites an act once (the Calculus, Definition Full text), so Post request is an act of its own (Calculus T32)
-    ('Promoted Community Market', 'logic-pragmas.txt', 'Alice is a person, Orga a community network, Post a post.', 'Alice is a person, Orga a community, Net a community network, Dollar a fiat currency, Post a post, Budget a number.'),
-    ('Promoted Community Market', 'logic-pragmas.txt', '1. ■ Post: Promoted Gossip:1, only if Post suits Alice in Orga.', '1. ■ Post. Post offer: Promoted Gossip:1, only if Alice sees that Budget is a budget of a new post, Alice sees that Post is an offer, Net has Orga as its community and Alice is a seller of Net. Post request: Alice may make the request Post with the budget Budget of Dollar-denominated Orga-coins, provided Alice sees that Budget is a budget of a new post, Alice sees that Post is a request, Net has Orga as its community and Alice is a buyer of Net.'),
-    ('Promoted Community Market', 'logic-pragmas.txt', 'Vocabulary: p suits x in z = suits(x,p,z).\nEnvironment: p suits x in z.', 'Vocabulary: x sees that p is an offer = offer(x,p); x sees that p is a request = request(x,p).\nAfter x makes the request p with the budget n of c-denominated z-coins, which requires that x has not made the post p: x has made the post p, x holds the post p, x has the budget n for p, no longer x holds n c-denominated z-coins, x holds n c-denominated z-coins for p and x has a part of the budget n for p to take.\nComputable: x sees that p is an offer; x sees that p is a request.'),
+    ('Promoted Community Market', 'logic-pragmas.txt', 'Alice is a person, Orga a community network, Post a post.', 'Alice is a person, Orga a community, Net a community network, Dollar a fiat currency, Dave a service, Post a post, Key a meeting key, Budget a number.'),
+    ('Promoted Community Market', 'logic-pragmas.txt', '1. ■ Post: Promoted Gossip:1, only if Post suits Alice in Orga.', '1. ■ Post. Post offer: Promoted Gossip:1, only if Alice sees that Budget is a budget of a new post, Alice sees that Post is an offer, Net has Orga as its community and Alice is a seller of Net. Post request: Alice may make the request Post with the meeting key Key and the budget Budget of Dollar-denominated Orga-coins, provided Alice sees that Budget is a budget of a new post, Alice sees that Post is a request, Alice sees that Post carries the public key of Key, Alice sees that Post names Dave, Alice knows Dave, Net has Orga as its community and Alice is a buyer of Net. Key is a new key pair.'),
+    ('Promoted Community Market', 'logic-pragmas.txt', 'Vocabulary: p suits x in z = suits(x,p,z).\nEnvironment: p suits x in z.', 'Vocabulary: x sees that p is an offer = offer(x,p); x sees that p is a request = request(x,p).\nAfter x makes the request p with the meeting key k and the budget n of c-denominated z-coins, which requires that x has not made the post p and x does not hold the meeting key k: x has made the post p, x holds the post p, x holds the meeting key k, x has the budget n for p, no longer x holds n c-denominated z-coins, x holds n c-denominated z-coins for p and x has a part of the budget n for p to take.\nComputable: x sees that p is an offer; x sees that p is a request.'),
     ('Directory', 'contract.txt', "List me: Alice may list herself with Dora by an email address of hers that Dora verified, with a name if she chooses, shown on Dora's page or not; her app then keeps Dora supplied with invitation links of hers.", "List me: Alice may list herself with Dora by an email address of hers, with a name if she chooses, shown on Dora's page or not, with the consent of Dora. Dora consents by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email address as Alice's."),     # item 15
     # Dora consents by its judgement, in the form of Ward sign (Calculus T30, for GSA T13)
     ('Directory', 'logic-pragmas.txt', "List me: Alice may list with Dora by Mail under Name on its page, with the consent of Dora, provided Dora is a directory and Alice knows Dora. List me unshown: Alice may list with Dora by Mail under Name off its page, with the consent of Dora, provided Dora is a directory and Alice knows Dora. Dora consents having verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not, and her app then keeps Dora supplied with invitation links of hers.", "List me: Alice may list with Dora by Mail under Name on its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. List me unshown: Alice may list with Dora by Mail under Name off its page, provided Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list Alice by Mail under Name. Dora judges so once it has verified Mail as an email address of Alice. Alice lists with a name if she chooses, shown on Dora's page or not."),
@@ -713,6 +732,10 @@ RULES_DIG = [
     ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one', 'Club does not have Slot of Court partnered by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'provided Club has Slot of Court booked by no one', 'provided Club does not have Slot of Court booked by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Carol has fewer outstanding bookings in Club than the bound', 'Club sees that Carol has fewer outstanding bookings than the bound'),     # as Booking (GO T20, 2026-12-29 21:24 UTC)
+    # the additions of a citation are in the names of the act cited (the Calculus, Definition Full text, item 3): the club is Orga and the court is Res, as in Digital Booking:1 (Lean Paper T2, 2026-12-30 02:17 UTC)
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club an organisation, Court a resource, Slot a slot.', 'Orga an organisation, Res a resource, Slot a slot.'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Slot of Court', 'Slot of Res'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club', 'Orga'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
@@ -953,7 +976,7 @@ IFP_SENT = {
     'Short Feeds': [], 'Resilient Feeds': [], 'Backchannel Feeds': [],
     'Separating Distrust': ['Look: \U0001f6ab, social'],     # GGGA T6, 2026-12-29 18:43 UTC: GLP branch claude/ggga-t6-distrust at 02aea3da4
     # GSA T15, 2026-12-29, from IVMAT T3's mail of 18:39 UTC: a field is for a variable that the person's facts do not give, a question is put to a guard, and a line begins with the title of its clause (vGLP, Section 5.4, "The contract's words")
-    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Present] <key> <pair>'],
+    'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Make key]', '  Alice [Learn key] <pair>', '  Alice [Present]'],
     'Services': ['Look: \U0001f5a5\ufe0f, network'],     # the acts of a service are those of Digital Guardians, with its lines
     'Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Open server: Carol [Open server]', 'Invite by link: Alice [Sign link] [Invite by link]', 'Use link: Bob [Use link] <link>', 'Reconnection: Bob [Permit]', '  Alice [Reach]', '  Bob [Withdraw] <perm>'],
     'Directory': ['Look: \U0001f4c7, network', 'Open directory: Carol [Open directory]', 'Listing: Alice [Ask to verify] <mail>', '  Alice [List me] <mail> <name> [List me unshown] <mail> <name>', '  Alice [Supply] <mail> <name> [Supply unshown] <mail> <name>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>', 'Lookup: Bob [Lookup] <mail> <name> [Lookup by address] <mail> <name>'],
@@ -1125,6 +1148,8 @@ IMP_RULES = {
     # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
     # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
     'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
+    # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
+    'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
     'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
                       (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
                       (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
