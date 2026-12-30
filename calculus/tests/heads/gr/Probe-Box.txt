@@ -1,0 +1,13 @@
+Probe Box
+Probe Box is a subcontract of Probe Shelf.
+Alice and Bob are persons, Thing a thing, in clause 4 Alice is possibly Bob.
+1. ■ Empty: Alice may empty her shelf, provided Alice holds Thing.
+2. ■ Lend: Alice may lend Thing to Bob, with the consent of Bob, provided Alice knows Bob.
+3. ■ Find: Bob may find Thing, with the consent of Alice, provided Alice knows Bob.
+4. ■ Pass: Alice may pass Thing to Bob, with the consent of Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x has lent t to y = lent(x,t,y).
+After x empties her shelf: no longer x holds any.
+After x lends t to y: no longer x holds t, y holds t and x has lent t to y.
+After y finds t: y holds t.
+After x passes t to y: no longer x holds t, y holds t and x has lent t to y.

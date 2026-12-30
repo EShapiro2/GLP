@@ -1,0 +1,7 @@
+Probe Both
+Probe Both is a subcontract of Probe Shelf and Probe Twin.
+Alice is a person, Thing a thing.
+1. ■ Note: Alice may put down Thing.
+Logic pragmas.
+Vocabulary: x notes t = notes(x,t).
+After x puts down t: x notes t.

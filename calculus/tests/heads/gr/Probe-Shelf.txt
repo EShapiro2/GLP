@@ -1,0 +1,9 @@
+Probe Shelf
+Probe Shelf is a subcontract of Acquaintance.
+Alice and Bob are persons, Thing a thing.
+1. ■ Drop: Alice may drop Thing.
+2. ■ Give: Alice may give Thing to Bob, with the consent of Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x holds t = holds(x,t).
+After x drops t: no longer x holds t.
+After x gives t to y: no longer x holds t and y holds t.

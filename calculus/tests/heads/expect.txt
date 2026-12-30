@@ -1,0 +1,79 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Probe Shelf commute yes; return yes; recover same
+Probe Twin commute yes; return yes; recover same
+Probe Both commute yes; return yes; recover same
+Probe Box  commute yes; return yes; recover equivalent
+Probe Judge commute yes; return yes; recover same
+Probe Rule commute yes; return yes; recover same
+names: 0 names of two kinds neither of which is under the other
+8 contracts, 0 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Both.txt
+Probe Both (expanded schemas)
+Probe Both:0 - | Alice is a person, Thing a thing.
+Probe Both:1 ■ Note: notes(Alice,Thing) <- guarded by Alice.
+--- sasx/Probe-Box.txt
+Probe Box (expanded schemas)
+Probe Box:0 - | Alice and Bob are persons, Thing a thing, in clause 4 Alice is possibly Bob.
+Probe Box:1 ■ Empty: ~holds(Alice,_) <- holds(Alice,Thing) guarded by Alice.
+Probe Box:2 ■ Lend: ~holds(Alice,Thing), holds(Bob,Thing), lent(Alice,Thing,Bob) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob.
+Probe Box:3 ■ Find: holds(Bob,Thing) <- knows(Alice,Bob) guarded by Bob, Alice.
+Probe Box:4 ■ Pass: ~holds(Alice,Thing), holds(Bob,Thing), lent(Alice,Thing,Bob) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob possibly Alice=Bob.
+--- sasx/Probe-Judge.txt
+Probe Judge (expanded schemas)
+Probe Judge:0 - | Alice, Bob and Carol are persons, Thing a thing.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Judge:1 ■ Pick: has(Alice,Thing) <- judges(Alice,Thing) guarded by Alice.
+--- sasx/Probe-Rule.txt
+Probe Rule (expanded schemas)
+Probe Rule:0 - | Alice, Bob and Carol are persons, Thing a thing.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Judge:1 ■ Pick: has(Alice,Thing) <- judges(Alice,Thing) guarded by Alice.
+Probe Rule:0 - | Computable: x judges t.
+Probe Rule:1 ■ Leave: ~has(Alice,Thing) <- has(Alice,Thing) guarded by Alice.
+--- sasx/Probe-Shelf.txt
+Probe Shelf (expanded schemas)
+Probe Shelf:0 - | Alice and Bob are persons, Thing a thing.
+Probe Shelf:1 ■ Drop: ~holds(Alice,Thing) <- holds(Alice,Thing) guarded by Alice.
+Probe Shelf:2 ■ Give: ~holds(Alice,Thing), holds(Bob,Thing) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob.
+--- sasx/Probe-Twin.txt
+Probe Twin (expanded schemas)
+Probe Twin:0 - | Alice and Bob are persons, Thing a thing.
+Probe Shelf:1 ■ Drop: ~holds(Alice,Thing) <- holds(Alice,Thing) guarded by Alice.
+Probe Shelf:2 ■ Give: ~holds(Alice,Thing), holds(Bob,Thing) <- knows(Alice,Bob), holds(Alice,Thing) guarded by Alice, Bob.
+Probe Twin:1 ■ Keep: holds(Alice,Thing) <- guarded by Alice.
+--- syntax Acquaintance
+no fault
+--- syntax Identity
+no fault
+--- syntax Probe-Both
+C3, holds is declared by Probe Shelf and by Probe Twin
+--- syntax Probe-Box
+Probe Box:1 Empty: C1, the head has holds(Alice,_), and the act augments no act of a supercontract that has it
+Probe Box:3 Find: C1, the head has holds(Bob,Thing), and the act augments no act of a supercontract that has it
+Probe Box:4 Pass: C1, the head has holds(Alice,Thing), holds(Bob,Thing), and the act augments no act of a supercontract that has it
+--- syntax Probe-Judge
+no fault
+--- syntax Probe-Rule
+the union, 'x judges t' is computable in Probe Rule and not in Probe Judge
+--- syntax Probe-Shelf
+no fault
+--- syntax Probe-Twin
+no fault

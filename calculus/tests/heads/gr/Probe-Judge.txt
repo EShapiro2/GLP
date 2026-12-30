@@ -1,0 +1,7 @@
+Probe Judge
+Probe Judge inherits from Acquaintance.
+Alice is a person, Thing a thing.
+1. ■ Pick: Alice may pick Thing, provided Alice judges Thing.
+Logic pragmas.
+Vocabulary: x judges t = judges(x,t); x has t = has(x,t).
+After x picks t: x has t.
