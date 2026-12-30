@@ -41,7 +41,7 @@ What it reads from the files:
 
 What it tests besides (writing-style-guide.md, the section named):
   section 17's quoted hedges and insistences, from the file; hedges and apologies (8, 17); "users", hyperbole, "the author", "final" (1, 8, Talking to Udi);
-  long sentences (2); in --paper and --clause, "I", "me", "my" (1, 5); in --udi, more than one
+  long sentences (2); in --paper, a definition of more than 140 words (12); in --paper and --clause, "I", "me", "my" (1, 5); in --udi, more than one
   sentence on a line, a dash or an arrow chain, more than one "Q:" (Talking to Udi; the project's
   instructions), an HTML tag such as <ins>, <del> or <u> (claude.md, Papers: marked text in the chat).
   In --udi and --mail, the sources (Udi, 2026-12-09 18:14 UTC: "NEVER WORK FROM MEMORY only from prime sources"):
@@ -613,10 +613,28 @@ SYNTAX = [
      'the two cases side by side: "is a participant of the act, or is named by a condition on the guard" (claudese.md, 43)'),
     ('a negative tail, ", and never from X"', r",\s+(?:and|but)\s+(?:never|not)\s+(?:from|by|of|to|in|for|with|at|on|as)\b",
      'delete it: say what holds, and stop (claude.md, My English, 3 and 4; claudese.md, 43)'),
+    # Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots (claudese.md, 45 to 47; Coordination T25's mail of 06:37 UTC; Code T51).
+    # 45: "if four hold".  "the two", "all three" and "these four" refer to things the text has named, and stand.
+    ('a number in place of what it counts',
+     r"\b(?:if|when|whenever|where|unless|until|once|iff|provided|that)\s+(?:exactly\s+|only\s+|at least\s+|at most\s+)?"
+     r"(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:hold|are|were|have|must|may|can|will|do|follow|apply|suffice|remain|fail|occur|exist|differ|agree)\b"
+     r"|(?:(?:^|[.;:]\s+)|\b(?:then|and|or|but)\s+)(?:exactly\s+|only\s+|at least\s+|at most\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+hold\b",
+     '"if the following conditions hold:", and the list; or name what is counted (claudese.md, 45)'),
+    # 46: "Proposition 1 is of each run"; "the statement is by Theorem 2".  "of the same degree", "of the form" and "the proof is by induction" stand.
+    ('the verb left out before "of"',
+     r"\b(?:is|are|was|were)\s+(?:also\s+|only\s+|then\s+|not\s+)?of\s+(?:each|every|all|any|both|a|an|the|its|their|this|that|these|those)\s+"
+     r"(?!(?:[\w-]+\s+)?(?:same|form|forms|kind|kinds|type|types|sort|sorts|class|size|length|degree|order|shape|rank|arity|opinion|view|essence|utmost|highest|greatest|value|quality|nature|age|importance|interest|use|concern)\b)[\w$\\]",
+     'write the verb: "Proposition 1 holds for each run" (claudese.md, 46)'),
+    ('the verb left out before "by"',
+     r"(?<!proof )(?<!proofs )\b(?:is|are|was|were)\s+(?:also\s+|then\s+)?(?:immediate\s+)?by\s+(?:(?:Theorem|Lemma|Proposition|Corollary|Definition|Claim|Observation|Section|Equation|Rule|Condition|Axiom)s?[~\s]+[^\s,.;:)]+"
+     r"|[A-Z]\d+|\\(?:c|C|auto|eq)?ref\{[^}]*\}|(?:the|this|that|its|a|an)\s+(?:[\w-]+\s+){0,2}?(?:theorem|lemma|proposition|corollary|definition|claim|hypothesis|assumption|axiom)s?\b[^,.;:)]{0,40}?)(?=\s*(?:[,.;:)]|$|and\b|or\b))",
+     'write the verb: "the statement follows from Theorem 2" (claudese.md, 46)'),
+    # 47: "A guard y of g comes to be willing i."  "come to know" and "come to interact" stand.
+    ('"comes to be"', r"\b(?:come|comes|came|coming)\s+(?:[a-z]+ly\s+|then\s+|later\s+)?to\s+be\b", '"becomes": "A guard becomes willing" (claudese.md, 47)'),
     ('a vague abstraction for a fact', r'\b(?:in (?:effect|essence)|at (?:heart|its core)|the (?:heart|crux|essence) of|boils? down|in its own right)\b',
      'state the fact'),
 ]
-CASED = ('a rule said as what is excluded', 'an exception inside the subject', 'a fronted', 'a cleft', 'the same noun', 'an undertaking', 'a mathematical object', 'a symbol defined by', 'an equation',
+CASED = ('the verb left out before "by"', 'a rule said as what is excluded', 'an exception inside the subject', 'a fronted', 'a cleft', 'the same noun', 'an undertaking', 'a mathematical object', 'a symbol defined by', 'an equation',
          'symbols for', 'a quantifier over', 'a definition that starts', 'notation in', 'a definition by', 'a definition that', 'a supposition', '"bring', 'a question listing')
 SYNTAX = [(n, re.compile(r, 0 if n.startswith(CASED) else re.I), a) for n, r, a in SYNTAX]
 
@@ -629,13 +647,15 @@ PERSON_WORD = re.compile(r"\b(?:persons?|people|part(?:y|ies)|agents?|members?|g
                          r"owners?|issuers?|holders?|parents?|child|children|authors?|readers?|writers?|participants?|friends?)\b")
 
 
-def syntax(line, mode='paper'):
+def syntax(line, mode='paper', spans=()):
+    """The constructions the line has.  One inside a span of approved_spans does not fail, as a ban does not."""
     out = []
     for n, rx, a in SYNTAX:
         if mode == 'udi' and n in PAPER_ONLY:
             continue
         for m in rx.finditer(line):
-            out.append((n, m.group(0).strip(), a))
+            if not any(a0 <= m.start() and m.end() <= b0 for a0, b0 in spans):
+                out.append((n, m.group(0).strip(), a))
     return out
 
 
@@ -981,6 +1001,37 @@ def introduced(letter, text):
     return False
 
 
+# Style guide, 12 (Udi, 2026-12-30 06:35 UTC, "yes"): "A definition of more than 140 words is broken into several, unless it lists
+# the transactions of one transition system", "a formula counted as one word".  A definition is a LaTeX environment whose name
+# begins with "definition" or is "defn", or, in a plain text, a paragraph that begins "Definition 3".
+DEFINITION = re.compile(r"\\begin\{(definition\w*|defn)\*?\}(.*?)\\end\{\1\*?\}", re.S)
+PLAIN_DEFINITION = re.compile(r"^[ \t>*_#]*Definition\s+[\d.]+.*?(?=\n\s*\n|\Z)", re.S | re.M)
+FORMULA = re.compile(r"\$\$.*?\$\$|\\\[.*?\\\]|\\\(.*?\\\)|(?<!\\)\$.*?(?<!\\)\$|\\begin\{(equation|align|gather|multline|array)\*?\}.*?\\end\{\1\*?\}", re.S)
+DEFINITION_WORDS = 140
+
+
+def definition_words(body):
+    """The words of a definition, a formula counted as one word, with no comment, label or command."""
+    t = re.sub(r'(?<!\\)%.*', ' ', body)
+    t = FORMULA.sub(' F ', t)
+    t = re.sub(r'\\(?:label|vspace|hspace)\*?\{[^}]*\}|\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?', ' ', t)
+    t = re.sub(r'\\(?:\w*ref|\w*cite\w*)\*?(?:\[[^\]]*\])*\{[^}]*\}', ' F ', t)
+    t = re.sub(r'\\[A-Za-z]+\*?', ' ', t)
+    return len(re.findall(r"[A-Za-z0-9][\w'’-]*", t))
+
+
+def long_definitions(text):
+    out = []
+    for rx, k in ((DEFINITION, 2), (PLAIN_DEFINITION, 0)):
+        for m in rx.finditer(text):
+            n = definition_words(m.group(k))
+            if n <= DEFINITION_WORDS or re.search(r'\btransactions?\b', m.group(k)) and re.search(r'\btransition system', m.group(k)):
+                continue
+            out.append((text.count('\n', 0, m.start()) + 1, 'long definition', '%d words' % n,
+                        'break it into several; at most %d words, a formula counted as one (style guide, 12)' % DEFINITION_WORDS))
+    return out
+
+
 def check(text, mode, fails, checks):
     out_fail, out_check = [], []
     if mode in ('udi', 'mail'):
@@ -988,6 +1039,8 @@ def check(text, mode, fails, checks):
         out_fail += verify(text)
     if mode == 'mail':
         return out_fail, out_check
+    if mode == 'paper':
+        out_fail += long_definitions(revised_text(text))
     lines = unfenced(text).split('\n')
     qcount = 0
     msg_mode = mode
@@ -1015,7 +1068,7 @@ def check(text, mode, fails, checks):
         for kind, name, rx, exempt, alt, cond in checks:
             for m in rx.finditer(line):
                 out_check.append((no, kind, m.group(0), cond + ('; ' + alt if alt else '')))
-        for n, found, a in syntax(line, mode):
+        for n, found, a in syntax(line, mode, spans):
             out_fail.append((no, 'usage: ' + n, found, a))
         for h in HEDGES:
             if h == 'possibly' and mode == 'clause':     # "Carol possibly Alice or Bob": the approved line of the persons of a contract (GFF T11, 2026-12-29)

@@ -34,6 +34,7 @@ A message Udi sends in his name is his.  Write the fewest sentences that name wh
 - Short, direct statements mixed with longer explanatory sentences; a complex idea is broken into separate sentences.
 - Foundation first: the principle, then its implications; observation, challenge, proposed solution, specification.  A paper concludes with broader implications or future work.
 - His constructions: "Here we present..."; "Thus", "Hence", "Therefore"; "We note that..."; "One may conceive of..."; "Contrast this with...".
+- A sentence follows from the one before it, and says so where the reader must know it: Hence, Thus, Therefore, since.  A row of facts with no reason between them is not an explanation.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
 
 ## 3. How Definitions Are Introduced
 
@@ -72,7 +73,7 @@ A complex concept is enumerated with (\ia), (\ib), (\ic), in parallel structure,
 - **NEVER do the minimal fix if it is not the correct one.  ALWAYS do the correct fix.**
 - **NEVER introduce fluff.  ALWAYS remove fluff.**
 - **NEVER use "the author" (singular).**  Always "the authors": the singular leaks single authorship in a double-blind submission.
-- **NEVER use gloss.**  Do not follow a term or statement with a restatement of it in different words.  Either the term stands, or the term needs fixing.
+- **NEVER use gloss.**  Do not follow a term or statement with a restatement of it in different words.  Either the term stands, or the term needs fixing.  One exception: the sentence after a hard definition, in Section 12.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
 
 ## 9. Synthesis
 
@@ -111,6 +112,10 @@ Joined into Sections 1 to 8 on 2026-12-14.
 - 🔴 **Mathematical text never forward-references a definition.**  Move the earlier-needed material earlier; no "(defined below)" and no forward `\ref`.
 - 🔴 A term is marked `\temph` once, in the definition that defines it; a definition that uses a term defined elsewhere writes it plain.  Use `\temph` only for defined terms inside definitions; everywhere else, use `\emph`.
 - 🔴 A definition states what the thing is and nothing else: no repetition, no explanation, no consequence.
+- A definition has about 60 words, a formula counted as one word.  It defines one notion, or a few that belong together, as "Oblivious, Interactive, Grassroots".  A definition of more than 140 words is broken into several, unless it lists the transactions of one transition system.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
+- Before a definition or a theorem, one sentence says why the paper needs it, as "To define the notion formally we employ the notion of projection."  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
+- If one line says what the paper proves, that line is the theorem.  The steps of its proof are lemmas, and its cases are corollaries.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
+- After a hard definition, one sentence outside its box may say it in words, as Udi's "Namely, a federation graph is fully-defined by its members' subgraphs."  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
 
 ## 13. Mathematical Self-Containment
 
