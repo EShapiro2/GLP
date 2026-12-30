@@ -1,0 +1,1 @@
+scene([actor(alice,is_person,[clock(1),undertakes_it,buttons_of('Note',1),buttons_of('Break',2),press('Note',[],[cup,5]),has_atom(note,[cup,5,6,1]),press('Break',[],[cup]),has_atom(wet,[cup])])]).
