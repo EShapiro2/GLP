@@ -319,7 +319,7 @@ root(N, R?) :- N? > 0 | root_step(N?, N?, R).
 
 %% root_step(N, X, R): X > 0 is at least the root of N; Y the next estimate.
 procedure root_step(Integer?, Integer?, Integer).
-root_step(N, X, R?) :- X? > 0 | Y := (X? + N? // X?) // 2, root_next(N?, X?, Y?, R).
+root_step(N, X, R?) :- X? > 0, integer(N?) | Y := (X? + N? // X?) // 2, root_next(N?, X?, Y?, R).
 
 %% root_next(N, X, Y, R): the estimates decrease to the root and stop there.
 procedure root_next(Integer?, Integer?, Integer?, Integer).
