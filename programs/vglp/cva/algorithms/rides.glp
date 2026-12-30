@@ -1,0 +1,71 @@
+%% The algorithms of the computable phrases of Rides (GO; IVMAT, Appendix B, "Computable phrases").  The terms of a call are those of Second-Score Auction (second_score_auction.glp).
+%% The fare P and the deposit D are locked between the provider, who is the driver, and the customer, who is the rider, and each of them has the lock.  So each of them computes what is released from their own state.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure second_score_auction#fare_set(Value?, Store?, Bound).
+imported procedure second_score_auction#deposit_of(Value?, Bound).
+imported procedure second_score_auction#refund_by(Value?, Value?, Value?, Value?, Value?, Bound).
+imported procedure second_score_auction#due_on_cancel(Value?, Store?, Bound).
+
+%% "x sees that the fare of x's call c in z-coins is n", and "the deposit": at least 1, since no one holds or locks 0 coins.
+exported procedure fare(Value?, Value?, Agent?, Store?, Bound).
+fare(C, _, _, St, N?) :- second_score_auction # fare_set(C?, St?, P), coins(P?, N).
+exported procedure fare_deposit(Value?, Value?, Bound).
+fare_deposit(C, _, M?) :- second_score_auction # deposit_of(C?, D), coins(D?, M).
+procedure coins(Bound?, Bound).
+coins(bound(N), bound(N?)) :- integer(N?), N? >= 1 | true.
+coins(_, unbound) :- otherwise | true.
+
+%% The lock on the call C at w: w is the rider or the driver, with the other of the two, the fare and the deposit.
+Locked ::= nolock ; as_rider(Value, Value, Value) ; as_driver(Value, Value, Value).
+procedure lock_on(Value?, Store?, Locked).
+lock_on(C, St, L?) :- ground(C?), ground(St?) | atoms # rows(customer_lock, St?, Cs), atoms # rows(provider_lock, St?, Ps), customer_in(C?, Cs?, Ps?, L).
+procedure customer_in(Value?, Rows?, Rows?, Locked).
+customer_in(C, [[Y, _, K, _, _, N, M]|_], _, as_rider(Y?, N?, M?)) :- C? =?= K? | true.
+customer_in(C, [_|Cs], Ps, L?) :- otherwise | customer_in(C?, Cs?, Ps?, L).
+customer_in(C, [], Ps, L?) :- provider_in(C?, Ps?, L).
+procedure provider_in(Value?, Rows?, Locked).
+provider_in(C, [[X, _, K, _, _, N, M]|_], as_driver(X?, N?, M?)) :- C? =?= K? | true.
+provider_in(C, [_|Ps], L?) :- otherwise | provider_in(C?, Ps?, L).
+provider_in(_, [], nolock).
+
+%% "w sees that the release of c to x on arrival is p": the refund to the rider, and the rest of the fare and the deposit to the driver.
+exported procedure arrival_release(Value?, Value?, Agent?, Store?, Bound).
+arrival_release(C, X, W, St, P?) :- ground(C?), ground(St?) | lock_on(C?, St?, L), arrival_by(L?, C?, X?, W?, St?, P).
+procedure arrival_by(Locked?, Value?, Value?, Agent?, Store?, Bound).
+arrival_by(as_rider(Y, N, M), C, X, W, St, P?) :- ground(Y?), ground(C?), ground(N?), ground(St?) |
+    atoms # rows(received_bid, St?, Bs), refund_at(Y?, C?, N?, Bs?, St?, R), part_of(X?, W?, Y?, R?, N?, M?, P).
+arrival_by(as_driver(X1, N, M), C, X, W, St, P?) :- ground(X1?), ground(C?), ground(N?), ground(St?) |
+    atoms # rows(bid, St?, Bs), refund_at(X1?, C?, N?, Bs?, St?, R), part_of(X?, X1?, W?, R?, N?, M?, P).
+arrival_by(nolock, _, _, _, _, unbound).
+%% The refund on the ride with O on C, with the fare N and the bids Bs between the two.
+procedure refund_at(Value?, Value?, Value?, Rows?, Store?, Bound).
+refund_at(O, C, N, Bs, St, R?) :- ground(O?), ground(C?), ground(St?) |
+    delay_in(O?, C?, Bs?, Tau), atoms # rows(rides_with, St?, Rides), since_in(O?, C?, Rides?, T0), atoms # rows(pickup, St?, Ps), pickup_in(O?, Ps?, T), refund_known(C?, N?, Tau?, T0?, T?, R).
+procedure delay_in(Value?, Value?, Rows?, Bound).
+delay_in(O, C, [[Z, K, bid(_, Tau)]|_], bound(Tau?)) :- O? =?= Z?, C? =?= K? | true.
+delay_in(O, C, [_|Bs], T?) :- otherwise | delay_in(O?, C?, Bs?, T).
+delay_in(_, _, [], unbound).
+procedure since_in(Value?, Value?, Rows?, Bound).
+since_in(O, C, [[Z, K, T0]|_], bound(T0?)) :- O? =?= Z?, C? =?= K? | true.
+since_in(O, C, [_|Rs], T?) :- otherwise | since_in(O?, C?, Rs?, T).
+since_in(_, _, [], unbound).
+procedure pickup_in(Value?, Rows?, Bound).
+pickup_in(O, [[Z, T]|_], bound(T?)) :- O? =?= Z? | true.
+pickup_in(O, [_|Ps], T?) :- otherwise | pickup_in(O?, Ps?, T).
+pickup_in(_, [], unbound).
+procedure refund_known(Value?, Value?, Bound?, Bound?, Bound?, Bound).
+refund_known(C, N, bound(Tau), bound(T0), bound(T), R?) :- second_score_auction # refund_by(C?, N?, Tau?, T0?, T?, R).
+refund_known(_, _, _, _, _, unbound) :- otherwise | true.
+
+%% "w sees that the release of c to x on cancellation is p".  Only the rider cancels, and has been at the pickup point or not by their own state.
+exported procedure ride_cancel_release(Value?, Value?, Agent?, Store?, Bound).
+ride_cancel_release(C, X, W, St, P?) :- ground(C?), ground(St?) | lock_on(C?, St?, L), cancel_by(L?, X?, W?, St?, P).
+procedure cancel_by(Locked?, Value?, Agent?, Store?, Bound).
+cancel_by(as_rider(Y, N, M), X, W, St, P?) :- ground(Y?) | second_score_auction # due_on_cancel(Y?, St?, R), part_of(X?, W?, Y?, R?, N?, M?, P).
+cancel_by(_, _, _, _, unbound) :- otherwise | true.
+
+%% What X gets of the fare N and the deposit M, if the rider gets R: R for the rider, and the rest for the driver.
+procedure part_of(Value?, Value?, Value?, Bound?, Value?, Value?, Bound).
+part_of(X, Rider, _, bound(R), _, _, bound(R?)) :- X? =?= Rider? | true.
+part_of(X, Rider, Driver, bound(R), N, M, bound(Q?)) :- X? =?\= Rider?, X? =?= Driver?, integer(R?), integer(N?), integer(M?), R? =< N? + M? | Q := N? + M? - R?.
+part_of(_, _, _, _, _, _, unbound) :- otherwise | true.

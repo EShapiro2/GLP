@@ -3,6 +3,7 @@
 %% A home has four fields: the dwelling, when it is free, where its maker seeks one, and when.
 imported procedure posts#serves(Eight_words?, Eight_words?, YesNo).
 imported procedure posts#both(YesNo?, YesNo?, YesNo).
+imported procedure posts#made(Value?, Agent?, Stated?, Bound).
 
 exported procedure match(Value?, Value?, YesNo).
 match(post(_, _, home(D, F, P, T)), post(_, _, home(E, G, Q, U)), B?) :- suits(D?, F?, Q?, U?, X), suits(E?, G?, P?, T?, Y), posts # both(X?, Y?, B).
@@ -10,3 +11,7 @@ match(_, _, no) :- otherwise | true.
 %% The dwelling D, free at F, is where Q says and when U says.
 procedure suits(Eight_words?, Eight_words?, Eight_words?, Eight_words?, YesNo).
 suits(D, F, Q, U, B?) :- posts # serves(D?, Q?, X), posts # serves(F?, U?, Y), posts # both(X?, Y?, B).
+
+%% Given by the app: Post of Post, by new_home from <rendezvous server> <your home> <when it is free> <where you seek one> <when you seek one>.
+exported procedure new_home(Agent?, Value?, Value?, Agent?, Eight_words?, Eight_words?, Eight_words?, Eight_words?, Value?, Integer?, Bound).
+new_home(_, _, K, D, H, F, P, T, _, _, V?) :- posts # made(K?, D?, home(H?, F?, P?, T?), V).

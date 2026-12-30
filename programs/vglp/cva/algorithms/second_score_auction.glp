@@ -107,8 +107,17 @@ procedure refund_on(Value?, Award?, Bound?, Store?, Bound).
 refund_on(Y, award(C, T0), bound(T), St, R?) :- ground(C?) | terms_in(C?, Ts), outcome(C?, St?, O), refund_in(Y?, Ts?, O?, T0?, T?, R).
 refund_on(_, _, _, _, unbound) :- otherwise | true.
 procedure refund_in(Value?, Terms?, Outcome?, Value?, Value?, Bound).
-refund_in(Y, terms(_, _, L, _), winner(Z, P, Tau), T0, T, bound(R?)) :- Y? =?= Z?, integer(L?), integer(Tau?), integer(T0?), integer(T?) | Late := T? - T0? - Tau?, max(Late?, 0, Delta), times(L?, Delta?, M), min(P?, M?, R).
+refund_in(Y, terms(_, _, L, _), winner(Z, P, Tau), T0, T, R?) :- Y? =?= Z? | refund_late(L?, P?, Tau?, T0?, T?, R).
 refund_in(_, _, _, _, _, unbound) :- otherwise | true.
+%% The refund on the call C with the fare P, the promised delay Tau, the award at T0 and the pickup at T.  The rider and the driver both know these five.
+exported procedure refund_by(Value?, Value?, Value?, Value?, Value?, Bound).
+refund_by(C, P, Tau, T0, T, R?) :- terms_in(C?, Ts), refund_terms(Ts?, P?, Tau?, T0?, T?, R).
+procedure refund_terms(Terms?, Value?, Value?, Value?, Value?, Bound).
+refund_terms(terms(_, _, L, _), P, Tau, T0, T, R?) :- refund_late(L?, P?, Tau?, T0?, T?, R).
+refund_terms(noterms, _, _, _, _, unbound).
+procedure refund_late(Integer?, Value?, Value?, Value?, Value?, Bound).
+refund_late(L, P, Tau, T0, T, bound(R?)) :- integer(L?), integer(P?), integer(Tau?), integer(T0?), integer(T?) | Late := T? - T0? - Tau?, max(Late?, 0, Delta), times(L?, Delta?, M), min(P?, M?, R).
+refund_late(_, _, _, _, _, unbound) :- otherwise | true.
 %% What the rider gets of the fare and the deposit on cancellation of the ride with Y: both if the rider has been at the pickup point since the award, and otherwise the fare.  By no_pickup of Auction the ride may be cancelled only after t0 + T.  By Place, x has the time since when x is at the present place, and of no earlier place.
 exported procedure due_on_cancel(Value?, Store?, Bound).
 due_on_cancel(Y, St, R?) :- ground(St?), ground(Y?) | atoms # rows(rides_with, St?, Rides), atoms # rows(is_at, St?, Ls), ride_with(Y?, Rides?, Ride), due_on(Y?, Ride?, Ls?, St?, R).

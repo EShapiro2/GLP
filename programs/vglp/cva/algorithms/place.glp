@@ -1,2 +1,2 @@
-%% Place has no computable phrase.  This module has the type of its places, for GSA to approve (GRH T5, 2026-12-30): a constant, or place(Name, Latitude, Longitude, Radius), by "a place has a position and a size" of the implementation pragmas of Digital Place.
+%% Place has no computable phrase.  This module has the type of its places, by "a place has a position and a size" of the implementation pragmas of Digital Place (GRH T5; GSA T15, 2026-12-30 03:48 UTC): place(Name, Latitude, Longitude, Radius).
 %% Type: place = Spot.

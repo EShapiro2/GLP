@@ -3,6 +3,7 @@
 %% A commute has the fields route, times and role.
 imported procedure posts#both(YesNo?, YesNo?, YesNo).
 imported procedure posts#equal(Constant?, Constant?, YesNo).
+imported procedure posts#made(Value?, Agent?, Stated?, Bound).
 
 exported procedure match(Value?, Value?, YesNo).
 match(post(_, _, commute(R, T, K)), post(_, _, commute(Q, U, L)), B?) :- posts # equal(R?, Q?, X), posts # equal(T?, U?, Y), one_drives(K?, L?, Z), posts # both(X?, Y?, A), posts # both(A?, Z?, B).
@@ -11,3 +12,7 @@ procedure one_drives(Role?, Role?, YesNo).
 one_drives(drives, drives, no).
 one_drives(rides, rides, no).
 one_drives(_, _, yes) :- otherwise | true.
+
+%% Given by the app: Post of Post, by new_commute from <rendezvous server> <route> <times> <drive, ride or either>.
+exported procedure new_commute(Agent?, Value?, Value?, Agent?, Constant?, Constant?, Role?, Value?, Integer?, Bound).
+new_commute(_, _, K, D, R, T, L, _, _, V?) :- posts # made(K?, D?, commute(R?, T?, L?), V).
