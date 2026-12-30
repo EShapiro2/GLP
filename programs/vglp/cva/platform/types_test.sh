@@ -9,7 +9,7 @@ types() {
   if grep -qxF "$3" "$W/$1/out"; then echo "ok $2"; else echo "FAIL $2"; cat "$W/$1/out"; fi
 }
 N='the type of the variable has an agent, and the value is new in the act (W8)'
-types 1 'Place ::= at(Constant, Integer).' 'Tagged ::= a_plain(Ans) ; a_motion(Ans_motion) ; a_con(Constant) ; a_Place(Place).' > "$W/1.all" &
+types 1 'Place ::= at(Constant, Integer).' 'Tagged ::= a_plain(Ans) ; a_motion(Ans_motion) ; a_con(Constant) ; a_Integer(Integer) ; a_String(String) ; a_Value(Value) ; a_Place(Place).' > "$W/1.all" &
 types 2 'Place ::= home(Agent) ; at(Constant).' "%% Wrong: digital_stays: List place: $N: Place." > "$W/2.all" &
 types 3 'Place ::= at(Street).  Street ::= of(Constant, Agent).' "%% Wrong: digital_stays: List place: $N: Place." > "$W/3.all" &
 types 4 'Place ::= town ; in(Place).' '%% Wrong: digital_stays: Book: the type of the variable has recursion, and so is no answer type (W6): Place.' > "$W/4.all" &

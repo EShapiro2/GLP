@@ -89,7 +89,8 @@ procedure b_first(XTerms?, XTerm).
 b_first([], con(any)).
 b_first([T|_], T?).
 %% What a row is: its needed variables with a value by the state, the variables of its fields, the serials, the values by a procedure, and the variables of the text.  With an atom that the phone finds in place of the fields: its predicate.
-BGive   ::= give(Constant, Constant, XNames).
+%% give(V, F, As, Fr): V by the procedure F of the values As and the fields Fr.
+BGive   ::= give(Constant, Constant, XNames, XNames).
 BGives  ::= [] ; [BGive | BGives].
 BRow    ::= row(XNames, XNames, XNames, BGives, Constant).
 procedure b_cases(PActs?, Constant?, Constant?, XNames?, BRow?, XNames?, XSups?, XDecls?, XDecls?, XTerms).
@@ -116,8 +117,8 @@ procedure b_case_3(XLits?, XLits?, XNames?, Constant?, XTh?, XTh?, Constant?, XT
 b_case_3(H, B, Ns, Y, Vt, Th, F, Xs, G, Q, Cr, Av, row(Sh, Fd, Se, Gv, P), Us, D0, D1,
     fn(act_case, [fn(S?, Ts?), fn(list, L0?), fn(list, ShP?), fn(list, FdP?), fn(list, SeP?), fn(list, L1?), fn(list, GvP?), fn(list, L2?), fn(list, L3?)])) :-
     ground(H?), ground(B?), ground(Ns?), ground(Y?), ground(Vt?), ground(Th?), ground(Av?), ground(D0?), ground(D1?), ground(Fd?), ground(Se?), ground(Gv?) |
-    b_known(Y?, B?, Av?, D0?, K), conditions(Y?, G?, H?, B?, Q?, Cr?, Us?, C), shape_name(F?, S), b_pats_of(Xs?, Th?, Ns?, Y?, Ts),
-    b_pats(Sh?, Vt?, Th?, Ns?, Y?, ShP), b_field_pats(P?, Fd?, H?, Vt?, Th?, Ns?, Y?, FdP), b_pats(Se?, Vt?, Th?, Ns?, Y?, SeP), b_gives(Gv?, Vt?, Th?, Ns?, Y?, GvP),
+    b_known(Y?, B?, Av?, D0?, K), conditions(Y?, G?, H?, B?, Q?, Cr?, Us?, C), shape_name(F?, S), b_froms(Gv?, F0), b_twice_n(F0?, F1, F2), ns_join(Ns?, F1?, Nf), b_twice_n(Nf?, N1, N2), b_themselves(F2?, Vt?, Vf), th_twice(Vf?, W1, W2), b_pats_of(Xs?, Th?, Ns?, Y?, Ts),
+    b_pats(Sh?, Vt?, Th?, Ns?, Y?, ShP), b_field_pats(P?, Fd?, H?, W1?, Th?, N1?, Y?, FdP), b_pats(Se?, Vt?, Th?, Ns?, Y?, SeP), b_gives(Gv?, W2?, Th?, N2?, Y?, GvP),
     b_vars_in(Gv?, Vt?, Bv), b_lits(K?, C?, B?, Y?, Ns?, Av?, Bv?, D0?, D1?, L0, L1, L2, L3).
 procedure b_pats_of(XTerms?, XTh?, XNames?, Constant?, XTerms).
 b_pats_of([], _, _, _, []).
@@ -131,11 +132,21 @@ b_atom_args([pos(at(X, P, Ts))|_], Y, R, Ts?) :- X? =?= Y?, P? =?= R? | true.
 b_atom_args([_|Ls], Y, R, Ts?) :- otherwise | b_atom_args(Ls?, Y?, R?, Ts).
 procedure b_gives(BGives?, XTh?, XTh?, XNames?, Constant?, XTerms).
 b_gives([], _, _, _, _, []).
-b_gives([give(V, F, As)|Gs], Vt, Th, Ns, Y, [fn(by, [T?, con(F?), fn(list, Ts?)])|Us?]) :- ground(Vt?), ground(Th?), ground(Ns?), ground(Y?) | b_term(V?, Vt?, U), b_pat(U?, Th?, Ns?, Y?, T), b_pats(As?, Vt?, Th?, Ns?, Y?, Ts), b_gives(Gs?, Vt?, Th?, Ns?, Y?, Us).
+b_gives([give(V, F, As, Fr)|Gs], Vt, Th, Ns, Y, [fn(by, [con(V?), T?, con(F?), fn(list, Ts?)])|Us?]) :- ground(V?), ground(Vt?), ground(Th?), ground(Ns?), ground(Y?) | b_term(V?, Vt?, U), b_pat(U?, Th?, Ns?, Y?, T), ns_join(As?, Fr?, Al), b_pats(Al?, Vt?, Th?, Ns?, Y?, Ts), b_gives(Gs?, Vt?, Th?, Ns?, Y?, Us).
+%% The fields of the procedures.
+%% The map of the variables of an act, with each field of a procedure for itself.
+procedure b_themselves(XNames?, XTh?, XTh).
+b_themselves([], Vt, Vt?).
+b_themselves([X|Xs], Vt, [b(var(X?), var(X?))|Vf?]) :- ground(X?) | b_themselves(Xs?, Vt?, Vf).
+procedure th_twice(XTh?, XTh, XTh).
+th_twice(T, T?, T?) :- ground(T?) | true.
+procedure b_froms(BGives?, XNames).
+b_froms([], []).
+b_froms([give(_, _, _, Fr)|Gs], Xs?) :- b_froms(Gs?, X1), ns_join(Fr?, X1?, Xs).
 %% The variables of a case that a procedure gives.
 procedure b_vars_in(BGives?, XTh?, XNames).
 b_vars_in([], _, []).
-b_vars_in([give(V, _, _)|Gs], Vt, Xs?) :- ground(Vt?) | b_term(V?, Vt?, T), b_vars_in(Gs?, Vt?, X1), t_vars(T?, X1?, Xs).
+b_vars_in([give(V, _, _, _)|Gs], Vt, Xs?) :- ground(Vt?) | b_term(V?, Vt?, T), b_vars_in(Gs?, Vt?, X1), t_vars(T?, X1?, Xs).
 
 %% --- The literals of a case -------------------------------------------------
 %% First those that give the ways, then those that compute from the state, then the tests of what has a value; and those that compute from a field or a serial, before and after the values by a procedure.
@@ -219,9 +230,12 @@ b_split_1(no, L, Xs, Ys, Xs?, [L?|Ys?]).
 %% --- The rows ---------------------------------------------------------------
 %% What is the same for each row: the contracts, the tuples, the acts in the text, the acts of the tables, the motions, the supercontracts, the declarations with and without what they rest on, and what the reader printed.
 BSet    ::= bset(XContracts, XOuts, GOwners, PActs, XNames, XSups, XDecls, XDecls, GOuts).
+procedure b_set_outs(BSet?, GOuts).
+b_set_outs(bset(_, _, _, _, _, _, _, _, Us), Us?).
 procedure b_rows(GOuts?, BSet?, XTerms).
 b_rows([], _, []).
-b_rows([button(C, N, X, Fs, _)|Us], S, [R?|Rs?]) :- ground(S?), ground(N?), ground(X?), ground(Fs?) | b_field_vars(Fs?, Fv), b_field_terms(Fs?, Ft), b_row(X?, C?, N?, fn(pressed, []), Fv?, Ft?, none, S?, R), b_rows(Us?, S?, Rs).
+b_rows([button(C, N, X, Fs, _)|Us], S, [R?|Rs?]) :- ground(S?), ground(N?), ground(X?), ground(Fs?) |
+    b_field_vars(Fs?, V1), b_field_terms(Fs?, T1), b_set_outs(S?, G1), b_set_outs(S?, G2), b_more_fields(G1?, N?, G2?, V2, T2), ns_join(V1?, V2?, Fv), ts_app(T1?, T2?, Ft), b_row(X?, C?, N?, fn(pressed, []), Fv?, Ft?, none, S?, R), b_rows(Us?, S?, Rs).
 b_rows([found_by(N)|Us], bset(Cs, Ms, Os, Ps, Mo, Su, D0, D1, Gs), Rs?) :- ground(Cs?), ground(Ms?), ground(Os?), ground(Ps?), ground(Mo?), ground(Su?), ground(D0?), ground(D1?), ground(Gs?), ground(N?) |
     b_imp(Cs?, N?, I), b_found(I?, N?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Gs?), R1?, Rs), b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Gs?), R1).
 b_rows([stand(N, M, M1)|Us], bset(Cs, Ms, Os, Ps, Mo, Su, D0, D1, Gs), Rs?) :- ground(Cs?), ground(Ms?), ground(Os?), ground(Ps?), ground(Mo?), ground(Su?), ground(D0?), ground(D1?), ground(Gs?), ground(N?) |
@@ -263,7 +277,40 @@ b_given([give(N, V, G)|Us], M, X, Tv, Sh, Ot, Se?, Gv?) :- N? =?= M?, ground(X?)
 b_given([_|Us], M, X, Tv, Sh, Ot, Se?, Gv?) :- otherwise | b_given(Us?, M?, X?, Tv?, Sh?, Ot?, Se, Gv).
 procedure b_given_1(GGiven?, Constant?, XNames?, XNames?, XNames?, XNames?, BGives?, XNames, BGives).
 b_given_1(serial, V, _, _, _, Se, Gv, [V?|Se?], Gv?).
-b_given_1(by(F), V, Tv, Sh, Ot, Se, Gv, Se?, [give(V?, F?, As?)|Gv?]) :- ground(V?) | n_union(Sh?, Ot?, A1), n_minus(A1?, [V?], A2), g_vals_4(A2?, Tv?, As, _).
+b_given_1(key_pair, _, _, _, _, Se, Gv, Se?, Gv?).
+b_given_1(by(F, Ls), V, Tv, Sh, Ot, Se, Gv, Se?, [give(V?, F?, As?, Fr?)|Gv?]) :- ground(V?) | b_from_vars(Ls?, V?, 1, Fr), n_union(Sh?, Ot?, A1), n_minus(A1?, [V?], A2), g_vals_4(A2?, Tv?, As, _).
+%% The variable of each field of the procedure that gives V: its name has that of V and its number.
+procedure b_from_vars(XNames?, Constant?, Integer?, XNames).
+b_from_vars([], _, _, []).
+b_from_vars([_|Ls], V, K, [X?|Xs?]) :- string(V?), integer(K?) | term_to_string(K?, S), string_concat([V?, '_from_', S?], X), K1 := K? + 1, b_from_vars(Ls?, V?, K1?, Xs).
+%% The fields of a button that are of no variable of the text: one with no label for a new key pair, and one for each label of a procedure, of the type that the procedure has for it.
+procedure b_more_fields(GOuts?, Constant?, GOuts?, XNames, XTerms).
+b_more_fields([], _, _, [], []).
+b_more_fields([give(N, V, key_pair)|Us], M, Ta, [V?|Vs?], [fn(fld, [con(V?), con(key_pair), con(key)])|Ts?]) :- N? =?= M?, ground(V?) | b_more_fields(Us?, M?, Ta?, Vs, Ts).
+b_more_fields([give(N, V, by(F, [L|Ls]))|Us], M, Ta, Vs?, Ts?) :- N? =?= M?, ground(Ta?), ground(Ls?), ground(L?) |
+    b_from_vars([L?|Ls?], V?, 1, V1), b_from_types(Ta?, F?, [L?|Ls?], Tt), b_from_fields([L?|Ls?], Tt?, T1), b_more_fields(Us?, M?, Ta?, V2, T2), ns_join(V1?, V2?, Vs), ts_app(T1?, T2?, Ts).
+b_more_fields([_|Us], M, Ta, Vs?, Ts?) :- otherwise | b_more_fields(Us?, M?, Ta?, Vs, Ts).
+%% The types of the fields of the procedure F, one for each label Ls.  They are before those of the serial, the minute and the value.
+procedure b_from_types(GOuts?, Constant?, XNames?, XNames).
+b_from_types(Ta, F, Ls, Ts?) :- b_takes(Ta?, F?, A1), n_rev(A1?, [], A2), b_drop(3, A2?, A3), b_first_of(Ls?, A3?, A4), n_rev(A4?, [], Ts).
+procedure b_takes(GOuts?, Constant?, XNames).
+b_takes([], _, []).
+b_takes([takes(_, P, Ts)|_], F, Ts?) :- P? =?= F? | true.
+b_takes([_|Ta], F, Ts?) :- otherwise | b_takes(Ta?, F?, Ts).
+procedure b_drop(Integer?, XNames?, XNames).
+b_drop(0, Xs, Xs?).
+b_drop(_, [], []).
+b_drop(K, [_|Xs], Ys?) :- K? > 0 | K1 := K? - 1, b_drop(K1?, Xs?, Ys).
+%% As many of the second as the first has.
+procedure b_first_of(XNames?, XNames?, XNames).
+b_first_of([_|Ls], [X|Xs], [X?|Ys?]) :- b_first_of(Ls?, Xs?, Ys).
+b_first_of(_, _, []) :- otherwise | true.
+procedure b_from_fields(XNames?, XNames?, XTerms).
+b_from_fields([L|Ls], [T|Ts], [fn(fld, [con(L?), con(O?), con(T1?)])|Fs?]) :- ground(T?) | b_from_of(T?, O, T1), b_from_fields(Ls?, Ts?, Fs).
+b_from_fields(_, _, []) :- otherwise | true.
+procedure b_from_of(Constant?, Constant, Constant).
+b_from_of('Agent', agent, person).
+b_from_of(T, value, T?) :- otherwise | true.
 %% A row for each guard at which the act adds an atom that the phone finds.
 procedure b_found(BImp?, Constant?, BSet?, XTerms?, XTerms).
 b_found(no_imp, _, _, Rs, Rs?).
@@ -299,7 +346,7 @@ b_stand_each([X|Xs], I, N, M, M1, bset(Cs, Ms, Os, Ps, Mo, Su, D0, D1, Gs), R0, 
     b_stand_each(Xs?, I?, N?, M?, M1?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Gs?), R0?, R1).
 procedure b_vars_given(BGives?, XNames?, XNames).
 b_vars_given([], Vs, Vs?).
-b_vars_given([give(V, _, _)|Gs], Vs, Us?) :- b_vars_given(Gs?, [V?|Vs?], Us).
+b_vars_given([give(V, _, _, _)|Gs], Vs, Us?) :- b_vars_given(Gs?, [V?|Vs?], Us).
 procedure b_stand_1(BNeed?, XNames?, Constant?, BImp?, Constant?, Constant?, Constant?, BSet?, XTerms?, XTerms).
 b_stand_1(need(_, Ot), Gn, X, I, N, M, M1, S, R0, Rs?) :- n_minus(Ot?, Gn?, Vs), b_stand_2(Vs?, I?, X?, N?, M?, M1?, S?, R0?, Rs).
 procedure b_stand_2(XNames?, BImp?, Constant?, Constant?, Constant?, Constant?, BSet?, XTerms?, XTerms).
@@ -345,19 +392,75 @@ b_implied_1(yes, F, [_], Ss, [fn(S?, [fn(v, [var('M_')])])|Ss?]) :- shape_name(F
 b_implied_1(_, _, _, Ss, Ss?) :- otherwise | true.
 
 %% --- The values by a procedure of the owner ---------------------------------
-%% Each procedure that a pragma names, once: its arguments are the agent, the other values of the request, the serial and the minute, and it gives the value, or that there is none.
+%% Each procedure that a pragma names, once: its arguments are the agent, the other values of the request, the value of each of its fields, the serial and the minute, and it gives the value, or that there is none.
 procedure b_procs(GOuts?, XNames?, XNames).
 b_procs([], Fs, Fs?).
-b_procs([give(_, _, by(F))|Us], F0, Fs?) :- n_add(F?, F0?, F1), b_procs(Us?, F1?, Fs).
+b_procs([give(_, _, by(F, _))|Us], F0, Fs?) :- n_add(F?, F0?, F1), b_procs(Us?, F1?, Fs).
 b_procs([_|Us], F0, Fs?) :- otherwise | b_procs(Us?, F0?, Fs).
-procedure b_given_items(XNames?, XExports?, PItems, PItems).
-b_given_items([], _, [], [clause(given, [in(any), in(any), in(any), in(any), in(any), out(con(unbound))], [other], [])]).
-b_given_items([F|Fs], Es, Im?, Is?) :- ground(F?), ground(Es?) | b_export(Es?, F?, E), b_given_items(Fs?, Es?, M1, I1), b_given_item(E?, F?, M1?, I1?, Im, Is).
+%% Af has the procedures that follow the clauses of given.
+procedure b_given_items(XNames?, XExports?, GOuts?, PItems?, PItems, PItems).
+b_given_items([], _, _, Af, [], [clause(given, [in(any), in(any), in(any), in(any), in(any), out(con(unbound))], [other], [])|Af?]).
+b_given_items([F|Fs], Es, Us, A0, Im?, Is?) :- ground(F?), ground(Es?), ground(Us?) | b_export(Es?, F?, E), b_given_items(Fs?, Es?, Us?, A1?, M1, I1), b_labels_of(Us?, F?, Ls), b_takes(Us?, F?, Ts), b_given_item_1(Ls?, Ts?, E?, F?, A0?, M1?, I1?, A1, Im, Is).
 BExport ::= no_export ; of_module(Constant, Integer).
 procedure b_export(XExports?, Constant?, BExport).
 b_export([], _, no_export).
 b_export([export(M, P, K)|_], F, of_module(M?, K?)) :- P? =?= F? | true.
 b_export([_|Es], F, E?) :- otherwise | b_export(Es?, F?, E).
+%% The labels of the fields of the procedure F.
+procedure b_labels_of(GOuts?, Constant?, XNames).
+b_labels_of([], _, []).
+b_labels_of([give(_, _, by(P, Ls))|_], F, Ls?) :- P? =?= F? | true.
+b_labels_of([_|Us], F, Ls?) :- otherwise | b_labels_of(Us?, F?, Ls).
+%% A procedure with fields: the value of each is one of the type that the procedure has for it, by all_tagged of answers.glp.txt.  If one is not, there is no value.
+procedure b_given_item_1(XNames?, XNames?, BExport?, Constant?, PItems?, PItems?, PItems?, PItems, PItems, PItems).
+b_given_item_1([L|Ls], [T|Ts], of_module(M, K), F, A0, Im, Is, A1?, [imported(M?, F?, As?)|Im?], [C?|Is?]) :- ground(M?), ground(F?), ground(Ls?), ground(L?), ground(T?), ground(Ts?), integer(K?), string(F?) |
+    b_moded([T?|Ts?], As), n_length([L?|Ls?], Nf), b_from_types([takes(M?, F?, [T?|Ts?])], F?, [L?|Ls?], Tf), string_concat(['given_', F?], G), b_given_from(M?, F?, G?, K?, Nf?, [T?|Ts?], Tf?, A0?, C, A1).
+b_given_item_1([], _, E, F, Af, Im, Is, Af?, Im1?, Is1?) :- b_given_item(E?, F?, Im?, Is?, Im1, Is1).
+b_given_item_1([_|_], _, _, F, Af, Im, Is, Af?, [heading(T?)|Im?], Is?) :- otherwise | term_to_string(F?, S), string_concat(['No algorithm: ', S?], T).
+procedure b_given_from(Constant?, Constant?, Constant?, Integer?, Integer?, XNames?, XNames?, PItems?, PItem, PItems).
+b_given_from(M, F, G, K, Nf, Ts, Tf, Is, clause(given, [in(con(F?)), in(var('Me')), in(fn(list, Al?)), in(var('S_')), in(var('M_')), out(var('B_'))], [], [goal(all_tagged, [in(fn(list, Kt?)), in(fn(list, Ft?)), out(var('T_'))]), goal(G?, [in(var('T_')), in(var('Me'))|Va?])]),
+      [declared(G?, [in(var('May_tags')), in(var('Agent'))|Dt?]), clause(G?, [in(fn(may_tags, [fn(list, Tg?)])), in(var('Me'))|Vb?], [], [call(M?, F?, Ca?)]), clause(G?, [in(any), in(any)|An?], [other], [])|Is?]) :- ground(M?), ground(F?), ground(G?), integer(K?), integer(Nf?), ground(Tf?) |
+    N := K? - 4 - Nf?, b_v_vars(N?, Xs), b_twice_n(Xs?, X1, X2), b_twice_n(X2?, X3, X4), b_twice_n(X4?, X5, X6), b_twice_n(X6?, X7, X8), vars_of(X1?, V1), b_f_vars(Nf?, F0), b_twice_n(F0?, F1, F2), b_twice_n(F2?, F3, F4), vars_of(F1?, T1), b_two_terms(T1?, T2, Ft), ts_app(V1?, T2?, Al),
+    b_kinds(Tf?, Kt), b_tagged(Tf?, F3?, Tg), b_v_args(X3?, [in(var('S_')), in(var('M_')), out(var('B_'))], Va), b_v_args(X5?, [in(var('S_')), in(var('M_')), out(var('B_'))], Vb), b_v_args(F4?, [in(var('S_')), in(var('M_')), out(var('B_'))], C1), b_v_args(X7?, C1?, C2), b_first_arg(C2?, Ca),
+    b_tail(Ts?, Nf?, N?, Dt), b_anys(X8?, An).
+procedure b_two_terms(XTerms?, XTerms, XTerms).
+b_two_terms(T, T?, T?) :- ground(T?) | true.
+procedure n_length(XNames?, Integer).
+n_length([], 0).
+n_length([_|Xs], N?) :- n_length(Xs?, M), N := M? + 1.
+%% The names of the variables of the fields.
+procedure b_f_vars(Integer?, XNames).
+b_f_vars(N, []) :- N? =< 0 | true.
+b_f_vars(N, [X?|Xs?]) :- N? > 0 | N1 := N? - 1, term_to_string(N?, S), string_concat(['F_', S?], X), b_f_vars(N1?, Xs).
+%% The kind of each type, as all_tagged reads it, and the term that it gives.
+procedure b_kinds(XNames?, XTerms).
+b_kinds([], []).
+b_kinds([T|Ts], [con(K?)|Ks?]) :- b_kind(T?, K), b_kinds(Ts?, Ks).
+procedure b_kind(Constant?, Constant).
+b_kind('Agent', con).
+b_kind('Constant', con).
+b_kind(T, T?) :- otherwise | true.
+procedure b_tagged(XNames?, XNames?, XTerms).
+b_tagged([T|Ts], [X|Xs], [fn(A?, [var(X?)])|Us?]) :- b_kind(T?, K), b_tag_name(K?, A), b_tagged(Ts?, Xs?, Us).
+b_tagged(_, _, []) :- otherwise | true.
+procedure b_tag_name(Constant?, Constant).
+b_tag_name(K, A?) :- string(K?) | string_concat(['a_', K?], A).
+%% The types of the arguments, the last being the value.
+procedure b_moded(XNames?, PArgs).
+b_moded([], []).
+b_moded([T], [out(var(T?))]).
+b_moded([T, U|Ts], [in(var(T?))|As?]) :- b_moded([U?|Ts?], As).
+%% The types after that of Alice, without those of the fields.
+procedure b_tail(XNames?, Integer?, Integer?, PArgs).
+b_tail([], _, _, []).
+b_tail([_|Ts], Nf, N, As?) :- b_without(Ts?, N?, Nf?, Us), b_moded(Us?, As).
+procedure b_without(XNames?, Integer?, Integer?, XNames).
+b_without(Ts, 0, Nf, Us?) :- b_drop(Nf?, Ts?, Us).
+b_without([T|Ts], N, Nf, [T?|Us?]) :- N? > 0 | N1 := N? - 1, b_without(Ts?, N1?, Nf?, Us).
+b_without([], _, _, []) :- otherwise | true.
+procedure b_anys(XNames?, PArgs).
+b_anys([], [in(any), in(any), out(con(unbound))]).
+b_anys([_|Xs], [in(any)|As?]) :- b_anys(Xs?, As).
 procedure b_given_item(BExport?, Constant?, PItems?, PItems?, PItems, PItems).
 b_given_item(no_export, F, Im, Is, [heading(T?)|Im?], Is?) :- term_to_string(F?, S), string_concat(['No algorithm: ', S?], T).
 b_given_item(of_module(M, K), F, Im, Is, [imported(M?, F?, As?)|Im?], [clause(given, [in(con(F?)), in(var('Me')), in(fn(list, Vs?)), in(var('S_')), in(var('M_')), out(var('B_'))], [], [call(M?, F?, Bs?)])|Is?]) :- ground(M?), ground(F?), integer(K?) |
@@ -383,7 +486,7 @@ buttons(set(Ds, Cs), Rc, Sy, Ao, Us, Es, Hs) :- ground(Ds?), ground(Sy?), ground
 procedure b_motion_preds(XSays?, XNames).
 b_motion_preds(says(Mo, _, _), Mo?).
 procedure buttons_1(XSet?, XRecs?, XSays?, GActsOf?, GOuts?, XExports?).
-buttons_1(set(Ds, Cs), Rc, Sy, acts(Os), Us, Es) :- ground(Ds?), ground(Cs?), ground(Us?) | own_decls(Ds?, D0), b_twice_d(D0?, D1, D2), alone(D2?, D3), sups(Cs?, Su), said(Sy?, S1), b_procs(Us?, [], Fs), b_given_items(Fs?, Es?, Im, Gi), items_app(Im?, [declared(given, [in(var('Constant')), in(var('Agent')), in(var('Values')), in(var('Integer')), in(var('Integer')), out(var('Bound'))])|Gi?], I0), b_print(D1?, D3?, Cs?, Su?, Rc?, S1?, Os?, Us?, I0?).
+buttons_1(set(Ds, Cs), Rc, Sy, acts(Os), Us, Es) :- ground(Ds?), ground(Cs?), ground(Us?) | own_decls(Ds?, D0), b_twice_d(D0?, D1, D2), alone(D2?, D3), sups(Cs?, Su), said(Sy?, S1), b_procs(Us?, [], Fs), b_given_items(Fs?, Es?, Us?, [], Im, Gi), items_app(Im?, [declared(given, [in(var('Constant')), in(var('Agent')), in(var('Values')), in(var('Integer')), in(var('Integer')), out(var('Bound'))])|Gi?], I0), b_print(D1?, D3?, Cs?, Su?, Rc?, S1?, Os?, Us?, I0?).
 procedure b_twice_d(XDecls?, XDecls, XDecls).
 b_twice_d(D, D?, D?) :- ground(D?) | true.
 procedure b_print(XDecls?, XDecls?, XContracts?, XSups?, XRecs?, XSays?, GOwners?, GOuts?, PItems?).
