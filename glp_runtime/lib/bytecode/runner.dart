@@ -575,17 +575,20 @@ Term? _nextSubterm(RunnerContext cx) {
   return identical(struct, _skipped) ? null : struct.args[cx.S++];
 }
 
-/// Fill the next position of the structure being built with [t].  An argument
-/// of a goal or a guard ([RunnerContext.targetSlot]) that this completes goes
-/// where it belongs: a nested one in its parent, which it may complete in turn,
-/// the outermost in its argument register.
+/// Fill the next position of the structure being built with [t].
 void _place(RunnerContext cx, Term t) {
   cx.currentStructure.args[cx.S++] = t;
-  final slot = cx.targetSlot;
-  if (slot == null) return;
+  if (cx.targetSlot != null) _complete(cx);
+}
+
+/// An argument of a goal or a guard ([RunnerContext.targetSlot]) goes where it
+/// belongs once its last position is filled: a nested one in its parent, which
+/// it may complete in turn, the outermost in its argument register.
+void _complete(RunnerContext cx) {
   while (cx.S == cx.currentStructure.args.length) {
     final completed = cx.currentStructure;
     if (cx.parents.isEmpty) {
+      final slot = cx.targetSlot!;
       cx.targetSlot = null;
       final goalWriter = cx.argSlots[slot];
       if (cx.inBody && goalWriter is VarRef) {
@@ -1075,7 +1078,7 @@ StepOutcome _guardStep(GuardResult decision) => decision == GuardResult.failure
 /// fails, by whose readers [readers] are --- the unbound readers it was decided
 /// on.  [negated] is `=?\=`'s, whose success is that no readers substitution
 /// makes its two arguments ground and equal, and [unknown] that the decision
-/// met an unknown variable besides [readers] ([RunnerContext.unknownVars]).
+/// met an unknown variable besides [readers] ([RunnerContext.unknownKeys]).
 ///
 /// "If a GLP goal A cannot be reduced now, but there is a readers substitution
 /// σ such that Aσ can be reduced, such readers are identified, the goal A
@@ -1520,7 +1523,7 @@ GuardResult _evaluateGuard(
       // clause's variable the goal's (Remark Guards and SRSW: the variable in
       // the guard, its pair in the head, neither elsewhere): a head reader X?
       // against the goal's unbound writer W makes X stand for W
-      // ([execHeadVariable]), and a head writer X against the goal's reader
+      // ([_matchVariable]), and a head writer X against the goal's reader
       // R? makes X? stand for R?.  The variables reachable are those of the agent's
       // state as the store saves it, the goal being reduced left out
       // ([GlpRuntime.cellOccurs]); a variable sent to another agent occurs in
@@ -2167,6 +2170,7 @@ mixin OpExecutors {
       execPush(cx);
     }
     _build(cx, functor, arity);
+    if (arity == 0) _complete(cx);
     return StepOutcome.advance;
   }
 
