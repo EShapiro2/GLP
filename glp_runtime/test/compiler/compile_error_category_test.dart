@@ -42,7 +42,7 @@ void main() {
       final e = _refusal('''
 procedure d(Integer?).
 d(1).
-procedure use(Integer?, _).
+procedure use(Integer?, Term).
 use(X, R?) :- ~d(X?) | R = no.
 ''');
       expect(e.category, ErrorCategory.syntax, reason: '$e');

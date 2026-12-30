@@ -4,7 +4,7 @@
 %% Maintains fairness in dynamically-constructed merge trees.
 
 %% Type definitions
-Msg ::= started ; halted ; _.
+Msg ::= started ; halted ; Number.
 MsgStream ::= [] ; [Msg | MsgStream].
 
 procedure bmerge(MsgStream?, MsgStream?, MsgStream).

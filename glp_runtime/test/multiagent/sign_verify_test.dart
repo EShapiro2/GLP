@@ -106,7 +106,7 @@ Directory _load(GlpEngine engine, String source) {
 const String _makeAndCheck = '''
 procedure make.
 make :- self_key(K), sign(hello, K?, S), send_to_user([S?]).
-procedure check(_?).
+procedure check(Term?).
 check(S) :- signature(S?, Sig), report(Sig?).
 procedure report(Signature?).
 report(signed(K, H, T)) :- send_to_user([signed(K?, H?, T?)]).
@@ -357,7 +357,7 @@ make :- self_key(K), sign(attest(pka, pkb), K?, S), send_to_user([S?]).
       // attest(A?, ...) is non-ground until A is bound by the later `=`.
       // If sign resumes on binding, the signed term is produced and emitted.
       final dir = _load(engine, '''
-procedure emit(_?).
+procedure emit(Term?).
 emit(S) :- ground(S?) | send_to_user([signed]).
 procedure test_suspend.
 test_suspend :- self_key(K), sign(attest(A?, pkb), K?, S), emit(S?), A = pka.

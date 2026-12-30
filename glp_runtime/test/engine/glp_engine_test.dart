@@ -14,7 +14,9 @@ void main() {
 
     test('runs simple goal with binding', () async {
       engine.loadSource('''
-procedure test(_?, _).
+L ::= a ; b.
+M ::= b ; c.
+procedure test(L?, M).
 test(a, b).
 test(b, c).
 ''');
@@ -29,7 +31,8 @@ test(b, c).
 
     test('clause selection by constant matching', () async {
       engine.loadSource('''
-procedure pick(_?, _).
+Person ::= alice ; bob ; charlie.
+procedure pick(Person?, Constant).
 pick(alice, picked_alice).
 pick(bob, picked_bob).
 pick(charlie, picked_charlie).
@@ -43,7 +46,8 @@ pick(charlie, picked_charlie).
       // Test bob - need fresh engine for clean state
       final engine2 = GlpEngine(rootSelfGlpPath: File('../programs/self.glp').absolute.path);
       engine2.loadSource('''
-procedure pick(_?, _).
+Person ::= alice ; bob ; charlie.
+procedure pick(Person?, Constant).
 pick(alice, picked_alice).
 pick(bob, picked_bob).
 pick(charlie, picked_charlie).
@@ -55,7 +59,8 @@ pick(charlie, picked_charlie).
 
     test('loads and runs actor-style clauses', () async {
       engine.loadSource('''
-procedure actor(_?, _?).
+Person ::= alice ; bob ; charlie.
+procedure actor(Person?, Term?).
 actor(alice, Ch) :- ground(Ch?) | alice_done.
 actor(bob, Ch) :- ground(Ch?) | bob_done.
 actor(charlie, Ch) :- ground(Ch?) | charlie_done.
@@ -88,7 +93,8 @@ charlie_done.
 
     test('runs conjunction', () async {
       engine.loadSource('''
-procedure set(_?, _).
+Key2 ::= a ; b.
+procedure set(Key2?, Integer).
 set(a, X?) :- X := 1.
 set(b, X?) :- X := 2.
 ''');
@@ -110,7 +116,7 @@ set(b, X?) :- X := 2.
     });
 
     test('a later load of a loaded procedure name is an error', () {
-      const source = 'procedure q(_?).\nq(_).\n';
+      const source = 'procedure q(Term?).\nq(_).\n';
       expect(engine.loadSource(source, filename: 'first_load'), isTrue);
       expect(
           () => engine.loadSource(source, filename: 'second_load'),

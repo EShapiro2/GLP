@@ -11,7 +11,7 @@
 %% communication takes one observer per direction, one on each stream of the
 %% channel.
 
-procedure observe(_?, _, _).
+procedure observe(Term?, Term, Term).
 %% Ground value: forward and log (ground terms can be shared)
 observe(X, X?, X?) :- ground(X?) | true.
 %% List: observe elementwise

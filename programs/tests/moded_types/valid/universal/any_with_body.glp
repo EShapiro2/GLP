@@ -1,3 +1,3 @@
 %% Variable at wildcard position with body goal - SHOULD PASS
-procedure echo(_?, _).
+procedure echo(Term?, Term).
 echo(X, Y?) :- Y = X?.

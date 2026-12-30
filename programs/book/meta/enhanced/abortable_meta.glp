@@ -8,9 +8,9 @@
 %% When Eq is bound, computation stops.
 
 %% External procedure declarations (no clauses in this file)
-procedure reduce(_?, _).
+procedure reduce(Term?, Term).
 
-procedure run(_?, _?, _?).
+procedure run(Term?, Term?, Term?).
 run(_, true, _).                                 % halt
 run(M, (A, B), Eq) :-                            % fork
     ground(M?), unknown(Eq?) |

@@ -1,6 +1,6 @@
 % math.glp - Math module for testing
 -module(math).
-exported procedure double(_, _).
+exported procedure double(Term, Term).
 
 double(5, 10).
 double(10, 20).

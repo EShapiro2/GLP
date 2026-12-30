@@ -127,8 +127,15 @@ void main() {
   });
 
   group('an unbound writer fails', () {
-    // The goal's writer W: no readers substitution assigns it.
-    _runs('in_f(f(W), R)', _ok, bound: {'R': 'no'});
+    // The goal's writer W stands where in_f/2 takes a value, so the goal is
+    // not well-typed.  Until 2026-12-29 in_f/2 was declared `_?`, which took it,
+    // and the guard failed on it: no readers substitution assigns a writer.
+    test('in_f(f(W), R) is refused', () async {
+      final result = await _engine().runGoal('in_f(f(W), R)');
+      expect(result.status, _fails);
+      expect(result.error, contains('Goal is not well-typed'));
+      expect(result.error, contains('writer requires'));
+    });
     // A variable the clause alone holds.
     _runs('held(W, R)', _fails);
   });
@@ -185,7 +192,7 @@ never(X, yes) :- real(X?) | true.
     });
 
     test('the printer prints it as written, and a Real as a Real', () {
-      const source = 'procedure r(_?, Constant).\n'
+      const source = 'procedure r(Term?, Constant).\n'
           'r(X, yes) :- real(X?) | true.\n';
       final module = Parser(Lexer(source).tokenize()).parseModule();
       final clause = module.procedures.single.clauses.single;

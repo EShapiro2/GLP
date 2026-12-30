@@ -1,8 +1,10 @@
 % test_defined_guards.glp - Defined guards via unit clauses
 
-exported procedure channel(_?).
+AnyChannel ::= ch(Term, Term).
+
+exported procedure channel(AnyChannel?).
 channel(ch(_, _)).
 
-exported procedure test(_?, Constant).
+exported procedure test(Term?, Constant).
 test(X, ok) :- channel(X?) | true.
 test(_, not_channel) :- otherwise | true.

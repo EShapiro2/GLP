@@ -3,11 +3,15 @@
 %%
 %% Finds the value associated with a key in a list of (Key, Value) pairs.
 %% The =?= guard tests ground equality; otherwise succeeds when no prior
-%% clause applies.
+%% clause applies.  A key that is not in the list has the value none.
 
-procedure lookup(_?, _?, _).
-lookup(Key, [(K, Value)|_], Value?) :- Key? =?= K? | true.
+Entry(K, V) ::= (K, V).
+Found(V) ::= found(V) ; none.
+
+procedure(K, V) lookup(K?, Stream(Entry(K, V))?, Found(V)).
+lookup(Key, [(K, Value)|_], found(Value?)) :- Key? =?= K? | true.
 lookup(Key, [_|Rest], Value?) :- otherwise | lookup(Key?, Rest?, Value).
+lookup(_, [], none).
 
 %% Example initial goal:
-%% lookup(b, [(a,1),(b,2),(c,3)], V).   %% V = 2
+%% lookup(b, [(a,1),(b,2),(c,3)], V).   %% V = found(2)

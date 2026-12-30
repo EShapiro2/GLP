@@ -6,8 +6,9 @@
 %% known/1, which does not imply groundness, and R twice in the head with no
 %% guard, are each refused.  The positive counterpart, the same writers under
 %% integer/1 and ground/1, is srsw/ground_writer_multi_ok.glp.
-procedure w(_?, _).
+Boxed ::= s(Term?).
+procedure w(Term?, Boxed).
 w(X, Y?) :- known(X?) | Y = s(X).
 
-procedure two(_?, _?).
+procedure two(Term?, Term?).
 two(R, R) :- true.

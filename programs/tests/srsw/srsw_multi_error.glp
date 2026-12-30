@@ -7,17 +7,17 @@
 % not by the type checker for an undeclared procedure.
 
 % Violation 1: X appears twice as writer
-procedure bad1(_?, _?).
+procedure bad1(Term?, Term?).
 bad1(X, X) :- true.
 
 % Violation 2: Y? appears twice without ground guard
-procedure bad2(_, _).
+procedure bad2(Term, Term).
 bad2(Y?, Y?) :- true.
 
 % Violation 3: Z has no reader
-procedure bad3(_?).
+procedure bad3(Term?).
 bad3(Z) :- true.
 
 % This one is correct
-procedure good(_?, _).
+procedure good(Term?, Term).
 good(A, A?) :- true.

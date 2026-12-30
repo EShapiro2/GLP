@@ -4,11 +4,11 @@
 % Real, suspends on an unbound reader, fails otherwise.  A Real is a
 % floating-point number, so 2.0 and the quotient 4 / 2 are Reals and 2 is not.
 
-exported procedure real_or_other(_?, Constant).
+exported procedure real_or_other(Term?, Constant).
 real_or_other(X, real) :- real(X?) | true.
 real_or_other(_, other) :- otherwise | true.
 
-exported procedure only_real(_?, Constant).
+exported procedure only_real(Term?, Constant).
 only_real(X, yes) :- real(X?) | true.
 
 % integer/1 and real/1 between them tell every Number apart.
@@ -23,16 +23,17 @@ exported procedure as_real(Number?, Constant).
 as_real(X, K?) :- Y := real(X?), kind_of(Y?, K).
 
 % A goal writer inside the argument: the guard reads an unbound writer.
-exported procedure in_f(_?, Constant).
+exported procedure in_f(Term?, Constant).
 in_f(f(X), yes) :- real(X?) | true.
 in_f(_, no) :- otherwise | true.
 
 % A variable the clause alone holds, which no readers substitution binds.
-exported procedure held(_, Constant).
+F ::= f(Term?).
+exported procedure held(F, Constant).
 held(f(X), yes) :- real(X?) | true.
 
 % Ground yes: X? may occur more than once after the guard.
-exported procedure twice(_?, _).
+exported procedure twice(Term?, Term).
 twice(X, Y?) :- real(X?) | Y = p(X?, X?).
 
 % The guard narrows a Number? occurrence to Real? (TGLP typed-glp.tex, "Type
