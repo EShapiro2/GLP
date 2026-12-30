@@ -22,4 +22,5 @@ x holds an f-denominated y-coin: x holds 1 f-denominated y-coins.
 After x issues n f-denominated x-coins for the first time: x holds n f-denominated x-coins and x has issued coins of the denomination f.
 Counted: x holds n f-denominated y-notes of type t; z holds n f-denominated w-notes of type t in escrow from x for y on k; x holds n f-denominated y-coins; z holds n f-denominated w-coins in escrow from x for y on k.
 Interface pragmas
+Look: 💵, money
 Issue: Alice [First issue] <denomination> <amount> [Issue] <type> <amount>

@@ -40,6 +40,7 @@ After x deposits the item i with z for y on k: no longer x has the item i and z 
 After z and y release the item i that x deposited on k: no longer z holds the item i in escrow from x for y on k and y has the item i.
 After z and x return the item i deposited for y on k: no longer z holds the item i in escrow from x for y on k and x has the item i.
 Interface pragmas
+Look: 🏺, network
 Items: the items Alice holds.
 Markets: the markets Alice is a member of.
 Make: Alice [Make] <item>
