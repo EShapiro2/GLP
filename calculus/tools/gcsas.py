@@ -2635,6 +2635,8 @@ def expand_schemas(w, n):
                 if len(hit) != 1:
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
             one = len(own_acts(entries, hit)) == 1
+            if not one:      # the Calculus, Definition Acts and citations of a contract, item 2 (its file 120)
+                raise Err("%s: a citation is of one act, and %s%s is of %d" % (e["label"], e["target"], " " + e["tname"] if e["tname"] else "", len(own_acts(entries, hit))))
             for i in hit:
                 name = cite_name.get(id(entries[i]))
                 o = put_in(dict(entries[i]), e)

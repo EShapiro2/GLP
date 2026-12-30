@@ -1,0 +1,5 @@
+Probe Unnamed
+Probe Unnamed inherits from Probe Hall.
+Alice is a person, Orga a party, Slot a slot.
+1. ■ Book: Probe Hall:1, only if Alice is a guest of Orga.
+Logic pragmas.
