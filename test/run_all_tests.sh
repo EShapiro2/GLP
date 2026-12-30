@@ -2455,7 +2455,7 @@ neg_srsw_inline=$("$REPL_RUN" <<HEREDOC
 HEREDOC
 2>&1)
 check "NEG SRSW / :boot, the program directory beside the boot: the agent's load is refused by the SRSW pass" "Agent alice failed to initialize: \[semantic\] SRSW violations found:" "$neg_srsw_inline"
-check "NEG SRSW / :boot, the program directory beside the boot: the refusal names the reader occurring twice" "agent_init/2: Line 12: Reader variable \"Id?\" occurs 2 times" "$neg_srsw_inline"
+check "NEG SRSW / :boot, the program directory beside the boot: the refusal names the reader occurring twice" "agent_init/2: Line 10: Reader variable \"Id?\" occurs 2 times" "$neg_srsw_inline"
 check_not "NEG SRSW / :boot, the program directory beside the boot: the boot does not settle" "Boot settled" "$neg_srsw_inline"
 neg_srsw_dir=$("$REPL_RUN" <<HEREDOC
 :boot $GLP_DIR/programs/tests/neg_boot_programdir/srsw_boot.glp

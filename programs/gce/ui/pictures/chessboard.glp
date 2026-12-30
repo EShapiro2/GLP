@@ -289,7 +289,7 @@ procedure after_pos(Move?, Position?, Position).
 after_pos(mv(F, T, Pr), pos(B, Side, Cas, Ep, H, Ks, N), pos(B2?, S2?, Cas2?, Ep2?, H2?, Ks2?, N2?)) :-
     ground(B?), ground(Cas?), ground(F?), ground(T?), ground(Side?), ground(Ep?) |
     cell(F?, B?, P),
-    copies(P?, Pa, Pb), cell(T?, B?, Q),
+    twice(P?, Pa, Pb), cell(T?, B?, Q),
     move_board(B?, F?, T?, Pr?, Ep?, B2),
     S2 := 3 - Side?, N2 := N? + 1,
     rights(Cas?, F?, T?, Cas2),
@@ -431,7 +431,7 @@ att(_, _, _, _, _, _, _, 0) :- otherwise | true.
 %% the squares strictly between F and T, on one line, are empty
 procedure path(Cells?, Integer?, Integer?, Integer?, Integer?, Integer).
 path(B, F, DF, DR, T, A?) :-
-    sgn(DF?, SF), sgn(DR?, SR), D := 8 * SR? + SF?, copies(D?, Da, Db), S := F? + Da?, clear(B?, S?, T?, Db?, A).
+    sgn(DF?, SF), sgn(DR?, SR), D := 8 * SR? + SF?, twice(D?, Da, Db), S := F? + Da?, clear(B?, S?, T?, Db?, A).
 
 procedure clear(Cells?, Integer?, Integer?, Integer?, Integer).
 clear(_, S, T, _, 1) :- S? =:= T? | true.
@@ -620,5 +620,5 @@ or4(A, B, C, D, 1) :- A? + B? + C? + D? > 0 | true.
 or4(A, B, C, D, 0) :- A? + B? + C? + D? =:= 0 | true.
 
 %% Copies of a value that the body assigns and reads more than once.
-procedure(X) copies(X?, X, X).
-copies(X, X?, X?) :- ground(X?) | true.
+procedure twice(Integer?, Integer, Integer).
+twice(X, X?, X?) :- integer(X?) | true.
