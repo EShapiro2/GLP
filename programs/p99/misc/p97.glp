@@ -51,6 +51,11 @@ sc1(V, K, Cells, Track, Best?) :- V? =\= 0, integer(K?) |
     scan(K1?, Cells?, Track?, Best).
 sc1(V, K, Cells, Track, Best?) :- V? =:= 0, integer(K?), ground(Cells?), ground(Track?) |
     cands(K?, Cells?, Cs),
+    sc1c(Cs?, K?, Cells?, Track?, Best).
+
+% sc1c(Cands, K, Cells, Track, Best): the empty cell K with its candidates.
+procedure sc1c(IntList?, Integer?, IntList?, SuTrack?, SuBest).
+sc1c(Cs, K, Cells, Track, Best?) :- ground(Cs?) |
     clen(Cs?, 0, NC),
     sc2(NC?, Cs?, K?, Cells?, Track?, Best).
 
@@ -63,8 +68,8 @@ sc2(NC, Cs, K, Cells, Track, Best?) :- NC? > 0, ground(Cs?), integer(K?), ground
 
 procedure trbetter(SuTrack?, Integer?, Integer?, IntList?, SuTrack).
 trbetter(none, NC, K, Cs, cur(K?, NC?, Cs?)).
-trbetter(cur(I, N0, C0), NC, K, Cs, cur(K?, NC?, Cs?)) :- NC? < N0? | true.
-trbetter(cur(I, N0, C0), NC, K, Cs, cur(I?, N0?, C0?)) :- NC? >= N0? | true.
+trbetter(cur(_, N0, _), NC, K, Cs, cur(K?, NC?, Cs?)) :- NC? < N0? | true.
+trbetter(cur(I, N0, C0), NC, _, _, cur(I?, N0?, C0?)) :- NC? >= N0? | true.
 
 % Candidate digits for cell K: 1..9 minus the digits in K's row, column,
 % and box.

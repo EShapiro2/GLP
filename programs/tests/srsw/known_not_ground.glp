@@ -7,8 +7,8 @@
 %% So known/1 licenses no multiple occurrence, and X? occurring twice in the
 %% body under it is an SRSW violation.  The positive counterpart, where the
 %% guard IS groundness-implying, is srsw/ground_guard_multi_ok.glp.
-procedure k(_?, _).
+procedure k(Term?, Term).
 k(X, Y?) :- known(X?) | pair(X?, X?, Y).
 
-procedure pair(_?, _?, _).
+procedure pair(Term?, Term?, Term).
 pair(_, _, done).

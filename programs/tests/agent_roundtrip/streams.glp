@@ -14,7 +14,7 @@ observe([X|Xs1], [Y1?|Ys1?], [Y2?|Ys2?]) :-
     observe(Xs1?, Ys1, Ys2).
 
 % tag_stream/3 - Tag each element of a stream
-procedure(X) tag_stream(_?, Stream(X)?, TaggedList).
+procedure(X) tag_stream(Term?, Stream(X)?, TaggedList).
 tag_stream(Tag, [], []).
 tag_stream(Tag, [X|Xs?], [tagged(Tag?, X?)|Ys?]) :-
     tag_stream(Tag?, Xs, Ys).

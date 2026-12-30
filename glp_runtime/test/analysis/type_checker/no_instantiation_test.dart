@@ -51,7 +51,7 @@ merge(Xs, [], Xs?).
 // Stream(X), and the callee takes a NonEmptyList(X)? there and its element at
 // a bare X, which the caller fills from a `_` field of its own output.
 const _pick = '''
-BST ::= empty ; node(_, BST, BST).
+BST ::= empty ; node(Term, BST, BST).
 
 procedure(X) top(Stream(X)?, BST).
 top(Xs, node(Mid?, empty, empty)) :- pick(Xs?, Mid).

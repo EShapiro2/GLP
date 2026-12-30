@@ -27,27 +27,32 @@ import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'package:test/test.dart';
 
 const _source = r'''
-exported procedure pu(_?, _?, Constant).
+% A term with a place that its reader gives a value to: the goal has a writer
+% there, which no Term? position may hold.
+Holed ::= g(Term?) ; b ; c.
+Boxed ::= w(Holed).
+
+exported procedure pu(Term?, Holed?, Constant).
 pu(f(X), Y, yes) :- X? =?= Y? | true.
 pu(_, _, no) :- otherwise | true.
 
-exported procedure pug(_?, _?, Constant).
+exported procedure pug(Term?, Boxed?, Constant).
 pug(f(X), Y, yes) :- Y? =?= w(X?) | true.
 pug(_, _, no) :- otherwise | true.
 
-exported procedure pun(_?, _?, Constant).
+exported procedure pun(Term?, Holed?, Constant).
 pun(f(X), Y, yes) :- X? =?\= Y? | true.
 pun(_, _, no) :- otherwise | true.
 
-exported procedure puo(_?, Constant).
+exported procedure puo(Term?, Constant).
 puo(f(X), yes) :- X? =?= g(X?) | true.
 puo(_, no) :- otherwise | true.
 
-exported procedure pcl(_?, _?, Constant).
+exported procedure pcl(Term?, Term?, Constant).
 pcl(f(X), Y, yes) :- Y? =?= w(X?, a) | true.
 pcl(_, _, no) :- otherwise | true.
 
-exported procedure pb(_?, _?, Constant).
+exported procedure pb(Term?, Term?, Constant).
 pb(f(X), f(Y), yes) :- X? =?= Y? | true.
 pb(_, _, no) :- otherwise | true.
 ''';

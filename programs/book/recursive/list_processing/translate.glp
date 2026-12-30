@@ -2,14 +2,15 @@
 %% translate(Words,Mots) :- Mots is a French translation of the English words Words.
 
 %% Type definitions
-WordList ::= [] ; [_ | WordList].
+English ::= the ; dog ; chases ; cat.
+French ::= le ; chien ; chasse ; chat.
 
 %% Procedure type declarations
-procedure translate(WordList?, WordList).
+procedure translate(Stream(English)?, Stream(French)).
 translate([Word|Words], [Mot?|Mots?]) :- dict(Word?, Mot), translate(Words?, Mots).
 translate([], []).
 
-procedure dict(_?, _).
+procedure dict(English?, French).
 dict(the, le).
 dict(dog, chien).
 dict(chases, chasse).

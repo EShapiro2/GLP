@@ -1158,7 +1158,7 @@ void _agentIsolateEntry(AgentConfig config) async {
   Future<void> runEvent() => _drainAndSend(scheduler, () {
         ctx.flushMessages();
         return ctx.answered();
-      }, agentId, engine.debugTrace);
+      }, engine.debugTrace);
 
   // The agent's local state as the harness keeps it at a graceful exit
   // (IGLP eb40e65, Implementation Notes, "Persistence", What is saved): the
@@ -1743,18 +1743,11 @@ Future<void> _eventLoop(
 /// empty and nothing runnable, then perform the Sends, which [send] makes ---
 /// and again while a goal waits on when_idle with the machine idle after them
 /// (IGLP eadadcd, Implementation Notes, "The when_idle Guard";
-/// [Scheduler.drainAndSend], as the single-isolate runtime's is). One
-/// [Scheduler.drainWithStatus] stops at its cycle cap with goals still queued,
-/// so each drain is [Scheduler.drainToQuiescence]. Its cap is a safety net
-/// against a program that never quiesces: reaching it is reported, never
-/// passed over, because everything after a half-run means something other
-/// than what it says.
-Future<void> _drainAndSend(Scheduler scheduler, Future<void> Function() send,
-    String agentId, bool debug) async {
-  final result = await scheduler.drainAndSend(send, debug: debug);
-  if (result.status == ExecutionStatus.capped) {
-    print('[$agentId] ERROR: the program did not quiesce: stopped after '
-        '${result.goalsRun} goals with ${scheduler.rt.gq.length} '
-        'still queued');
-  }
-}
+/// [Scheduler.drainAndSend], as the single-isolate runtime's is), with no
+/// bound on its goals.
+Future<void> _drainAndSend(
+        Scheduler scheduler, Future<void> Function() send, bool debug) =>
+    scheduler.drainAndSend(send, debug: debug, turn: (_) async {
+      await Future<void>.delayed(Duration.zero);
+      return true;
+    });

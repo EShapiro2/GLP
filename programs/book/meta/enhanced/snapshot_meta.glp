@@ -10,7 +10,12 @@
 %% R? is assigned the current resolvent of the run (empty if the run had
 %% already terminated).
 
-procedure run(_?, Stream(String)?, _?, _).
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal)
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+
+procedure run(Goal?, Stream(String)?, Stream(Goal)?, Stream(Goal)).
 run(true, _, L, L?).                                           % halt
 run((A, B), Cs, L, R?) :-                                      % fork
     distribute(Cs?, Cs1, Cs2),
@@ -22,7 +27,7 @@ run(A, Cs, L, R?) :- known(A?), unknown(Cs?) |                 % reduce
 run(A, [], L, R?) :- known(A?) |                               % control closed: run freely
     reduce(A?, B), run(B?, [], L?, R).
 
-procedure suspended_run(_?, Stream(String)?, _?, _).
+procedure suspended_run(Goal?, Stream(String)?, Stream(Goal)?, Stream(Goal)).
 suspended_run(A, [resume|Cs], L, R?) :- run(A?, Cs?, L?, R).   % resume
 suspended_run(A, [abort|_], L, [A?|L?]).                       % abort: add goal to snapshot
 suspended_run(_, [], L, L?).                                   % control closed: drop goal, close circuit
@@ -33,7 +38,9 @@ distribute([X|Xs], [X?|Ys1?], [X?|Ys2?]) :- ground(X?) | distribute(Xs?, Ys1, Ys
 distribute([], [], []).
 
 %% Object program: merge
-procedure reduce(_?, _).
+procedure reduce(Goal?, Goal).
+reduce(true, true).
+reduce((A, B), (A?, B?)).
 reduce(merge([X|Xs], Ys, [X?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge(Xs, [Y|Ys], [Y?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge([], [], []), true).

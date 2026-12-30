@@ -54,7 +54,7 @@ procedure cn(Number?, Constant).
 cn(X, yes) :- X? =\= 2 * 0 | true.
 cn(_, no) :- otherwise | true.
 
-procedure cs(_?, _?, Constant).
+procedure cs(Term?, Term?, Constant).
 cs(X, Y, yes) :- X? + Y? > 1 | true.
 cs(_, _, no) :- otherwise | true.
 

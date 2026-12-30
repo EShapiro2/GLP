@@ -64,34 +64,20 @@ void main() {
         () {
       // checkedLinkedProgram checks each module for its types and then for
       // SRSW and its guards, reached or not (TGLP modules.tex, Compilation,
-      // second step), and then the linked program.  Four directories load.
-      for (final name in const ['arithmetic', 'lists', 'codes', 'mtrees']) {
-        final dir = Directory('../programs/p99/$name').absolute.path;
-        final modules = discoverProgram(dir, rootSelfGlpPath: rootSelfPath);
-        expect(() => checkedLinkedProgram(modules, rootDir: dir), returnsNormally,
-            reason: 'p99/$name');
-      }
-      // Three pass the type check and are refused for SRSW at a named clause:
-      // P99's faults, routed to P99 through Integration on 2026-10-12 (P99 is
-      // dormant).  This assertion flips when P99 fixes them, and each is then
-      // to load with the four above.  The clause named is the first fault in
-      // the order of the modules' paths (program_linker.dart, _listFiles):
-      // graphs has one in p81 and one in p84, misc one in p91 and one in p92.
-      for (final (name, words) in const [
-        ('btrees', 'p99/btrees/p60:pairsplits/4: Line 66: Variable "M" has no reader'),
-        ('graphs', 'p99/graphs/p81:expand/2: Line 19: Variable "Es" has no reader'),
-        ('misc', 'p99/misc/p91:kt/6: Line 17: Variable "N" has no reader'),
+      // second step), and then the linked program.  btrees, graphs and misc
+      // were refused for SRSW until 2026-12-29 (GLP 9d1673b7c).
+      for (final name in const [
+        'arithmetic',
+        'lists',
+        'codes',
+        'mtrees',
+        'btrees',
+        'graphs',
+        'misc',
       ]) {
         final dir = Directory('../programs/p99/$name').absolute.path;
         final modules = discoverProgram(dir, rootSelfGlpPath: rootSelfPath);
-        expect(
-            () => checkedLinkedProgram(modules, rootDir: dir),
-            throwsA(predicate((e) {
-              final s = e.toString();
-              return s.contains('SRSW violations found:') &&
-                  s.contains(words) &&
-                  !s.contains('Type checking failed');
-            }, 'refused for SRSW, not for a type: $words')),
+        expect(() => checkedLinkedProgram(modules, rootDir: dir), returnsNormally,
             reason: 'p99/$name');
       }
     });
@@ -169,29 +155,33 @@ twice(R) :- take(R?), take(R?).
 '''), isEmpty);
     });
 
-    test('the same clause at `_?` is refused: the licence is the type', () {
+    test('the same clause at `Term?` is refused: the licence is the type', () {
       expect(refusal('''
-procedure take(_?).
+procedure take(Term?).
 take(_).
-procedure twice(_?).
+procedure twice(Term?).
 twice(R) :- take(R?), take(R?).
 '''), contains('Reader variable "R?" occurs 2 times'));
     });
 
-    test('is_mutual_ref narrows `_?` to MutualRef?, and the type licenses it',
+    test('is_mutual_ref narrows a union to MutualRef?, and the type licenses it',
         () {
       // A guard atom that tests a head occurrence narrows it to the meet, and
       // the occurrence has that type in the body (TGLP typed-glp.tex, "Type
-      // checking of guards"); the meet of `_?` and `MutualRef?` is `MutualRef?`.
+      // checking of guards"); the meet of `RefOrInteger?` and `MutualRef?` is
+      // `MutualRef?`.  Until 2026-12-29 the type here was `_?`, which a program
+      // no longer writes (TGLP typed-glp.tex, "Type Declarations").
       // This is the shape of p99/self.glp's mm_start/2 and mm_subs/4.  The
       // source names no kernel and declares no -mode(system): a source with
       // no file behind it may not (GLP's round six, item 4), and it did until
       // 2026-10-04 for nothing it called.
       expect(refusal('''
-procedure take(_?).
+RefOrInteger ::= MutualRef ; Integer.
+procedure take(MutualRef?).
 take(_).
-procedure twice(_?).
+procedure twice(RefOrInteger?).
 twice(R) :- is_mutual_ref(R?) | take(R?), take(R?).
+twice(N) :- integer(N?) | true.
 '''), isEmpty);
     });
 
@@ -207,16 +197,18 @@ twice(R) :- is_mutual_ref(R?) | take(R?), take(R?).
       // ground/1.  From 2026-10-02 (b4cd4191, 905a9ed8, on GLP-Spec bbff21d,
       // undone by 831f315) it was refused under both.
       expect(refusal('''
-procedure sink_w(_).
-sink_w(X?) :- X = done.
+procedure sink_w(MutualRef).
+sink_w(X?) :- allocate_mutual_reference(X, S), drain(S?).
+procedure drain(Stream(Integer)?).
+drain(_).
 procedure two(MutualRef?).
 two(R) :- is_mutual_ref(R?) | sink_w(R).
 '''), contains(
           'Writer variable "R" occurs 2 times without a groundness-implying guard'));
       expect(refusal('''
-procedure sink_w(_).
+procedure sink_w(Term).
 sink_w(X?) :- X = done.
-procedure two(_?).
+procedure two(Term?).
 two(R) :- ground(R?) | sink_w(R).
 '''), isEmpty);
       expect(refusal('''
@@ -224,7 +216,7 @@ procedure two(MutualRef?, MutualRef?).
 two(R, R) :- is_mutual_ref(R?) | true.
 '''), contains('Writer variable "R" occurs 2 times in the head'));
       expect(refusal('''
-procedure two(_?, _?).
+procedure two(Term?, Term?).
 two(R, R) :- ground(R?) | true.
 '''), isEmpty);
     });

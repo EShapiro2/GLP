@@ -25,7 +25,7 @@ import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'package:test/test.dart';
 
 const _source = r'''
-procedure t6(_?, Constant).
+procedure t6(Term?, Constant).
 t6(Z, Y?) :- Z? =?= g(f(c)) | Y = ok.
 t6(_, Y?) :- otherwise | Y = no.
 
@@ -33,15 +33,15 @@ procedure t7(Integer?, Integer?, Constant).
 t7(X, Y, R?) :- X? + Y? * 2 > 3 | R = yes.
 t7(_, _, R?) :- otherwise | R = no.
 
-procedure t8(_?, Constant).
+procedure t8(Term?, Constant).
 t8(X, R?) :- X? =?= [a, b] | R = yes.
 t8(_, R?) :- otherwise | R = no.
 
-procedure t9(_?, _?, Constant).
+procedure t9(Term?, Term?, Constant).
 t9(X, Y, R?) :- X? =?= f(g(Y?)) | R = yes.
 t9(_, _, R?) :- otherwise | R = no.
 
-procedure t10(_?, Constant).
+procedure t10(Term?, Constant).
 t10(X, R?) :- X? =?= h(g(f(c)), [1, [2, 3]], k) | R = yes.
 t10(_, R?) :- otherwise | R = no.
 
@@ -49,7 +49,7 @@ procedure t11(Integer?, Integer?, Constant).
 t11(X, Y, R?) :- X? * (Y? + 1) =:= 6 | R = yes.
 t11(_, _, R?) :- otherwise | R = no.
 
-procedure t12(_?, Constant).
+procedure t12(Term?, Constant).
 t12(X, R?) :- ground(f(g(X?), [1])) | R = yes.
 ''';
 

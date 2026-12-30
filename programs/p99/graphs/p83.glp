@@ -43,9 +43,9 @@ fr1(no, yes, e(X, Y), Rest, Vis, Tree, Unv, Es, [node(ss([X?|Vis?], [e(X?, Y?)|T
     ground(X?), ground(Y?), ground(Vis?), ground(Tree?), ground(Unv?), ground(Es?) |
     sdel(Unv?, X?, Unv1),
     frontier(Rest?, Vis?, Vis?, Tree?, Unv?, Es?, Out).
-fr1(yes, yes, _, Rest, Vis, Tree, Unv, Es, Out?) :-
+fr1(yes, yes, _, Rest, Vis, Tree, Unv, Es, Out?) :- ground(Vis?) |
     frontier(Rest?, Vis?, Vis?, Tree?, Unv?, Es?, Out).
-fr1(no, no, _, Rest, Vis, Tree, Unv, Es, Out?) :-
+fr1(no, no, _, Rest, Vis, Tree, Unv, Es, Out?) :- ground(Vis?) |
     frontier(Rest?, Vis?, Vis?, Tree?, Unv?, Es?, Out).
 
 procedure sdel(CList?, Constant?, CList).

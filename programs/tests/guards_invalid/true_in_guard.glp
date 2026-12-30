@@ -3,5 +3,5 @@
 %% true is a body construct and not a test, so it is rejected in guard position.
 %% The procedure is declared, so it is the guard that is refused and not the
 %% clause of an undeclared procedure (TGLP Definition "Typed GLP Program").
-procedure bad_guard(_).
+procedure bad_guard(Term).
 bad_guard(X?) :- true | X = done.

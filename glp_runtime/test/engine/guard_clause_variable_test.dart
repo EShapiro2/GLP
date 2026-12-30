@@ -38,82 +38,89 @@ import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'package:test/test.dart';
 
 const _source = r'''
-exported procedure he(_, _?, Constant).
+F ::= f(Term?) ; none.
+
+exported procedure he(F, Term?, Constant).
 he(f(X), Y, yes) :- X? =?= Y? | true.
 
-exported procedure hq(_, _?, Constant).
+exported procedure hq(F, Term?, Constant).
 hq(f(X), Y, yes) :- X? =?= w(Y?) | true.
 
-exported procedure hw(_, _?, Constant).
+exported procedure hw(F, Term?, Constant).
 hw(f(X), Y, yes) :- X? =?\= Y? | true.
 
-exported procedure he2(_, _?, Constant).
+exported procedure he2(F, Term?, Constant).
 he2(f(X), Y, yes) :- X? =?= Y? | true.
 he2(none, _, no) :- otherwise | true.
 
-exported procedure hq2(_, _?, Constant).
+exported procedure hq2(F, Term?, Constant).
 hq2(f(X), Y, yes) :- X? =?= w(Y?) | true.
 hq2(none, _, no) :- otherwise | true.
 
-exported procedure hw2(_, _?, Constant).
+exported procedure hw2(F, Term?, Constant).
 hw2(f(X), Y, yes) :- X? =?\= Y? | true.
 hw2(none, _, no) :- otherwise | true.
 
-exported procedure hg(_, Constant).
+exported procedure hg(F, Constant).
 hg(f(X), yes) :- ground(X?) | true.
 
-exported procedure hk(_, Constant).
+exported procedure hk(F, Constant).
 hk(f(X), yes) :- known(X?) | true.
 
-exported procedure hn(_, Constant).
+exported procedure hn(F, Constant).
 hn(f(X), yes) :- no_readers(X?) | true.
 
-exported procedure hi(_, Constant).
+exported procedure hi(F, Constant).
 hi(f(X), yes) :- integer(X?) | true.
 
-exported procedure hc(_, Constant).
+exported procedure hc(F, Constant).
 hc(f(X), yes) :- X? > 3 | true.
 
-exported procedure hcx(_, Constant).
+exported procedure hcx(F, Constant).
 hcx(f(X), yes) :- X? + 1 > 3 | true.
 
-exported procedure hat(_, Constant).
+exported procedure hat(F, Constant).
 hat(f(X), yes) :- X? @< b | true.
 
-exported procedure hwt(_, Constant).
+exported procedure hwt(F, Constant).
 hwt(f(X), yes) :- wait(X?) | true.
 
-exported procedure hu(_, Constant).
+exported procedure hu(F, Constant).
 hu(f(X), yes) :- unknown(X?) | true.
 
-exported procedure ho(_, Constant).
+exported procedure ho(Term, Constant).
 ho(Y?, yes) :- ground(Y?) | Y = a.
 
-exported procedure hon(_, Constant).
+exported procedure hon(Term, Constant).
 hon(Y?, yes) :- no_readers(Y?) | Y = a.
 
-exported procedure hm(_, _?, Constant).
+exported procedure hm(F, Term?, Constant).
 hm(f(X), Z, yes) :- X? =?= Z? | true.
 
-exported procedure hmq(_, _?, Constant).
+exported procedure hmq(F, Term?, Constant).
 hmq(f(X), Z, yes) :- X? =?= w(Z?) | true.
 
-exported procedure hmn(_, _?, Constant).
+exported procedure hmn(F, Term?, Constant).
 hmn(f(X), Z, yes) :- X? =?\= Z? | true.
 
-exported procedure hmc(_, _?, Constant).
+% The second argument has a place that hmnh gives a value to, where the goal may
+% have a writer.
+exported procedure hmnh(F, F?, Constant).
+hmnh(f(X), Z, yes) :- X? =?\= Z? | true.
+
+exported procedure hmc(F, Term?, Constant).
 hmc(f(X), Z, yes) :- X? > Z? | true.
 
-exported procedure t3(_, _?, _).
+exported procedure t3(Term, Term?, Term).
 t3(f(c), Z, Y?) :- ground(Z?) | Y = ok.
 
-exported procedure t4(_, _?, _).
+exported procedure t4(Term, Term?, Term).
 t4(f(c), Z, Y?) :- no_readers(Z?) | Y = ok.
 
-exported procedure eq(_?, _?, Constant).
+exported procedure eq(Term?, Term?, Constant).
 eq(X, Y, yes) :- X? =?= Y? | true.
 
-exported procedure gt(_?, Constant).
+exported procedure gt(Term?, Constant).
 gt(X, yes) :- X? > 3 | true.
 ''';
 
@@ -182,7 +189,7 @@ void main() {
     // be made ground and equal; assigned c, X? := c would make them so, and
     // no reader of the goal is left to wait on.
     _runs('hmn(W, Q?, R)', _waits);
-    _runs('hmn(W, Q?, R), Q = f(V)', _ok, r: 'yes');
+    _runs('hmnh(W, Q?, R), Q = f(V)', _ok, r: 'yes');
     _runs('hmn(W, Q?, R), Q = c', _fails);
   });
 

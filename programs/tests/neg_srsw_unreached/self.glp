@@ -14,7 +14,7 @@
 %% point reaches it".  The types counterpart is unreachable_neg/, the guards
 %% counterpart neg_guard_unreached/.
 
-imported procedure reached#echo(_?, _).
+imported procedure reached#echo(Term?, Term).
 
-exported procedure p(_?, _).
+exported procedure p(Term?, Term).
 p(X, Y?) :- reached # echo(X?, Y).

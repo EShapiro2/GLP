@@ -68,7 +68,7 @@ MODED="$GLP_DIR/programs/tests/moded_types"
 # red nor a rot, and Section Q's rot guard reads only the KNOWN_RED entries of
 # the half that ran.  Every section stands alone: the REPL build below is made
 # for every run, and the asset step is QF's own.
-ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR"
+ALL_SECTIONS="TY A B C D E G I K L M N2 N3 N4 VG O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CAS CALC GCE SGLP QD QF NET DL OR LOAD"
 FAST_SECTIONS="TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV SG APPS GF GSC CALC GCE OR"
 GLP_SECTIONS="${GLP_SECTIONS:-all}"
 RUN_FAST=0
@@ -219,7 +219,10 @@ if _section TY; then
 # declaration in its module, and every `_` or `_?` in a type definition or a
 # procedure declaration, over every .glp and .vglp file git tracks, hand-written
 # and printed alike, the root self.glp's clause-less declarations (the guard
-# predicates and body kernels the runtime implements) excepted.  test/OPEN_TYPES
+# predicates and body kernels the runtime implements) excepted, and its catalogue
+# signatures that take any term.  The type checker refuses an open type in a
+# program since 2026-12-29 (TGLP typed-glp.tex, "Type Declarations"); this section
+# also reads the files that no test loads.  test/OPEN_TYPES
 # lists those there on 2026-10-30.  A finding not on the list is a failure; so is
 # an entry no longer found (the rot guard, as KNOWN_RED's): the list only
 # shrinks, and an entry is deleted in the commit that types it.
@@ -598,6 +601,7 @@ kind_of(3.0, Rk2).
 half(4, Rh1).
 as_real(3, Ra1).
 in_f(f(W1), Rw1).
+held(W2, Rw2).
 real_or_other(Z1?, Rz1).
 real_or_other(Z2?, Rz2), Z2 = 1.5.
 twice(1.5, Rt1).
@@ -617,7 +621,10 @@ check "real/1 beside integer/1: 3 is an Integer" "Rk1 = integer" "$a12b"
 check "real/1 beside integer/1: 3.0 is a Real" "Rk2 = real" "$a12b"
 check "real/1: the quotient 4 / 2 is a Real" "Rh1 = real" "$a12b"
 check "real/1: '_real' gives a Real" "Ra1 = real" "$a12b"
-check "real/1: an unbound writer fails" "Rw1 = no" "$a12b"
+# Until 2026-12-29 in_f/2 was declared `_?`, which took the goal's writer W1
+# where a value is due (TGLP, Definition "Consistent Paths").
+check "real/1: a goal writer where a value is due is refused" "writer requires" "$(echo "$a12b" | grep -A1 'Path: (f/1\|Inconsistent path')"
+check "real/1: an unbound writer fails" "failed" "$(echo "$a12b" | grep -A1 'Rw2 = ')"
 check "real/1: an unbound reader suspends" "suspended" "$(echo "$a12b" | grep -A1 'Rz1 = ')"
 check "real/1: and resumes on a Real" "Rz2 = real" "$a12b"
 check "real/1 grounds its argument: X? twice after it" "Rt1 = p(1.5, 1.5)" "$a12b"
@@ -664,14 +671,14 @@ test(f(a, Ze2?), f(a, b), Re2).
 test_ab(f(a, b), Re3).
 test_ab(f(Ze4?, c), Re4).
 test_ab(f(Ze5?, b), Re5).
-test(f(We6), f(c), Re6).
-test_neq(f(Wq3), f(c), Rq12).
+test_hole(f(c), f(We6), Re6).
+neq_hole_l(f(Wq3), f(c), Rq12).
 test(f(Xe7?), g(Ye7?), Re7).
 test_neq(f(Xq4?), g(Yq4?), Rq13).
 test([a|Te8?], [], Re8).
 test_neq([a|Tq6?], [], Rq14).
 neq_only(f(Xq7?), f(Yq7?), Rq15).
-test_ab(f(a, We9), Re9).
+test_ab_hole(f(a, We9), Re9).
 :quit
 HEREDOC
 2>&1)
@@ -891,11 +898,11 @@ a20b=$("$REPL_RUN" <<HEREDOC
 $TYPED/test_no_readers.glp
 test_no_readers(42, Rnr1).
 test_no_readers(foo(1, bar(2)), Rnr2).
-test_no_readers(f(Wnr), Rnr3).
-test_no_readers([1,2|Tnr], Rnr4).
+test_no_readers_hole(f(Wnr), Rnr3).
+test_no_readers_hole([1,2|Tnr], Rnr4).
 test_no_readers(g(Ynr?), Rnr5).
-test_no_readers(f(_), Rnr8).
-test_no_readers(foo(1, bar(_)), Rnr9).
+test_no_readers_hole(f(_), Rnr8).
+test_no_readers_hole(foo(1, bar(_)), Rnr9).
 :quit
 HEREDOC
 2>&1)
@@ -922,7 +929,7 @@ bind_response(yes, RespYes, LocalYes).
 bind_response(no, RespNo, LocalNo).
 test_channel(ch(TchA?, TchB?), TchR1).
 test_channel(foo, TchR2).
-test_channel(p(TpaA, TpaB), TchR3).
+test_channel(p(TpaA?, TpaB?), TchR3).
 test_pair(p(TprA?, TprB?), TprR1).
 test_pair(foo, TprR2).
 test_wrapper(w(TwrX?), TwrR1).
@@ -990,18 +997,18 @@ $TYPED/test_nested_suspend.glp
 $TYPED/test_guard_suspend.glp
 bob(Xbob?).
 level1(Xlv1?).
-level2([Xlv2?|Rlv2]).
-level3([wrapper(Xlv3?)|Rlv3]).
+level2([msg(Xlv2?, a)|Rlv2?]).
+level3([wrapper(inner(Xlv3?))|Rlv3?]).
 wait_ground(Xwg?).
 :quit
 HEREDOC
 2>&1)
 
-check "bob suspend" "suspended" "$a24"
-check "level1 suspend" "suspended" "$a24"
-check "level2 suspend" "suspended" "$a24"
-check "level3 suspend" "suspended" "$a24"
-check "guard ground suspend" "suspended" "$a24"
+# Each goal suspends.  Until 2026-12-29 the five checks looked for one
+# "suspended", so the first goal passed them all: test_nested_suspend.glp did not
+# load.
+check_not "suspension tests: each file loads" "Error loading" "$a24"
+check "suspension tests: bob, level1, level2, level3 and wait_ground suspend, each" "^5$" "$(printf '%s\n' "$a24" | grep -c "suspended")"
 
 # --- A25: Quoted functor and body ---
 # quoted_functor_test.glp declared and defined '_test_kernel' in a non-system
@@ -8248,7 +8255,7 @@ relay_play(Out).
 HEREDOC
 2>&1)
 
-check "Y1 lookup finds value" "V = 2" "$y1"
+check "Y1 lookup finds value" "V = found(2)" "$y1"
 check "Y1 tag_stream tags" "Tagged = \[msg(alice, hi), msg(alice, bye)\]" "$y1"
 check "Y1 observe copies" "Copy = \[m(1, \[x\]), m(2, \[y\])\]" "$y1"
 check "Y1 observe logs" "Log = \[m(1, \[x\]), m(2, \[y\])\]" "$y1"
@@ -9167,6 +9174,7 @@ test41_used_dropped_through_agent(RD41, RK41).
 test42_redeem_not_signed_by_recipient(RI42, R421, R422).
 test43_redeemer_refused(R431, R432, R433, R434, R435, RI43, P43).
 reach13_reacher_refused(R131, R132, R133, R134, O13).
+test44_redeem_own_link(RI44, R441, R442, P44).
 :quit
 HEREDOC
 2>&1)
@@ -9421,7 +9429,7 @@ check "RV agent test43: another term is refused" "^R434 = rejected$" "$rv_43"
 check "RV agent test43: a redemption whose link is no signed term is refused" "^R435 = rejected$" "$rv_43"
 check "RV agent test43: the serial is left unused" "^P43 = \[invited(alice, 7, X[0-9]*)\]$" "$rv_43"
 
-# rv_agent_test.glp reach13, posted last: admit_reacher refuses every Reach
+# rv_agent_test.glp reach13, posted after the redemptions: admit_reacher refuses every Reach
 # but one signed by the presenter it names.
 rv_r13=$(_rv_answer 45)
 check "RV agent reach13 succeeds" "^→ succeeds$" "$rv_r13"
@@ -9431,6 +9439,15 @@ check "RV agent reach13: a Reach naming another presenter is refused" "^R133 = r
 check "RV agent reach13: another term is refused" "^R134 = rejected$" "$rv_r13"
 check "RV agent reach13: nothing is sent" "^O13 = \[\]$" "$rv_r13"
 check "RV agent reach13: no Reach refused so reaches the layer" "^0$" "$(_rv_pa "$rv_r13")"
+
+# rv_agent_test.glp test44: a person's own link does not admit its maker, and
+# stays unused for another (Rendezvous:3, "an invitation link of Alice's").
+rv_44=$(_rv_answer 46)
+check "RV agent test44 succeeds" "^→ succeeds$" "$rv_44"
+check "RV agent test44: the maker of a link who redeems it is refused" "^R441 = rejected$" "$rv_44"
+check "RV agent test44: another then redeems it, and is given the maker's address" "^R442 = punch(alice, addr_a)$" "$rv_44"
+check "RV agent test44: and the maker is given the other's" "^RI44 = punch(bob, addr_b)$" "$rv_44"
+check "RV agent test44: the serial is used once" "^P44 = \[used(alice, 7, 1000)\]$" "$rv_44"
 
 # rv_server/3, the entry the rendezvous server boots the agent on
 # (networking/glue/bin/rendezvous_server.dart, which still calls rv_server/2,
@@ -12392,6 +12409,58 @@ or_contracts=$(cd "$GLP_DIR" && python3 -I tools/myenglish/contracts_check.py 2>
 check "OR: no contract has more failures of the text check than contracts-known.tsv gives it" "^exit 0$" "$or_contracts"
 echo ""
 fi  # Section OR
+
+if _section LOAD; then
+# =============================================================================
+# Section LOAD: every program directory of programs/ loads, and the corrected programs of P99 answer
+# =============================================================================
+#
+# No test loaded programs/p99 until 2026-12-29: seven of its programs named a
+# variable that they did not use, or read one twice with no guard that grounds
+# it, and did not load since the check of SRSW ran on each linked program
+# (36974729f, 2026-09-18).  So each directory under programs/ whose self.glp
+# exports a procedure is loaded here, four at a time.  Left out: programs/tests,
+# whose directories have their own sections and some of which are to be refused,
+# and the platforms and plays of programs/social/spm, which are parts of the
+# program programs/social/spm and call its modules.
+echo "=== Section LOAD: every program directory loads ==="
+echo ""
+load_dirs=$(cd "$GLP_DIR" && git ls-files programs | grep '/self\.glp$' | grep -v -e '^programs/self\.glp$' -e '^programs/tests/' -e '^programs/social/spm/gsg/' -e '^programs/social/spm/secure_gsg/' | while IFS= read -r f; do grep -q '^exported procedure' "$f" && dirname "$f"; done)
+load_out=$(printf '%s\n' "$load_dirs" | xargs -P 4 -I DIR sh -c 'o=$(printf "%s\n:quit\n" "$1/DIR" | "$2" 2>&1); case $o in *"Loaded program"*) echo "loaded DIR" ;; *) echo "refused DIR" ;; esac' sh "$GLP_DIR" "$REPL_RUN")
+for d in $load_dirs; do check "LOAD $d loads" "^loaded $d\$" "$load_out"; done
+
+load_misc=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/misc
+knights_tour(5, 1, 1, R).
+von_koch([a, b, c], [e(a, b), e(b, c)], N).
+:limit 20000000
+sudoku([5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9], S).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P91, a knight's tour of 25 squares" "R = found(\[k(1, 1), k(2, 3)\(, k([1-5], [1-5])\)\{23\}\])" "$load_misc"
+check "LOAD P92, the graceful numbers of a path of three" "N = found(\[nn(a, 2), nn(b, 1), nn(c, 3)\])" "$load_misc"
+check "LOAD P97, a sudoku" "S = found(\[5, 3, 4, 6, 7, 8, 9, 1, 2, 6, 7, 2, 1, 9, 5, 3, 4, 8, 1, 9, 8, 3, 4, 2, 5, 6, 7, 8, 5, 9, 7, 6, 1, 4, 2, 3, 4, 2, 6, 8, 5, 3, 7, 9, 1, 7, 1, 3, 9, 2, 4, 8, 5, 6, 9, 6, 1, 5, 3, 7, 2, 8, 4, 2, 8, 7, 4, 1, 9, 6, 3, 5, 3, 4, 5, 2, 8, 6, 1, 7, 9\])" "$load_misc"
+load_graphs=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/graphs
+paths(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), a, c, P).
+spanning_trees(graph([a, b, c], [e(a, b), e(b, c), e(a, c)]), S).
+mst(wgraph([a, b, c], [we(a, b, 3), we(b, c, 1), we(a, c, 2)]), T).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P81, the two paths of a triangle" "P = \[\[a, c\], \[a, b, c\]\]" "$load_graphs"
+check "LOAD P83, the three spanning trees of a triangle" "S = \[\[e(a, b), e(b, c)\], \[e(a, b), e(a, c)\], \[e(a, c), e(b, c)\]\]" "$load_graphs"
+check "LOAD P84, the lightest spanning tree" "T = \[we(b, c, 1), we(a, c, 2)\]" "$load_graphs"
+load_btrees=$("$REPL_RUN" <<HEREDOC
+$GLP_DIR/programs/p99/btrees
+hbal_tree_nodes(4, H).
+:quit
+HEREDOC
+2>&1)
+check "LOAD P60, the four height-balanced trees of four nodes" "H = \[t(x, t(x, t(x, nil, nil), nil), t(x, nil, nil)), t(x, t(x, nil, t(x, nil, nil)), t(x, nil, nil)), t(x, t(x, nil, nil), t(x, t(x, nil, nil), nil)), t(x, t(x, nil, nil), t(x, nil, t(x, nil, nil)))\]" "$load_btrees"
+echo ""
+fi  # Section LOAD
 
 # =============================================================================
 # SUMMARY

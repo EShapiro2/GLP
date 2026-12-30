@@ -200,7 +200,8 @@ void main() {
     });
 
     test('a term of type Opaque is not passed on at the wildcard', () {
-      expect(_refusal('badwild.glp'), contains('_ vs Opaque?'));
+      expect(_refusal('badwild.glp'), contains('the head occurrence receives Opaque, which is not '
+              'within what the body occurrence accepts (_)'));
     });
   });
 

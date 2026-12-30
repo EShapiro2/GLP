@@ -249,7 +249,7 @@ double(N, R) :- true | R := N? * 2.
   group('Module Parser - Remote Goal in Module', () {
     test('parser parses module with remote goals', () {
       final source = '''
-exported procedure boot(_).
+exported procedure boot(Term).
 boot(_Args) :-
     true |
     math # factorial(5, F),

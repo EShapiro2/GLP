@@ -21,13 +21,24 @@ import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'package:test/test.dart';
 
 const _source = r'''
-exported procedure p(_?, _).
+exported procedure p(Term?, Term).
 p(X, Y?) :- no_readers(f(X?)) | Y = a.
 
-exported procedure q(_?, _).
+exported procedure q(Term?, Term).
 q(X, Y?) :- no_readers(X?) | Y = a.
 
-exported procedure pn(_, _).
+% A term with a place that its reader gives a value to: the goal has a writer
+% there, which no Term? position may hold.
+Holed ::= g(Term?).
+
+exported procedure ph(Holed?, Term).
+ph(X, Y?) :- no_readers(f(X?)) | Y = a.
+
+exported procedure qh(Holed?, Term).
+qh(X, Y?) :- no_readers(X?) | Y = a.
+
+F ::= f(Term?).
+exported procedure pn(F, Term).
 pn(f(X), Y?) :- no_readers(g(X?)) | Y = a.
 ''';
 
@@ -57,7 +68,7 @@ void main() {
       _runs('$call(c, Y)', _ok, y: 'a');
       _runs('$call(g(1, [b]), Y)', _ok, y: 'a');
       // A writer is no reader.
-      _runs('$call(g(W), Y)', _ok, y: 'a');
+      _runs('${call}h(g(W), Y)', _ok, y: 'a');
     }
   });
 

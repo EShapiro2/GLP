@@ -14,7 +14,7 @@
 %% whether or not an entry point reaches it".  The SRSW counterpart is
 %% neg_srsw_unreached/, the types counterpart unreachable_neg/.
 
-imported procedure reached#echo(_?, _).
+imported procedure reached#echo(Term?, Term).
 
-exported procedure p(_?, _).
+exported procedure p(Term?, Term).
 p(X, Y?) :- reached # echo(X?, Y).

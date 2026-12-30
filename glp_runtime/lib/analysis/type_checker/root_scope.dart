@@ -183,6 +183,34 @@ const Set<String> builtinProcedures = {
   '_output/1',
 };
 
+/// The procedures of the root self.glp, defined by clauses there, whose
+/// catalogue signature has a wildcard: "the two wildcards stand only in a system
+/// builtin of self.glp and in a catalogue signature of the GLP paper that takes
+/// any term, where the runtime accepts any term" (TGLP typed-glp.tex, "Type
+/// Declarations"; the signatures are GLP-Spec appendix-guards.tex's).  A
+/// predicate that enters the catalogue with a wildcard is added here, and
+/// nothing else is ([wildcardsInTypes], type_checker.dart).
+const Set<String> catalogueAnyTerm = {
+  '=../2',
+  '..=/2',
+  'term_to_string/2',
+  'sign/3',
+  'signature/2',
+  'run/2',
+  'run/3',
+  'find_type/2',
+  'find_type/3',
+  'opaque_type/3',
+};
+
+/// The helper of a predicate of [catalogueAnyTerm], defined by clauses in the
+/// root self.glp under a kernel's name, which no application module can call.
+/// It has the terms of its caller, `=..`, so its declaration has the wildcard
+/// of its caller's signature.  TGLP's sentence names the system builtins and the
+/// catalogue signatures; the proposal that it names such a helper too is GLP
+/// T24's, of 2026-12-29.
+const Set<String> rootHelpersAnyTerm = {'_univ_compose/4'};
+
 /// The name a procedure or type of the root self.glp carries in a linked
 /// program: renamed under the empty path, the root's path from the root (TGLP
 /// modules.tex, Compilation, third step: every procedure p/n and every type T

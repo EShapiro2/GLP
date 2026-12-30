@@ -3,7 +3,7 @@
 % description: Basic merge program from paper (Example 3.3, lines 170-174)
 % Paper reference: Definition 4.8 well-typed clause example
 
-MyStream ::= [] ; [_|MyStream].
+MyStream ::= [] ; [Term|MyStream].
 
 procedure merge(MyStream?, MyStream?, MyStream).
 

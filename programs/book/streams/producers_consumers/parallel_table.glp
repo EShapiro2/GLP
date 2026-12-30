@@ -8,7 +8,7 @@
 %% Note: This file uses channel operations with complex state passing.
 %% MT validation skipped - requires channel infrastructure.
 
-procedure table(_?, Number?, _?, Number?).
+procedure table(Term?, Number?, Term?, Number?).
 %% Lookup: exact key match returns value and true
 table(Self, LowKey, Value, HighKey) :-
     read(lookup(LowKey?, Value?, true), Self?, NewSelf) |
@@ -32,7 +32,7 @@ table(Self, LowKey, _, HighKey) :-
     read(store(LowKey?, NewValue?), Self?, NewSelf) |
     table(NewSelf?, LowKey?, NewValue?, HighKey?).
 
-procedure read(_, _?, _).
+procedure read(Term, Term?, Term).
 
 %% Example using channels for parallel processing:
 %% compute(C) :-

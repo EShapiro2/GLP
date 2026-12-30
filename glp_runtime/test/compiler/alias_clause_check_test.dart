@@ -24,7 +24,7 @@ import 'dart:io';
 import 'package:glp_runtime/analysis/type_checker/type_ast.dart'
     show TypeRef;
 import 'package:glp_runtime/analysis/type_checker/type_checker.dart'
-    show TypeCheckResult, checkModule;
+    show CheckedUnit, TypeCheckResult, checkModule;
 import 'package:glp_runtime/compiler/ast.dart';
 import 'package:glp_runtime/compiler/partial_evaluator.dart';
 import 'package:glp_runtime/compiler/program_linker.dart';
@@ -90,6 +90,7 @@ void main() {
             line: 0,
             column: 0,
           ),
+          unit: CheckedUnit.linked,
           transformedProcedures: PartialEvaluator()
               .transformDefinedGuards(Program(procedures, 0, 0),
                   scope: primitiveScope())

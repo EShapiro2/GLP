@@ -1,7 +1,7 @@
 %% Well-moded merge procedure
 %% Uses predefined Stream(X) type from prelude
 
-procedure merge(Stream(_)?, Stream(_)?, Stream(_)).
+procedure merge(Stream(Term)?, Stream(Term)?, Stream(Term)).
 
 merge([], Ys, Ys?).
 merge([X|Xs], Ys, [X?|Zs?]) :- merge(Xs?, Ys?, Zs).

@@ -41,7 +41,7 @@ void main() {
   group('a type definition naming a primitive (TGLP "Type Aliases")', () {
     test('survives into the environment as a definition, not an alias', () {
       final module = Parser(Lexer('Tag ::= String.\n'
-              'Msg ::= msg(Tag, _).\n'
+              'Msg ::= msg(Tag, Term).\n'
               'procedure p(Msg?).\n'
               'p(_).\n')
           .tokenize())

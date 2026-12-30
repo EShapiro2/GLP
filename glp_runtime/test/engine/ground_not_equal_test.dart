@@ -144,24 +144,24 @@ void main() {
     // a writer stood in either, held for the paper.
     test('an unbound writer decides it, beside two constants that differ or '
         'where the rest agrees', () async {
-      final r = await _run('neq_only(f(a, W), f(b, c), R)');
+      final r = await _run('neq_hole_l(f(a, W), f(b, c), R)');
       expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
       expect(_v(r.bindings['R']), 'not_equal');
-      final w = await _run('neq_only(f(W), f(c), R)');
+      final w = await _run('neq_hole_l(f(W), f(c), R)');
       expect(w.status, ExecutionStatus.succeeded, reason: '${w.error}');
       expect(_v(w.bindings['R']), 'not_equal');
-      final s = await _run('test_neq_stop(f(W), R)');
+      final s = await _run('test_neq_stop_hole(f(W), R)');
       expect(s.status, ExecutionStatus.succeeded, reason: '${s.error}');
       expect(_v(s.bindings['R']), 'go_on');
     });
 
     test('an unbound writer decides it beside an unbound reader', () async {
-      final r = await _run('neq_only(X?, f(W), R)');
+      final r = await _run('neq_hole_r(X?, f(W), R)');
       expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
       expect(_v(r.bindings['R']), 'not_equal');
       // =?= beside it, ground_equal (0x45): it fails, and otherwise takes the
       // call.
-      final eq = await _run('test(X?, f(W), R)');
+      final eq = await _run('test_hole(X?, f(W), R)');
       expect(eq.status, ExecutionStatus.succeeded, reason: '${eq.error}');
       expect(_v(eq.bindings['R']), 'not_equal');
     });
@@ -188,9 +188,9 @@ void main() {
     test('a reader twice in the body after it is refused', () {
       expect(
           () => GlpCompiler().compile(r'''
-procedure quad(_?, _?, _?, _?, _).
+procedure quad(Term?, Term?, Term?, Term?, Term).
 quad(_, _, _, _, done).
-procedure k(_?, _?, _).
+procedure k(Term?, Term?, Term).
 k(X, Y, Z?) :- X? =?\= Y? | quad(X?, X?, Y?, Y?, Z).
 '''),
           throwsA(predicate(
@@ -202,7 +202,7 @@ k(X, Y, Z?) :- X? =?\= Y? | quad(X?, X?, Y?, Y?, Z).
         'clause of the breach', () {
       expect(
           () => GlpCompiler().compile(r'''
-procedure neq_pair(_?, _?, _).
+procedure neq_pair(Term?, Term?, Term).
 neq_pair(X, Y, pair(X?, X?, Y?, Y?)) :- X? =?\= Y? | true.
 '''),
           throwsA(predicate(
@@ -227,7 +227,7 @@ neq_pair(X, Y, pair(X?, X?, Y?, Y?)) :- X? =?\= Y? | true.
           rootSelfGlpPath: File('../programs/self.glp').absolute.path);
       expect(
           engine.loadSource(r'''
-exported procedure neq_once(_?, _?, _).
+exported procedure neq_once(Term?, Term?, Term).
 neq_once(X, Y, pair(X?, Y?)) :- X? =?\= Y? | true.
 ''', filename: 'neq_once.glp'),
           isTrue);
@@ -247,9 +247,9 @@ neq_once(X, Y, pair(X?, Y?)) :- X? =?\= Y? | true.
 
     test('=?= beside it grounds both: a reader twice after it loads', () {
       final program = GlpCompiler().compile(r'''
-procedure quad(_?, _?, _?, _?, _).
+procedure quad(Term?, Term?, Term?, Term?, Term).
 quad(_, _, _, _, done).
-procedure k(_?, _?, _).
+procedure k(Term?, Term?, Term).
 k(X, Y, Z?) :- X? =?= Y? | quad(X?, X?, Y?, Y?, Z).
 ''');
       expect(program, isNotNull);
@@ -258,9 +258,9 @@ k(X, Y, Z?) :- X? =?= Y? | quad(X?, X?, Y?, Y?, Z).
     test('the control: a guard that grounds neither refuses the clause', () {
       expect(
           () => GlpCompiler().compile(r'''
-procedure quad(_?, _?, _?, _?, _).
+procedure quad(Term?, Term?, Term?, Term?, Term).
 quad(_, _, _, _, done).
-procedure k(_?, _?, _).
+procedure k(Term?, Term?, Term).
 k(X, Y, Z?) :- known(X?), known(Y?) | quad(X?, X?, Y?, Y?, Z).
 '''),
           throwsA(predicate((e) => e.toString().contains('SRSW'),
@@ -274,7 +274,7 @@ k(X, Y, Z?) :- known(X?), known(Y?) | quad(X?, X?, Y?, Y?, Z).
     // by name, whatever its operands.
     test('two variable operands: the generic guard call, =?\\= by name', () {
       final program = GlpCompiler().compile(r'''
-procedure ne(_?, _?, _).
+procedure ne(Term?, Term?, Term).
 ne(X, Y, yes) :- X? =?\= Y? | true.
 ''');
       final guards = program.ops.whereType<bc.Guard>().toList();
@@ -284,7 +284,7 @@ ne(X, Y, yes) :- X? =?\= Y? | true.
 
     test('=?= beside it: two variable operands are ground_equal (0x45)', () {
       final program = GlpCompiler().compile(r'''
-procedure eq(_?, _?, _).
+procedure eq(Term?, Term?, Term).
 eq(X, Y, yes) :- X? =?= Y? | true.
 ''');
       expect(program.ops.whereType<bc.GroundEqual>(), isNotEmpty);
@@ -293,7 +293,7 @@ eq(X, Y, yes) :- X? =?= Y? | true.
 
     test('a constant operand: the generic guard call, =?\\= by name', () {
       final program = GlpCompiler().compile(r'''
-procedure ne(_?, _).
+procedure ne(Term?, Term).
 ne(X, yes) :- X? =?\= stop | true.
 ''');
       final guards = program.ops.whereType<bc.Guard>().toList();
@@ -315,7 +315,7 @@ ne(X, yes) :- X? =?\= stop | true.
 
     test('a declaration may name it, as the root self.glp does', () {
       final module =
-          Parser(Lexer(r'procedure =?\=(_?, _?).').tokenize()).parseModule();
+          Parser(Lexer(r'procedure =?\=(Term?, Term?).').tokenize()).parseModule();
       expect(module.procDeclarations.map((d) => '${d.name}/${d.arity}'),
           [r'=?\=/2']);
     });

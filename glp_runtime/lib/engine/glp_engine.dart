@@ -531,6 +531,11 @@ class GlpEngine {
       final TypeCheckResult typeResult;
       try {
         typeResult = checkModule(module,
+            unit: isRealFile &&
+                    File(name).absolute.path ==
+                        File(_rootSelfGlpPath).absolute.path
+                ? CheckedUnit.root
+                : CheckedUnit.module,
             transformedProcedures: transformedAst.procedures,
             ancestorScope: ancestorScope);
       } on UndefinedDeclarationTypeError catch (e) {
