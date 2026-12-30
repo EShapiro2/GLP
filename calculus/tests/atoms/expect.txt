@@ -1,10 +1,11 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
+Probe Alike commute yes; return yes; recover same
 Probe Clash commute yes; return yes; recover same
 Probe Purse commute yes; return yes; recover same
 Probe Twice commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-5 contracts, 0 with a fault
+6 contracts, 0 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -18,6 +19,16 @@ Identity:0 - | A *person* has identity and will, and can create wards, each with
 Identity:0 - | Alice is a person.
 Identity:1 ○ | Accountability.
 Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Alike.txt
+Probe Alike (expanded schemas)
+Probe Alike:0 - | Alice, Bob and Carol are persons, Thing a thing, Kind a kind.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Alike:0 - | Persistent: x holds the coin t.
+Probe Alike:1 ■ | Take.
+Probe Alike:1 ■ Take coin: item(Alice,Thing,coin) <- person(Alice) guarded by Alice.
+Probe Alike:1 ■ Take: item(Alice,Thing,Kind) <- person(Alice) guarded by Alice.
 --- sasx/Probe-Clash.txt
 Probe Clash (expanded schemas)
 Probe Clash:0 - | Alice, Bob and Carol are persons, Thing a thing.
@@ -45,6 +56,8 @@ Probe Twice:1 ■ Take: item(Alice,Thing) <- person(Alice) guarded by Alice.
 no fault
 --- syntax Identity
 no fault
+--- syntax Probe-Alike
+'x holds the coin t' is persistent and 'x holds the item t of kind k' is not, of one predicate
 --- syntax Probe-Clash
 the atoms of 'x holds a red k of y' and 'x holds the coin t of y' have a common instance, and not exactly one is an instance of the other
 --- syntax Probe-Purse
