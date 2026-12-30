@@ -25,10 +25,10 @@ After x cancels y's stay at p on e for n x-coins: no longer y has a stay at x's 
 After y reviews y's stay at x's p on e, which requires that x does not keep y's review of p on e: x keeps y's review of p on e.
 Interface pragmas
 Look: 🛏️, sharing
-Places: the places Alice hosts.
-Stays: the stays Alice has.
-Guests: the guests Alice hosts.
-Reviews: the reviews Alice received.
+Places: Alice lists Place.
+Stays: Alice has a stay at Bob's Place on Night for Sum Bob-coins.
+Guests: Alice has Bob as a guest at Place on Night for Sum Alice-coins.
+Reviews: Alice keeps Bob's review of Place on Night.
 List place: Alice [List place] <place>
 Book: Bob [Book] <place> <night> <sum>
   Alice: Bob asks to stay at your place.

@@ -23,9 +23,9 @@ After x withdraws x's recommendation of y for s, which requires that x has recom
 After y ends z's sight of x's withdrawn recommendation for s: no longer y has shown z x's recommendation for s and no longer z sees x's recommendation of y for s.
 Interface pragmas
 Look: ⭐, social
-Given: the recommended people Alice vouches for.
-Received: the recommendations Alice holds.
-Seen: what Alice sees.
+Given: Alice has recommended Bob for Skill.
+Received: Alice holds Bob's recommendation for Skill.
+Seen: Alice sees Bob's recommendation of Carol for Skill.
 Recommend: Alice [Recommend] <skill>
 Show: Bob [Show]
 Withdraw: Alice [Withdraw]
