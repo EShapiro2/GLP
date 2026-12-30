@@ -1035,7 +1035,9 @@ class World:
                     pl.origin = {(fp(k[0]), k[1]): v for k, v in pl.__dict__.get("origin", {}).items()}
                     pl.votes = [dict(f, t=ft(f["t"]), P=ft(f["P"]), st={k: dict(v, go=fp(v["go"]), pred=fp(v["pred"]), tpl=ft(v["tpl"])) for k, v in f["st"].items()})
                                 for f in pl.votes]
-            lex.add(pl)
+            own = pl.copy()      # with no phrase of ARITH: one that a contract declares with a predicate of its own, as Signing 'x is the author of t', stands before ARITH's
+            own.basic = [e for e in own.basic if e not in arith().basic]
+            lex.add(own)
             pls.append((p, pl))
         lex.origin = declared(n, c.own, pls)
         lex.add(arith())
