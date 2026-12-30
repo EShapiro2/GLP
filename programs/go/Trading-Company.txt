@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-09, to GO #3).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 6.2 and cites a clause as Trading Company:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Corporation.
-% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Trading-Company at GLP spheres bdc09dd6d.
+% Last changed: 2026-12-30, by GO T20: the text of calculus/abstract/Trading-Company at GLP spheres f8749df4b, with the motion Reply named Assent.
 % Schemas: Trading-Company.glp beside this file.
 Trading Company
 Trading Company inherits from Corporation.
@@ -32,8 +32,8 @@ After x and y decide that y pays z n w-coins for v: no longer y holds n w-coins,
 Interface pragmas
 Look: 📦, money
 Goods: the goods sold to Alice.
-Buy: Alice [Buy] <denomination> <amount> <good>
+Buy: Alice [Buy] <amount> <denomination> <good>
   Dave: Alice asks that Orga pay you coins for a good you deliver to it.
 Receive: Bob [Receive] <good>
-Sell: Carol [Sell] <denomination> <amount> <good>
+Sell: Carol [Sell] <amount> <denomination> <good>
   Erin: Carol asks that you pay Orga coins for a good it holds.

@@ -2,7 +2,7 @@
 % Owner: GO (Udi, 2026-11-16, to GO #7).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 7, Grassroots Cooperatives, and cites a clause as Constitution:1.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
 % Extends: Organisation.
-% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Constitution at GLP spheres bdc09dd6d.
+% Last changed: 2026-12-30, by GO T20: the text of calculus/abstract/Constitution at GLP spheres f8749df4b, with the motion Reply named Assent.
 % Schemas: Constitution.glp beside this file.
 Constitution
 Constitution inherits from Organisation.
@@ -15,8 +15,8 @@ Logic pragmas
 Constitution inherits from Organisation.
 A *constitutional democratic community* is an organisation whose bylaws name one role, *member*, held by every participant, and are *egalitarian*: the rule by which the members decide an act names no member and no other role.
 Alice, Bob and Carol are persons, Orga a constitutional democratic community, Motion a motion.
-1. ■ Join: Organisation:3 Join, only if Orga does not have Motion taken, Orga sees that more than half of the members of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga has Motion taken.
-2. ■ Expel: Organisation:3 Expel, only if Orga does not have Motion taken, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga has Motion taken. Officer expel: Organisation:3 Officer expel, only if Orga does not have Motion taken, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga has Motion taken.
+1. ■ Join: Organisation:3 Join, only if Orga has Motion proposed, Orga sees that more than half of the members of Orga voted for Motion and Orga is to admit Bob by Motion, and then Orga is done with Motion.
+2. ■ Expel: Organisation:3 Expel, only if Orga has Motion proposed, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga is done with Motion. Officer expel: Organisation:3 Officer expel, only if Orga has Motion proposed, Orga sees that more than half of the members of Orga voted for Motion and Orga is to end the participation of Bob by Motion, and then Orga is done with Motion.
 3. ■ Amend: Organisation:5 Amend, only if Orga sees that Motion keeps the bylaws of Orga egalitarian and Orga sees that more than half of the members of Orga voted for Motion.
 Logic pragmas.
 x is a member of z: x is a participant of z.
@@ -24,8 +24,8 @@ Vocabulary: z sees that more than half of the members of z voted for m = majorit
 Computable: z sees that more than half of the members of z voted for m; z is to admit y by m; z is to end the participation of y by m; z sees that m keeps the bylaws of z egalitarian.
 Interface pragmas
 Look: 🗳️, governance
-Join: Bob [Join] <act>
+Join: Bob [Join]
   Alice: Bob asks to become a member of Orga.
-Leave, Expel: Alice [Expel] <act>
-  Carol [Officer expel] <act>
+Leave, Expel: Alice [Expel]
+  Carol [Officer expel]
 Amend: Alice [Amend] <act>

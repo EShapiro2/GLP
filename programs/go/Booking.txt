@@ -1,7 +1,7 @@
 % Booking --- the contract, the one copy, its owner's (claude.md, "Sessions").
 % Owner: GO (Udi, 2026-11-18, in the Matching thread: Booking, Meeting Rooms and Appointments are GO's).  The paper, GO's main_characterisation_ArXiv.tex, prints it in its box in Section 3.1, Booking.
 % Paper: GO, Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives, in preparation
-% Last changed: 2026-12-29, by GO T20: the text of calculus/abstract/Booking at GLP spheres bdc09dd6d.
+% Last changed: 2026-12-30, by GO T20: the text of calculus/abstract/Booking at GLP spheres f8749df4b, with the motion Reply named Assent.
 % Extends: Organisation.
 Booking
 Booking inherits from Organisation.
@@ -23,5 +23,5 @@ After x cancels x's booking of s of r in z: no longer x has a booking of s of r 
 Computable: z has the slot s of the resource r; z sees that x has fewer outstanding bookings than the bound.
 Interface pragmas
 Look: 📅, sharing
-Book: Alice [Book] <resource> <slot>
+Book: Alice [Book] <slot> <resource>
   Alice [Cancel]
