@@ -2,8 +2,8 @@ Signing
 Signing is a subcontract of Friendship.
 The *author* of an item is its first signer.
 Alice and Bob are persons, Dave and Erin parties, Item an item, Seals and Chain lists of signatures.
-1. ■ Sign: Alice may create Item by signing it.
-2. ■ Forward: Alice may forward Item to Bob, adding her signature to the signatures Item carries, provided Alice holds the item Item and Alice and Bob are friends. Carry own: Dave passes Item to Erin with the signatures Chain, provided Dave is forwarding Item to Erin, Erin is receiving Item from Dave, Dave is the author of Item and Dave signs Item first with Chain. Carry: Dave passes Item to Erin with the signatures Chain, provided Dave is forwarding Item to Erin, Erin is receiving Item from Dave, not Dave is the author of Item, Dave holds the item Item with the signatures Seals and Dave signs Item after Seals with Chain.
+1. ■ Sign: Alice may create Item by signing it, provided Alice is a person.
+2. ■ Forward: Alice may forward Item to Bob, adding her signature to the signatures Item carries, provided Alice is a person, Bob is a person, Alice holds the item Item and Alice and Bob are friends. Carry own: Dave passes Item to Erin with the signatures Chain, provided Dave is forwarding Item to Erin, Erin is receiving Item from Dave, Dave is the author of Item and Dave signs Item first with Chain. Carry: Dave passes Item to Erin with the signatures Chain, provided Dave is forwarding Item to Erin, Erin is receiving Item from Dave, not Dave is the author of Item, Dave holds the item Item with the signatures Seals and Dave signs Item after Seals with Chain.
 Logic pragmas.
 Vocabulary: x holds the item t = item(x,t); x holds the item t with the signatures s = signed_item(x,t,s); x is forwarding t to y = forwarding(x,t,y); y is receiving t from x = receiving(y,t,x); x signs t first with s = signs_first(x,t,s); x signs t after s with r = signs_after(x,t,s,r); x is the author of t = authored(x,t).
 Computable: x signs t first with s; x signs t after s with r.
