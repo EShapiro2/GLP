@@ -956,7 +956,7 @@ IFP_SENT = {
     'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Present] <key> <pair>'],
     'Services': ['Look: \U0001f5a5\ufe0f, network'],     # the acts of a service are those of Digital Guardians, with its lines
     'Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Open server: Carol [Open server]', 'Invite by link: Alice [Sign link] [Invite by link]', 'Use link: Bob [Use link] <link>', 'Reconnection: Bob [Permit]', '  Alice [Reach]', '  Bob [Withdraw] <perm>'],
-    'Directory': ['Look: \U0001f4c7, network', 'Open directory: Carol [Open directory]', 'Listing: Alice [List me] <mail> <name> [List me unshown] <mail> <name>', '  Alice [Supply] <mail> <name> [Supply unshown] <mail> <name>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>', 'Lookup: Bob [Lookup] <mail> <name> [Lookup by address] <mail> <name>'],
+    'Directory': ['Look: \U0001f4c7, network', 'Open directory: Carol [Open directory]', 'Listing: Alice [Ask to verify] <mail>', '  Alice [List me] <mail> <name> [List me unshown] <mail> <name>', '  Alice [Supply] <mail> <name> [Supply unshown] <mail> <name>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>', 'Lookup: Bob [Lookup] <mail> <name> [Lookup by address] <mail> <name>'],
     # GAI T18, 18:55 UTC (/mnt/project-files/spheres/review-2026-12-19/GAI/confirm-4cc849173/): Create in place of Enter, no line for acts by judgement
     'Provenance Groups': ['Agent message: Alice [Message]', '  Bob [Post]', '  Alice [Post own]', 'Post forward: Bob [Post forward]'],
     # Calculus T30, 2026-12-19, for Spheres T1's request of 10:39 UTC (record of Digital Grassroots Contracts, item 26, open 21): the acts of the clauses, in the form of Guardians'; an act by judgement has no button
@@ -1100,6 +1100,11 @@ IMP = 'implementation-pragmas.txt'
 # Implementation pragmas of the owner's text on GLP main, carried into the digital contract, with the owner's changes:
 # GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
 IMP_RULES = {
+    # Directory:2 Ask to verify and Verify (GSA T15, 2026-12-29 23:56 UTC, GSG-Grassroots-Social-Graph docs/pending-2026-12-29/directory; the condition of Verify by Maths #53, 2026-12-30 00:20 UTC)
+    'Directory': [("Listing: the directory verifies an email address by sending it a message with a link, which Alice opens.",
+                   "Listing: once Alice asks Dora to verify an email address, Dora sends it a message with a link that has the code, and Dora receives the code from the address when the link is opened."),
+                  (None, 'Given by the app: Code of Ask to verify, by new_code.'),
+                  (None, 'Kept by the phone: d has received the code c from e.')],
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
                     "Use link: Dave holds Link expired if his current time is after the expiry that Link names."),
                    # Appendix B of the IVMAT paper, "Requests", item 2 (GSA T15, 2026-12-29, answering vGLP T42 of 22:35 UTC): the app gives the link, the permission and the request
