@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""plays.py --- plays on the implications of the contracts: a person takes each act of PLAYS, and a ward does not.
+
+    python3 tools/plays.py     after tools/gcsas.py, in the tree of the digital sphere; exits 1 if a play fails
+
+A play runs the implications as gcsas.py writes them (syntax.acts_of), by the operational semantics of the Calculus: an
+instance is ready if its body holds, and it removes and then adds.  No condition comes from toglp.py or from a names line.
+An instance is given by the act and its names; the play takes each computable atom as true.  Any agent may will an act
+here, also a ward that nobody operates, so each refusal comes from the body.
+
+Each row of PLAYS is an act with the names of a run in which persons take it, then the names in whose place a ward is to be
+refused.  The state before it is that of SETTING and of the row's own steps, each an act that must be ready.  The play of
+the ward passes if the only conditions of the body that fail are that the ward is a person.
+"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gcsas, names as NM, syntax
+
+P = ('Alice', 'Bob', 'Carol')
+W = gcsas.World(NM.names_in('gr'))
+
+
+class Play:
+    def __init__(self, n):
+        self.n, self.acts = n, syntax.acts_of(n)
+        lex = W.lexicon(n)
+        self.comp = lex.env_preds() | lex.env_preds('fn') | syntax.NUM
+        self.state = {('person', (x,)) for x in P}
+
+    def act(self, name, clause=None):
+        xs = [e for e in self.acts if e['name'] == name and (clause is None or clause in e['label'].split('+'))]
+        if len(xs) != 1:
+            raise SystemExit('plays.py: %s has %d acts %s' % (self.n, len(xs), name))
+        return xs[0]
+
+    def fails(self, e, of):
+        """The conditions of the instance of e by `of` that do not hold."""
+        out = []
+        for neg, p, a in e['body']:
+            t = tuple(of.get(x, x) for x in a)
+            if p in self.comp:
+                continue
+            hold = any(q == p and len(b) == len(t) and all(x == '_' or x == y for x, y in zip(t, b)) for q, b in self.state)
+            if hold == bool(neg):
+                out.append(('not ' if neg else '') + '%s(%s)' % (p, ','.join(t)))
+        return out
+
+    def take(self, name, of, clause=None):
+        e = self.act(name, clause)
+        bad = self.fails(e, of)
+        if bad:
+            raise SystemExit('plays.py: %s: %s %s is not ready: %s' % (self.n, name, of, ', '.join(bad)))
+        heads = [(neg, p, tuple(of.get(x, x) for x in a)) for neg, p, a in e['head']]
+        gone = {(q, b) for neg, p, t in heads if neg for q, b in self.state
+                if q == p and len(b) == len(t) and all(x == '_' or x == y for x, y in zip(t, b))}
+        self.state = self.state - gone | {(p, t) for neg, p, t in heads if not neg}
+
+
+def setting(p):
+    """The persons are friends.  Wendy is a ward of Alice, Dave and Dora are wards of Carol, and each is a friend of the
+    persons.  Dave and Dora are friends of Wendy, who is a guardian of each.  In a contract with no wards the persons know
+    nobody, and Wendy is an agent that is no person."""
+    if not any(e['name'] == 'Create' and 'Digital Guardians:1' in e['label'] for e in p.acts):
+        return
+    for x, y in (('Alice', 'Bob'), ('Alice', 'Carol'), ('Bob', 'Carol')):
+        p.take('Acquaint', {'Alice': x, 'Bob': y})
+        p.take('Befriend', {'Alice': x, 'Bob': y})
+    for g, w in (('Alice', 'Wendy'), ('Carol', 'Dave'), ('Carol', 'Dora')):
+        p.take('Create', {'Alice': g, 'Wendy': w}, 'Digital Guardians:1')
+        for x in P:
+            if x != g:
+                p.take('Ward acquaint', {'Alice': g, 'Wendy': w, 'Bob': x})
+                p.take('Ward befriend', {'Alice': g, 'Wendy': w, 'Bob': x})
+    for w in ('Dave', 'Dora'):
+        p.take('Wards acquaint', {'Alice': 'Alice', 'Wendy': 'Wendy', 'Bob': 'Carol', 'Will': w})
+        p.take('Wards befriend', {'Alice': 'Alice', 'Wendy': 'Wendy', 'Bob': 'Carol', 'Will': w})
+        p.take('Make ward guardian', {'Wendy': w, 'Will': 'Wendy', 'Alice': 'Carol', 'Bob': 'Alice'})
+
+
+SERVER = [('Open server', {})]
+DIR = [('Open directory', {}), ('Allow', {'Alice': 'Carol', 'Wendy': 'Dora', 'Act': 'ListMe'})]
+LINK = SERVER + [('Sign link', {}), ('Invite by link', {})]
+# (contract, the steps before, the act, its names, the names in whose place the ward is refused)
+PLAYS = [
+    ('Rendezvous', [], 'Open server', {}, ['Carol']),
+    ('Rendezvous', SERVER, 'Sign link', {}, ['Alice']),
+    ('Rendezvous', LINK, 'Use link', {}, ['Bob']),
+    ('Rendezvous', SERVER, 'Permit', {}, ['Alice', 'Bob']),
+    ('Rendezvous', SERVER, 'Withdraw', {}, ['Bob']),
+    ('Directory', [], 'Open directory', {}, ['Carol']),
+    ('Directory', DIR, 'Ask to verify', {}, ['Alice']),
+    ('Directory', DIR, 'List me', {}, ['Alice']),
+    ('Directory', DIR, 'List me unshown', {}, ['Alice']),
+    ('Directory', DIR, 'Lookup', {}, ['Bob']),
+    ('Directory', DIR, 'Lookup by address', {}, ['Bob']),
+    ('Anonymous Rendezvous', [], 'Make key', {}, ['Alice']),
+    ('Anonymous Rendezvous', [], 'Learn key', {}, ['Alice']),
+    ('Anonymous Matching', SERVER, 'Post', {}, ['Alice']),
+    ('Anonymous Matching', SERVER + [('Post', {})], 'Tell', {}, ['Bob']),
+    ('Digital Warded Groups', [('Ward create', {})], 'Ward add', {}, ['Bob']),
+    ('Digital Warded Groups', [('Create', {'Alice': 'Carol'}, 'Digital Groups:2')], 'Join', {'Alice': 'Carol'}, ['Bob']),
+    ('Digital Warded Signing', [], 'Sign', {}, ['Alice']),
+    ('Digital Warded Signing', [('Sign', {})], 'Forward', {}, ['Bob']),
+    ('Digital Warded Signing', [('Sign', {'Alice': 'Carol'}), ('Forward to a ward', {'Alice': 'Carol'}), ('Carry own', {'Dave': 'Carol', 'Erin': 'Wendy'})],
+     'Forward', {'Alice': 'Carol'}, ['Alice']),
+    ('Digital Encounters', [], 'Open place', {}, ['Alice']),
+]
+
+
+def main():
+    bad = 0
+    for n, before, name, of, wards in PLAYS:
+        def fresh():
+            p = Play(n)
+            setting(p)
+            for s in before:
+                p.take(*s)
+            return p
+        fresh().take(name, of)
+        print('%s: %s: a person takes it' % (n, name))
+        for x in wards:
+            p = fresh()
+            who = 'Wendy' if name != 'Ward add' else 'Dora'      # Wendy is in Ward add already
+            got = p.fails(p.act(name), dict(of, **{x: who}))
+            ok = got == ['person(%s)' % who]
+            bad += not ok
+            print('    a ward in place of %s: %s' % (x, 'refused, since the ward is no person' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
+    print('%d plays, %d faults' % (len(PLAYS), bad))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
