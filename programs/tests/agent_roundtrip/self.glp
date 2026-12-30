@@ -49,7 +49,7 @@ FriendChannel ::= ch(FriendStream, FriendStream?).
 %% three channel positions here carried a `?` they had no use for.
 PendingValue ::= response(Response?) ; channel(FriendChannel) ; error.
 
-%% agent -> mediator  (carried on the agent's person output stream).
+%% agent -> mediator  (carried on the machine-to-person stream).
 %% befriend forwards the response WRITER, so its Response slot is `?`-typed;
 %% befriend_intro carries a channel as a value and its slot is plain.
 AgentContent ::= befriend(Key, Response?)

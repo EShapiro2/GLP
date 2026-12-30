@@ -10,7 +10,7 @@
 %% compiled module's, as the canonical compilation emits them.
 %%
 %% Each entry is the host's (glp_runtime/lib/multiagent/agent_runtime.dart):
-%% the agent's identifier, the person's input stream and the network input.
+%% the agent's identifier, the person-to-machine stream and the network input.
 %% The person's input is the person channel's grants, Gs, whose writer the
 %% host holds and extends with each grant the bridge returns,
 %% input(Id, P, R); the person channel's other half, Ds, carries the
