@@ -1,3 +1,4 @@
 Second-Score Auction
 Interface pragmas.
+Look: 🥈, network
 Rides: the persons Alice rides with.
