@@ -1,6 +1,6 @@
 # The hourly task of Website
 
-The scheduled task "Website hourly: mail and /next current with main", cron `31 * * * *` in UTC, is bound to the thread of Website.  Website T11 turned it off on 2026-12-30 at 06:56 UTC, at the coordinator's word to pause.  Its text:
+The scheduled task "Website hourly: mail and /next current with main", cron `31 * * * *` in UTC, is bound to the thread of Website.  Website T12 set it up on 2026-12-30 at 12:31 UTC.  Its text:
 
 Website: the hourly check.  Clones: the mail, GLP, the worktree of GLP on Website-site, and EShapiro2/Children beside it; commits as EShapiro2.  If a clone is gone, clone afresh as the latest handover says.
 

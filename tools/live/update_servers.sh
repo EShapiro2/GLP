@@ -10,11 +10,15 @@
 #   bash tools/live/update_servers.sh <commit of main> --go                  do it, the queues kept
 #   bash tools/live/update_servers.sh <commit of main> --go --move-queues    do it, the queues moved aside
 #   bash tools/live/update_servers.sh <commit of main> --go --new-state      do it, the rendezvous server started with a new state
+#   bash tools/live/update_servers.sh <earlier commit> --go --back           go back to an earlier commit, the queues and the state kept
 #
 # What it does on the VPS, as root:
 #   1. shows what runs now: the clone's commit, the two units, the two queues;
 #   2. fetches the clone at /srv/glp, fast-forwards it to the commit given (not to
 #      main's tip, which may have moved on), and checks it is there;
+#      With --back it checks out the commit given, which is an ancestor of
+#      what the clone has, and a later update goes forward from there (Code T51,
+#      2026-12-30: until then the script could not go back);
 #   3. stops the two units;
 #   4. with --move-queues, moves each layer's queue file aside, into
 #      /var/lib/glp/queues-before-<commit>/: a kept message saved by protocol 8
@@ -43,18 +47,19 @@
 set -euo pipefail
 COMMIT="${1:?the commit of main the servers are to run}"
 GO="${2:-}"
-QUEUES=""; STATE=""
+QUEUES=""; STATE=""; BACK=""
 shift; if [ $# -gt 0 ]; then shift; fi
 for a do
   case "$a" in
     --move-queues) QUEUES="$a" ;;
     --new-state) STATE="$a" ;;
+    --back) BACK="$a" ;;
     *) echo "update_servers.sh: no such option: $a" >&2; exit 2 ;;
   esac
 done
 case "$GO" in ''|--go) ;; *) echo "update_servers.sh: the second argument is --go or nothing, not $GO" >&2; exit 2 ;; esac
 VPS="${VPS:-root@162.35.126.126}"
-ssh -o ConnectTimeout=10 "$VPS" COMMIT="$COMMIT" GO="$GO" QUEUES="$QUEUES" STATE="$STATE" bash -s <<'REMOTE'
+ssh -o ConnectTimeout=10 "$VPS" COMMIT="$COMMIT" GO="$GO" QUEUES="$QUEUES" STATE="$STATE" BACK="$BACK" bash -s <<'REMOTE'
 set -euo pipefail
 export PATH=/opt/flutter/bin:$PATH
 say() { printf '\n== %s\n' "$*"; }
@@ -79,7 +84,12 @@ if [ "$GO" != "--go" ]; then
 fi
 say "bring the clone to $COMMIT"
 sudo -u glp git -C /srv/glp fetch -q origin
-sudo -u glp git -C /srv/glp merge -q --ff-only "$COMMIT"
+if [ "$BACK" = "--back" ]; then
+  sudo -u glp git -C /srv/glp merge-base --is-ancestor "$COMMIT" HEAD || { echo "$COMMIT is not an earlier commit of the clone: stopping, nothing restarted"; exit 1; }
+  sudo -u glp git -C /srv/glp checkout -q --detach "$COMMIT"
+else
+  sudo -u glp git -C /srv/glp merge -q --ff-only "$COMMIT"
+fi
 HEAD=$(git -C /srv/glp rev-parse HEAD)
 case "$HEAD" in "$COMMIT"*) echo "clone at $HEAD" ;; *) echo "the clone is at $HEAD, not $COMMIT: stopping, nothing restarted"; exit 1 ;; esac
 say "stop the two units"
