@@ -539,6 +539,10 @@ RULES = [
     ('Shareholding Corporation', 'logic-pragmas.txt', '; x holds an f-denominated share of z = note(x,z,share,f,*1); x holds n f-denominated shares of z = note(x,z,share,f,*n); x holds exactly n f-denominated shares of z = note(x,z,share,f,#n)', ''),
     ('Shareholding Corporation', 'logic-pragmas.txt', 'Bob holds a share of Orga, Bob holds Held shares of Orga', 'Bob holds a Dollar-denominated share of Orga, Bob holds Held Dollar-denominated shares of Orga'),
     ('Programs', 'logic-pragmas.txt', '= participant(x,p,z,y)', '= program_participant(x,p,z,y)'),     # Organisation has participant (GCE T7, 2026-12-29 22:24 UTC; GSA T15)
+    # no literal of the Calculus (Definition Syntax) counts atoms, so "x points to more than d persons" is computable, with d a number of the contract (GRH T5, 2026-12-30 03:42 UTC)
+    ('Local Overlay', 'logic-pragmas.txt', 'only if the bound is d, Alice points to more than d persons', 'only if Alice points to more than d persons'),
+    ('Local Overlay', 'logic-pragmas.txt', 'Vocabulary: the bound is n, for x = bound(x,n);', 'Vocabulary: x points to more than d persons = over_bound(x);'),
+    ('Local Overlay', 'logic-pragmas.txt', 'Environment: the bound is n, for x;', 'Environment: x points to more than d persons;'),
 ]
 # The same for a contract of the digital sphere only.
 RULES_DIG = [
@@ -1136,6 +1140,8 @@ IMP_RULES = {
     # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
     # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
     'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
+    # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
+    'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
     'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
                       (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
                       (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
