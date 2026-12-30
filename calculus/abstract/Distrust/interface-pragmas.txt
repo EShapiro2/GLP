@@ -1,5 +1,6 @@
 Distrust
 Interface pragmas.
+Look: 👎, social
 Distrusted: those Alice distrusts.
 Distrust: Alice [Distrust] [Distrust friend]
 Cease: Alice [Cease]
