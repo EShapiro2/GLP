@@ -47,8 +47,11 @@ Tap      ::= undertakes ; presses(Constant, Values, Values) ; cancels(Vol) ; ans
 %% What the app reads: what the agent goal shows, an approval question, what the phone finds, a new key, the minute, and a tap.
 Event    ::= sees(Show) ; asks(Asked) ; meets(Agent) ; parts(Agent) ; finds(Constant, Values) ; key(Agent) ; minute(Integer) ; taps(Tap).
 Events   ::= [] ; [Event | Events].
-%% What the app does: it answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+%% The icon of the app and its family of colours: one, or none if its contract has no line "Look".
+Look     ::= look(Constant, Constant).
+Looks    ::= [] ; [Look | Looks].
+%% What the app does: it gives its icon and its colours at its start, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
+Deed_a   ::= Look ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 Deeds_a  ::= [] ; [Deed_a | Deeds_a].
 
 %% --- The state of the app ---------------------------------------------------
@@ -85,7 +88,10 @@ procedure key_of(App?, Key_s).
 key_of(app(st(who(_, _, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), P, A, Qs), key_s(U?, St?, Ws?, De?, Rf?, P?, A?, Qs?)).
 %% The app of an agent at its start.
 procedure app_of(Agent?, Kind?, Events?, Deeds_a).
-app_of(Me, Kd, Xs, [screens(S?)|Ds?]) :- ground(Me?) | first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), app_starts(table(Bs?, Mn?), S0?, Xs?, S, Ds).
+app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), app_looks(Lk?, [screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), app_starts(table(Bs?, Mn?), S0?, Xs?, S, D1).
+procedure app_looks(Looks?, Deeds_a?, Deeds_a).
+app_looks([], Ds, Ds?).
+app_looks([L|Ls], Ds, [L?|Es?]) :- app_looks(Ls?, Ds?, Es).
 procedure app_starts(Table?, State?, Events?, Screen, Deeds_a).
 app_starts(T, S0, Xs, S?, Ds?) :- ground(T?) | app_shows_first(S0?, T?, A, S), app_starts_1(A?, T?, Xs?, Ds).
 procedure app_starts_1(App?, Table?, Events?, Deeds_a).

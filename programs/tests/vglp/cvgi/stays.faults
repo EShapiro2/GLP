@@ -8,3 +8,5 @@ s/w('Bob'),s,w('consented')/w('Bob'),s,w('agreed')/|digital_stays: Bob agreed at
 s/w('Bob'),s,act('Review')/w('Alice'),s,act('Review')/|digital_stays: Review: the button is of no guard of the act Alice.
 s/w('Kept'),s,w('by'),s,w('the'),s,w('phone')/w('Kept'),s,w('by'),s,w('a'),s,w('phone')/|digital_time: Kept by a phone: x has the current time t.: a line of no form.
 s/w('Kept'),s,w('by'),s,w('the'),s,w('phone'),p(':'),s,w('x')/w('Kept'),s,w('by'),s,w('the'),s,w('phone'),p(':'),s,w('x'),s,w('never')/|digital_time: x never has the current time t: the phrase that the phone keeps is no phrase of the vocabulary.
+s/w('🛏️'),p(','),s,w('sharing')/w('🛏️')/|digital_stays: Look: the line has no family of colours.
+s/w('🛏️'),p(','),s,w('sharing')/p(','),s,w('sharing')/|digital_stays: Look: the line has no icon.

@@ -1,4 +1,4 @@
-% Children --- the contract, of the Childhood sphere; its text and Logic pragmas are EShapiro2/Children's, contracts/Children, main, 7d294f4.
+% Children --- the contract, of the Childhood sphere; its text and Logic pragmas are EShapiro2/Children's, contracts/Children, main, 384c663.
 % Owner: CSSN.
 % Sphere: abstract.
 % Paper: Childhood: A Grassroots Sphere for Children's Digital Life, in preparation; CSSN, Child-Safe Social Networking, has its app.
@@ -35,6 +35,7 @@ After x agrees that y's guardianship of z ends, which requires that z does not h
 After x withdraws x's agreement that y's guardianship of z ends: no longer z has the agreement of x that y's guardianship of z ends.
 Computable: z sees that every guardian of z other than x agreed that y becomes a guardian of z; z sees that every guardian of z other than x and y agreed that y's guardianship of z ends.
 Interface pragmas
+Look: 🎈, care
 Children: those Alice is a guardian of.
 Enter: Alice [Enter] <name>
 Guardian decisions: Carol [Make guardian]

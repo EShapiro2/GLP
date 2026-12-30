@@ -14,4 +14,5 @@ button(digital_coins, digital_coins_8, 'Carol', [field(amount, 'Sum', value, num
 button(digital_coins, digital_coins_9, 'Alice', [field(amount, 'Sum', value, number)], [])
 button(digital_coins, digital_coins_10, 'Alice', [], [])
 button(digital_coins, digital_coins_11, 'Alice', [], [])
+looks('🛏️', sharing)
 says([], [time], [consent(digital_stays_3, 'Bob', stay, [var('Alice'), var('Place'), var('Night'), var('Sum')])])
