@@ -8,7 +8,7 @@ Alice, Bob, Carol and Erin are persons, Orga a shareholding corporation, Dollar 
 4. ■ Issue. Issue for Orga: Digital Financial Organisation:1 Issue for Orga, and then Orga has Sum Dollar-denominated notes of type Type in its record of issues.
 Logic pragmas.
 Vocabulary: more than half of the directors of z voted to set u as a dividend = majority_dividend(z,u); z has v as a dividend = dividend(z,v); z has paid y the last dividend in the denomination f = paid_dividend(z,y,f); y has received the dividend v of z in the denomination f = received_dividend(y,z,v,f); z holds v's vote to set u as a dividend = vote_dividend(z,v,u).
-Vocabulary: z sees that the holders of a majority of the shares of z voted for m = shares_voted(z,m); z is to appoint y in the role r by m = to_appoint(z,m,y,r); z is to make w an organ by m = to_make_organ(z,m,w); z is to end the office of y by m = to_end_office(z,m,y); z is to retire by m = to_retire(z,m).
+Vocabulary: z sees that the holders of a majority of the shares of z voted for m = shares_voted(z,m); z is to end the office of y by m = to_end_office(z,m,y); z is to retire by m = to_retire(z,m).
 Vocabulary: z has n f-denominated shares registered for x = registered(z,x,f,n); x has n f-denominated shares registered with z = own_registered(x,z,f,n); z has n f-denominated notes of type t in its record of issues = issues_recorded(z,t,f,n).
 z has an f-denominated share registered for x: z has 1 f-denominated shares registered for x.
 x is a director of z: x holds the role Director in z.
@@ -18,5 +18,5 @@ After y claims n f-denominated w-coins from z as the dividend v, which requires 
 After x registers with z n f-denominated shares of z: no longer x holds n f-denominated shares of z, x has n f-denominated shares registered with z, z has n f-denominated shares registered for x, z has paid x the last dividend in the denomination f, x is a participant of z and z has x as a participant.
 After x registers with z n more f-denominated shares of z: no longer x holds n f-denominated shares of z, x has n f-denominated shares registered with z, z has n f-denominated shares registered for x, x is a participant of z and z has x as a participant.
 After x takes back from z n f-denominated shares of z that she registered: no longer x has n f-denominated shares registered with z, no longer z has n f-denominated shares registered for x and x holds n f-denominated shares of z.
-Computable: more than half of the directors of z voted to set u as a dividend; z sees that the holders of a majority of the shares of z voted for m; z is to appoint y in the role r by m; z is to make w an organ by m; z is to end the office of y by m; z is to retire by m.
+Computable: more than half of the directors of z voted to set u as a dividend; z sees that the holders of a majority of the shares of z voted for m; z is to end the office of y by m; z is to retire by m.
 Counted: z has n f-denominated shares registered for x; x has n f-denominated shares registered with z; z has n f-denominated notes of type t in its record of issues.
