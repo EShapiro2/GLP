@@ -150,3 +150,24 @@ right:clause	Alice, Bob and Carol are persons, Bob and Carol possibly one person
 right:clause	1. ■ Shorten: Alice replaces a Dave-pointer to Bob by a Dave-pointer to Carol, provided Alice and Carol know each other and Bob has a Dave-pointer to Carol.	GFF T11, 2026-12-29 14:16 UTC, item 6: programs/gff/Short-Feeds.txt
 right:udi	2. ■ Propagate: Alice may declare distrust of Carol, provided Alice does not know Carol, Alice and Bob are friends and Bob has declared distrust of Carol.	GGGA T6, 2026-12-29 14:11 UTC, item 4: programs/ggga/Distrust.txt
 wrong	Bonds replaces Coins.	style guide, 36
+wrong	The act g is plain at m if four hold.	claudese.md, 45: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+wrong	A contract is closed when three are met, and two follow from Theorem 4.	claudese.md, 45: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC; its like
+right	The act g is plain at m if the following conditions hold:	claudese.md, 45: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+right	The two hold for each run.	claudese.md, 45: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC; "the two" names things of the text
+right	The act has four participants, and two guards are willing.	claudese.md, 45: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+wrong	Proposition 1 is of each run.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+wrong	The theorem is of all contracts.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC; its like
+wrong	The statement is by Theorem 2.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+wrong	The second claim is by the definition of an act.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC; its like
+right	Proposition 1 holds for each run.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+right	The statement follows from Theorem 2.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+right	The two polynomials are of the same degree.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+right	The proof is by induction.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+right	Each clause is of the form H :- B.	claudese.md, 46: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+wrong	A guard y of g comes to be willing.	claudese.md, 47: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+wrong	The members may come to be friends.	claudese.md, 47: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC; its like
+wrong	The coin then came to be held by Bob.	claudese.md, 47: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC; its like
+right	A guard becomes willing.	claudese.md, 47: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+right	Alice and Bob come to know each other.	claudese.md, 47: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+right	Strangers may come to interact.	claudese.md, 47: Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots; mail of Coordination T25, 2026-12-30 06:37 UTC
+wrong	\begin{definition}[Act] An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. An act has a guard. \end{definition}	style guide, 12: a definition of 155 words
