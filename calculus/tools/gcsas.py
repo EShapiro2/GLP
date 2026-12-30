@@ -4501,6 +4501,23 @@ def untakable(w, n, acts):
     return out
 
 
+def excluded(w, n, label, name):
+    """Whether a contract takes the act out in its own words: an act of the same name, of n or of a contract that n
+    inherits from, whose clause is in the label, has of one name both conditions among those that it writes, as
+    'Make child guardian: Guardians:2 Make ward guardian, only if Wendy is a child, Will is a child and Will is a person.'
+    (Children:6: 'Only a person may be a guardian of a child.').  An act that no agent can take and that no contract takes
+    out so is a fault: the contract says that it may be taken (Lean Paper T3, 2026-12-30: Child add of Children:3 cites
+    Ward add with a child in place of a person)."""
+    parts = label.split('+')
+    for c in dict.fromkeys(order([n], w) + sorted(all_supers(w, n))):
+        for e in read_sas(w, c)[4]:
+            if e.get('name') == name and e['label'] in parts:
+                ones = {(l[1], l[2][0]) for l in e['body'] if not l[0] and len(l[2]) == 1}
+                if any(p != 'person' and ('person', x) in ones for p, x in ones):
+                    return True
+    return False
+
+
 def unwrite(n):
     """No file of an earlier run stays for n, so a contract that has a fault has no schemas to read."""
     for d in ("sas", "flat", "sasx", "sasx-all", "origins", "gx", "back"):
@@ -4543,6 +4560,7 @@ def main():
             flat = [e for e in flat if (e["label"], e.get("name")) not in gone]
             put("flat", n, [w.contract(n).title + " (flat text)"] + [flat_line(e) for e in flat])
             UNTAKABLE.update({(n,) + k: v for k, v in gone.items()})
+            res += ["ERROR %s %s: %s" % (l, nm, why) for (l, nm), why in sorted(gone.items()) if not excluded(w, n, l, nm)]
             put("sasx", n, [w.contract(n).title + " (expanded schemas)"] + [schema_line(e) for e in sx])
             put("origins", n, ["%s %s: %s %s" % ((e["label"], e["name"]) + o) for e in sx if e["kind"] == "act" for o in [origin(w, e)] if o])
             w.sasx[n] = sx

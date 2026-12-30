@@ -1,0 +1,5 @@
+Probe Nursery
+Probe Nursery inherits from Probe Club.
+Alice is a person, Wendy a ward.
+1. ■ Nursery add: Probe Club:1 Add, Wendy in place of Bob, only if Wendy is a ward.
+Logic pragmas.

@@ -1,0 +1,7 @@
+Probe Club
+Probe Club inherits from Ward.
+Alice and Bob are persons, Wendy a ward.
+1. ■ Members. Add: Alice may add Bob, provided Bob is a person and Alice knows Bob. Ward add: Alice may add Wendy, provided Wendy is a ward and Alice knows Wendy.
+Logic pragmas.
+Vocabulary: x has y as a member = has_member(x,y).
+After x adds y: x has y as a member.

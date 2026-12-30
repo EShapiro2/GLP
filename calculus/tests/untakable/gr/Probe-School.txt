@@ -1,0 +1,5 @@
+Probe School
+Probe School inherits from Probe Club.
+Alice and Bob are persons.
+1. ■ Only wards are members. Person add: Probe Club:1 Add, only if Bob is a ward and Bob is a person.
+Logic pragmas.

@@ -1,0 +1,7 @@
+Probe Class
+Probe Class inherits from Probe School.
+Alice is a person, Wendy a ward.
+1. ■ Greet: Alice may greet Wendy, provided Wendy is a ward and Alice knows Wendy.
+Logic pragmas.
+Vocabulary: x greeted y = greeted(x,y).
+After x greets y: x greeted y.
