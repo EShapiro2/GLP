@@ -4,5 +4,5 @@ exported procedure unwrap(Stream(Constant)?, Constant).
 unwrap([X|_], X?).
 unwrap([], none).
 
-exported procedure identity(_?, _).
+exported procedure identity(Term?, Term).
 identity(X, X?).

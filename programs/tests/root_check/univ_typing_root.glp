@@ -49,7 +49,7 @@ Hash ::= String.
 % signature verifies --- the signer's key, the identity of the module under
 % which the signature was made, and the term signed --- and unsigned otherwise.
 % The caller discriminates by matching.
-Signature ::= signed(Key, Hash, _) ; unsigned.
+Signature ::= signed(Key, Hash, Term) ; unsigned.
 
 % What peer_address/2 assigns (GLP-Spec appendix-guards, "Networking seam"):
 % address(S), S the address at which the networking layer observes the peer,
@@ -120,14 +120,14 @@ procedure number(Number?).
 procedure real(Real?).
 procedure string(String?).
 procedure constant(Constant?).
-procedure compound(_?).
-procedure list(_?).
+procedure compound(Term?).
+procedure list(Term?).
 procedure module(Module?).
 % Groundness guards
-procedure ground(_?).
-procedure known(_?).
-procedure unknown(_?).
-procedure no_readers(_?).
+procedure ground(Term?).
+procedure known(Term?).
+procedure unknown(Term?).
+procedure no_readers(Term?).
 
 % Time guards
 procedure wait(Number?).
@@ -148,13 +148,13 @@ procedure =\=(Exp?, Exp?).
 procedure @<(Constant?, Constant?).
 
 % Equality guard
-procedure =?=(_?, _?).
+procedure =?=(Term?, Term?).
 % Inequality guard, the negation of =?= (GLP-Spec appendix-guards.tex, 9064202)
-procedure =?\=(_?, _?).
+procedure =?\=(Term?, Term?).
 
 % Univ operations (term ↔ list conversion)
-procedure =..(_, Stream(_)?).      % Compose: Stream? → Compound
-procedure ..=(Stream(_), _?).      % Decompose: Compound? → Stream
+procedure =..(Term, Stream(Term)?).      % Compose: Stream? → Compound
+procedure ..=(Stream(Term), Term?).      % Decompose: Compound? → Stream
 
 % MWM (Mutual Write Merge) runtime guard
 procedure is_mutual_ref(MutualRef?).
@@ -214,8 +214,8 @@ procedure '_floor'(Number?, Integer).
 procedure '_ceil'(Number?, Integer).
 
 % Structure
-procedure '_list_to_tuple'(Stream(_)?, _).
-procedure '_tuple_to_list'(_?, Stream(_)).
+procedure '_list_to_tuple'(Stream(Term)?, Term).
+procedure '_tuple_to_list'(Term?, Stream(Term)).
 
 % Time and random
 procedure '_now'(Integer).
@@ -228,7 +228,7 @@ procedure '_close_mutual_reference'(MutualRef?).
 
 % Network
 procedure(X) '_send'(X?, GlobalName?, Key?).
-procedure '_authorise_link'(_?, _?).
+procedure '_authorise_link'(Term?, Term?).
 procedure '_peer_address'(Key?, PeerAddress).
 procedure '_punch_udp'(String?).
 procedure '_declare'(Declaration?).
@@ -236,19 +236,19 @@ procedure '_remove'(Removal?).
 
 % Signature (GLP-Spec appendix-guards, the Signature kernel rows)
 procedure '_self_key'(Key).
-procedure '_sign'(_?, Key?, SignedTerm).
-procedure '_signature'(_?, Signature).
+procedure '_sign'(Term?, Key?, SignedTerm).
+procedure '_signature'(Term?, Signature).
 
 % Modules as values
 procedure '_self_module'(Module).
 procedure '_decompose_module'(Module?, Key, Hash, Hash).
-procedure '_run'(_?, Module?).
-procedure '_run'(_?, Constant?, Module?).
-procedure '_find_type'(_?, Constant).
+procedure '_run'(Term?, Module?).
+procedure '_run'(Term?, Constant?, Module?).
+procedure '_find_type'(Term?, Constant).
 procedure '_load_file'(String?, Content).
 
 % I/O
-procedure '_output'(_?).
+procedure '_output'(Term?).
 
 % =============================================================================
 % SINGLE-UNIT-CLAUSE PROCEDURES (DEFINED GUARDS)
@@ -297,7 +297,7 @@ merge(Xs, [], Xs?).
 % send_to_user/1 — system predicate emitting each ground term of the stream via
 % the _output kernel. Application modules reach user output by calling this (or a
 % local helper that calls it) rather than naming the reserved '_output' kernel.
-procedure send_to_user(Stream(_)?).
+procedure send_to_user(Stream(Term)?).
 send_to_user([T | In]) :- ground(T?) | '_output'(T?), send_to_user(In?).
 send_to_user([]).
 
@@ -589,7 +589,7 @@ random(Seed, N, Value?, NextSeed?) :-
 X? =.. [Y|Ys] :- known(Y?) | '_univ_compose'(Ys?, [Y?|Zs?], Zs, X).
 X? =.. [] :- '_list_to_tuple'([], X).
 
-procedure '_univ_compose'(Stream(_)?, Integer?, Stream(_), _).
+procedure '_univ_compose'(Stream(Term)?, Integer?, Stream(Term), Term).
 '_univ_compose'([Y|Ys], L, [Y?|Zs?], X?) :- '_univ_compose'(Ys?, L?, Zs, X).
 '_univ_compose'([], L, [], X?) :- '_list_to_tuple'(L?, X).
 
@@ -624,13 +624,13 @@ self_module(M?) :- '_self_module'(M).
 procedure decompose_module(Module?, Key, Hash, Hash).
 decompose_module(M, K?, S?, C?) :- known(M?) | '_decompose_module'(M?, K, S, C).
 
-procedure run(_?, Module?).
+procedure run(Term?, Module?).
 run(G, M) :- known(M?) | '_run'(G?, M?).
 
-procedure run(_?, Constant?, Module?).
+procedure run(Term?, Constant?, Module?).
 run(G, T, M) :- known(T?), known(M?) | '_run'(G?, T?, M?).
 
-procedure find_type(_?, Constant).
+procedure find_type(Term?, Constant).
 find_type(P, T?) :- ground(P?) | '_find_type'(P?, T).
 
 %% load_file/2 - read the file Name names and assign Content the module that
@@ -663,7 +663,7 @@ self_key(K?) :- '_self_key'(K).
 %% person, and assigns Signed the signature under Key of the pair of Term and
 %% the identity of the module making the call, which the runtime supplies and
 %% the caller cannot choose.  ground/1 suspends until Term is ground.
-procedure sign(_?, Key?, SignedTerm).
+procedure sign(Term?, Key?, SignedTerm).
 sign(T, K, S?) :- ground(T?), known(K?) | '_sign'(T?, K?, S).
 
 %% signature/2 - signature(Signed, Signature) takes a signed term apart and
@@ -672,7 +672,7 @@ sign(T, K, S?) :- ground(T?), known(K?) | '_sign'(T?, K?, S).
 %% under which the signature was made, and the term signed; unsigned otherwise.
 %% It holds on a forgery, so a caller can refuse one and carry on.  Replaces
 %% signed/4 and signed/2 (GLP-Spec appendix-guards, GLP-ICLP-2026 6d38a0f).
-procedure signature(_?, Signature).
+procedure signature(Term?, Signature).
 signature(S, R?) :- known(S?) | '_signature'(S?, R).
 
 %% authorise_link/2 - answer a pending_link(Link, Sender) report (Definition

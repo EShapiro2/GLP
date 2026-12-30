@@ -5,8 +5,8 @@
 %   GetOp <: DbOp because get is in DbOp's alternatives, and argument types match.
 %   Body-body pair: writer at GetOpStream, reader at DbOpStream?.
 
-DbOp ::= get(_?,_) ; put(_?,_?) ; del(_?).
-GetOp ::= get(_?,_).
+DbOp ::= get(Term?,Term) ; put(Term?,Term?) ; del(Term?).
+GetOp ::= get(Term?,Term).
 
 DbOpStream ::= [] ; [DbOp|DbOpStream].
 GetOpStream ::= [] ; [GetOp|GetOpStream].

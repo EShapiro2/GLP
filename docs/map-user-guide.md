@@ -10,7 +10,7 @@ Maps provide O(1) key-value storage for GLP programs. They are backed by Dart's 
 ```glp
 % Create a map, add entries, look up a value.
 
-procedure demo(_).
+procedure demo(Term).
 demo(Result?) :-
     map_new(M0),
     map_put(M0?, name, alice, M1),
@@ -52,7 +52,7 @@ Each variable (`M0`, `M1`, `M2`) appears with `?` (reader) exactly once after be
 Use `map_get/3` to look up a key. It is a stdlib wrapper that combines a `map_contains` guard with a `_map_get` body kernel. When a key might be missing, use `otherwise` for a fallback:
 
 ```glp
-procedure lookup(_?, _?, _).
+procedure lookup(Term?, Term?, Term).
 lookup(M, Key, Val?) :-
     map_contains(M?, Key?) |
     _map_get(M?, Key?, Val).
@@ -63,7 +63,7 @@ lookup(_, _, not_found?) :-
 Or use the stdlib `map_get` wrapper with an `otherwise` clause on the calling procedure:
 
 ```glp
-procedure find(_?, _?, _).
+procedure find(Term?, Term?, Term).
 find(M, Key, Val?) :-
     map_get(M?, Key?, Val).
 find(_, _, not_found?) :-
@@ -75,7 +75,7 @@ find(_, _, not_found?) :-
 `map_contains/2` is a guard — it can appear before the `|` in a clause. It succeeds if the key exists in the map, fails otherwise. This drives clause selection:
 
 ```glp
-procedure check(_?, _?, _).
+procedure check(Term?, Term?, Term).
 check(M, Key, yes?) :-
     map_contains(M?, Key?) | true.
 check(_, _, no?) :-
@@ -87,7 +87,7 @@ check(_, _, no?) :-
 Putting a key that already exists overwrites the old value:
 
 ```glp
-procedure overwrite_demo(_).
+procedure overwrite_demo(Term).
 overwrite_demo(Result?) :-
     map_new(M0),
     map_put(M0?, color, red, M1),
@@ -103,7 +103,7 @@ overwrite_demo(Result?) :-
 Use `map_remove/3` to remove a key from a map. Like `map_put`, it follows SRSW threading — you pass the old map in and get the modified map out:
 
 ```glp
-procedure remove_demo(_).
+procedure remove_demo(Term).
 remove_demo(Result?) :-
     map_new(M0),
     map_put(M0?, alice, 1, M1),
@@ -111,7 +111,7 @@ remove_demo(Result?) :-
     map_remove(M2?, bob, M3),
     check_removed(M3?, Result).
 
-procedure check_removed(_?, _).
+procedure check_removed(Term?, Term).
 check_removed(M, found) :- map_contains(M?, bob) | true.
 check_removed(_, gone) :- otherwise | true.
 
@@ -122,7 +122,7 @@ check_removed(_, gone) :- otherwise | true.
 If the key does not exist, `map_remove` is a no-op — it does not crash:
 
 ```glp
-procedure safe_remove(_).
+procedure safe_remove(Term).
 safe_remove(Result?) :-
     map_new(M0),
     map_remove(M0?, missing_key, M1),
@@ -137,7 +137,7 @@ safe_remove(not_found?) :-
 You can remove a key and re-add it with a different value:
 
 ```glp
-procedure replace_demo(_).
+procedure replace_demo(Term).
 replace_demo(Result?) :-
     map_new(M0),
     map_put(M0?, color, red, M1),
@@ -154,7 +154,7 @@ replace_demo(Result?) :-
 Use `map_keys/2` to extract all keys from a map as a GLP list:
 
 ```glp
-procedure keys_demo(_).
+procedure keys_demo(Term).
 keys_demo(Len?) :-
     map_new(M0),
     map_put(M0?, x, 1, M1),
@@ -163,7 +163,7 @@ keys_demo(Len?) :-
     map_keys(M3?, Keys),
     list_len(Keys?, 0, Len).
 
-procedure list_len(_?, _?, _).
+procedure list_len(Term?, Term?, Term).
 list_len([_|Rest], Acc, Len?) :-
     Acc1 := Acc? + 1,
     list_len(Rest?, Acc1?, Len).
@@ -176,7 +176,7 @@ list_len([], Acc, Acc?).
 An empty map returns an empty list:
 
 ```glp
-procedure empty_keys(_).
+procedure empty_keys(Term).
 empty_keys(Keys?) :-
     map_new(M0),
     map_keys(M0?, Keys).
@@ -188,7 +188,7 @@ empty_keys(Keys?) :-
 **Note:** HashMap iteration order is not guaranteed. To check if a specific key is present in the keys list, use a member predicate with `=?=` and `otherwise`:
 
 ```glp
-procedure list_member(_?, _?, _).
+procedure list_member(Term?, Term?, Term).
 list_member(Key, [H|_], yes) :-
     Key? =?= H? | true.
 list_member(Key, [_|Rest], Result?) :-
@@ -200,7 +200,7 @@ list_member(_, [], no).
 **Important:** When `map_keys` is called on a map produced by concurrent body calls, use a `ground` guard to ensure the map is ready before extracting keys:
 
 ```glp
-procedure safe_keys(_?, _).
+procedure safe_keys(Term?, Term).
 safe_keys(M, Keys?) :-
     ground(M?) |
     map_keys(M?, Keys).
@@ -212,7 +212,7 @@ Map values can be any GLP term — atoms, numbers, structures, or lists:
 
 ```glp
 % Storing a structure
-procedure struct_demo(_).
+procedure struct_demo(Term).
 struct_demo(Result?) :-
     map_new(M0),
     map_put(M0?, alice, person(alice, 30), M1),
@@ -224,7 +224,7 @@ struct_demo(Result?) :-
 
 ```glp
 % Storing a list
-procedure list_demo(_).
+procedure list_demo(Term).
 list_demo(Result?) :-
     map_new(M0),
     map_put(M0?, scores, [10, 20, 30], M1),
@@ -237,10 +237,10 @@ list_demo(Result?) :-
 Retrieved lists are fully functional GLP lists — you can pattern-match, traverse, and compute over them:
 
 ```glp
-procedure get_head(_?, _).
+procedure get_head(Term?, Term).
 get_head([H|_], H?).
 
-procedure head_demo(_).
+procedure head_demo(Term).
 head_demo(H?) :-
     map_new(M0),
     map_put(M0?, data, [100, 200, 300], M1),
@@ -274,13 +274,13 @@ A common pattern is processing a list of commands to build up a map:
 ```glp
 CmdList ::= [] ; [_|CmdList].
 
-procedure build_map(_?, CmdList?, _).
+procedure build_map(Term?, CmdList?, Term).
 build_map(M, [add(Key, Val)|Cmds], Final?) :-
     map_put(M?, Key?, Val?, M1),
     build_map(M1?, Cmds?, Final).
 build_map(M, [], M?).
 
-procedure demo_build(_).
+procedure demo_build(Term).
 demo_build(Result?) :-
     map_new(M0),
     build_map(M0?, [add(alice, 42), add(bob, 99), add(carol, 7)], Final),
@@ -295,7 +295,7 @@ demo_build(Result?) :-
 Use a recursive counter to insert N entries:
 
 ```glp
-procedure fill_map(Number?, _?, _).
+procedure fill_map(Number?, Term?, Term).
 fill_map(N, M, Final?) :-
     N? > 0 |
     V := N? * 10,
@@ -305,7 +305,7 @@ fill_map(N, M, Final?) :-
 fill_map(N, M, M?) :-
     N? =:= 0 | true.
 
-procedure demo_fill(_, _).
+procedure demo_fill(Term, Term).
 demo_fill(A?, B?) :-
     map_new(M0),
     fill_map(5, M0?, Final),
@@ -337,7 +337,7 @@ SRSW allows each variable to be read once. To read a map multiple times, the var
 ```glp
 % This works — map_get uses map_contains guard internally,
 % which grounds M, allowing multiple reads
-procedure two_lookups(_?, _, _, _, _).
+procedure two_lookups(Term?, Term, Term, Term, Term).
 two_lookups(M, K1, K2, V1?, V2?) :-
     map_get(M?, K1?, V1),
     map_get(M?, K2?, V2).
@@ -345,12 +345,12 @@ two_lookups(M, K1, K2, V1?, V2?) :-
 
 ### 3. Using wrong `procedure` declaration types
 
-The procedure declaration uses mode types (`_`, `_?`, `Number?`, etc.), not variable names:
+The procedure declaration uses types, with `?` at an input (`Term`, `Term?`, `Number?`, etc.), not variable names:
 
 ```glp
 % WRONG — Result is not a type
 procedure my_proc(Result).
 
-% CORRECT — _ means untyped output
-procedure my_proc(_).
+% CORRECT — the output is any term
+procedure my_proc(Term).
 ```

@@ -42,18 +42,33 @@ mr(S?, G?, GG?, E?) :-
     e(M?, E),
     close_mutual_reference(M?).
 
-exported procedure gv(_?, Constant).
+exported procedure gv(Term?, Constant).
 gv(X, yes) :- ground(X?) | true.
 gv(_, no) :- otherwise | true.
 
-exported procedure gt(_?, Constant).
+exported procedure gt(Term?, Constant).
 gt(X, yes) :- ground(h(X?)) | true.
 gt(_, no) :- otherwise | true.
 
-exported procedure hgg(_, Constant).
+% Terms with a place that their reader gives a value to: the goal has a writer
+% there, which no Term? position may hold.
+Holed ::= f(Term?) ; k(Held) ; [Integer|OpenList].
+Held ::= g(Term?).
+OpenList ::= [Integer|Term?].
+
+exported procedure gvh(Holed?, Constant).
+gvh(X, yes) :- ground(X?) | true.
+gvh(_, no) :- otherwise | true.
+
+exported procedure gth(Holed?, Constant).
+gth(X, yes) :- ground(h(X?)) | true.
+gth(_, no) :- otherwise | true.
+
+F ::= f(Term?).
+exported procedure hgg(F, Constant).
 hgg(f(X), yes) :- ground(g(X?)) | true.
 
-exported procedure hmg(_, _?, Constant).
+exported procedure hmg(F, Term?, Constant).
 hmg(f(X), Z, yes) :- ground(g(X?, Z?)) | true.
 ''';
 
@@ -87,23 +102,23 @@ void main() {
   });
 
   group('the same decision on both paths', () {
-    for (final (term, status, r) in const [
-      ('a', _ok, 'yes'),
-      ('f(a, [1, 2])', _ok, 'yes'),
+    for (final (h, term, status, r) in const [
+      ('', 'a', _ok, 'yes'),
+      ('', 'f(a, [1, 2])', _ok, 'yes'),
       // A writer in the term: no readers substitution grounds it.
-      ('f(W)', _ok, 'no'),
-      ('[1, 2 | W]', _ok, 'no'),
+      ('h', 'f(W)', _ok, 'no'),
+      ('h', '[1, 2 | W]', _ok, 'no'),
       // A reader of the goal in it: wait for it.
-      ('f(Z?)', _waits, null),
+      ('', 'f(Z?)', _waits, null),
     ]) {
-      _runs('gv($term, R)', status, bound: {if (r != null) 'R': r});
-      _runs('gt($term, R)', status, bound: {if (r != null) 'R': r});
+      _runs('gv$h($term, R)', status, bound: {if (r != null) 'R': r});
+      _runs('gt$h($term, R)', status, bound: {if (r != null) 'R': r});
     }
     _runs('gv(Z?, R)', _waits);
     _runs('gt(Z?, R)', _waits);
     _runs('gv(Z?, R), Z = f(a)', _ok, bound: {'R': 'yes'});
     _runs('gt(Z?, R), Z = f(a)', _ok, bound: {'R': 'yes'});
-    _runs('gt(f(Z?), R), Z = g(W)', _ok, bound: {'R': 'no'});
+    _runs('gth(k(Z?), R), Z = g(W)', _ok, bound: {'R': 'no'});
   });
 
   group('a variable the clause alone holds, inside a term', () {

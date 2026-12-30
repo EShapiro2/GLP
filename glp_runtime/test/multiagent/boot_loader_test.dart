@@ -76,7 +76,7 @@ boot :-
     agent(ch(_?, _), ch(_?, _))@bob.
 
 %% More comments
-procedure agent_init(_?, Channel?).
+procedure agent_init(Term?, Channel?).
 ''';
 
         final config = loader.load(source);
@@ -131,7 +131,7 @@ say(P, ch(_, [P?])).
         final source = '''
 procedure boot.
 
-procedure agent(_?, Channel?).
+procedure agent(Term?, Channel?).
 agent(Id, Ch) :- true.
 ''';
         expect(() => loader.load(source), refused('Could not find boot clause'));

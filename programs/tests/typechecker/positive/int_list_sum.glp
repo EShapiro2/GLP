@@ -2,7 +2,7 @@
 % expected: pass  
 % description: POSITIVE control - stream with constants
 
-MyStream ::= [] ; [_|MyStream].
+MyStream ::= [] ; [Term|MyStream].
 
 procedure identity(MyStream?, MyStream).
 

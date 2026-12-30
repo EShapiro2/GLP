@@ -2,5 +2,5 @@
 %% After moded head flip: X? becomes X (writer) at ↑ position - valid
 %% X has no paired X? - vacuously satisfies complementarity
 %% (SRSW checking is separate from type checking)
-procedure bar(_).
+procedure bar(Term).
 bar(wrapper(X?)).

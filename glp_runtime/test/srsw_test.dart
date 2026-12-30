@@ -18,7 +18,7 @@ void main() {
 
     // _ as a writer argument with no reader should compile without SRSW error
     final source = '''
-procedure foo(_?, _).
+procedure foo(Term?, Term).
 foo(X, _) :- ground(X?) | true.
 ''';
 
@@ -36,7 +36,7 @@ foo(X, _) :- ground(X?) | true.
 
     // This should FAIL - Result has no reader
     final badSource = '''
-procedure foo(_?, _).
+procedure foo(Term?, Term).
 foo(X, Result) :- ground(X?) | true.
 ''';
 
@@ -46,7 +46,7 @@ foo(X, Result) :- ground(X?) | true.
 
     // This should PASS - _ has no SRSW requirements
     final goodSource = '''
-procedure foo(_?, _).
+procedure foo(Term?, Term).
 foo(X, _) :- ground(X?) | true.
 ''';
 
@@ -130,7 +130,7 @@ go(R?) :- src(N), use(N?, N?, R).
     // functor, so it is no constant type and licenses nothing.
     expect(
         () => GlpCompiler().compile('''
-Stream ::= [] ; [_|Stream].
+Stream ::= [] ; [Term|Stream].
 procedure share(Stream?, Stream, Stream).
 share(S, S?, S?).
 '''),
@@ -163,9 +163,9 @@ split(S) :- share(S?, S?, S?).
 
   test('ground/1 licenses a reader twice in the body', () {
     final program = GlpCompiler().compile('''
-procedure pair(_?, _?, _).
+procedure pair(Term?, Term?, Term).
 pair(_, _, done).
-procedure k(_?, _).
+procedure k(Term?, Term).
 k(X, Y?) :- ground(X?) | pair(X?, X?, Y).
 ''');
     expect(program, isNotNull);
@@ -183,9 +183,9 @@ k(X, Y?) :- ground(X?) | pair(X?, X?, Y).
     test('$g/1 licenses no reader twice in the body', () {
       expect(
           () => GlpCompiler().compile('''
-procedure pair(_?, _?, _).
+procedure pair(Term?, Term?, Term).
 pair(_, _, done).
-procedure k(_?, _).
+procedure k(Term?, Term).
 k(X, Y?) :- $g(X?) | pair(X?, X?, Y).
 '''),
           throwsA(predicate((e) => e.toString().contains('SRSW'),
@@ -195,9 +195,9 @@ k(X, Y?) :- $g(X?) | pair(X?, X?, Y).
 
   test('integer/1, "Ground: yes", still licenses a reader twice', () {
     final program = GlpCompiler().compile('''
-procedure pair(_?, _?, _).
+procedure pair(Term?, Term?, Term).
 pair(_, _, done).
-procedure k(_?, _).
+procedure k(Term?, Term).
 k(X, Y?) :- integer(X?) | pair(X?, X?, Y).
 ''');
     expect(program, isNotNull);
@@ -213,9 +213,9 @@ k(X, Y?) :- integer(X?) | pair(X?, X?, Y).
 
   test('real/1, "Ground: yes", licenses a reader twice', () {
     final program = GlpCompiler().compile('''
-procedure pair(_?, _?, _).
+procedure pair(Term?, Term?, Term).
 pair(_, _, done).
-procedure k(_?, _).
+procedure k(Term?, Term).
 k(X, Y?) :- real(X?) | pair(X?, X?, Y).
 ''');
     expect(program, isNotNull);
@@ -227,7 +227,7 @@ k(X, Y?) :- real(X?) | pair(X?, X?, Y).
     // glp.tex, Remark "Guards and SRSW", 831f315).  From 2026-10-02 (905a9ed8,
     // on bbff21d, undone by 831f315) it was refused.
     final program = GlpCompiler().compile('''
-procedure w(_?, _).
+procedure w(Term?, Term).
 w(X, Y?) :- real(X?) | Y = s(X).
 ''');
     expect(program, isNotNull);
@@ -236,7 +236,7 @@ w(X, Y?) :- real(X?) | Y = s(X).
   test('without a groundness-implying guard the writer twice is refused', () {
     expect(
         () => GlpCompiler().compile('''
-procedure w(_?, _).
+procedure w(Term?, Term).
 w(X, Y?) :- known(X?) | Y = s(X).
 '''),
         throwsA(predicate(

@@ -8,5 +8,5 @@
 %% is refused as a file.  The procedure is declared and the clause is otherwise
 %% well-typed, so it is the guard that is refused.
 
-exported procedure p(_?, _).
+exported procedure p(Term?, Term).
 p(X, Y?) :- true | Y = X?.

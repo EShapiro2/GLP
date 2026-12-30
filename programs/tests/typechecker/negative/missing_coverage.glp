@@ -2,7 +2,7 @@
 % expected: fail
 % description: Contravariance violation - missing clause for [] case
 
-MyList ::= [] ; [_|MyList].
+MyList ::= [] ; [Term|MyList].
 
 procedure process(MyList?, MyList).
 

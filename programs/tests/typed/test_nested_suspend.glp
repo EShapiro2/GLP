@@ -1,20 +1,25 @@
 % test_nested_suspend.glp - Suspension at different structure nesting levels
 
-exported procedure level1(_?).
+Foo ::= foo(Term, Term).
+Msg ::= msg(Term, Term).
+Inner ::= inner(Term).
+Wrapper ::= wrapper(Inner).
+
+exported procedure level1(Foo?).
 level1(foo(A, B)) :- string(A?) | done(B?).
 
-exported procedure(X) level2(Stream(X)?).
+exported procedure level2(Stream(Msg)?).
 level2([msg(A, B) | Rest]) :- string(A?) | process(B?, Rest?).
 level2([]).
 
-exported procedure(X) level3(Stream(X)?).
+exported procedure level3(Stream(Wrapper)?).
 level3([wrapper(inner(A)) | Rest]) :- string(A?) | finish(Rest?).
 level3([]).
 
-exported procedure done(_?).
+exported procedure done(Term?).
 done(_).
 
-exported procedure(X) process(_?, Stream(X)?).
+exported procedure(X) process(Term?, Stream(X)?).
 process(_, _).
 
 exported procedure(X) finish(Stream(X)?).

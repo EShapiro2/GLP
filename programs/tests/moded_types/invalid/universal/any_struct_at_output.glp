@@ -2,5 +2,5 @@
 %% Note: X? in head becomes X in moded head (flip at output position)
 %% X (writer) at ↑ position is type-valid
 %% However: X? has no paired X - may be SRSW violation (separate from typing)
-procedure bar(_).
+procedure bar(Term).
 bar(wrapper(X?)).

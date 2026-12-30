@@ -18,7 +18,8 @@ import 'mode.dart';
 import 'type_environment_builder.dart';
 import 'well_typed_clause.dart' as wtc;
 import 'clause_validation.dart';
-import 'root_scope.dart' show isBuiltinProcedure;
+import 'root_scope.dart'
+    show catalogueAnyTerm, isBuiltinProcedure, rootHelpersAnyTerm;
 import '../../compiler/ast.dart' as ast;
 import '../../compiler/lexer.dart';
 import '../../compiler/parser.dart';
@@ -835,6 +836,21 @@ class TypeChecker {
 // Convenience functions for type checking
 // =============================================================================
 
+/// What [checkModule] is given to check, which decides where a wildcard may
+/// stand in its declarations and type definitions ([wildcardsInTypes]).
+enum CheckedUnit {
+  /// A module of a program, or a source: no wildcard.
+  module,
+
+  /// The root `self.glp`: a wildcard in the declaration of a system builtin
+  /// and in a catalogue signature that takes any term.
+  root,
+
+  /// A linked program: its modules, the root among them, were each checked
+  /// before they were linked, and are not checked again for wildcards.
+  linked,
+}
+
 /// Type-check a parsed Module
 ///
 /// This is the primary entry point for type checking.
@@ -854,7 +870,9 @@ class TypeChecker {
 /// clauses. A parameterized procedure is never checked under the wildcard `_`
 /// declaration — only per concrete instantiation (TGLP, programs and
 /// modules); one never instantiated is not type-checked.
-TypeCheckResult checkModule(ast.Module module, {List<ast.Procedure>? transformedProcedures, TypeEnvironment? ancestorScope, wtc.InstantiationCollector? collector, Set<String>? certifiedKeys, bool rejectUninstantiatedInspecting = true}) {
+///
+/// [unit] is what [module] is, and decides where a wildcard may stand.
+TypeCheckResult checkModule(ast.Module module, {CheckedUnit unit = CheckedUnit.module, List<ast.Procedure>? transformedProcedures, TypeEnvironment? ancestorScope, wtc.InstantiationCollector? collector, Set<String>? certifiedKeys, bool rejectUninstantiatedInspecting = true}) {
   // Boundary for Issue 19: a type referenced but not in scope (e.g. an agent
   // isolate loaded with an incomplete self.glp scope) makes buildProgramDFA
   // throw UnknownTypeError. Catch it here and surface it as a locatable type
@@ -863,6 +881,7 @@ TypeCheckResult checkModule(ast.Module module, {List<ast.Procedure>? transformed
   // catch is the backstop.)
   try {
     return _checkModuleImpl(module,
+        unit: unit,
         transformedProcedures: transformedProcedures,
         ancestorScope: ancestorScope,
         collector: collector,
@@ -977,7 +996,57 @@ List<TypeError> definedWithoutOwnDeclaration(
   ];
 }
 
-TypeCheckResult _checkModuleImpl(ast.Module module, {List<ast.Procedure>? transformedProcedures, TypeEnvironment? ancestorScope, wtc.InstantiationCollector? collector, Set<String>? certifiedKeys, bool rejectUninstantiatedInspecting = true}) {
+/// The wildcards in the declarations and the type definitions of [module],
+/// each an error: "A program ... writes no _ or _? in a declaration or in a
+/// type definition; the two wildcards stand only in a system builtin of
+/// self.glp and in a catalogue signature of the GLP paper that takes any term,
+/// where the runtime accepts any term" (TGLP typed-glp.tex, "Type
+/// Declarations").  With a wildcard in a program's types a term that is not of
+/// a type reaches a reader of the type: f(Integer?) is a subtype of _, and a
+/// clause head q(f(foo)) at _? gives the Integer of f the value foo.
+///
+/// The module is read as written, before its parameterised types are expanded:
+/// the expansion writes wildcards of its own (param_expansion.dart).  A type
+/// argument is written in it too, so `Stream(_)` has a wildcard.  An imported
+/// declaration is a declaration of the module's.
+///
+/// Until 2026-12-29 only test/check_typing.py, over the files of this
+/// repository, looked for them, and the checker took them in any program.
+List<TypeError> wildcardsInTypes(ast.Module module, CheckedUnit unit) {
+  if (unit == CheckedUnit.linked) return const [];
+
+  bool hasWildcard(TypeExpr e) => anyTypeExpr(
+      e,
+      (n) =>
+          n is PrimitiveModeAlt ||
+          (n is TypeRef && n.typeArgs.any(hasWildcard)));
+
+  bool takesAnyTerm(String key) =>
+      unit == CheckedUnit.root &&
+      (isBuiltinProcedure(key) ||
+          catalogueAnyTerm.contains(key) ||
+          rootHelpersAnyTerm.contains(key));
+
+  const rule = 'a program writes no _ or _? in a declaration or in a type '
+      'definition (TGLP, "Type Declarations"); the type of any term is Term, '
+      'and a procedure that takes terms of any type is parameterised by it';
+
+  return [
+    for (final d in module.typeDefs)
+      if (d.alternatives.any(hasWildcard))
+        TypeError('Wildcard in the definition of type ${d.name}: $rule',
+            d.line, d.column, d.name),
+    for (final d in module.procDeclarations)
+      if (d.argTypes.any(hasWildcard) && !takesAnyTerm(d.key))
+        TypeError(
+            'Wildcard in the declaration of ${d.qualifiedKey}: $rule',
+            d.line,
+            d.column,
+            d.qualifiedKey),
+  ];
+}
+
+TypeCheckResult _checkModuleImpl(ast.Module module, {required CheckedUnit unit, List<ast.Procedure>? transformedProcedures, TypeEnvironment? ancestorScope, wtc.InstantiationCollector? collector, Set<String>? certifiedKeys, bool rejectUninstantiatedInspecting = true}) {
   final typeEnv = buildModuleTypeEnvironment(module, ancestorScope: ancestorScope);
 
   // Extract clauses - from transformed procedures if provided, otherwise from module
@@ -987,6 +1056,7 @@ TypeCheckResult _checkModuleImpl(ast.Module module, {List<ast.Procedure>? transf
     clauses.addAll(proc.clauses);
   }
   final undefinedDeclarations = [
+    ...wildcardsInTypes(module, unit),
     ...declaredWithoutClauses(module, clauses),
     ...definedWithoutOwnDeclaration(module, typeEnv),
   ];

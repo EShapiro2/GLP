@@ -10,8 +10,8 @@
 %% constant where the declaration says Integer.  The agent's load is refused,
 %% and the boot fails before any agent runs.
 
-imported procedure agents#agent_init(_?, _?).
-exported procedure agent_init(_?, _?).
+imported procedure agents#agent_init(Term?, Term?).
+exported procedure agent_init(Term?, Term?).
 agent_init(Id, In) :- agents # agent_init(Id?, In?).
 
 %% Every agent's initial goal, agent(ch(_?,_),ch(_?,_)), the person channel first and the network channel second (GLP-Spec maglp.tex, Definition "Multiagent GLP"), is answered by this program: "A boot defines no agent/2: the program it loads answers the initial goal, in a simulation as on a phone, and the person goal's first act names the entry the program starts" (IGLP 30c04c5, Implementation Notes, "Boot").  The person's first act, agent_init(Name), names the entry, with the agent's name.

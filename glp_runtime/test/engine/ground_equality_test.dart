@@ -30,38 +30,67 @@ import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'package:test/test.dart';
 
 const _source = r'''
-exported procedure eq(_?, _?, Constant).
+exported procedure eq(Term?, Term?, Constant).
 eq(X, Y, yes) :- X? =?= Y? | true.
 
-exported procedure eq_r(_?, _?, Constant).
+exported procedure eq_r(Term?, Term?, Constant).
 eq_r(X, Y, yes) :- X? =?= w(Y?) | true.
 
-exported procedure ne(_?, _?, Constant).
+exported procedure ne(Term?, Term?, Constant).
 ne(X, Y, yes) :- X? =?\= Y? | true.
 
-exported procedure ne_r(_?, _?, Constant).
+exported procedure ne_r(Term?, Term?, Constant).
 ne_r(X, Y, yes) :- X? =?\= w(Y?) | true.
 
-exported procedure eq_ab(_?, Constant).
+exported procedure eq_ab(Term?, Constant).
 eq_ab(X, yes) :- X? =?= f(a, b) | true.
 
-exported procedure ne_ab(_?, Constant).
+exported procedure ne_ab(Term?, Constant).
 ne_ab(X, yes) :- X? =?\= f(a, b) | true.
 
-exported procedure give(_?, _).
+exported procedure give(Term?, Term).
 give(V, V?).
 
-exported procedure occ(_?, Constant).
+exported procedure occ(Term?, Constant).
 occ(X, yes) :- X? =?= f(X?) | true.
 
-exported procedure nocc(_?, Constant).
+exported procedure nocc(Term?, Constant).
 nocc(X, yes) :- X? =?\= f(X?) | true.
 
-exported procedure twice(_?, _?, Constant).
+exported procedure twice(Term?, Term?, Constant).
 twice(X, Y, yes) :- Y? =?= f(X?, X?) | true.
 
-exported procedure ntwice(_?, _?, Constant).
+exported procedure ntwice(Term?, Term?, Constant).
 ntwice(X, Y, yes) :- Y? =?\= f(X?, X?) | true.
+
+% A term with a place that its reader gives a value to: the goal has a writer
+% there, which no Term? position may hold.
+Holed ::= f(Term?) ; f(Constant, Term?).
+Boxed ::= w(Holed).
+
+exported procedure eq_hl(Holed?, Term?, Constant).
+eq_hl(X, Y, yes) :- X? =?= Y? | true.
+
+exported procedure eq_hr(Term?, Holed?, Constant).
+eq_hr(X, Y, yes) :- X? =?= Y? | true.
+
+exported procedure eq_r_hl(Boxed?, Term?, Constant).
+eq_r_hl(X, Y, yes) :- X? =?= w(Y?) | true.
+
+exported procedure eq_r_hr(Term?, Holed?, Constant).
+eq_r_hr(X, Y, yes) :- X? =?= w(Y?) | true.
+
+exported procedure ne_hl(Holed?, Term?, Constant).
+ne_hl(X, Y, yes) :- X? =?\= Y? | true.
+
+exported procedure ne_hr(Term?, Holed?, Constant).
+ne_hr(X, Y, yes) :- X? =?\= Y? | true.
+
+exported procedure ne_r_hl(Boxed?, Term?, Constant).
+ne_r_hl(X, Y, yes) :- X? =?\= w(Y?) | true.
+
+exported procedure ne_r_hr(Term?, Holed?, Constant).
+ne_r_hr(X, Y, yes) :- X? =?\= w(Y?) | true.
 ''';
 
 /// The scope a source directly under the root is compiled in, programs/self.glp
@@ -85,16 +114,19 @@ Future<ExecutionStatus> _status(String goal) async {
 }
 
 /// [left] and [right] under =?= on both paths, expecting [eq], and under =?\=,
-/// expecting [ne].
+/// expecting [ne].  [hole] names the operand that has a writer in it, `_hl`
+/// the left one and `_hr` the right one.
 void _case(String name, String left, String right,
-    {required ExecutionStatus eq, required ExecutionStatus ne}) {
+    {required ExecutionStatus eq,
+    required ExecutionStatus ne,
+    String hole = ''}) {
   test(name, () async {
-    expect(await _status('eq($left, $right, R)'), eq,
+    expect(await _status('eq$hole($left, $right, R)'), eq,
         reason: '=?=, ground_equal (0x45)');
-    expect(await _status('eq_r(w($left), $right, R)'), eq,
+    expect(await _status('eq_r$hole(w($left), $right, R)'), eq,
         reason: '=?=, the generic guard call');
-    expect(await _status('ne($left, $right, R)'), ne, reason: '=?\\=');
-    expect(await _status('ne_r(w($left), $right, R)'), ne,
+    expect(await _status('ne$hole($left, $right, R)'), ne, reason: '=?\\=');
+    expect(await _status('ne_r$hole(w($left), $right, R)'), ne,
         reason: '=?\\=, the right operand built in the guard');
   });
 }
@@ -159,16 +191,16 @@ void main() {
     // GLP #3 Cowork, 2026-10-02 13:09 UTC: "f(W) =?= f(c) fails --- no
     // readers substitution grounds a writer --- and =?\= succeeds on it".
     _case('an unbound writer where the rest agrees', 'f(W)', 'f(c)',
-        eq: _fails, ne: _ok);
+        eq: _fails, ne: _ok, hole: '_hl');
     _case('an unbound writer on the right', 'f(c)', 'f(W)',
-        eq: _fails, ne: _ok);
+        eq: _fails, ne: _ok, hole: '_hr');
     _case('an unbound writer beside two constants that differ', 'f(a, W)',
         'f(b, c)',
-        eq: _fails, ne: _ok);
+        eq: _fails, ne: _ok, hole: '_hl');
     _case('an unbound writer beside an unbound reader', 'X?', 'f(W)',
-        eq: _fails, ne: _ok);
+        eq: _fails, ne: _ok, hole: '_hr');
     _case('an unbound writer and its own reader', 'f(W)', 'f(W?)',
-        eq: _fails, ne: _ok);
+        eq: _fails, ne: _ok, hole: '_hl');
   });
 
   group(
@@ -275,7 +307,7 @@ void main() {
   group('compilation', () {
     test('=?= with two variable operands is ground_equal (0x45)', () {
       final program = GlpCompiler().compile(r'''
-procedure eq(_?, _?, Constant).
+procedure eq(Term?, Term?, Constant).
 eq(X, Y, yes) :- X? =?= Y? | true.
 ''', ancestorScope: _scope);
       expect(program.ops.whereType<bc.GroundEqual>(), isNotEmpty);
@@ -284,8 +316,8 @@ eq(X, Y, yes) :- X? =?= Y? | true.
 
     test('=?= with a structure operand is the generic guard call', () {
       for (final source in [
-        'procedure e(_?, _?, Constant).\ne(X, Y, yes) :- X? =?= w(Y?) | true.\n',
-        'procedure e(_?, Constant).\ne(X, yes) :- X? =?= f(a, b) | true.\n',
+        'procedure e(Term?, Term?, Constant).\ne(X, Y, yes) :- X? =?= w(Y?) | true.\n',
+        'procedure e(Term?, Constant).\ne(X, yes) :- X? =?= f(a, b) | true.\n',
       ]) {
         final program = GlpCompiler().compile(source, ancestorScope: _scope);
         expect(program.ops.whereType<bc.GroundEqual>(), isEmpty);

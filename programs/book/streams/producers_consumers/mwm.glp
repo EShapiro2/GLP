@@ -10,22 +10,22 @@
 
 %% Type definitions
 Done ::= done.
-StreamCmd ::= stream(Stream(_)) ; merge(StreamOfStreams).
-StreamOfStreams ::= [] ; [StreamCmd | StreamOfStreams].
+StreamCmd(X) ::= stream(Stream(X)) ; merge(StreamOfStreams(X)).
+StreamOfStreams(X) ::= [] ; [StreamCmd(X) | StreamOfStreams(X)].
 
-procedure(X) mwm(StreamOfStreams?, Stream(X)).
+procedure(X) mwm(StreamOfStreams(X)?, Stream(X)).
 mwm(In, Out?) :-
     allocate_mutual_reference(Ref, Out),
     mwm_main(In?, Ref?).
 
 % Intermediate predicate with guard to allow multiple Ref? occurrences
-procedure mwm_main(StreamOfStreams?, _?).
+procedure(X) mwm_main(StreamOfStreams(X)?, MutualRef?).
 mwm_main(In, Ref) :-
     is_mutual_ref(Ref?) |
     mwm1(In?, Ref?, done, Done),
     close_when_done(Done?, Ref?).
 
-procedure mwm1(StreamOfStreams?, _?, Done?, Done).
+procedure(X) mwm1(StreamOfStreams(X)?, MutualRef?, Done?, Done).
 mwm1([stream(Xs)|Streams], Ref, L, R?) :-
     is_mutual_ref(Ref?) |
     mwm_copy(Xs?, Ref?, L?, M),
@@ -38,7 +38,7 @@ mwm1([merge(NewIn)|Streams], Ref, L, R?) :-
 
 mwm1([], _, L, L?).
 
-procedure(X) mwm_copy(Stream(X)?, _?, Done?, Done).
+procedure(X) mwm_copy(Stream(X)?, MutualRef?, Done?, Done).
 mwm_copy([X|Xs], Ref, L, R?) :-
     is_mutual_ref(Ref?) |
     stream_append(X?, Ref?, Ref1),
@@ -46,7 +46,7 @@ mwm_copy([X|Xs], Ref, L, R?) :-
 
 mwm_copy([], _, L, L?).
 
-procedure close_when_done(Done?, _?).
+procedure close_when_done(Done?, MutualRef?).
 close_when_done(done, Ref) :-
     is_mutual_ref(Ref?) |
     close_mutual_reference(Ref?).

@@ -1,24 +1,24 @@
 % circular_test.glp - Circular term creation and handling
 
-exported procedure is_ground(_?, Constant).
+exported procedure is_ground(Term?, Constant).
 is_ground(X, yes) :- ground(X?) | true.
 is_ground(_, no) :- otherwise | true.
 
-exported procedure test_equal(_?, _?, Constant).
+exported procedure test_equal(Term?, Term?, Constant).
 test_equal(X, Y, yes) :- X? =?= Y? | true.
 test_equal(_, _, no) :- otherwise | true.
 
-exported procedure test_self_equal(_?, Constant).
+exported procedure test_self_equal(Term?, Constant).
 test_self_equal(X, yes) :- X? =?= X? | true.
 test_self_equal(_, no) :- otherwise | true.
 
-exported procedure show(_?, _).
+exported procedure show(Term?, Term).
 show(X, X?).
 
-exported procedure test_ground(_?, Constant).
+exported procedure test_ground(Term?, Constant).
 test_ground(X, yes) :- ground(X?) | true.
 test_ground(_, no) :- otherwise | true.
 
-exported procedure test_eq(_?, _?, Constant).
+exported procedure test_eq(Term?, Term?, Constant).
 test_eq(X, Y, yes) :- X? =?= Y? | true.
 test_eq(_, _, no) :- otherwise | true.

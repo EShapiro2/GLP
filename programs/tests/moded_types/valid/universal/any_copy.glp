@@ -1,3 +1,3 @@
 %% Variable at wildcard positions with SRSW satisfied - SHOULD PASS
-procedure copy(_?, _).
+procedure copy(Term?, Term).
 copy(X, X?).

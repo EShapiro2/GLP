@@ -7,5 +7,5 @@
 %% neq_pair(f(a, Z?), f(b, W?), P) bound P to a term holding one unbound
 %% variable twice.  Under =?=, which grounds both, the same repetition loads
 %% (glp_runtime/test/engine/ground_not_equal_test.dart).
-procedure neq_pair(_?, _?, _).
+procedure neq_pair(Term?, Term?, Term).
 neq_pair(X, Y, pair(X?, X?, Y?, Y?)) :- X? =?\= Y? | true.

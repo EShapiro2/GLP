@@ -46,13 +46,13 @@ void main() {
     test('accepts single-unit-clause procedure in guard position', () {
       // my_guard/2 is a single unit clause - should be unfolded successfully
       const source = '''
-        procedure my_guard(_, _).
+        procedure my_guard(Term, Term).
         my_guard(foo(X?, Y), bar(X, Y?)).
 
-        procedure test(_).
+        procedure test(Term).
         test(R) :- my_guard(foo(A, B?), R) | work(A?, B).
 
-        procedure work(_, _).
+        procedure work(Term, Term).
         work(X?, Y?) :- true.
       ''';
 
@@ -63,10 +63,10 @@ void main() {
     test('accepts builtin guard (integer/1)', () {
       // integer/1 is a builtin - should be kept as-is
       const source = '''
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- integer(X?) | process(X?).
 
-        procedure process(_).
+        procedure process(Term).
         process(X?) :- true.
       ''';
 
@@ -75,10 +75,10 @@ void main() {
 
     test('accepts builtin guard (ground/1)', () {
       const source = '''
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- ground(X?) | process(X?).
 
-        procedure process(_).
+        procedure process(Term).
         process(X?) :- true.
       ''';
 
@@ -87,10 +87,10 @@ void main() {
 
     test('accepts builtin guard (number/1)', () {
       const source = '''
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- number(X?) | process(X?).
 
-        procedure process(_).
+        procedure process(Term).
         process(X?) :- true.
       ''';
 
@@ -99,18 +99,18 @@ void main() {
 
     test('accepts builtin comparison guards', () {
       const source = '''
-        procedure test(_, _).
+        procedure test(Term, Term).
         test(X?, Y?) :- X? < Y? | less(X?, Y?).
         test(X?, Y?) :- X? > Y? | greater(X?, Y?).
         test(X?, Y?) :- X? =:= Y? | equal(X?, Y?).
 
-        procedure less(_, _).
+        procedure less(Term, Term).
         less(X?, Y?) :- true.
 
-        procedure greater(_, _).
+        procedure greater(Term, Term).
         greater(X?, Y?) :- true.
 
-        procedure equal(_, _).
+        procedure equal(Term, Term).
         equal(X?, Y?) :- true.
       ''';
 
@@ -120,14 +120,14 @@ void main() {
     test('rejects procedure with multiple clauses in guard position', () {
       // multi/1 has two clauses - cannot be used in guard position
       const source = '''
-        procedure multi(_).
+        procedure multi(Term).
         multi(a).
         multi(b).
 
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- multi(X?) | process(X?).
 
-        procedure process(_).
+        procedure process(Term).
         process(X?) :- true.
       ''';
 
@@ -146,16 +146,16 @@ void main() {
     test('rejects procedure with body in guard position', () {
       // has_body/1 has a body (not a unit clause) - cannot be used in guard
       const source = '''
-        procedure helper(_).
+        procedure helper(Term).
         helper(x).
 
-        procedure has_body(_).
+        procedure has_body(Term).
         has_body(X) :- helper(X?).
 
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- has_body(X?) | process(X?).
 
-        procedure process(_).
+        procedure process(Term).
         process(X?) :- true.
       ''';
 
@@ -174,13 +174,13 @@ void main() {
     test('rejects procedure with guards in guard position', () {
       // has_guard/1 has a guard (not a unit clause) - cannot be used in guard
       const source = '''
-        procedure has_guard(_).
+        procedure has_guard(Term).
         has_guard(X) :- integer(X?) | true.
 
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- has_guard(X?) | process(X?).
 
-        procedure process(_).
+        procedure process(Term).
         process(X?) :- true.
       ''';
 
@@ -198,11 +198,11 @@ void main() {
 
     test('error message mentions multiple clauses or non-unit clauses', () {
       const source = '''
-        procedure bad(_).
+        procedure bad(Term).
         bad(a).
         bad(b).
 
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- bad(X?) | ok.
 
         procedure ok.
@@ -226,13 +226,13 @@ void main() {
       // integer/1 is a builtin guard
       // Both should work together
       const source = '''
-        procedure my_check(_).
+        procedure my_check(Term).
         my_check(foo(a)).
 
-        procedure test(_).
+        procedure test(Term).
         test(X?) :- integer(X?), my_check(foo(a)) | process(X?).
 
-        procedure process(_).
+        procedure process(Term).
         process(X?) :- true.
       ''';
 
@@ -243,16 +243,16 @@ void main() {
       // This test verifies that unit clauses for channel creation work
       // The unit clause new_channel/2 should be accepted and unfolded
       const source = '''
-        procedure new_channel(_, _).
+        procedure new_channel(Term, Term).
         new_channel(ch(Xs?, Ys), ch(Ys?, Xs)).
 
         procedure play.
         play :- new_channel(AliceCh, BobCh) | alice(AliceCh?), bob(BobCh?).
 
-        procedure alice(_).
+        procedure alice(Term).
         alice(Ch?) :- true.
 
-        procedure bob(_).
+        procedure bob(Term).
         bob(Ch?) :- true.
       ''';
 
