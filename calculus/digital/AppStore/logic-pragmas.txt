@@ -2,9 +2,9 @@ AppStore
 AppStore inherits from Digital Programs, Digital Signing and Services (GNA, GLP Networking API and Services, in preparation).
 A *store* is a service holding a list of programs. Alice *trusts* a store when she has declared it and has not withdrawn the declaration.
 Alice, Bob and Carol are persons, Dave a service, Prog a program.
-1. ■ Open store: Carol may make Dave a store, provided Carol is a guardian of Dave.
+1. ■ Open store: Carol may make Dave a store, provided Carol is a person, Carol is a guardian of Dave and Dave is a service.
 2. ○ Listing. List: Carol may list in Dave Prog of Bob, provided Carol is a guardian of Dave, Dave is a store, Carol trusts Bob as a developer and Carol holds Prog of Bob. Carol lists it after adding her signature to its signatures. Delist: Carol may delist from Dave Prog of Bob, provided Carol is a guardian of Dave and Carol knows Bob. Carol will delist it if she ceases to trust Bob as a developer.
-3. ■ Store trust. Trust store: Alice may declare trust in Dave, provided Dave is a store, Carol is a guardian of Dave, Alice knows Carol and Alice knows Dave. Untrust store: Alice may withdraw her declaration of trust in Dave.
+3. ■ Store trust. Trust store: Alice may declare trust in Dave, provided Alice is a person, Dave is a store, Carol is a guardian of Dave, Alice knows Carol and Alice knows Dave. Untrust store: Alice may withdraw her declaration of trust in Dave.
 4. ■ Install from store. Install from store: Alice may ask the store Dave for Prog, provided Alice trusts the store Dave. Give program: Dave gives Alice Prog of Bob with the signatures Seals, provided Dave lists Prog of Bob, Dave holds Prog of Bob with the signatures Seals, Alice trusts the store Dave and Alice is not leaving Prog of Bob. Alice then has the program installed.
 Logic pragmas.
 Vocabulary: d is a store = store(d); d lists p of y = lists_program(d,p,y); x trusts the store d = trusts_store(x,d); d has from x a request for p = program_request(d,x,p).
