@@ -114,9 +114,6 @@ class HeapFCP {
   final Map<HeapCell, ({void Function(Term) fn, HeapCell? tag})>
       _bindCallbacks = {};
 
-  /// Whether any callback is registered.
-  bool get hasBindCallbacks => _bindCallbacks.isNotEmpty;
-
   // ==========================================================================
   // Variable Allocation (IGLP app:in-heap, Variable pairs)
   // ==========================================================================
@@ -410,7 +407,7 @@ class HeapFCP {
     cell.tag = CellTag.ValueTag;
 
     // Notify external observer if registered
-    if (fireCallback && _bindCallbacks.isNotEmpty) {
+    if (fireCallback) {
       final callback = _bindCallbacks.remove(writerAddr);
       if (callback != null) {
         callback.fn(value);
@@ -482,9 +479,7 @@ class HeapFCP {
       throw StateError('bindWriterToReader target is not a reader at $readerAddr');
     }
 
-    // The goals this binding wakes: none but where a goal is suspended on the
-    // writer and the chain already ends in a value.
-    var activations = const <GoalRef>[];
+    final activations = <GoalRef>[];
 
     // Where the reader's dereference chain ends: an unbound writer (VarRef)
     // or a bound value.
@@ -503,7 +498,6 @@ class HeapFCP {
       } else {
         // Chain already ends in a bound value — this binding determines the
         // suspended goals' variable; activate them
-        activations = <GoalRef>[];
         _walkAndActivate(wc.suspensions, activations);
       }
     }
@@ -513,8 +507,7 @@ class HeapFCP {
     // Tag remains WrtTag
 
     // An external callback follows the chain like the suspensions do
-    final callback =
-        _bindCallbacks.isEmpty ? null : _bindCallbacks.remove(writerAddr);
+    final callback = _bindCallbacks.remove(writerAddr);
     if (callback != null) {
       if (chainEnd is VarRef) {
         _bindCallbacks[chainEnd.addr] = callback;
@@ -558,15 +551,10 @@ class HeapFCP {
   /// [WriterContent] gets it there; one holding a [Pointer], unbound with no
   /// suspension yet, is given a [WriterContent] that preserves its reader
   /// pointer.  False, and nothing done, for a cell holding neither.
-  ///
-  /// The disarmed nodes at the head of the list, those of goals woken by
-  /// another of their readers since, go: they wake nothing.  A goal that waits
-  /// on two streams and is woken again and again by one of them would leave a
-  /// node on the other's writer each time.
   static bool _pushSuspension(HeapCell cell, SuspensionListNode node) {
     final c = cell.content;
     if (c is WriterContent) {
-      node.next = _armedFrom(c.suspensions);
+      node.next = c.suspensions;
       c.suspensions = node;
       return true;
     }
@@ -576,53 +564,6 @@ class HeapFCP {
     }
     return false;
   }
-
-  /// [list] from its first armed node on.
-  static SuspensionListNode? _armedFrom(SuspensionListNode? list) {
-    while (list != null && !list.armed) {
-      list = list.next;
-    }
-    return list;
-  }
-
-  /// The suspension list of the variable [cell] stands for, from its first
-  /// armed node on: that of the unbound writer its chain ends at, or null
-  /// where it ends at a value or no goal is suspended.
-  SuspensionListNode? suspensionsOf(HeapCell cell) {
-    final end = derefAddr(cell);
-    if (end is! VarRef) return null;
-    final content = end.addr.content;
-    return content is WriterContent ? _armedFrom(content.suspensions) : null;
-  }
-
-  /// Suspend by [node] on its reader: the node goes on the list of the
-  /// unbound writer the reader's chain ends at.  Nothing is done where the
-  /// chain ends at a value.  [SuspensionListNode.since] is that of a goal
-  /// already suspended on the same reader, or else [now].  Such a goal is
-  /// looked for among the [_sinceLooked] newest of the list: past them, where
-  /// that many goals wait on other readers of the one variable, the reader
-  /// counts as new, which shows in the order of a listing alone.
-  void suspendNode(SuspensionListNode node, int now) {
-    final reader = node.reader!;
-    node.since = now;
-    final end = derefAddr(reader);
-    if (end is! VarRef) return;
-    final writer = end.addr;
-    if (!_pushSuspension(writer, node)) {
-      throw StateError(
-          'suspendNode: unexpected content ${writer.content} at $writer');
-    }
-    var other = node.next;
-    for (var i = 0; other != null && i < _sinceLooked; i++) {
-      if (other.armed && identical(other.reader, reader)) {
-        node.since = other.since;
-        return;
-      }
-      other = other.next;
-    }
-  }
-
-  static const int _sinceLooked = 8;
 
   /// Add a suspension via a reader (finds writer and adds there)
   ///
@@ -648,8 +589,7 @@ class HeapFCP {
       if (current.armed) {
         // Create new node sharing the same record; a bound target takes
         // none ([_pushSuspension] false).
-        final newNode = SuspensionListNode(
-            current.record, current.reader, current.since);
+        final newNode = SuspensionListNode(current.record);
         _pushSuspension(targetWriterAddr, newNode);
       }
       current = current.next;

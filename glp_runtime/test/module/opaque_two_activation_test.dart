@@ -62,7 +62,7 @@ void main() {
     registerModuleKernels(rt);
     const goalId = 9292;
     rt.setGoalModule(goalId, host.appModule!);
-    rt.currentGoalId = goalId;
+    rt.currentGoal = rt.goalRecordOf(goalId);
     return rt;
   }
 

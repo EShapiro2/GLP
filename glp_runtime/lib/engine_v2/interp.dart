@@ -18,7 +18,7 @@
 /// here, resolving `proc` indices to entry byte offsets via the [CodeImage]
 /// symbol table.
 ///
-/// Run contract: `runWithStatus(RunnerContext) → RunResult`, with `cx.kappa`
+/// Run contract: `runWithStatus(RunnerContext) → RunResult`, with `cx.goal.pc`
 /// the goal's entry as a BYTE OFFSET into the code section. The scheduler/engine
 /// drives every goal through this runner.
 library;
@@ -138,7 +138,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
   /// one of them had met an unbound reader first (GLP 2026-10-01 23:58 UTC
   /// item 4).
   int _applyNextClauseByte(RunnerContext cx, int opStart) {
-    if (cx.U.touched) cx.U.addCells(cx.Si);
+    if (cx.U.touched) cx.U.addAll(cx.Si);
     cx.clearClause();
     return nextClauseByte(opStart);
   }
@@ -447,7 +447,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
     final decoded = _decoded;
     final clauseKeys = _clauseKeys;
     final repeatedHeadWriters = _repeatedHeadWriters;
-    var pc = cx.kappa; // byte offset of the goal's entry instruction
+    var pc = cx.goal.pc; // byte offset of the goal's entry instruction
     // The indexed argument of the goal, dereferenced, for the procedure being
     // tried: read at its first indexed clause, and again after a tail call,
     // which gives the goal new arguments.
@@ -704,7 +704,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
         }
         // Expose the calling goal to the kernel (self_module and friends): the
         // (rt, args) signature carries no goal handle.
-        cx.rt.setCurrentGoal(cx.goal);
+        cx.rt.currentGoal = cx.goal;
         final result = kernel(cx.rt, args);
         if (result == BodyKernelResult.abort) {
           print('ERROR: Body kernel ${symbol.name}/$arity aborted');
@@ -757,8 +757,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
     final parent = cx.goal;
     final child = cx.rt.addGoal(newEnv, symbol.codeOffset);
     final parentProgram = parent.program;
-    if (parentProgram != null) child.program = parentProgram;
-    child.module = parent.module;
+    if (parentProgram != null) child.setProgram(parentProgram);
+    child.setModule(parent.module);
 
     cx.rt.gq.enqueue(child);
 
@@ -827,12 +827,12 @@ class ByteRunner with OpExecutors implements GoalRunner {
     cx.S = 0;
     cx.currentStructure = null;
 
-    cx.kappa = entryByte;
+    cx.goal.pc = entryByte;
 
     // Tail-recursion fairness (ISA §9.2): spend the tail budget; on exhaustion,
     // re-enqueue at the entry byte offset and yield.
-    if (cx.rt.tailReduceGoal(cx.goal)) {
-      cx.rt.gq.enqueue(cx.goal..pc = entryByte);
+    if (cx.rt.tailReduce(cx.goal)) {
+      cx.rt.gq.enqueue(cx.goal);
       return (RunResult.yielded, null);
     }
 

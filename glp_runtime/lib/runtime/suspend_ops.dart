@@ -1,4 +1,5 @@
 import 'heap_fcp.dart';
+import 'machine_state.dart' show GoalRef;
 import 'suspension.dart';
 import 'terms.dart';
 
@@ -11,17 +12,15 @@ class SuspendOps {
   /// 
   /// Parameters:
   /// - heap: The heap
-  /// - goalId: Goal to suspend
-  /// - kappa: Resume PC (restart at clause 1)
+  /// - goal: Goal to suspend, its pc the resume PC (restart at clause 1)
   /// - readerVarIds: Set of addresses to suspend on (can be writer or reader addresses)
   static void suspendGoalFCP({
     required HeapFCP heap,
-    required int goalId,
-    required int kappa,
+    required GoalRef goal,
     required Set<HeapCell> readerVarIds,
   }) {
     // Create ONE shared suspension record
-    final sharedRecord = SuspensionRecord(goalId, kappa);
+    final sharedRecord = SuspensionRecord(goal);
 
     // Add suspension to each variable
     for (final addr in readerVarIds) {

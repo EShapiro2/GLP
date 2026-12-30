@@ -624,8 +624,7 @@ BodyKernelResult selfModuleKernel(GlpRuntime rt, List<Object?> args) {
   if (args.length != 1) {
     return kernelAbort('[ABORT] _self_module/1: expected 1 argument, got ${args.length}');
   }
-  final goalId = rt.currentGoalId;
-  final module = goalId == null ? null : rt.getGoalModule(goalId);
+  final module = rt.currentGoal?.module;
   if (module == null) {
     return kernelAbort('[ABORT] _self_module/1: calling goal carries no module value');
   }
@@ -1176,8 +1175,7 @@ BodyKernelResult signKernel(GlpRuntime rt, List<Object?> args) {
         'call (the GLP paper f265fec, "Identity and signature")');
   }
 
-  final goalId = rt.currentGoalId;
-  final module = goalId == null ? null : rt.getGoalModule(goalId);
+  final module = rt.currentGoal?.module;
   final artefact = module is ModuleTerm ? module.artefact : null;
   if (artefact is! Artefact) {
     return kernelAbort('[ABORT] _sign/3: the calling goal carries no module value, so the '
@@ -1326,8 +1324,7 @@ BodyKernelResult loadFileKernel(GlpRuntime rt, List<Object?> args) {
     return kernelAbort('[ABORT] _load_file/2: first argument (Name) must be a ground '
         'string, got ${_deref(rt, args[0])}');
   }
-  final goalId = rt.currentGoalId;
-  final module = goalId == null ? null : rt.getGoalModule(goalId);
+  final module = rt.currentGoal?.module;
   final dir = module is ModuleTerm ? module.directory : null;
   if (dir == null) {
     return kernelAbort('[ABORT] _load_file/2: the calling goal\'s module has no directory '

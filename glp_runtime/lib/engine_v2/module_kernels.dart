@@ -7,7 +7,7 @@
 // boot goal.
 //
 // This is per-goal program selection — the same seam the engine's own initial
-// goal uses (its record's program key + the Scheduler's rt.runners fallback) — NOT the
+// goal uses (rt.setGoalProgram + the Scheduler's rt.runners fallback) — NOT the
 // retired cross-module dispatch routing: `run` starts a new
 // goal tree on a module; it routes no cross-unit call.
 //
@@ -215,8 +215,8 @@ BodyKernelResult _activate(
   }
 
   rt.gq.enqueue(rt.addGoal(CallEnv(args: slots), entry)
-    ..program = key
-    ..module = module);
+    ..setProgram(key)
+    ..setModule(module));
   return BodyKernelResult.success;
 }
 
@@ -265,8 +265,7 @@ BodyKernelResult findTypeKernel(GlpRuntime rt, List<Object?> args) {
 /// goal had no table, and find_type(now/1, T) at the prompt with no program
 /// loaded erred.
 Object? _callerTables(GlpRuntime rt) {
-  final goalId = rt.currentGoalId;
-  final module = goalId == null ? null : rt.getGoalModule(goalId);
+  final module = rt.currentGoal?.module;
   if (module is ModuleTerm) return module.declaredTypes;
   return rt.rootDeclaredTypes?.call();
 }

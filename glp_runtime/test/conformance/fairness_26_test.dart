@@ -5,7 +5,7 @@ import 'package:glp_runtime/runtime/machine_state.dart';
 void main() {
   test('26-step tail recursion budget yields and resets', () {
     final rt = GlpRuntime();
-    const GoalId g = 123;
+    final g = rt.goalOf(GoalRef(123, 0));
 
     // First 25 tail reductions: do not yield.
     for (var i = 0; i < 25; i++) {

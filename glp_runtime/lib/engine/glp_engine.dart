@@ -1113,13 +1113,11 @@ class GlpEngine {
       }
 
       // Each goal's id is the runtime's next, as every goal's is.
-      final goal = _runtime.addGoal(CallEnv(args: argSlots), entries[g]);
-      goal.program = 'main';
+      final goal = _runtime.addGoal(CallEnv(args: argSlots), entries[g])
+        ..setProgram('main');
       // The goal carries its module value — the loaded app's artefact (h(M) +
       // code) — read back by `self_module`.
-      if (_appModule != null) {
-        goal.module = _appModule;
-      }
+      if (_appModule != null) goal.setModule(_appModule);
       _runtime.gq.enqueue(goal);
     }
     scheduler.setQueryVarNames(queryVarWriters);

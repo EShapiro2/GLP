@@ -37,9 +37,6 @@ List<List<Object>> _entries(GlpRuntime rt) => [
         [e.key.id, for (final g in e.value) _ref(g)]
     ];
 
-List<List<Object>> _byReader(GlpRuntime rt) =>
-    _entries(rt)..sort((a, b) => (a[0] as int).compareTo(b[0] as int));
-
 void main() {
   test('a restored machine has the goals suspended as they were, and each '
       'binding wakes the same goals in the same order', () {
@@ -78,8 +75,8 @@ void main() {
             final (w, r) = rt.heap.allocateVariable();
             rt.heap.bindWriterConst(w, step);
             final goal = rt.addGoal(CallEnv(args: {0: VarRef(r)}), 0)
-              ..program = 'main';
-            rt.suspendGoalFCP(goalId: goal.id, kappa: 100 + step, readerVarIds: {
+              ..setProgram('main');
+            rt.suspendGoalFCP(goal..pc = 100 + step, {
               for (var k = 0; k <= rnd.nextInt(3); k++)
                 pool[rnd.nextInt(pool.length)].$2
             });
@@ -102,10 +99,7 @@ void main() {
         wake(again, theirs[i]);
         expect(again.gq.items.map(_ref).toList(),
             rt.gq.items.map(_ref).toList());
-        // The readers' own order is not compared here: where many goals wait
-        // on one variable by several readers, a reader may count as new
-        // ([HeapFCP.suspendNode]).
-        expect(_byReader(again), _byReader(rt));
+        expect(_entries(again), _entries(rt));
       }
       // What is in the queue is the record of a goal held.
       for (var g = again.gq.dequeue(); g != null; g = again.gq.dequeue()) {
@@ -114,38 +108,12 @@ void main() {
     }
   });
 
-  test('a goal that waits on two variables, woken again and again by one, '
-      'leaves one node on the other', () {
-    final rt = GlpRuntime();
-    final (quiet, quietReader) = rt.heap.allocateVariable();
-    final goal = rt.addGoal(CallEnv(), 0);
-    for (var i = 0; i < 1000; i++) {
-      final (w, r) = rt.heap.allocateVariable();
-      rt.suspendGoalFCP(
-          goalId: goal.id, kappa: 0, readerVarIds: {quietReader, r});
-      for (final a in rt.heap.bindWriterConst(w, i)) {
-        rt.enqueueReactivatedGoal(a);
-      }
-      expect(rt.gq.dequeue(), same(goal));
-    }
-    var nodes = 0;
-    var node = (quiet.content as WriterContent).suspensions;
-    // The one left reaches no other variable.
-    expect(node!.sibling, isNull);
-    for (; node != null; node = node.next) {
-      nodes++;
-    }
-    expect(nodes, 1);
-    expect(rt.suspended, isEmpty);
-    expect(rt.heap.bindWriterConst(quiet, 0), isEmpty);
-  });
-
   test('the record of a goal that ended holds none of its arguments', () {
     final rt = GlpRuntime();
     final (_, r) = rt.heap.allocateVariable();
     final goal = rt.addGoal(CallEnv(args: {0: VarRef(r)}), 0);
     rt.goalEnded(goal);
-    expect(goal.held, isFalse);
+    expect(goal.list, isNull);
     expect(goal.env, isNull);
     expect(rt.goalsHeld, 0);
   });

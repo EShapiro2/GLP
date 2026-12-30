@@ -12,6 +12,7 @@ library;
 import 'package:test/test.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart';
 import 'package:glp_runtime/runtime/terms.dart';
+import 'package:glp_runtime/runtime/machine_state.dart';
 import 'package:glp_runtime/runtime/suspension.dart';
 
 void main() {
@@ -227,9 +228,9 @@ void main() {
       final (writerAddr, _) = heap.allocateVariable();
 
       // Add multiple suspensions
-      heap.suspendOnWriter(writerAddr, SuspensionRecord(1, 100));
-      heap.suspendOnWriter(writerAddr, SuspensionRecord(2, 200));
-      heap.suspendOnWriter(writerAddr, SuspensionRecord(3, 300));
+      heap.suspendOnWriter(writerAddr, SuspensionRecord(GoalRef(1, 100)));
+      heap.suspendOnWriter(writerAddr, SuspensionRecord(GoalRef(2, 200)));
+      heap.suspendOnWriter(writerAddr, SuspensionRecord(GoalRef(3, 300)));
 
       final activations = heap.bindWriter(writerAddr, ConstTerm('value'));
 
@@ -245,7 +246,7 @@ void main() {
       final (w2, r2) = heap.allocateVariable();
 
       // Suspend on w1
-      heap.suspendOnWriter(w1, SuspensionRecord(10, 1000));
+      heap.suspendOnWriter(w1, SuspensionRecord(GoalRef(10, 1000)));
 
       // Bind w1 to r2 (forward, no activation)
       final acts1 = heap.bindWriterToReader(w1, r2);
@@ -265,8 +266,8 @@ void main() {
       final heap = HeapFCP();
       final (writerAddr, _) = heap.allocateVariable();
 
-      final r1 = SuspensionRecord(1, 100);
-      final r2 = SuspensionRecord(2, 200);
+      final r1 = SuspensionRecord(GoalRef(1, 100));
+      final r2 = SuspensionRecord(GoalRef(2, 200));
 
       heap.suspendOnWriter(writerAddr, r1);
       heap.suspendOnWriter(writerAddr, r2);
@@ -299,7 +300,7 @@ void main() {
       final heap = HeapFCP();
       final (writerAddr, readerAddr) = heap.allocateVariable();
 
-      heap.suspendOnWriter(writerAddr, SuspensionRecord(1, 100));
+      heap.suspendOnWriter(writerAddr, SuspensionRecord(GoalRef(1, 100)));
 
       expect(writerAddr.tag, equals(CellTag.WrtTag));
       expect(writerAddr.content, isA<WriterContent>());

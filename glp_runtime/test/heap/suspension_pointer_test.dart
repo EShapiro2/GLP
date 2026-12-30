@@ -31,7 +31,7 @@ void main() {
 
       // Suspend goal g on the variable with restart point kappa
       // In pointer architecture, we suspend on reader but it stores on writer
-      final record = SuspensionRecord(g, kappa);
+      final record = SuspensionRecord(GoalRef(g, kappa));
       heap.suspendOnReader(readerAddr, record);
 
       // Verify suspension is on the WRITER cell (not reader)
@@ -53,9 +53,9 @@ void main() {
       final (writerAddr, readerAddr) = heap.allocateVariable();
 
       // Suspend multiple goals
-      final r1 = SuspensionRecord(10, 100);
-      final r2 = SuspensionRecord(20, 200);
-      final r3 = SuspensionRecord(30, 300);
+      final r1 = SuspensionRecord(GoalRef(10, 100));
+      final r2 = SuspensionRecord(GoalRef(20, 200));
+      final r3 = SuspensionRecord(GoalRef(30, 300));
 
       heap.suspendOnReader(readerAddr, r1);
       heap.suspendOnReader(readerAddr, r2);
@@ -76,8 +76,8 @@ void main() {
 
       final (writerAddr, readerAddr) = heap.allocateVariable();
 
-      final r1 = SuspensionRecord(10, 100);
-      final r2 = SuspensionRecord(20, 200);
+      final r1 = SuspensionRecord(GoalRef(10, 100));
+      final r2 = SuspensionRecord(GoalRef(20, 200));
 
       heap.suspendOnReader(readerAddr, r1);
       heap.suspendOnReader(readerAddr, r2);
@@ -100,7 +100,7 @@ void main() {
       final (w2, r2) = heap.allocateVariable();
 
       // Suspend goal on variable 1
-      final record = SuspensionRecord(42, 500);
+      final record = SuspensionRecord(GoalRef(42, 500));
       heap.suspendOnReader(r1, record);
 
       // Bind w1 to r2 (forwards suspensions to w2)
@@ -129,7 +129,7 @@ void main() {
       final (w3, r3) = heap.allocateVariable();
 
       // Suspend on variable 1
-      final record = SuspensionRecord(99, 999);
+      final record = SuspensionRecord(GoalRef(99, 999));
       heap.suspendOnReader(r1, record);
 
       // Chain: w1 -> r2, w2 -> r3
@@ -156,7 +156,7 @@ void main() {
       final (w1, r1) = heap.allocateVariable();
       final (w2, r2) = heap.allocateVariable();
 
-      final record = SuspensionRecord(42, 500);
+      final record = SuspensionRecord(GoalRef(42, 500));
       heap.suspendOnReader(r1, record);
 
       // Target writer is bound BEFORE the variable-to-variable binding
@@ -181,7 +181,7 @@ void main() {
 
       heap.bindWriterToReader(w2, r3);
 
-      final record = SuspensionRecord(7, 70);
+      final record = SuspensionRecord(GoalRef(7, 70));
       heap.suspendOnReader(r1, record);
 
       final acts1 = heap.bindWriterToReader(w1, r2);
@@ -198,13 +198,13 @@ void main() {
 
       final (writerAddr, _) = heap.allocateVariable();
 
-      final record = SuspensionRecord(55, 550);
+      final record = SuspensionRecord(GoalRef(55, 550));
       heap.suspendOnWriter(writerAddr, record);
 
       // Suspension should be on writer (via WriterContent)
       expect(writerAddr.content, isA<WriterContent>());
       final wc = writerAddr.content as WriterContent;
-      expect(wc.suspensions!.record.goalId, equals(55));
+      expect(wc.suspensions!.record.goal!.id, equals(55));
     });
 
     test('suspendOnReader follows pointer to find writer', () {
@@ -216,7 +216,7 @@ void main() {
       // Initially reader points to writer
       expect((readerAddr.content as Pointer).targetAddr, equals(writerAddr));
 
-      final record = SuspensionRecord(66, 660);
+      final record = SuspensionRecord(GoalRef(66, 660));
       heap.suspendOnReader(readerAddr, record);
 
       // Suspension should be on writer (found by following reader's pointer)
@@ -232,7 +232,7 @@ void main() {
   group('Fairness Budget - Pointer Architecture', () {
     test('26-step tail recursion budget yields and resets', () {
       final rt = GlpRuntime();
-      const GoalId g = 123;
+      final g = rt.goalOf(GoalRef(123, 0));
 
       // First 25 tail reductions: do not yield
       for (var i = 0; i < 25; i++) {
@@ -262,9 +262,9 @@ void main() {
       final (w3, r3) = heap.allocateVariable();
 
       // Suspend goals on each
-      heap.suspendOnReader(r1, SuspensionRecord(1, 10));
-      heap.suspendOnReader(r2, SuspensionRecord(2, 20));
-      heap.suspendOnReader(r3, SuspensionRecord(3, 30));
+      heap.suspendOnReader(r1, SuspensionRecord(GoalRef(1, 10)));
+      heap.suspendOnReader(r2, SuspensionRecord(GoalRef(2, 20)));
+      heap.suspendOnReader(r3, SuspensionRecord(GoalRef(3, 30)));
 
       // Simulate σ̂ (tentative substitution) - map of writerAddr -> value
       final sigmaHat = <HeapCell, Term>{

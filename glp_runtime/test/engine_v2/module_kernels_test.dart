@@ -30,6 +30,7 @@ import 'package:glp_runtime/multiagent/identity.dart'
     show AgentSigner, LayerSigner, PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show SimulationNetworkClient;
+import 'package:glp_runtime/runtime/machine_state.dart' show GoalRef;
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart';
@@ -142,7 +143,7 @@ void main() {
 
       const goalId = 7777;
       rt.setGoalModule(goalId, module);
-      rt.currentGoalId = goalId;
+      rt.currentGoal = rt.goalRecordOf(goalId);
 
       final (outWriter, _) = rt.heap.allocateVariable();
       final kernel = rt.bodyKernels.lookup('_self_module', 1);
@@ -162,7 +163,7 @@ void main() {
 
     test('aborts when the calling goal carries no module value', () {
       final rt = GlpRuntime();
-      rt.currentGoalId = 4242; // no setGoalModule for this goal
+      rt.currentGoal = rt.goalOf(GoalRef(4242, 0)); // no setGoalModule for this goal
 
       final (outWriter, _) = rt.heap.allocateVariable();
       final kernel = rt.bodyKernels.lookup('_self_module', 1)!;
@@ -239,7 +240,7 @@ void main() {
 
       // Stand in the launched goal and ask for its module.
       final launched = rt.gq.items.last;
-      rt.currentGoalId = launched.id;
+      rt.currentGoal = rt.goalOf(launched);
 
       final (outWriter, _) = rt.heap.allocateVariable();
       expect(rt.bodyKernels.lookup('_self_module', 1)!(rt, [VarRef(outWriter)]),

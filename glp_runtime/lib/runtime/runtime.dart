@@ -1,21 +1,72 @@
 import 'dart:async' show Timer;
+import 'dart:collection' show LinkedList, LinkedListEntry;
 
-import 'cells.dart';
-import 'goal_record.dart';
 import 'machine_state.dart';
 import 'heap_fcp.dart';
-import 'suspension.dart';
+import 'suspend_ops.dart';
 import 'body_kernels.dart';
 import 'place_streams.dart';
 import 'seam_declarations.dart';
 import 'sim_clock.dart';
 import 'saved_state.dart';
-import 'terms.dart' show Term, ModuleTerm;
+import 'terms.dart' show Term, ModuleTerm, VarRef;
 import 'package:glp_runtime/multiagent/identity.dart' show AgentSigner;
 import 'package:glp_runtime/multiagent/glp_network.dart' show Application;
 import 'package:glp_runtime/multiagent/mad_context.dart' show MadContext;
 import 'package:glp_runtime/bytecode/runner.dart'
     show CallEnv, GoalRunner;
+
+/// A goal and what the runtime holds for it: its argument
+/// registers, its program key and whether one was set, its module value and
+/// whether one was set (null is a value), its tail budget and the reader of a
+/// wait it began, the last two with the tick of the clock they were first set
+/// at, for the saved state's order.  The queue and the suspension records
+/// hold the goal's record itself, as those of the FCP machine hold its
+/// process record; [pc] is where the goal goes on.
+final class GoalRecord extends GoalRef with LinkedListEntry<GoalRecord> {
+  CallEnv? env;
+
+  /// The readers the goal is suspended on, its suspension set W; none while
+  /// it is in the queue or being reduced.
+  List<HeapCell> waitsOn = const [];
+  Object? program;
+  bool hasProgram = false;
+  Object? module;
+  bool hasModule = false;
+  int? budget;
+  int budgetSeq = 0;
+  HeapCell? waitReader;
+  int waitSeq = 0;
+
+  /// The timer of the wait the goal began ([waitReader]), while it has not
+  /// fired; null once it has, where the goal began none, and for a wait
+  /// restored from a saved state, whose timer did not survive, until the
+  /// restart arms it again ([GlpRuntime.rearmRestoredWaits]).
+  Timer? waitTimer;
+
+  /// The time on the machine's clock at which the wait the goal began ends,
+  /// and what its timer does when it fires; both null where [waitTimer] is.
+  /// set_clock/1 arms the timer again by them ([GlpRuntime.setClock]).  But
+  /// for a wait restored from a saved state, the deadline is the one saved
+  /// with it, or null where its timer had fired and its firing was not yet
+  /// applied, until the restart arms its timer again
+  /// ([GlpRuntime.rearmRestoredWaits]; GLP Task 5a, requirement 5,
+  /// 2026-12-17).
+  int? waitDeadline;
+  void Function()? waitFire;
+
+  GoalRecord(super.id, super.pc);
+
+  void setProgram(Object? p) {
+    program = p;
+    hasProgram = true;
+  }
+
+  void setModule(Object? m) {
+    module = m;
+    hasModule = true;
+  }
+}
 
 class GlpRuntime {
   final HeapFCP heap;
@@ -27,51 +78,37 @@ class GlpRuntime {
   /// is how `run/2` routes a launched goal to its module's ByteRunner.
   final Map<Object?, GoalRunner> runners = {};
 
-  /// The goals held, in the queue or suspended, each a record of its argument
-  /// registers, its program key, its module value (the ModuleTerm whose code
-  /// the goal's PC indexes into, the `self_module`/`run` substrate: every goal
-  /// carries its module, spawned goals inherit it), its tail budget and the
-  /// wait it began (goal_record.dart).  The queue, the suspension records and
-  /// the runner hold the records themselves; this table has them in the order
-  /// they were made, for the saved state and for a caller that has an id
-  /// alone.  A record is made with its goal ([addGoal]), or by the first
-  /// setter called for an id ([_goal]), and goes with [goalEnded].  Until
-  /// 2026-12-29 this was a map by id, read and written several times for each
-  /// goal.
-  final GoalTable _goals = GoalTable();
+  /// The goals in the queue, suspended or being reduced, in the order they
+  /// were made.  A record is made with its goal ([addGoal]), or for a goal
+  /// posted by its id ([goalOf]), and goes with [goalEnded].
+  final LinkedList<GoalRecord> _goals = LinkedList();
 
   /// A clock of the setters, for the saved state: the lists it writes keep
   /// the order the old maps kept, first set first ([saveState]).
   int _goalSeq = 0;
 
-  GoalRecord _goal(GoalId g) {
-    final held = goalRecordOf(g);
-    if (held != null) return held;
-    final made = GoalRecord(g);
-    _goals.add(made);
-    return made;
+  GoalRecord _goal(GoalId g) => goalRecordOf(g) ?? _add(GoalRecord(g, 0));
+
+  GoalRecord _add(GoalRecord goal) {
+    _goals.add(goal);
+    return goal;
   }
 
-  /// The record of goal [g], or null where the runtime holds none for it.
+  /// The record of goal [g], or null where the runtime holds none for it: a
+  /// search from the newest goal back, for a host or a test that posts a goal
+  /// by its id.  The engine has the record.
   GoalRecord? goalRecordOf(GoalId g) {
-    final current = _currentGoal;
-    if (current != null && current.id == g && current.held) return current;
-    return _goals.find(g);
+    var goal = _goals.isEmpty ? null : _goals.last;
+    while (goal != null && goal.id != g) {
+      goal = goal.previous;
+    }
+    return goal;
   }
 
-  /// The record of the goal [ref] names, which goes on at [ref]'s program
-  /// counter: [ref] itself, as the engine enqueues it, or for a reference a
-  /// host or a test made, the record held for its id, made where there is
-  /// none.
+  /// The record of the goal [ref] refers to: [ref] itself, but where a host
+  /// or a test posted the goal by its id.
   GoalRecord goalOf(GoalRef ref) =>
       ref is GoalRecord ? ref : (_goal(ref.id)..pc = ref.pc);
-
-  /// The goals held, in the order they were made.
-  List<GoalRecord> get heldGoals => _goals.goals;
-
-  /// The number of a drain that begins: 1 for the first.
-  int beginDrain() => ++_drains;
-  int _drains = 0;
 
   /// The goal-id counter.  Every goal takes its id from it --- a spawned goal,
   /// a goal run/2 or run/3 activates, a REPL goal, the goal an agent's host
@@ -82,20 +119,7 @@ class GlpRuntime {
   /// before invoking a body kernel, so a kernel (e.g. `self_module`) can reach
   /// its own goal's per-goal state through `rt` without the (rt, args) kernel
   /// signature carrying a goal handle.
-  GoalId? get currentGoalId => _currentGoalId;
-  set currentGoalId(GoalId? g) {
-    _currentGoalId = g;
-    _currentGoal = g == null ? null : _goals.find(g);
-  }
-
-  GoalId? _currentGoalId;
-  GoalRecord? _currentGoal;
-
-  /// The goal being reduced is [g]: [currentGoalId], from its record.
-  void setCurrentGoal(GoalRecord g) {
-    _currentGoalId = g.id;
-    _currentGoal = g;
-  }
+  GoalRecord? currentGoal;
 
   // Timer tracking for wait() guards
   int _pendingTimers = 0;
@@ -119,9 +143,9 @@ class GlpRuntime {
   /// boot settled with the goal unrun.
   void Function(void Function() apply)? waitFiredSink;
 
-  /// The waits whose timer is armed and has not fired ([GoalWait.timer]), for
-  /// [nextWaitFiring].
-  final Set<GoalWait> _armedWaits = Set.identity();
+  /// The records of the goals whose wait's timer is armed and has not fired
+  /// ([GoalRecord.waitTimer]), for [nextWaitFiring].
+  final Set<GoalRecord> _armedWaits = {};
 
   /// The time on the system clock, in milliseconds since the epoch, at which
   /// the earliest armed wait's timer fires; null where none is armed.  A
@@ -131,53 +155,42 @@ class GlpRuntime {
   /// clock.
   int? get nextWaitFiring {
     int? next;
-    for (final wait in _armedWaits) {
-      final at = wait.deadline! - _clockAhead;
+    for (final rec in _armedWaits) {
+      final at = rec.waitDeadline! - _clockAhead;
       if (next == null || at < next) next = at;
     }
     return next;
   }
 
   // Wait state tracking for wait() guards: the reader the timer will signal
-  // is the goal's record's ([GoalRecord.wait]); when the goal resumes,
+  // is the goal's record's ([GoalRecord.waitReader]); when the goal resumes,
   // it checks whether that reader is bound (the timer fired).
 
-  /// The goals suspended, S of the dGLP configuration, in the order they
-  /// suspended.  A goal's record has the suspension it is in
-  /// ([GoalRecord.suspension]), and that has the readers it waits on, its
-  /// suspension set W; the writers' suspension lists have the goals by
-  /// variable (IGLP dglp.tex, Definition "dGLP Transition System"; IGLP
-  /// app:in-heap, Suspension).  Until 2026-12-29 two maps of sets had S by
-  /// reader and by goal besides, written at each suspension and each waking.
-  List<GoalRecord> get _suspendedGoals => [
-        for (final g in _goals.goals)
-          if (g.suspension != null) g
-      ]..sort((a, b) => a.suspension!.seq.compareTo(b.suspension!.seq));
-
-  /// The goals blocked on each reader, the suspended set S by reader: the
-  /// readers in the order they came to have a goal suspended on them, each
-  /// with its goals in the order they suspended.  Made when it is asked for.
+  /// The goals blocked on each reader, the suspended set S by reader (IGLP
+  /// dglp.tex, Definition "dGLP Transition System"), made from the goals'
+  /// own suspension sets ([GoalRecord.waitsOn]) when it is asked for.
   Map<HeapCell, Set<GoalRef>> get suspended {
-    final waiting = _suspendedGoals;
-    final nodes = [
-      for (final g in waiting)
-        for (var n = g.suspension!.readers; n != null; n = n.sibling) n
-    ]..sort((a, b) => a.since.compareTo(b.since));
-    final byReader = <HeapCell, Set<GoalRef>>{
-      for (final n in nodes) n.reader!: <GoalRef>{}
-    };
-    for (final g in waiting) {
-      for (var n = g.suspension!.readers; n != null; n = n.sibling) {
-        byReader[n.reader!]!.add(g);
+    final byReader = <HeapCell, Set<GoalRef>>{};
+    for (final goal in _suspendedGoals) {
+      for (final reader in goal.waitsOn) {
+        (byReader[reader] ??= {}).add(goal);
       }
     }
     return byReader;
   }
 
-  /// Whether some goal is suspended on the reader [cell].
+  Iterable<GoalRecord> get _suspendedGoals =>
+      _goals.where((g) => g.waitsOn.isNotEmpty);
+
+  /// Whether some goal is suspended on the reader [cell]: one on the
+  /// suspension list of the writer its chain ends at.
   bool isSuspendedOn(HeapCell cell) {
-    for (var n = heap.suspensionsOf(cell); n != null; n = n.next) {
-      if (n.armed && identical(n.reader, cell)) return true;
+    final end = heap.derefAddr(cell);
+    final content = end is VarRef ? end.addr.content : null;
+    if (content is! WriterContent) return false;
+    for (var node = content.suspensions; node != null; node = node.next) {
+      final goal = node.record.goal;
+      if (goal is GoalRecord && goal.waitsOn.contains(cell)) return true;
     }
     return false;
   }
@@ -313,13 +326,11 @@ class GlpRuntime {
   /// wait, and fires at once where its time has come.
   void setClock(int t) {
     _clockAhead = t - DateTime.now().millisecondsSinceEpoch;
-    if (_armedWaits.isEmpty) return;
-    for (final rec in _goals.goals) {
-      final wait = rec.wait;
-      final timer = wait?.timer;
-      if (wait == null || timer == null) continue;
+    for (final rec in _goals) {
+      final timer = rec.waitTimer;
+      if (timer == null) continue;
       timer.cancel();
-      wait.timer = _waitTimer(wait.deadline!, wait.fire!);
+      rec.waitTimer = _waitTimer(rec.waitDeadline!, rec.waitFire!);
     }
   }
 
@@ -328,31 +339,31 @@ class GlpRuntime {
     return Timer(Duration(milliseconds: left > 0 ? left : 0), fire);
   }
 
-  /// The wait [wait] ends when the machine's clock reads [deadline]; [fire] is
-  /// run then.
-  void _startWaitTimer(GoalWait wait, int deadline, void Function() fire) {
-    wait.deadline = deadline;
-    wait.fire = fire;
-    wait.timer = _waitTimer(deadline, fire);
-    _armedWaits.add(wait);
+  /// The goal [rec] began a wait ([Runtime.setWaitReader]) that ends when
+  /// the machine's clock reads [deadline]; [fire] is run then.
+  void startWaitTimer(GoalRecord rec, int deadline, void Function() fire) {
+    rec.waitDeadline = deadline;
+    rec.waitFire = fire;
+    rec.waitTimer = _waitTimer(deadline, fire);
+    _armedWaits.add(rec);
   }
 
-  /// Arm the timer of the wait [wait] the goal [goal] began, on the reader
+  /// Arm the timer of the wait of the goal [rec], on the reader [reader]
   /// whose writer is [writer], to fire when the machine's clock reads
   /// [deadline], at once where it reads that or later: the time guards'
   /// suspension does (runner.dart, `_waitOnTimer`), and the restart, for a
   /// wait it restored ([rearmRestoredWaits]).  The timer is pending until its
   /// firing is applied.  Until 2026-12-17 the guards' suspension armed it
   /// itself, and nothing armed a restored wait.
-  void armWait(GoalRecord goal, GoalWait wait, int deadline, HeapCell writer) {
+  void armWait(GoalRecord rec, int deadline, HeapCell writer, HeapCell reader) {
     // Track pending timer
     incrementPendingTimers();
 
     // Start timer that binds writer when it fires.  The goal's record keeps
     // it while it has not fired, so that a goal reduced with another clause,
     // or ended, cancels it ([Runtime.releaseWait]).
-    _startWaitTimer(wait, deadline, () {
-      _waitTimerFired(wait);
+    startWaitTimer(rec, deadline, () {
+      waitTimerFired(rec);
       // The firing: bind the writer, which re-enqueues the goal waiting on the
       // reader, and the timer is no longer pending.  An agent's host applies it
       // as an event of the agent's own, in a cycle of its own after the events
@@ -367,7 +378,7 @@ class GlpRuntime {
       // in an agent the goal it woke waited in the queue for the agent's next
       // event.
       void apply() {
-        if (identical(goal.wait, wait)) {
+        if (rec.waitReader == reader) {
           // Bind writer to 0 (any value works)
           final reactivated = heap.bindVariableConst(writer, 0);
           // Enqueue reactivated goals and clean up suspended map
@@ -409,32 +420,31 @@ class GlpRuntime {
   /// its timer did not survive the termination, and nothing armed it again.
   void rearmRestoredWaits() {
     final restored = [
-      for (final g in _goals.goals)
-        if (g.wait case final w? when w.timer == null) (g, w)
-    ]..sort((a, b) => a.$2.seq.compareTo(b.$2.seq));
-    for (final (rec, wait) in restored) {
-      final reader = wait.reader;
+      for (final g in _goals)
+        if (g.waitReader != null && g.waitTimer == null) g
+    ]..sort((a, b) => a.waitSeq.compareTo(b.waitSeq));
+    for (final rec in restored) {
+      final reader = rec.waitReader!;
       if (heap.isFullyBound(reader)) continue;
       final writer = heap.tryWriterForReader(reader);
       if (writer == null) {
         throw StateError('goal ${rec.id} waits on a timer whose reader has no '
             'writer');
       }
-      armWait(rec, wait, wait.deadline ?? machineNow, writer);
+      armWait(rec, rec.waitDeadline ?? machineNow, writer, reader);
     }
   }
 
-  /// The timer of [wait] fired.
-  void _waitTimerFired(GoalWait wait) {
-    wait.timer = null;
-    wait.deadline = null;
-    wait.fire = null;
-    _armedWaits.remove(wait);
+  /// The timer of [rec]'s wait fired, or is cancelled.
+  void waitTimerFired(GoalRecord rec) {
+    rec.waitTimer = null;
+    rec.waitDeadline = null;
+    rec.waitFire = null;
+    _armedWaits.remove(rec);
   }
 
-  /// The wait of the goal [goal], if it began one, is over though its timer
-  /// has not fired: the goal was reduced with a clause that does not wait on
-  /// it, or ended.
+  /// The wait of the goal [rec] is over though its timer has not fired:
+  /// the goal was reduced with a clause that does not wait on it, or ended.
   /// The timer is cancelled and no longer pending, and the wait's reader is
   /// forgotten.  wait(D) "suspends for D milliseconds then succeeds" and
   /// wait_until(T) "suspends until the current time is at or past timestamp
@@ -445,24 +455,21 @@ class GlpRuntime {
   /// tick(_, 1) :- wait(20000) | true., its stream closed after a second,
   /// answered after twenty-one (GSA #5, Code_inbox 2026-11-12 09:46 UTC,
   /// play_sovereign waiting on a wait_until of the next day).
-  void releaseWait(GoalRecord goal) {
-    final wait = goal.wait;
-    if (wait != null) _releaseWait(goal, wait);
-  }
-
-  void _releaseWait(GoalRecord goal, GoalWait wait) {
-    final timer = wait.timer;
+  void releaseWait(GoalRecord rec) {
+    final timer = rec.waitTimer;
     if (timer != null) {
       timer.cancel();
-      _waitTimerFired(wait);
+      waitTimerFired(rec);
       decrementPendingTimers();
     }
-    goal.wait = null;
+    rec.waitReader = null;
   }
 
-  /// The wait goal [goal] begins, on the reader [reader].
-  GoalWait beginWait(GoalRecord goal, HeapCell reader) =>
-      goal.wait = GoalWait(reader, ++_goalSeq);
+  /// Set wait state for a goal
+  void setWaitReader(GoalRecord rec, HeapCell readerId) {
+    if (rec.waitReader == null) rec.waitSeq = ++_goalSeq;
+    rec.waitReader = readerId;
+  }
 
   // when_idle (GLP-Spec appendix-guards.tex at e3a8d52, the time guards):
   // "when_idle suspends while the machine has a Reduce or a Communicate to
@@ -634,51 +641,29 @@ class GlpRuntime {
   }
 
   /// Suspend goal using FCP-exact shared suspension records
-  void suspendGoalFCP({
-    required int goalId,
-    required int kappa,
-    required Set<HeapCell> readerVarIds,
-  }) {
-    suspendGoal(_goal(goalId), kappa, CellSet()..addAll(readerVarIds));
+  void suspendGoalFCP(GoalRecord goal, Set<HeapCell> readerVarIds) {
+    goal.waitsOn = readerVarIds.toList(growable: false);
+    SuspendOps.suspendGoalFCP(
+        heap: heap, goal: goal, readerVarIds: readerVarIds);
   }
 
-  /// Suspend the goal [goal], to go on at [kappa], on [readerVarIds]: one
-  /// record, with a node for each reader, on the list of the writer of its
-  /// variable (IGLP app:in-heap, Suspension).
-  void suspendGoal(GoalRecord goal, int kappa, CellSet readerVarIds) {
-    goal.pc = kappa;
-    final record = SuspensionRecord.of(goal, ++_goalSeq);
-    SuspensionListNode? last;
-    for (var i = 0; i < readerVarIds.length; i++) {
-      final reader = readerVarIds.cellAt(i);
-      final node = SuspensionListNode(record, reader);
-      heap.suspendNode(node, ++_goalSeq);
-      if (last == null) {
-        record.readers = node;
-      } else {
-        last.sibling = node;
-      }
-      last = node;
-    }
-    goal.suspension = record;
-  }
-
-  /// One tail reduction of goal [g] spends one of its tail budget: true at
+  /// One tail reduction of goal [rec] spends one of its tail budget: true at
   /// zero, when the scheduler yields and the budget is reset to
   /// [tailRecursionBudgetInit].
-  bool tailReduce(GoalId g) => tailReduceGoal(_goal(g));
-
-  /// [tailReduce] of the goal [goal].
-  bool tailReduceGoal(GoalRecord goal) {
-    final tail =
-        goal.tail ??= TailBudget(tailRecursionBudgetInit, ++_goalSeq);
-    final next = tail.left <= 0 ? 0 : tail.left - 1;
-    tail.left = next == 0 ? tailRecursionBudgetInit : next;
-    return next == 0;
+  bool tailReduce(GoalRecord rec) {
+    final current = rec.budget ?? tailRecursionBudgetInit;
+    final next = (current <= 0) ? 0 : current - 1;
+    if (rec.budget == null) rec.budgetSeq = ++_goalSeq;
+    if (next == 0) {
+      rec.budget = tailRecursionBudgetInit;
+      return true;
+    } else {
+      rec.budget = next;
+      return false;
+    }
   }
 
-  int budgetOf(GoalId g) =>
-      goalRecordOf(g)?.tail?.left ?? tailRecursionBudgetInit;
+  int budgetOf(GoalRecord goal) => goal.budget ?? tailRecursionBudgetInit;
 
   void setGoalEnv(GoalId g, CallEnv env) {
     _goal(g).env = env;
@@ -686,14 +671,11 @@ class GlpRuntime {
 
   CallEnv? getGoalEnv(GoalId g) => goalRecordOf(g)?.env;
 
-  /// A new goal, of the next id: its registers [env], its program counter
-  /// [pc], and no program or module set on the record returned.  The caller
-  /// puts it in the queue.
-  GoalRecord addGoal(CallEnv env, Pc pc) {
-    final goal = GoalRecord(nextGoalId++, pc)..env = env;
-    _goals.add(goal);
-    return goal;
-  }
+  /// A new goal, of the next id, its registers [env], to go on at [pc]: what a
+  /// spawn makes in one step, setting its program and module on the record it
+  /// returns.
+  GoalRecord addGoal(CallEnv env, Pc pc) =>
+      _add(GoalRecord(nextGoalId++, pc)..env = env);
 
   /// Goal [g] has ended: it reduced with no goal of its body continuing it, or
   /// it failed.  It is no longer in the queue or the suspended set (dGLP
@@ -703,19 +685,19 @@ class GlpRuntime {
   /// 2026-10-02 they were kept for the whole run, some 500 bytes a goal: 1.6
   /// of the 5 GB live at the end of a year of sGLP's 100-agent social graph.
   ///
-  /// The record lets go of its arguments, though nothing holds the record: once
-  /// the collector has moved it to its old space, a record with arguments keeps
-  /// all that they lead to, as a stream's later elements, until the old space
-  /// is collected.
-  void goalEnded(GoalRecord g) {
-    releaseWait(g);
-    if (_widowed.isNotEmpty) _widowed.remove(g.id);
-    _goals.remove(g);
-    g.env = null;
+  /// The record lets go of its arguments, though nothing holds the record: one
+  /// that the collector has moved to its old space keeps all they lead to, as
+  /// a stream's later elements, until the old space is collected.
+  void goalEnded(GoalRecord goal) {
+    releaseWait(goal);
+    if (_widowed.isNotEmpty) _widowed.remove(goal.id);
+    goal
+      ..unlink()
+      ..env = null;
   }
 
   void setGoalProgram(GoalId g, Object? program) {
-    _goal(g).program = program;
+    _goal(g).setProgram(program);
   }
 
   Object? getGoalProgram(GoalId g) => goalRecordOf(g)?.program;
@@ -723,7 +705,7 @@ class GlpRuntime {
   /// Set the module VALUE a goal runs (its ModuleTerm) — read back by
   /// `self_module`, inherited by spawned children.
   void setGoalModule(GoalId g, Object? module) {
-    _goal(g).module = module;
+    _goal(g).setModule(module);
   }
 
   /// Get the module VALUE a goal runs (its ModuleTerm), or null if unset.
@@ -752,14 +734,7 @@ class GlpRuntime {
   /// cycles (IGLP, "Persistence"), so the moment within a cycle at which the
   /// goal leaves [suspended] is not observed.
   void enqueueReactivatedGoal(GoalRef goal) {
-    // A suspension made with an id alone, by a test, names no record.
-    final record = goal is GoalRecord ? goal : goalRecordOf(goal.id);
-    final suspension = record?.suspension;
-    if (suspension != null) {
-      record!.suspension = null;
-      suspension.leaveReaders();
-    }
-    gq.enqueue(goal);
+    gq.enqueue(goalOf(goal)..waitsOn = const []);
   }
 
   // ===========================================================================
@@ -772,7 +747,7 @@ class GlpRuntime {
   /// counter and the heap's serial counter; F, the failed goals, as text; the
   /// queue A in order; each goal held, queued or suspended, with its argument
   /// registers, its program and module and its tail budget; the suspended
-  /// goals S, by reader and by goal, in the order they suspended (the
+  /// goals S, by reader and by goal (the
   /// suspension lists themselves are on the writer cells the state writes);
   /// the goals waiting on a timer, each with its wait's deadline, or on
   /// when_idle; and the declared places.
@@ -797,7 +772,7 @@ class GlpRuntime {
     // In a scan for widowed_writer/1 and widowed_reader/1 the goal being reduced is left out
     // ([StateWriter.scan], exceptGoal): its own arguments are no occurrence.
     final withEnv = [
-      for (final g in _goals.goals)
+      for (final g in _goals)
         if (g.env != null && g.id != w.exceptGoal) g
     ];
     w.uint(withEnv.length);
@@ -810,7 +785,7 @@ class GlpRuntime {
         w.term(arg);
       }
     }
-    final withProgram = [for (final g in _goals.goals) if (g.hasProgram) g];
+    final withProgram = [for (final g in _goals) if (g.hasProgram) g];
     w.uint(withProgram.length);
     for (final g in withProgram) {
       final program = g.program;
@@ -821,7 +796,7 @@ class GlpRuntime {
       w.uint(g.id);
       w.optStr(program as String?);
     }
-    final withModule = [for (final g in _goals.goals) if (g.hasModule) g];
+    final withModule = [for (final g in _goals) if (g.hasModule) g];
     w.uint(withModule.length);
     for (final g in withModule) {
       final module = g.module;
@@ -832,14 +807,12 @@ class GlpRuntime {
       w.uint(g.id);
       w.module(module as ModuleTerm?);
     }
-    final withBudget = [
-      for (final g in _goals.goals)
-        if (g.tail case final t?) (g.id, t)
-    ]..sort((a, b) => a.$2.seq.compareTo(b.$2.seq));
+    final withBudget = [for (final g in _goals) if (g.budget != null) g]
+      ..sort((a, b) => a.budgetSeq.compareTo(b.budgetSeq));
     w.uint(withBudget.length);
-    for (final (id, tail) in withBudget) {
-      w.uint(id);
-      w.uint(tail.left);
+    for (final g in withBudget) {
+      w.uint(g.id);
+      w.uint(g.budget!);
     }
     final byReader = suspended;
     w.uint(byReader.length);
@@ -850,30 +823,24 @@ class GlpRuntime {
         w.goalRef(g);
       }
     }
-    final waiting = _suspendedGoals;
-    w.uint(waiting.length);
-    for (final g in waiting) {
-      w.goalRef(g);
-      final readers = [
-        for (var n = g.suspension!.readers; n != null; n = n.sibling) n.reader!
-      ];
-      w.uint(readers.length);
-      for (final r in readers) {
+    w.uint(_suspendedGoals.length);
+    for (final goal in _suspendedGoals) {
+      w.goalRef(goal);
+      w.uint(goal.waitsOn.length);
+      for (final r in goal.waitsOn) {
         w.cell(r);
       }
     }
-    final withWait = [
-      for (final g in _goals.goals)
-        if (g.wait case final wait?) (g.id, wait)
-    ]..sort((a, b) => a.$2.seq.compareTo(b.$2.seq));
+    final withWait = [for (final g in _goals) if (g.waitReader != null) g]
+      ..sort((a, b) => a.waitSeq.compareTo(b.waitSeq));
     w.uint(withWait.length);
-    for (final (id, wait) in withWait) {
-      w.uint(id);
-      w.cell(wait.reader);
+    for (final g in withWait) {
+      w.uint(g.id);
+      w.cell(g.waitReader!);
       // The wait's deadline, which a restart re-arms its timer from; none
       // where the timer fired and its firing is not yet applied
       // ([rearmRestoredWaits]; GLP Task 5a, requirement 5, 2026-12-17).
-      w.optSint(wait.deadline);
+      w.optSint(g.waitDeadline);
     }
     w.uint(_idleWaits.length);
     for (final MapEntry(key: id, value: pair) in _idleWaits.entries) {
@@ -912,20 +879,19 @@ class GlpRuntime {
       throw StateError('an agent\'s state is restored into a runtime that '
           'already holds goals');
     }
+    GoalRecord goal(GoalId id) {
+      final record = r.goal(id);
+      return record.list == null ? _add(record) : record;
+    }
+
     nextGoalId = r.uint();
     heap.HP = r.uint();
     failedGoals
       ..clear()
       ..addAll([for (var i = r.uint(); i > 0; i--) r.str()]);
-    final queued = [for (var i = r.uint(); i > 0; i--) r.goalRef()];
-    // The goals restored, by id.
-    final byId = <GoalId, GoalRecord>{};
-    GoalRecord goal(GoalId id) => byId[id] ??= _goal(id);
-    GoalRef held(GoalRef g) {
-      final rec = byId[g.id];
-      return rec == null ? g : (rec..pc = g.pc);
+    for (var i = r.uint(); i > 0; i--) {
+      gq.enqueue(r.goalRef());
     }
-
     for (var i = r.uint(); i > 0; i--) {
       final id = r.uint();
       final args = <int, Term>{};
@@ -937,68 +903,35 @@ class GlpRuntime {
     }
     for (var i = r.uint(); i > 0; i--) {
       final id = r.uint();
-      goal(id).program = r.optStr();
+      goal(id).setProgram(r.optStr());
     }
     for (var i = r.uint(); i > 0; i--) {
       final id = r.uint();
-      goal(id).module = r.module();
+      goal(id).setModule(r.module());
     }
     for (var i = r.uint(); i > 0; i--) {
       final id = r.uint();
-      goal(id).tail = TailBudget(r.uint(), ++_goalSeq);
+      goal(id)
+        ..budget = r.uint()
+        ..budgetSeq = ++_goalSeq;
     }
-    for (final g in queued) {
-      gq.enqueue(held(g));
-    }
-    // The suspended goals.  The writers' lists were read with the cells, each
-    // node with its record and no reader; here each node gets its reader and
-    // its record the goal's.
-    final nodes = <(GoalId, HeapCell), SuspensionListNode>{};
-    final sinceOf = <HeapCell, int>{};
+    // The suspended goals by reader are what the goals' own readers make.
     for (var i = r.uint(); i > 0; i--) {
-      final reader = r.cell();
-      final since = sinceOf[reader] = ++_goalSeq;
-      final ids = {for (var j = r.uint(); j > 0; j--) r.goalRef().id};
-      for (var n = heap.suspensionsOf(reader);
-          n != null && ids.isNotEmpty;
-          n = n.next) {
-        final id = n.goalId;
-        if (id == null || n.reader != null || !ids.remove(id)) continue;
-        nodes[(id, reader)] = n
-          ..reader = reader
-          ..since = since;
+      r.cell();
+      for (var j = r.uint(); j > 0; j--) {
+        r.goalRef();
       }
     }
     for (var i = r.uint(); i > 0; i--) {
-      final ref = r.goalRef();
-      final waiting = goal(ref.id)..pc = ref.pc;
-      final on = [for (var j = r.uint(); j > 0; j--) r.cell()];
-      SuspensionRecord? record;
-      for (final reader in on) {
-        record ??= nodes[(ref.id, reader)]?.record;
-      }
-      record ??= SuspensionRecord.of(waiting, 0);
-      record
-        ..goal = waiting
-        ..seq = ++_goalSeq;
-      SuspensionListNode? last;
-      for (final reader in on) {
-        final node = nodes[(ref.id, reader)] ??
-            SuspensionListNode(record, reader, sinceOf[reader] ?? ++_goalSeq);
-        if (last == null) {
-          record.readers = node;
-        } else {
-          last.sibling = node;
-        }
-        last = node;
-      }
-      waiting.suspension = record;
+      r.goalRef().waitsOn = [for (var j = r.uint(); j > 0; j--) r.cell()];
     }
     for (var i = r.uint(); i > 0; i--) {
       final id = r.uint();
-      goal(id).wait = GoalWait(r.cell(), ++_goalSeq)
+      goal(id)
+        ..waitReader = r.cell()
         // A state of version 8 or 9 kept no deadline: its waits are due.
-        ..deadline = r.version < 10 ? null : r.optSint();
+        ..waitDeadline = r.version < 10 ? null : r.optSint()
+        ..waitSeq = ++_goalSeq;
     }
     for (var i = r.uint(); i > 0; i--) {
       final id = r.uint();
@@ -1022,7 +955,7 @@ class GlpRuntime {
   /// The goals held, by id, and the program key each runs: what a restarted
   /// agent's host makes runners for.
   Map<GoalId, Object?> get goalPrograms => Map.unmodifiable({
-        for (final g in _goals.goals)
+        for (final g in _goals)
           if (g.hasProgram) g.id: g.program,
       });
 

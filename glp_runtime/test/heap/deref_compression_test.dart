@@ -11,6 +11,7 @@
 library;
 
 import 'package:glp_runtime/runtime/heap_fcp.dart';
+import 'package:glp_runtime/runtime/machine_state.dart';
 import 'package:glp_runtime/runtime/suspension.dart';
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:test/test.dart';
@@ -128,7 +129,7 @@ void main() {
     final heap = HeapFCP();
     final pairs = _chain(heap, 6);
     final (lastWriter, lastReader) = pairs.last;
-    heap.suspendOnWriter(lastWriter, SuspensionRecord(1, 0));
+    heap.suspendOnWriter(lastWriter, SuspensionRecord(GoalRef(1, 0)));
     final suspended = lastWriter.content;
     expect(suspended, isA<WriterContent>());
     final start = pairs.first.$1;

@@ -19,8 +19,7 @@ void main() {
     // Suspend goal g on reader with restart point kappa
     SuspendOps.suspendGoalFCP(
       heap: heap,
-      goalId: g,
-      kappa: kappa,
+      goal: GoalRef(g, kappa),
       readerVarIds: {readerAddr},
     );
 

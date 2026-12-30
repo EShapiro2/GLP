@@ -7,8 +7,8 @@ typedef Pc = int;        // program counter
 /// A reference to a goal scheduled to run at a PC.
 class GoalRef {
   final GoalId id;
-  final Pc pc;
-  const GoalRef(this.id, this.pc);
+  Pc pc;
+  GoalRef(this.id, this.pc);
 
   @override
   bool operator ==(Object other) =>

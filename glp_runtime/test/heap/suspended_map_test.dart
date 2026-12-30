@@ -57,11 +57,15 @@ class _Reference {
   }
 }
 
-/// The map's readers in order, each with its goals in order, a goal written
-/// `id@pc`.
+/// The map's readers in the order of their cells, each with its goals in the
+/// order of their ids, a goal written `id@pc`.
 List<List<Object>> _entries(Map<HeapCell, Set<GoalRef>> map) => [
-      for (final e in map.entries)
-        [e.key, for (final g in e.value) '${g.id}@${g.pc}']
+      for (final r in map.keys.toList()..sort((a, b) => a.id.compareTo(b.id)))
+        [
+          r,
+          for (final g in map[r]!.toList()..sort((a, b) => a.id.compareTo(b.id)))
+            '${g.id}@${g.pc}'
+        ]
     ];
 
 final _root = File('../programs/self.glp').absolute.path;
@@ -134,8 +138,7 @@ void main() {
         for (var k = 0; k <= rnd.nextInt(3); k++)
           pool[rnd.nextInt(pool.length)].$2
       };
-      rt.suspendGoalFCP(
-          goalId: goal.id, kappa: goal.pc, readerVarIds: readers);
+      rt.suspendGoalFCP(rt.goalOf(goal), readers);
       ref.suspend(goal, readers);
     }
 
@@ -177,12 +180,12 @@ void main() {
     final (w1, r1) = rt.heap.allocateVariable();
     final (_, r2) = rt.heap.allocateVariable();
     final (_, r3) = rt.heap.allocateVariable();
-    rt.suspendGoalFCP(goalId: 1, kappa: 7, readerVarIds: {r1, r2});
-    rt.suspendGoalFCP(goalId: 2, kappa: 7, readerVarIds: {r2, r3});
+    rt.suspendGoalFCP(rt.goalOf(GoalRef(1, 7)), {r1, r2});
+    rt.suspendGoalFCP(rt.goalOf(GoalRef(2, 7)), {r2, r3});
     for (final a in rt.heap.bindWriterConst(w1, 0)) {
       rt.enqueueReactivatedGoal(a);
     }
-    expect(rt.gq.items.toList(), [const GoalRef(1, 7)]);
+    expect(rt.gq.items.toList(), [GoalRef(1, 7)]);
     expect(_entries(rt.suspended), [
       [r2, '2@7'],
       [r3, '2@7'],

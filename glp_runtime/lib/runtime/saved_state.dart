@@ -32,6 +32,7 @@ import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 
 import 'heap_fcp.dart';
 import 'machine_state.dart';
+import 'runtime.dart' show GoalRecord;
 import 'suspension.dart';
 import 'terms.dart';
 
@@ -541,9 +542,9 @@ class StateWriter {
     final records = _records.keys.toList();
     out.uint(records.length);
     for (final r in records) {
-      final g = r.goalId;
-      out.uint(g == null ? 0 : g + 1);
-      out.uint(r.resumePC);
+      final g = r.goal;
+      out.uint(g == null ? 0 : g.id + 1);
+      out.uint(g == null ? 0 : g.pc);
     }
 
     // Mutual references: their own id and their tail writer.
@@ -585,6 +586,7 @@ class StateReader {
 
   final Map<int, HeapCell> _cellsById = {};
   final Set<int> _defined = {};
+  final Map<int, GoalRecord> _goals = {};
   late final List<SuspensionRecord> _records;
   late final List<ModuleTerm> _modules;
   late final List<MutualRefTerm> _mutualRefs;
@@ -594,9 +596,9 @@ class StateReader {
   /// local state is then restored under the new version"), the program
   /// counter in the new version's code of a goal [goalId] whose program
   /// counter in the code the state was saved under is [pc], applied to every
-  /// goal and suspension record read; a disarmed record's [goalId] is null.
+  /// goal and suspension record read.
   /// Null where the state is restored under the code it was saved under.
-  final int Function(int? goalId, int pc)? programCounter;
+  final int Function(int goalId, int pc)? programCounter;
 
   StateReader(Uint8List bytes, {this.programCounter}) : _in = _In(bytes) {
     for (final b in savedStateMagic) {
@@ -653,9 +655,8 @@ class StateReader {
     _records = [];
     for (var i = 0; i < recordCount; i++) {
       final g = _in.uint();
-      final goal = g == 0 ? null : g - 1;
       final pc = _in.uint();
-      _records.add(SuspensionRecord(goal, _pc(goal, pc)));
+      _records.add(SuspensionRecord(g == 0 ? null : _goalAt(g - 1, pc)));
     }
 
     final refCount = _in.uint();
@@ -812,15 +813,13 @@ class StateReader {
   HeapCell cell() => _cellOf(_in.uint());
   HeapCell? optCell() => boolean() ? cell() : null;
   Term term() => _term();
-  GoalRef goalRef() {
-    final id = _in.uint();
-    return GoalRef(id, _pc(id, _in.uint()));
-  }
+  GoalRecord goalRef() => _goalAt(_in.uint(), _in.uint());
 
-  int _pc(int? goal, int pc) {
-    final map = programCounter;
-    return map == null ? pc : map(goal, pc);
-  }
+  /// The record of goal [id], the one every reference to it is read as.
+  GoalRecord goal(int id) => _goals[id] ??= GoalRecord(id, 0);
+
+  GoalRecord _goalAt(int id, int pc) =>
+      goal(id)..pc = programCounter?.call(id, pc) ?? pc;
 
   ModuleTerm? module() {
     if (!boolean()) return null;

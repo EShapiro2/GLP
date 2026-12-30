@@ -956,7 +956,6 @@ class AgentRuntime {
             : Artefact.compiledIdentityOf(
                 (savedApp.artefact as Artefact).toBytes()),
         programCounter: (goal, pc) {
-          if (goal == null) return pc; // a disarmed record is never woken
           final key = programs[goal];
           if (key is String && key.startsWith('module:')) return pc;
           final entry = entries[pc];
@@ -1088,7 +1087,7 @@ class AgentRuntime {
   void _restore(Uint8List bytes,
       {Uint8List? savedUnder,
       Uint8List? savedAppModule,
-      int Function(int? goal, int pc)? programCounter}) {
+      int Function(int goal, int pc)? programCounter}) {
     final r = StateReader(bytes, programCounter: programCounter);
     if (r.agentName != name) {
       throw SavedStateOfAnotherAgent('the saved state is agent '
