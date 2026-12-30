@@ -1,5 +1,6 @@
 //! A run (mesh_acts.py's `simulate`): the social graph as Befriend leaves it, the persons' events (each follower
-//! wakes at rate 1 per hour and, while she does not follow, asks to Follow through a friend drawn at random; the
+//! wakes at rate 1 per hour and, while she does not follow, asks to Follow through a friend drawn at random, who
+//! first introduces the author to her where the friend knows the author and Follow needs it; the
 //! author posts a day apart on average; or an sGLP run's own follows and posts, replayed), the platform run to
 //! quiescence after each, and phones going off while the mesh forms.
 
@@ -164,7 +165,7 @@ pub fn simulate(pf: &mut Platform, g: &Graph, mut cfg: RunConfig) -> Run {
         }
     }
     let n_fol = cfg.followers.len();
-    let (post, follow) = (pf.voc.post, pf.voc.follow);
+    let post = pf.voc.post;
     let mut run = Run {
         events: 0, attempt_order: Vec::new(), attempts: Vec::new(), refused_order: Vec::new(),
         refused: vec![0; n + 1], posted: Vec::new(), crashed: None, wall: 0.0,
@@ -226,7 +227,7 @@ pub fn simulate(pf: &mut Platform, g: &Graph, mut cfg: RunConfig) -> Run {
                 }
                 n_att[u as usize] += 1;
                 run.attempts.push((u, bb, t));
-                if pf.will(follow, &[("Alice", u), ("Bob", bb), ("Dave", author)], t) {
+                if pf.will_follow(u, bb, t) {
                     following[u as usize] = true;
                 } else {
                     if run.refused[u as usize] == 0 {

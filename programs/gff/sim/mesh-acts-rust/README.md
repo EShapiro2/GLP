@@ -26,6 +26,7 @@ Program: `src/bin/dump_contract.rs` (the record as `contract::load` compiles it)
 ### Reusing it
 - **A new version of Mesh Feeds:** nothing to change. The core reads every act from the printed schemas, as `mesh_acts.py` does: pass its record with `--record`. It was checked on five versions of the contract on the way to the one in `programs/gff`.
 - **A contract with other predicates or acts:** `schema::Vocab` is the one place that names Feeds' and Mesh Feeds' predicates (knows, friend, pointer, item, item_from, follows, left, asking, link_request, owes) and willed acts (Post, Follow, Unfollow, Labeled unpoint). A predicate the contract lacks is `None`; a measure that reads it finds nothing, and a scenario that needs a missing act says so. The run's own events (who follows through whom, who posts) are in `simulate::simulate`.
+- **The introduction to the author:** where the record's Follow needs `knows(Alice,Dave)` (Mesh Following:1 since 28.12.2026), the friend she follows through first introduces the author to her, if he knows him (Introduce, Knowledge:3; `Platform::will_follow`), as the plays of Mesh Feeds do. Both persons are taken to approve, and it is not counted among the acts. A record whose Follow does not need it runs as before.
 - **A new scenario:** a function in `scenarios.rs` with the platform's API (`will` an act by its roles' names, `run` to quiescence, `set_off`, `add_agent`), a measure in `measures.rs`, and a line in `../feeds-sim`'s `gff_mesh`.
 - **Limits:** at most 63 predicates, 5 variables in an act no one wills (`KEYV`), 8 in any act, atoms of at most four arguments, and agent numbers below 2³⁰.
 
@@ -34,7 +35,7 @@ Program: `src/bin/dump_contract.rs` (the record as `contract::load` compiles it)
 cargo build --release
 target/release/dump_contract ../records/Mesh-Feeds 3      # the record as the core compiles it
 ```
-`cargo test` checks that Unfollow's `~asked_link(Alice,_,Dave)` removes every such atom (`tests/unfollow.rs`).  Runs are made through `../feeds-sim` (`gff_run`, `gff_mesh`, `gff_replay`).  Half demand at a million on Watts–Strogatz: with graph seed 3 the cascade dies near the author (almost no followers at pmille 304–330). Seeds 4–6 give 45–47% at 304 and 55% at 316, so seed 4 at 308 is about half.
+`cargo test` checks that Unfollow's `~asked_link(Alice,_,Dave)` removes every such atom (`tests/unfollow.rs`), and that a friend who knows the author, and only such a friend, introduces him (`tests/introduce.rs`).  Runs are made through `../feeds-sim` (`gff_run`, `gff_mesh`, `gff_replay`).  Half demand at a million on Watts–Strogatz: with graph seed 3 the cascade dies near the author (almost no followers at pmille 304–330). Seeds 4–6 give 45–47% at 304 and 55% at 316, so seed 4 at 308 is about half.
 
 ## Checked
 Through the Python driver, comparing jsons field by field (the jsons are not in this repository). Each case below equals the Python model's json (wall time aside), and where stdout was compared, its stdout too:

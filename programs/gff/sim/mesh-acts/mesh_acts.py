@@ -16,7 +16,8 @@ start the social graph is there (as in pysim.py): for each friendship knows, fri
 
 The persons (feeds_topology.glp.in, as the sGLP source of the mesh runs has them).  Each follower wakes at rate 1 per
 hour and, while it does not follow the author's feed, proposes Follow through a friend drawn uniformly (a willed act:
-committed or refused at once, no person's approval needed).  The author posts its items a day apart on average.
+committed or refused at once, no person's approval needed).  Where Follow needs that the follower knows the author, that
+friend first introduces the author to it, if the friend knows the author (Introduce, Knowledge:3).  The author posts its items a day apart on average.
 Everyone else does nothing by will.
 
 The platform.  An act whose schema is guarded by no one is taken by the platform: an agent proposes it whenever its own
@@ -436,6 +437,18 @@ class Platform:
             self.on_commit(sc, b, t)
         return True
 
+    def will_follow(self, u, bb, t):
+        """U proposes to follow the author through BB, who first introduces the author to U (Introduce, Knowledge:3),
+        as the plays of Mesh Feeds do: only where Follow needs that Alice knows Dave (Mesh Following:1 since
+        2026-12-28).  Both persons are taken to approve; the introduction is not counted among the acts."""
+        st, a = self.st, self.author
+        if any(x.pred == 'knows' and not x.neg and x.args == ['Alice', 'Dave'] for x in self.by_name['follow'].parts['Alice']) \
+                and not {u, bb} & self.offline and u != a and not st.has(u, 'knows', (a,)) \
+                and st.has(bb, 'knows', (a,)) and st.has(u, 'knows', (bb,)) and st.has(bb, 'knows', (u,)):
+            st.add(u, 'knows', (a,))
+            self.touch({u})
+        return self.willed('follow', {'Alice': u, 'Bob': bb, 'Dave': a}, t)
+
 # ---------------------------------------------------------------------------
 # A run
 
@@ -524,7 +537,7 @@ def simulate(schemas, n, edges, author, roles, rng, days=5.0, items=3, start=0.0
                     continue
                 bb = adj[u][rng.randrange(len(adj[u]))]
             attempts[u].append((t, bb))
-            if pf.willed('follow', {'Alice': u, 'Bob': bb, 'Dave': author}, t):
+            if pf.will_follow(u, bb, t):
                 following.add(u)
             else:
                 refused[u] += 1
@@ -875,7 +888,7 @@ def churn(pf, st, n, author, adj, rng, mode, turnover, marks, t, trials=20, drop
         fr = sorted(adj[w])
         ok = False
         for _ in range(48):
-            if pf.willed('follow', {'Alice': w, 'Bob': fr[rng.randrange(len(fr))], 'Dave': author}, t):
+            if pf.will_follow(w, fr[rng.randrange(len(fr))], t):
                 ok = True
                 break
         pf.run(t)

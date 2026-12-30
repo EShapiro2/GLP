@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use crate::hash::{FMap, FSet};
 use crate::matching::{candidates, part_fails, Key};
 use crate::rng::PyRandom;
-use crate::schema::{tup_of, Bind, Names, Schema, Vocab, NONE};
+use crate::schema::{tup_of, Arg, Bind, Names, Schema, Vocab, NONE, PAD};
 use crate::state::State;
 
 /// In `dirty`: every predicate of the agent may have changed.
@@ -618,6 +618,35 @@ impl Platform {
             b[self.sch[si].need_var(r)] = v;
         }
         self.willed(si, &b, t)
+    }
+
+    /// Whether Follow needs that Alice knows Dave (Mesh Following:1 since 2026-12-28; the versions before it do not).
+    fn follow_needs_the_author_known(&self) -> bool {
+        let sc = &self.sch[self.voc.follow];
+        let (alice, dave) = (sc.need_var("Alice"), sc.need_var("Dave"));
+        sc.part(alice).iter().any(|a| {
+            a.pred == self.voc.knows && !a.neg && matches!(a.rest.first(), Some(Arg::Var(v)) if *v as usize == dave)
+        })
+    }
+
+    /// Bob introduces the author to Alice before she follows, as the plays of Mesh Feeds do (Introduce, Knowledge:3:
+    /// Alice and Bob know each other, and Bob knows the author).  Only where Follow needs it, so that a record of an
+    /// earlier version gives the run it gave.  Both persons are taken to approve; it is not counted among the acts.
+    fn introduce_author(&mut self, alice: u32, bob: u32) {
+        let (knows, a) = (self.voc.knows, self.author);
+        let kn = |x: u32, y: u32| self.st.has(x, knows, &[y, PAD, PAD]);
+        if self.is_off(alice) || self.is_off(bob) || alice == a || kn(alice, a)
+            || !(kn(bob, a) && kn(alice, bob) && kn(bob, alice)) || !self.follow_needs_the_author_known() {
+            return;
+        }
+        self.st.add(alice, knows, [a, PAD, PAD]);
+        self.touch(&[(alice, 1 << knows)]);
+    }
+
+    /// Alice proposes to follow the author through Bob, who first introduces the author to her.
+    pub fn will_follow(&mut self, alice: u32, bob: u32, t: f64) -> bool {
+        self.introduce_author(alice, bob);
+        self.will(self.voc.follow, &[("Alice", alice), ("Bob", bob), ("Dave", self.author)], t)
     }
 
     /// Bytes held by the platform's own tables (capacities), for the memory report.

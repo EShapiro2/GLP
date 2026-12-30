@@ -119,7 +119,7 @@ pub fn churn(pf: &mut Platform, g: &mut Graph, n: usize, rng: &mut PyRandom, c: 
     let mut snaps: Vec<(usize, J)> = Vec::new();
     let mut failed = 0usize;
     let before = pf.stats.clone();
-    let (unfollow, follow) = (pf.voc.unfollow, pf.voc.follow);
+    let unfollow = pf.voc.unfollow;
     for e in 0..=total {
         if let Some(&(_, i)) = want.iter().find(|w| w.0 == e) {
             let sn = snapshot(pf, pf.agents(), rng, c.trials, sum);
@@ -169,7 +169,7 @@ pub fn churn(pf: &mut Platform, g: &mut Graph, n: usize, rng: &mut PyRandom, c: 
         let mut ok = false;
         for _ in 0..48 {
             let b = fr[rng.randbelow(fr.len())];
-            if pf.will(follow, &[("Alice", w), ("Bob", b), ("Dave", a)], t) {
+            if pf.will_follow(w, b, t) {
                 ok = true;
                 break;
             }

@@ -58,7 +58,7 @@ python3 run_failures.py failures/                          # leaving and lost ph
 2. Run it: `python3 mesh_acts.py <dir>/<File> ...`, or in the matrix `--record v8=<dir>/<File> --versions feeds,mesh,v8` (the name may not contain `-`).
 
 What is specific to Mesh Feeds and needs changing for a contract with other acts or predicates:
-- `mesh_acts.py` takes the people's own acts as Feeds' `follow(Alice, Bob, Dave)` and `post(Alice, Item)`, and reads joining and receipts from `pointer` and `item_from` atoms (`simulate`, `on_commit`).
+- `mesh_acts.py` takes the people's own acts as Feeds' `follow(Alice, Bob, Dave)` and `post(Alice, Item)`, and reads joining and receipts from `pointer` and `item_from` atoms (`simulate`, `on_commit`). Where Follow needs `knows(Alice, Dave)`, the friend followed through first introduces the author (`Platform.will_follow`), as in `mesh-acts-rust`.
 - `Schema.binders` binds the request predicates first (`link_request`, `walk_request`, `item`, `follows`, `left`). This only makes the search for candidates faster.
 - `run_mesh_matrix.py` counts the acts in `MEMBERSHIP` as building the mesh and those in `DELIVERY` as delivering; a new act name must be added there to be counted in the table (`acts_by_cell.py` lists every act anyway).
 - Mesh Feeds' Unfollow ends a state of no one (`asked_link(Alice, _, Dave)`), so `State.remove`, here and in `mesh-acts-rust`, ends every tuple that matches one with a wildcard. Another contract's removals with `_` work the same way.
