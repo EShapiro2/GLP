@@ -226,6 +226,9 @@ RULES = [
     ('Distrust', 'logic-pragmas.txt', 'Distrust extends Friendship.', 'Distrust is a subcontract of Friendship.'),
     ('Forwarding', 'contract.txt', 'Signing inherits from Friendship.', 'Signing is a subcontract of Friendship.'),
     ('Forwarding', 'logic-pragmas.txt', 'Signing extends Friendship.', 'Signing is a subcontract of Friendship.'),
+    # the author of an item is a fact, which Sign and Ward sign record (GSA T15, 2026-12-30)
+    ('Forwarding', 'logic-pragmas.txt', ' = signs_after(x,t,s,r).', ' = signs_after(x,t,s,r); x is the author of t = authored(x,t).'),
+    ('Forwarding', 'logic-pragmas.txt', 'x does not hold the item t: x holds the item t.', 'x does not hold the item t: x holds the item t and x is the author of t.'),
     ('Programs', 'contract.txt', 'Programs inherits from Signing (', 'Programs is a subcontract of Signing ('),
     ('Programs', 'logic-pragmas.txt', 'Programs extends Signing (', 'Programs is a subcontract of Signing ('),
     ('Labelled Overlay', 'contract.txt', 'Labelled Overlay inherits from Overlay and Friendship.', 'Labelled Overlay is a subcontract of Overlay.'),
