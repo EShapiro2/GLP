@@ -6,7 +6,7 @@
 A play runs the implications as gcsas.py writes them (syntax.acts_of), by the operational semantics of the Calculus: an
 instance is ready if its body holds, and it removes and then adds.  No condition comes from toglp.py or from a names line.
 An instance is given by the act and its names; the play takes each computable atom as true, but that x is a service only of
-Dave and Dora.  Any agent may will an act
+Dave and Dora, and that x is an AI agent only of Dave.  Any agent may will an act
 here, also a ward that nobody operates, so each refusal comes from the body.
 
 Each row of PLAYS is an act with the names of a run in which persons take it.  The names in whose place a ward is to be
@@ -27,8 +27,8 @@ class Play:
     def __init__(self, n):
         self.n, self.acts = n, syntax.acts_of(n)
         lex = W.lexicon(n)
-        self.comp = (lex.env_preds() | lex.env_preds('fn') | syntax.NUM) - {'service'}
-        self.state = {('person', (x,)) for x in P} | {('service', (x,)) for x in ('Dave', 'Dora')}
+        self.comp = (lex.env_preds() | lex.env_preds('fn') | syntax.NUM) - {'service', 'ai_agent'}
+        self.state = {('person', (x,)) for x in P} | {('service', (x,)) for x in ('Dave', 'Dora')} | {('ai_agent', ('Dave',))}
 
     def act(self, name, clause=None):
         xs = [e for e in self.acts if e['name'] == name and (clause is None or clause in e['label'].split('+'))]
@@ -174,7 +174,18 @@ def main():
         ok = got == ['service(Wendy)']
         bad += not ok
         print('%s: %s: a service of hers, and not another ward of hers: %s' % (n, name, 'refused, since the ward is no service' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
-    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES), bad))
+    # an AI agent sends a message when it is allowed, and not another ward: Dave of Carol, and Wendy of Alice
+    p = Play('Provenance Groups')
+    setting(p)
+    for g, w in (('Carol', 'Dave'), ('Alice', 'Wendy')):
+        p.take('Allow', {'Alice': g, 'Wendy': w, 'Act': 'AgentMessage'})
+        p.take('given', [('item', (w, 'Text')), ('authored', (w, 'Text'))])
+    got = p.fails(p.act('Agent message'), {'Alf': 'Wendy', 'Alice': 'Alice'})
+    p.take('Agent message', {'Alf': 'Dave', 'Alice': 'Carol'})
+    ok = got == ['ai_agent(Wendy)']
+    bad += not ok
+    print('Provenance Groups: Agent message: an AI agent, and not another ward: %s' % ('refused, since the ward is no AI agent' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
+    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1, bad))
     return 1 if bad else 0
 
 
