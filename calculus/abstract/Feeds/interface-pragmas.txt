@@ -1,6 +1,6 @@
 Feeds
 Interface pragmas.
 Look: 📰, social
-Posts: the items Alice holds.
-Feeds: the items Alice holds, by feed, each once.
+Posts: Alice has received the item Item of Bob's feed from Carol.
+Feeds: Alice holds the item Item of Bob's feed.
 Post: Alice [Post] <item>

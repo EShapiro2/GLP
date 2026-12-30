@@ -1,8 +1,8 @@
 AppStore
 Interface pragmas.
 Look: 🏪, os
-Stores: Alice trusts stores of her choice.
-Listings: Carol's store lists programs.
+Stores: Alice trusts the store Dave.
+Listings: Dave lists Prog of Carol.
 Open store: Carol [Open store]
 Listing: Carol [List] [Delist] <prog>
 Store trust: Alice [Trust store] [Untrust store]

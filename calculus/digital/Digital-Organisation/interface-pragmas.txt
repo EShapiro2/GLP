@@ -1,7 +1,7 @@
 Digital Organisation
 Interface pragmas.
 Look: 🏛️, governance
-Organisations: those Alice is a participant of.
+Organisations: Alice is a participant of Orga.
 Create: Alice [Create] <name>
 Found: Alice [Found] <organisation> <bylaws> <role>
   Carol [Found by an organisation] <organisation> <act> <role>
