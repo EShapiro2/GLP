@@ -1,5 +1,6 @@
 Coins
 Interface pragmas.
+Look: 👛, money
 Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>
   Bob: Alice asks to swap coins with you.
 Pay: Alice [Pay] <amount>

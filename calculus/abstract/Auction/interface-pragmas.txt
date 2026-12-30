@@ -1,5 +1,6 @@
 Auction
 Interface pragmas.
+Look: 🔨, network
 Rides: the persons Alice rides with.
 Call: Alice [Call] <ride>
 Bid: Bob [Bid] <bid>

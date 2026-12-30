@@ -1,5 +1,6 @@
 Groups
 Interface pragmas.
+Look: 💬, social
 Groups: the groups Alice is a member of.
 Messages: the messages Alice received.
 Posts: the group messages Alice received.

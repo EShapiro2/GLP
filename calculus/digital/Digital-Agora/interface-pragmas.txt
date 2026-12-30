@@ -1,5 +1,6 @@
 Digital Agora
 Interface pragmas.
+Look: 🏺, network
 Items: the items Alice holds.
 Markets: the markets Alice is a member of.
 Make: Alice [Make] <item>

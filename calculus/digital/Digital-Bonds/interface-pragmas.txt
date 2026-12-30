@@ -1,5 +1,6 @@
 Digital Bonds
 Interface pragmas.
+Look: 🧾, money
 Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>
   Bob: Alice asks to swap coins or bonds with you.
 Pay: Alice [Pay] <amount>
