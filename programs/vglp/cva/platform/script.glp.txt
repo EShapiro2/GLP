@@ -2,8 +2,8 @@
 %% ============================================================================
 %% A test by a script: each line is what one agent has on its input, and is read once nothing else is left to do.
 %% ============================================================================
-%% A line: an agent, and a request of its person, or a report of its machine; or an agent and an act whose volition its person requests.
-Line   ::= by(Agent, Input) ; wills(Agent, Act).
+%% A line: an agent, and a request of its person, or a report of its machine; or an agent and an act whose volition its person requests; or the same with a number K, and the person cancels the request K inputs later.
+Line   ::= by(Agent, Input) ; wills(Agent, Act) ; cancels(Agent, Act, Integer).
 Script ::= [] ; [Line | Script].
 %% The inputs of the agents.
 Hand   ::= hand(Agent, Inputs?).
@@ -13,6 +13,16 @@ procedure reads(Script?, Hands?, Done).
 reads([], Hs, done) :- when_idle | close_hands(Hs?).
 reads([by(A, I)|Ls], Hs, D?) :- when_idle | handed(Hs?, A?, I?, Hs1), reads(Ls?, Hs1?, D).
 reads([wills(A, G)|Ls], Hs, D?) :- when_idle | vol_of(G?, V), handed(Hs?, A?, person(request(V?)), Hs1), reads(Ls?, Hs1?, D).
+reads([cancels(A, G, K)|Ls], Hs, D?) :- when_idle | vol_of(G?, V), until_cancel(K?, V?, Is), all_handed(Is?, Hs?, A?, Hs1), reads(Ls?, Hs1?, D).
+%% A request, K inputs that change nothing, and its cancel.
+procedure until_cancel(Integer?, Vol?, Inputs).
+until_cancel(K, V, [person(request(V?))|Is?]) :- ground(V?) | idle_inputs(K?, V?, Is).
+procedure idle_inputs(Integer?, Vol?, Inputs).
+idle_inputs(0, V, [person(cancel(V?))]).
+idle_inputs(K, V, [approval(greeting(nobody), no)|Is?]) :- K? > 0 | K1 := K? - 1, idle_inputs(K1?, V?, Is).
+procedure all_handed(Inputs?, Hands?, Agent?, Hands).
+all_handed([], Hs, _, Hs?).
+all_handed([I|Is], Hs, A, Js?) :- ground(A?) | handed(Hs?, A?, I?, H1), all_handed(Is?, H1?, A?, Js).
 procedure close_hands(Hands?).
 close_hands([]).
 close_hands([hand(_, [])|Hs]) :- close_hands(Hs?).
