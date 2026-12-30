@@ -1,6 +1,6 @@
 %% The algorithms of the computable phrases of Local Overlay (GRH T5, 2026-12-30; IVMAT, Appendix B, "Computable phrases", kind 2).
-%% The phrases that compare distances wait for a text that Udi has not approved: clause 4 of Local Overlay, "Share location", by which a person tells another where the person is.  By it the state of x has, for each y that shares its location with x, the atom "x has y at the place p" = located(x,y,p), the row [Y, P].  Before it the state of x has no location of another person, and each of them is false.
-%% The location of x is the place where x is, is_at(x,p,t) of Place.  A place has its position in millionths of a degree.  A person whose location x does not have, or whose place has no position, is not compared.
+%% By clause 4, "Share location" (Udi, 2026-12-30 06:39 UTC), the state of x has, for each y that sent x their location, the atom "x has y at the place p" = located(x,y,p), the row [Y, P].
+%% The location of x is the place where x is, is_at(x,p,t) of Place.  A place has its position in millionths of a degree.  A person whose location x does not have is not compared.
 imported procedure atoms#rows(Constant?, Store?, Rows).
 imported procedure atoms#among(Value?, Values?, YesNo).
 imported procedure atoms#count(Values?, Integer).
@@ -14,7 +14,7 @@ nearer_by(500).
 %% The persons with a known location, each with its distance from x.
 Far     ::= far(Value, Number).
 Fars    ::= [] ; [Far | Fars].
-Point    ::= nowhere ; point(Integer, Integer).
+Point   ::= nowhere ; point(Integer, Integer).
 Metres  ::= unknown ; metres(Number).
 
 %% "x sees that y is closer to x by more than e than some person pointed to by x".

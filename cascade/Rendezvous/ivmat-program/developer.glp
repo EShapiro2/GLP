@@ -1,0 +1,10 @@
+%% The truths that the developer of an app fixes when the app is made (IVMAT, Appendix B, "Computable phrases", kind 3).
+%% Of GRH (GRH T5, 2026-12-30):
+%% "x is a rider" and "x is a driver" of Auction.  "A driver is a person and the phone that runs the driver code, and likewise a rider" (GRH, Section 1).  So there are two apps of Auction, one for riders and one for drivers.  This module is of the app for riders, and the app for drivers has no and yes in place of yes and no.  "A person can be either a rider or a driver but not both": no app has yes twice.
+exported procedure rider(YesNo).
+rider(yes).
+exported procedure driver(YesNo).
+driver(no).
+%% "x is a service" of Services (the Calculus, digital-revision 380b931c4).  A service is an agent whose app is made for a server, as a rendezvous server, a directory, a store or a mirroring server.  This module has yes, for the app of a server.  The app that is made for other wards has no in its place, and then no act makes such a ward a server.
+exported procedure service(YesNo).
+service(yes).

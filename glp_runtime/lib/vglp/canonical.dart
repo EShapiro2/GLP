@@ -2941,9 +2941,13 @@ Procedure _guardedProcedure(
 //     q2(S1, ..., Sn, A, Qs?) :- G | B.
 //
 // the last a clause for each clause (A)*q(S1, ..., Sn) :- G | B, in order, Qs
-// the stream of the questions of B.  The first sends the question once no
-// reader occurs in it, the second waits until the answer is ground, and the
-// reduction by q2 is the Answer.
+// the stream of the questions of B.  The first sends the goal once each of its
+// inputs is ground, and it is then a question.  The second waits until the
+// answer is ground, and the reduction by q2 is the Answer.
+//
+// The compiler tests that a volitional procedure is total by the heads of its
+// clauses that have no guard, or only the guards ground, known, true and
+// otherwise ([_checkTotal]).
 
 /// Whether [t], the T of a declaration `(T)*q`, is an answer type: "a type
 /// with no recursion or parameters", whose "ground terms are its answers"

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """cvgi_check.py FILE --- is each implication that cvgi.py printed a communicating volition-guarded implication?
 
-The paper: EShapiro2/IVMAT at 1b3d719, Section 3, Definition "Communicating Volition-Guarded Implications": a well-formed
-implication of the Calculus that is local, a communication or a meeting.  Well-formed is by Definition "Syntax" of the
-Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at be69f72, sections/01b-contract-object.tex), W1 to W9.
+The paper: EShapiro2/IVMAT at 96d8479, Section 3, Definition "Communicating Volition-Guarded Implications": a well-formed
+implication of the Calculus that is local, a communication or a meeting.  Well-formed is by Definition "Well-formed implication" of the
+Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at 465894fd, sections/01b-contract-object.tex), W1 to W9.
 
 The program reads FILE as cvgi.py prints it, and tests of each implication: that each of its predicates is declared,
 with its number of arguments; that the anonymous variable is in the body and in negated atoms of the head only; W1 to W9; C1 and C4; and
@@ -303,7 +303,7 @@ def check(decl, acts, imp, types):
             f('W5: no guard, and %s has no literal in the head' % x)
         adds = [l for l in H if not l[1]]
         if not any(b[1] and b[2] == l[2] and prim(b) and one_term(l[3], b[3], True) for l in adds for b in B) and not any(
-                l[1] and ('l', False, l[2], l[3]) in B and not any(a[2] == l[2] and a[3][0] == l[3][0] and one_term(l[3][1:], a[3][1:], False) for a in adds) for l in H):
+                l[1] and ('l', False, l[2], l[3]) in B and not (wild(l) and mods(l) & {'reflexive', 'counted'}) and not any(a[2] == l[2] and a[3][0] == l[3][0] and one_term(l[3][1:], a[3][1:], False) for a in adds) for l in H):
             f('W5: no guard, and the act may change no local state')
     # W7
     universal = set(variables(H)) | inbody | set(Q)
@@ -381,7 +381,7 @@ def check(decl, acts, imp, types):
 
 
 def clause(decl, name):
-    """The faults of the clause of a derived predicate, by "Predicates and types" of Definition "Syntax"."""
+    """The faults of the clause of a derived predicate, by Definition "Predicates and types"."""
     faults, d = [], decl[name]
     f = lambda s: faults.append('the clause of %s: %s' % (name, s))
     args = d['head'][3]

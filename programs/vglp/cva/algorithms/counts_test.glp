@@ -1,0 +1,18 @@
+%% The algorithms of the test contract programs/tests/vglp/cvgi/counts.term: two phrases on the number of the links of an agent, for a question of GFF T12, 2026-12-30.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% "x has links to n persons".
+exported procedure links_of(Agent?, Store?, Bound).
+links_of(_, St, bound(N?)) :- atoms # rows(link, St?, Rs), how_many(Rs?, N).
+procedure how_many(Rows?, Integer).
+how_many([], 0).
+how_many([_|Rs], N?) :- how_many(Rs?, M), next(M?, N).
+procedure next(Integer?, Integer).
+next(M, N?) :- integer(M?) | N := M? + 1.
+
+%% "x has links to at least 2 persons fewer than n".
+exported procedure lighter(Value?, Agent?, Store?, YesNo).
+lighter(N, _, St, B?) :- atoms # rows(link, St?, Rs), how_many(Rs?, M), two_fewer(M?, N?, B).
+procedure two_fewer(Integer?, Value?, YesNo).
+two_fewer(M, N, yes) :- integer(N?), M? + 2 =< N? | true.
+two_fewer(_, _, no) :- otherwise | true.
