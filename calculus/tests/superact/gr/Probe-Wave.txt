@@ -1,0 +1,6 @@
+Probe Wave
+Probe Wave is a subcontract of Probe Base.
+Alice and Bob are persons.
+1. ■ Greet: Probe Base:1 Greet.
+2. ■ Wave back: Probe Base:1 Wave, only if Bob has waved to Alice.
+Logic pragmas.
