@@ -21,10 +21,6 @@
  ],
  "Workers' Cooperative": [
   [
-   "Pay for work: Alice [Pay for work] <denomination> <amount> <votes>",
-   "Pay for work: Alice [Pay for work] <denomination> <amount>"
-  ],
-  [
    "Distribute: Alice [Distribute] <denomination> <votes>",
    "Distribute: Alice [Distribute] <denomination>"
   ]
