@@ -57,8 +57,11 @@ Events   ::= [] ; [Event | Events].
 %% The icon of the app and its family of colours: one, or none if its contract has no line "Look".
 Look     ::= look(Constant, Constant).
 Looks    ::= [] ; [Look | Looks].
-%% What the app does: it gives its icon and its colours at its start, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= Look ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+%% The text of a contract: its name and its lines.
+Text_of  ::= text(Constant, Names).
+Texts    ::= [] ; [Text_of | Texts].
+%% What the app does: it gives its icon and its colours at its start, shows the text of the contract and those of the contracts that it inherits from and of its supercontracts, and asks its person to undertake it, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
+Deed_a   ::= Look ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 Deeds_a  ::= [] ; [Deed_a | Deeds_a].
 
 %% --- The state of the app ---------------------------------------------------
@@ -99,7 +102,7 @@ procedure key_of(App?, Key_s).
 key_of(app(st(who(_, _, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), P, A, Qs), key_s(U?, St?, Ws?, De?, Rf?, P?, A?, Qs?)).
 %% The app of an agent at its start.
 procedure app_of(Agent?, Kind?, Events?, Deeds_a).
-app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), app_looks(Lk?, [screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), app_starts(table(Bs?, Mn?), S0?, Xs?, S, D1).
+app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), texts(Tx), app_looks(Lk?, [asks_to_undertake(Tx?), screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), app_starts(table(Bs?, Mn?), S0?, Xs?, S, D1).
 procedure app_looks(Looks?, Deeds_a?, Deeds_a).
 app_looks([], Ds, Ds?).
 app_looks([L|Ls], Ds, [L?|Es?]) :- app_looks(Ls?, Ds?, Es).

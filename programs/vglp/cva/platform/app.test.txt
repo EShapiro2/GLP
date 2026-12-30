@@ -37,8 +37,21 @@ actor(_, _, _, [], []).
 actor(Ss, _, Os, [own(screens(S))|Ls], Xs?) :- ground(Os?) | goes(Ss?, last(S?), Os?, S1, M, Xs, X1?), actor(S1?, M?, Os?, Ls?, X1).
 actor(Ss, M, Os, [of(Q, St)|Ls], Xs?) :- other_now(Os?, Q?, St?, O1), goes_on(Ss?, M?, O1?, O2, S1, M1, Xs, X1?), actor(S1?, M1?, O2?, Ls?, X1).
 actor(Ss, M, Os, [own(no_value(N, X))|Ls], Xs?) :- term_to_string(no_value(N?, X?), T), send_to_user([T?]), actor(Ss?, M?, Os?, Ls?, Xs).
+actor(Ss, M, Os, [own(asks_to_undertake([T|Ts]))|Ls], Xs?) :- texts_shown([T?|Ts?]), actor(Ss?, M?, Os?, Ls?, Xs).
 actor(Ss, M, Os, [own(look(S, W))|Ls], Xs?) :- term_to_string(look(S?, W?), T), send_to_user([T?]), actor(Ss?, M?, Os?, Ls?, Xs).
 actor(Ss, M, Os, [_|Ls], Xs?) :- otherwise | actor(Ss?, M?, Os?, Ls?, Xs).
+%% The name of the contract whose text the app shows, and the number of the lines of each text.
+procedure texts_shown(Texts?).
+texts_shown([]).
+texts_shown([text(N, Ls)|Ts]) :- all_lines([text('', Ls?)|Ts?], Ks), term_to_string(shows_text(N?, Ks?), T), send_to_user([T?]).
+Integers   ::= [] ; [Integer | Integers].
+Shows_text ::= shows_text(Constant, Integers).
+procedure all_lines(Texts?, Integers).
+all_lines([], []).
+all_lines([text(_, Ls)|Ts], [K?|Ks?]) :- lines_in(Ls?, K), all_lines(Ts?, Ks).
+procedure lines_in(Names?, Integer).
+lines_in([], 0).
+lines_in([_|Ls], N?) :- lines_in(Ls?, M), N := M? + 1.
 procedure other_now(Others?, Agent?, Store?, Others).
 other_now([], Q, St, [other(Q?, St?)]).
 other_now([other(Q, _)|Os], R, St, [other(Q?, St?)|Os?]) :- ground(Q?), Q? =?= R? | true.
