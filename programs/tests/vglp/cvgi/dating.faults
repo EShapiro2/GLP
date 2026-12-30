@@ -1,0 +1,2 @@
+s/w('new'),s,w('key'),s,w('pair')/w('new'),s,w('key')/|anonymous_matching: Given by the app: Key of Post, a new key.: a line of no form.
+s/line(no,\[w('Given'),p(':')/&/;s/w('No'),s,w('button'),p(':'),s,w('Make')/w('No'),s,w('button'),p(':'),s,w('Mark')/|anonymous_matching: Mark key: the contract has no such act.

@@ -28,8 +28,8 @@ GActsOf ::= acts(GOwners).
 %% A line under a button: the question to a guard, or the earlier act at which it consented.
 GUnder  ::= ask(Constant, GToks) ; at_act(Constant, Constant).
 GUnders ::= [] ; [GUnder | GUnders].
-%% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that the phrase P says.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  gives(V, N, G): the app gives the variable V of N, a new serial, or by a procedure with a field for each label.
-GGiven  ::= serial ; by(Constant, XNames).
+%% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that the phrase P says.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
+GGiven  ::= serial ; key_pair ; by(Constant, XNames).
 GEntry  ::= has(Constant, Constant, XNames, GUnders) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; stands(Constant, Constant, Constant)
           ; kept(GToks) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
 GEntries ::= [] ; [GEntry | GEntries].
@@ -156,6 +156,7 @@ g_after_of([w(of)|Ts], Ts?).
 g_after_of([_|Ts], Us?) :- otherwise | g_after_of(Ts?, Us).
 procedure g_gives(GToks?, Constant?, Constant?, GToks?, GEntry).
 g_gives([w(a), w(new), w(serial), p('.')], V, N, _, gives(V?, N?, serial)).
+g_gives([w(a), w(new), w(key), w(pair), p('.')], V, N, _, gives(V?, N?, key_pair)).
 g_gives([w(by), w(F), p('.')], V, N, _, gives(V?, N?, by(F?, []))).
 g_gives([w(by), w(F), w(from), label(L)|Us], V, N, Ts, E?) :- g_labels([label(L?)|Us?], Ls, Rs), g_gives_1(Rs?, V?, N?, by(F?, Ls?), Ts?, E).
 g_gives(_, _, _, Ts, wrong(Ts?)) :- otherwise | true.

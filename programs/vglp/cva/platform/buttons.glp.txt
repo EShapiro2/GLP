@@ -277,14 +277,16 @@ b_given([give(N, V, G)|Us], M, X, Tv, Sh, Ot, Se?, Gv?) :- N? =?= M?, ground(X?)
 b_given([_|Us], M, X, Tv, Sh, Ot, Se?, Gv?) :- otherwise | b_given(Us?, M?, X?, Tv?, Sh?, Ot?, Se, Gv).
 procedure b_given_1(GGiven?, Constant?, XNames?, XNames?, XNames?, XNames?, BGives?, XNames, BGives).
 b_given_1(serial, V, _, _, _, Se, Gv, [V?|Se?], Gv?).
+b_given_1(key_pair, _, _, _, _, Se, Gv, Se?, Gv?).
 b_given_1(by(F, Ls), V, Tv, Sh, Ot, Se, Gv, Se?, [give(V?, F?, As?, Fr?)|Gv?]) :- ground(V?) | b_from_vars(Ls?, V?, 1, Fr), n_union(Sh?, Ot?, A1), n_minus(A1?, [V?], A2), g_vals_4(A2?, Tv?, As, _).
 %% The variable of each field of the procedure that gives V: its name has that of V and its number.
 procedure b_from_vars(XNames?, Constant?, Integer?, XNames).
 b_from_vars([], _, _, []).
 b_from_vars([_|Ls], V, K, [X?|Xs?]) :- string(V?), integer(K?) | term_to_string(K?, S), string_concat([V?, '_from_', S?], X), K1 := K? + 1, b_from_vars(Ls?, V?, K1?, Xs).
-%% The fields of a button that are of no variable of the text: one for each label of a procedure, of the type that the procedure has for it.
+%% The fields of a button that are of no variable of the text: one with no label for a new key pair, and one for each label of a procedure, of the type that the procedure has for it.
 procedure b_more_fields(GOuts?, Constant?, GOuts?, XNames, XTerms).
 b_more_fields([], _, _, [], []).
+b_more_fields([give(N, V, key_pair)|Us], M, Ta, [V?|Vs?], [fn(fld, [con(V?), con(key_pair), con(key)])|Ts?]) :- N? =?= M?, ground(V?) | b_more_fields(Us?, M?, Ta?, Vs, Ts).
 b_more_fields([give(N, V, by(F, [L|Ls]))|Us], M, Ta, Vs?, Ts?) :- N? =?= M?, ground(Ta?), ground(Ls?), ground(L?) |
     b_from_vars([L?|Ls?], V?, 1, V1), b_from_types(Ta?, F?, [L?|Ls?], Tt), b_from_fields([L?|Ls?], Tt?, T1), b_more_fields(Us?, M?, Ta?, V2, T2), ns_join(V1?, V2?, Vs), ts_app(T1?, T2?, Ts).
 b_more_fields([_|Us], M, Ta, Vs?, Ts?) :- otherwise | b_more_fields(Us?, M?, Ta?, Vs, Ts).

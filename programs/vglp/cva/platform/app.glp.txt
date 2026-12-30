@@ -3,9 +3,9 @@
 %% The app of a contract (IVMAT, Appendix B).
 %% ============================================================================
 %% --- The tables of the buttons, which buttons.glp.txt prints ----------------
-%% A row is of a button, of an act that is standing, or of an act that adds an atom that the phone finds: the contract, the implication, the title, the names of the needed variables with a value by the state, the fields, what it is, and the cases.
+%% A row is of a button, of an act that is standing, or of an act that adds an atom that the phone finds: the contract, the implication, the title, the names of the needed variables with a value by the state, the fields, what it is, and the cases.  A field of key_pair is the public key of a pair that the app makes, and the button does not show it.
 Names    ::= [] ; [Constant | Names].
-FieldOf  ::= created ; met ; agent ; value.
+FieldOf  ::= created ; met ; agent ; value ; key_pair.
 Field    ::= fld(Constant, FieldOf, Constant).
 Fields   ::= [] ; [Field | Fields].
 RowIs    ::= pressed ; stands(Constant, Constant) ; finds(Constant).
@@ -194,10 +194,11 @@ wished_or([], [], I, Cs, Sh, Vs, S, M, N, Ds?, D1) :- lacks_of(I?, Cs?, Sh?, Vs?
 wished_or([I|Is], [I?|Is?], _, _, _, _, _, _, _, Ds?, Ds).
 procedure ground_twice(Values?, Values, Values).
 ground_twice(V, V?, V?) :- ground(V?) | true.
-%% An agent that the act creates has the next key, and the name that the person gives.
+%% An agent that the act creates has the next key, and the name that the person gives.  So has the public key of a new pair, and no name.
 procedure makes(Fields?, Values?, Agents?, Values, Agents, Nameds).
 makes([fld(_, created, _)|Fs], [V|Vs], [K|Ks], [K?|Us?], K1?, [named(K?, V?)|Ms?]) :- ground(K?) | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
-makes([fld(_, O, _)|Fs], [V|Vs], Ks, [V?|Us?], K1?, Ms?) :- O? =?\= created | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
+makes([fld(_, key_pair, _)|Fs], Vs, [K|Ks], [K?|Us?], K1?, Ms?) :- makes(Fs?, Vs?, Ks?, Us, K1, Ms).
+makes([fld(_, O, _)|Fs], [V|Vs], Ks, [V?|Us?], K1?, Ms?) :- O? =?\= created, O? =?\= key_pair | makes(Fs?, Vs?, Ks?, Us, K1, Ms).
 makes(_, _, Ks, [], Ks?, []) :- otherwise | true.
 %% The agent of the field with a menu of the agents whose phones the phone meets.
 procedure met_field(Fields?, Values?, Agents).
@@ -374,8 +375,13 @@ screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), 
 %% The buttons: one for all the ways of an act with the same values of its needed variables.
 procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered([], _, _, _, []).
-offered([btn(C, N, T, Ns, Fs, pressed, Cs)|Rs], Me, Kd, St, Bs?) :- ground(Me?), ground(Kd?), ground(St?) | shown_values(Cs?, Me?, Kd?, St?, [], Vs), offered(Rs?, Me?, Kd?, St?, B1), a_button_each(Vs?, C?, N?, T?, Ns?, Fs?, B1?, Bs).
+offered([btn(C, N, T, Ns, Fs, pressed, Cs)|Rs], Me, Kd, St, Bs?) :- ground(Me?), ground(Kd?), ground(St?) | shown_values(Cs?, Me?, Kd?, St?, [], Vs), offered(Rs?, Me?, Kd?, St?, B1), to_fill(Fs?, F1), a_button_each(Vs?, C?, N?, T?, Ns?, F1?, B1?, Bs).
 offered([_|Rs], Me, Kd, St, Bs?) :- otherwise | offered(Rs?, Me?, Kd?, St?, Bs).
+%% The fields that the person fills in.
+procedure to_fill(Fields?, Fields).
+to_fill([], []).
+to_fill([fld(_, key_pair, _)|Fs], Gs?) :- to_fill(Fs?, Gs).
+to_fill([F|Fs], [F?|Gs?]) :- otherwise | to_fill(Fs?, Gs).
 procedure shown_values(ActCases?, Agent?, Kind?, Store?, Rows?, Rows).
 shown_values([], _, _, _, Vs, Vs?).
 shown_values([act_case(_, L0, Ps, _, _, _, _, _, _)|Cs], Me, Kd, St, V0, Vs?) :- ground(Me?), ground(Kd?), ground(St?) | solve(L0?, Me?, Kd?, St?, [[]], Es), rows_at(Es?, Ps?, V0?, V1), shown_values(Cs?, Me?, Kd?, St?, V1?, Vs).
