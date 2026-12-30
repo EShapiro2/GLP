@@ -473,6 +473,41 @@ class ByteRunner with OpExecutors implements GoalRunner {
       switch (ins.op) {
         // ===== Clause control =====
         case Opcode.clauseTry:
+          if (choosing) {
+            // The entry of a procedure, or the clause after one whose
+            // instructions ran for the graph.
+            final graph = cx.choice.resumes ? chosenBy : graphs[opStart];
+            if (graph == null && !entered) {
+              entered = true;
+              chosenBy = _graphAt(opStart);
+              if (chosenBy == null) {
+                choosing = false;
+              } else {
+                continue;
+              }
+            } else if (graph != null) {
+              entered = true;
+              chosenBy = graph;
+              final at = graph.choose(cx);
+              if (at == ClauseGraph.undecided) {
+                return execNoMoreClauses(cx).kind == StepKind.suspended
+                    ? RunResult.suspended
+                    : RunResult.terminated;
+              }
+              if (at == ClauseGraph.bail) {
+                choosing = false;
+                pc = cx.kappa;
+                continue;
+              }
+              pc = at;
+              if (!cx.choice.resumes) continue; // the selected clause's body
+              // A clause whose instructions decide it.
+              execClauseTry(cx);
+              cx.repeatedHeadWriters = repeatedHeadWriters[pc];
+              pc = (decoded[pc] ??= _decodeAt(pc)).next;
+              continue;
+            }
+          }
           final key = clauseKeys[opStart];
           if (key != null) {
             if (indexedSlot != key.slot) {

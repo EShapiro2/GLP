@@ -2,12 +2,16 @@
 import 'package:glp_runtime/runtime/goal_record.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/terms.dart';
-import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapFCP, HeapCell;
+import 'package:glp_runtime/runtime/heap_fcp.dart'
+    show CellTag, HeapFCP, HeapCell;
 import 'package:glp_runtime/runtime/commit.dart';
 import 'package:glp_runtime/runtime/cells.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart';
 import 'opcodes.dart';
 import 'package:glp_runtime/engine_v2/step_outcome.dart';
+import 'package:glp_runtime/wire/instruction_codec.dart' show Opcode;
+
+part 'clause_graph.dart';
 
 enum RunResult { terminated, suspended, yielded }
 
@@ -370,6 +374,10 @@ class RunnerContext {
   /// on, and the clause fails ([OpExecutors.execCommit]).
   final List<(HeapCell, HeapCell)> writerPairs = <(HeapCell, HeapCell)>[];
 
+  /// The registers of the choice of clause by the procedure's graph
+  /// ([ClauseGraph]).
+  final ChoiceRegisters choice = ChoiceRegisters();
+
   // WAM-style structure traversal state
   UnifyMode mode = UnifyMode.read;   // Current unification mode
   int S = 0;                          // Structure pointer (current position in structure)
@@ -484,6 +492,7 @@ class RunnerContext {
     clearClause();
     U.clear();
     U.touched = false;
+    choice.clear();
     argSlots.clear();
     spawnedGoals.clear();
     reductions = 0;
