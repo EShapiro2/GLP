@@ -23,7 +23,7 @@ One unmerged branch of GLP, `claude/project-thread-1gjma6`, its contracts at 216
 ## Next step
 
 1. When IVMAT T3 has taken `algorithms/`, delete it here.  When the old compiler goes, delete Chess-functions.glp, with GUI T4 and Code T50.
-2. A position is a text, and string_to_term aborts on a text that is no term.  IVMAT T3 was asked whether a position may be a term of Value (2026-12-29 23:57 UTC).
+2. A position of the new chess is a value with parts (IVMAT T3, 2026-12-30 00:02 UTC), so no phone stops at a wrong one.  Chess-functions.glp still has the text.  GUI T4 brings chessboard to the parts for the new compiler.
 3. When spheres changes, print the sixteen again, commit, and tell Code T50 the commit.
 4. When the compiler is ready, run `cascade.sh` on Foundation, Nonprofit, Partnership, Stays, and then on each app of a subcontract.
 5. GO T20 writes proposer(z,x) and voter(z,x,m) in Organisation next: print Charter, Disputes, Foundation, Nonprofit, Partnership and Warnings when spheres has it.
