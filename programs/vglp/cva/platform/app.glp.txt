@@ -20,8 +20,8 @@ Shapes   ::= [] ; [Shape | Shapes].
 Word     ::= word(Constant) ; shown(Value).
 Words    ::= [] ; [Word | Words].
 %% The question of the proposer to a guard.
-Question  ::= question(Agent, Agent, Words).
-Questions ::= [] ; [Question | Questions].
+Approval_q  ::= question(Agent, Agent, Words).
+Approval_qs ::= [] ; [Approval_q | Approval_qs].
 
 %% --- What the app shows and reads -------------------------------------------
 %% A button has the contract, the implication, the title, the values that it shows with their names, and its fields.
@@ -29,18 +29,21 @@ Named    ::= named(Constant, Value).
 Nameds   ::= [] ; [Named | Nameds].
 Button   ::= button(Constant, Constant, Constant, Nameds, Fields).
 Buttons  ::= [] ; [Button | Buttons].
-%% An approval question that is open, with its words.
-Open_q   ::= open_q(About, Words).
+%% An approval question: on an attempt, whose act the app reads in the record of the agent, or on a hello.  of(E) is on an attempt that the app did not yet see in the record.
+Asked    ::= attempt(Att, Act) ; greeting(Agent) ; of(Att).
+Askeds   ::= [] ; [Asked | Askeds].
+%% An approval question that is open, with the implication of its act, and its words.
+Open_q   ::= open_q(Asked, Constant, Words).
 Open_qs  ::= [] ; [Open_q | Open_qs].
 %% A screen: whether the person has undertaken the contract, the atoms of the agent, the buttons, the volitions with a button Cancel, the declines, the refusals, the questions, and the names of the agents that the person made.
 Screen   ::= screen(YesNo, Store, Buttons, Vols, Decs, Refs, Open_qs, Nameds).
 %% What the person does: a button is pressed with the values that it shows and those of its fields, where an agent that the act creates has a name.
-Tap      ::= undertakes ; presses(Constant, Values, Values) ; cancels(Vol) ; answers(About, YesNo).
+Tap      ::= undertakes ; presses(Constant, Values, Values) ; cancels(Vol) ; answers(Asked, YesNo).
 %% What the app reads: what the agent goal shows, an approval question, what the phone finds, a new key, the minute, and a tap.
-Event    ::= sees(Show) ; asks(About) ; meets(Agent) ; parts(Agent) ; finds(Constant, Values) ; key(Agent) ; minute(Integer) ; taps(Tap).
+Event    ::= sees(Show) ; asks(Asked) ; meets(Agent) ; parts(Agent) ; finds(Constant, Values) ; key(Agent) ; minute(Integer) ; taps(Tap).
 Events   ::= [] ; [Event | Events].
 %% What the app does: it answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= requests(Request) ; approves(About, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+Deed_a   ::= requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 Deeds_a  ::= [] ; [Deed_a | Deeds_a].
 
 %% --- The state of the app ---------------------------------------------------
@@ -57,7 +60,7 @@ Stoods   ::= [] ; [Stood | Stoods].
 Phone    ::= ph(Agents, Agents, Integer, Integer, Nameds).
 %% auto(Requested, Wants, Found, Standing, Stoods): the answers that the app gives: the undertakings that it requested, the volitions that wait, the atoms found, the implications that are standing, and their volitions.
 Auto     ::= auto(Vols, Wants, FoundAts, Names, Stoods).
-App      ::= app(State, Phone, Auto, Abouts).
+App      ::= app(State, Phone, Auto, Askeds).
 
 %% app_goal(Events, App, Deeds): the app reads an event, gives the answers that it leads to, and shows a screen.
 procedure app_goal(Events?, App?, Deeds_a).
@@ -76,7 +79,7 @@ procedure reads(Event?, App?, App, Deeds_a, Deeds_a?).
 reads(sees(now(_, S)), app(_, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, Ds) :- copy(S?, S1, S2), still_open(Qs?, S2?, Q1).
 reads(sees(took(_, commits(_, G))), A, A1?, Ds?, D1) :- taken(G?, A?, A1, Ds, D1?).
 reads(sees(took(_, closes(_, G))), A, A1?, Ds?, D1) :- taken(G?, A?, A1, Ds, D1?).
-reads(asks(Q), app(S, P, A, Qs), app(S?, P?, A?, [Q?|Qs?]), Ds?, Ds).
+reads(asks(Q), app(S, P, A, Qs), app(S2?, P?, A?, Q1?), Ds?, Ds) :- copy(S?, S1, S2), still_open([Q?|Qs?], S1?, Q1).
 reads(meets(Q), app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(Q?, Ne?, Ne1).
 reads(parts(Q), app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- without(Q?, Ne?, Ne1).
 reads(key(K), app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne?, Ks1?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(K?, Ks?, Ks1).
@@ -90,15 +93,20 @@ reads(_, A, A?, Ds?, Ds) :- otherwise | true.
 procedure me_of_app(App?, Agent).
 me_of_app(app(st(who(Me, _, _), _, _, _, _), _, _, _), Me?).
 %% A question on an attempt is open while the attempt is in the record of the agent; and one on a hello until its answer.
-procedure still_open(Abouts?, State?, Abouts).
+procedure still_open(Askeds?, State?, Askeds).
 still_open(Qs, st(_, _, pr(_, _, _, _, _, _, Rc, _, _, _, _, _), _, _), Rs?) :- still_open_1(Qs?, Rc?, Rs).
-procedure still_open_1(Abouts?, Msgs?, Abouts).
+procedure still_open_1(Askeds?, Msgs?, Askeds).
 still_open_1([], _, []).
 still_open_1([attempt(E, G)|Qs], Rc, Rs?) :- ground(Rc?), ground(E?), ground(G?) | in(att(E?, G?), Rc?, A), still_open_1(Qs?, Rc?, R1), kept_q(A?, attempt(E?, G?), R1?, Rs).
+still_open_1([of(E)|Qs], Rc, [Q?|Rs?]) :- ground(Rc?) | in_the_record(Rc?, E?, Q), still_open_1(Qs?, Rc?, Rs).
 still_open_1([Q|Qs], Rc, [Q?|Rs?]) :- otherwise | still_open_1(Qs?, Rc?, Rs).
-procedure kept_q(YesNo?, About?, Abouts?, Abouts).
+procedure kept_q(YesNo?, Asked?, Askeds?, Askeds).
 kept_q(yes, Q, Qs, [Q?|Qs?]).
 kept_q(no, _, Qs, Qs?).
+procedure in_the_record(Msgs?, Att?, Asked).
+in_the_record([], E, of(E?)).
+in_the_record([att(E, G)|_], F, attempt(E?, G?)) :- E? =?= F?, ground(E?) | true.
+in_the_record([_|Rc], E, Q?) :- otherwise | in_the_record(Rc?, E?, Q).
 %% An atom that the phone finds is in place of that which it found before of the predicate: a request for that one is cancelled.
 procedure finds_new(FoundAts?, Constant?, Values?, FoundAts, Deeds_a, Deeds_a?).
 finds_new([], P, Vs, [found_at(P?, Vs?, [])], Ds?, Ds).
@@ -298,15 +306,16 @@ procedure stands_ask(YesNo?, Agent?, Vol?, Constant?, State?, Auto?, Auto, Deeds
 stands_ask(no, _, _, _, _, A, A?, Ds?, Ds).
 stands_ask(yes, Q, I, N, S, A, A1?, Ds?, D1) :- wants([Q?], I?, N?, S?, A?, A1, Ds, D1?).
 %% The answer yes to a hello of an agent whose phone the phone of the person meets, and to an attempt of an act that is standing.
-procedure answered(Abouts?, Phone?, Auto?, Abouts, Deeds_a, Deeds_a?).
+procedure answered(Askeds?, Phone?, Auto?, Askeds, Deeds_a, Deeds_a?).
 answered([], _, _, [], Ds?, Ds).
 answered([Q|Qs], P, A, Rs?, Ds?, D2) :- ground(Q?), ground(P?), ground(A?) | by_app(Q?, P?, A?, B), answered(Qs?, P?, A?, R1, D1, D2?), answered_1(B?, Q?, R1?, Rs, Ds, D1?).
-procedure answered_1(YesNo?, About?, Abouts?, Abouts, Deeds_a, Deeds_a?).
+procedure answered_1(YesNo?, Asked?, Askeds?, Askeds, Deeds_a, Deeds_a?).
 answered_1(yes, Q, Qs, Qs?, [approves(Q?, yes)|Ds?], Ds).
 answered_1(no, Q, Qs, [Q?|Qs?], Ds?, Ds).
-procedure by_app(About?, Phone?, Auto?, YesNo).
+procedure by_app(Asked?, Phone?, Auto?, YesNo).
 by_app(greeting(Q), ph(Ne, _, _, _, _), _, B?) :- in(Q?, Ne?, B).
 by_app(attempt(_, G), _, auto(_, _, _, Sd, _), B?) :- implication(G?, N), in(N?, Sd?, B).
+by_app(of(_), _, _, no).
 
 %% --- The screen -------------------------------------------------------------
 procedure screen_of(App?, Screen).
@@ -327,11 +336,12 @@ procedure names_values(Names?, Values?, Nameds).
 names_values([N|Ns], [V|Vs], [named(N?, V?)|Ms?]) :- names_values(Ns?, Vs?, Ms).
 names_values(_, _, []) :- otherwise | true.
 %% The words of the open questions.
-procedure open_words(Abouts?, Agent?, Open_qs).
+procedure open_words(Askeds?, Agent?, Open_qs).
 open_words([], _, []).
-open_words([greeting(Q)|Qs], Me, [open_q(greeting(Q?), [shown(Q?), word(' '), word(is), word(' '), word(here), word('.')])|Os?]) :- ground(Q?) | open_words(Qs?, Me?, Os).
-open_words([attempt(e(P, K, A), G)|Qs], Me, [open_q(attempt(e(P?, K?, A?), G?), Ws?)|Os?]) :- ground(P?), ground(G?), ground(Me?) | questions(G?, Rs), question_of(Rs?, P?, Me?, Ws), open_words(Qs?, Me?, Os).
-procedure question_of(Questions?, Agent?, Agent?, Words).
+open_words([of(_)|Qs], Me, Os?) :- open_words(Qs?, Me?, Os).
+open_words([greeting(Q)|Qs], Me, [open_q(greeting(Q?), none, [shown(Q?), word(' '), word(is), word(' '), word(here), word('.')])|Os?]) :- ground(Q?) | open_words(Qs?, Me?, Os).
+open_words([attempt(e(P, K, A), G)|Qs], Me, [open_q(attempt(e(P?, K?, A?), G?), N?, Ws?)|Os?]) :- ground(P?), ground(G?), ground(Me?) | implication(G?, N), questions(G?, Rs), question_of(Rs?, P?, Me?, Ws), open_words(Qs?, Me?, Os).
+procedure question_of(Approval_qs?, Agent?, Agent?, Words).
 question_of([], _, _, []).
 question_of([question(P, Q, Ws)|_], R, Me, Ws?) :- P? =?= R?, Q? =?= Me? | true.
 question_of([_|Rs], R, Me, Ws?) :- otherwise | question_of(Rs?, R?, Me?, Ws).

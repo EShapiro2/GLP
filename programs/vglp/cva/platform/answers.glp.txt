@@ -1,0 +1,73 @@
+
+%% ============================================================================
+%% The answers of a person and of a machine (IVMAT, Section 8).  tables.glp.txt prints their types, Wish, Ans and Shown, for the contracts.
+%% ============================================================================
+%% The answers to a request question.
+Answer   ::= undertake ; meet(Constant) ; request(Wish) ; cancel(Wish).
+%% An approval question shows an attempt, by its three numbers, or the agent that sent hello, and has the answer yes or no.
+Approval ::= on_attempt(Constant, Integer, Integer, YesNo?) ; on_hello(Constant, YesNo?).
+Anss     ::= [] ; [Ans | Anss].
+May_ans  ::= no_ans ; may_ans(Ans).
+May_anss ::= no_anss ; may_anss(Anss).
+May_wish ::= no_wish ; may_wish(Wish).
+May_answer ::= no_answer ; may_answer(Answer).
+
+%% The request of an answer: the volition is that of the act with the values of the answer.
+procedure as_request(Answer?, Request).
+as_request(undertake, undertake).
+as_request(meet(Q), meet(Q?)).
+as_request(request(W), request(I?)) :- wish_vol(W?, I).
+as_request(cancel(W), cancel(I?)) :- wish_vol(W?, I).
+procedure wish_vol(Wish?, Vol).
+wish_vol(W, I?) :- wish_parts(W?, N, C, Vs), wish_act(N?, Vs?, C?, I).
+procedure wish_act(Constant?, Values?, Constant?, Vol).
+wish_act(N, Vs, C, I?) :- constant(N?) | patterns_of(N?, Ps, Ls), wish_pats(N?, Xs), fits(Xs?, Vs?, [], F), vol_fit(F?, C?, Ps?, Ls?, I).
+procedure vol_fit(Fit?, Constant?, Pats?, HeadPs?, Vol).
+vol_fit(fit(E), C, Ps, Ls, I?) :- vol_at(C?, Ps?, Ls?, E?, I).
+vol_fit(no_fit, C, _, _, vol(C?, [], [])).
+procedure vol_at(Constant?, Pats?, HeadPs?, Env?, Vol).
+vol_at(C, Ps, Ls, E, I?) :- ground(E?) | agents_at(Ps?, E?, As), heads_at(Ls?, E?, Hs), volition(C?, As?, Hs?, I).
+procedure heads_at(HeadPs?, Env?, Heads).
+heads_at([], _, []).
+heads_at([l(P, S, Ps)|Ls], E, [l(P?, S?, Vs?)|Hs?]) :- ground(E?) | values_at(Ps?, E?, Vs), heads_at(Ls?, E?, Hs).
+
+%% The answer of a request: the values of the first act that has the volition, if each is of the type of an answer.
+procedure as_answer(Request?, May_answer).
+as_answer(undertake, may_answer(undertake)).
+as_answer(meet(Q), may_answer(meet(Q?))).
+as_answer(request(I), A?) :- vol_wish(I?, W), wish_answer(W?, yes, A).
+as_answer(cancel(I), A?) :- vol_wish(I?, W), wish_answer(W?, no, A).
+procedure wish_answer(May_wish?, YesNo?, May_answer).
+wish_answer(no_wish, _, no_answer).
+wish_answer(may_wish(W), yes, may_answer(request(W?))).
+wish_answer(may_wish(W), no, may_answer(cancel(W?))).
+procedure vol_wish(Vol?, May_wish).
+vol_wish(vol(C, As, Hs), W?) :- acts_in(C?, Ns), wish_in(Ns?, As?, Hs?, W).
+procedure wish_in(Values?, Agents?, Heads?, May_wish).
+wish_in([], _, _, no_wish).
+wish_in([N|Ns], As, Hs, W?) :- ground(N?), ground(As?), ground(Hs?) | patterns_of(N?, Ps, Ls), as_volition(Ps?, Ls?, As?, Hs?, Es), as_agent(N?, M), wish_by(Es?, M?, Ns?, As?, Hs?, W).
+procedure wish_by(Envs?, Constant?, Values?, Agents?, Heads?, May_wish).
+wish_by([], _, Ns, As, Hs, W?) :- wish_in(Ns?, As?, Hs?, W).
+wish_by([E|_], N, _, _, _, W?) :- constant(N?) | wish_pats(N?, Xs), values_at(Xs?, E?, Vs), all_ans(Vs?, As), wish_of_ans(As?, N?, W).
+procedure wish_of_ans(May_anss?, Constant?, May_wish).
+wish_of_ans(no_anss, _, no_wish).
+wish_of_ans(may_anss(As), N, W?) :- wish_made(N?, As?, W).
+procedure all_ans(Values?, May_anss).
+all_ans([], may_anss([])).
+all_ans([V|Vs], As?) :- as_ans(V?, A), all_ans(Vs?, Bs), ans_first(A?, Bs?, As).
+procedure ans_first(May_ans?, May_anss?, May_anss).
+ans_first(may_ans(A), may_anss(As), may_anss([A?|As?])).
+ans_first(_, _, no_anss) :- otherwise | true.
+%% A value of the type of an answer: a constant, or a term with constants.
+procedure as_ans(Value?, May_ans).
+as_ans(V, may_ans(V?)) :- constant(V?) | true.
+as_ans(V, A?) :- otherwise | parts_of(V?, F, Vs), all_constant(Vs?, Cs, B), as_ans_1(B?, F?, Cs?, A).
+procedure as_ans_1(YesNo?, Constant?, Agents?, May_ans).
+as_ans_1(yes, F, Cs, A?) :- ans_made(F?, Cs?, A).
+as_ans_1(no, _, _, no_ans).
+procedure all_constant(Values?, Agents, YesNo).
+all_constant([], [], yes).
+all_constant([V|Vs], [V?|Cs?], B?) :- constant(V?) | all_constant(Vs?, Cs, B).
+all_constant(_, [], no) :- otherwise | true.
+procedure no_facts(Report).
+no_facts([]).

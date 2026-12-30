@@ -10,7 +10,9 @@
 # tables that tables.glp.txt prints from the acts of the mapping, the agent goal of agent.glp.txt, and the files that are named, as
 # test.glp.txt, approves.test.txt and minutes.test.txt.  Beside it are the modules of ../algorithms that it calls, and those that these call.
 # With OFFERS=1 it has also the table of offers of offers.glp.txt, which the test persons of persons.glp.txt need.
-# With APP=1 it has also the table of the buttons, of buttons.glp.txt, and the app of app.glp.txt.
+# With APP=1 it has also the table of the buttons, of buttons.glp.txt, the app of app.glp.txt, the answers to the questions, of answers.glp.txt, and the
+# phone of phone.glp.txt.  Then the goal of an agent, goal.glp.txt, is in the module agents.vglp beside it, with the three volitional procedures of
+# questions.vglp.txt.  With no APP the goal is in self.glp, and the files that are named have request/2, approve/3 and machine/2.
 # A computable phrase with no algorithm is named, and there is no program.  With ANY=1, for a test, such a phrase is true, and a
 # functional one has the value 1.  With DAY=4, for a test, a day has 4 minutes.
 set -e
@@ -34,14 +36,17 @@ if [ -n "$(sed -n 6p "$T")" ]; then
 fi
 print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
-print tables "$(sed -n 2p "$T"),$SAYS" 'The values' consent_of &
+print tables "$(sed -n 2p "$T"),$SAYS" 'The values' as_shown &
 P=$!
 if [ -n "$OFFERS" ]; then print offers "$(sed -n 2p "$T"),$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
-if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons"; cat "$D/app.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else cat "$D/quiet.glp.txt" > "$W/buttons"; fi
+if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons"; cat "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
+  sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
+fi
 mkdir "$O"
 cat "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$@" > "$O/self.glp"
+if [ -n "$APP" ]; then sed 's/^procedure starts_up(/exported procedure starts_up(/' "$D/goal.glp.txt" | cat - "$D/questions.vglp.txt" > "$O/agents.vglp"; fi
 # The modules that the files of OUT import, until each is there.
-while M=$(sed -n 's/^imported procedure \([a-z_0-9]*\)#.*/\1/p' "$O"/*.glp | sort -u | while read -r m; do [ -f "$O/$m.glp" ] || echo "$m"; done); [ -n "$M" ]; do
+while M=$(sed -n 's/^imported procedure \([a-z_0-9]*\)#.*/\1/p' "$O"/*.glp | sort -u | while read -r m; do [ -f "$O/$m.glp" ] || [ -f "$O/$m.vglp" ] || echo "$m"; done); [ -n "$M" ]; do
   for m in $M; do sed "s|// 1440|// ${DAY:-1440}|" "$A/$m.glp" > "$O/$m.glp"; done
 done

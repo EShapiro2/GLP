@@ -7,7 +7,7 @@ W=$(mktemp -d "$D/../tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 # run NAME GOAL WANT FILE ...: the program of NAME.term with the files, and the goal, whose output has a line that matches WANT
 run() {
   n=$1; g=$2; w=$3; shift 3
-  if ! ANY=1 DAY=4 sh "$D/compile.sh" "$C/$n.term" "$W/$n" "$D/test.glp.txt" "$D/approves.test.txt" "$@" "$D/minutes.test.txt" > "$W/$n.log" 2>&1; then echo "FAIL $n: no program"; tail -5 "$W/$n.log"; return; fi
+  if ! ANY=1 DAY=4 sh "$D/compile.sh" "$C/$n.term" "$W/$n" "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$@" "$D/minutes.test.txt" > "$W/$n.log" 2>&1; then echo "FAIL $n: no program"; tail -5 "$W/$n.log"; return; fi
   printf ':limit 2000000000\n../%s/\n%s\n:quit\n' "${W#"$R/"}/$n" "$g" | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$n.out" 2>&1
   if [ -f "$C/$n.lines" ] && ! sed 's/^GLP> //' "$W/$n.out" | sed -n '/^p_0/,/^ended/p' | diff "$C/$n.lines" - > "$W/$n.diff"; then echo "FAIL $n: other lines"; cat "$W/$n.diff"; return; fi
   if l=$(sed 's/^GLP> //' "$W/$n.out" | grep "$w"); then echo "ok $n: $l"; else echo "FAIL $n"; tail -5 "$W/$n.out"; fi

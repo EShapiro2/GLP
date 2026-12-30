@@ -26,17 +26,11 @@ acts_on([say(N, B)|Ss], screen(_, _, _, _, _, _, Os, _), S1?, Xs?, X1) :- ground
 acts_on([cancel_one|Ss], screen(_, _, _, [I|_], _, _, _, _), Ss?, [taps(cancels(I?))|Xs?], Xs).
 acts_on([press(T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _), S1?, Xs?, X1) :- ground(T?), ground(Sh?), ground(Fs?) | button_with(Bs?, T?, Sh?, Fs?, P), acts_press(P?, press(T?, Sh?, Fs?), Ss?, S1, Xs, X1?).
 acts_on(Ss, _, Ss?, Xs?, Xs) :- otherwise | true.
-procedure asked_on(Open_qs?, Constant?, Abouts).
+procedure asked_on(Open_qs?, Constant?, Askeds).
 asked_on([], _, []).
-asked_on([open_q(attempt(E, G), _)|Os], N, Qs?) :- ground(G?), ground(N?) | implication(G?, M), same_name(M?, N?, B), asked_on_1(B?, attempt(E?, G?), Os?, N?, Qs).
+asked_on([open_q(Q, M, _)|_], N, [Q?]) :- M? =?= N? | true.
 asked_on([_|Os], N, Qs?) :- otherwise | asked_on(Os?, N?, Qs).
-procedure same_name(Constant?, Constant?, YesNo).
-same_name(M, N, yes) :- M? =?= N? | true.
-same_name(_, _, no) :- otherwise | true.
-procedure asked_on_1(YesNo?, About?, Open_qs?, Constant?, Abouts).
-asked_on_1(yes, Q, _, _, [Q?]).
-asked_on_1(no, _, Os, N, Qs?) :- asked_on(Os?, N?, Qs).
-procedure acts_say(Abouts?, Step?, Steps?, Steps, Events, Events?).
+procedure acts_say(Askeds?, Step?, Steps?, Steps, Events, Events?).
 acts_say([Q|_], say(_, B), Ss, Ss?, [taps(answers(Q?, B?))|Xs?], Xs).
 acts_say(_, S, Ss, [S?|Ss?], Xs?, Xs) :- otherwise | true.
 procedure acts_if(YesNo?, Step?, Steps?, Screen?, Steps, Events, Events?).
@@ -64,51 +58,16 @@ procedure shows_each(Values?, Values?, YesNo).
 shows_each([], _, yes).
 shows_each([V|Vs], Us, B?) :- ground(Us?) | in(V?, Us?, A), shows_each(Vs?, Us?, C), both(A?, C?, B).
 
-%% What the app reads of the agent goal: what it shows, and each new question, by the state.
-procedure to_app(Shows?, Abouts?, Events).
-to_app([], _, []).
-to_app([now(Me, S)|Sh], As, Xs?) :- ground(S?), ground(Me?), ground(As?) | asked_in(S?, Me?, As?, As1, Xs, [sees(now(Me?, S?))|X1?]), to_app(Sh?, As1?, X1).
-to_app([read(_, net(msg(Q, hello)))|Sh], As, [asks(greeting(Q?))|Xs?]) :- to_app(Sh?, As?, Xs).
-to_app([took(Me, D)|Sh], As, [sees(took(Me?, D?))|Xs?]) :- to_app(Sh?, As?, Xs).
-to_app([_|Sh], As, Xs?) :- otherwise | to_app(Sh?, As?, Xs).
-%% The attempts that the agent goal asked of its person, each once.
-procedure asked_in(State?, Agent?, Abouts?, Abouts, Events, Events?).
-asked_in(st(_, _, pr(Ws, _, _, _, _, _, Rc, _, _, _, _, _), asks(_, _, As, No), _), Me, Qs, Q1?, Xs?, X1) :- asked_each(Rc?, As?, No?, Ws?, Me?, Qs?, Q1, Xs, X1?).
-procedure asked_each(Msgs?, Atts?, Atts?, Vols?, Agent?, Abouts?, Abouts, Events, Events?).
-asked_each([], _, _, _, _, Qs, Qs?, Xs?, Xs).
-asked_each([att(E, G)|Ms], As, No, Ws, Me, Qs, Q1?, Xs?, X2) :- ground(E?), ground(G?), ground(As?), ground(No?), ground(Ws?), ground(Me?), ground(Qs?) |
-    in(E?, As?, A), in(E?, No?, B), willing_for(Me?, G?, Ws?, C), in(attempt(E?, G?), Qs?, D), consent_of(G?, Me?, F), asked_new(A?, B?, C?, D?, F?, attempt(E?, G?), Qs?, Q0, Xs, X1?), asked_each(Ms?, As?, No?, Ws?, Me?, Q0?, Q1, X1, X2?).
-asked_each([_|Ms], As, No, Ws, Me, Qs, Q1?, Xs?, X1) :- otherwise | asked_each(Ms?, As?, No?, Ws?, Me?, Qs?, Q1, Xs, X1?).
-procedure asked_new(YesNo?, YesNo?, YesNo?, YesNo?, Consent?, About?, Abouts?, Abouts, Events, Events?).
-asked_new(yes, no, no, no, asks, Q, Qs, [Q?|Qs?], [asks(Q?)|Xs?], Xs) :- ground(Q?) | true.
-asked_new(_, _, _, _, _, _, Qs, Qs?, Xs?, Xs) :- otherwise | true.
-%% The app gives the answer to an approval question, so the question itself gets no answer.
-procedure approve(Agent?, About?, Inputs).
-approve(_, _, []).
-%% The answers of the app, as inputs of the agent goal.
-procedure to_goal(Deeds_a?, Inputs).
-to_goal([], []).
-to_goal([requests(R)|Ds], [person(R?)|In?]) :- to_goal(Ds?, In).
-to_goal([approves(Q, B)|Ds], [approval(Q?, B?)|In?]) :- to_goal(Ds?, In).
-to_goal([_|Ds], In?) :- otherwise | to_goal(Ds?, In).
-
-%% The persons, the first word of each being a report of its machine, and the network.
-procedure deeds_twice(Deeds_a?, Deeds_a, Deeds_a).
-deeds_twice([], [], []).
-deeds_twice([D|Ds], [D?|Es?], [D?|Fs?]) :- ground(D?) | deeds_twice(Ds?, Es, Fs).
-procedure shows_twice(Shows?, Shows, Shows).
-shows_twice([], [], []).
-shows_twice([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | shows_twice(Xs?, Ys, Zs).
+%% The phones of the persons, and the network.
 procedure cast(Actors?, Agents?, Integer?, Sents, Ports, Shows).
 cast([], _, _, [], [], []).
 cast([actor(A, K, Ss)|Cs], As, N, Se?, [port(A?, In)|Ps?], Sh?) :- ground(A?), ground(K?), ground(As?), integer(N?) |
-    from_net(In?, I1), to_goal(D2?, I2), merge(I1?, I2?, I3), merge(Re?, I3?, I4), starts_up(A?, K?, N?, I4?, Out, S0), shows_twice(S0?, S1, S2),
-    to_app(S1?, [], X1), without(A?, As?, Bs), near_all(Bs?, X2, X3?), actor(Ss?, D1?, X0), reports_of(X0?, X3, Re), merge(X1?, X2?, X4), app_of(A?, K?, X4?, D0), deeds_twice(D0?, D1, D2),
+    without(A?, As?, Bs), near_all(Bs?, X2, X3?), actor(Ss?, D1?, X0), reports_of(X0?, X3, Re), phone(A?, K?, N?, X2?, Re?, In?, Out, D1, S2),
     tagged(Out?, A?, T1), N1 := N? + 1, cast(Cs?, As?, N1?, T2, Ps, S3), merge(T1?, T2?, Se), merge(S2?, S3?, Sh).
 %% The minute of the phone, which the app and the agent goal read.
-procedure reports_of(Events?, Events, Inputs).
+procedure reports_of(Events?, Events, Shown_s).
 reports_of([], [], []).
-reports_of([minute(M)|Xs], [minute(M?)|Ys?], [report(R?)|Rs?]) :- integer(M?) | reported(M?, R), reports_of(Xs?, Ys, Rs).
+reports_of([minute(M)|Xs], [minute(M?)|Ys?], [R?|Rs?]) :- integer(M?) | reported(M?, R0), as_shown(R0?, R), reports_of(Xs?, Ys, Rs).
 reports_of([X|Xs], [X?|Ys?], Rs?) :- otherwise | reports_of(Xs?, Ys, Rs).
 procedure near_all(Agents?, Events, Events?).
 near_all([], Xs?, Xs).

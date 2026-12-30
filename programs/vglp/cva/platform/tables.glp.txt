@@ -543,7 +543,108 @@ tables_1(Ds, Cs, Us, Rc, Sy, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?
 procedure tables_2(XActs?, XSups?, XDecls?, XSays?, PItems).
 tables_2(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), named_acts(Bs?, Ps), tables_3(Ps?, Us?, Ds?, Sy?, Is).
 procedure tables_3(PActs?, XSups?, XDecls?, XSays?, PItems).
-tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?) | vols(As?, [], Vs), tables_4(As?, Vs?, Us?, Ds?, Sy?, Is).
+tables_3(As, Us, Ds, Sy, Is?) :- ground(As?), ground(Us?), ground(Ds?), ground(Sy?) | vols(As?, [], Vs), vols_four(Vs?, V1, V2, _, _), tables_4(As?, V1?, Us?, Ds?, Sy?, I0), answers_items(V2?, As?, Ds?, Sy?, I1), items_app(I0?, I1?, Is).
+
+%% --- The types of the answers -----------------------------------------------
+%% An answer has no recursive type (Section 7).  So a value in an answer is a constant or a term with constants.  The volition of an act with a guard is a term of the values of the variables of its agents and of its head.
+procedure answers_items(PVols?, PActs?, XDecls?, XSays?, PItems).
+answers_items(Vs, As, Ds, says(Ms, Fp, _), [heading('The types of the answers.'), type('Ans', [var('Constant')|Fa?]), type('Wish', Wt?), type('Shown', [fn(shown, Sh?)])|Is?]) :- ground(Ds?) |
+    guarded(Vs?, Gd), vols_four(Gd?, G1, G2, G3, G4), motion_forms(Ms?, Ds?, Fm), clause_forms(Ds?, Fm?, Fc), forms(As?, Fc?, Fo), forms_two(Fo?, Fo1, Fo2), ans_types(Fo1?, Fa), wish_types(G1?, Wt),
+    names_two(Fp?, F1, F2), shown_types(F1?, Ds?, Sh, St), items_app(St?, [declared(ans_made, [in(var('Constant')), in(var('Agents')), out(var('May_ans'))])|I0?], Is), ans_items(Fo2?, [heading('The answer for the volition of an act, and the volition.'), declared(wish_made, [in(var('Constant')), in(var('Anss')), out(var('May_wish'))])|I1?], I0),
+    wish_items(G2?, [declared(wish_parts, [in(var('Wish')), out(var('Constant')), out(var('Constant')), out(var('Values'))])|I2?], I1), wish_part_items(G3?, [declared(wish_pats, [in(var('Constant')), out(var('Pats'))])|I25?], I2), wish_pat_items(G4?, [heading('The report of the machine, by the answer to its question, and the answer by the report.')|I3?], I25), report_items(F2?, Ds?, I3).
+procedure ans_types(XForms?, XTerms).
+ans_types([], []).
+ans_types([form(F, Us)|Fs], [fn(F?, Vs?)|Gs?]) :- constants_each(Us?, Vs), ans_types(Fs?, Gs).
+procedure constants_each(XTerms?, XTerms).
+constants_each([], []).
+constants_each([_|Ts], [var('Constant')|Us?]) :- constants_each(Ts?, Us).
+%% A term of constants, by its functor.
+procedure ans_items(XForms?, PItems?, PItems).
+ans_items([], I0, [clause(ans_made, [in(any), in(any), out(con(no_ans))], [other], [])|I0?]).
+ans_items([form(F, Us)|Fs], I0, [clause(ans_made, [in(con(F?)), in(fn(list, V1?)), out(fn(may_ans, [fn(F?, V2?)]))], [], [])|Is?]) :- ground(F?) | numbered(Us?, 'A_', 1, Vs), terms_two(Vs?, V1, V2), ans_items(Fs?, I0?, Is).
+procedure terms_two(XTerms?, XTerms, XTerms).
+terms_two(X, X?, X?) :- ground(X?) | true.
+%% The variables of a volition, by their numbers in the patterns of its act.
+procedure wish_vars(PVol?, Constant, Constant, XTerms).
+wish_vars(vol(C, pact(F, _, act(_, _, _, _, _, Ag, _, _, Vs, _, _, _, _, _, _, _, _)), Rw), F?, C?, Ns?) :- rows_vars(Rw?, Ag?, Xs), vars_numbers(Vs?, Xs?, 1, Ns).
+procedure rows_vars(PRows?, XNames?, XNames).
+rows_vars([], Xs, Xs?).
+rows_vars([row(_, _, Ts)|Rs], X0, Xs?) :- ts_vars(Ts?, X0?, X1), rows_vars(Rs?, X1?, Xs).
+procedure vars_numbers(XNames?, XNames?, Integer?, XTerms).
+vars_numbers([], _, _, []).
+vars_numbers([V|Vs], Xs, K, Ns?) :- ground(Xs?), integer(K?) | n_in(V?, Xs?, B), K1 := K? + 1, vars_numbers(Vs?, Xs?, K1?, N1), var_number(B?, K?, N1?, Ns).
+procedure var_number(XB?, Integer?, XTerms?, XTerms).
+var_number(yes, K, Ns, [fn(x, [con(K?)])|Ns?]).
+var_number(no, _, Ns, Ns?).
+procedure wish_name(Constant?, Constant).
+wish_name(F, G?) :- name_with('w_', F?, G).
+procedure wish_types(PVols?, XTerms).
+wish_types([], [con(no_act)]).
+wish_types([V|Vs], Ts?) :- wish_types_1([V?|Vs?], Ts).
+procedure wish_types_1(PVols?, XTerms).
+wish_types_1([], []).
+wish_types_1([V|Vs], [fn(G?, As?)|Ts?]) :- wish_vars(V?, F, _, Ns), wish_name(F?, G), ans_each(Ns?, As), wish_types_1(Vs?, Ts).
+procedure ans_each(XTerms?, XTerms).
+ans_each([], []).
+ans_each([_|Ts], [var('Ans')|Us?]) :- ans_each(Ts?, Us).
+procedure wish_items(PVols?, PItems?, PItems).
+wish_items([], I0, [clause(wish_made, [in(any), in(any), out(con(no_wish))], [other], [])|I0?]).
+wish_items([V|Vs], I0, [clause(wish_made, [in(con(F1?)), in(fn(list, V1?)), out(fn(may_wish, [fn(G?, V2?)]))], [], [])|Is?]) :- wish_vars(V?, F, _, Ns), constants_two(F?, F1, F2), wish_name(F2?, G), numbered(Ns?, 'A_', 1, Us), terms_two(Us?, V1, V2), wish_items(Vs?, I0?, Is).
+procedure wish_pat_items(PVols?, PItems?, PItems).
+wish_pat_items([], I0, [clause(wish_pats, [in(any), out(fn(list, []))], [other], [])|I0?]).
+wish_pat_items([V|Vs], I0, [clause(wish_pats, [in(con(F?)), out(fn(list, Ns?))], [], [])|Is?]) :- wish_vars(V?, F, _, Ns), wish_pat_items(Vs?, I0?, Is).
+procedure constants_two(Constant?, Constant, Constant).
+constants_two(C, C?, C?) :- constant(C?) | true.
+procedure wish_part_items(PVols?, PItems?, PItems).
+wish_part_items([], I0, [clause(wish_parts, [in(any), out(con(none)), out(con(none)), out(fn(list, []))], [other], [])|I0?]).
+wish_part_items([V|Vs], I0, [clause(wish_parts, [in(fn(G?, V1?)), out(con(F1?)), out(con(C?)), out(fn(list, V2?))], [], [])|Is?]) :- wish_vars(V?, F, C, Ns), constants_two(F?, F1, F2), wish_name(F2?, G), numbered(Ns?, 'A_', 1, Us), terms_two(Us?, V1, V2), wish_part_items(Vs?, I0?, Is).
+%% The report shows for each predicate that the machine finds an atom, or for the current time each minute up to one.
+procedure shown_types(XNames?, XDecls?, XTerms, PItems).
+shown_types([], _, [], []).
+shown_types([P|Ps], Ds, [var(T?)|Ts?], [type(T1?, [con(not_shown), A?])|Is?]) :- constant(P?), ground(Ds?) | name_with('Shown_', P?, T0), constants_two(T0?, T, T1), args_of(Ds?, P?, As), shown_alt(P?, As?, A), shown_types(Ps?, Ds?, Ts, Is).
+procedure shown_alt(Constant?, XNames?, XTerm).
+shown_alt(time, _, fn(upto, [var('Integer')])).
+shown_alt(P, As, fn(atom, Ts?)) :- otherwise, constant(P?) | vars_of(As?, Vs), ans_each(Vs?, Ts).
+procedure args_of(XDecls?, Constant?, XNames).
+args_of([], _, []).
+args_of([primitive(Q, _, Ts)|_], P, Ts?) :- P? =?= Q? | true.
+args_of([_|Ds], P, Ts?) :- otherwise | args_of(Ds?, P?, Ts).
+procedure report_items(XNames?, XDecls?, PItems).
+report_items(Ps, Ds, [declared(as_report, [in(var('Shown')), out(var('Report'))]), clause(as_report, [in(S1?), out(var(R?))], [], G1?), declared(as_shown, [in(var('Report')), out(var('Shown'))]), clause(as_shown, [in(var('R_')), out(S2?)], [], G2?)|Is?]) :- ground(Ps?), ground(Ds?) |
+    vars_of(Ps?, Qs), numbered(Qs?, 'X_', 1, Us), terms_two(Us?, V1, V2), shown_term(V1?, S1), shown_term(V2?, S2), report_goals(Ps?, 1, G1, R), shown_goals(Ps?, 1, G2), shown_items(Ps?, Ds?, Is).
+procedure shown_term(XTerms?, XTerm).
+shown_term([], con(shown)).
+shown_term([T|Ts], fn(shown, [T?|Ts?])).
+%% The variable P of the number K, and the name of the procedure of a predicate.
+procedure name_with(String?, Constant?, Constant).
+name_with(P, K, X?) :- term_to_string(K?, S), string_concat([P?, S?], X).
+%% Each predicate puts what it shows before the rest of the report.
+procedure report_goals(XNames?, Integer?, PGoals, Constant).
+report_goals([], K, [goal(no_facts, [out(var(R1?))])], R2?) :- name_with('R_', K?, R), constants_two(R?, R1, R2).
+report_goals([P|Ps], K, [goal(F?, [in(var(X?)), in(var(R3?)), out(var(R1?))])|Gs?], R2?) :- integer(K?) | K1 := K? + 1, name_with('X_', K?, X), name_with('R_', K?, R), constants_two(R?, R1, R2), name_with('from_', P?, F), report_goals(Ps?, K1?, Gs, R3).
+procedure shown_goals(XNames?, Integer?, PGoals).
+shown_goals([], _, []).
+shown_goals([P|Ps], K, [goal(F?, [in(var('R_')), out(var(X?))])|Gs?]) :- integer(K?) | K1 := K? + 1, name_with('X_', K?, X), name_with('to_', P?, F), shown_goals(Ps?, K1?, Gs).
+procedure shown_items(XNames?, XDecls?, PItems).
+shown_items([], _, []).
+shown_items([P|Ps], Ds, Is?) :- constant(P?), ground(Ds?) | args_of(Ds?, P?, As), shown_item(P?, As?, I1?, Is), shown_items(Ps?, Ds?, I1).
+procedure shown_item(Constant?, XNames?, PItems?, PItems).
+shown_item(P, As, I0, [declared(F1?, [in(var(T1?)), in(var('Report')), out(var('Report'))]), clause(F2?, [in(con(not_shown)), in(var('R_')), out(var('R_'))], [], []), clause(F3?, [in(A1?), in(var('R_')), out(fn(more, [B1?, var('R_')]))], [], []),
+    declared(G1?, [in(var('Report')), out(var(T2?))]), clause(G2?, [in(fn(list, [])), out(con(not_shown))], [], []), clause(G3?, [in(fn(more, [B2?, any])), out(A2?)], [], Cs?), clause(G4?, [in(fn(more, [any, var('R_')])), out(var('X_'))], [other], [goal(G5?, [in(var('R_')), out(var('X_'))])])|I0?]) :- constant(P?), ground(As?) |
+    name_with('from_', P?, F), name_with('to_', P?, G), name_with('Shown_', P?, T), names_five(F?, F1, F2, F3, _, _), names_five(G?, G1, G2, G3, G4, G5), constants_two(T?, T1, T2), shown_atom(P?, As?, A1, B1), read_atom(P?, As?, A2, B2, Cs).
+procedure names_five(Constant?, Constant, Constant, Constant, Constant, Constant).
+names_five(C, C?, C?, C?, C?, C?) :- constant(C?) | true.
+%% What is shown of the predicate, and the fact of the report.
+procedure shown_atom(Constant?, XNames?, XTerm, XTerm).
+shown_atom(time, _, fn(upto, [var('N_')]), fn(upto, [con(time), fn(list, []), var('N_')])).
+shown_atom(P, As, fn(atom, V1?), fn(fact, [con(P?), fn(list, V2?)])) :- otherwise, constant(P?) | vars_of(As?, Us), numbered(Us?, 'A_', 1, Vs), terms_two(Vs?, V1, V2).
+procedure read_atom(Constant?, XNames?, XTerm, XTerm, PGoals).
+read_atom(time, _, fn(upto, [var('N_')]), fn(upto, [con(time), fn(list, []), var('N_')]), []).
+read_atom(P, As, fn(atom, C1?), fn(fact, [con(P?), fn(list, V1?)]), Gs?) :- otherwise, constant(P?), ground(As?) | vars_of(As?, Us), numbered(Us?, 'A_', 1, Vs), terms_two(Vs?, V1, V2), vars_of(As?, Ws), numbered(Ws?, 'C_', 1, Cs), terms_two(Cs?, C1, C2), as_agents_goals(V2?, C2?, Gs).
+procedure as_agents_goals(XTerms?, XTerms?, PGoals).
+as_agents_goals([V|Vs], [C|Cs], [goal(as_agent, [in(V?), out(C?)])|Gs?]) :- as_agents_goals(Vs?, Cs?, Gs).
+as_agents_goals(_, _, []) :- otherwise | true.
+
 procedure tables_4(PActs?, PVols?, XSups?, XDecls?, XSays?, PItems).
 tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the contracts, their volitions and their shapes.'), type('Value', [var('Constant'), fn(parts, [var('Parts')])|Ft?]), type('Act', At?), type('Shape', St?), declared(parts_of, [in(var('Value')), out(var('Constant')), out(var('Values'))])|I0?]) :-
     ground(As?), ground(Vs?), ground(Us?), ground(Ds?), ground(Ms?) |

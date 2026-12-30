@@ -5,7 +5,7 @@
 D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); C="$R/programs/tests/vglp/cvgi"
 W=$(mktemp -d "$D/../tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 scenes() {
-  if ! APP=1 DAY=4 sh "$D/compile.sh" "$C/$1.term" "$W/$1" "$D/test.glp.txt" "$D/app.test.txt" "$D/minutes.test.txt" > "$W/$1.log" 2>&1; then echo "FAIL $1: no program"; tail -5 "$W/$1.log"; return; fi
+  if ! APP=1 DAY=4 sh "$D/compile.sh" "$C/$1.term" "$W/$1" "$D/network.test.txt" "$D/app.test.txt" "$D/minutes.test.txt" > "$W/$1.log" 2>&1; then echo "FAIL $1: no program"; tail -5 "$W/$1.log"; return; fi
   { echo ":limit 2000000000"; echo "../${W#"$R/"}/$1/"; cat "$C/$1.scene"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$1.out" 2>&1
   sed 's/^GLP> //' "$W/$1.out" | grep '^committed\|^declined\|^→' > "$W/$1.seen"
   if diff "$C/$1.seen" "$W/$1.seen" > "$W/$1.diff"; then echo "ok $1: $(grep -c '^→' "$W/$1.seen") scenes"; else echo "FAIL $1"; head -20 "$W/$1.diff"; tail -3 "$W/$1.out"; fi

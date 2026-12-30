@@ -1,0 +1,21 @@
+%% ============================================================================
+%% The three questions of the agent goal (Section 8), each a goal of a volitional procedure whose clause writes the answer on the input of the agent goal.
+%% ============================================================================
+%% The clause of a question is taken when the question is asked, before the answer.  So the helper goals said_1, said_2 and said_3 write on the input only once there is an answer, and the agent goal goes on with its other inputs until then.
+%% The person of the agent answers a request question: they undertake the contract, meet an agent, or request or cancel the volition of an act.
+exported procedure (Answer?)*request(Agent?, Inputs).
+(A)*request(_, In?) :- said_1(A?, In).
+%% The person answers an approval question, which shows the attempt by its three numbers, or the agent that sent hello.
+exported procedure (Approval)*approve(Agent?, About?, Inputs).
+(on_hello(Q?, B))*approve(_, greeting(Q), In?) :- ground(Q?) | said_2(greeting(Q?), B?, In).
+(on_attempt(P?, K?, A?, B))*approve(_, attempt(e(P, K, A), G), In?) :- ground(P?), integer(K?), integer(A?) | said_2(attempt(e(P?, K?, A?), G?), B?, In).
+%% The person leaves the answer of this question to the machine.
+exported procedure (Shown?)*machine(Agent?, Inputs).
+(S)*machine(_, In?) :- said_3(S?, In).
+
+procedure said_1(Answer?, Inputs).
+said_1(A, [person(R?)]) :- ground(A?) | as_request(A?, R).
+procedure said_2(About?, YesNo?, Inputs).
+said_2(Q, B, [approval(Q?, B?)]) :- ground(B?) | true.
+procedure said_3(Shown?, Inputs).
+said_3(S, [report(R?)]) :- ground(S?) | as_report(S?, R).
