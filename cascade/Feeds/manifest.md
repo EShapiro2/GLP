@@ -1,10 +1,10 @@
 # A run of the cascade on Feeds
 
-- Contract: `Feeds` (`feeds` to the checker), its owner's two files `programs/gff/Feeds.txt` and `programs/gff/Feeds.glp`, copied here as they stood at `67dd76ac`.
+- Contract: `Feeds` (`feeds` to the checker), its owner's two files `programs/gff/Feeds.txt` and `programs/gff/Feeds.glp`, copied here as they stood at `6b4f13fe`.
 - The paper: `/Users/udi/Grassroots/GFF (not on this machine)` at `unknown`, for the paper's own record.
 - Adopted from the Calculus: `programs/gff/Feeds.txt` is the contract, its Logic pragmas and its Interface pragmas, and `programs/gff/Feeds.glp` the full schemas as calculus/tools/adopt.py prints them from it (claude.md "Code", "The record of a contract adopted from the Calculus"; calculus/README.md, "Adopting a contract").
-- Run on 2026-12-27 07:30 UTC by `cascade.sh feeds`; the suite's Section CAS re-runs it and holds these files to what the tools print.
-- Every source and every tool at this repository's `67dd76ac`; each artefact's source and tool:
+- Run on 2026-12-29 16:57 UTC by `cascade.sh feeds`; the suite's Section CAS re-runs it and holds these files to what the tools print.
+- Every source and every tool at this repository's `6b4f13fe`; each artefact's source and tool:
 
 | Artefact | Source | Tool | What it holds |
 |---|---|---|---|

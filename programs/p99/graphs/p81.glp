@@ -16,7 +16,7 @@ expand_server([expand(St, Items?)|Rs]) :-
     expand_server(Rs?).
 
 procedure expand(PState?, Items(PState, CList)).
-expand(ps(Cur, Vis, Goal, Es), [sol(P?)]) :- Cur? =?= Goal?, ground(Vis?) |
+expand(ps(Cur, Vis, Goal, _), [sol(P?)]) :- Cur? =?= Goal?, ground(Vis?) |
     prev([Cur?|Vis?], [], P).
 expand(ps(Cur, Vis, Goal, Es), Items?) :- otherwise, ground(Cur?), ground(Vis?), ground(Es?), ground(Goal?) |
     pnbs(Es?, Cur?, Nbs),

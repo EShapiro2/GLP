@@ -73,6 +73,8 @@ void main() {
       store: store,
       sodium: sodium,
       localHostAddressReader: hosts.call,
+      localNetworkReader: () async => localNetworkFromPrefixes(
+          [localPrefixOf(InternetAddress('127.0.0.1'))]),
       config: const GrassrootsNetworkConfig(
         // No heartbeat inside the test: its tick re-reads the local network.
         announceInterval: Duration(minutes: 30),
@@ -81,7 +83,11 @@ void main() {
     expect(await network.initialize(), isTrue,
         reason: 'UDP must initialize on loopback');
     addTearDown(network.dispose);
-    await stateWhere(store, (s) => s.localNetwork.networkId != null);
+    // The local network is injected, not read from the machine: a host with
+    // only loopback and link-local addresses has no fingerprint (Dan,
+    // 2026-12-20), and a wait on one would never end there.  Until
+    // 2026-12-20 the machine's own read was waited on by its fingerprint.
+    await network.debugLocalNetworkRead;
     store.dispatch(LocalNetworkChangedAction(localNetworkFromPrefixes(
         [localPrefixOf(InternetAddress('127.0.0.1'))])));
     await hosts.read;
@@ -192,5 +198,39 @@ void main() {
     bob.debugResolveLanInstance(aliceToken, aliceAddress);
     await bobMeets.future;
     await aliceMeets.future;
+  });
+
+  /// GNA §2.6: "there the peers exchange ANNOUNCE first ... and run Noise
+  /// XX", and "a live session ends when a new handshake with the peer
+  /// completes".  Until 2026-12-29 the side that stayed did not answer, its
+  /// session standing, until two silent intervals ended it (GLP issue 121).
+  test('a stranger whose LAN transport restarted is answered at once by the '
+      'one who still holds their session, and the new session replaces it',
+      timeout: Timeout.none, () async {
+    final aliceId = await identityFromSeed(0x85);
+    final bobId = await identityFromSeed(0x86);
+    final (alice, aliceAddress) = await startNode(aliceId);
+    final (before, _) = await startNode(bobId);
+    await alice.lan!.setTrustLevel(ColdCallTrustLevel.open);
+    await before.lan!.setTrustLevel(ColdCallTrustLevel.open);
+    Future<void> reached(GrassrootsNetwork node, GrassrootsIdentity peer) =>
+        stateWhere(node.store,
+            (_) => node.peerUnderlays(peer.publicKey).contains(Underlay.lan));
+
+    before.debugResolveLanInstance(aliceToken, aliceAddress);
+    await reached(before, aliceId);
+    await reached(alice, bobId);
+    final session = alice.debugSessionHash(Underlay.lan, bobId.publicKey);
+
+    // Bob is back at another port, and Alice was told nothing.
+    await before.dispose();
+    expect(alice.isPeerReachable(bobId.publicKey), isTrue);
+    final (after, _) = await startNode(bobId);
+    await after.lan!.setTrustLevel(ColdCallTrustLevel.open);
+    after.debugResolveLanInstance(aliceToken, aliceAddress);
+    await reached(after, aliceId);
+    await reached(alice, bobId);
+    expect(alice.debugSessionHash(Underlay.lan, bobId.publicKey),
+        allOf(isNot(session), after.debugSessionHash(Underlay.lan, aliceId.publicKey)));
   });
 }

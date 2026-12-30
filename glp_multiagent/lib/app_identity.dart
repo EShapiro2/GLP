@@ -42,7 +42,7 @@ const MethodChannel appIdentityChannel =
 /// paper, appendix-guards, "Networking seam": self_app/2), and an agent given
 /// none runs under the identity none, at which the operating system closes
 /// every channel to a person known at its version step (channels.glp,
-/// version_step/8; EShapiro2/GLP#238), and keeps none with its program, which
+/// open_step/12; EShapiro2/GLP#238), and keeps none with its program, which
 /// it runs under after an update the runtime refuses.  So where the platform
 /// names none --- a build signed with no team, an Android before 9, more than
 /// one signer, a version that is no whole number --- or has no channel, this

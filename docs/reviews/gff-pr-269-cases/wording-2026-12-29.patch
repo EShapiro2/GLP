@@ -1,0 +1,56 @@
+diff --git a/programs/gff/Mesh-Delivery.txt b/programs/gff/Mesh-Delivery.txt
+index 9d7add444..9a25520ff 100644
+--- a/programs/gff/Mesh-Delivery.txt
++++ b/programs/gff/Mesh-Delivery.txt
+@@ -8,7 +8,7 @@
+ Mesh Delivery
+ Mesh Delivery inherits from Feeds.
+ Alice, Bob, Carol and Dave are persons.
+-1. ■ Deliver: Feeds:2, only to a partner of Bob's, and not back to the one from whom Bob received the item; and the author delivers his items to his friends, who point to him.
++1. ■ Deliver: Feeds:2, only if Bob has a Carol-pointer to Alice and did not receive the item from her. Bob delivers the items of his own feed to his friends, who point to him.
+ Logic pragmas
+ Mesh Delivery extends Feeds, and restricts it.
+ Alice, Bob, Carol and Dave are persons, Item an item.
+diff --git a/programs/gff/Mesh-Leaving.txt b/programs/gff/Mesh-Leaving.txt
+index 72290aa06..fb2f7e76e 100644
+--- a/programs/gff/Mesh-Leaving.txt
++++ b/programs/gff/Mesh-Leaving.txt
+@@ -8,7 +8,7 @@
+ Mesh Leaving
+ Mesh Leaving inherits from Mesh Links.
+ Alice, Bob, Carol, Dave and Erin are persons.
+-1. ■ Leave: Alice, who has left Dave's feed, does not follow it and has Dave-links to Bob and to Carol, ends both, and Bob and Carol, if there is no Dave-pointer between them, come to know each other and form a Dave-link; if they have one already, she ends both and they form none. A friend of Dave's does so only while she has a Dave-link to a third person, Erin. She keeps it, and it is recorded that she left Bob and Carol and kept Erin.
++1. ■ Leave: Alice, who has left Dave's feed, does not follow it and has Dave-links to Bob and to Carol, ends both. If there is no Dave-pointer between Bob and Carol, they come to know each other and form a Dave-link; if they have one already, they form none. A friend of Dave's who leaves so has a Dave-link to a third person, Erin, and keeps it, and it is recorded that she left Bob and Carol and kept Erin.
+ 2. ■ Unlink: Alice, who has left Dave's feed, does not follow it and has a Dave-pointer to one person only, Bob, ends her Dave-link to him.
+ Logic pragmas
+ Mesh Leaving extends Mesh Links.
+diff --git a/programs/gff/Mesh-Links.txt b/programs/gff/Mesh-Links.txt
+index 6b51136fc..99f0cd10f 100644
+--- a/programs/gff/Mesh-Links.txt
++++ b/programs/gff/Mesh-Links.txt
+@@ -11,9 +11,9 @@ Mesh Links inherits from Mesh Following.
+ A *Dave-link* between Alice and Bob is a Dave-pointer from each to the other.
+ Alice, Bob, Carol and Dave are persons.
+ 1. ■ Ask: Alice, who follows Dave's feed, has Dave-pointers to fewer than 5 persons and no request out, asks Bob, whom she knows, who knows her and who has a Dave-pointer, for a Dave-link, once.
+-2. ■ Grant: Bob, who holds Alice's request, has Dave-pointers to fewer than 6 persons and none to her, forms a Dave-link with her, if she has Dave-pointers to fewer than 6 persons and none to him; her request is then done.
+-3. ■ Splice: Bob, who holds Alice's request, has Dave-pointers to 6 persons or more, none to her, and a Dave-link to Carol, who is not his friend, places Alice between them, if she has Dave-pointers to fewer than 5 persons and there is no Dave-pointer between her and either of them: the Dave-link between Bob and Carol is replaced by a Dave-link between Alice and each of them, Alice and Carol come to know each other, and her request is done.
+-4. ■ Pass: Bob, who holds Alice's request as she made it, and either has a Dave-link to her or Dave-pointers to 6 persons or more, passes it to Carol, to whom he has a Dave-link, and Alice and Carol come to know each other; if he has no Dave-link to Alice, only to a Carol who has no Dave-pointer to her.
++2. ■ Grant: Bob, who holds Alice's request, forms a Dave-link with her, if each of them has Dave-pointers to fewer than 6 persons and none to the other. Her request is then done.
++3. ■ Splice: Bob, who holds Alice's request and has Dave-pointers to 6 persons or more, places Alice in his Dave-link to Carol, who is not his friend. For this, Alice has Dave-pointers to fewer than 5 persons, and there is no Dave-pointer between her and Bob or Carol. The Dave-link between Bob and Carol is replaced by a Dave-link between Alice and each of them, Alice and Carol come to know each other, and her request is done.
++4. ■ Pass: Bob, who holds Alice's request as she made it, passes it to Carol, to whom he has a Dave-link, and Alice and Carol come to know each other. For this, either Bob has a Dave-link to Alice, or he has Dave-pointers to 6 persons or more and Carol has no Dave-pointer to Alice.
+ 5. ■ Return: Bob, who holds Alice's request as passed to him, and either has a Dave-link to her or, having no Dave-pointer to her, Dave-pointers to 6 persons or more, gives it back; she may then ask another.
+ 6. ■ Unfollow: Mesh Following:2, and then she forgets whom she has asked for a Dave-link, so that if she follows again she may ask them again.
+ 7. ■ Drop: Alice, who has a Dave-pointer to Bob, who has none to her, removes it, and that she dropped him is recorded; and Alice, who has a Dave-pointer to Dave, who is not her friend, removes it.
+diff --git a/programs/gff/Mesh-Settling.txt b/programs/gff/Mesh-Settling.txt
+index fa75c9d84..1c199422d 100644
+--- a/programs/gff/Mesh-Settling.txt
++++ b/programs/gff/Mesh-Settling.txt
+@@ -9,7 +9,7 @@ Mesh Settling
+ Mesh Settling inherits from Mesh Links.
+ Alice, Bob, Carol and Dave are persons.
+ 1. ■ Withdraw: Alice, who has a request out that Bob holds and Dave-pointers to 5 persons or more, takes it back.
+-2. ■ Decline: Bob, who holds Alice's request as she made it and has a Dave-link to her, gives it back if he has a Dave-pointer to no one else, or, being a friend of Dave's, to no one else but Dave; he then owes her an introduction, and once he has a Dave-link to Carol, who has no Dave-pointer to her, and Alice follows Dave's feed, has Dave-pointers to fewer than 5 persons and no request out, he passes Carol a request of hers, and Alice and Carol come to know each other.
++2. ■ Decline: Bob, who holds Alice's request as she made it and has a Dave-link to her, gives it back if he has a Dave-pointer to no one else. If he is a friend of Dave's, he gives it back if he has a Dave-pointer to no one else but Dave. He then owes her an introduction. Once he has a Dave-link to Carol, who has no Dave-pointer to Alice, he passes Carol a request of Alice's, and Alice and Carol come to know each other. For this, Alice follows Dave's feed, has Dave-pointers to fewer than 5 persons and has no request out.
+ Logic pragmas
+ Mesh Settling extends Mesh Links.
+ Alice, Bob, Carol and Dave are persons.

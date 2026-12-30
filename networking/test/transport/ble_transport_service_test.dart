@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:grassroots_bluetooth_layer/grassroots_bluetooth_layer_testing.dart';
 import 'package:grassroots_networking_core/src/models/identity.dart';
 import 'package:grassroots_networking_core/src/models/underlay.dart';
+import 'package:grassroots_networking_core/src/protocol/message_transport.dart'
+    show MessageTransportSender;
 import 'package:grassroots_networking_core/src/store/app_state.dart';
 import 'package:grassroots_networking_core/src/store/peers_actions.dart'
     show BleDeviceRemovedAction, PeerAnnounceReceivedAction;
@@ -22,6 +24,7 @@ import 'package:grassroots_networking_core/src/transport/transport_service.dart'
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:redux/redux.dart';
 
@@ -36,6 +39,16 @@ class _RecordingHostApi implements GrassrootsBluetoothLayerHostApi {
 
   /// When non-null, each scan request waits on this before completing.
   Completer<void>? startScanGate;
+
+  /// The paths the plugin holds, as [paths] returns them.
+  final List<BlePath> heldPaths = [];
+
+  /// Invoked for every disconnect request, so a test can play the plugin's
+  /// answer to it.
+  void Function(BleDisconnectRequest request)? onDisconnect;
+
+  /// Invoked for every send request, so a test can play the plugin's queue.
+  void Function(BleSendRequest request)? onSend;
 
   @override
   Future<void> initialize(BleInitializeOptions options) async {
@@ -88,15 +101,17 @@ class _RecordingHostApi implements GrassrootsBluetoothLayerHostApi {
   @override
   Future<void> disconnect(BleDisconnectRequest request) async {
     calls.add('disconnect:${request.pathId}');
+    onDisconnect?.call(request);
   }
 
   @override
   Future<void> send(BleSendRequest request) async {
     calls.add('send:${request.pathId}:${request.value.length}');
+    onSend?.call(request);
   }
 
   @override
-  Future<List<BlePath?>> paths() async => [];
+  Future<List<BlePath?>> paths() async => List.of(heldPaths);
 
   @override
   Future<void> dispose() async {
@@ -129,6 +144,9 @@ const _pubkeyHexThreshold =
 
 String _pubkeyHex(GrassrootsIdentity id) =>
     id.publicKey.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+String _pubkeyHexOfBytes(Uint8List key) =>
+    key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
 /// An identity that sorts LOW in both tie-break spaces — deterministic
 /// initiator whether the peer is identified (pubkey rule) or unknown
@@ -271,6 +289,44 @@ void main() {
       expect(disc.isConnecting, false);
       expect(disc.isConnected, false);
       expect(transport.connectedPeerIds, isEmpty);
+    });
+
+    test(
+        'a link that fails while it is up is ended: iOS keeps it otherwise, '
+        'and the peer cannot be reached again', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      const pathId = 'central:DEADBEEF';
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'DEADBEEF',
+        serviceUuids: ['84c40316-0871-e5ad-3333-000000000000'],
+        rssi: -55,
+        connectable: true,
+      ));
+      callbacks.pushPath(BlePath(
+        pathId: pathId,
+        role: BleRole.central,
+        state: BlePathState.ready,
+        rssi: -55,
+        mtu: 247,
+        canSend: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      expect(hostApi.calls, isNot(contains('disconnect:$pathId')));
+
+      // The peer's app was closed: its service is gone, the radio link is not.
+      callbacks.pushPath(BlePath(
+        pathId: pathId,
+        role: BleRole.central,
+        state: BlePathState.failed,
+        rssi: -55,
+        mtu: 23,
+        canSend: false,
+        error: 'Requested service not found.',
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(hostApi.calls.where((c) => c == 'disconnect:$pathId'), hasLength(1));
     });
 
     test(
@@ -949,6 +1005,439 @@ void main() {
     });
   });
 
+  group('BleTransportService — a dial to an address the peer has left', () {
+    const serviceUuid = '84c40316-0871-e5ad-8888-000000000000';
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late BleTransportService transport;
+    late Store<AppState> store;
+
+    Future<void> start({required Duration pendingDialPatience}) async {
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      store = Store<AppState>(appReducer, initialState: AppState.initial);
+      transport = BleTransportService(
+        identity: await _makeLowIdentity(),
+        store: store,
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+        firstMoverFallback: Duration.zero,
+        pendingDialPatience: pendingDialPatience,
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+      store.dispatch(SetColdCallTrustLevelAction(
+          ProximityUnderlay.pan, ColdCallTrustLevel.open));
+    }
+
+    Future<void> sight(String remoteId) async {
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: remoteId,
+        serviceUuids: [serviceUuid],
+        rssi: -55,
+        connectable: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    Future<void> path(String remoteId, BlePathState state) async {
+      callbacks.pushPath(BlePath(
+        pathId: 'central:$remoteId',
+        role: BleRole.central,
+        state: state,
+        rssi: -55,
+        mtu: 515,
+        canSend: state == BlePathState.ready,
+      ));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('an overdue dial does not hold back a dial to the live address',
+        () async {
+      await start(pendingDialPatience: Duration.zero);
+      await sight('LEFT');
+      await sight('LEFT');
+      expect(hostApi.calls, contains('connect:LEFT'));
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, contains('connect:LIVE'));
+    });
+
+    test('a dial within the patience holds back the other', () async {
+      await start(pendingDialPatience: const Duration(hours: 1));
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, isNot(contains('connect:LIVE')));
+    });
+
+    test('a dial whose link is up holds back the other, though not yet ready',
+        () async {
+      await start(pendingDialPatience: Duration.zero);
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await path('LEFT', BlePathState.connected);
+      await sight('LIVE');
+      await sight('LIVE');
+      expect(hostApi.calls, isNot(contains('connect:LIVE')));
+    });
+
+    test('where both connect, the first stands and the second is ended, '
+        'unreported', () async {
+      await start(pendingDialPatience: Duration.zero);
+      final events = <(String, bool)>[];
+      final sub = transport.connectionStream
+          .listen((e) => events.add((e.peerId, e.connected)));
+      addTearDown(sub.cancel);
+      await sight('LEFT');
+      await sight('LEFT');
+      await path('LEFT', BlePathState.connecting);
+      await sight('LIVE');
+      await sight('LIVE');
+      await path('LIVE', BlePathState.connecting);
+      await path('LIVE', BlePathState.ready);
+      await path('LEFT', BlePathState.ready);
+      expect(hostApi.calls, contains('disconnect:central:LEFT'));
+      expect(hostApi.calls, isNot(contains('disconnect:central:LIVE')));
+      await path('LEFT', BlePathState.disconnected);
+      expect(events,
+          [('central:LIVE', true)]);
+      expect(transport.isDeviceConnected('central:LIVE'), isTrue);
+      expect(transport.isDeviceConnected('central:LEFT'), isFalse);
+    });
+  });
+
+  // The iOS plugin reports a ready path as canSend=false while a notification
+  // or write waits in its queue. It accepts and queues further ones meanwhile.
+  group('BleTransportService — a ready path with a waiting send', () {
+    const pathId = 'peripheral:PIXEL_CONN';
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late Store<AppState> store;
+    late BleTransportService transport;
+    late GrassrootsIdentity peer;
+
+    BlePath path({required bool canSend}) => BlePath(
+          pathId: pathId,
+          role: BleRole.peripheral,
+          state: BlePathState.ready,
+          rssi: null,
+          mtu: 515,
+          canSend: canSend,
+        );
+
+    Future<void> start(TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      store = Store<AppState>(appReducer, initialState: AppState.initial);
+      transport = BleTransportService(
+        identity: await _makeIdentity(),
+        store: store,
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+      peer = await _makeIdentity();
+      callbacks.pushPath(path(canSend: true));
+      await Future<void>.delayed(Duration.zero);
+      store.dispatch(PeerAnnounceReceivedAction(
+        underSession: true,
+        publicKey: peer.publicKey,
+        protocolVersion: 1,
+        transport: PeerTransport.bleDirect,
+        blePeripheralDeviceId: pathId,
+      ));
+    }
+
+    test('iOS: a message of many fragments is sent whole, though the first '
+        'fragments wait in the queue when the next ones come', () async {
+      await start(TargetPlatform.iOS);
+      hostApi.onSend = (_) => callbacks.pushPath(path(canSend: false));
+
+      const messageId = '584c4107-7fd7-4167-a0cf-c2fb218b63b7';
+      late final MessageTransportSender sender;
+      var sent = 0;
+      sender = MessageTransportSender.gatt(sendPacket: (peerHex, packet) async {
+        final id = transport.getPeerIdForPubkey(peer.publicKey);
+        if (id == null) return false;
+        final ok = await transport.sendToPeer(id, packet.serialize());
+        if (ok) {
+          // The peer acknowledges once the queue's state has been reported.
+          final index = sent++;
+          Timer.run(() => sender.handleFragmentAck(peerHex, messageId, index));
+        }
+        return ok;
+      });
+      addTearDown(sender.dispose);
+
+      // As large as an iPad's attestation: more fragments than the window.
+      final delivered = await sender.sendMessage(
+          _pubkeyHex(peer), messageId, Uint8List(6000));
+
+      expect(delivered, isTrue,
+          reason: 'a waiting send is no refusal: the plugin queues the next');
+      expect(sent, greaterThan(4));
+    });
+
+    test('iOS: a packet that arrives while a send waits is received', () async {
+      await start(TargetPlatform.iOS);
+      final received = <Uint8List>[];
+      final sub = transport.dataStream.listen((e) => received.add(e.data));
+      addTearDown(sub.cancel);
+      callbacks.pushPath(path(canSend: false));
+      callbacks.pushPayload(BlePayload(
+        pathId: pathId,
+        role: BleRole.peripheral,
+        value: Uint8List.fromList([1, 2, 3]),
+        rssi: -50,
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(received, hasLength(1),
+          reason: 'it may be the acknowledgment the sender waits for');
+    });
+
+    test('Android: a path that cannot send is no link, as its plugin refuses '
+        'the send', () async {
+      await start(TargetPlatform.android);
+      callbacks.pushPath(path(canSend: false));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(transport.getPeerIdForPubkey(peer.publicKey), isNull);
+      expect(await transport.sendToPeer(pathId, Uint8List(3)), isFalse);
+    });
+  });
+
+  group('BleTransportService — a link whose first contact is refused', () {
+    const pathId = 'peripheral:stranger';
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late BleTransportService transport;
+    late List<Uint8List> received;
+
+    BlePath path(BlePathState state) => BlePath(
+          pathId: pathId,
+          role: BleRole.peripheral,
+          state: state,
+          rssi: null,
+          mtu: 515,
+          canSend: state == BlePathState.ready,
+        );
+
+    Future<void> start(TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      transport = BleTransportService(
+        identity: await _makeIdentity(),
+        store: Store<AppState>(appReducer, initialState: AppState.initial),
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+      received = [];
+      final sub = transport.dataStream.listen((e) => received.add(e.data));
+      addTearDown(sub.cancel);
+      callbacks.pushPath(path(BlePathState.ready));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      test('${platform.name}: the peer that dialed is heard again on it, as '
+          'only the dialer can end the link', () async {
+        await start(platform);
+
+        await transport.dropRefusedLink(pathId,
+            from: Uint8List(32), inSession: (_) => false);
+        await Future<void>.delayed(Duration.zero);
+        expect(hostApi.calls, isNot(contains('disconnect:$pathId')));
+
+        // The peer's next ANNOUNCE, a heartbeat later, on the link it holds.
+        callbacks.pushPayload(BlePayload(
+          pathId: pathId,
+          role: BleRole.peripheral,
+          value: Uint8List.fromList([1, 2, 3]),
+          rssi: null,
+        ));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(received, hasLength(1),
+            reason: 'the trust may be open by now, and the peer has no other '
+                'link to come on');
+      });
+    }
+  });
+
+  group('BleTransportService — the dialer ends a link that is not accepted',
+      () {
+    const legId = 'central:stranger';
+    const patience = Duration(seconds: 10);
+    late _RecordingHostApi hostApi;
+    late FakeGrassrootsBluetoothCallbacks callbacks;
+    late BleTransportService transport;
+    late Store<AppState> store;
+    final later = DateTime.now().add(const Duration(hours: 1));
+
+    Future<void> start(TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      hostApi = _RecordingHostApi();
+      callbacks = FakeGrassrootsBluetoothCallbacks();
+      store = Store<AppState>(appReducer, initialState: AppState.initial);
+      transport = BleTransportService(
+        identity: await _makeHighIdentity(),
+        store: store,
+        grassrootsBluetooth:
+            GrassrootsBluetooth.test(hostApi: hostApi, callbacks: callbacks),
+        firstMoverFallback: Duration.zero,
+      );
+      addTearDown(() => transport.dispose());
+      await transport.initialize();
+    }
+
+    Future<void> legUp({BleRole role = BleRole.central, String? id}) async {
+      callbacks.pushPath(BlePath(
+        pathId: id ?? legId,
+        role: role,
+        state: BlePathState.ready,
+        rssi: -50,
+        mtu: 515,
+        canSend: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    void sweep({bool Function(Uint8List)? inSession, DateTime? now}) =>
+        transport.endUnansweredLegs(patience,
+            inSession: inSession ?? (_) => false, now: now ?? later);
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      test('${platform.name}: a link on which nothing came is ended', () async {
+        await start(platform);
+        await legUp();
+        sweep();
+        expect(hostApi.calls, contains('disconnect:$legId'));
+      });
+
+      test('${platform.name}: a stranger refused on a link this side dialed '
+          'has it ended', () async {
+        await start(platform);
+        await legUp();
+        await transport.dropRefusedLink(legId,
+            from: Uint8List(32), inSession: (_) => false);
+        expect(hostApi.calls, contains('disconnect:$legId'));
+      });
+    }
+
+    test('a link the peer answered on stands', () async {
+      await start(TargetPlatform.iOS);
+      await legUp();
+      callbacks.pushPayload(BlePayload(
+        pathId: legId,
+        role: BleRole.central,
+        value: Uint8List.fromList([1, 2, 3]),
+        rssi: null,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      sweep();
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')));
+    });
+
+    test('a link younger than the patience stands', () async {
+      await start(TargetPlatform.iOS);
+      await legUp();
+      sweep(now: DateTime.now());
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')));
+    });
+
+    test('a link the peer dialed is not this side\'s to end', () async {
+      await start(TargetPlatform.android);
+      await legUp(role: BleRole.peripheral, id: 'peripheral:stranger');
+      sweep();
+      expect(hostApi.calls, isNot(contains('disconnect:peripheral:stranger')));
+    });
+
+    test('a second link to a peer in session stands, though nothing came on '
+        'it', () async {
+      await start(TargetPlatform.android);
+      final friend = await _makeLowIdentity();
+      store.dispatch(KnownPeerPutAction(_pubkeyHex(friend)));
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'stranger',
+        serviceUuids: [friend.bleServiceUuid],
+        rssi: -60,
+        connectable: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      await legUp();
+      // Its sighting is forgotten while the link stands.
+      store.dispatch(BleDeviceRemovedAction(legId));
+      bool inSession(Uint8List key) =>
+          _pubkeyHexOfBytes(key) == _pubkeyHex(friend);
+      sweep(inSession: inSession);
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')));
+
+      await transport.dropRefusedLink(legId,
+          from: friend.publicKey, inSession: inSession);
+      expect(hostApi.calls, isNot(contains('disconnect:$legId')),
+          reason: 'its clear ANNOUNCE is ignored; the friend is not refused');
+
+      sweep();
+      expect(hostApi.calls, contains('disconnect:$legId'),
+          reason: 'with the session gone the link is a silent one');
+    });
+
+    test('a stranger that answered nothing is not dialed again, until it is '
+        'known', () async {
+      await start(TargetPlatform.android);
+      store.dispatch(SetColdCallTrustLevelAction(
+          ProximityUnderlay.pan, ColdCallTrustLevel.open));
+      // This side opens the link, whichever of the two keys is smaller.
+      final stranger = await _makeIdentity();
+      Future<void> sight(String remoteId) async {
+        callbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: remoteId,
+          serviceUuids: [stranger.bleServiceUuid],
+          rssi: -60,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      await sight('stranger');
+      await legUp();
+      sweep();
+      expect(hostApi.calls, contains('disconnect:$legId'));
+      callbacks.pushPath(BlePath(
+        pathId: legId,
+        role: BleRole.central,
+        state: BlePathState.disconnected,
+        rssi: null,
+        mtu: 515,
+        canSend: false,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      hostApi.calls.clear();
+
+      await sight('rotated');
+      await sight('rotated');
+      expect(hostApi.calls.where((c) => c.startsWith('connect:')), isEmpty);
+
+      store.dispatch(KnownPeerPutAction(_pubkeyHex(stranger)));
+      await sight('rotated');
+      expect(hostApi.calls, contains('connect:rotated'));
+    });
+  });
+
   group('BleTransportService — symmetric connection invariants', () {
     test(
         'a path that is `subscribed` but not yet `ready` does NOT count as '
@@ -1157,9 +1646,13 @@ void main() {
       GrassrootsIdentity identity, {
       TargetPlatform platform = TargetPlatform.android,
       Duration firstMoverFallback = const Duration(hours: 1),
+      AppLifecycleState? appState,
     }) async {
       debugDefaultTargetPlatformOverride = platform;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final binding = TestWidgetsFlutterBinding.instance;
+      if (appState != null) binding.handleAppLifecycleStateChanged(appState);
+      addTearDown(binding.resetInternalState);
       final hostApi = _RecordingHostApi();
       final callbacks = FakeGrassrootsBluetoothCallbacks();
       final ble =
@@ -1177,11 +1670,9 @@ void main() {
       return (hostApi, callbacks, store, transport);
     }
 
-    test(
-        'Android yields the first dial to an iOS-marked advertisement even '
-        'as the deterministic initiator', () async {
-      final (hostApi, callbacks, store, _) =
-          await build(await _makeLowIdentity());
+    test('Android with the smaller key dials an iOS-marked peer on sight',
+        () async {
+      final (hostApi, callbacks, _, _) = await build(await _makeLowIdentity());
 
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
@@ -1192,14 +1683,31 @@ void main() {
       ));
       await Future<void>.delayed(Duration.zero);
 
-      expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty,
-          reason: 'An iOS central can only open the FIRST link of a pair, so '
-              'a non-iOS peer must yield the first dial to it — even when the '
-              'service-UUID tiebreaker says we are the initiator.');
+      expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), hasLength(1),
+          reason: 'Any device may open a pair\'s first link; between an '
+              'Android and an iPhone the smaller key dials at once, as '
+              'between two Androids.');
+    });
+
+    test('Android with the larger key gives an iOS-marked peer the first dial',
+        () async {
+      final (hostApi, callbacks, store, _) =
+          await build(await _makeHighIdentity());
+
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'IPHONE',
+        advertisedName: grassrootsIosLocalName,
+        serviceUuids: [lowPeerUuid],
+        rssi: -55,
+        connectable: true,
+      ));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty);
       expect(
           store.state.peers.discoveredBlePeers.containsKey('central:IPHONE'),
           true,
-          reason: 'Discovery is still recorded while yielding, so the reverse '
+          reason: 'Discovery is still recorded while waiting, so the reverse '
               'leg has a dial candidate later.');
     });
 
@@ -1253,15 +1761,15 @@ void main() {
         'Android falls back to dialing an iOS-marked peer that never '
         'connects', () async {
       final (hostApi, callbacks, _, _) = await build(
-        await _makeLowIdentity(),
+        await _makeHighIdentity(),
         firstMoverFallback: Duration.zero,
       );
 
-      // First sighting: yield to iOS.
+      // First sighting: the peer has the smaller key and the first dial.
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
         advertisedName: grassrootsIosLocalName,
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -55,
         connectable: true,
       ));
@@ -1273,7 +1781,7 @@ void main() {
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
         advertisedName: grassrootsIosLocalName,
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -54,
         connectable: true,
       ));
@@ -1284,11 +1792,12 @@ void main() {
     });
 
     test(
-        'iOS dials a non-marked (non-iOS) peer on sight, even as the '
-        'tiebreaker non-initiator', () async {
+        'iOS in the background dials a non-marked (non-iOS) peer on sight, '
+        'even with the larger key', () async {
       final (hostApi, callbacks, _, _) = await build(
         await _makeHighIdentity(),
         platform: TargetPlatform.iOS,
+        appState: AppLifecycleState.paused,
       );
 
       callbacks.pushAdvertisement(BleAdvertisement(
@@ -1300,9 +1809,85 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), hasLength(1),
-          reason: 'iOS must own the FIRST link of every mixed pair — it dials '
-              'immediately regardless of the service-UUID tiebreaker.');
+          reason: 'Android scanners do not see a backgrounded iOS peer, so '
+              'the peer with the smaller key would never dial: the iOS side '
+              'is the only one that can open the link.');
     });
+
+    test(
+        'iOS in the foreground with the larger key gives a non-marked peer '
+        'the first dial, then dials itself', () async {
+      final (hostApi, callbacks, _, _) = await build(
+        await _makeHighIdentity(),
+        platform: TargetPlatform.iOS,
+        firstMoverFallback: Duration.zero,
+        appState: AppLifecycleState.resumed,
+      );
+      void sighting() => callbacks.pushAdvertisement(BleAdvertisement(
+            remoteId: 'ANDROID',
+            serviceUuids: [lowPeerUuid],
+            rssi: -55,
+            connectable: true,
+          ));
+
+      sighting();
+      await Future<void>.delayed(Duration.zero);
+      expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), isEmpty,
+          reason: 'The Android sees a foregrounded iOS peer and has the '
+              'smaller key: it dials.');
+
+      sighting();
+      await Future<void>.delayed(Duration.zero);
+      expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), hasLength(1),
+          reason: 'An Android that never dials must not deadlock the pair.');
+    });
+
+    for (final androidHasSmallerKey in [true, false]) {
+      test(
+          'exactly one side of a mixed pair dials on sight: the '
+          '${androidHasSmallerKey ? 'Android' : 'iOS side'}, whose key is '
+          'smaller', () async {
+        final low = await _makeLowIdentity();
+        final high = await _makeHighIdentity();
+        final android = androidHasSmallerKey ? low : high;
+        final ios = androidHasSmallerKey ? high : low;
+
+        final (androidApi, androidCallbacks, _, _) = await build(
+          android,
+          appState: AppLifecycleState.resumed,
+        );
+        androidCallbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'PEER',
+          advertisedName: grassrootsIosLocalName,
+          serviceUuids: [ios.bleServiceUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+
+        final (iosApi, iosCallbacks, _, _) = await build(
+          ios,
+          platform: TargetPlatform.iOS,
+          appState: AppLifecycleState.resumed,
+        );
+        iosCallbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'PEER',
+          serviceUuids: [android.bleServiceUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+
+        expect(
+            (
+              android: androidApi.calls.contains('connect:PEER'),
+              ios: iosApi.calls.contains('connect:PEER'),
+            ),
+            (android: androidHasSmallerKey, ios: !androidHasSmallerKey),
+            reason: 'Both sides compare the same two keys, so they never dial '
+                'each other at once and never both wait.');
+      });
+    }
 
     test(
         'iOS never dials an identity it holds an inbound peripheral leg '
@@ -1381,6 +1966,127 @@ void main() {
       expect(hostApi.calls.where((c) => c.startsWith('connect:')), isEmpty,
           reason: 'An iOS central can never open a second link to a pair it '
               'is already peripherally attached to.');
+    });
+
+    BlePath heldPath(String pathId, BleRole role, BlePathState state) => BlePath(
+          pathId: pathId,
+          role: role,
+          state: state,
+          rssi: -55,
+          mtu: 23,
+          canSend: state == BlePathState.ready,
+        );
+
+    /// Plays iOS at the start of an app whose former process was killed: the
+    /// central paths that process left are handed back before Bluetooth is on.
+    void handBack(
+      _RecordingHostApi hostApi,
+      FakeGrassrootsBluetoothCallbacks callbacks,
+      List<BlePath> paths,
+    ) {
+      hostApi.heldPaths.addAll(paths);
+      paths.forEach(callbacks.pushPath);
+      hostApi.onDisconnect = (request) {
+        final path =
+            hostApi.heldPaths.firstWhere((p) => p.pathId == request.pathId);
+        hostApi.heldPaths.remove(path);
+        callbacks.pushPath(
+            heldPath(path.pathId, path.role, BlePathState.disconnected));
+      };
+    }
+
+    for (final left in [BlePathState.connecting, BlePathState.connected]) {
+      test(
+          'iOS dials on sight though its former process left two central paths '
+          'in state ${left.name}', () async {
+        final (hostApi, callbacks, _, _) = await build(
+          await _makeLowIdentity(),
+          platform: TargetPlatform.iOS,
+          appState: AppLifecycleState.resumed,
+        );
+        handBack(hostApi, callbacks, [
+          heldPath('central:OLD_1', BleRole.central, left),
+          heldPath('central:OLD_2', BleRole.central, left),
+          heldPath('peripheral:IN', BleRole.peripheral, BlePathState.ready),
+        ]);
+        await pumpEventQueue();
+
+        callbacks.pushAdapterState(BleAdapterState.poweredOn);
+        await pumpEventQueue();
+        callbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'ANDROID',
+          serviceUuids: [highPeerUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await pumpEventQueue();
+
+        expect(hostApi.calls.where((c) => c == 'connect:ANDROID'), hasLength(1),
+            reason: 'The two paths have no time limit and never end by '
+                'themselves; held, they take both dial slots for good.');
+        expect(hostApi.calls.where((c) => c.startsWith('disconnect:')),
+            ['disconnect:central:OLD_1', 'disconnect:central:OLD_2'],
+            reason: 'They are cancelled at iOS too, which would otherwise '
+                'hand them back at every start. The inbound link stays.');
+      });
+    }
+
+    test(
+        'iOS advertises again when Bluetooth is first on, and only then',
+        () async {
+      final identity = await _makeIdentity();
+      final (hostApi, callbacks, _, transport) =
+          await build(identity, platform: TargetPlatform.iOS);
+      List<String> advertised() => hostApi.calls
+          .where((c) => c.startsWith('startAdvertising:'))
+          .toList();
+
+      await transport.start();
+      expect(advertised(), hasLength(1));
+      // Here iOS hands the plugin the former process's service, and the
+      // plugin takes its fixed UUID for the one to advertise.
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+      expect(advertised(), hasLength(2),
+          reason: 'Else friends see the fixed UUID, which does not carry the '
+              'token, until the next slot.');
+      final uuid = advertised().last.substring('startAdvertising:'.length);
+      expect(GrassrootsIdentity.candidateServiceUuids(identity.publicKey),
+          contains(uuid));
+
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+      expect(advertised(), hasLength(2));
+    });
+
+    test('iOS keeps its own dial when Bluetooth is reported on again',
+        () async {
+      final (hostApi, callbacks, _, _) = await build(
+        await _makeLowIdentity(),
+        platform: TargetPlatform.iOS,
+        appState: AppLifecycleState.resumed,
+      );
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+      callbacks.pushAdvertisement(BleAdvertisement(
+        remoteId: 'ANDROID',
+        serviceUuids: [highPeerUuid],
+        rssi: -55,
+        connectable: true,
+      ));
+      await pumpEventQueue();
+      expect(hostApi.calls, contains('connect:ANDROID'));
+      handBack(hostApi, callbacks, [
+        heldPath('central:ANDROID', BleRole.central, BlePathState.connecting),
+      ]);
+      await pumpEventQueue();
+
+      callbacks.pushAdapterState(BleAdapterState.poweredOn);
+      await pumpEventQueue();
+
+      expect(hostApi.calls.where((c) => c.startsWith('disconnect:')), isEmpty,
+          reason: 'Only what stands when Bluetooth is first on is left over '
+              'from the former process.');
     });
 
     test('iOS↔iOS pairs use the deterministic tiebreaker', () async {
@@ -1536,15 +2242,17 @@ void main() {
 
     test(
         'the iOS marker is sticky: a later unmarked advertisement (background '
-        'dropout) still yields', () async {
-      final (hostApi, callbacks, _, _) =
-          await build(await _makeLowIdentity());
+        'dropout) does not make the peer an Android', () async {
+      final (hostApi, callbacks, _, _) = await build(
+        await _makeHighIdentity(),
+        platform: TargetPlatform.iOS,
+      );
 
-      // Foregrounded iPhone: marker present → yield.
+      // Foregrounded iPhone with the smaller key: we wait for its dial.
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
         advertisedName: grassrootsIosLocalName,
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -55,
         connectable: true,
       ));
@@ -1552,94 +2260,85 @@ void main() {
       expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty);
 
       // Same identity later without the marker (e.g. name dropped from the
-      // scan response). Platform doesn't change — keep yielding rather than
-      // dialing into the measured-broken wrong order.
+      // scan response). Platform doesn't change — keep waiting rather than
+      // dialing on sight, as we do toward an Android.
       callbacks.pushAdvertisement(BleAdvertisement(
         remoteId: 'IPHONE',
-        serviceUuids: [highPeerUuid],
+        serviceUuids: [lowPeerUuid],
         rssi: -54,
         connectable: true,
       ));
       await Future<void>.delayed(Duration.zero);
       expect(hostApi.calls.where((c) => c == 'connect:IPHONE'), isEmpty,
           reason: 'Marker sightings are remembered per identity for the '
-              'session; a dropout must not flip arbitration to the '
-              'platform-neutral tiebreaker.');
+              'session; a dropout must not turn an iOS peer into a non-iOS '
+              'one.');
     });
 
     test(
-        'wrong-order mixed pair reforms: a fresh iOS marker drops our '
-        'central-only leg so the pair can rebuild in the right order',
-        () async {
-      final iosPeer = await _makeIdentity();
-      final (hostApi, callbacks, store, _) =
-          await build(await _makeIdentity());
+        'an Android that opened a mixed pair\'s first link keeps it, however '
+        'often the iOS peer is seen', () async {
+      // The iPad test of 2026-12-27: the Android held the only link, dropped
+      // it at each advertisement of the iPad in the foreground, and dialled
+      // again at the next one, since it had first seen the iPad longer ago
+      // than the fallback. One hundred drops in eight minutes.
+      final iosPeer = await _makeLowIdentity();
+      final (hostApi, callbacks, store, _) = await build(
+        await _makeHighIdentity(),
+        firstMoverFallback: Duration.zero,
+      );
+      void path(BlePathState state) => callbacks.pushPath(BlePath(
+            pathId: 'central:IPAD',
+            role: BleRole.central,
+            state: state,
+            rssi: -55,
+            mtu: 247,
+            canSend: state == BlePathState.ready,
+          ));
+      var dials = 0;
+      var drops = 0;
+      // Sees the iPad once, and does with the radio what the layer asks.
+      Future<void> sighting() async {
+        hostApi.calls.clear();
+        callbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: 'IPAD',
+          advertisedName: grassrootsIosLocalName,
+          serviceUuids: [iosPeer.bleServiceUuid],
+          rssi: -55,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+        if (hostApi.calls.contains('disconnect:central:IPAD')) {
+          drops++;
+          path(BlePathState.disconnected);
+        }
+        if (hostApi.calls.contains('connect:IPAD')) {
+          dials++;
+          path(BlePathState.connecting);
+          path(BlePathState.ready);
+          await Future<void>.delayed(Duration.zero);
+          store.dispatch(PeerAnnounceReceivedAction(
+            underSession: true,
+            publicKey: iosPeer.publicKey,
+            protocolVersion: 1,
+            transport: PeerTransport.bleDirect,
+            bleCentralDeviceId: 'central:IPAD',
+          ));
+        }
+        await Future<void>.delayed(Duration.zero);
+      }
 
-      // Wrong-order formation: WE dialed the iPhone first (marker was
-      // invisible — backgrounded iOS). Central leg live, no inbound leg.
-      callbacks.pushAdvertisement(BleAdvertisement(
-        remoteId: 'IPHONE_ADV',
-        serviceUuids: [iosPeer.bleServiceUuid],
-        rssi: -55,
-        connectable: true,
-      ));
-      callbacks.pushPath(BlePath(
-        pathId: 'central:IPHONE_ADV',
-        role: BleRole.central,
-        state: BlePathState.ready,
-        rssi: -55,
-        mtu: 247,
-        canSend: true,
-      ));
-      await Future<void>.delayed(Duration.zero);
-      store.dispatch(PeerAnnounceReceivedAction(
-        underSession: true,
-        publicKey: iosPeer.publicKey,
-        protocolVersion: 1,
-        transport: PeerTransport.bleDirect,
-        bleCentralDeviceId: 'central:IPHONE_ADV',
-      ));
-      await Future<void>.delayed(Duration.zero);
-      hostApi.calls.clear();
+      for (var i = 0; i < 20; i++) {
+        await sighting();
+      }
 
-      // The iPhone foregrounds: its advertisement carries the marker again.
-      // The pair's missing leg (iOS-central second link toward us) is
-      // hardware-broken, so the only path to dual-role is reform.
-      callbacks.pushAdvertisement(BleAdvertisement(
-        remoteId: 'IPHONE_ADV',
-        advertisedName: grassrootsIosLocalName,
-        serviceUuids: [iosPeer.bleServiceUuid],
-        rssi: -54,
-        connectable: true,
-      ));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(hostApi.calls.where((c) => c == 'disconnect:central:IPHONE_ADV'),
-          hasLength(1),
-          reason: 'A fresh marker proves the iPhone is foregrounded and can '
-              'redial; dropping our wrong-order central leg is the only way '
-              'this pair reaches dual-role.');
-      expect(hostApi.calls.where((c) => c.startsWith('connect:')), isEmpty,
-          reason: 'We yield after the reform teardown — the iPhone opens the '
-              'first leg.');
-
-      // Ad bursts must not issue duplicate teardowns while the disconnect
-      // round-trip is in flight.
-      callbacks.pushAdvertisement(BleAdvertisement(
-        remoteId: 'IPHONE_ADV',
-        advertisedName: grassrootsIosLocalName,
-        serviceUuids: [iosPeer.bleServiceUuid],
-        rssi: -54,
-        connectable: true,
-      ));
-      await Future<void>.delayed(Duration.zero);
-      expect(hostApi.calls.where((c) => c == 'disconnect:central:IPHONE_ADV'),
-          hasLength(1),
-          reason: 'Reform is idempotent per teardown round-trip.');
+      expect((dials: dials, drops: drops), (dials: 1, drops: 0),
+          reason: 'A working link is never dropped for a better one: the pair '
+              'has one link, and messages go both ways on it.');
     });
 
     test(
-        'a dual-role mixed pair does NOT reform on marker sightings',
+        'a dual-role mixed pair keeps both legs on marker sightings',
         () async {
       final iosPeer = await _makeIdentity();
       final (hostApi, callbacks, store, _) =
@@ -1684,8 +2383,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(hostApi.calls.where((c) => c.startsWith('disconnect:')), isEmpty,
-          reason: 'Both legs are live — dual-role is achieved; reform must '
-              'never touch a healthy pair.');
+          reason: 'Both legs are live — dual-role is achieved, and no '
+              'sighting may touch a healthy pair.');
     });
   });
 
@@ -1903,6 +2602,95 @@ void main() {
           reason: 'The filter the pending restart applies already matches the '
               'store, so the burst of changes must not restart the scan '
               'again (Android stops scans after repeated starts).');
+    });
+
+    group('under open trust, the known peers and the strangers take turns', () {
+      late GrassrootsIdentity friend;
+
+      Future<void> startOpen(
+          TargetPlatform platform, AppLifecycleState appState) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final binding = TestWidgetsFlutterBinding.instance;
+        binding.handleAppLifecycleStateChanged(appState);
+        addTearDown(binding.resetInternalState);
+        store.dispatch(SetColdCallTrustLevelAction(
+            ProximityUnderlay.pan, ColdCallTrustLevel.open));
+        friend = await _makeHighIdentity();
+        await transport.start();
+        hostApi.scanRequests.clear();
+      }
+
+      Matcher exactly(GrassrootsIdentity peer) => unorderedEquals(
+          GrassrootsIdentity.candidateServiceUuids(peer.publicKey));
+
+      test('an Apple device scans by the prefix, then for the known peers',
+          () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        await pumpEventQueue();
+        expect(hostApi.scanRequests, isEmpty,
+            reason: 'The turn is the prefix scan\'s, whoever is known.');
+
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests.single.serviceUuids, exactly(friend),
+            reason: 'iOS shows a backgrounded app\'s beacon only to a scan '
+                'for that exact UUID.');
+
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, hasLength(2));
+        expect(hostApi.scanRequests.last.serviceUuids, isEmpty,
+            reason: 'Strangers are found by the prefix alone.');
+      });
+
+      test('with no known peer the scan is never restarted', () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        await transport.nextScanTurn();
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, isEmpty);
+      });
+
+      test('an iOS app in the background scans for the known peers only',
+          () async {
+        await startOpen(TargetPlatform.iOS, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        final binding = TestWidgetsFlutterBinding.instance;
+        // The states an app goes through on its way to the background.
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+        ]) {
+          binding.handleAppLifecycleStateChanged(state);
+        }
+        await pumpEventQueue();
+        expect(hostApi.scanRequests.single.serviceUuids, exactly(friend),
+            reason: 'iOS reports nothing to a background scan that names no '
+                'service.');
+
+        await transport.nextScanTurn();
+        await transport.nextScanTurn();
+        expect(hostApi.scanRequests, hasLength(1));
+
+        for (final state in [
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          binding.handleAppLifecycleStateChanged(state);
+        }
+        await pumpEventQueue();
+        expect(hostApi.scanRequests.last.serviceUuids, isEmpty);
+      });
+
+      test('an Android device scans by the prefix alone', () async {
+        await startOpen(TargetPlatform.android, AppLifecycleState.resumed);
+        putKnownPeer(friend);
+        await transport.nextScanTurn();
+        await pumpEventQueue();
+        expect(hostApi.scanRequests, isEmpty,
+            reason: 'No scan of Android sees an iOS app in the background.');
+      });
     });
   });
 }

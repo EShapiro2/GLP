@@ -2916,20 +2916,118 @@ SYI="sas(impose, ['Alice', 'Bob'], [], [atom(friend, ['Alice', 'Bob']), atom(fri
 SYR="sas(read, ['Alice', 'Bob'], [], [atom(seen, ['Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob'])], true, G)"
 SYX="sas(ask, ['Alice', 'Bob'], [], [atom(asked, ['Alice']), atom(asked, ['Bob'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(near, ['Alice', 'Bob'])], true, ['Alice'])"
 SYL="sas(alone, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(seen, ['Bob'])], [$SYP], true, ['Alice', 'Bob'])"
+SYA1="['Alice']"      # a variable, and no quote in the replacement: the bash of macOS, 3.2, keeps a backslash there (Code T50, 2026-12-29)
 out=$(run "syntax([$SYE, $SYA], [], V1)." "syntax([$SYF], [], V2)." "syntax([$SYF], [[$SYE, $SYA]], V3)." \
           "syntax([$SYE, $SYA, $SYC], [], V4)." "syntax([$SYE, $SYA, $SYI], [], V5)." \
-          "syntax([$SYE, $SYA, ${SYR/true, G/true, [\'Alice\']}], [], V6)." "syntax([$SYE, $SYA, ${SYR/true, G/true, []}], [], V7)." \
+          "syntax([$SYE, $SYA, ${SYR/true, G/true, $SYA1}], [], V6)." "syntax([$SYE, $SYA, ${SYR/true, G/true, []}], [], V7)." \
           "syntax([$SYE, $SYA, $SYX], [], V8)." "syntax(environment([near], [$SYE, $SYA, $SYX]), [], V9)." "syntax([$SYE, $SYL], [], V10).")
 check "syntax: Acquaint is introductory" "V1 = syntactically_grassroots" "$out"
 check "syntax: Befriend, which requires knows, is not" "V2 = not_grassroots([no_introductory_act])" "$out"
 check "syntax: a contract with it whose supercontract has Acquaint is syntactically grassroots" "V3 = syntactically_grassroots" "$out"
 check "syntax: the ward that Create creates needs no guard of its own (W9)" "V4 = syntactically_grassroots" "$out"
-check "syntax: Bob, whom Alice's act names nowhere in its body and does not create, has no guard (W9)" "V5 = not_grassroots([volition(impose, 1, 2)])" "$out"
+check "syntax: Bob, whom Alice's act names nowhere in its body and does not create, has no guard (W9), and Alice is not given Bob (W7)" "V5 = not_grassroots([volition(impose, 1, 2), no_initiator(impose, [missing(1, [role(2)])])])" "$out"
 check "syntax: with a guard, an agent may have no literal in the head" "V6 = syntactically_grassroots" "$out"
-check "syntax: with no guard, each agent has one (W5)" "V7 = not_grassroots([changes_nothing(read, 2)])" "$out"
+check "syntax: with no guard, each agent has one, and the act adds what the body has not (W5)" "V7 = not_grassroots([changes_nothing(read, 2), no_change(read)])" "$out"
 check "syntax: a primitive body atom is an edge of the graph" "V8 = syntactically_grassroots" "$out"
-check "syntax: a computable one is not" "V9 = not_grassroots([volition(ask, 1, 2)])" "$out"
+check "syntax: a computable one is not" "V9 = not_grassroots([volition(ask, 1, 2), no_initiator(ask, [missing(1, [role(2)])])])" "$out"
 check "syntax: an act whose head atom at Bob does not name Alice is not introductory" "V10 = not_grassroots([no_introductory_act])" "$out"
+
+# W1, W4, W5, W7 and W8 at 48c7f75, and the declarations functional and derived
+SYT="atom(identity, ['Alice'])"
+SYB="atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob'])"
+SYEA="$SYE, $SYA"
+SYV1="sas(vote, ['Alice', 'Bob'], [n], [atom(voted, ['Alice', num(n)])], [$SYB], true, ['Alice'])"
+SYV2="sas(tell, ['Alice', 'Bob', 'Carol'], [], [atom(told, ['Bob', 'Carol'])], [$SYB, atom(identity, ['Carol']), atom(knows, ['Bob', 'Carol'])], true, ['Alice'])"
+SYV3="sas(rate, ['Alice', 'Bob'], [n, m], [atom(rated, ['Alice', num(n)])], [$SYB, atom(score, ['Alice', num(m)])], eq(num(n), plus(num(m), num(1))), [])"
+SYV4="sas(count, ['Alice', 'Bob'], [n], [atom(asked, ['Alice']), atom(asked, ['Bob'])], [$SYB], ge(num(n), num(1)), [])"
+SYV5="sas(date, ['Alice', 'Bob'], [d], [atom(dated, ['Alice', num(d)]), atom(dated, ['Bob', num(d)])], [$SYB, atom(today, ['Alice', num(d)]), not(atom(dated, ['Alice', '_'])) ], true, [])"
+SYV6="sas(end, ['Alice', 'Bob'], [d], [not(atom(met, ['Alice', num(d)])), atom(ended, ['Bob'])], [$SYB, atom(met, ['Alice', num(d)])], true, [])"
+SYV7="sas(renew, ['Alice', 'Bob'], [d, e], [not(atom(met, ['Alice', num(d)])), atom(met, ['Alice', num(e)]), atom(ended, ['Bob'])], [$SYB, atom(met, ['Alice', num(d)]), atom(next, ['Alice', num(e)])], true, [])"
+SYV8="sas(note, ['Alice', 'Dave'], ['Dave'], [atom(noted, ['Alice', 'Dave'])], [$SYT, atom(near, ['Alice', 'Dave'])], true, ['Alice'])"
+SYV9="sas(look, ['Alice'], [], [atom(noted, ['Alice'])], [$SYT, atom(near, ['Alice', '_'])], true, ['Alice'])"
+SYVA="sas(put, ['Alice'], [], [atom(near, ['Alice'])], [$SYT], true, ['Alice'])"
+SYVB="sas(judge, ['Alice'], [y, z], [atom(noted, ['Alice', z])], [$SYT, atom(item, ['Alice', y]), atom(judges, ['Alice', y, z]), not(atom(noted, ['Alice', z]))], true, [])"
+SYVC="sas(most, ['Alice', 'Bob'], [v], [atom(chosen, ['Bob'])], [$SYB, not(atom(chosen, ['Bob']))], ge(cardinality(['X'], atom(vote, ['Alice', 'X']), true), num(v)), ['Alice'])"
+SYVD="sas(most, ['Alice', 'Bob'], [v], [atom(chosen, ['Alice'])], [$SYB, not(atom(chosen, ['Alice']))], ge(cardinality(['X'], atom(vote, ['Bob', 'X']), true), num(v)), ['Alice'])"
+SYVE="sas(two, ['Alice', 'Bob'], [d, e], [atom(paired, ['Alice']), atom(paired, ['Bob'])], [$SYB, atom(held, ['Alice', num(d)]), atom(held, ['Bob', num(e)]), not(atom(paired, ['Alice']))], eq(num(d), num(e)), [])"
+SYCL="clause(beyond, ['X', 'Y'], [atom(points, ['X', 'Z']), atom(further, ['X', 'Z', 'Y'])])"
+SYVF="sas(aim, ['Alice', 'Bob'], [], [atom(aimed, ['Alice', 'Bob'])], [$SYB, not(atom(beyond, ['Alice', 'Bob']))], true, ['Alice'])"
+SYVG="sas(aim, ['Alice', 'Bob'], [], [atom(aimed, ['Alice', 'Bob'])], [$SYB, atom(beyond, ['Alice', '_'])], true, ['Alice'])"
+SYVH="sas(aim, ['Alice', 'Bob'], [], [atom(aimed, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(beyond, ['Alice', 'Bob'])], true, ['Alice'])"
+out=$(run "syntax([$SYEA, $SYV1], [], W1)." "syntax([$SYEA, $SYV2], [], W2)." "syntax([$SYEA, $SYV3], [], W3)." "syntax([$SYEA, $SYV4], [], W4)." \
+          "syntax(environment([today], [$SYEA, $SYV5]), [], W5)." "syntax([$SYEA, $SYV6], [], W6)." "syntax([$SYEA, $SYV7], [], W7)." \
+          "syntax(environment([near], [$SYEA, $SYV8]), [], W8)." "syntax(environment([near], [$SYEA, $SYV9]), [], W9)." "syntax(environment([near], [$SYEA, $SYVA]), [], W10)." \
+          "syntax(environment([judges], [$SYEA, $SYVB]), [], W11)." "syntax(functional([judges], environment([judges], [$SYEA, $SYVB])), [], W12)." \
+          "syntax([$SYEA, $SYVC], [], W13)." "syntax([$SYEA, $SYVD], [], W14)." "syntax([$SYEA, $SYVE], [], W15).")
+check "syntax: a guard is given a value of the head (W7)" "W1 = syntactically_grassroots" "$out"
+check "syntax: a guard is not given an agent that the body has at another role only (W7)" "W2 = not_grassroots([no_initiator(tell, [missing(1, [role(3)])])])" "$out"
+check "syntax: with no guard an agent is given a sum of what it holds (W7), and an act with an agent that has no literal in the head fails W5" "W3 = not_grassroots([changes_nothing(rate, 2), no_change(rate)])" "$out"
+check "syntax: with no guard, a value that no atom has is given to nobody (W7), and the act may change nothing (W5)" "W4 = not_grassroots([no_change(count), no_initiator(count, [missing(1, [num(n)]), missing(2, [role(1), num(n)])])])" "$out"
+check "syntax: today is functional, and an atom that the body has not is new (W5)" "W5 = syntactically_grassroots" "$out"
+check "syntax: an atom deleted and none added that has a common instance with it is a change (W5)" "W6 = syntactically_grassroots" "$out"
+check "syntax: an atom deleted and one added that may be the same is none (W5)" "W7 = not_grassroots([no_change(renew)])" "$out"
+check "syntax: an agent variable of the head is in a primitive atom of the body (W8)" "W8 = not_grassroots([no_initiator(note, [missing(1, [pvar('Dave')])]), no_provenance(note, 'Dave')])" "$out"
+check "syntax: a computable atom has no anonymous variable (W4)" "W9 = not_grassroots([computable_wildcard(look, 1, atom(near, [any]))])" "$out"
+check "syntax: the head has no computable atom (W1)" "W10 = not_grassroots([head_predicate(put, 1, atom(near, []))])" "$out"
+check "syntax: a computed value of a predicate not declared functional is not given (W7)" "W11 = not_grassroots([no_initiator(judge, [missing(1, [svar(z)])])])" "$out"
+check "syntax: that of one declared functional is" "W12 = syntactically_grassroots" "$out"
+check "syntax: the bound of a count is given to the agent whose atoms are counted (W7)" "W13 = syntactically_grassroots" "$out"
+check "syntax: and to no other" "W14 = not_grassroots([no_initiator(most, [missing(1, [num(v)])])])" "$out"
+check "syntax: each of two equal variables gives the other (W7)" "W15 = syntactically_grassroots" "$out"
+out=$(run "syntax(derived([$SYCL], environment([further], [$SYEA, $SYVF])), [], U1)." "syntax(derived([$SYCL], environment([further], [$SYEA, $SYVG])), [], U2)." \
+          "syntax(derived([$SYCL], environment([further], [$SYEA, $SYVH])), [], U3)." \
+          "syntax(derived([clause(beyond, ['X', 'X'], [atom(further, ['Y', 'X', '_'])])], environment([further], [$SYEA])), [], U4)." \
+          "syntax(derived([clause(beyond, ['X', 'Y'], [atom(points, ['X', 'Y'])])], [$SYEA, $SYVG]), [], U5).")
+check "syntax: a contract with a derived predicate" "U1 = syntactically_grassroots" "$out"
+check "syntax: a derived atom has the anonymous variable only for a variable in a primitive atom of its clause (W4)" "U2 = not_grassroots([derived_wildcard(aim, 1, atom(beyond, [any]))])" "$out"
+check "syntax: a derived atom is no primitive atom (W7, W9)" "U3 = not_grassroots([volition(aim, 1, 2), no_initiator(aim, [missing(1, [role(2)])])])" "$out"
+check "syntax: the conditions of a clause" "U4 = not_grassroots([clause_repeated(beyond, 'X'), clause_agent(beyond, atom(further, ['Y', 'X', '_'])), clause_wildcard(beyond, atom(further, ['Y', 'X', '_'])), clause_unbound(beyond, 'Y')])" "$out"
+check "syntax: the anonymous variable for one in a primitive atom of the clause (W4)" "U5 = syntactically_grassroots" "$out"
+
+# W3 of a counted predicate, and W5 with an anonymous variable in the head, at 29b5f61
+SYN="atom(identity, ['Alice']), atom(identity, ['Bob']), atom(identity, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Alice', 'Carol'])"
+SYZ="and(eq(size(s), num(n)), eq(size(t), num(m)))"
+SYN1="sas(two_effects, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', 'Carol', const(k), set(s)]), atom(coin, ['Bob', 'Carol', const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN2="sas(two_kinds, ['Alice', 'Bob', 'Carol'], [s, n, t, m], [atom(coin, ['Bob', 'Carol', val(dollar), set(s)]), atom(coin, ['Bob', 'Carol', val(euro), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN3="sas(two_agents, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', 'Alice', const(k), set(s)]), atom(coin, ['Carol', 'Alice', const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN4="sas(two_issuers, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [not(atom(coin, ['Alice', 'Bob', const(k), set(s)])), not(atom(coin, ['Alice', 'Carol', const(k), set(t)]))], [$SYN, atom(coin, ['Alice', 'Bob', const(k), set(s)]), atom(coin, ['Alice', 'Carol', const(k), set(t)])], $SYZ, ['Alice'])"
+SYN5="sas(change, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [not(atom(coin, ['Alice', 'Bob', const(k), set(s)])), atom(coin, ['Alice', 'Bob', const(k), set(t)])], [$SYN, atom(coin, ['Alice', 'Bob', const(k), set(s)])], $SYZ, ['Alice'])"
+SYN6="sas(two_terms, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', val(pair, [val(a), const(k)]), const(k), set(s)]), atom(coin, ['Bob', val(pair, [val(b), const(k)]), const(k), set(t)])], [$SYN], $SYZ, ['Alice'])"
+SYN7="sas(two_places, ['Alice', 'Bob', 'Carol'], [k, s, n, t, m], [atom(coin, ['Bob', const(k), const(k), set(s)]), atom(coin, ['Bob', val(a), val(b), set(t)])], [$SYN], $SYZ, ['Alice'])"
+out=$(run "syntax([$SYEA, $SYN1], [], N1)." "syntax([$SYEA, $SYN2], [], N2)." "syntax([$SYEA, $SYN3], [], N3)." "syntax([$SYEA, $SYN4], [], N4)." \
+          "syntax([$SYEA, $SYN5], [], N5)." "syntax([$SYEA, $SYN6], [], N6)." "syntax([$SYEA, $SYN7], [], N7).")
+check "syntax: an act pays an agent the coins of one kind in one effect (W3)" "N1 = not_grassroots([counted_twice(two_effects, 2, atom(coin, [role(3), num(k), num(s)]))])" "$out"
+check "syntax: coins of two kinds are of two counts (W3)" "N2 = syntactically_grassroots" "$out"
+check "syntax: so are those of two agents (W3)" "N3 = syntactically_grassroots" "$out"
+check "syntax: two issuers may be one, so two ends of coins may be of one count (W3)" "N4 = not_grassroots([counted_twice(two_issuers, 1, atom(coin, [role(2), num(k), num(s)]))])" "$out"
+check "syntax: an effect that ends coins and one that adds coins are no two of one sort (W3)" "N5 = syntactically_grassroots" "$out"
+check "syntax: compound values with two different arguments have no common instance (W3)" "N6 = syntactically_grassroots" "$out"
+check "syntax: one variable in two places has no common instance with two values (W3)" "N7 = syntactically_grassroots" "$out"
+SYO1="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', '_'])), atom(met, ['Bob', val(a)])], [$SYB], true, [])"
+SYO2="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', '_'])), atom(met, ['Bob', val(a)])], [$SYB, atom(met, ['Alice', '_'])], true, [])"
+SYO3="sas(close, ['Alice', 'Bob'], [d], [not(atom(met, ['Alice', '_'])), atom(met, ['Alice', num(d)]), atom(met, ['Bob', val(a)])], [$SYB, atom(met, ['Alice', '_']), atom(next, ['Alice', num(d)])], true, [])"
+SYO4="sas(close, ['Alice', 'Bob'], [d], [not(atom(met, ['Alice', '_'])), atom(met, ['Bob', val(a)])], [$SYB, atom(met, ['Alice', num(d)])], true, [])"
+SYO5="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', '_'])), atom(seen, ['Alice'])], [$SYB], true, ['Alice'])"
+SYO6="sas(forget, ['Alice'], [], [not(atom(met, ['Alice', '_']))], [$SYT], true, ['Alice'])"
+out=$(run "syntax([$SYEA, $SYO1], [], O1)." "syntax([$SYEA, $SYO2], [], O2)." "syntax([$SYEA, $SYO3], [], O3)." "syntax([$SYEA, $SYO4], [], O4)." "syntax([$SYEA, $SYO5], [], O5)." "syntax([$SYEA, $SYO6], [], O6).")
+check "syntax: an effect that ends any fact of a kind is no change where the body has none (W5)" "O1 = not_grassroots([no_change(close)])" "$out"
+check "syntax: it is one where the body has the same atom (W5)" "O2 = syntactically_grassroots" "$out"
+check "syntax: and none where the head adds an atom of that kind (W5)" "O3 = not_grassroots([no_change(close)])" "$out"
+check "syntax: the atom of the body is the same, and no instance of it (W5)" "O4 = not_grassroots([no_change(close)])" "$out"
+check "syntax: with a guard, the body need not have what an effect with any ends (W2)" "O5 = syntactically_grassroots" "$out"
+check "syntax: an effect with any is a literal of the head, so a head may have it and no other" "O6 = syntactically_grassroots" "$out"
+SYEND="sas(earn, ['Alice'], [s], [atom(coin, ['Alice', val(a), set(s)])], [$SYT], true, ['Alice'])"
+SYEND2="sas(close, ['Alice', 'Bob'], [s], [not(atom(coin, ['Alice', '_', set(s)])), atom(met, ['Bob', val(a)])], [$SYB, atom(coin, ['Alice', '_', set(s)])], true, [])"
+SYEND3="sas(close, ['Alice', 'Bob'], [s], [not(atom(coin, ['Alice', val(a), set(s)])), atom(met, ['Bob', val(a)])], [$SYB, atom(coin, ['Alice', val(a), set(s)])], true, [])"
+SYEND4="sas(close, ['Alice', 'Bob'], [], [not(atom(coin, ['Alice', val(a), '_'])), atom(met, ['Bob', val(a)])], [$SYB, atom(coin, ['Alice', val(a), '_'])], true, [])"
+SYEND5="sas(close, ['Alice', 'Bob'], [], [not(atom(met, ['Alice', 'Bob'])), atom(seen, ['Bob'])], [$SYB, atom(met, ['Alice', 'Bob'])], true, [])"
+out=$(run "syntax(reflexive([met], [$SYEA, $SYO2]), [], P1)." "syntax([$SYEA, $SYEND2], [], P2)." "syntax([$SYEA, $SYEND3], [], P3)." "syntax([$SYEA, $SYEND, $SYEND4], [], P4)." "syntax(reflexive([met], [$SYEA, $SYEND5]), [], P5)." "syntax([$SYEA, $SYEND4], [], P6).")
+check "syntax: an effect that ends any fact of a reflexive kind is no change (W5)" "P1 = not_grassroots([no_change(close)])" "$out"
+check "syntax: nor is one that ends a number of coins of any kind (W5)" "P2 = not_grassroots([no_change(close)])" "$out"
+check "syntax: one that ends a number of coins of one kind is (W5)" "P3 = syntactically_grassroots" "$out"
+check "syntax: one that ends any number of coins is no change, coins being counted in another act (W5)" "P4 = not_grassroots([no_change(close)])" "$out"
+check "syntax: one that ends a fact of a reflexive kind of two persons is (W5)" "P5 = syntactically_grassroots" "$out"
+check "syntax: one that ends any fact of a kind that no act counts is (W5)" "P6 = syntactically_grassroots" "$out"
 
 echo "=== $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ]
