@@ -43,12 +43,12 @@ Digital Organisation:1 ■ Found: bylaws(Orga,Bylaws), ward(Orga), has_guardian(
 Digital Organisation:1 ■ Found by an organisation: ~proposed(Gov,Motion), ~vote(Gov,_,Motion), bylaws(Orga,Bylaws), ward(Orga), has_guardian(Orga,Alice), guardian(Alice,Orga), creator(Alice,Orga), knows(Alice,Orga), knows(Orga,Alice), friend(Alice,Orga), friend(Orga,Alice), organisation(Orga), officer(Alice,Orga), has_officer(Orga,Alice), first_officer(Orga,Alice), role(Alice,Orga,Role), has_role(Orga,Alice,Role), participant(Alice,Orga), has_participant(Orga,Alice), founder(Gov,Orga) <- person(Alice), knows(Carol,Alice), organisation(Gov), officer(Carol,Gov), taker(Gov,Carol,Motion), decided(Gov,Motion), to_found(Gov,Motion,Bylaws), proposed(Gov,Motion) guarded by Alice, Carol.
 Digital Organisation:2 ■ | Acts of the organisation.
 Digital Organisation:2 ■ Propose: proposed(Orga,Motion) <- officer(Bob,Orga), proposer(Orga,Bob), ~proposed(Orga,Motion) guarded by Bob.
-Digital Organisation:2 ■ Vote: vote(Orga,Bob,Motion) <- participant(Bob,Orga), voter(Orga,Bob,Motion), organisation(Orga), proposed(Orga,Motion), ~vote(Orga,Bob,Motion) guarded by Bob.
+Digital Organisation:2 ■ Vote: vote(Orga,Bob,Motion) <- person(Bob), participant(Bob,Orga), voter(Orga,Bob,Motion), organisation(Orga), proposed(Orga,Motion), ~vote(Orga,Bob,Motion) guarded by Bob.
 Digital Organisation:2 ■ Act: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), did(Orga,Motion,Deed) <- officer(Alice,Orga), taker(Orga,Alice,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed), proposed(Orga,Motion) guarded by Alice.
 Digital Organisation:2 ■ Organ act: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), did(Orga,Motion,Deed) <- knows(Bob,Orga), ward(Will), guardian(Bob,Will), has_guardian(Will,Bob), guardian(Will,Orga), has_guardian(Orga,Will), taker(Orga,Will,Motion), decided(Orga,Motion), to_do(Orga,Motion,Deed), proposed(Orga,Motion) guarded by Bob.
 Digital Organisation:3 ■ | Participation.
-Digital Organisation:3 ■ Join: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), participant(Bob,Orga), has_participant(Orga,Bob) <- knows(Bob,Alice), knows(Bob,Orga), officer(Alice,Orga), taker(Orga,Alice,Motion), decided(Orga,Motion), to_admit(Orga,Motion,Bob), ~participant(Bob,Orga), proposed(Orga,Motion) guarded by Bob, Alice.
-Digital Organisation:3 ■ Leave: ~participant(Bob,Orga), ~has_participant(Orga,Bob) <- ~officer(Bob,Orga), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Bob.
+Digital Organisation:3 ■ Join: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), participant(Bob,Orga), has_participant(Orga,Bob) <- person(Bob), knows(Bob,Alice), knows(Bob,Orga), officer(Alice,Orga), taker(Orga,Alice,Motion), decided(Orga,Motion), to_admit(Orga,Motion,Bob), ~participant(Bob,Orga), proposed(Orga,Motion) guarded by Bob, Alice.
+Digital Organisation:3 ■ Leave: ~participant(Bob,Orga), ~has_participant(Orga,Bob) <- person(Bob), ~officer(Bob,Orga), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Bob.
 Digital Organisation:3 ■ Officer leave: ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~participant(Bob,Orga), ~has_participant(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Bob.
 Digital Organisation:3 ■ Expel: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), ~participant(Bob,Orga), ~has_participant(Orga,Bob) <- knows(Alice,Bob), ~officer(Bob,Orga), officer(Alice,Orga), taker(Orga,Alice,Motion), decided(Orga,Motion), to_expel(Orga,Motion,Bob), proposed(Orga,Motion), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Alice.
 Digital Organisation:3 ■ Officer expel: ~proposed(Orga,Motion), ~vote(Orga,_,Motion), ~guardian(Bob,Orga), ~has_guardian(Orga,Bob), ~officer(Bob,Orga), ~has_officer(Orga,Bob), ~participant(Bob,Orga), ~has_participant(Orga,Bob), ~role(Bob,Orga,_), ~has_role(Orga,Bob,_) <- knows(Carol,Bob), guardian(Carol,Orga), has_guardian(Orga,Carol), officer(Carol,Orga), taker(Orga,Carol,Motion), decided(Orga,Motion), to_expel(Orga,Motion,Bob), proposed(Orga,Motion), guardian(Bob,Orga), has_guardian(Orga,Bob), officer(Bob,Orga), has_officer(Orga,Bob), participant(Bob,Orga), has_participant(Orga,Bob) guarded by Carol.
@@ -74,8 +74,8 @@ Digital Appointments:0 - | A resource is the time of a *provider*, an officer of
 Digital Gossip:0 - | *Posts* have a *budget*: what a post has when made, and the *cost* of a forward. Digital Gossip has a *gossip protocol*: to which of their friends a holder may forward a post, and with what part of the rest of the budget. A person *holds* any post they made or forwarded to them.
 Digital Gossip:0 - | Computable: x sees that n is a budget of a new post; x sees that n covers the cost of a forward; x sees that the gossip protocol forwards p to y from the rest of n with m.
 Digital Gossip:0 - | Functional: x sees that the gossip protocol forwards p to y from the rest of n with m.
-Digital Gossip:1+Anonymous Matching:1 ■ Post: made(Alice,Post), post(Alice,Post), budget(Alice,Post,Budget), meeting_key(Alice,Key) <- new_budget(Alice,Budget), ~made(Alice,Post), post_key(Alice,Post,Key), ~meeting_key(Alice,Key), names_server(Alice,Post,Dave), knows(Alice,Dave) guarded by Alice.
-Digital Gossip:2+Anonymous Matching:1 ■ Tell: post_from(Bob,Post,Alice), post(Bob,Post), budget(Bob,Post,Part), knows_key(Bob,Key) <- post(Alice,Post), budget(Alice,Post,Budget), covers(Alice,Budget), friend(Alice,Bob), friend(Bob,Alice), protocol(Alice,Post,Bob,Budget,Part), post_key(Alice,Post,Key) guarded by Alice.
+Digital Gossip:1+Anonymous Matching:1 ■ Post: made(Alice,Post), post(Alice,Post), budget(Alice,Post,Budget), meeting_key(Alice,Key) <- person(Alice), new_budget(Alice,Budget), ~made(Alice,Post), post_key(Alice,Post,Key), ~meeting_key(Alice,Key), names_server(Alice,Post,Dave), knows(Alice,Dave) guarded by Alice.
+Digital Gossip:2+Anonymous Matching:1 ■ Tell: post_from(Bob,Post,Alice), post(Bob,Post), budget(Bob,Post,Part), knows_key(Bob,Key) <- person(Bob), post(Alice,Post), budget(Alice,Post,Budget), covers(Alice,Budget), friend(Alice,Bob), friend(Bob,Alice), protocol(Alice,Post,Bob,Budget,Part), post_key(Alice,Post,Key) guarded by Alice.
 Digital Matching:0 - | Posts have a *test*, whether two *match*.
 Digital Matching:0 - | Computable: x sees that p and q match.
 Digital Matching:1+Anonymous Matching:1 ■ Return: forwarded_post(Bob,Reply,Alice), post_from(Alice,Reply,Bob), post(Alice,Reply), knows_key(Alice,Pair) <- post_from(Bob,Post,Alice), post(Bob,Reply), match(Bob,Post,Reply), ~post_from(Alice,Reply,Bob), ~forwarded_post(Bob,Reply,Alice), post_key(Bob,Reply,Pair).
@@ -91,24 +91,24 @@ Rendezvous:0 - | An *invitation link* of Alice's is a term she signs, naming her
 Rendezvous:0 - | A *permission* of Bob's is a term he signs, naming him, a person and a rendezvous server.
 Rendezvous:0 - | Computable: d holds n expired; d reads s as the serial of n; z reads n as a permission of y at d; x is the recipient of n.
 Rendezvous:0 - | Functional: d reads s as the serial of n.
-Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
+Rendezvous:1 ■ Open server: rendezvous_server(Dave) <- person(Carol), guardian(Carol,Dave), ~rendezvous_server(Dave) guarded by Carol.
 Rendezvous:2 ■ | Invite by link.
-Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
+Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- person(Alice), knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
 Rendezvous:2 ■ Invite by link: registered(Dave,Link,Alice), serial_reserved(Dave,Serial,Alice) <- link(Alice,Link,Dave), knows(Alice,Dave), serial(Dave,Link,Serial), rendezvous_server(Dave), ~serial_reserved(Dave,Serial,Alice), serial(Dave,Link,Serial), ~serial_reserved(Dave,Serial,Alice) guarded by Alice.
 Rendezvous:3 ■ | Use link.
-Rendezvous:3 ■ Use link: link_received(Dave,Link,Bob) <- knows(Bob,Dave), rendezvous_server(Dave), registered(Dave,Link,_), ~expired(Dave,Link), ~link_received(Dave,Link,_) guarded by Bob.
+Rendezvous:3 ■ Use link: link_received(Dave,Link,Bob) <- person(Bob), knows(Bob,Dave), rendezvous_server(Dave), registered(Dave,Link,_), ~expired(Dave,Link), ~link_received(Dave,Link,_) guarded by Bob.
 Rendezvous:3 ■ Give addresses: ~registered(Dave,Link,Alice), ~link_received(Dave,Link,Bob), spent(Dave,Link,Alice), address(Alice,Bob,Link), address(Bob,Alice,Link) <- registered(Dave,Link,Alice), link_received(Dave,Link,Bob).
 Rendezvous:3 ■ | The link is then spent.
 Rendezvous:4 ■ | Reconnection.
-Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- permission_of(Alice,Perm,Bob,Dave), recipient(Alice,Perm), knows(Alice,Bob), knows(Bob,Alice), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
+Rendezvous:4 ■ Permit: permission(Alice,Bob,Perm,Dave) <- person(Alice), person(Bob), permission_of(Alice,Perm,Bob,Dave), recipient(Alice,Perm), knows(Alice,Bob), knows(Bob,Alice), knows(Bob,Dave), ~permission(Alice,Bob,Perm,Dave) guarded by Bob.
 Rendezvous:4 ■ Reach: permission_received(Dave,Perm,Alice,Req), address(Alice,Bob,Req), address(Bob,Alice,Req) <- knows(Alice,Dave), rendezvous_server(Dave), ~permission_withdrawn(Dave,Perm), permission(Alice,Bob,Perm,Dave), ~permission_received(Dave,Perm,Alice,Req) guarded by Alice.
 Rendezvous:4 ■ | Req is a new request.
-Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- permission_of(Dave,Perm,Bob,Dave), knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
+Rendezvous:4 ■ Withdraw: permission_withdrawn(Dave,Perm) <- person(Bob), permission_of(Dave,Perm,Bob,Dave), knows(Bob,Dave), ~permission_withdrawn(Dave,Perm) guarded by Bob.
 Anonymous Rendezvous:0 - | A *meeting key* is a key pair its maker uses for anonymous meetings.
 Anonymous Rendezvous:1 ■ | Meet.
-Anonymous Rendezvous:1 ■ Make key: meeting_key(Alice,Key) <- ~meeting_key(Alice,Key) guarded by Alice.
+Anonymous Rendezvous:1 ■ Make key: meeting_key(Alice,Key) <- person(Alice), ~meeting_key(Alice,Key) guarded by Alice.
 Anonymous Rendezvous:1 ■ | Key is a new key pair.
-Anonymous Rendezvous:1 ■ Learn key: knows_key(Alice,Pair) <- ~knows_key(Alice,Pair) guarded by Alice.
+Anonymous Rendezvous:1 ■ Learn key: knows_key(Alice,Pair) <- person(Alice), ~knows_key(Alice,Pair) guarded by Alice.
 Anonymous Rendezvous:1+Anonymous Matching:1 ■ Present: presented_keys(Dave,Key,Pair,Alice) <- meeting_key(Alice,Key), knows_key(Alice,Pair), knows(Alice,Dave), rendezvous_server(Dave), ~presented_keys(Dave,Key,Pair,Alice), made(Alice,Post), post(Alice,Reply), post_key(Alice,Post,Key), post_key(Alice,Reply,Pair), pair_server(Alice,Post,Reply,Dave) guarded by Alice.
 Anonymous Rendezvous:1 ■ Match: ~presented_keys(Dave,Key,Pair,Alice), ~presented_keys(Dave,Pair,Key,Bob), address_by(Alice,Bob,Key,Pair,Dave), address_by(Bob,Alice,Pair,Key,Dave) <- presented_keys(Dave,Key,Pair,Alice), presented_keys(Dave,Pair,Key,Bob).
 Anonymous Matching:0 - | Each post carries the public key of a meeting key of its maker, and names a rendezvous server.

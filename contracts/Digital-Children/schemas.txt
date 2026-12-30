@@ -28,7 +28,8 @@ Digital Children:3 ■ Child create: Digital Warded Groups:2 Ward create <- chil
 Digital Children:3 ■ Child join: Digital Warded Groups:3 Ward join <- child(Wendy) guarded by Wendy.
 Digital Children:3 ■ Guardian join: Digital Warded Groups:3 Guardian join <- child(Wendy) guarded by Wendy.
 Digital Children:3 ■ Join: Digital Groups:3 Join <- person(Alice).
-Digital Children:3 ■ Child add: Digital Warded Groups:3 Ward add, Will in place of Bob <- child(Wendy), child(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will) guarded by Bob.
+Digital Children:3 ■ Child add: member(Will,Grupo,Wendy), listed(Wendy,Will,Grupo) <- leader(Wendy,Grupo), child(Wendy), ~retired(Wendy), has_guardian(Wendy,Alice), guardian(Alice,Wendy), friend(Wendy,Will), friend(Will,Wendy), friend(Alice,Will), friend(Will,Alice), child(Will), ~retired(Will), has_guardian(Will,Bob), guardian(Bob,Will), ~member(Will,Grupo,Wendy) guarded by Wendy, Will, Alice, Bob.
+Digital Children:3 ■ Person add: Digital Warded Groups:3 Ward add <- child(Bob), person(Bob).
 Digital Children:3 ■ | Only a child, Will, may join the group, with the consent of Bob, a guardian of Will.
 Digital Children:3 ■ Children join: Digital Warded Groups:3 Wards join <- child(Wendy), child(Will).
 Digital Children:3 ■ Children of one guardian join: Digital Warded Groups:3 Wards of one guardian join <- child(Wendy), child(Will).
