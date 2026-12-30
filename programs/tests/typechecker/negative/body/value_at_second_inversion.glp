@@ -1,0 +1,15 @@
+% test: value_at_second_inversion
+% expected: fail
+% description: Condition 4 of Definition "Well-Typed Clause" (TGLP,
+%   well-typing.tex) in a body goal.  c gives the argument of its input r(X).
+%   The clause of main gives it in place of c: the moded goal ↑c(↓r(↑five), ↑Y)
+%   has two mode inversions on its path to five.
+
+Nat ::= zero ; five.
+R ::= r(Nat?).
+
+procedure c(R?, R).
+c(X, X?).
+
+procedure main(R).
+main(Y?) :- c(r(five), Y).
