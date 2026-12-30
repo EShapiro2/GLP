@@ -22,6 +22,6 @@ committed(alice, digital_chat_11(choir, We sing at eight, alice))
 committed(bob, digital_chat_10_case_1(choir, I come, bob, alice))
 committed(alice, digital_chat_12_case_2(choir, We sing at eight, bob, alice))
 committed(alice, digital_chat_13_case_2(choir, We sing at eight, alice))
-committed(alice, digital_chat_12_case_3(choir, I come, bob, alice))
 committed(alice, digital_chat_13_case_1(choir, I come, bob, alice))
+committed(alice, digital_chat_12_case_3(choir, I come, bob, alice))
 → suspended
