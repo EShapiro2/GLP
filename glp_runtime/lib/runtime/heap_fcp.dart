@@ -407,7 +407,7 @@ class HeapFCP {
     cell.tag = CellTag.ValueTag;
 
     // Notify external observer if registered
-    if (fireCallback) {
+    if (fireCallback && _bindCallbacks.isNotEmpty) {
       final callback = _bindCallbacks.remove(writerAddr);
       if (callback != null) {
         callback.fn(value);
@@ -448,6 +448,7 @@ class HeapFCP {
   ///
   /// Used after all bindings complete to fire deferred callbacks.
   void firePendingCallback(HeapCell writerAddr) {
+    if (_bindCallbacks.isEmpty) return;
     final callback = _bindCallbacks.remove(writerAddr);
     if (callback != null) {
       final value = getValue(writerAddr);

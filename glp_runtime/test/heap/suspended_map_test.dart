@@ -138,7 +138,7 @@ void main() {
         for (var k = 0; k <= rnd.nextInt(3); k++)
           pool[rnd.nextInt(pool.length)].$2
       };
-      rt.suspendGoalFCP(rt.goalOf(goal), readers);
+      rt.suspendGoalFCP(rt.goalOf(goal), readers.toList());
       ref.suspend(goal, readers);
     }
 
@@ -180,8 +180,8 @@ void main() {
     final (w1, r1) = rt.heap.allocateVariable();
     final (_, r2) = rt.heap.allocateVariable();
     final (_, r3) = rt.heap.allocateVariable();
-    rt.suspendGoalFCP(rt.goalOf(GoalRef(1, 7)), {r1, r2});
-    rt.suspendGoalFCP(rt.goalOf(GoalRef(2, 7)), {r2, r3});
+    rt.suspendGoalFCP(rt.goalOf(GoalRef(1, 7)), [r1, r2]);
+    rt.suspendGoalFCP(rt.goalOf(GoalRef(2, 7)), [r2, r3]);
     for (final a in rt.heap.bindWriterConst(w1, 0)) {
       rt.enqueueReactivatedGoal(a);
     }

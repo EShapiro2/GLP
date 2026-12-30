@@ -79,7 +79,7 @@ void main() {
             rt.suspendGoalFCP(goal..pc = 100 + step, {
               for (var k = 0; k <= rnd.nextInt(3); k++)
                 pool[rnd.nextInt(pool.length)].$2
-            });
+            }.toList());
         }
       }
 

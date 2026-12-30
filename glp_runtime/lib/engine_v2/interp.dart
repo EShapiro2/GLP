@@ -128,8 +128,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
 
   /// Byte-loop routing for `StepOutcome.nextClause`: leave the clause (clear its
   /// state) and return the next clause's byte offset.  A clause that SUSPENDED
-  /// --- the commit added readers to U ([SuspensionSet.touched]) ---
-  /// also gives U its own suspension set Si; one that FAILED gives nothing,
+  /// has given the goal's suspension set U its own, Si, at the commit
+  /// ([OpExecutors.execCommit]); one that FAILED gives nothing,
   /// whatever it suspended on before failing: "The writer mgu is the union of
   /// all writer assignments if no fail was encountered and the suspension set
   /// is empty" (GLP-Spec appendix-term-matching.tex, Definition "Term
@@ -138,7 +138,6 @@ class ByteRunner with OpExecutors implements GoalRunner {
   /// one of them had met an unbound reader first (GLP 2026-10-01 23:58 UTC
   /// item 4).
   int _applyNextClauseByte(RunnerContext cx, int opStart) {
-    if (cx.U.touched) cx.U.addAll(cx.Si);
     cx.clearClause();
     return nextClauseByte(opStart);
   }

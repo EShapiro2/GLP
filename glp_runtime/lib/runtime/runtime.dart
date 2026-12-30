@@ -29,6 +29,10 @@ final class GoalRecord extends GoalRef with LinkedListEntry<GoalRecord> {
   /// The readers the goal is suspended on, its suspension set W; none while
   /// it is in the queue or being reduced.
   List<HeapCell> waitsOn = const [];
+
+  /// The drain the goal last suspended in, 0 once it has reduced since
+  /// ([Scheduler.drainWithStatus]).
+  int suspendedIn = 0;
   Object? program;
   bool hasProgram = false;
   Object? module;
@@ -79,9 +83,14 @@ class GlpRuntime {
   final Map<Object?, GoalRunner> runners = {};
 
   /// The goals in the queue, suspended or being reduced, in the order they
-  /// were made.  A record is made with its goal ([addGoal]), or for a goal
-  /// posted by its id ([goalOf]), and goes with [goalEnded].
-  final LinkedList<GoalRecord> _goals = LinkedList();
+  /// were made, but that each drain puts the goals it leaves suspended last
+  /// ([Scheduler.drainWithStatus]).  A record is made with its goal
+  /// ([addGoal]), or for a goal posted by its id ([goalOf]), and goes with
+  /// [goalEnded].
+  final LinkedList<GoalRecord> goals = LinkedList();
+
+  /// The number of drains begun.
+  int drains = 0;
 
   /// A clock of the setters, for the saved state: the lists it writes keep
   /// the order the old maps kept, first set first ([saveState]).
@@ -90,7 +99,7 @@ class GlpRuntime {
   GoalRecord _goal(GoalId g) => goalRecordOf(g) ?? _add(GoalRecord(g, 0));
 
   GoalRecord _add(GoalRecord goal) {
-    _goals.add(goal);
+    goals.add(goal);
     return goal;
   }
 
@@ -98,7 +107,7 @@ class GlpRuntime {
   /// search from the newest goal back, for a host or a test that posts a goal
   /// by its id.  The engine has the record.
   GoalRecord? goalRecordOf(GoalId g) {
-    var goal = _goals.isEmpty ? null : _goals.last;
+    var goal = goals.isEmpty ? null : goals.last;
     while (goal != null && goal.id != g) {
       goal = goal.previous;
     }
@@ -180,7 +189,7 @@ class GlpRuntime {
   }
 
   Iterable<GoalRecord> get _suspendedGoals =>
-      _goals.where((g) => g.waitsOn.isNotEmpty);
+      goals.where((g) => g.waitsOn.isNotEmpty);
 
   /// Whether some goal is suspended on the reader [cell]: one on the
   /// suspension list of the writer its chain ends at.
@@ -326,7 +335,7 @@ class GlpRuntime {
   /// wait, and fires at once where its time has come.
   void setClock(int t) {
     _clockAhead = t - DateTime.now().millisecondsSinceEpoch;
-    for (final rec in _goals) {
+    for (final rec in goals) {
       final timer = rec.waitTimer;
       if (timer == null) continue;
       timer.cancel();
@@ -420,7 +429,7 @@ class GlpRuntime {
   /// its timer did not survive the termination, and nothing armed it again.
   void rearmRestoredWaits() {
     final restored = [
-      for (final g in _goals)
+      for (final g in goals)
         if (g.waitReader != null && g.waitTimer == null) g
     ]..sort((a, b) => a.waitSeq.compareTo(b.waitSeq));
     for (final rec in restored) {
@@ -602,7 +611,7 @@ class GlpRuntime {
 
   /// The number of goals whose state the runtime holds: those in the queue
   /// or suspended, once every goal that ended has left ([goalEnded]).
-  int get goalsHeld => _goals.length;
+  int get goalsHeld => goals.length;
 
   /// Some goal may be waiting on when_idle.  An entry whose goal has since
   /// been re-tried by another reader and gone on is counted until
@@ -641,10 +650,9 @@ class GlpRuntime {
   }
 
   /// Suspend goal using FCP-exact shared suspension records
-  void suspendGoalFCP(GoalRecord goal, Set<HeapCell> readerVarIds) {
-    goal.waitsOn = readerVarIds.toList(growable: false);
-    SuspendOps.suspendGoalFCP(
-        heap: heap, goal: goal, readerVarIds: readerVarIds);
+  void suspendGoalFCP(GoalRecord goal, List<HeapCell> readers) {
+    goal.waitsOn = readers;
+    SuspendOps.suspendGoalFCP(heap: heap, goal: goal, readerVarIds: readers);
   }
 
   /// One tail reduction of goal [rec] spends one of its tail budget: true at
@@ -772,7 +780,7 @@ class GlpRuntime {
     // In a scan for widowed_writer/1 and widowed_reader/1 the goal being reduced is left out
     // ([StateWriter.scan], exceptGoal): its own arguments are no occurrence.
     final withEnv = [
-      for (final g in _goals)
+      for (final g in goals)
         if (g.env != null && g.id != w.exceptGoal) g
     ];
     w.uint(withEnv.length);
@@ -785,7 +793,7 @@ class GlpRuntime {
         w.term(arg);
       }
     }
-    final withProgram = [for (final g in _goals) if (g.hasProgram) g];
+    final withProgram = [for (final g in goals) if (g.hasProgram) g];
     w.uint(withProgram.length);
     for (final g in withProgram) {
       final program = g.program;
@@ -796,7 +804,7 @@ class GlpRuntime {
       w.uint(g.id);
       w.optStr(program as String?);
     }
-    final withModule = [for (final g in _goals) if (g.hasModule) g];
+    final withModule = [for (final g in goals) if (g.hasModule) g];
     w.uint(withModule.length);
     for (final g in withModule) {
       final module = g.module;
@@ -807,7 +815,7 @@ class GlpRuntime {
       w.uint(g.id);
       w.module(module as ModuleTerm?);
     }
-    final withBudget = [for (final g in _goals) if (g.budget != null) g]
+    final withBudget = [for (final g in goals) if (g.budget != null) g]
       ..sort((a, b) => a.budgetSeq.compareTo(b.budgetSeq));
     w.uint(withBudget.length);
     for (final g in withBudget) {
@@ -831,7 +839,7 @@ class GlpRuntime {
         w.cell(r);
       }
     }
-    final withWait = [for (final g in _goals) if (g.waitReader != null) g]
+    final withWait = [for (final g in goals) if (g.waitReader != null) g]
       ..sort((a, b) => a.waitSeq.compareTo(b.waitSeq));
     w.uint(withWait.length);
     for (final g in withWait) {
@@ -875,7 +883,7 @@ class GlpRuntime {
   /// 2026-12-17).
   void restoreState(StateReader r) {
     restoredStateVersion = r.version;
-    if (gq.length != 0 || _goals.isNotEmpty) {
+    if (gq.length != 0 || goals.isNotEmpty) {
       throw StateError('an agent\'s state is restored into a runtime that '
           'already holds goals');
     }
@@ -955,7 +963,7 @@ class GlpRuntime {
   /// The goals held, by id, and the program key each runs: what a restarted
   /// agent's host makes runners for.
   Map<GoalId, Object?> get goalPrograms => Map.unmodifiable({
-        for (final g in _goals)
+        for (final g in goals)
           if (g.hasProgram) g.id: g.program,
       });
 

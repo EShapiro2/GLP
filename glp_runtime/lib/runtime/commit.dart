@@ -1,3 +1,4 @@
+import 'cells.dart';
 import 'machine_state.dart';
 import 'heap_fcp.dart';
 import 'terms.dart';
@@ -11,29 +12,13 @@ class CommitOps {
   /// - Suspensions are on writer cells
   static List<GoalRef> applySigmaHatFCP({
     required HeapFCP heap,
-    required Map<HeapCell, Object?> sigmaHat,
+    required CellTable sigmaHat,
   }) {
     final activations = <GoalRef>[];
 
-    // Defensive WxW validation before applying bindings
-    for (final entry in sigmaHat.entries) {
-      final value = entry.value;
-      if (value is VarRef && heap.isWriter(value.addr)) {
-        final clauseWriterId = entry.key;
-        final queryWriterAddr = value.addr;
-        // Check if both are unbound (WxW violation)
-        if (!heap.isFullyBound(clauseWriterId) && !heap.isFullyBound(queryWriterAddr)) {
-          throw StateError('WxW violation in applySigmaHatFCP: W$clauseWriterId → W$queryWriterAddr (both unbound)');
-        }
-      }
-    }
-
-    // Collect writers that need callbacks fired after all bindings complete
-    final writersWithCallbacks = <HeapCell>[];
-
-    for (final entry in sigmaHat.entries) {
-      final varId = entry.key;  // This is writerAddr
-      var value = entry.value;
+    for (var i = 0; i < sigmaHat.length; i++) {
+      final writer = sigmaHat.cellAt(i);
+      var value = sigmaHat.valueAt(i);
 
       // Skip null values (writer declared but not bound in HEAD)
       if (value == null) continue;
@@ -44,7 +29,7 @@ class CommitOps {
       if (value is VarRef) {
         if (heap.isReader(value.addr)) {
           // Bind writer to another variable via reader (IGLP app:in-heap, Binding)
-          final acts = heap.bindWriterToReader(varId, value.addr);
+          final acts = heap.bindWriterToReader(writer, value.addr);
           activations.addAll(acts);
           continue;
         } else if (heap.isWriter(value.addr)) {
@@ -62,16 +47,14 @@ class CommitOps {
       // Bind writer to ground term WITHOUT firing callbacks
       // Callbacks are deferred until all bindings complete, ensuring nested VarRefs can be dereferenced
       final valueAsTerm = value is Term ? value : ConstTerm(value);
-      final acts = heap.bindWriterNoCallback(varId, valueAsTerm);
+      final acts = heap.bindWriterNoCallback(writer, valueAsTerm);
       activations.addAll(acts);
-      writersWithCallbacks.add(varId);
     }
 
     // Re-dereference all bound cells that contain VarRef
     // This handles dependencies in σ̂w (e.g., W1002→V1005, W1005→value)
-    for (final varId in sigmaHat.keys) {
-      final cell = varId;
-
+    for (var i = 0; i < sigmaHat.length; i++) {
+      final cell = sigmaHat.cellAt(i);
       // Only process if still WrtTag with Pointer content (bound to another var)
       if (cell.tag == CellTag.WrtTag && cell.content is Pointer) {
         final targetAddr = (cell.content as Pointer).targetAddr;
@@ -87,8 +70,9 @@ class CommitOps {
 
     // Now fire all deferred callbacks after ALL bindings are complete
     // This ensures nested VarRefs in bound structures can be fully dereferenced
-    for (final writerAddr in writersWithCallbacks) {
-      heap.firePendingCallback(writerAddr);
+    // (a writer bound to a reader took its callback along, bindWriterToReader)
+    for (var i = 0; i < sigmaHat.length; i++) {
+      heap.firePendingCallback(sigmaHat.cellAt(i));
     }
 
     // And every observer whose writer this commit made known by resolving a

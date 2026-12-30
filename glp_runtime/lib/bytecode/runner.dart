@@ -1,8 +1,8 @@
-import 'dart:collection' show Queue, SetBase;
 
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/terms.dart';
 import 'package:glp_runtime/runtime/heap_fcp.dart' show HeapFCP, HeapCell;
+import 'package:glp_runtime/runtime/cells.dart';
 import 'package:glp_runtime/runtime/commit.dart';
 import 'package:glp_runtime/runtime/body_kernels.dart';
 import 'opcodes.dart';
@@ -231,49 +231,6 @@ class _ParentContext {
   });
 }
 
-/// The goal's suspension set U: the readers the goal suspends on when no
-/// clause selects it (IGLP Implementation Notes, "Clause try").  It notes
-/// whether the current clause attempt added to it, [touched], and that is how
-/// a clause that suspended is told from one that failed: a reader is added here
-/// where the commit suspends, and never where a match or a guard fails --- a
-/// guard member that suspends puts its readers in Si, as a head match does
-/// ([_guardUndecided]).  A clause that meets a mismatch fails, whatever it
-/// suspended on before
-/// (GLP-Spec appendix-term-matching.tex, Definition "Term Matching": "The writer
-/// mgu is the union of all writer assignments if no fail was encountered and
-/// the suspension set is empty"), so its own suspension set Si reaches U only
-/// when it suspended ([ByteRunner]'s `_applyNextClauseByte`).
-class SuspensionSet extends SetBase<HeapCell> {
-  final Set<HeapCell> _readers = <HeapCell>{};
-
-  /// Whether a reader was added since the clause attempt began.
-  bool touched = false;
-
-  @override
-  bool add(HeapCell value) {
-    touched = true;
-    return _readers.add(value);
-  }
-
-  @override
-  bool contains(Object? element) => _readers.contains(element);
-
-  @override
-  HeapCell? lookup(Object? element) => _readers.lookup(element);
-
-  @override
-  bool remove(Object? value) => _readers.remove(value);
-
-  @override
-  Iterator<HeapCell> get iterator => _readers.iterator;
-
-  @override
-  int get length => _readers.length;
-
-  @override
-  Set<HeapCell> toSet() => _readers.toSet();
-}
-
 /// The subterm a head pattern meets at an unbound goal reader.  The reader is
 /// suspended on (GLP-Spec appendix-term-matching.tex, row "Reader X1?", column
 /// "Term f2/n2": "suspend on X1?") and the pattern under it is SKIPPED, not
@@ -301,9 +258,9 @@ class RunnerContext {
   GoalRecord goal;  // Its pc is updated by Requeue for tail calls
   int get goalId => goal.id;
   CallEnv env;
-  final Map<HeapCell, Object?> sigmaHat = <HeapCell, Object?>{}; // σ̂w: tentative writer bindings
-  final Set<HeapCell> Si = <HeapCell>{};       // clause-level preliminary suspension set
-  final SuspensionSet U = SuspensionSet(); // goal-level suspension set (reader IDs)
+  final CellTable sigmaHat = CellTable(); // σ̂w: tentative writer bindings
+  final CellTable Si = CellTable(); // clause-level preliminary suspension set
+  final CellTable U = CellTable(); // goal-level suspension set (reader IDs)
   bool inBody = false;
 
   /// The UNKNOWN clause variables: those whose writer occurrence lies inside a
@@ -328,17 +285,17 @@ class RunnerContext {
   final ClauseVars unknownVars = ClauseVars();
 
   /// The variable that stands for each unknown variable ([unknownVars]),
-  /// by its clause-variable index, as its writer and reader cells: an
+  /// by its clause-variable index, as its writer cell: an
   /// occurrence placed in a structure built for a goal writer or in a guard's
   /// argument holds it ([_unknownPlaceholder]), one variable for every
   /// occurrence of one unknown variable, so that a guard decision sees them as
   /// one.
-  final Map<int, (HeapCell, HeapCell)> unknownPlaceholders = <int, (HeapCell, HeapCell)>{};
+  final ClauseVars unknownPlaceholders = ClauseVars();
 
   /// The writer cells of [unknownPlaceholders]: a guard decision meeting one
   /// meets an unknown variable, which stands for any term, and not a variable
   /// the clause alone holds ([_undecidedMember]).
-  final Set<HeapCell> unknownKeys = <HeapCell>{};
+  final CellTable unknownKeys = CellTable();
 
   /// Whether clause variable [varIndex] is unknown ([unknownVars]).
   bool isUnknown(int varIndex) => unknownVars[varIndex] != null;
@@ -360,7 +317,7 @@ class RunnerContext {
   /// satisfy SO, which a head repeating a writer does not.  Until 2026-10-12 a
   /// goal writer met by any occurrence failed the clause, so `two(3, Y)` and
   /// `two(Y, 3)` failed against `two(R, R) :- ground(R?) | true`.
-  Set<int> repeatedHeadWriters = const <int>{};
+  Set<int>? repeatedHeadWriters;
 
   /// The pairs of unbound writers the occurrences of a repeated head writer
   /// have met at one position, neither yet assigned ([_matchRepeatedWriter]):
@@ -480,7 +437,6 @@ class RunnerContext {
     this.termFormatter = termFormatter;
     clearClause();
     U.clear();
-    U.touched = false;
     argSlots.clear();
     spawnedGoals.clear();
     reductions = 0;
@@ -492,11 +448,10 @@ class RunnerContext {
   void clearClause() {
     sigmaHat.clear();
     Si.clear();
-    U.touched = false;
     unknownVars.clear();
     unknownPlaceholders.clear();
     unknownKeys.clear();
-    repeatedHeadWriters = const <int>{};
+    repeatedHeadWriters = null;
     writerPairs.clear();
     inBody = false;
     mode = UnifyMode.read;
@@ -636,7 +591,7 @@ bool _isGoalWriter(RunnerContext cx, Object? t) =>
 /// the writer mgu assigns W := 1.
 StepOutcome _matchRepeatedWriter(
     RunnerContext cx, Object? value, Object? goalSubterm) {
-  final readers = <HeapCell>{};
+  final readers = CellTable();
   if (!_writerMguUnify(cx, value, goalSubterm, readers) ||
       !_assignWriterPairs(cx, readers)) {
     return StepOutcome.nextClause;
@@ -657,7 +612,7 @@ StepOutcome _matchRepeatedWriter(
 Object? _resolveTentative(RunnerContext cx, Object? term) {
   final heap = cx.rt.heap;
   var t = term;
-  final seen = <HeapCell>{};
+  final seen = CellTable();
   while (true) {
     final HeapCell? addr = t is VarRef ? t.addr : (t is HeapCell ? t : null);
     if (addr == null) return t;
@@ -699,7 +654,7 @@ Object? _resolveTentative(RunnerContext cx, Object? term) {
 /// variable ([RunnerContext.unknownKeys]) matches anything and is assigned
 /// nothing, the clause suspending already on the goal reader above it.
 bool _writerMguUnify(
-    RunnerContext cx, Object? a, Object? b, Set<HeapCell> readers) {
+    RunnerContext cx, Object? a, Object? b, CellTable readers) {
   final pairs = <(Object?, Object?)>[(a, b)];
   final walked = <(Object, Object)>{};
   while (pairs.isNotEmpty) {
@@ -708,8 +663,8 @@ bool _writerMguUnify(
     final vy = _resolveTentative(cx, y);
     if (vx is MutualRefTerm || vy is MutualRefTerm) return false;
     if (vx is _UnboundVariable || vy is _UnboundVariable) {
-      if ((vx is _UnboundVariable && cx.unknownKeys.contains(vx.key)) ||
-          (vy is _UnboundVariable && cx.unknownKeys.contains(vy.key))) {
+      if ((vx is _UnboundVariable && cx.unknownKeys.containsKey(vx.key)) ||
+          (vy is _UnboundVariable && cx.unknownKeys.containsKey(vy.key))) {
         continue;
       }
       if (vx is _UnboundVariable && vy is _UnboundVariable) {
@@ -771,7 +726,7 @@ bool _writerMguUnify(
 /// (the occurs check), or a mutual reference; null where [term] contains the
 /// reader of [key], which [key] is not assigned and on which the goal waits.
 bool? _scanAssigned(
-    RunnerContext cx, HeapCell key, Object? term, Set<HeapCell> readers) {
+    RunnerContext cx, HeapCell key, Object? term, CellTable readers) {
   final terms = <Object?>[term];
   final visited = Set<Object>.identity();
   var ownReader = false;
@@ -783,7 +738,7 @@ bool? _scanAssigned(
         if (!v.isReader) return false;
         ownReader = true;
       }
-      if (v.isReader && !cx.unknownKeys.contains(v.key)) {
+      if (v.isReader && !cx.unknownKeys.containsKey(v.key)) {
         readers.add(v.readerAddr);
       }
       continue;
@@ -798,7 +753,7 @@ bool? _scanAssigned(
 /// Assign each pair of [RunnerContext.writerPairs] one of whose writers now
 /// has a term or a reader: the other is unified with it ([_writerMguUnify]),
 /// until no pair changes.  False where that unification fails.
-bool _assignWriterPairs(RunnerContext cx, Set<HeapCell> readers) {
+bool _assignWriterPairs(RunnerContext cx, CellTable readers) {
   var changed = true;
   while (changed && cx.writerPairs.isNotEmpty) {
     changed = false;
@@ -867,7 +822,7 @@ Object? _guardReaderOperand(RunnerContext cx, Object? value) {
 /// writer of a stream tail, so it is neither ground nor a constant type" (TGLP
 /// typed-glp.tex) ([_termVariables]).
 class _TermVariables {
-  final Set<HeapCell> readers = <HeapCell>{};
+  final CellTable readers = CellTable();
   bool writer = false;
   bool mutualRef = false;
 
@@ -936,8 +891,8 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
   final out = _TermVariables();
   // Whether each variable and structure met was found ground on the heap's
   // bindings: false until it is known.
-  final varGround = <HeapCell, bool>{};
-  final structGround = Map<Object, bool>.identity();
+  final varGround = CellTable();
+  final structGround = CellTable();
   final frames = <_WalkFrame>[];
 
   // Examines [t], an argument of the structure of frames.last or the term at
@@ -960,43 +915,32 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
       if (t is VarRef) {
         final addr = t.addr;
         final met = varGround[addr];
-        if (met != null) return decided(met && !tentative);
+        if (met != null) return decided(met == true && !tentative);
         varGround[addr] = false;
         (through ??= []).add(addr);
-        if (heap.isReader(addr)) {
-          final w = heap.tryWriterForReader(addr);
-          if (w != null && cx.sigmaHat.containsKey(w)) {
-            t = cx.sigmaHat[w];
-            tentative = true;
-            out.unkept = true;
-          } else if (heap.isReaderBound(addr)) {
-            t = heap.getReaderValue(addr);
-          } else {
+        final reader = heap.isReader(addr);
+        final assigned =
+            cx.sigmaHat[reader ? heap.tryWriterForReader(addr)! : addr];
+        if (assigned != null) {
+          t = assigned;
+          tentative = true;
+          out.unkept = true;
+          continue;
+        }
+        t = heap.getValue(addr);
+        if (t == null) {
+          if (reader) {
             out.readers.add(addr);
-            return false;
-          }
-        } else if (heap.isWriter(addr)) {
-          if (cx.sigmaHat.containsKey(addr)) {
-            t = cx.sigmaHat[addr];
-            tentative = true;
-            out.unkept = true;
-          } else if (heap.isFullyBound(addr)) {
-            t = heap.getValue(addr);
           } else {
             out.writer = true;
-            return false;
           }
-        } else if (heap.isValue(addr)) {
-          t = heap.getValue(addr);
-        } else {
-          out.unkept = true;
           return false;
         }
       } else if (t is StructTerm) {
         out.structures++;
         if (t.groundMark) return decided(!tentative);
         final met = structGround[t];
-        if (met != null) return decided(met && !tentative);
+        if (met != null) return decided(met == true && !tentative);
         structGround[t] = false;
         final wait = t.groundWait;
         frames.add(_WalkFrame(
@@ -1062,7 +1006,7 @@ _TermVariables _termVariables(RunnerContext cx, Object? term,
       !out.writer &&
       !out.mutualRef &&
       !out.unkept) {
-    final readers = out.readers.toList(growable: false);
+    final readers = out.readers.cells;
     final wait = tested.groundWait;
     if (wait == null) {
       tested.groundWait = GroundWait(readers);
@@ -1123,95 +1067,39 @@ GuardResult _groundGuard(RunnerContext cx, Object? arg) {
 /// not keep, so the unknown variable stays unknown.  The structure is never
 /// committed, the clause's suspension set being non-empty.
 VarRef _unknownPlaceholder(RunnerContext cx, int varIndex, bool isReader) {
-  final (writerAddr, readerAddr) =
-      cx.unknownPlaceholders.putIfAbsent(varIndex, () {
-    final cells = cx.rt.heap.allocateVariable();
-    cx.unknownKeys.add(cells.$1);
-    return cells;
-  });
-  return VarRef(isReader ? readerAddr : writerAddr);
+  var writer = cx.unknownPlaceholders[varIndex] as HeapCell?;
+  if (writer == null) {
+    writer = cx.rt.heap.allocateVariable().$1;
+    cx.unknownPlaceholders[varIndex] = writer;
+    cx.unknownKeys.add(writer);
+  }
+  return VarRef(isReader ? cx.rt.heap.pairedReaderAddr(writer) : writer);
 }
 
-(Object?, Set<HeapCell>) _dereferenceWithTracking(Object? term, RunnerContext cx) {
-  final unboundReaders = <HeapCell>{};
+/// The value the variable at [addr] has, the tentative ones (σ̂w) before the
+/// heap's, a reader's by its writer; null where it is unbound.
+Object? _valueOf(RunnerContext cx, HeapCell addr) {
+  final heap = cx.rt.heap;
+  final writer = heap.isReader(addr) ? heap.tryWriterForReader(addr)! : addr;
+  return cx.sigmaHat[writer] ?? heap.getValue(writer);
+}
 
-  Object? dereference(Object? t) {
-    // NOTE: A VarRef carries a HEAP ADDRESS (terms.dart §3.2.1 — varId was
-    // removed). clauseVars is keyed by CLAUSE-VARIABLE INDEX. A former
-    // shortcut here looked up clauseVars[t.addr], which after the varId→addr
-    // migration (commit 57cf5d96) became a category error: it indexed the
-    // clause-index map with a heap address and fired on any numeric
-    // collision, silently swapping a guard argument for whatever clause var
-    // shared that number — e.g. a reader for an unbound writer, making a
-    // patient guard fail instead of suspend (known-issues.md Issue 12).
-    // VarRefs never carry clause indices, so no such resolution is needed.
-
-    if (t is VarRef) {
-      final addr = t.addr;
-      if (cx.rt.heap.isReader(addr)) {
-        // Reader - check if bound using abstraction methods for imported reader support
-        final readerAddr = addr;
-
-        // Check sigma-hat first for tentative bindings (before commit)
-        final writerAddr = cx.rt.heap.tryWriterForReader(readerAddr);
-        if (writerAddr != null && cx.sigmaHat.containsKey(writerAddr)) {
-          return dereference(cx.sigmaHat[writerAddr]);
-        }
-
-        if (cx.rt.heap.isReaderBound(readerAddr)) {
-          final boundValue = cx.rt.heap.getReaderValue(readerAddr);
-          // Recursively dereference the bound value
-          return dereference(boundValue);
-        } else {
-          // Unbound reader - track it
-          unboundReaders.add(readerAddr);
-          return t;
-        }
-      } else {
-        // Writer variable
-        final writerAddr = addr;
-
-        // Check sigma-hat first (tentative bindings)
-        if (cx.sigmaHat.containsKey(writerAddr)) {
-          return dereference(cx.sigmaHat[writerAddr]);
-        }
-
-        // Check heap
-        if (cx.rt.heap.isFullyBound(writerAddr)) {
-          final boundValue = cx.rt.heap.getValue(writerAddr);
-          // Recursively dereference the bound value
-          return dereference(boundValue);
-        } else {
-          // Unbound writer - can't evaluate
-          return t;
-        }
-      }
-    } else if (t is StructTerm) {
-      // Return structure as-is (don't evaluate arithmetic here)
-      // Guards like =:= will evaluate explicitly using evaluateNumeric
-      return t;
-    } else if (t is ConstTerm) {
-      // Unwrap ConstTerm to get primitive value
-      return t.value;
-    } else if (t is HeapCell) {
-      // Bare int represents a variable addr - check sigmaHat first, then heap
-      if (cx.sigmaHat.containsKey(t)) {
-        return dereference(cx.sigmaHat[t]);
-      } else if (cx.rt.heap.isFullyBound(t)) {
-        final boundValue = cx.rt.heap.getValue(t);
-        // Recursively dereference the bound value
-        return dereference(boundValue);
-      } else {
-        // Unbound variable - return as VarRef for proper handling
-        return VarRef(t);
-      }
-    } else {
-      return t;
+/// What a guard's argument [t] stands for, its bindings followed: a constant's
+/// value, a structure, or an unbound variable, added to [unboundReaders] where
+/// it is a reader.  A VarRef names a heap cell, never a clause variable's index
+/// (known-issues.md, Issue 12).
+Object? _dereferenceWithTracking(
+    Object? t, RunnerContext cx, CellTable unboundReaders) {
+  while (t is VarRef || t is HeapCell) {
+    final addr = t is VarRef ? t.addr : t as HeapCell;
+    final value = _valueOf(cx, addr);
+    if (value == null) {
+      if (cx.rt.heap.isReader(addr)) unboundReaders.add(addr);
+      return t is VarRef ? t : VarRef(addr);
     }
+    t = value;
   }
-
-  final result = dereference(term);
-  return (result, unboundReaders);
+  return t is ConstTerm ? t.value : t;
 }
 
 /// A guard member left undecided on [readers], as [_undecidedMember] decides
@@ -1226,7 +1114,7 @@ VarRef _unknownPlaceholder(RunnerContext cx, int varIndex, bool isReader) {
 /// so a later member that fails was never tried: c1(N, M) :- N? > 5, M? > 5
 /// suspended c1(X?, 3), where the same guards swapped failed it (GLP #3
 /// Cowork, 2026-10-02 08:40 UTC, G).
-StepOutcome _guardUndecided(RunnerContext cx, Iterable<HeapCell> readers) =>
+StepOutcome _guardUndecided(RunnerContext cx, CellTable readers) =>
     _guardStep(_undecidedMember(cx, readers));
 
 /// The step a guard member's decision is: a failure leaves the clause, and
@@ -1267,24 +1155,27 @@ StepOutcome _guardStep(GuardResult decision) => decision == GuardResult.failure
 /// and a goal whose clause guarded a variable it alone held waited for ever:
 /// hq(f(X), Y, yes) :- X? =?= w(Y?) | true and hw(f(X), Y, yes) :- X? =?\= Y? |
 /// true held hq(W, b, R) and hw(W, b, R).
-GuardResult _undecidedMember(RunnerContext cx, Iterable<HeapCell> readers,
+GuardResult _undecidedMember(RunnerContext cx, CellTable readers,
     {bool negated = false, bool unknown = false}) {
   var metUnknown = unknown;
-  // Each reader not of an unknown variable, by the variable it stands for.
-  final variableOf = <HeapCell, Object>{};
-  for (final r in readers) {
+  // Each reader not of an unknown variable, with the variable it stands for,
+  // and those variables.
+  final variableOf = CellTable();
+  final variables = CellTable();
+  for (final r in readers.cells) {
     final v = _variableAt(cx, r);
     if (v == null) continue;
-    if (v is HeapCell && cx.unknownKeys.contains(v)) {
+    if (cx.unknownKeys.containsKey(v)) {
       metUnknown = true;
     } else {
       variableOf[r] = v;
+      variables.add(v);
     }
   }
-  final ofGoal = _readersOfGoal(cx, variableOf.values.toSet());
+  final ofGoal = _readersOfGoal(cx, variables);
   final waitOn = [
-    for (final e in variableOf.entries)
-      if (ofGoal.contains(e.value)) e.key,
+    for (final r in variableOf.cells)
+      if (ofGoal.containsKey(variableOf[r]!)) r,
   ];
   final heldByClause = waitOn.length < variableOf.length;
   if (negated ? (waitOn.isEmpty && !metUnknown) : heldByClause) {
@@ -1297,7 +1188,7 @@ GuardResult _undecidedMember(RunnerContext cx, Iterable<HeapCell> readers,
 /// The variable the occurrence at [addr] stands for, its bindings on the heap
 /// followed: the address of the unbound writer cell its chain ends at; null
 /// where the chain ends at a value.
-Object? _variableAt(RunnerContext cx, HeapCell addr) {
+HeapCell? _variableAt(RunnerContext cx, HeapCell addr) {
   final end = cx.rt.heap.derefAddr(addr);
   if (end is VarRef) return end.addr;
   return null;
@@ -1312,25 +1203,23 @@ Object? _variableAt(RunnerContext cx, HeapCell addr) {
 /// breadth first, until every one is found: a guard waits on readers the head
 /// matched, near the top of the goal's arguments, whatever lies deeper in
 /// them.
-Set<Object> _readersOfGoal(RunnerContext cx, Set<Object> variables) {
+CellTable _readersOfGoal(RunnerContext cx, CellTable variables) {
   final heap = cx.rt.heap;
-  final found = <Object>{};
-  if (variables.isEmpty) return found;
-  final pending = Queue<Object?>.of(cx.env.values);
-  final seen = <HeapCell>{};
-  final seenStructs = Set<StructTerm>.identity();
-  while (pending.isNotEmpty && found.length < variables.length) {
-    final t = pending.removeFirst();
+  final found = CellTable();
+  final terms = <Object>[...cx.env.values];
+  final seen = CellTable();
+  for (var i = 0; found.length < variables.length && i < terms.length; i++) {
+    final t = terms[i];
     if (t is VarRef) {
       final addr = t.addr;
       if (!seen.add(addr)) continue;
       final end = heap.derefAddr(addr);
       if (end is VarRef) {
-        if (end.addr != addr && variables.contains(end.addr)) {
+        if (end.addr != addr && variables.containsKey(end.addr)) {
           found.add(end.addr);
         }
       } else {
-        pending.add(end);
+        terms.add(end);
       }
     } else if (t is StructTerm) {
       // A structure carrying the ground mark ([_termVariables]) holds no
@@ -1338,7 +1227,7 @@ Set<Object> _readersOfGoal(RunnerContext cx, Set<Object> variables) {
       // were: a goal waiting on a ground guard over a term in the making
       // searched the whole of its arguments at each try, and the checker of
       // speech-act schemas ran past an hour on a contract of 550 schemas.
-      if (!t.groundMark && seenStructs.add(t)) pending.addAll(t.args);
+      if (!t.groundMark && seen.add(t)) terms.addAll(t.args);
     }
   }
   return found;
@@ -1457,7 +1346,7 @@ class _GuardOperands {
   // reader SUSPENDS; it fails only on bound, non-numeric operands or a false
   // comparison. When evaluation returns null AND this set is non-empty, the
   // guard suspends on these readers instead of failing.
-  final blockedReaders = <HeapCell>{};
+  final blockedReaders = CellTable();
 
   // Whether an operand evaluated has no value under any readers substitution:
   // a bound term that is neither a number nor an arithmetic expression, an
@@ -1487,35 +1376,16 @@ class _GuardOperands {
   num? evaluateNumeric(Object? v) {
     if (v is num) return v;
     if (v is ConstTerm && v.value is num) return v.value as num;
-    // Handle VarRef - dereference to get actual value
     if (v is VarRef) {
+      final value = _valueOf(cx, v.addr);
+      if (value != null) return evaluateNumeric(value);
       if (cx.rt.heap.isReader(v.addr)) {
-        // Tentative σ̂w binding of the paired writer (this clause try) wins
-        // over the heap, mirroring _dereferenceWithTracking.
-        final writerAddr = cx.rt.heap.tryWriterForReader(v.addr);
-        if (writerAddr != null && cx.sigmaHat.containsKey(writerAddr)) {
-          return evaluateNumeric(cx.sigmaHat[writerAddr]);
-        }
-        // Use isReaderBound/getReaderValue for imported reader support
-        if (!cx.rt.heap.isReaderBound(v.addr)) {
-          blockedReaders.add(v.addr); // Unbound reader blocks evaluation
-          return null;
-        }
-        final deref = cx.rt.heap.getReaderValue(v.addr);
-        return evaluateNumeric(deref);
-      } else {
-        if (cx.sigmaHat.containsKey(v.addr)) {
-          return evaluateNumeric(cx.sigmaHat[v.addr]);
-        }
-        final deref = cx.rt.heap.getValue(v.addr);
-        if (deref == null) {
-          // An unbound writer: no readers substitution assigns it.  One that
-          // stands for an unknown variable, any term, is left as it was.
-          if (cx.unknownKeys.contains(v.addr)) return null;
-          return undefined();
-        }
-        return evaluateNumeric(deref);
+        blockedReaders.add(v.addr); // Unbound reader blocks evaluation
+        return null;
       }
+      // An unbound writer: no readers substitution assigns it.  One that
+      // stands for an unknown variable, any term, is left as it was.
+      return cx.unknownKeys.containsKey(v.addr) ? null : undefined();
     }
     if (v is StructTerm) {
       // Evaluate arithmetic expression
@@ -1591,22 +1461,11 @@ class _GuardOperands {
     if (v is ConstTerm) return evalConst(v.value);
     if (v is String || v is num || v is Nil) return v;
     if (v is VarRef) {
-      if (cx.rt.heap.isReader(v.addr)) {
-        final writerAddr = cx.rt.heap.tryWriterForReader(v.addr);
-        if (writerAddr != null && cx.sigmaHat.containsKey(writerAddr)) {
-          return evalConst(cx.sigmaHat[writerAddr]);
-        }
-        if (!cx.rt.heap.isReaderBound(v.addr)) {
-          blockedReaders.add(v.addr);
-          return null;
-        }
-        return evalConst(cx.rt.heap.getReaderValue(v.addr));
+      final value = _valueOf(cx, v.addr);
+      if (value == null && cx.rt.heap.isReader(v.addr)) {
+        blockedReaders.add(v.addr);
       }
-      if (cx.sigmaHat.containsKey(v.addr)) {
-        return evalConst(cx.sigmaHat[v.addr]);
-      }
-      final deref = cx.rt.heap.getValue(v.addr);
-      return deref == null ? null : evalConst(deref);
+      return evalConst(value);
     }
     noConstant = true;
     return null;
@@ -1891,41 +1750,7 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
       // Per spec: "Succeeds if X is bound to an unbound variable"
       // This means we follow the binding chain to its end
       if (args.isEmpty) return GuardResult.failure;
-      Object? value = args[0];
-
-      // Follow binding chain to end
-      while (value is VarRef) {
-        final addr = value.addr;
-        if (cx.rt.heap.isReader(addr)) {
-          // Use abstraction methods for imported reader support
-          final writerAddr = cx.rt.heap.tryWriterForReader(addr);
-          if (writerAddr != null && cx.sigmaHat.containsKey(writerAddr)) {
-            value = cx.sigmaHat[writerAddr];
-            continue;
-          }
-          // Check heap using isReaderBound/getReaderValue
-          if (cx.rt.heap.isReaderBound(addr)) {
-            value = cx.rt.heap.getReaderValue(addr);
-            continue;
-          }
-          // Reached an unbound reader → SUCCESS
-          return GuardResult.success;
-        } else {
-          // Writer - check σ̂w first, then heap
-          if (cx.sigmaHat.containsKey(addr)) {
-            value = cx.sigmaHat[addr];
-            continue;
-          }
-          if (cx.rt.heap.isFullyBound(addr)) {
-            value = cx.rt.heap.getValue(addr);
-            continue;
-          }
-          // Reached an unbound writer → SUCCESS
-          return GuardResult.success;
-        }
-      }
-      // Dereferenced to a non-variable (ground term) → FAILURE
-      return GuardResult.failure;
+      return args[0] is VarRef ? GuardResult.success : GuardResult.failure;
 
     // Control guards
     case 'otherwise':
@@ -2105,12 +1930,13 @@ Object? _equalityOperand(Object? value) =>
 /// guard's argument comes wrapped ([_equalityOperand]).  Any other value --- a
 /// module, or a placeholder of the head --- is compared as a constant, by
 /// equality.
-(_GroundEquality, Set<HeapCell>) _decideGroundEquality(
+(_GroundEquality, CellTable) _decideGroundEquality(
     Object? left, Object? right, RunnerContext cx) {
-  const never = (_GroundEquality.never, <HeapCell>{});
+  final never = (_GroundEquality.never, CellTable());
 
-  // The unbound readers met, by key, each with the address suspended on.
-  final readers = <HeapCell, HeapCell>{};
+  // The unbound readers met, one for each variable, and those variables.
+  final readers = CellTable();
+  final variables = CellTable();
   // The assignments to readers that make the two equal: a reader's key to the
   // value it stands for, or to the unbound reader it is aliased to.
   final assigned = <HeapCell, Object?>{};
@@ -2132,14 +1958,15 @@ Object? _equalityOperand(Object? value) =>
     return value;
   }
 
-  void noteReader(_UnboundVariable v) =>
-      readers.putIfAbsent(v.key, () => v.readerAddr);
+  void noteReader(_UnboundVariable v) {
+    if (variables.add(v.key)) readers.add(v.readerAddr);
+  }
 
   // Whether [v] may be assigned a term: a reader, or a variable that stands
   // for an unknown variable, any term, of either polarity
   // ([RunnerContext.unknownKeys]).
   bool assignable(_UnboundVariable v) =>
-      v.isReader || cx.unknownKeys.contains(v.key);
+      v.isReader || cx.unknownKeys.containsKey(v.key);
 
   // Unify [a] with [b], readers alone assigned: false at a clash, an unbound
   // writer or a mutual reference, which decide `never`.
@@ -2246,9 +2073,9 @@ Object? _equalityOperand(Object? value) =>
   for (final (key, value) in assignedCompounds) {
     if (!scan(key, value)) return never;
   }
-  if (readers.isEmpty) return (_GroundEquality.equal, const <HeapCell>{});
+  if (readers.isEmpty) return (_GroundEquality.equal, readers);
   if (occurs()) return never;
-  return (_GroundEquality.unifiable, readers.values.toSet());
+  return (_GroundEquality.unifiable, readers);
 }
 
 /// [guard], `=?=` or `=?\=`, on [left] and [right], as [_decideGroundEquality]
@@ -2308,44 +2135,60 @@ class _StructureState {
 
 /// [tentative], a structure built in the head, as the term committed: each
 /// nested tentative structure converted the same way, an argument that is a
-/// Term as it is, `null` as ConstTerm(null), and a raw value as its constant.
+/// Term as it is, a clause variable as what it holds, or a fresh variable
+/// where it holds nothing yet, in the occurrence's polarity, `null` as
+/// ConstTerm(null), and a raw value as its constant.
 ///
-/// The structures are converted with a stack of those still open, each
-/// completed once its last argument is, so the stack depth is constant
-/// whatever the term's depth: a list built in a head nests its cells down the
-/// tail, and TGLP well-typing.tex, Definition "Well-Typed Clause", puts no
-/// bound on a term's size.  Until 2026-10-20 this recursed on each nested
-/// structure, and g(X) on a clause of 30000 integers overflowed the stack
-/// (Code #11, 2026-10-19 17:32 UTC; GLP #9 Cowork, 2026-10-20 09:22 UTC,
+/// The structures still to be filled are kept in a list, so the stack depth is
+/// constant whatever the term's depth: a list built in a head nests its cells
+/// down the tail, and TGLP well-typing.tex, Definition "Well-Typed Clause",
+/// puts no bound on a term's size.  Until 2026-10-20 this recursed on each
+/// nested structure, and g(X) on a clause of 30000 integers overflowed the
+/// stack (Code #11, 2026-10-19 17:32 UTC; GLP #9 Cowork, 2026-10-20 09:22 UTC,
 /// item 3).
 StructTerm _convertTentativeToStruct(_TentativeStruct tentative, RunnerContext cx) {
-  // Each structure open, with its arguments converted so far.
-  final open = <(_TentativeStruct, List<Term>)>[(tentative, <Term>[])];
-  StructTerm? completed;
-  while (true) {
-    final (struct, args) = open.last;
-    if (completed != null) {
-      args.add(completed);
-      completed = null;
-    }
-    if (args.length == struct.args.length) {
-      open.removeLast();
-      final term = StructTerm(struct.functor, args);
-      if (open.isEmpty) return term;
-      completed = term;
-      continue;
-    }
-    final arg = struct.args[args.length];
-    if (arg is _TentativeStruct) {
-      open.add((arg, <Term>[]));
-    } else if (arg is Term) {
-      args.add(arg);
-    } else if (arg == null) {
-      args.add(ConstTerm(null));
-    } else {
-      args.add(ConstTerm(arg));
+  StructTerm toFill(_TentativeStruct t) =>
+      StructTerm(t.functor, List.filled(t.args.length, _unfilled));
+  final converted = toFill(tentative);
+  final open = [(tentative, converted)];
+  while (open.isNotEmpty) {
+    final (struct, term) = open.removeLast();
+    for (var i = 0; i < struct.args.length; i++) {
+      final arg = struct.args[i];
+      if (arg is _TentativeStruct) {
+        final nested = toFill(arg);
+        term.args[i] = nested;
+        open.add((arg, nested));
+      } else {
+        term.args[i] = arg is Term
+            ? arg
+            : arg is _ClauseVar
+                ? _committedVariable(arg, cx)
+                : ConstTerm(arg);
+      }
     }
   }
+  return converted;
+}
+
+final Term _unfilled = ConstTerm(null);
+
+/// What clause variable [arg], placed in a tentative structure, stands for at
+/// the commit.
+Term _committedVariable(_ClauseVar arg, RunnerContext cx) {
+  final heap = cx.rt.heap;
+  final held = cx.clauseVars[arg.varIndex];
+  if (held is VarRef) {
+    if (arg.isWriter == heap.isWriter(held.addr)) return held;
+    return arg.isWriter
+        ? VarRef(heap.tryWriterForReader(held.addr) ?? held.addr)
+        : VarRef(heap.pairedReaderAddr(held.addr));
+  }
+  if (held is Term) return held;
+  final (writer, reader) = heap.allocateVariable();
+  final fresh = VarRef(arg.isWriter ? writer : reader);
+  cx.clauseVars[arg.varIndex] = fresh;
+  return fresh;
 }
 
 /// A guard argument's structure being built (before commit) where its last
@@ -2687,7 +2530,7 @@ mixin OpExecutors {
   /// suspension side effect itself (loop-agnostic: uses cx.goal/U).
   StepOutcome execNoMoreClauses(RunnerContext cx) {
     if (cx.U.isNotEmpty) {
-      cx.rt.suspendGoalFCP(cx.goal, cx.U);
+      cx.rt.suspendGoalFCP(cx.goal, cx.U.cells);
       cx.U.clear();
       cx.inBody = false;
       return StepOutcome.suspended;
@@ -2795,7 +2638,7 @@ mixin OpExecutors {
     // one, so the clause fails, whatever it suspended on.
     if (cx.writerPairs.isNotEmpty) return StepOutcome.nextClause;
     if (cx.Si.isNotEmpty) {
-      cx.U.addAll(cx.Si);
+      cx.U.addAll(cx.Si.cells);
       cx.Si.clear();
       return StepOutcome.nextClause;
     }
@@ -2805,67 +2648,21 @@ mixin OpExecutors {
     // guard was cleared when the guard succeeded.
     cx.rt.releaseWait(cx.goal);
 
-    // Convert tentative structures to real Terms before committing.
-    final convertedSigmaHat = <HeapCell, Object?>{};
-    for (final entry in cx.sigmaHat.entries) {
-      final writerAddr = entry.key;
-      final value = entry.value;
+    // Convert tentative structures to real Terms before committing, and
+    // enforce WxW: writer→writer bindings are prohibited.
+    final sigmaHat = cx.sigmaHat;
+    for (var i = 0; i < sigmaHat.length; i++) {
+      final value = sigmaHat.valueAt(i);
       if (value is _TentativeStruct) {
-        final termArgs = <Term>[];
-        for (final arg in value.args) {
-          if (arg is _ClauseVar) {
-            final resolved = cx.clauseVars[arg.varIndex];
-            if (resolved is VarRef) {
-              final isResolvedWriter = cx.rt.heap.isWriter(resolved.addr);
-              if (arg.isWriter && isResolvedWriter) {
-                termArgs.add(resolved);
-              } else if (arg.isWriter && !isResolvedWriter) {
-                final wid = cx.rt.heap.tryWriterForReader(resolved.addr);
-                termArgs.add(wid != null ? VarRef(wid) : resolved);
-              } else if (!arg.isWriter && !isResolvedWriter) {
-                termArgs.add(resolved);
-              } else {
-                termArgs.add(VarRef(cx.rt.heap.pairedReaderAddr(resolved.addr)));
-              }
-            } else if (resolved is Term) {
-              termArgs.add(resolved);
-            } else {
-              final (freshWriterAddr, freshReaderAddr) =
-                  cx.rt.heap.allocateVariable();
-              cx.clauseVars[arg.varIndex] =
-                  VarRef(arg.isWriter ? freshWriterAddr : freshReaderAddr);
-              termArgs.add(
-                  VarRef(arg.isWriter ? freshWriterAddr : freshReaderAddr));
-            }
-          } else if (arg is _TentativeStruct) {
-            termArgs.add(_convertTentativeToStruct(arg, cx));
-          } else if (arg == null) {
-            termArgs.add(ConstTerm(null));
-          } else if (arg is Term) {
-            termArgs.add(arg);
-          } else {
-            termArgs.add(ConstTerm(arg));
-          }
-        }
-        convertedSigmaHat[writerAddr] = StructTerm(value.functor, termArgs);
-      } else {
-        convertedSigmaHat[writerAddr] = value;
-      }
-    }
-
-    // Enforce WxW: writer→writer bindings are prohibited.
-    for (final entry in convertedSigmaHat.entries) {
-      final value = entry.value;
-      if (value is VarRef && cx.rt.heap.isWriter(value.addr)) {
+        sigmaHat.setValueAt(i, _convertTentativeToStruct(value, cx));
+      } else if (value is VarRef && cx.rt.heap.isWriter(value.addr)) {
         throw StateError(
-            'WxW violation in commit: W${entry.key} → W${value.addr} (both unbound writers)');
+            'WxW violation in commit: W${sigmaHat.cellAt(i)} → W${value.addr} (both unbound writers)');
       }
     }
 
-    final acts = CommitOps.applySigmaHatFCP(
-      heap: cx.rt.heap,
-      sigmaHat: convertedSigmaHat,
-    );
+    final acts =
+        CommitOps.applySigmaHatFCP(heap: cx.rt.heap, sigmaHat: sigmaHat);
     for (final a in acts) {
       cx.rt.enqueueReactivatedGoal(a);
     }
@@ -2914,54 +2711,11 @@ mixin OpExecutors {
     if (raw == null) return StepOutcome.nextClause; // missing var → fail
     final value = _guardReaderOperand(cx, raw);
 
-    // An unbound writer is neither known nor waited on: it fails below.
-    bool isKnown = false;
-    HeapCell? unboundReader;
-
-    if (value is HeapCell) {
-      if (cx.sigmaHat.containsKey(value)) {
-        isKnown = true;
-      } else if (cx.rt.heap.isWriter(value)) {
-        if (cx.rt.heap.isFullyBound(value)) {
-          isKnown = true;
-        }
-      } else {
-        final writerAddr = cx.rt.heap.tryWriterForReader(value);
-        if (writerAddr != null && cx.sigmaHat.containsKey(writerAddr)) {
-          isKnown = true;
-        } else if (cx.rt.heap.isReaderBound(value)) {
-          isKnown = true;
-        } else {
-          unboundReader = value;
-        }
-      }
-    } else if (value is VarRef && cx.rt.heap.isWriter(value.addr)) {
-      if (cx.sigmaHat.containsKey(value.addr)) {
-        isKnown = true;
-      } else if (cx.rt.heap.isFullyBound(value.addr)) {
-        isKnown = true;
-      }
-    } else if (value is VarRef && cx.rt.heap.isReader(value.addr)) {
-      final readerAddr = value.addr;
-      if (cx.sigmaHat.containsKey(readerAddr)) {
-        isKnown = true;
-      } else {
-        final writerAddr = cx.rt.heap.tryWriterForReader(readerAddr);
-        if (writerAddr != null && cx.sigmaHat.containsKey(writerAddr)) {
-          isKnown = true;
-        } else if (cx.rt.heap.isReaderBound(readerAddr)) {
-          isKnown = true;
-        } else {
-          unboundReader = readerAddr;
-        }
-      }
-    } else {
-      isKnown = true; // constant or structure
-    }
-
-    if (isKnown) return StepOutcome.advance;
-    if (unboundReader != null) {
-      return _guardUndecided(cx, [unboundReader]);
+    final HeapCell? addr =
+        value is VarRef ? value.addr : (value is HeapCell ? value : null);
+    if (addr == null || _valueOf(cx, addr) != null) return StepOutcome.advance;
+    if (cx.rt.heap.isReader(addr)) {
+      return _guardUndecided(cx, CellTable()..add(addr));
     }
     return StepOutcome.nextClause; // unbound writer → fail
   }
@@ -3048,7 +2802,7 @@ mixin OpExecutors {
     // the guard succeed.  Until 2026-10-02 such a guard was passed by,
     // undecided, whatever else stood in its arguments.
     final args = <Object?>[];
-    final unboundReaders = <HeapCell>{};
+    final unboundReaders = CellTable();
     for (var i = 0; i < arity; i++) {
       Object? argValue;
       final arg = cx.argSlots[i];
@@ -3060,10 +2814,7 @@ mixin OpExecutors {
         argValue = null;
       }
       if (argValue != null) {
-        final (derefValue, readers) =
-            _dereferenceWithTracking(argValue, cx);
-        args.add(derefValue);
-        unboundReaders.addAll(readers);
+        args.add(_dereferenceWithTracking(argValue, cx, unboundReaders));
       } else {
         args.add(null);
       }
@@ -3858,7 +3609,8 @@ mixin OpExecutors {
           // row "Writer X1", column "Writer X2"; see _isGoalWriter).
           // The placement after `pop` of a structure built for a goal
           // writer meets that writer assigned, and is passed.
-          final repeated = cx.repeatedHeadWriters.contains(varIndex);
+          final repeated =
+              cx.repeatedHeadWriters?.contains(varIndex) ?? false;
           if (!repeated && _isGoalWriter(cx, value)) {
             return StepOutcome.nextClause;
           }
@@ -4010,7 +3762,7 @@ mixin OpExecutors {
     }
 
     if (!isReaderMode) {
-      if (cx.repeatedHeadWriters.contains(varIndex)) {
+      if (cx.repeatedHeadWriters?.contains(varIndex) ?? false) {
         // A repeated head writer ([RunnerContext.repeatedHeadWriters]):
         // an unknown variable is undecided here, whatever it meets; a
         // variable an earlier occurrence gave a value is matched against
@@ -4158,7 +3910,8 @@ mixin OpExecutors {
     // undecided where the variable is unknown, and otherwise matched
     // against the value an earlier occurrence gave it, as the writer mgu
     // matches it ([_matchRepeatedWriter]).
-    if (!isReaderMode && cx.repeatedHeadWriters.contains(varIndex)) {
+    if (!isReaderMode &&
+        (cx.repeatedHeadWriters?.contains(varIndex) ?? false)) {
       if (cx.isUnknown(varIndex)) return StepOutcome.advance;
       final earlier = cx.clauseVars[varIndex];
       if (earlier == null) return StepOutcome.nextClause;

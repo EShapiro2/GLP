@@ -1,4 +1,5 @@
 import 'package:test/test.dart';
+import 'package:glp_runtime/runtime/cells.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/machine_state.dart';
 import 'package:glp_runtime/runtime/suspend_ops.dart';
@@ -25,7 +26,7 @@ void main() {
 
     // Binding the variable should activate the goal
     // Create σ̂w with binding for writerAddr
-    final sigmaHat = {writerAddr: ConstTerm('ground')};
+    final sigmaHat = CellTable()..[writerAddr] = ConstTerm('ground');
     final acts = CommitOps.applySigmaHatFCP(heap: heap, sigmaHat: sigmaHat);
 
     expect(acts, hasLength(1));

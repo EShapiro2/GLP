@@ -17,7 +17,7 @@ class SuspendOps {
   static void suspendGoalFCP({
     required HeapFCP heap,
     required GoalRef goal,
-    required Set<HeapCell> readerVarIds,
+    required Iterable<HeapCell> readerVarIds,
   }) {
     // Create ONE shared suspension record
     final sharedRecord = SuspensionRecord(goal);
