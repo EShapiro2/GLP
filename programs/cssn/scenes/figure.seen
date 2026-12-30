@@ -14,7 +14,7 @@ committed(alice, digital_children_30_case_1(bob, alice, dave, carol))
 committed(alice, digital_children_31_case_1(bob, alice, dave, carol))
 committed(dave, digital_children_52(carol, dave, bob))
 committed(carol, digital_children_52(dave, carol, alice))
-committed(carol, digital_children_28(dave, carol))
+committed(carol, digital_children_51(dave, carol))
 committed(bob, digital_children_17(bob, dave))
 committed(bob, digital_children_34(bob, dave))
 → suspended
