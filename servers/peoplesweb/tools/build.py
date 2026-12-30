@@ -543,6 +543,14 @@ def calculus_of(n):
     return full_of(v, n, fc)
 
 
+def printed_schemas(n):
+    """The implications of the text that a repository's site shows, as the
+    repository prints them: contracts/n/full-schemas.txt, and for a contract
+    of the sphere that it inherits from, contracts/inherited/n.txt."""
+    p = os.path.join(VILLAGERS, n, 'full-schemas.txt') if n in VILL else os.path.join(VILLAGERS, 'inherited', n + '.txt')
+    return parse_calculus(read(p)) if os.path.exists(p) else ([], [])
+
+
 def villagers_of(n):
     """A contract of the Villagers repository: its full contract, as its
     owner prints it, contracts/n/full-contract.txt, where there is one."""
@@ -643,12 +651,21 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     c['paper'] = cite_of(SUB, served, paper_state) if n in VILL else paper_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''), served, paper_state)
     c['paperKey'] = key_of(next((l for l in c['meta'] if l.startswith('% Owner:')), ''))
     c['schemaHeader'], c['schemas'] = parse_schemas(os.path.join(d, 'schemas.txt'))
+    # On a repository's site the record of the cascade may be of an older text:
+    # the page shows the implications of the text it shows, and a verdict and a
+    # platform only where the record has the same (docs/decisions.md; CSSN T24,
+    # 2026-12-30: Children had 43 implications there, of its 57).
+    if n in VILL:
+        acts = lambda ss: [(x['name'], x.get('adds'), x.get('removes'), x.get('needs'), x.get('guarded')) for x in ss]
+        was, (c['schemaHeader'], c['schemas']) = c['schemas'], printed_schemas(n)
+        if acts(was) != acts(c['schemas']):
+            d = os.path.join(BUILD, 'no-record')
     c['verdict'] = read(os.path.join(d, 'verdict.txt')).strip() if os.path.exists(os.path.join(d, 'verdict.txt')) else ''
     c['live'], c['noteBefore'], c['layers'] = n in compiled, '', {}
     # Whether the record has a platform, whatever runs: on a test site built
     # over a tree with no world nothing is live, and the
     # table still counts the platforms printed and compiled.
-    c['platform'] = has_platform(n)
+    c['platform'] = has_platform(n) and not d.endswith('no-record')
     # Why a contract with a record has no app: the compiler's reasons, as
     # cascade.sh writes them into platform.vglp in place of a platform; a
     # contract with no record has not been through the cascade.
@@ -662,7 +679,7 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
     # Asked only of a record that has no platform: on a test site with no
     # world nothing is live, and a whole platform read as its reasons made
     # /next's data.js 8 MB (2026-11-16).
-    c['notCompiled'] = [] if c['live'] or has_platform(n) or not os.path.exists(pv) else not_compiled(read(pv))
+    c['notCompiled'] = [] if c['live'] or c['platform'] or not os.path.exists(pv) else not_compiled(read(pv))
     for k, f in LAYERS:
         if os.path.exists(os.path.join(d, f)):
             os.makedirs(os.path.join(WWW, 'stack', n), exist_ok=True)
