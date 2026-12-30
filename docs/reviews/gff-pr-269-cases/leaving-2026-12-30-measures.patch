@@ -1,0 +1,37 @@
+diff --git a/programs/gff/sim/mesh-acts-rust/src/measures.rs b/programs/gff/sim/mesh-acts-rust/src/measures.rs
+index 734b2744f..51a819292 100644
+--- a/programs/gff/sim/mesh-acts-rust/src/measures.rs
++++ b/programs/gff/sim/mesh-acts-rust/src/measures.rs
+@@ -114,6 +114,8 @@ pub fn snapshot(pf: &Platform, n: usize, rng: &mut PyRandom, trials: usize, sum:
+         ("robust_random10", sum.mean(&acc).into()),
+         ("live_links_mean", mean_count(live.iter().cloned()).into()),
+         ("dead_links_mean", mean_count(dead.iter().cloned()).into()),
++        ("live_links_max", (*live.iter().max().unwrap_or(&0)).into()),
++        ("over6", (live.iter().filter(|&&l| l > 6).count() as f64 / nf).into()),
+         ("underfilled", (live.iter().filter(|&&l| (l as usize) < K - 1).count() as f64 / nf).into()),
+         ("no_live_link", (fol.iter().zip(&live).filter(|(&u, &l)| l == 0 && !from_author[u as usize]).count() as f64 / nf).into()),
+         ("asking", asking.into()),
+@@ -121,6 +123,10 @@ pub fn snapshot(pf: &Platform, n: usize, rng: &mut PyRandom, trials: usize, sum:
+         ("requests_held_by_leavers", held_left.into()),
+         ("introductions_owed_by_a_phone_off", owed_off.into()),
+         ("leavers_still_linked", left_linked.into()),
++        ("strangers_still_linked", (1..=n as u32).filter(|&u| {
++            u != a && !off[u as usize] && pf.voc.left.map_or(false, |l| pf.st.has(u, l, &[a, PAD, PAD]))
++                && !pf.follows(u) && !out[u as usize].is_empty() && !pf.st.has(u, pf.voc.friend, &[a, PAD, PAD])
++        }).count().into()),
+     ])
+ }
+ 
+diff --git a/programs/gff/sim/mesh-acts-rust/src/scenarios.rs b/programs/gff/sim/mesh-acts-rust/src/scenarios.rs
+index d04044169..bc3a57b68 100644
+--- a/programs/gff/sim/mesh-acts-rust/src/scenarios.rs
++++ b/programs/gff/sim/mesh-acts-rust/src/scenarios.rs
+@@ -152,7 +152,7 @@ pub fn churn(pf: &mut Platform, g: &mut Graph, n: usize, rng: &mut PyRandom, c:
+         }
+         pf.run(t);
+         let mut w = None;
+-        if !outside.is_empty() {
++        if !outside.is_empty() && std::env::var("NOJOIN").is_err() {
+             for _ in 0..1000 {
+                 let cand = outside.choice(rng);
+                 if g.friends(cand).iter().any(|&f| pf.follows(f) && !pf.is_off(f)) {
