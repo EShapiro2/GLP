@@ -517,7 +517,7 @@ Rendezvous:2 ■ | Invite by link.
 Rendezvous:2 ■ Sign link: link(Alice,Link,Dave) <- person(Alice), knows(Alice,Dave), ~link(Alice,Link,Dave) guarded by Alice.
 Rendezvous:2 ■ Invite by link: registered(Dave,Link,Alice), serial_reserved(Dave,Serial,Alice) <- link(Alice,Link,Dave), knows(Alice,Dave), serial(Dave,Link,Serial), rendezvous_server(Dave), ~serial_reserved(Dave,Serial,Alice), serial(Dave,Link,Serial), ~serial_reserved(Dave,Serial,Alice) guarded by Alice.
 Rendezvous:3 ■ | Use link.
-Rendezvous:3 ■ Use link: link_received(Dave,Link,Bob) <- person(Bob), knows(Bob,Dave), rendezvous_server(Dave), registered(Dave,Link,_), ~expired(Dave,Link), ~link_received(Dave,Link,_) guarded by Bob.
+Rendezvous:3 ■ Use link: link_received(Dave,Link,Bob) <- person(Bob), knows(Bob,Dave), rendezvous_server(Dave), registered(Dave,Link,_), ~registered(Dave,Link,Bob), ~expired(Dave,Link), ~link_received(Dave,Link,_) guarded by Bob.
 Rendezvous:3 ■ Give addresses: ~registered(Dave,Link,Alice), ~link_received(Dave,Link,Bob), spent(Dave,Link,Alice), address(Alice,Bob,Link), address(Bob,Alice,Link) <- registered(Dave,Link,Alice), link_received(Dave,Link,Bob).
 Rendezvous:3 ■ | The link is then spent.
 Rendezvous:4 ■ | Reconnection.
