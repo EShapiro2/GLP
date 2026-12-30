@@ -1,7 +1,7 @@
 Websites
 Interface pragmas.
 Look: 📄, social
-Website: the pages Alice published.
+Website: Alice has the page Page under Path as Vis.
 Open: Alice [Open]
 Pages: Alice [Publish] <path> <vis> [Supersede] [Supersede homepage] [Retract]
 Read: Bob [Read] <path> [Read homepage]

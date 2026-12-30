@@ -1,9 +1,9 @@
 Programs
 Interface pragmas.
 Look: 📦, os
-Programs: those Alice installed.
-Developers: Alice trusts developers of her choice.
-Offers: the programs Alice holds.
+Programs: Alice has Prog of Bob installed.
+Developers: Alice trusts Bob as a developer.
+Offers: Alice holds Prog of Bob.
 Publish: Carol [Publish] <prog>
 Developer Trust: Alice [Trust] [Untrust]
 Offer: Carol [Offer]

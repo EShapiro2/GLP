@@ -1093,6 +1093,9 @@ def interfaces(abstract, digital, dname):
                 continue
             for old, new in rs:
                 t = '\n' + fs[IFP]
+                if not new:      # the line goes: Lent of Library, whose lender has no atom of a loan, and a list that the contract inherits (IVMAT T4, docs/lists-2026-12-30.md of the IVMAT repo)
+                    fs[IFP] = t.replace('\n' + old + '\n', '\n')[1:]
+                    continue
                 if '\n' + new + '\n' in t and '\n' + old + '\n' not in t.replace('\n' + new + '\n', '\n\n'):      # the owner's text has the line already
                     continue
                 if t.count('\n' + old + '\n') != 1:
