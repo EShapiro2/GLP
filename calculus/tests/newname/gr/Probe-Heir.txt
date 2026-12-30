@@ -1,0 +1,5 @@
+Probe Heir
+Probe Heir inherits from Probe Pure.
+Alice and Bob are persons.
+1. ■ Greet: Probe Pure:1 Meet, only if Alice does not know Bob.
+Logic pragmas.
