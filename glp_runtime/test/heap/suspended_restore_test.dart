@@ -139,4 +139,14 @@ void main() {
     expect(rt.suspended, isEmpty);
     expect(rt.heap.bindWriterConst(quiet, 0), isEmpty);
   });
+
+  test('the record of a goal that ended holds none of its arguments', () {
+    final rt = GlpRuntime();
+    final (_, r) = rt.heap.allocateVariable();
+    final goal = rt.addGoal(CallEnv(args: {0: VarRef(r)}), 0);
+    rt.goalEnded(goal);
+    expect(goal.held, isFalse);
+    expect(goal.env, isNull);
+    expect(rt.goalsHeld, 0);
+  });
 }

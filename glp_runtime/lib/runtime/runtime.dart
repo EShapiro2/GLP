@@ -702,10 +702,16 @@ class GlpRuntime {
   /// and module, its tail budget and any wait it began are dropped.  Until
   /// 2026-10-02 they were kept for the whole run, some 500 bytes a goal: 1.6
   /// of the 5 GB live at the end of a year of sGLP's 100-agent social graph.
+  ///
+  /// The record lets go of its arguments, though nothing holds the record: once
+  /// the collector has moved it to its old space, a record with arguments keeps
+  /// all that they lead to, as a stream's later elements, until the old space
+  /// is collected.
   void goalEnded(GoalRecord g) {
     releaseWait(g);
     if (_widowed.isNotEmpty) _widowed.remove(g.id);
     _goals.remove(g);
+    g.env = null;
   }
 
   void setGoalProgram(GoalId g, Object? program) {
