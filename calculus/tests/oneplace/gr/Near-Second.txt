@@ -1,0 +1,6 @@
+Near Second
+Near Second inherits from Probe Gift.
+Alice, Bob and Carol are persons, Euro a fiat currency.
+1. ■ Introduce: Probe Gift:1 Introduce, only if Carol knows Bob.
+Logic pragmas.
+Vocabulary: x holds n f-denominated y-notes = note(x,y,f,*n).

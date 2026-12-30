@@ -1,0 +1,3 @@
+Far Both
+Far Both inherits from Far First and Far Second.
+Logic pragmas.

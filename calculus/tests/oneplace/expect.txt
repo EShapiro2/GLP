@@ -5,31 +5,36 @@ Dave Number commute yes; return yes; recover equivalent
 Dave Person commute yes; return yes; recover equivalent
 Dave Both  ERROR Dave Both: Dave of Acquaintance:2 Introduce is a number in Dave Number and a person in Dave Person
 Dave Heir  commute yes; return yes; recover same
+Probe Gift commute yes; return yes; recover equivalent
+Near First commute yes; return yes; recover same
+Far First  commute yes; return yes; recover equivalent
+Near Second commute yes; return yes; recover same
+Far Second commute yes; return yes; recover equivalent
+Far Both   ERROR Far Both: a fact of Acquaintance:2 Introduce from Probe Gift is note(Alice,Alice,Dollar,*Sum) by Far First and note(Alice,Alice,Euro,*Sum) by Far Second
 Probe First commute yes; return yes; recover same
 Probe Euro commute yes; return yes; recover equivalent
 Third      commute yes; return yes; recover same
 Fourth     commute yes; return yes; recover equivalent
-Probe Gift commute yes; return yes; recover equivalent
 Gift First commute yes; return yes; recover same
 Gift Second commute yes; return yes; recover same
-Gift Both  ERROR Gift Both: a fact of Acquaintance:2+Probe Gift:1 Introduce of Probe Gift is two facts: note(Alice,Alice,Dollar,*Sum) and note(Alice,Alice,Euro,*Sum)
+Gift Both  ERROR Gift Both: a fact of Acquaintance:2 Introduce from Probe Gift is note(Alice,Alice,Dollar,*Sum) by Gift First and note(Alice,Alice,Euro,*Sum) by Gift Second
 Ledger     commute yes; return yes; recover same
 Ledger Apart commute yes; return yes; recover same
 Ledger Greet commute yes; return yes; recover equivalent
 Ledger First commute yes; return yes; recover same
 Ledger Second commute yes; return yes; recover same
-Ledger Both ERROR Ledger Both: a fact of Ledger:1+Ledger Greet:1 Greet of Ledger Greet is two facts: note(Alice,Bob,Dollar,*Sum) and note(Alice,Bob,Euro,*Sum)
-Ledger Union ERROR Ledger Union: a fact of Ledger:1+Ledger Greet:1 Greet of Ledger Greet is two facts: note(Alice,Bob,Dollar,*Sum) and note(Alice,Bob,Euro,*Sum)
+Ledger Both ERROR Ledger Both: a fact of Ledger:1 Greet from Ledger Greet is note(Alice,Bob,Dollar,*Sum) by Ledger First and note(Alice,Bob,Euro,*Sum) by Ledger Second
+Ledger Union commute yes; return yes; recover equivalent
 Probe Third commute yes; return yes; recover same
 Probe Alike commute yes; return yes; recover equivalent
 Probe Exchange commute yes; return yes; recover same
 Probe Heir commute yes; return yes; recover equivalent
 Probe Second commute yes; return yes; recover same
-Probe Unlike ERROR Probe Unlike: a fact of Notes:1 Issue of Notes is two facts: note(Alice,Alice,Dollar,*Sum) and note(Alice,Alice,Euro,*Sum)
+Probe Unlike ERROR Probe Unlike: a fact of Notes:1 Issue from Notes is note(Alice,Alice,Dollar,*Sum) by Probe First and note(Alice,Alice,Euro,*Sum) by Probe Second
 names: 2 names of two kinds neither of which is under the other
 kinds: Dave Both: Dave is number ('Alice, Bob and Carol are persons, Dave a number.') and person ('Alice, Bob, Carol and Dave are persons.')
 kinds: Dave Heir: Dave is number ('Alice, Bob and Carol are persons, Dave a number.') and person ('Alice, Bob, Carol and Dave are persons.')
-28 contracts, 5 with a fault
+33 contracts, 5 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -64,6 +69,12 @@ Acquaintance:2+Dave Person:1 ■ Introduce: knows(Bob,Carol) <- person(Alice), p
 Notes:0 - | Carol is possibly Alice or Bob.
 Notes:1 ■ Issue: note(Alice,Alice,*Sum) <- guarded by Alice.
 Notes:1 ■ Pay: ~note(Alice,Carol,*Sum), note(Bob,Carol,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+--- sasx/Far-First.txt
+Far First (expanded schemas)
+Acquaintance:2+Probe Gift:1+Near First:1+Far First:1 ■ Introduce: knows(Bob,Carol), note(Alice,Alice,Dollar,*Sum) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol), knows(Carol,Bob) guarded by Alice, Bob.
+--- sasx/Far-Second.txt
+Far Second (expanded schemas)
+Acquaintance:2+Probe Gift:1+Near Second:1+Far Second:1 ■ Introduce: knows(Bob,Carol), note(Alice,Alice,Euro,*Sum) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol), knows(Carol,Bob) guarded by Alice, Bob.
 --- sasx/Fourth.txt
 Fourth (expanded schemas)
 Fourth:0 - | Alice, Bob and Carol are persons, Sum and Total numbers, Dollar and Euro fiat currencies.
@@ -127,6 +138,13 @@ Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Ledger:1+Ledger Greet:1 ■ Greet: greeted(Alice,Bob) <- knows(Alice,Bob), note(Alice,Bob,Euro,*Sum) guarded by Alice.
+--- sasx/Ledger-Union.txt
+Ledger Union (expanded schemas)
+Ledger Union:0 - | Alice, Bob and Carol are persons, Sum a number, Dollar and Euro fiat currencies.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Ledger:1+Ledger Greet:1+Ledger Apart:1 ■ Greet: greeted(Alice,Bob) <- knows(Alice,Bob), note(Alice,Bob,Dollar,*Sum), note(Alice,Bob,Euro,*Sum) guarded by Alice.
 --- sasx/Ledger.txt
 Ledger (expanded schemas)
 Ledger:0 - | Alice, Bob and Carol are persons.
@@ -134,6 +152,24 @@ Acquaintance:0 - | Reflexive: x knows y.
 Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
 Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Ledger:1 ■ Greet: greeted(Alice,Bob) <- knows(Alice,Bob) guarded by Alice.
+--- sasx/Near-First.txt
+Near First (expanded schemas)
+Near First:0 - | Alice, Bob and Carol are persons, Sum a number, Dollar a fiat currency.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2+Probe Gift:1+Near First:1 ■ Introduce: knows(Bob,Carol), note(Alice,Alice,Dollar,*Sum) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol), knows(Carol,Bob) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Dollar,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Dollar,*Sum), note(Bob,Carol,Dollar,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Dollar,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
+--- sasx/Near-Second.txt
+Near Second (expanded schemas)
+Near Second:0 - | Alice, Bob and Carol are persons, Sum a number, Euro a fiat currency.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2+Probe Gift:1+Near Second:1 ■ Introduce: knows(Bob,Carol), note(Alice,Alice,Euro,*Sum) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol), knows(Carol,Bob) guarded by Alice, Bob.
+Notes:0 - | Carol is possibly Alice or Bob.
+Notes:1 ■ Issue: note(Alice,Alice,Euro,*Sum) <- guarded by Alice.
+Notes:1 ■ Pay: ~note(Alice,Carol,Euro,*Sum), note(Bob,Carol,Euro,*Sum), knows(Bob,Carol) <- knows(Alice,Bob), note(Alice,Carol,Euro,*Sum) guarded by Alice, Bob possibly Alice=Carol, Bob=Carol.
 --- sasx/Notes.txt
 Notes (expanded schemas)
 Notes:0 - | Alice, Bob and Carol are persons, Sum a number.
