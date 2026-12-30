@@ -1,4 +1,3 @@
-committed(carol, digital_children_51(dave, carol))
 committed(alice, digital_identity_0(alice))
 committed(bob, digital_identity_0(bob))
 committed(alice, digital_acquaintance_0(alice))
