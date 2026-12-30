@@ -3,3 +3,4 @@ After = [own(c_vote(e(alice, 1, 1)), votes_unwilling(e(alice, 1, 1), by_hand(z, 
 First = [greeting(bob)]
 Second = []
 Times = [times(vol(c, [bob], []), 2)]
+Refused = [e(alice, 2, 1), e(alice, 3, 1), e(alice, 1, 1)]

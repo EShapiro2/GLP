@@ -3,13 +3,13 @@
 %% ============================================================================
 
 %% --- Terms ------------------------------------------------------------------
-%% An agent, a value of an argument, and the arguments of an atom.  A pattern is a value, the anonymous variable, a variable whose value is found in the agent state, or a compound term of patterns.
+%% An agent, a value of an argument, and the arguments of an atom.  A pattern is a value, the anonymous variable, a variable whose value is found in the agent state, a compound term of patterns, or in a motion the hash of the agent of a pattern.
 Agent  ::= Constant.
 Values ::= [] ; [Value | Values].
 %% A value with parts, as the bylaws of an organisation: each part has its name and its value.
 Part   ::= part(Constant, Value).
 Parts  ::= [] ; [Part | Parts].
-Pat    ::= v(Value) ; any ; x(Integer) ; t(Constant, Pats).
+Pat    ::= v(Value) ; any ; x(Integer) ; t(Constant, Pats) ; h(Pat).
 Pats   ::= [] ; [Pat | Pats].
 YesNo  ::= yes ; no.
 
@@ -21,6 +21,9 @@ Lit    ::= has(Constant, Pats) ; lacks(Constant, Pats)
          ; computed(Constant, Pats) ; notcomputed(Constant, Pats) ; value(Constant, Pats, Pat) ; notvalue(Constant, Pats, Pat)
          ; derived(Constant, Pats) ; notderived(Constant, Pats).
 Lits   ::= [] ; [Lit | Lits].
+%% What an argument of a motion phrase is.
+Arg_is    ::= an_agent ; a_value.
+Args_are  ::= [] ; [Arg_is | Args_are].
 %% A change of the head of an act at an agent.
 Chg    ::= del(Constant, Pats) ; take(Constant, Pats, Pat) ; add(Constant, Values) ; put(Constant, Values, Value).
 Chgs   ::= [] ; [Chg | Chgs].
@@ -93,7 +96,7 @@ Proto  ::= pr(Vols, Agents, Agents, Agents, Integer, Props, Msgs, Busy, Atts, He
 %% What the agent is; whether it has undertaken the contract of the protocol.
 Kind   ::= is_person ; is_operated ; is_other.
 Owner    ::= who(Agent, Kind, YesNo).
-%% The agents that it sent hello to and received hello from; the attempts that its person is asked to approve, and those that the person refused; the requests that the person refused, the last of each proposer with each volition; and the number of times that it became willing each volition.
+%% The agents that it sent hello to and received hello from; the attempts that its person is asked to approve, and those that the person refused; the requests that the person refused; and the number of times that it became willing each volition.
 %% A request is the attempts of one proposer with one volition and one such number.
 Req    ::= req(Agent, Vol, Integer).
 Reqs   ::= [] ; [Req | Reqs].
@@ -168,7 +171,26 @@ fits([v(U)|Ps], [V|Vs], E, F?) :- U? =?= V? | fits(Ps?, Vs?, E?, F).
 fits([any|Ps], [_|Vs], E, F?) :- fits(Ps?, Vs?, E?, F).
 fits([x(K)|Ps], [V|Vs], E, F?) :- ground(K?), ground(E?) | value_of(K?, E?, B), fits_x(B?, K?, V?, Ps?, Vs?, E?, F).
 fits([t(F, Qs)|Ps], [V|Vs], E, R?) :- parts_of(V?, G, Us), fits_t(F?, G?, Qs?, Us?, Ps?, Vs?, E?, R).
+fits([h(P)|Ps], [V|Vs], E, F?) :- ground(P?), ground(E?) | pat_value(P?, E?, B), hash_bound(B?, C), fits_h(C?, V?, Ps?, Vs?, E?, F).
 fits(_, _, _, no_fit) :- otherwise | true.
+%% A hash is that of an agent only if the agent has a value: the agent is not computed from the hash.
+procedure fits_h(Bound?, Value?, Pats?, Values?, Env?, Fit).
+fits_h(bound(H), V, Ps, Vs, E, F?) :- H? =?= V? | fits(Ps?, Vs?, E?, F).
+fits_h(_, _, _, _, _, no_fit) :- otherwise | true.
+procedure hash_bound(Bound?, Bound).
+hash_bound(unbound, unbound).
+hash_bound(bound(A), bound(H?)) :- hash_of(A?, H).
+%% The hash of an agent, by which a motion names it (IVMAT, Appendix B, Motions).
+procedure hash_of(Value?, Value).
+hash_of(A, H?) :- string(A?) | hash(A?, H).
+hash_of(A, H?) :- otherwise, ground(A?) | term_to_string(A?, S), hash(S?, H).
+%% The motion of a phrase, with the hash of each agent in place of the agent.
+procedure motion_term(Constant?, Values?, Value).
+motion_term(P, Vs, M?) :- ground(P?) | args_are(P?, As), hashed(As?, Vs?, Us), made(P?, Us?, M).
+procedure hashed(Args_are?, Values?, Values).
+hashed([an_agent|As], [V|Vs], [H?|Us?]) :- hash_of(V?, H), hashed(As?, Vs?, Us).
+hashed([a_value|As], [V|Vs], [V?|Us?]) :- hashed(As?, Vs?, Us).
+hashed(_, Vs, Vs?) :- otherwise | true.
 procedure fits_t(Constant?, Constant?, Pats?, Values?, Pats?, Values?, Env?, Fit).
 fits_t(F, G, Qs, Us, Ps, Vs, E, R?) :- F? =?= G? | fits(Qs?, Us?, E?, E1), fits_more(E1?, Ps?, Vs?, R).
 fits_t(_, _, _, _, _, _, _, no_fit) :- otherwise | true.
@@ -230,6 +252,7 @@ pat_value(v(V), _, bound(V?)).
 pat_value(any, _, unbound).
 pat_value(x(K), E, B?) :- value_of(K?, E?, B).
 pat_value(t(F, Ps), E, B?) :- ground(Ps?), ground(E?) | pats_valued(Ps?, E?, A), term_value(A?, F?, Ps?, E?, B).
+pat_value(h(P), E, B?) :- pat_value(P?, E?, C), hash_bound(C?, B).
 procedure term_value(YesNo?, Constant?, Pats?, Env?, Bound).
 term_value(no, _, _, _, unbound).
 term_value(yes, F, Ps, E, bound(V?)) :- value_at(t(F?, Ps?), E?, V).
@@ -245,14 +268,14 @@ rows_at([E|Es], Qs, R0, Rs?) :- ground(Qs?) | values_at(Qs?, E?, Vs), with(Vs?, 
 procedure by_rows(YesNo?, Rows?, Pats?, Env?, Envs?, Envs).
 by_rows(yes, Rs, Ps, E, Es, Fs?) :- rows_fit(Rs?, Ps?, E?, Es?, Fs).
 by_rows(no, Rs, Ps, E, Es, Fs?) :- ground(E?) | rows_fit(Rs?, Ps?, E?, [], F), keep_if(F?, E?, Es?, Fs).
-%% A computable atom, by the algorithm of its predicate: decides(P, Vs, Me, St, B) computes whether the atom is true at the agent, and finds(P, Vs, Me, St, V) the last argument of a functional one from the others, or that there is none.  A motion phrase is true if its first argument is the term of the others.
+%% A computable atom, by the algorithm of its predicate: decides(P, Vs, Me, St, B) computes whether the atom is true at the agent, and finds(P, Vs, Me, St, V) the last argument of a functional one from the others, or that there is none.  A motion phrase is true if its first argument is the term of the others, with the hash of each agent.
 procedure each_computed(Envs?, Constant?, Pats?, YesNo?, Agent?, Store?, Envs).
 each_computed([], _, _, _, _, _, []).
 each_computed([E|Es], P, Ps, B, Me, St, Fs?) :- ground(E?), ground(P?), ground(Ps?), ground(B?), ground(Me?), ground(St?) |
     values_at(Ps?, E?, Vs), is_motion(P?, M), decided(M?, P?, Vs?, Me?, St?, A), if_same(A?, B?, E?, F1?, Fs), each_computed(Es?, P?, Ps?, B?, Me?, St?, F1).
 procedure decided(YesNo?, Constant?, Values?, Agent?, Store?, YesNo).
 decided(no, P, Vs, Me, St, A?) :- decides(P?, Vs?, Me?, St?, A).
-decided(yes, P, [M|Vs], _, _, A?) :- made(P?, Vs?, N), same_value(M?, N?, A).
+decided(yes, P, [M|Vs], _, _, A?) :- motion_term(P?, Vs?, N), same_value(M?, N?, A).
 decided(yes, _, [], _, _, no).
 procedure same_value(Value?, Value?, YesNo).
 same_value(V, W, yes) :- V? =?= W? | true.
@@ -274,7 +297,7 @@ value_fits(bound(V), X, E, F?) :- fits([X?], [V?], E?, F).
 %% The last argument of a functional atom: of a motion phrase, that of the motion, if it is a term of the phrase with the other arguments.
 procedure found(YesNo?, Constant?, Values?, Agent?, Store?, Bound).
 found(no, P, Vs, Me, St, V?) :- finds(P?, Vs?, Me?, St?, V).
-found(yes, P, [M|Vs], _, _, V?) :- parts_of(M?, F, Us), found_in(F?, P?, Us?, Vs?, V).
+found(yes, P, [M|Vs], _, _, V?) :- ground(P?) | args_are(P?, As), hashed(As?, Vs?, Ws), parts_of(M?, F, Us), found_in(F?, P?, Us?, Ws?, V).
 found(yes, _, [], _, _, unbound).
 procedure found_in(Constant?, Constant?, Values?, Values?, Bound).
 found_in(F, P, Us, Vs, V?) :- F? =?= P? | after_those(Us?, Vs?, V).
@@ -296,6 +319,7 @@ value_at(v(V), _, V?).
 value_at(any, _, none).
 value_at(x(K), E, V?) :- value_of(K?, E?, B), bound_value(B?, V).
 value_at(t(F, Ps), E, V?) :- values_at(Ps?, E?, Vs), made(F?, Vs?, V).
+value_at(h(P), E, H?) :- value_at(P?, E?, A), hash_of(A?, H).
 procedure bound_value(Bound?, Value).
 bound_value(unbound, none).
 bound_value(bound(V), V?).
@@ -1044,15 +1068,10 @@ approved_1(sent_with(_), yes, _, G, S, S1?) :- ground(S?) | vol_of(G?, I), may_w
 procedure refuses(Consent?, Att?, Act?, Integer?, State?, State).
 refuses(by(_, _), E, _, _, st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv?, As?, [E?|No?], Rq?, Si?), C?)).
 refuses(asks, e(P, _, _), G, R, st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
-        st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, [Q1?|Rq1?], Si?), C?)) :- ground(Rc?), ground(Me?) |
-    vol_of(G?, I), request_twice(req(P?, I?, R?), Q1, Q2), no_request(Rq?, Q2?, Rq1, Q3), refused_all(Rc?, Me?, Q3?, No?, No1).
+        st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, Rq1?, Si?), C?)) :- ground(Rc?), ground(Me?) |
+    vol_of(G?, I), request_twice(req(P?, I?, R?), Q1, Q2), with(Q1?, Rq?, Rq1), refused_all(Rc?, Me?, Q2?, No?, No1).
 procedure request_twice(Req?, Req, Req).
 request_twice(Q, Q?, Q?) :- ground(Q?) | true.
-%% The requests without that of the proposer with the volition; and the request again.
-procedure no_request(Reqs?, Req?, Reqs, Req).
-no_request([], Q, [], Q?).
-no_request([req(P, I, _)|Qs], req(P1, J, R), Qs?, req(P1?, J?, R?)) :- P? =?= P1?, I? =?= J? | true.
-no_request([Q|Qs], Q1, [Q?|Rs?], Q2?) :- otherwise | no_request(Qs?, Q1?, Rs, Q2).
 %% The attempts in the record of a request that the person refused.
 procedure refused_all(Msgs?, Agent?, Req?, Atts?, Atts).
 refused_all([], _, _, No, No?).

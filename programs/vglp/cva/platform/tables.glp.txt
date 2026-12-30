@@ -186,9 +186,10 @@ type_name(no, var('Value')).
 procedure pattern(XTerm?, XNames?, XTerm).
 pattern(any, _, con(any)).
 pattern(var(X), Ns, T?) :- ground(X?) | place(Ns?, X?, 1, K), pattern_1(K?, X?, T).
-pattern(fn(F, Ts), Ns, U?) :- ground(F?), ground(Ts?), ground(Ns?) | ts_open(Ts?, Ns?, A), pattern_2(A?, F?, Ts?, Ns?, U).
+pattern(fn(F, Ts), Ns, U?) :- F? =?\= hash_of, ground(Ts?), ground(Ns?) | ts_open(Ts?, Ns?, A), pattern_2(A?, F?, Ts?, Ns?, U).
+pattern(fn(hash_of, [T]), Ns, fn(h, [P?])) :- pattern(T?, Ns?, P).
 pattern(T, _, fn(v, [T?])) :- otherwise | true.
-%% A compound term with an anonymous variable, or with a variable of the names given, is a pattern by its functor and its arguments.
+%% A compound term with an anonymous variable, with a variable of the names given, or with the hash of an agent, is a pattern by its functor and its arguments.
 procedure pattern_2(XB?, Constant?, XTerms?, XNames?, XTerm).
 pattern_2(no, F, Ts, _, fn(v, [fn(F?, Ts?)])).
 pattern_2(yes, F, Ts, Ns, fn(t, [con(F?), fn(list, Us?)])) :- patterns(Ts?, Ns?, Us).
@@ -196,7 +197,8 @@ procedure ts_open(XTerms?, XNames?, XB).
 ts_open([], _, no).
 ts_open([any|_], _, yes).
 ts_open([var(X)|Ts], Ns, A?) :- ground(Ns?) | n_in(X?, Ns?, B), ts_open(Ts?, Ns?, C), b_or(B?, C?, A).
-ts_open([fn(_, Us)|Ts], Ns, A?) :- ground(Ns?) | ts_open(Us?, Ns?, B), ts_open(Ts?, Ns?, C), b_or(B?, C?, A).
+ts_open([fn(hash_of, _)|_], _, yes).
+ts_open([fn(F, Us)|Ts], Ns, A?) :- F? =?\= hash_of, ground(Ns?) | ts_open(Us?, Ns?, B), ts_open(Ts?, Ns?, C), b_or(B?, C?, A).
 ts_open([_|Ts], Ns, A?) :- otherwise | ts_open(Ts?, Ns?, A).
 procedure place(XNames?, Constant?, Integer?, Integer).
 place([], _, _, 0).
@@ -214,7 +216,21 @@ lits(Ls, Ns, Ds, Ts?) :- ground(Ns?) | lits_by(Ls?, Ns?, Ns?, Ds?, Ts).
 %% The same, where Ns are the variables with no value yet, and Al those that are numbered.
 procedure lits_by(XLits?, XNames?, XNames?, XDecls?, XTerms).
 lits_by(Ls, Ns, Al, Ds, Ts?) :- ground(Ls?), ground(Ns?), ground(Ds?) |
-    of_rank(Ls?, 0, Ds?, L0), of_rank(Ls?, 1, Ds?, L1), l_twice(L0?, L2, L3), ls_vars(L2?, [], Vs), n_minus(Ns?, Vs?, Xs), in_turn(L1?, [], Xs?, L4), of_rank(Ls?, 2, Ds?, L5), l_app(L4?, L5?, L6), l_app(L3?, L6?, L7), lits_each(L7?, Al?, Ds?, Ts).
+    of_rank(Ls?, 0, Ds?, L0), of_rank(Ls?, 1, Ds?, L1), l_twice(L0?, L2, L3), ls_vars(L2?, [], Vs), n_minus(Ns?, Vs?, Xs), in_turn(L1?, [], Xs?, L4), of_rank(Ls?, 2, Ds?, L5), l_app(L4?, L5?, L6), hashes_last(L3?, L30), l_app(L30?, L6?, L7), lits_each(L7?, Al?, Ds?, Ts).
+%% The atoms with the hash of an agent, after those that give the agents.
+procedure hashes_last(XLits?, XLits).
+hashes_last(Ls, Ms?) :- by_hash(Ls?, L1, L2), l_app(L1?, L2?, Ms).
+procedure by_hash(XLits?, XLits, XLits).
+by_hash([], [], []).
+by_hash([L|Ls], Xs?, Ys?) :- ground(L?) | l_args(L?, Ts), has_hash(Ts?, A), by_hash(Ls?, X1, Y1), by_hash_1(A?, L?, X1?, Y1?, Xs, Ys).
+procedure by_hash_1(XB?, XLit?, XLits?, XLits?, XLits, XLits).
+by_hash_1(no, L, Xs, Ys, [L?|Xs?], Ys?).
+by_hash_1(yes, L, Xs, Ys, Xs?, [L?|Ys?]).
+procedure has_hash(XTerms?, XB).
+has_hash([], no).
+has_hash([fn(hash_of, _)|_], yes).
+has_hash([fn(F, Us)|Ts], A?) :- F? =?\= hash_of | has_hash(Us?, B), has_hash(Ts?, C), b_or(B?, C?, A).
+has_hash([_|Ts], A?) :- otherwise | has_hash(Ts?, A).
 %% The atoms with a value, each after those that give its other arguments, the variables Xs being those with no value yet; first the first atom whose other arguments have values, or the first of all.
 procedure in_turn(XLits?, XLits?, XNames?, XLits).
 in_turn([], [], _, []).
@@ -732,7 +748,7 @@ tables_4(As, Vs, Us, Ds, says(Ms, Fp, Cn), [heading('The values, the acts of the
     pattern_items(G2?, [heading('For each guard of an act that is an initiator, the shape of the act and the literals by which it has the other values.'), declared(proposals_of, [in(var('Value')), out(var('CandsOf'))])|J2?], J1),
     found_items(G3?, proposals_of, Us?, Ds?, [heading('For each guard of an act, the literals by which it comes to be willing the volition, and the agents that it creates.'), declared(guards_of, [in(var('Value')), out(var('WaysOf'))])|J3?], J2),
     found_items(G4?, guards_of, Us?, Ds?, [heading('The acts with no guard.'), declared(frees, [in(var('Agent')), out(var('Cands'))]), clause(frees, [in(var('M_')), out(fn(list, Fs?))], [], []), heading('Whether a predicate is that of a motion phrase; the atoms of an act that the machine finds; and the consent of a guard to an act at an earlier act.'), declared(is_motion, [in(var('Constant')), out(var('YesNo'))])|I8?], J3),
-    motion_items(Ms?, [declared(facts_of, [in(var('Act')), out(var('Ats'))])|I9?], I8), fact_items(As?, Fp?, no, [heading('The clause of each derived predicate.'), declared(clause_of, [in(var('Constant')), out(var('Pats')), out(var('Lits'))])|I10?], I9), consent_items(As?, Cn?, no, I11),
+    motion_items(Ms?, Ds?, [declared(facts_of, [in(var('Act')), out(var('Ats'))])|I9?], I8), fact_items(As?, Fp?, no, [heading('The clause of each derived predicate.'), declared(clause_of, [in(var('Constant')), out(var('Pats')), out(var('Lits'))])|I10?], I9), consent_items(As?, Cn?, no, I11),
     clause_items(Ds?, Ds?, no, [declared(consent_of, [in(var('Act')), in(var('Agent')), out(var('Consent'))])|I11?], I10),
     free_cands(As?, Us?, Ds?, Fs).
 procedure vols_four(PVols?, PVols, PVols, PVols, PVols).
@@ -858,8 +874,25 @@ procedure types_at(XDecls?, Constant?, XNames).
 types_at([], _, []).
 types_at([computable(Q, _, Ts, _)|_], P, Ts?) :- P? =?= Q? | true.
 types_at([_|Ds], P, Ts?) :- otherwise | types_at(Ds?, P?, Ts).
-procedure motion_items(XNames?, PItems?, PItems).
-motion_items(Ps, I0, Is?) :- ground(Ps?) | n_none(Ps?, A), last_other(A?, G), motion_each(Ps?, [clause(is_motion, [in(any), out(con(no))], G?, [])|I0?], Is).
+procedure motion_items(XNames?, XDecls?, PItems?, PItems).
+motion_items(Ps, Ds, I0, Is?) :- ground(Ps?) | n_none(Ps?, A), last_other(A?, G), motion_args(Ps?, Ds?, no, I0?, I1), motion_each(Ps?, [clause(is_motion, [in(any), out(con(no))], G?, []), declared(args_are, [in(var('Constant')), out(var('Args_are'))])|I1?], Is).
+%% Which arguments of a motion phrase but the first are agents, for each phrase that has one.
+procedure motion_args(XNames?, XDecls?, XB?, PItems?, PItems).
+motion_args([], _, A, I0, [clause(args_are, [in(any), out(fn(list, []))], G?, [])|I0?]) :- b_not(A?, B), last_other(B?, G).
+motion_args([P|Ps], Ds, A, I0, Is?) :- ground(P?), ground(Ds?) | types_at(Ds?, P?, Ts), arg_kinds(Ts?, Ks, B), b_or(A?, B1?, C), b_two_of(B?, B1, B2), motion_args(Ps?, Ds?, C?, I0?, I1), motion_arg(B2?, P?, Ks?, I1?, Is).
+procedure motion_arg(XB?, Constant?, XTerms?, PItems?, PItems).
+motion_arg(no, _, _, Is, Is?).
+motion_arg(yes, P, Ks, Is, [clause(args_are, [in(con(P?)), out(fn(list, Ks?))], [], [])|Is?]).
+procedure b_two_of(XB?, XB, XB).
+b_two_of(A, A?, A?) :- ground(A?) | true.
+%% The kind of each argument by its declared type, and whether one is an agent.
+procedure arg_kinds(XNames?, XTerms, XB).
+arg_kinds([], [], no).
+arg_kinds([_|Ts], Ks?, A?) :- arg_kinds_1(Ts?, Ks, A).
+procedure arg_kinds_1(XNames?, XTerms, XB).
+arg_kinds_1([], [], no).
+arg_kinds_1(['Agent'|Ts], [con(an_agent)|Ks?], yes) :- arg_kinds_1(Ts?, Ks, _).
+arg_kinds_1([_|Ts], [con(a_value)|Ks?], A?) :- otherwise | arg_kinds_1(Ts?, Ks, A).
 procedure motion_each(XNames?, PItems?, PItems).
 motion_each([], Is, Is?).
 motion_each([P|Ps], I0, [clause(is_motion, [in(con(P?)), out(con(yes))], [], [])|Is?]) :- motion_each(Ps?, I0?, Is).

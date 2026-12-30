@@ -49,7 +49,7 @@ CONTRACTS) that cvgi.glp reads, on one line, and on a second line the recipients
 implication with a literal written >=N, of a tree before file 107 of the Calculus, is left out, with a line on standard error.
 With --terms it prints also an empty line, for what the pragmas say, and on a fourth line the contracts that each contract
 inherits from, a list of heir(M, MS), as ../platform/compile.sh reads them, and on a fifth line whose lines of the pragmas
-each act has, a term acts(..) (Mapping.lines).
+each act has, a term acts(..) (Mapping.lines), and on a sixth line the texts of the contracts (Mapping.texts).
 """
 import contextlib, functools, io, itertools, os, re, sys
 
@@ -816,7 +816,7 @@ class Mapping:
                 imps.append('vgi(%s,%s,%s,%s,%s,[%s])' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames'])), ','.join('one(%s,%s)' % (q(x), q(y)) for x, y in self.pairs(d))))
             contracts.append('contract(%s,%s,[%s])' % (q(self.text[c]), qs(self.text[x] for x in self.supers[c]), ','.join(imps)))
         recs = ['recipient(%s,%s)' % (q(d['N']), q(x)) for d in self.acts for x in d['recs']]
-        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)] + (['', self.heirs(), self.lines()] if heirs else [])
+        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)] + (['', self.heirs(), self.lines(), self.texts()] if heirs else [])
 
     def heirs(self):
         """Each contract of the set, and each that one of them inherits from, with those that it inherits from, by the names of
@@ -835,6 +835,16 @@ class Mapping:
         for c in sorted(set().union(*up.values()) - set(up)):
             up[c] = parents(c, set())
         return '[%s]' % ','.join("heir('%s',[%s])" % (module(c), ','.join("'%s'" % x for x in sorted({module(p) for p in up[c]} - {module(c)}))) for c in sorted(up))
+
+    def texts(self):
+        """texts([text(Name, Lines), ...]): the text of the contract that is named first, which a person undertakes (Appendix B,
+        "Undertaking"), and those of the contracts that it inherits from and of its supercontracts, each after one that names it."""
+        q = lambda x: "'%s'" % x.replace('\\', '\\\\').replace("'", "\\'")
+        todo, out = [self.contracts[0]], []
+        for c in todo:
+            out.append(open('rev/%s.txt' % self.syntax['NM'].file_of(c), encoding='utf-8').read().split('\n'))
+            todo += [p for p in self.syntax['gcsas'].read_sas(self.w, c)[2] if p not in todo]
+        return 'texts([%s])' % ','.join('text(%s,[%s])' % (q(ls[0]), ','.join(q(l) for l in ls[1:] if l)) for ls in out)
 
     def lines(self):
         """acts([of(C, Parents, Acts), ...]): each contract of the set, and each whose lines of the pragmas they may have (Appendix B,
