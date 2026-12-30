@@ -1,0 +1,7 @@
+Probe Twice
+Probe Twice inherits from Acquaintance.
+Alice and Bob are persons, Thing a thing, Kind a kind.
+1. ■ Take: Alice may take Thing, provided Alice is a person.
+Logic pragmas.
+Vocabulary: x holds the item t = item(x,t); x keeps the thing t = item(x,t).
+After x takes t: x holds the item t.

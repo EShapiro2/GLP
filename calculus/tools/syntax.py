@@ -118,7 +118,7 @@ def check(n, w):
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
     agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and (l[1] not in comp or gcsas.number_of_agent(l)) and is_var(l[2][0])} | {x for x in ag if is_var(x)}
-    faults = clause_faults(der, comp)
+    faults = atom_faults(lex.basic) + clause_faults(der, comp)
     intro = []
     for e in acts:
         lab = '%s %s' % (e['label'], e['name'])
@@ -424,6 +424,24 @@ def changes(H, B, prim, isvar, whole=()):
 def cvars(l):
     """The variables of a literal of a clause: the places of a phrase, lower-case letters, those of a term among them."""
     return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[a-z](?![A-Za-z0-9_'(])", a)}
+
+
+def atom_faults(basic):
+    """The faults of the atoms of the phrases (the Calculus at 7f371dea, Definition Atoms of a vocabulary): the variables
+    of an atom are places of its phrase, each once, and of two atoms with a common instance exactly one is an instance of
+    the other, as note(x,y,coin,n) of note(x,y,t,n)."""
+    isvar = lambda t: re.fullmatch(r"[a-z][0-9']*", t) is not None
+    anon = lambda ts: tuple(re.sub(r"(?<![A-Za-z0-9_'])[a-z][0-9']*(?![A-Za-z0-9_'(])", '_', t) for t in ts)
+    atoms = sorted({(p, t, tuple(x.lstrip('*#') for x in a)) for t, p, a in basic})
+    out = []
+    for i, (p, t, a) in enumerate(atoms):
+        xs = [x for y in a for x in re.findall(r"(?<![A-Za-z0-9_'])[a-z][0-9']*(?![A-Za-z0-9_'(])", y)]
+        if len(set(xs)) < len(xs) or not all(re.search(r'(?<![A-Za-z0-9])%s(?![A-Za-z0-9])' % x, t) for x in xs):
+            out.append("the atom of '%s' has not its places" % t)
+        for q, u, b in atoms[i + 1:]:
+            if p == q and match(a, b, isvar, True) and match(a, anon(b), isvar, False) == match(b, anon(a), isvar, False):
+                out.append("the atoms of '%s' and '%s' have a common instance, and not exactly one is an instance of the other" % (t, u))
+    return out
 
 
 def clause_faults(der, comp):
