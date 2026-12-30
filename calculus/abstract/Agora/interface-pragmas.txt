@@ -1,8 +1,8 @@
 Agora
 Interface pragmas.
 Look: 🏺, network
-Items: the items Alice holds.
-Markets: the markets Alice is a member of.
+Items: Alice has the item Item.
+Markets: Alice is a member of the market Mart of Bob.
 Make: Alice [Make] <item>
 Open: Alice [Open] <market>
 Join: Alice [Join]

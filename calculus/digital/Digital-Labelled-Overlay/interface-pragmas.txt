@@ -1,7 +1,7 @@
 Digital Labelled Overlay
 Interface pragmas.
 Look: 🔖, network
-Pointing: those Alice has pointers to, each with the labels of the pointers.
+Pointing: Alice has a Dave-pointer to Bob.
 Labeled point friend: Alice [Labeled point friend]
 Labeled point transitive: Alice [Labeled point transitive] [Labeled point transitive friend]
 Labeled unpoint: Alice [Labeled unpoint] [Labeled unpoint self]
