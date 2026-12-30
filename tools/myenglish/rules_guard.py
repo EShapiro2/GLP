@@ -7,7 +7,7 @@ marked change; Coordination #19, 2026-11-28 22:43 UTC, to Code).
 
 The files are organisation/claude.md, organisation/writing-style-guide.md and organisation/claudese.md, and
 since 2026-12-19 the seven rule files claude.md names: udi.md, papers.md, contracts.md, code.md, mail.md,
-sessions.md and repos.md.  A
+sessions.md and repos.md, and since 2026-12-30 paper-approval.md.  A
 commit that only adds lines to them passes.  A commit that removes or changes a line of one of them (a
 changed line is a removed line and an added one) passes only if its message names Udi's approval:
 "(Udi, <date> <time> UTC" or "Udi approved".  A removed blank line does not count.  A merge commit is not
