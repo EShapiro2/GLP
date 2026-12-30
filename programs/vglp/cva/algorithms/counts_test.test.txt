@@ -1,0 +1,4 @@
+links_of(alice, [rel(link, [[bob], [carol]])], N1). %% bound(2)
+links_of(alice, [], N2). %% bound(0)
+lighter(3, carol, [rel(link, [[alice]])], B1). %% yes
+lighter(2, carol, [rel(link, [[alice]])], B2). %% no

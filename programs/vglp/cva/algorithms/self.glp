@@ -13,7 +13,7 @@
 %%   ride(Pickup, Destination, End, T, A, L, D)                       a call of Auction (auction.glp).  End is the minute at which the bidding period ends, and T, A, L and D are the terms.
 %%   bid(Fare, Delay)                                                 a bid of Auction: the fare that the driver asks and the minutes from the award to the pickup that the driver promises.
 %%   place(Name, Latitude, Longitude, Radius)                         a place of Place, in millionths of a degree and in metres.
-Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws(Value) ; to_admit(Value) ; to_expel(Value) ; to_set_stake(Value)
+Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws(Value) ; to_admit(Value) ; to_expel(Value) ; to_appoint(Value, Value) ; to_make_organ(Value) ; to_end_office(Value) ; to_found(Value) ; to_set_stake(Value)
          ; bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry)
          ; listing(Constant, Constant, Integer, Integer, Integer, Integer)
          ; job(Constant, Integer, Integer, Integer, Integer, Integer)

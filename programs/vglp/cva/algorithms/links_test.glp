@@ -1,0 +1,10 @@
+%% The algorithms of Rendezvous for a test, programs/tests/vglp/cvgi/links.goal: a link is a whole number, its serial, that no one signs, and it never expires.  The runtime signs with the key of the agent of the test alone, so a script with several agents has no signed link.
+exported procedure expired(Value?, Agent?, Store?, YesNo).
+expired(_, _, _, no).
+exported procedure serial(Value?, Bound).
+serial(N, bound(N?)) :- integer(N?) | true.
+serial(_, unbound) :- otherwise | true.
+exported procedure permission_of(Value?, Value?, Value?, YesNo).
+permission_of(_, _, _, no).
+exported procedure recipient(Value?, Agent?, Store?, YesNo).
+recipient(_, _, _, no).

@@ -2,8 +2,8 @@
 %% ============================================================================
 %% The types of the values in the acts of the contracts (IVMAT, Sections 7 and 8, "answer type"; the Calculus, W6 and W8).
 %% ============================================================================
-%% types(Set, Acts, Heirs, Maps, Defs, Motions) prints the values of a type of ../algorithms/self.glp in an answer, or a line "Wrong" for each variable of the head of an implication with a guard whose type has recursion, or has an agent though the value is new in the act.
-%% Then it prints kinds(As, Fs), the kind of each value of an answer, for tables.glp.txt.  Motions are the predicates of the motion phrases.
+%% types(Set, Acts, Heirs, Maps, Defs, Motions, Froms, Fields) prints the values of a type of ../algorithms/self.glp in an answer, or a line "Wrong" for each variable of the head of an implication with a guard whose type has recursion, or has an agent though the value is new in the act.
+%% Then it prints kinds(As, Fs), the kind of each value of an answer, for tables.glp.txt.  Motions are the predicates of the motion phrases, and Fields has motion(P, Ws, Fs) for each that no act has, by the pragmas.
 %% Maps has map(M, T, N) for each line "%% Type: T = N." of a module M of ../algorithms: the type T of the contract is the GLP type N.  Defs has the definitions of ../algorithms/self.glp.  A type with no such line is Constant.
 TAlt    ::= a_term(Constant, XNames) ; a_name(Constant).
 TAlts   ::= [] ; [TAlt | TAlts].
@@ -16,9 +16,9 @@ TOut    ::= t_wrong(Constant, Constant, String, Constant).
 TOuts   ::= [] ; [TOut | TOuts].
 TReach  ::= reach(XB, XB).
 
-exported procedure types(XSet?, GActsOf?, Heirs?, TMaps?, TDefs?, XNames?, XNames?).
-types(set(Ds, Cs), acts(Os), Hs, Ms, Ts, Mo, Fr) :- ground(Ts?), ground(Os?), ground(Cs?), ground(Hs?), ground(Ms?) |
-    own_decls(Ds?, D1), ty_owners(Os?, Cs?, D1?, Hs?, Ms?, Ts?, Us), own_names(Mo?, M1), ty_ims(Os?, Cs?, Is), ty_kinds(Is?, M1?, Ms?, Hs?, Ks), ty_prints(Us?, Ts?, Ks?, Fr?).
+exported procedure types(XSet?, GActsOf?, Heirs?, TMaps?, TDefs?, XNames?, XNames?, GOuts?).
+types(set(Ds, Cs), acts(Os), Hs, Ms, Ts, Mo, Fr, Mf) :- ground(Ts?), ground(Os?), ground(Cs?), ground(Hs?), ground(Ms?) |
+    own_decls(Ds?, D1), ty_owners(Os?, Cs?, D1?, Hs?, Ms?, Ts?, Us), own_names(Mo?, M1), ty_ims(Os?, Cs?, Is), ty_kinds(Is?, M1?, Mf?, Ms?, Hs?, Ks), ty_prints(Us?, Ts?, Ks?, Fr?).
 procedure ty_owners(GOwners?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts).
 ty_owners([], _, _, _, _, _, []).
 ty_owners([of(C, _, As)|Os], Cs, Ds, Hs, Ms, Ts, Us?) :- ground(Cs?), ground(Ds?), ground(Hs?), ground(Ms?), ground(Ts?) | ty_owners(Os?, Cs?, Ds?, Hs?, Ms?, Ts?, U0), ty_acts(As?, C?, Cs?, Ds?, Hs?, Ms?, Ts?, U0?, Us).
@@ -108,8 +108,16 @@ ty_some([], no).
 ty_some([_|_], yes).
 
 %% ty_kinds: the kind of each type of the contracts first, Ks, by its name; then the kinds of the variables of each implication with a guard, and those of the arguments of each term.
-procedure ty_kinds(TIms?, XNames?, TMaps?, Heirs?, PKinds).
-ty_kinds(Is, Mo, Ms, Hs, kinds(As?, Fs?)) :- ground(Is?), ground(Mo?) | ty_motion_types(Is?, Mo?, [], Mt), ty_names_of(Is?, [], Ns), ty_kinds_of(Ns?, Mt?, Ms?, Hs?, Ks), ty_kinds_1(Is?, Mo?, Ks?, As, Fs).
+procedure ty_kinds(TIms?, XNames?, GOuts?, TMaps?, Heirs?, PKinds).
+ty_kinds(Is, Mo, Mf, Ms, Hs, kinds(As?, Fs?)) :- ground(Is?), ground(Mo?), ground(Mf?) | ty_motion_types(Is?, Mo?, [], Mt), ty_with_motions(Mf?, Is?, J1), ty_names_of(J1?, [], Ns), ty_kinds_of(Ns?, Mt?, Ms?, Hs?, Ks), ty_with_motions(Mf?, Is?, J2), ty_kinds_1(J2?, Mo?, Ks?, As, Fs).
+%% With an implication with no guard for each motion phrase that no act has, which has its atom.
+procedure ty_with_motions(GOuts?, TIms?, TIms).
+ty_with_motions([], Is, Is?).
+ty_with_motions([motion(P, _, Fs)|Us], Is, [im(P1?, [pos(at(z, P2?, [any|Ts?]))], Vs?, no)|Js?]) :- g_const_two(P?, P1, P2), ty_field_vars(Fs?, Ts, Vs), ty_with_motions(Us?, Is?, Js).
+ty_with_motions([_|Us], Is, Js?) :- otherwise | ty_with_motions(Us?, Is?, Js).
+procedure ty_field_vars(GFields?, XTerms, GVars).
+ty_field_vars([], [], []).
+ty_field_vars([field(_, X, _, T)|Fs], [var(X1?)|Ts?], [v(X2?, T?)|Vs?]) :- g_const_two(X?, X1, X2), ty_field_vars(Fs?, Ts, Vs).
 procedure ty_kinds_1(TIms?, XNames?, PVks?, PAks, PFks).
 ty_kinds_1(Is, Mo, Ks, As?, Fs?) :- ground(Is?), ground(Ks?) | ty_acts_kinds(Is?, Ks?, As), ty_forms_kinds(Is?, Mo?, Ks?, [], Fs).
 %% The types of the variables that have a motion.
@@ -247,7 +255,7 @@ ty_form_add(no, A, As, [A?|As?]).
 %% A constant of a type: any, or one that the type names.
 procedure ty_constant_items(XNames?, TDefs?, PItems?, PItems).
 ty_constant_items([], _, Is, Is?).
-ty_constant_items([N|Ns], Ts, I0, Is?) :- ground(N?), ground(Ts?) | ty_tag(N?, T), ty_reaches([N?], [], Ts?, A), ty_names_constants([N?], [], Ts?, Cs), ty_constants(Cs?, N?, T?, I2?, Is), ty_any_constant(A?, N?, T?, I1?, I2), ty_constant_items(Ns?, Ts?, I0?, I1).
+ty_constant_items([N|Ns], Ts, I0, Is?) :- ground(N?), ground(Ts?) | ty_tag(N?, T), ty_reaches([N?], [], Ts?, A), ty_names_constants([N?], [], Ts?, Cs), ty_constants(Cs?, N?, T_1?, I2?, Is), ty_any_constant(A?, N?, T_2?, I1?, I2), ty_constant_items(Ns?, Ts?, I0?, I1), ty_twice(T?, T_1, T_2).
 procedure ty_any_constant(XB?, Constant?, Constant?, PItems?, PItems).
 ty_any_constant(no, _, _, Is, Is?).
 ty_any_constant(yes, N, T, Is, [clause(tag_constant, [in(con(N?)), in(var('A_')), out(fn(may_tag, [fn(T?, [var('A_')])]))], [], [])|Is?]).
@@ -282,3 +290,6 @@ ty_form_items([a_name(_)|As], N, T, I0, Is?) :- ty_form_items(As?, N?, T?, I0?, 
 procedure ty_each_var(XNames?, XTerms).
 ty_each_var([], []).
 ty_each_var([N|Ns], [var(N?)|Us?]) :- ty_each_var(Ns?, Us).
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure ty_twice(Constant?, Constant, Constant).
+ty_twice(X, X?, X?) :- ground(X?) | true.

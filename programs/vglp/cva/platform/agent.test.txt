@@ -4,7 +4,7 @@
 exported procedure test_put_up(YesNo?, Owns).
 test_put_up(Said, Os?) :- test_state(z, is_operated, Said?, [], [e(alice, 1, 1)], S), put_up(S?, Os).
 procedure test_state(Agent?, Kind?, YesNo?, Agents?, Atts?, State).
-test_state(Me, Kd, U, Rv, No, st(who(Me?, Kd?, U?), [], pr([], [], [], [], 0, [], [att(e(alice, 1, 1), by_hand(z, alice), 1)], free, [], [], [], []), asks([], Rv?, [], No?, [], []), sched(0, [], 0, no, 1, mach([], [], stay)))).
+test_state(Me, Kd, U, Rv, No, st(who(Me?, Kd?, U?), [], pr([], [], [], [], 0, [], [att(e(alice, 1, 1), by_hand(z, alice), 1)], free, [], [], [], []), asks([], Rv?, [], No?, [], []), sched(0, [], 0, no, 1, mach([], [], stay), []))).
 %% At the undertaking the agent goal asks about each hello that came before it, and at a second answer undertake about none: Said is whether the person has undertaken before.
 exported procedure test_greetings(YesNo?, Abouts).
 test_greetings(Said, Qs?) :- test_state(alice, is_person, Said?, [bob], [], S0), test_state(alice, is_person, yes, [bob], [], S), greetings(person(undertake), S0?, S?, Qs).

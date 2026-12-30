@@ -25,6 +25,16 @@ MWords   ::= [] ; [MWord | MWords].
 Motion   ::= motion(Constant, MWords, Fields).
 Motions  ::= [] ; [Motion | Motions].
 %% The question of the proposer to a guard.
+%% The phrase of the atoms of a predicate that fit the patterns.  The agent is the variable 1.  The first that an atom fits is its phrase (the Calculus, "Atoms of a vocabulary").
+Phrase_of  ::= phrase_of(Constant, Pats, MWords).
+Phrases_of ::= [] ; [Phrase_of | Phrases_of].
+%% list_of(C, H, P, Ps): the list H of the contract C has the atoms of P that fit the patterns.
+List_of  ::= list_of(Constant, Constant, Constant, Pats).
+Lists_of ::= [] ; [List_of | Lists_of].
+%% Atoms, each as the words of its phrase, and a list of them with its contract and its name.
+Worded   ::= [] ; [Words | Worded].
+Listed   ::= listed(Constant, Constant, Worded).
+Listeds  ::= [] ; [Listed | Listeds].
 Approval_q  ::= question(Agent, Agent, Words).
 Approval_qs ::= [] ; [Approval_q | Approval_qs].
 %% The same of the button of an implication, for a volition: the proposer, the guard and the values as patterns, each value with the name of its variable.
@@ -48,7 +58,7 @@ Askeds   ::= [] ; [Asked | Askeds].
 Open_q   ::= open_q(Asked, Constant, Words).
 Open_qs  ::= [] ; [Open_q | Open_qs].
 %% A screen: whether the person has undertaken the contract, the atoms of the agent, the buttons, the volitions with a button Cancel, the declines, the refusals, the questions, the menu of the motions, and the names of the agents that the person made.
-Screen   ::= screen(YesNo, Store, Buttons, Vols, Decs, Refs, Open_qs, Motions, Nameds).
+Screen   ::= screen(YesNo, Store, Buttons, Vols, Decs, Refs, Open_qs, Motions, Nameds, Worded, Listeds).
 %% What the person does: a button is pressed with the values that it shows and those of its fields, where an agent that the act creates has a name.
 Tap      ::= undertakes ; presses(Constant, Values, Values) ; cancels(Vol) ; answers(Asked, YesNo).
 %% What the app reads: what the agent goal shows, an approval question, what the phone finds, a new key, the minute, and a tap.
@@ -84,8 +94,8 @@ Phone    ::= ph(Agents, Agents, Integer, Integer, Nameds).
 Auto     ::= auto(Vols, Wants, FoundAts, Stands, Stoods).
 App      ::= app(State, Phone, Auto, Askeds).
 
-%% The table of the buttons and the menu of the motions, for the agent.  The app makes them once, at its start.
-Table    ::= table(Btns, Motions).
+%% The table of the buttons, the menu of the motions, the phrases and the lists, for the agent.  The app makes them once, at its start.
+Table    ::= table(Btns, Motions, Phrases_of, Lists_of).
 %% What a screen is made of.  The app shows a screen only if this is not as in the last one.
 Key_s    ::= key_s(YesNo, Store, Vols, Decs, Refs, Phone, Auto, Askeds).
 %% app_goal(Events, Table, Key, App, Deeds): the app reads an event, gives the answers that it leads to, and shows a screen if no other event is there yet.  Key is that of the last screen.
@@ -102,7 +112,7 @@ procedure key_of(App?, Key_s).
 key_of(app(st(who(_, _, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), P, A, Qs), key_s(U?, St?, Ws?, De?, Rf?, P?, A?, Qs?)).
 %% The app of an agent at its start.
 procedure app_of(Agent?, Kind?, Events?, Deeds_a).
-app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), texts(Tx), app_looks(Lk?, [asks_to_undertake(Tx?), screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), app_starts(table(Bs?, Mn?), S0?, Xs?, S, D1).
+app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), texts(Tx), app_looks(Lk?, [asks_to_undertake(Tx?), screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), phrases(Ph), lists(Li), app_starts(table(Bs?, Mn?, Ph?, Li?), S0?, Xs?, S, D1).
 procedure app_looks(Looks?, Deeds_a?, Deeds_a).
 app_looks([], Ds, Ds?).
 app_looks([L|Ls], Ds, [L?|Es?]) :- app_looks(Ls?, Ds?, Es).
@@ -130,7 +140,7 @@ reads(taps(answers(Q, B)), _, app(S, P, A, Qs), app(S?, P?, A?, Q1?), [approves(
 reads(taps(presses(N, Sh, Fs)), T, A, A1?, Ds?, D1) :- btns_of(T?, Bs), presses(Bs?, N?, Sh?, Fs?, A?, A1, Ds, D1?).
 reads(_, _, A, A?, Ds?, Ds) :- otherwise | true.
 procedure btns_of(Table?, Btns).
-btns_of(table(Bs, _), Bs?).
+btns_of(table(Bs, _, _, _), Bs?).
 procedure me_of_app(App?, Agent).
 me_of_app(app(st(who(Me, _, _), _, _, _, _), _, _, _), Me?).
 %% A question on an attempt is open while the attempt is in the record of the agent; and one on a hello until its answer.
@@ -210,8 +220,8 @@ stands_on(N, [_|Ss], B?) :- otherwise | stands_on(N?, Ss?, B).
 procedure presses(Btns?, Constant?, Values?, Values?, App?, App, Deeds_a, Deeds_a?).
 presses([], _, _, _, A, A?, Ds?, Ds).
 presses([btn(_, N, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(Cs?), ground(Sh?), ground(S?), integer(Se?), ground(Mi?) |
-    makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, ground_twice(U1?, U3, U4), wish_of(Cs?, Sh?, U3?, S?, Mi?, Se1?, no, Is), met_field(Fs?, U2?, Q),
-    wished_or(Is?, I1, M?, Cs?, Sh?, U4?, S?, Mi?, Se1?, Ds, D0?), pressed_1(I1?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1?, Nm?), A?, Qs?), A1, D0, D1?).
+    makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, ground_twice(U1?, U3, U4), wish_of(Cs?, Sh?, U3?, S?, Mi?, Se1_1?, no, Is), met_field(Fs?, U2?, Q),
+    wished_or(Is?, I1, M?, Cs?, Sh?, U4?, S?, Mi?, Se1_2?, Ds, D0?), pressed_1(I1?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1_3?, Nm?), A?, Qs?), A1, D0, D1?), int_twice(Se1?, Se1_1, Se1_r1), int_twice(Se1_r1?, Se1_2, Se1_3).
 presses([_|Bs], M, Sh, Vs, A, A1?, Ds?, D1) :- otherwise | presses(Bs?, M?, Sh?, Vs?, A?, A1, Ds, D1?).
 procedure wished_or(Vols?, Vols, Constant?, ActCases?, Values?, Values?, State?, Integer?, Integer?, Deeds_a, Deeds_a?).
 wished_or([], [], I, Cs, Sh, Vs, S, M, N, Ds?, D1) :- lacks_of(I?, Cs?, Sh?, Vs?, S?, M?, N?, Ds, D1?).
@@ -361,7 +371,7 @@ stands_now(S, T, P, auto(Rq, Wa, Fo, Sd, So), A1?, Ds?, D2) :- otherwise, ground
 procedure wants_true(Wants?, Btns?, Stands?, State?, Phone?, Wants).
 wants_true([], _, _, _, _, []).
 wants_true([want(Q, I, none)|Ws], Bs, Sd, S, P, [want(Q?, I?, none)|Vs?]) :- wants_true(Ws?, Bs?, Sd?, S?, P?, Vs).
-wants_true([want(Q, I, N)|Ws], Bs, Sd, S, P, Vs?) :- N? =?\= none, ground(Q?), ground(I?), ground(Bs?), ground(Sd?), ground(S?), ground(P?) | holds_yet(N?, [Q?], I?, Bs?, Sd?, S?, P?, B), wants_true_1(B?, want(Q?, I?, N?), V1?, Vs), wants_true(Ws?, Bs?, Sd?, S?, P?, V1).
+wants_true([want(Q, I, N)|Ws], Bs, Sd, S, P, Vs?) :- N? =?\= none, ground(Q?), ground(I?), ground(Bs?), ground(Sd?), ground(S?), ground(P?), ground(N?) | holds_yet(N?, [Q?], I?, Bs?, Sd?, S?, P?, B), wants_true_1(B?, want(Q?, I?, N?), V1?, Vs), wants_true(Ws?, Bs?, Sd?, S?, P?, V1).
 procedure wants_true_1(YesNo?, Want?, Wants?, Wants).
 wants_true_1(yes, W, Ws, [W?|Ws?]).
 wants_true_1(no, _, Ws, Ws?).
@@ -446,8 +456,44 @@ by_app(of(_), _, _, no).
 
 %% --- The screen -------------------------------------------------------------
 procedure screen_of(App?, Table?, Screen).
-screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), ph(_, _, _, _, Nm), _, Qs), table(Rs, Mn), screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?)) :- ground(Me?), ground(St?), ground(Mn?) |
-    offered(Rs?, Me?, Kd?, St?, Bs), open_words(Qs?, Me?, [[Me?]|Rs1?], Mn?, Os), all_rows(St?, Rs1).
+screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), ph(_, _, _, _, Nm), _, Qs), table(Rs, Mn, Ph, Li), screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, As?, Ls?)) :- ground(Me?), ground(Kd?), ground(St?), ground(Mn?), ground(Ph?) |
+    offered(Rs?, Me?, Kd?, St?, Bs), all_rows(St?, Rs1), rows_twice([[Me?]|Rs1?], Kn, Kn1), open_words(Qs?, Me?, Kn?, Mn?, Os), with_person(Kd?, St?, St1), says_with(Me?, Kn1?, Mn?, Ph?, Li?, St1?, As, Ls).
+procedure rows_twice(Rows?, Rows, Rows).
+rows_twice(Rs, Rs?, Rs?) :- ground(Rs?) | true.
+%% The atoms of the agent, with that by which it is a person.
+procedure with_person(Kind?, Store?, Store).
+with_person(is_person, St, [rel(person, [[]])|St?]).
+with_person(Kd, St, St?) :- Kd? =?\= is_person | true.
+%% The words of the atoms of the state, and those of each list.
+procedure says_with(Agent?, Rows?, Motions?, Phrases_of?, Lists_of?, Store?, Worded, Listeds).
+says_with(Me, Kn, Mn, Ph, Li, St, As?, Ls?) :- ground(Me?), ground(Kn?), ground(Mn?), ground(Ph?), ground(St?) | atoms_worded(St?, Me?, Kn?, Mn?, Ph?, As), lists_worded(Li?, St?, Me?, Kn?, Mn?, Ph?, Ls).
+procedure atoms_worded(Store?, Agent?, Rows?, Motions?, Phrases_of?, Worded).
+atoms_worded([], _, _, _, _, []).
+atoms_worded([rel(P, Rs)|St], Me, Kn, Mn, Ph, As?) :- ground(Me?), ground(Kn?), ground(Mn?), ground(Ph?) | atoms_worded(St?, Me?, Kn?, Mn?, Ph?, A1), rows_worded(Rs?, P?, Me?, Kn?, Mn?, Ph?, A1?, As).
+procedure rows_worded(Rows?, Constant?, Agent?, Rows?, Motions?, Phrases_of?, Worded?, Worded).
+rows_worded([], _, _, _, _, _, As, As?).
+rows_worded([R|Rs], P, Me, Kn, Mn, Ph, A0, [Ws?|As?]) :- ground(P?), ground(Me?), ground(Kn?), ground(Mn?), ground(Ph?) | atom_words(Ph?, P?, R?, Me?, W0), phrased(W0?, Kn?, Mn?, Ws), rows_worded(Rs?, P?, Me?, Kn?, Mn?, Ph?, A0?, As).
+procedure atom_words(Phrases_of?, Constant?, Values?, Agent?, Words).
+atom_words([], P, _, _, [word(P?)]).
+atom_words([phrase_of(Q, Ps, Ms)|Ph], P, R, Me, Ws?) :- Q? =?= P?, ground(P?), ground(R?), ground(Me?) | fits(Ps?, R?, [b(1, Me?)], F), atom_words_1(F?, Ms?, Ph?, P?, R?, Me?, Ws).
+atom_words([_|Ph], P, R, Me, Ws?) :- otherwise | atom_words(Ph?, P?, R?, Me?, Ws).
+procedure atom_words_1(Fit?, MWords?, Phrases_of?, Constant?, Values?, Agent?, Words).
+atom_words_1(fit(E), Ms, _, _, _, _, Ws?) :- holes_at(Ms?, E?, Ws).
+atom_words_1(no_fit, _, Ph, P, R, Me, Ws?) :- atom_words(Ph?, P?, R?, Me?, Ws).
+procedure holes_at(MWords?, Env?, Words).
+holes_at([], _, []).
+holes_at([word(C)|Ms], E, [word(C?)|Ws?]) :- holes_at(Ms?, E?, Ws).
+holes_at([hole(K)|Ms], E, [W?|Ws?]) :- ground(E?) | value_of(K?, E?, B), word_bound(B?, '', W), holes_at(Ms?, E?, Ws).
+procedure lists_worded(Lists_of?, Store?, Agent?, Rows?, Motions?, Phrases_of?, Listeds).
+lists_worded([], _, _, _, _, _, []).
+lists_worded([list_of(C, H, P, Ps)|Li], St, Me, Kn, Mn, Ph, [listed(C?, H?, As?)|Ls?]) :- ground(P?), ground(St?), ground(Me?), ground(Kn?), ground(Mn?), ground(Ph?) |
+    rows(P?, St?, R0), rows_that_fit(R0?, Ps?, Me?, Rs), rows_worded(Rs?, P?, Me?, Kn?, Mn?, Ph?, [], As), lists_worded(Li?, St?, Me?, Kn?, Mn?, Ph?, Ls).
+procedure rows_that_fit(Rows?, Pats?, Agent?, Rows).
+rows_that_fit([], _, _, []).
+rows_that_fit([R|Rs], Ps, Me, Ss?) :- ground(R?), ground(Ps?), ground(Me?) | fits(Ps?, R?, [b(1, Me?)], F), rows_that_fit(Rs?, Ps?, Me?, S1), row_if(F?, R?, S1?, Ss).
+procedure row_if(Fit?, Values?, Rows?, Rows).
+row_if(no_fit, _, Rs, Rs?).
+row_if(fit(_), R, Rs, [R?|Rs?]).
 %% The buttons: one for all the ways of an act with the same values of its needed variables, and one for two with one title and the same fields that request the same volitions: the first of them.
 procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered(Rs, Me, Kd, St, Bs?) :- offered_1(Rs?, Me?, Kd?, St?, [], Bs).

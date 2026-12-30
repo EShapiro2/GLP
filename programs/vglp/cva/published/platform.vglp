@@ -903,43 +903,52 @@ request_cands(nopart, _, _, _, _, rq([], no, no)).
 %% The request of a guard of a guarded part with no opener to its own machine is its approval, which stands until the transaction is taken or refused: a proposer of the part proposes it (guarding_parts), and any other guard, whose yes to the question of a hello is its will, held as its request (vGLP 0b51a60, Section 5.4, "The compilation": "the person's yes is their will for the acquaintance with Q, which the agent goal holds, and by which it answers yes, without asking again, the approval question that the start of the proposer's attempt raises; on their no it does nothing"), votes on its attempt without asking its person ("a guard whose approval stands votes without asking its person", Section 3.2, "The protocol").
 request_cands(part(pt(_, G, proposed(_))), I, _, C, St, rq(Cs?, Bz?, RdN?)) :- ground(G?), ground(I?), ground(C?), ground(St?) |
     st_id(St?, Id),
-    mem(Id?, G?, Gd),
+    duplicate(Id?, Ida, Idb, Idc),
+    mem(Ida?, G?, Gd),
+    duplicate(Gd?, Gda, Gdb, Gdc),
     free_i(I?, St?, Fr),
+    duplicate(Fr?, Fra, Frb),
     st_ms(St?, S),
-    part_dom(C?, Id?, S?, Dm),
+    part_dom(C?, Idb?, S?, Dm),
+    duplicate(Dm?, Dma, Dmb),
     self_request(I?, St?, NPd),
-    and(Gd?, Fr?, B1),
-    and(B1?, Dm?, B2),
+    and(Gda?, Fra?, B1),
+    and(B1?, Dma?, B2),
     and(B2?, NPd?, B),
-    self_cand(B?, C?, Id?, Cs),
-    neg(Fr?, NFr),
-    and(Gd?, NFr?, Bz),
-    and(Gd?, Dm?, RdN).
+    self_cand(B?, C?, Idc?, Cs),
+    neg(Frb?, NFr),
+    and(Gdb?, NFr?, Bz),
+    and(Gdc?, Dmb?, RdN).
 request_cands(part(pt(_, G, opener(O))), _, N, C, St, rq(Cs?, Bz?, RdN?)) :-
-    ground(G?), ground(N?), ground(C?), ground(St?) |
+    ground(G?), ground(N?), ground(C?), ground(St?), ground(O?) |
     st_id(St?, Id),
-    mem(Id?, G?, Gd),
-    same(O?, Id?, Me),
-    neg(Me?, NMe),
+    duplicate(Id?, Ida, Idb, Idc, Idd),
+    mem(Ida?, G?, Gd),
+    duplicate(Gd?, Gda, Gdb),
+    same(O?, Idb?, Me),
+    duplicate(Me?, Mea, Meb),
+    neg(Mea?, NMe),
     free_rho(N?, St?, Fr),
+    duplicate(Fr?, Fra, Frb),
     st_ms(St?, S),
-    part_dom(C?, Id?, S?, Rd),
+    part_dom(C?, Idc?, S?, Rd),
     st_app(St?, Ap),
     app_recs(Ap?, Rc),
     pending_request(rho(N?), Rc?, Pd),
     neg(Pd?, NPd),
     known_st(O?, St?, Kn),
-    and(Gd?, NMe?, B1),
-    and(B1?, Fr?, B2),
+    and(Gda?, NMe?, B1),
+    duplicate(B1?, B1a, B1b),
+    and(B1a?, Fra?, B2),
     and(B2?, Rd?, B3),
     and(B3?, NPd?, B4),
     and(B4?, Kn?, B),
     rho_cand(B?, N?, O?, Cs),
-    neg(Fr?, NFr),
-    and(B1?, NFr?, Bz),
-    or(Gd?, Me?, GO),
+    neg(Frb?, NFr),
+    and(B1b?, NFr?, Bz),
+    or(Gdb?, Meb?, GO),
     st_ms(St?, S2),
-    part_dom(C?, Id?, S2?, Dm),
+    part_dom(C?, Idd?, S2?, Dm),
     and(GO?, Dm?, RdN).
 procedure rho_cand(YesNo?, Proposal?, Peer?, RCands).
 rho_cand(yes, N, O, [rc(rho(N?), O?)]).
@@ -1972,11 +1981,12 @@ part_cands([], _, _, []).
 part_cands([P|Ps], I, V, Cs?) :- ground(P?), ground(I?), ground(V?) |
     may_propose(I?, P?, V?, B1),
     v_id(V?, Id),
+    duplicate(Id?, Ida, Idb),
     v_ms(V?, S),
-    part_dom(P?, Id?, S?, B2),
+    part_dom(P?, Ida?, S?, B2),
     and(B1?, B2?, B12),
     v_recs(V?, R),
-    recs_unready(R?, I?, P?, Id?, U),
+    recs_unready(R?, I?, P?, Idb?, U),
     neg(U?, Nu),
     and(B12?, Nu?, B),
     part_cands(Ps?, I?, V?, Cs1),
@@ -2049,13 +2059,14 @@ procedure guard_cands1(Apprs?, Apprs?, V?, Cands).
 guard_cands1([], _, _, []).
 guard_cands1([ap(I, F)|Is], All, V, Cs?) :- ground(I?), ground(F?), ground(All?), ground(V?) |
     v_id(V?, Id),
+    duplicate(Id?, Ida, Idb),
     v_ms(V?, S),
     info_parts(I?, Pts),
-    guarding_parts(Pts?, Id?, Ps0),
+    guarding_parts(Pts?, Ida?, Ps0),
     approval_parts(F?, I?, Ps0?, Ps),
     only_standing(F?, I?, All?, So),
     v_recs(V?, R),
-    guard_cands2(Ps?, So?, I?, Id?, S?, R?, V?, Cs1),
+    guard_cands2(Ps?, So?, I?, Idb?, S?, R?, V?, Cs1),
     guard_cands1(Is?, All?, V?, Cs2),
     app(Cs1?, Cs2?, Cs).
 %% Whether every approval of the class I pending at the agent is standing: this one is, and no request or answer yes of the class is among the approvals (vGLP 1d84a35, Definition "Proposing", Propose: "where every approval of [t] pending at p is standing").
@@ -2289,30 +2300,33 @@ procedure ready_cands1(Recs?, Recs?, V?, St?, Cands?, Cands, St).
 ready_cands1([], _, _, St, Cs, Cs?, St?).
 ready_cands1([voted(At, no)|Rs], R, V, St, Acc, Cs?, St2?) :- ground(At?), ground(R?), ground(V?) |
     v_id(V?, Id),
+    duplicate(Id?, Ida, Idb),
     attempt_id(At?, P),
-    same(P?, Id?, Own),
+    duplicate(P?, Pa, Pb),
+    same(Pa?, Ida?, Own),
     mem(answered(At?, no), R?, Dc),
     mem(readied(At?), R?, Rd),
     v_kn(V?, Kv),
-    known_kn(P?, Kv?, Kn),
+    known_kn(Pb?, Kv?, Kn),
     or(Own?, Dc?, X1),
     or(X1?, Rd?, X2),
     neg(X2?, Y1),
     and(Y1?, Kn?, Go),
-    ready_go(Go?, At?, Id?, V?, St?, Acc?, Acc1, St1),
+    ready_go(Go?, At?, Idb?, V?, St?, Acc?, Acc1, St1),
     ready_cands1(Rs?, R?, V?, St1?, Acc1?, Cs, St2).
 %% And of each attempt of another's the agent voted yes on that its initiator refused on its condition, unmet(At, N), once the agent has committed an attempt since, commits above N (vGLP 566c186, Definition "Proposing", Ready: "or i refused alpha on its condition and p has committed an attempt since").
 ready_cands1([unmet(At, N)|Rs], R, V, St, Acc, Cs?, St2?) :- ground(At?), ground(R?), ground(V?), integer(N?) |
     v_id(V?, Id),
     attempt_id(At?, P),
-    same(P?, Id?, Own),
+    duplicate(P?, Pa, Pb),
+    same(Pa?, Id?, Own),
     neg(Own?, Other),
     mem(readied(At?), R?, Rd),
     neg(Rd?, Nr),
     commits_of(R?, M),
     since(M?, N?, Sn),
     v_kn(V?, Kv),
-    known_kn(P?, Kv?, Kn),
+    known_kn(Pb?, Kv?, Kn),
     and(Other?, Nr?, X1),
     and(X1?, Sn?, X2),
     and(X2?, Kn?, Go),
@@ -2585,9 +2599,10 @@ dispatch_own(take(wd(_, B), sub(I)), Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approva
     put_all(Ms?, Out, Out1?),
     next(write_own, no, Ap0?, Ls?, In?, Ans, Thr, Out1, Ow, Approvals?, H?, St2?).
 dispatch_own(take(ip(Q, R), pair), Ap0, Ls, In, Ans?, Thr?,
-        [msg(Q?, intro(Id?, R?)), msg(R?, intro(Id?, Q?))|Out?], Ow?, Approvals, H, St) :-
+        [msg(Q?, intro(Ida?, R?)), msg(R?, intro(Idb?, Q?))|Out?], Ow?, Approvals, H, St) :-
     ground(Q?), ground(R?), ground(St?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb),
     introduce_effect(Q?, R?, St?, St1),
     next(write_own, no, Ap0?, Ls?, In?, Ans, Thr, Out, Ow, Approvals?, H?, St1?).
 dispatch_own(take(rd(At), sub(_)), Ap0, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-
@@ -2752,15 +2767,17 @@ set_wait(K, D, [X|Ws], [X?|Ws1?]) :- otherwise | set_wait(K?, D?, Ws?, Ws1).
 procedure propose_effect(Info?, Class?, Names?, St?, Sends, Outputs, St).
 propose_effect(I, P, Nm, St, Ss?, Ns?, St1?) :- ground(I?), ground(P?), ground(Nm?), ground(St?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb),
     st_app(St?, Ap),
     app_count(Ap?, K),
     K1 := K? + 1,
+    duplicate(K1?, K1a, K1b),
     st_ix(St?, Ix),
-    rank_of(I?, P?, Ix?, K1?, Pi, Ix1),
+    rank_of(I?, P?, Ix?, K1a?, Pi, Ix1),
     set_ix(St?, Ix1?, St0),
     st_ms(St?, S),
-    part_dom(P?, Id?, S?, Dm),
-    propose_app(Dm?, I?, attempt(Id?, K1?, Pi?, P?, Nm?), St0?, Ss, Ns, St1).
+    part_dom(P?, Ida?, S?, Dm),
+    propose_app(Dm?, I?, attempt(Idb?, K1b?, Pi?, P?, Nm?), St0?, Ss, Ns, St1).
 %% The rank of the attempt: that of the agent's last attempt of the part P where it recorded that one wounded, and its number K1 otherwise (Definition "Proposing", Propose).  The index holds the agent's own attempts recorded wounded that are the last it proposed of their parts (spend); the one of the part P, if any, is the last of P, and leaves the index, the attempt proposed now being the last of P.
 procedure rank_of(Info?, Class?, Ix?, Integer?, Integer, Ix).
 rank_of(I, P, ix(Tr, Wl, In, Ic), K1, Pi?, ix(Tr?, Wl1?, In?, Ic?)) :- integer(K1?) |
@@ -2782,10 +2799,11 @@ wl_take1(no, A, As, I, P, [A?|As1?], L?) :- wl_take(As?, I?, P?, As1, L).
 procedure propose_app(YesNo?, Info?, Attempt?, St?, Sends, Outputs, St).
 propose_app(yes, I, At, St, Ss?, [], St1?) :- ground(I?), ground(At?), ground(St?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb),
     voters_at(I?, At?, Q),
-    only_me(Q?, Id?, One),
+    only_me(Q?, Ida?, One),
     st_app(St?, Ap),
-    propose_go(One?, I?, At?, Id?, Ap?, Ss, Ap1),
+    propose_go(One?, I?, At?, Idb?, Ap?, Ss, Ap1),
     set_app(St?, Ap1?, St1).
 propose_app(no, I, At, St, Ss?, Ns?, St1?) :- ground(At?), ground(St?) |
     st_id(St?, Id),
@@ -2800,7 +2818,7 @@ procedure propose_go(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
 %% An attempt of one participant: its readings chosen at its Propose, the first of the agent's state, recorded chose(At, W), and its effect under them (vGLP 566c186, Definition "Proposing", Propose: "where alpha has no other participant, records chose(alpha, w) for a reading w of s").
 %% An attempt with recipients whose one voter is the agent: they are told its transaction, the commit with those readings (IVMAT a9d6e0b, Section 3, Decide; Section 5).
 propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :-
-    ground(I?), ground(At?), ground(R?), ground(S?) |
+    ground(I?), ground(At?), ground(R?), ground(S?), ground(Id?) |
     tell_sole(I?, At?, Id?, S?, Ss),
     attempt_k(At?, K),
     attempt_class(At?, P),
@@ -2816,7 +2834,7 @@ propose_go(yes, I, At, Id, app(S, _, L, R), Ss?, app(S1?, K?, L?, R2?)) :-
     bump_commits(R0?, R00),
     end_approvals(I?, Id?, [closed(At?), voted(At?, yes), chose(At?, W2?)|R00?], R2, _).
 propose_go(no, I, At, Id, app(S, _, L, R), Ss?, app(S?, K?, [At?|L?], [voted(At?, yes)|R0?])) :-
-    ground(At?), ground(I?) |
+    ground(At?), ground(I?), ground(Id?) |
     attempt_k(At?, K),
     attempt_class(At?, P),
     drop_unable(I?, P?, Id?, R?, R0),
@@ -2906,13 +2924,14 @@ same_part_if(yes, I, C, P, Sm?) :- same_part(I?, C?, P?, Sm).
 procedure refuse_at_once(Info?, Attempt?, Reason?, St?, Sends, Outputs, St).
 refuse_at_once(I, At, D, St, Ss?, Ns?, St2?) :- ground(I?), ground(At?), ground(D?), ground(St?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb, Idc, Idd),
     voters_at(I?, At?, Q),
-    tell(Q?, Id?, outcome(At?, abort(Id?, D?)), Ss),
+    tell(Q?, Ida?, outcome(At?, abort(Idb?, D?)), Ss),
     st_app(St?, Ap),
     attempt_names(At?, Nm1),
-    refuse_app(Nm1?, I?, At?, Id?, Ap?, En, Ap1),
+    refuse_app(Nm1?, I?, At?, Idc?, Ap?, En, Ap1),
     attempt_class(At?, P),
-    ended_notice(En?, P?, Id?, D?, Ns),
+    ended_notice(En?, P?, Idd?, D?, Ns),
     set_app(St?, Ap1?, St1),
     st_held(St?, Hd),
     attempt_names(At?, Nm2),
@@ -2963,7 +2982,7 @@ refusal(unable, no(unable)).
 refusal(unable(Ls, Hs, Us), no(unable(Ls?, Hs?, Us?))).
 procedure vote_no(Info?, Attempt?, Peer?, Reason?, App?, Sends, Outputs, App).
 vote_no(I, At, Id, D, app(S, K, L, R), [to(P?, vote(At?, V?))], Ns?, app(S?, K?, L?, R2?)) :-
-    ground(At?), ground(D?), ground(R?) |
+    ground(At?), ground(D?), ground(R?), ground(Id?) |
     refusal(D?, V),
     attempt_id(At?, P),
     attempt_class(At?, C),
@@ -3017,13 +3036,13 @@ max_int(A, B, B?) :- A? < B? | true.
 procedure start_app1(YesNo?, Info?, Attempt?, Peer?, YesNo?, YesNo?, App?, Sends, ApprovalRes, Outputs, App).
 start_app1(yes, _, _, _, _, _, Ap, [], noapproval, [], Ap?).
 start_app1(no, I, At, Id, Mi, En, Ap, Ss?, Cr?, Ns?, Ap1?) :-
-    ground(At?), ground(Ap?) |
+    ground(At?), ground(Ap?), ground(Id?) |
     app_state(Ap?, S),
     attempt_class(At?, C),
     part_dom(C?, Id?, S?, Rd),
     start_app2(Rd?, I?, At?, Id?, Mi?, En?, Ap?, Ss, Cr, Ns, Ap1).
 procedure start_app2(YesNo?, Info?, Attempt?, Peer?, YesNo?, YesNo?, App?, Sends, ApprovalRes, Outputs, App).
-start_app2(no, I, At, Id, _, _, Ap, Ss?, noapproval, Ns?, Ap1?) :- ground(At?), ground(Ap?) |
+start_app2(no, I, At, Id, _, _, Ap, Ss?, noapproval, Ns?, Ap1?) :- ground(At?), ground(Ap?), ground(Id?) |
     app_state(Ap?, S),
     attempt_class(At?, C),
     unable_reason(C?, Id?, S?, D),
@@ -3034,7 +3053,7 @@ start_app2(yes, I, At, Id, Mi, En, Ap, Ss?, Cr?, Ns?, Ap1?) :- ground(At?) |
 procedure start_app3(Mine?, YesNo?, Info?, Attempt?, Peer?, App?, Sends, ApprovalRes, Outputs, App).
 start_app3(mine(_, _), En, I, At, Id, Ap, Ss?, noapproval, Ns?, Ap1?) :-
     start_named(En?, I?, At?, Id?, Ap?, Ss, Ns, Ap1).
-start_app3(notmine, _, I, At, Id, Ap, Ss?, Cr?, Ns?, Ap1?) :- ground(I?), ground(At?), ground(Ap?) |
+start_app3(notmine, _, I, At, Id, Ap, Ss?, Cr?, Ns?, Ap1?) :- ground(I?), ground(At?), ground(Ap?), ground(Id?) |
     asked_by(At?, Id?, Ak),
     app_recs(Ap?, R),
     attempt_names(At?, Nm),
@@ -3122,7 +3141,7 @@ vote_effect(I, At, St, Ss?, Ns?, St1?) :- ground(St?) |
     vote_app0(I?, At?, Id?, Ap?, Ss, Ns, Ap1),
     set_app(St?, Ap1?, St1).
 procedure vote_app0(Info?, Attempt?, Peer?, App?, Sends, Outputs, App).
-vote_app0(I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) |
+vote_app0(I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?), ground(Id?) |
     app_recs(Ap?, R),
     answer_of(At?, R?, YN),
     app_state(Ap?, S),
@@ -3131,7 +3150,7 @@ vote_app0(I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) |
     vote_on(YN?, Dm?, I?, At?, Id?, Ap?, Ss, Ns, Ap1).
 procedure vote_on(YesNo?, YesNo?, Info?, Attempt?, Peer?, App?, Sends, Outputs, App).
 vote_on(yes, yes, _, At, Id, Ap, Ss?, [], Ap1?) :- vote_yes_app(At?, Id?, Ap?, Ss, Ap1).
-vote_on(yes, no, I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?) |
+vote_on(yes, no, I, At, Id, Ap, Ss?, Ns?, Ap1?) :- ground(At?), ground(Ap?), ground(Id?) |
     app_state(Ap?, S),
     attempt_class(At?, C),
     unable_reason(C?, Id?, S?, D),
@@ -3356,16 +3375,17 @@ held_keep(yes, G, R, [G?|R?]).
 held_keep(no, _, R, R?).
 %% The refusal on a no, or on the condition with the agent itself as refuser (Definition "Deciding", Tally).
 procedure tally_no(Info?, Attempt?, Peer?, Reason?, St?, Sends, Outputs, St).
-tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?) |
+tally_no(I, At, F, D, St, Ss?, Ns?, St3?) :- ground(I?), ground(At?), ground(D?), ground(St?), ground(F?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb, Idc, Idd),
     voters_at(I?, At?, Q),
-    tell(Q?, Id?, outcome(At?, abort(F?, D?)), Ss),
+    tell(Q?, Ida?, outcome(At?, abort(F?, D?)), Ss),
     st_app(St?, Ap),
     app_recs(Ap?, R),
     attempt_class(At?, C),
-    guards_part(C?, Id?, Gd),
-    unable_rec(D?, At?, F?, Id?, R?, R0),
-    guard_ends(Gd?, I?, Id?, [closed(At?), got(At?, F?, V?)|R0?], R1, En),
+    guards_part(C?, Idb?, Gd),
+    unable_rec(D?, At?, F?, Idc?, R?, R0),
+    guard_ends(Gd?, I?, Idd?, [closed(At?), got(At?, F?, V?)|R0?], R1, En),
     refusal(D?, V),
     attempt_class(At?, C2),
     ended_notice(En?, C2?, F?, D?, Ns),
@@ -3403,19 +3423,20 @@ ready_effect(At, St, [to(P?, ready(At?))], St1?) :- ground(At?), ground(St?) |
 procedure commit_effect(Info?, Attempt?, St?, Sends, Nets, St).
 commit_effect(I, At, St, Ss?, Ms?, St2?) :- ground(I?), ground(At?), ground(St?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb, Idc, Idd, Ide),
     st_app(St?, Ap),
-    commit_app(I?, At?, Id?, Ap?, Ss, Ap1),
-    commit_pairs(I?, Id?, Ps1),
+    commit_app(I?, At?, Ida?, Ap?, Ss, Ap1),
+    commit_pairs(I?, Idb?, Ps1),
     attempt_class(At?, P),
-    iota_known(P?, Id?, St?, Ps2),
+    iota_known(P?, Idc?, St?, Ps2),
     app(Ps1?, Ps2?, Ps0),
     dedup(Ps0?, Ps),
     st_ix(St?, Ix),
     ix_intros(Ix?, In),
-    commit_intros(Ps?, Id?, In?, Ap1?, Ms, Ap2),
+    commit_intros(Ps?, Idd?, In?, Ap1?, Ms, Ap2),
     set_app(St?, Ap2?, St1),
     st_held(St?, Hd),
-    drop_held_class(Hd?, I?, Id?, Hd1),
+    drop_held_class(Hd?, I?, Ide?, Hd1),
     set_held(St1?, Hd1?, St2).
 %% The pairs of the participants of the attempt other than the agent, those of its class (Definition "Attempt"), each pr(Q, R), Q preceding R in the order of identifiers, as Introduce peers forms its pairs (intro_cands).
 procedure commit_pairs(Info?, Peer?, Pairs).
@@ -3428,7 +3449,7 @@ commit_pairs(I, Id, Ps?) :- ground(I?) |
 %% Each pair not recorded introduced: intro(R) to Q and intro(Q) to R, and introduced(Q, R) recorded (introduce_app).
 procedure commit_intros(Pairs?, Peer?, Recs?, App?, Nets, App).
 commit_intros([], _, _, Ap, [], Ap?).
-commit_intros([pr(Q, R)|Ps], Id, In, Ap, Ms?, Ap2?) :- ground(Q?), ground(R?), ground(In?), ground(Ap?) |
+commit_intros([pr(Q, R)|Ps], Id, In, Ap, Ms?, Ap2?) :- ground(Q?), ground(R?), ground(In?), ground(Ap?), ground(Id?) |
     app_recs(Ap?, Rc),
     mem(introduced(Q?, R?), Rc?, D1),
     mem(introduced(Q?, R?), In?, D2),
@@ -3631,10 +3652,11 @@ abort_own(I, At, Id, app(S, K, L, R), Ss?,
 procedure wound_effect(Info?, Attempt?, St?, Sends, St).
 wound_effect(I, B, St, Ss?, St1?) :- ground(I?), ground(B?), ground(St?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb),
     st_app(St?, Ap),
     attempt_id(B?, P),
-    same(P?, Id?, Own),
-    wound_app(Own?, I?, B?, Id?, Ap?, Ss, Ap1),
+    same(P?, Ida?, Own),
+    wound_app(Own?, I?, B?, Idb?, Ap?, Ss, Ap1),
     set_app(St?, Ap1?, St1).
 procedure wound_app(YesNo?, Info?, Attempt?, Peer?, App?, Sends, App).
 wound_app(yes, I, B, Id, Ap, Ss?, Ap1?) :- abort_own(I?, B?, Id?, Ap?, Ss, Ap1).
@@ -3678,17 +3700,18 @@ all_yes2(yes, Ps, At, Id, R, B?) :- all_yes1(Ps?, At?, Id?, R?, B).
 procedure outcome_effect(Info?, Attempt?, Decision?, St?, Outputs, Nets, St).
 outcome_effect(I, At, Z, St, Ns?, Ms?, St2?) :- ground(I?), ground(At?), ground(Z?), ground(St?) |
     st_id(St?, Id),
+    duplicate(Id?, Ida, Idb, Idc),
     st_app(St?, Ap),
     st_req(At?, St?, Mi, En),
-    outcome_app(I?, At?, Z?, Id?, Mi?, En?, Ap?, Ns, Ap1),
-    outcome_intros(Z?, At?, Id?, St?, Ap1?, Ms, Ap2),
+    outcome_app(I?, At?, Z?, Ida?, Mi?, En?, Ap?, Ns, Ap1),
+    outcome_intros(Z?, At?, Idb?, St?, Ap1?, Ms, Ap2),
     set_app(St?, Ap2?, St1),
     st_held(St?, Hd),
-    outcome_held(Z?, I?, Id?, Hd?, Hd1),
+    outcome_held(Z?, I?, Idc?, Hd?, Hd1),
     set_held(St1?, Hd1?, St2).
 %% On a commit, the introduction rule's pairs of the attempt's part at the agent, both known and not recorded introduced, introduced as Commit introduces them (vGLP 613ee8d, Definition "Introduction Rule, Introduce Peers": "Commit, and Outcome on a commit, of an attempt of [t]_j at p add the same messages and record"); on an abort or a yield, none.
 procedure outcome_intros(Decision?, Attempt?, Peer?, St?, App?, Nets, App).
-outcome_intros(commit(_), At, Id, St, Ap, Ms?, Ap1?) :- ground(At?), ground(St?) |
+outcome_intros(commit(_), At, Id, St, Ap, Ms?, Ap1?) :- ground(At?), ground(St?), ground(Id?) |
     attempt_class(At?, P),
     iota_known(P?, Id?, St?, Ps),
     st_ix(St?, Ix),
@@ -3699,7 +3722,7 @@ outcome_intros(yield, _, _, _, Ap, [], Ap?).
 procedure outcome_app(Info?, Attempt?, Decision?, Peer?, YesNo?, YesNo?, App?, Outputs, App).
 %% On a commit, the effect under the readings it carries (vGLP 566c186, Definition "Deciding", Outcome: "s := f(s, w) if z = commit, w the readings it carries").
 outcome_app(I, At, commit(W), Id, _, _, app(S, K, L, R), [], app(S1?, K?, L1?, R1?)) :-
-    ground(I?), ground(At?), ground(R?) |
+    ground(I?), ground(At?), ground(R?), ground(Id?) |
     attempt_class(At?, P),
     apply_part(P?, Id?, S?, W?, S1),
     release(L?, At?, L1),
@@ -3741,7 +3764,7 @@ abort_ends(request(Rr, K), Mi, Ed, _, _, _, R, R2?, En?) :- ground(Rr?), integer
     answers_named(R?, Rr?, K?, R?, Es),
     end_all(Es?, R1?, R2, En2),
     or(En1?, En2?, En).
-abort_ends(none, _, _, I, At, Id, R, R1?, En?) :- ground(At?), ground(R?) |
+abort_ends(none, _, _, I, At, Id, R, R1?, En?) :- ground(At?), ground(R?), ground(Id?) |
     attempt_class(At?, C),
     guards_part(C?, Id?, Gd),
     mem(voted(At?, yes), R?, Vy),
@@ -3783,7 +3806,7 @@ approval_of(I, Id, R, B?) :- ground(R?) |
 %% pending_approvals(Rs, I, Id, R, Es): for each approval of the class I in Rs pending in the record R, the record of its end, ended(Rho, K) or ended(At).
 procedure pending_approvals(Recs?, Info?, Peer?, Recs?, Recs).
 pending_approvals([], _, _, _, []).
-pending_approvals([requested(Rr, K)|Rs], I, Id, R, Es?) :- ground(Rr?), ground(I?), ground(R?), integer(K?) |
+pending_approvals([requested(Rr, K)|Rs], I, Id, R, Es?) :- ground(Rr?), ground(I?), ground(R?), integer(K?), ground(Id?) |
     mem(ended(Rr?, K?), R?, Done),
     neg(Done?, Open),
     rho_of_class(Rr?, I?, Id?, Of),
@@ -3814,7 +3837,7 @@ rho_of_class(rho(N), I, Id, B?) :- in_rho(I?, N?, Id?, B).
 %% The requests the agent holds of a class of which the class I is one, deleted; the one an attempt names, request(Rho, K), deleted; and none for an attempt naming none.
 procedure drop_held_class(Helds?, Info?, Peer?, Helds).
 drop_held_class([], _, _, []).
-drop_held_class([held(F, Rr, K)|Hs], I, Id, Hs1?) :- ground(Rr?), ground(I?) |
+drop_held_class([held(F, Rr, K)|Hs], I, Id, Hs1?) :- ground(Rr?), ground(I?), ground(Id?) |
     rho_of_class(Rr?, I?, Id?, Of),
     drop_held_class(Hs?, I?, Id?, Hs0),
     keep_held(Of?, held(F?, Rr?, K?), Hs0?, Hs1).
@@ -3869,7 +3892,7 @@ spend(yes, St, H, St2?, H1?) :- ground(St?) |
     set_ix(St1?, Ix1?, St2),
     app(Ms?, H?, H1).
 procedure spend_app(App?, Ix?, Peer?, App, Ix, Recs).
-spend_app(app(S, K, L, R), Ix, Id, app(S?, K?, L?, R1?), Ix2?, Ms?) :- ground(R?) |
+spend_app(app(S, K, L, R), Ix, Id, app(S?, K?, L?, R1?), Ix2?, Ms?) :- ground(R?), ground(Id?) |
     closed_of(R?, Cl),
     ends_of(R?, Ea),
     spend_ix(R?, R?, Id?, Ix?, Ix1),
@@ -4321,7 +4344,7 @@ unable_reason(P, Id, S, unable(L?, H?, U?)) :- ground(P?), ground(S?) |
     atoms_of(L0?, L),
     atoms_of(H0?, H).
 procedure unable_atoms(Constant?, RoleSpecs?, Binding?, Peer?, GAtoms?, GAtoms, GAtoms, List(String)).
-unable_atoms(Nm, Rs, Bn, Id, S, L?, H?, U?) :- ground(Nm?), ground(Rs?), ground(Bn?), ground(S?) |
+unable_atoms(Nm, Rs, Bn, Id, S, L?, H?, U?) :- ground(Nm?), ground(Rs?), ground(Bn?), ground(S?), ground(Id?) |
     reflexive_preds(Rf),
     hat(Rf?, Id?, S?, Sh),
     specs_at(Rs?, 1, Bn?, Id?, RsP),
@@ -4404,7 +4427,7 @@ listing_gaps1(schema(_, _, _), _, _, _, [], []).
 listing_gaps1(lschema(_, _, _, Lsts), Bn, Id, S, L?, H?) :- gaps_of(Lsts?, Bn?, Id?, S?, L, H).
 procedure gaps_of(Listings?, Binding?, Peer?, GAtoms?, GAtoms, GAtoms).
 gaps_of([], _, _, _, [], []).
-gaps_of([listing(I, Bi, Rho, As, Phi, _, _)|Lsts], Bn, Id, S, L?, H?) :- ground(Bn?), ground(S?) |
+gaps_of([listing(I, Bi, Rho, As, Phi, _, _)|Lsts], Bn, Id, S, L?, H?) :- ground(Bn?), ground(S?), ground(Id?) |
     role_person(Bi?, Bn?, P),
     same(P?, Id?, Base),
     gaps_one(Base?, I?, Rho?, As?, Phi?, Bn?, S?, L1, H1),
@@ -4412,7 +4435,7 @@ gaps_of([listing(I, Bi, Rho, As, Phi, _, _)|Lsts], Bn, Id, S, L?, H?) :- ground(
     app(L1?, L2?, L),
     app(H1?, H2?, H).
 %% For the person in the base of a conjunct whose instances the attempt names, the anchors of the instances of the attempt its state lacks, or at which the condition fails, and those of the instances it has that the attempt does not name.
-gaps_of([instances(K, Bi, Xs, A, Phi, _, _)|Lsts], Bn, Id, S, L?, H?) :- ground(Bn?), ground(S?) |
+gaps_of([instances(K, Bi, Xs, A, Phi, _, _)|Lsts], Bn, Id, S, L?, H?) :- ground(Bn?), ground(S?), ground(Id?) |
     role_person(Bi?, Bn?, P),
     same(P?, Id?, Base),
     igaps_one(Base?, K?, Xs?, A?, Phi?, Bn?, S?, L1, H1),
@@ -4478,7 +4501,7 @@ gaps_two(Want, Have, Rho, As, Bn, I, L?, H?) :- ground(Want?), ground(Have?), gr
     listing_atoms(Hp?, Rho?, As?, Bn?, I?, H).
 procedure peers_minus(Peers?, Peers?, Peers).
 peers_minus([], _, []).
-peers_minus([P|Ps], Qs, R?) :- ground(Qs?) |
+peers_minus([P|Ps], Qs, R?) :- ground(Qs?), ground(P?) |
     mem(P?, Qs?, In),
     peers_minus(Ps?, Qs?, R1),
     keep_out(In?, P?, R1?, R).
@@ -5156,7 +5179,7 @@ pairs_ok1(no, _, _, _, _, _, _, no).
 pairs_ok1(yes, I, K, Rs, B, Ls, Os, R?) :- pairs_ok(I?, K?, Rs?, B?, Ls?, Os?, R).
 procedure pair_row(Integer?, Integer?, Integer?, RoleSpecs?, Binding?, Ints?, MayOnes?, YesNo).
 pair_row(_, J, K, _, _, _, _, yes) :- J? > K? | true.
-pair_row(I, J, K, Rs, B, Ls, Os, R?) :- J? =< K?, ground(Rs?), ground(B?), ground(Ls?), ground(Os?) |
+pair_row(I, J, K, Rs, B, Ls, Os, R?) :- J? =< K?, ground(Rs?), ground(B?), ground(Ls?), ground(Os?), ground(I?) |
     role_person(I?, B?, P),
     role_person(J?, B?, Q),
     nth_spec(Rs?, I?, RI),
@@ -5544,7 +5567,7 @@ fit_roles(I, K, Q, Rs, Ps, B, As?) :- I? =< K?, ground(Q?), ground(Rs?) |
 procedure fit_one(Peers?, Integer?, Integer?, Peers?, RoleSpec?, RoleSpecs?, Deltas?, Binding?, Bindings).
 fit_one([], _, _, _, _, _, _, _, []).
 fit_one([P|Qs], I, K, Q, R, Rs, Ps, B, As?) :-
-    ground(P?), integer(I?), ground(Q?), ground(R?), ground(Rs?), ground(Ps?), ground(B?) |
+    ground(P?), integer(I?), ground(Q?), ground(R?), ground(Rs?), ground(Ps?), ground(B?), ground(K?) |
     fits(R?, [b(role(I?), p(P?))|B?], P?, Ps?, Ok),
     I1 := I? + 1,
     fit_next(Ok?, I1?, K?, Q?, Rs?, Ps?, [b(role(I?), p(P?))|B?], As1),
@@ -5762,12 +5785,13 @@ part_gfirsts([mate(N, B, G1, F)|Ms], M, Q, G, Fs?) :- ground(N?), ground(B?), gr
     opens_guarded(N?, O),
     schema_base(N?, Bi),
     role_person(Bi?, B?, P),
-    mem(P?, G?, InG),
+    duplicate(P?, Pa, Pb),
+    mem(Pa?, G?, InG),
     neg(InG?, NotG),
     and(S?, O?, S1),
     and(S1?, NotG?, K),
     part_gfirsts(Ms?, M?, Q?, G?, Fs1),
-    keep_peer(K?, P?, Fs1?, Fs).
+    keep_peer(K?, Pb?, Fs1?, Fs).
 %% Whether a schema is one with a listed role whose base is not a guarding role: its listed roles have one base (local.glp), the base of the schema.
 procedure opens_guarded(Constant?, YesNo).
 opens_guarded(Nm, B?) :- schema_entry(Nm?, E), opens_guarded1(E?, B).
@@ -5797,9 +5821,10 @@ part_bases([], _, []).
 part_bases([mate(N, B, _, _)|Ms], G, Ob?) :- ground(N?), ground(B?), ground(G?) |
     schema_base(N?, Bi),
     role_person(Bi?, B?, P),
-    mem(P?, G?, In),
+    duplicate(P?, Pa, Pb),
+    mem(Pa?, G?, In),
     part_bases(Ms?, G?, Ob1),
-    keep_peer(In?, P?, Ob1?, Ob).
+    keep_peer(In?, Pb?, Ob1?, Ob).
 %% Whether two schema-bindings of a class, each with the people it marks, determine one part.
 procedure same_mpart(Peers?, Mate?, Mate?, YesNo).
 same_mpart(Q, mate(N1, B1, G1, _), mate(N2, B2, G2, _), B?) :-
@@ -6083,9 +6108,10 @@ procedure spec_for(RoleSpecs?, Listings?, LLists?, RoleSpecs).
 spec_for(Rs, Lsts, Ls, Rs1?) :- ground(Rs?), ground(Lsts?), ground(Ls?) |
     rs_len(Rs?, K),
     K1 := K? + 1,
+    duplicate(K1?, K1a, K1b),
     blank_listed(Lsts?, Rs?, Rs0),
-    listed_copies(Lsts?, Ls?, Rs?, K1?, Cs),
-    cond_specs(Lsts?, Ls?, K1?, Rs0?, Rs0c),
+    listed_copies(Lsts?, Ls?, Rs?, K1a?, Cs),
+    cond_specs(Lsts?, Ls?, K1b?, Rs0?, Rs0c),
     app(Rs0c?, Cs?, Rs1).
 procedure cond_specs(Listings?, LLists?, Integer?, RoleSpecs?, RoleSpecs).
 cond_specs([], _, _, Rs, Rs?).
@@ -6395,8 +6421,9 @@ procedure list_at(Integer?, Constant?, Vars?, Form?, Binding?, GAtoms?, List(Pee
 list_at(I, Rho, As, Phi, B0, S, L?) :- ground(As?), ground(B0?), ground(S?), integer(I?) |
     img_args(As?, B0?, Vs),
     arg_pos(As?, I?, 1, K),
-    nth_out(Vs?, K?, _, Vr),
-    listing_in(S?, Rho?, Vr?, K?, Ps0),
+    duplicate(K?, Ka, Kb),
+    nth_out(Vs?, Ka?, _, Vr),
+    listing_in(S?, Rho?, Vr?, Kb?, Ps0),
     phi_people(Ps0?, I?, Phi?, B0?, S?, Ps00),
     sort_peers(Ps00?, Ps1),
     dedup(Ps1?, L).
@@ -7307,6 +7334,15 @@ is_num(no_num, no).
 %% The agent state's fields, booleans, lists and multisets
 %% ===========================================================================
 
+%% Copies of a value that the body of a clause assigns and reads more than once: a reader of a constant type occurs once unless a guard implies it ground (TGLP, typed-constant-readers.tex).
+procedure(X) duplicate(X?, X, X).
+duplicate(X, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X).
+duplicate(X, X?, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X, X).
+duplicate(X, X?, X?, X?, X?) :- ground(X?) | true.
+procedure(X) duplicate(X?, X, X, X, X, X).
+duplicate(X, X?, X?, X?, X?, X?) :- ground(X?) | true.
 procedure st_id(St?, Peer).
 st_id(st(Id, _, _, _, _, _, _, _, _, _, _, _, _, _), Id?).
 procedure st_app(St?, App).
