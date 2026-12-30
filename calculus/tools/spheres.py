@@ -713,6 +713,10 @@ RULES_DIG = [
     ('Tennis Courts', 'logic-pragmas.txt', 'Club has Slot of Court partnered by no one', 'Club does not have Slot of Court partnered by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'provided Club has Slot of Court booked by no one', 'provided Club does not have Slot of Court booked by any'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Carol has fewer outstanding bookings in Club than the bound', 'Club sees that Carol has fewer outstanding bookings than the bound'),     # as Booking (GO T20, 2026-12-29 21:24 UTC)
+    # the additions of a citation are in the names of the act cited (the Calculus, Definition Full text, item 3): the club is Orga and the court is Res, as in Digital Booking:1 (Lean Paper T2, 2026-12-30 02:17 UTC)
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club an organisation, Court a resource, Slot a slot.', 'Orga an organisation, Res a resource, Slot a slot.'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Slot of Court', 'Slot of Res'),
+    ('Tennis Courts', 'logic-pragmas.txt', 'Club', 'Orga'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
