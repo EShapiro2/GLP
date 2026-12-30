@@ -1,6 +1,6 @@
 #!/bin/sh
 # compile.sh TERM OUT [FILE ...] --- the program of the contracts of TERM, by Section 8 of the IVMAT paper.
-# TERM is what term.sh prints, six lines: the set of the contracts, their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, and their pragmas.
+# TERM is what term.sh prints, six lines: the set of the contracts, [] or for a test their recipients, as cvgi.glp reads them, what the pragmas say, the contracts that they inherit from, their acts, and their pragmas.
 # The third line is empty: pragmas.glp.txt reads the sixth, and prints it.  A line of a pragma, or an act, of which Appendix B of the paper does not hold is named, and there is no program.
 # So is an act of which the type of a value is not as W6 and W8 of the Calculus have it, which types.sh finds.
 # A term with no fifth and sixth line has it for a test: says(MOTIONS, FACTS, CONSENTS), and says([],[],[]) where it is empty.  MOTIONS are the computable predicates that
@@ -40,11 +40,22 @@ if [ -n "$(sed -n 5p "$T")" ]; then
   if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
   KINDS=$(sed -n '/^kinds(/p' "$W/types"); grep -v '^kinds(' "$W/types" > "$W/t"; mv "$W/t" "$W/types"
 fi
+# The recipients are those that the check of Section 6 finds, unless the second line of TERM names some, for a test.
+RECS=$(sed -n 2p "$T")
+if [ -z "$RECS" ] || [ "$RECS" = "[]" ]; then
+  { echo "load ../programs/vglp/cva/compiler/cvgi.glp"; echo ":limit 2000000000"; printf 'voters(%s).\n' "$(sed -n 1p "$T")"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/voters.out" &
+  V=$!
+fi
 print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
-print tables "$(sed -n 2p "$T"),$SAYS,$KINDS" 'The values' as_shown &
+if [ -n "$V" ]; then
+  wait $V
+  if ! grep -q '→ succeeds' "$W/voters.out"; then cat "$W/voters.out" >&2; exit 1; fi
+  RECS="[$(sed -n "s/^\(GLP> \)*recipient(\([^,]*\), \([^)]*\))\$/recipient('\2','\3')/p" "$W/voters.out" | paste -sd, -)]"
+fi
+print tables "$RECS,$SAYS,$KINDS" 'The values' as_shown &
 P=$!
-if [ -n "$OFFERS" ]; then print offers "$(sed -n 2p "$T"),$SAYS" 'What a person' offers; else : > "$W/offers"; fi
+if [ -n "$OFFERS" ]; then print offers "$RECS,$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
 if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons"; cat "$W/types" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"

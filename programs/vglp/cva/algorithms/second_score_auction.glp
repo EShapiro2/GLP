@@ -1,0 +1,133 @@
+%% The algorithms of the computable phrases of Second-Score Auction (GRH T5, 2026-12-30; IVMAT, Appendix B, "Computable phrases").
+%% The terms of a call ride(Pickup, Destination, End, T, A, L, D): the maximum pickup delay T, the willingness to pay W(tau) = A - L*tau, and the deposit D, all at least 0.  Times are in minutes and sums in coins, and all are integers.
+%% A bid bid(P, Tau) has the score A - L*Tau - P.  It is admissible if and only if Tau is at most T and its score is at least 0.
+%% "Ties broken as the terms say": of the admissible bids with the highest score, the terms select one with the least pickup delay, and of these the one of the driver with the smallest key.  Then s2 is also the highest score, so the fare is the one that this driver asks.
+%% The bids are those that x has received, "x has received y's bid b on x's call c".  They stay in the state of x after the award, so x has the fare and the refund until the arrival.
+%% Type: call = Ride.
+%% Type: bid = Bid.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% An admissible bid: its bidder, its score and its pickup delay.
+Scored  ::= scored(Agent, Integer, Integer).
+%% The selected bid with the fare that the terms set, or that no bid is admissible.
+Outcome ::= nobody ; winner(Agent, Integer, Integer).
+%% The best bid so far, with the highest score among the others.
+Best    ::= nobest ; best(Scored, Integer).
+%% The terms T, A, L and D.
+Terms   ::= noterms ; terms(Integer, Integer, Integer, Integer).
+procedure terms_in(Value?, Terms).
+terms_in(ride(_, _, _, T, A, L, D), terms(T?, A?, L?, D?)) :- integer(T?), integer(A?), integer(L?), integer(D?), T? >= 0, A? >= 0, L? >= 0, D? >= 0 | true.
+terms_in(_, noterms) :- otherwise | true.
+
+%% The outcome of the call C by the bids in the state.
+procedure outcome(Value?, Store?, Outcome).
+outcome(C, St, O?) :- ground(C?) | terms_in(C?, Ts), atoms # rows(received_bid, St?, Rs), outcome_by(Ts?, C?, Rs?, O).
+procedure outcome_by(Terms?, Value?, Rows?, Outcome).
+outcome_by(Ts, C, Rs, O?) :- ground(Ts?) | best_of(Ts?, C?, Rs?, nobest, B), set_fare(Ts?, B?, O).
+procedure best_of(Terms?, Value?, Rows?, Best?, Best).
+best_of(noterms, _, _, _, nobest).
+best_of(terms(_, _, _, _), _, [], B, B?).
+best_of(terms(T, A, L, D), C, [[Y, C1, bid(P, Tau)]|Rs], B, B2?) :-
+    ground(C?), C1? =?= C?, constant(Y?), integer(P?), integer(Tau?), integer(T?), integer(A?), integer(L?), integer(D?), P? >= 0, Tau? >= 0, Tau? =< T?, A? - L? * Tau? - P? >= 0 |
+    S := A? - L? * Tau? - P?, better(scored(Y?, S?, Tau?), B?, B1), best_of(terms(T?, A?, L?, D?), C?, Rs?, B1?, B2).
+best_of(Ts, C, [_|Rs], B, B2?) :- otherwise | best_of(Ts?, C?, Rs?, B?, B2).
+
+%% The best of a bid and the best so far.
+procedure better(Scored?, Best?, Best).
+better(N, nobest, best(N?, 0)).
+better(scored(Y, S, Tau), best(scored(_, R, _), _), best(scored(Y?, S?, Tau?), R?)) :- integer(S?), integer(R?), S? > R? | true.
+better(scored(Y, S, Tau), best(scored(_, R, Sig), _), best(scored(Y?, S?, Tau?), R?)) :- integer(S?), integer(R?), integer(Tau?), integer(Sig?), S? =:= R?, Tau? < Sig? | true.
+better(scored(Y, S, Tau), best(scored(Z, R, Sig), _), best(scored(Y?, S?, Tau?), R?)) :- integer(S?), integer(R?), integer(Tau?), integer(Sig?), constant(Y?), constant(Z?), S? =:= R?, Tau? =:= Sig?, Y? @< Z? | true.
+better(scored(_, S, _), best(M, Q), best(M?, S?)) :- otherwise, integer(S?), integer(Q?), S? > Q? | true.
+better(_, B, B?) :- otherwise | true.
+
+%% The fare is P = W(tau) - s2, with tau the pickup delay of the selected bid.
+procedure set_fare(Terms?, Best?, Outcome).
+set_fare(terms(_, A, L, _), best(scored(Y, _, Tau), Q), winner(Y?, P?, Tau?)) :- integer(A?), integer(L?), integer(Tau?), integer(Q?) | P := A? - L? * Tau? - Q?.
+set_fare(_, _, nobody) :- otherwise | true.
+
+%% "x sees that y is the bidder on x's call c whose admissible bid has the highest score, ties broken as the terms say".
+exported procedure highest_score(Value?, Value?, Agent?, Store?, YesNo).
+highest_score(Y, C, _, St, B?) :- fare_to(Y?, C?, St?, P), is_bound(P?, B).
+%% "no bid on x's call c is admissible".
+exported procedure none_admissible(Value?, Agent?, Store?, YesNo).
+none_admissible(C, _, St, B?) :- outcome(C?, St?, O), is_nobody(O?, B).
+procedure is_nobody(Outcome?, YesNo).
+is_nobody(nobody, yes).
+is_nobody(winner(_, _, _), no).
+%% "the terms of x's call c set the deposit D".
+exported procedure sets_deposit(Value?, YesNo).
+sets_deposit(C, B?) :- deposit_of(C?, D), is_bound(D?, B).
+%% "the terms of x's call c set the fare P = W(tau) - s2, where tau is the pickup delay of y's bid and s2 is the highest score among the other admissible bids, or 0 if there is none".
+exported procedure second_score_fare(Value?, Value?, Agent?, Store?, YesNo).
+second_score_fare(Y, C, _, St, B?) :- fare_to(Y?, C?, St?, P), is_bound(P?, B).
+%% "the refund min{P, L*delta} is due to x, and the rest of the fare and the deposit to y, with delta = max{0, t_pickup - t0 - tau}": x has a ride with y whose pickup is recorded, and so a refund.  With no pickup recorded there is no refund, and x may cancel.
+exported procedure refund(Value?, Agent?, Store?, YesNo).
+refund(Y, _, St, B?) :- refund_to(Y?, St?, R), is_bound(R?, B).
+%% "the fare and the deposit are due to x if x was at the pickup point from t0 to t0 + T, and otherwise the fare to x and the deposit to y": x has a ride with y.
+exported procedure cancel_release(Value?, Agent?, Store?, YesNo).
+cancel_release(Y, _, St, B?) :- due_on_cancel(Y?, St?, R), is_bound(R?, B).
+procedure is_bound(Bound?, YesNo).
+is_bound(bound(_), yes).
+is_bound(unbound, no).
+
+%% --- For the heirs: the sums, in coins ----------------------------------------
+%% The deposit that the terms of C set.
+exported procedure deposit_of(Value?, Bound).
+deposit_of(C, D?) :- terms_in(C?, Ts), deposit_in(Ts?, D).
+procedure deposit_in(Terms?, Bound).
+deposit_in(terms(_, _, _, D), bound(D?)).
+deposit_in(noterms, unbound).
+%% The fare of the call C if its terms select Y, by the bids in the state of the rider.
+exported procedure fare_to(Value?, Value?, Store?, Bound).
+fare_to(Y, C, St, P?) :- outcome(C?, St?, O), fare_in(Y?, O?, P).
+procedure fare_in(Value?, Outcome?, Bound).
+fare_in(Y, winner(Z, P, _), bound(P?)) :- Y? =?= Z? | true.
+fare_in(_, _, unbound) :- otherwise | true.
+%% The fare of the call C, whomever its terms select, by the same bids.
+exported procedure fare_set(Value?, Store?, Bound).
+fare_set(C, St, P?) :- outcome(C?, St?, O), fare_of(O?, P).
+procedure fare_of(Outcome?, Bound).
+fare_of(winner(_, P, _), bound(P?)).
+fare_of(nobody, unbound).
+%% The refund to the rider on arrival with Y, by the state of the rider.
+exported procedure refund_to(Value?, Store?, Bound).
+refund_to(Y, St, R?) :- ground(St?), ground(Y?) | atoms # rows(rides_with, St?, Rides), atoms # rows(pickup, St?, Ps), ride_with(Y?, Rides?, Ride), picked_up(Y?, Ps?, T), refund_on(Y?, Ride?, T?, St?, R).
+%% The call and the time of the award of the ride with Y.
+Award ::= noaward ; award(Value, Value).
+procedure ride_with(Value?, Rows?, Award).
+ride_with(_, [], noaward).
+ride_with(Y, [[Z, C, T0]|_], award(C?, T0?)) :- Y? =?= Z? | true.
+ride_with(Y, [_|Rs], A?) :- otherwise | ride_with(Y?, Rs?, A).
+procedure picked_up(Value?, Rows?, Bound).
+picked_up(_, [], unbound).
+picked_up(Y, [[Z, T]|_], bound(T?)) :- Y? =?= Z? | true.
+picked_up(Y, [_|Rs], T?) :- otherwise | picked_up(Y?, Rs?, T).
+procedure refund_on(Value?, Award?, Bound?, Store?, Bound).
+refund_on(Y, award(C, T0), bound(T), St, R?) :- ground(C?) | terms_in(C?, Ts), outcome(C?, St?, O), refund_in(Y?, Ts?, O?, T0?, T?, R).
+refund_on(_, _, _, _, unbound) :- otherwise | true.
+procedure refund_in(Value?, Terms?, Outcome?, Value?, Value?, Bound).
+refund_in(Y, terms(_, _, L, _), winner(Z, P, Tau), T0, T, bound(R?)) :- Y? =?= Z?, integer(L?), integer(Tau?), integer(T0?), integer(T?) | Late := T? - T0? - Tau?, max(Late?, 0, Delta), times(L?, Delta?, M), min(P?, M?, R).
+refund_in(_, _, _, _, _, unbound) :- otherwise | true.
+%% What the rider gets of the fare and the deposit on cancellation of the ride with Y: both if the rider has been at the pickup point since the award, and otherwise the fare.  By no_pickup of Auction the ride may be cancelled only after t0 + T.  By Place, x has the time since when x is at the present place, and of no earlier place.
+exported procedure due_on_cancel(Value?, Store?, Bound).
+due_on_cancel(Y, St, R?) :- ground(St?), ground(Y?) | atoms # rows(rides_with, St?, Rides), atoms # rows(is_at, St?, Ls), ride_with(Y?, Rides?, Ride), due_on(Y?, Ride?, Ls?, St?, R).
+procedure due_on(Value?, Award?, Rows?, Store?, Bound).
+due_on(Y, award(C, T0), Ls, St, R?) :- ground(C?) | fare_to(Y?, C?, St?, P), deposit_of(C?, D), waited(C?, T0?, Ls?, W), fare_and(W?, P?, D?, R).
+due_on(_, noaward, _, _, unbound).
+procedure waited(Value?, Value?, Rows?, YesNo).
+waited(ride(P, _, _, _, _, _, _), T0, [[Q, T1]|_], yes) :- P? =?= Q?, integer(T0?), integer(T1?), T1? =< T0? | true.
+waited(_, _, _, no) :- otherwise | true.
+procedure fare_and(YesNo?, Bound?, Bound?, Bound).
+fare_and(yes, bound(P), bound(D), bound(R?)) :- integer(P?), integer(D?) | R := P? + D?.
+fare_and(no, P, _, P?).
+fare_and(_, _, _, unbound) :- otherwise | true.
+
+procedure times(Integer?, Integer?, Integer).
+times(M, N, K?) :- integer(M?), integer(N?) | K := M? * N?.
+procedure max(Integer?, Integer?, Integer).
+max(M, N, M?) :- integer(M?), integer(N?), M? >= N? | true.
+max(_, N, N?) :- otherwise | true.
+procedure min(Integer?, Integer?, Integer).
+min(M, N, M?) :- integer(M?), integer(N?), M? =< N? | true.
+min(_, N, N?) :- otherwise | true.
