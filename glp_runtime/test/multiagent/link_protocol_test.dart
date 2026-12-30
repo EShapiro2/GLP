@@ -105,7 +105,7 @@ class _Net {
   void restart(String n) => connect(n, _Agent.restored(n, this[n].saved()));
 
   void end(_Agent a) {
-    a.rt.heap.fireBoundCallbacks();
+    a.rt.heap.fireRestoredCallbacks();
     a.ctx.flushMessages();
   }
 
