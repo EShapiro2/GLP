@@ -335,6 +335,8 @@ RULES = [
     # and none makes a post, or gets one with the budget of a person (Maths #54, 2026-12-30)
     ('Gossip', 'logic-pragmas.txt', 'provided Budget is a budget of a new post.', 'provided Alice is a person and Budget is a budget of a new post.'),
     ('Gossip', 'logic-pragmas.txt', 'with the budget Part, provided Alice holds the post Post,', 'with the budget Part, provided Bob is a person, Alice holds the post Post,'),
+    # only a person is shown a recommendation (GO T21, 2026-12-30)
+    ('Recommendations', 'logic-pragmas.txt', "Bob may show Carol Alice's recommendation for Skill, provided Bob holds", "Bob may show Carol Alice's recommendation for Skill, provided Carol is a person, Bob holds"),
     ('Commercial Bank', 'logic-pragmas.txt', 'with the consent of Bob, provided Alice is a loan officer of Orga,',
      'with the consent of Bob, provided Alice knows Bob, Alice is a loan officer of Orga,'),
     ('Commercial Bank', 'logic-pragmas.txt', 'provided Erin is a director of Orga and Orga has Bob as a participant.',
