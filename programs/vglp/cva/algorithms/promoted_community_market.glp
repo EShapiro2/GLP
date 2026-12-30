@@ -1,0 +1,61 @@
+%% promoted_community_market.glp --- the algorithms of the computable phrases of Promoted Community Market, and of Gossip, Matching and Promoted Gossip in it (IVMAT, Appendix B, "Computable phrases", kind 1 and 2).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#count(Values?, Integer).
+imported procedure atoms#part(Constant?, Value?, Bound).
+imported procedure atoms#number_part(Constant?, Value?, Integer?, Bound).
+imported procedure community_market#listing_payment(Value?, Bound).
+imported procedure posts#has(Constant?, Value?, Value?, YesNo).
+imported procedure posts#pair(Value?, Constant?, Value?, Constant?, YesNo).
+imported procedure posts#serves(Value?, Value?, YesNo).
+imported procedure posts#both(YesNo?, YesNo?, YesNo).
+imported procedure posts#either(YesNo?, YesNo?, YesNo).
+
+%% "An *offer* is a listing of Community Market, and a *request* names a good and a price in community coins."
+%% An offer has the part listing, and states the words of its good.  A request has the part price, and seeks the words of the good.
+exported procedure offer(Value?, YesNo).
+offer(P, B?) :- ground(P?) | posts # has(kind, P?, offer, X), offer_price(P?, N), known_price(N?, Y), posts # both(X?, Y?, B).
+exported procedure request(Value?, YesNo).
+request(P, B?) :- ground(P?) | posts # has(kind, P?, request, X), atoms # number_part(price, P?, 1, N), known_price(N?, Y), posts # both(X?, Y?, B).
+procedure offer_price(Value?, Bound).
+offer_price(P, N?) :- atoms # part(listing, P?, L), price_of(L?, N).
+procedure price_of(Bound?, Bound).
+price_of(bound(L), N?) :- community_market # listing_payment(L?, N).
+price_of(unbound, unbound).
+procedure known_price(Bound?, YesNo).
+known_price(bound(_), yes).
+known_price(unbound, no).
+
+%% "An offer and a request match when the offer is of what the request seeks and the price of the request is at least the price of the offer."
+exported procedure match(Value?, Value?, YesNo).
+match(P, Q, B?) :- ground(P?), ground(Q?) | sells(P?, Q?, X), sells(Q?, P?, Y), posts # either(X?, Y?, B).
+%% The first is an offer of what the second requests.
+procedure sells(Value?, Value?, YesNo).
+sells(P, Q, B?) :- ground(P?), ground(Q?) | posts # pair(P?, offer, Q?, request, X), posts # serves(P?, Q?, Y), offer_price(P?, N), atoms # number_part(price, Q?, 1, M), at_most(N?, M?, Z), posts # both(X?, Y?, A), posts # both(A?, Z?, B).
+procedure at_most(Bound?, Bound?, YesNo).
+at_most(bound(N), bound(M), yes) :- integer(N?), integer(M?), N? =< M? | true.
+at_most(_, _, no) :- otherwise | true.
+
+%% "The budget of a post is community coins, set by its maker, and a forward costs one."
+exported procedure new_budget(Value?, YesNo).
+new_budget(N, yes) :- integer(N?), N? >= 0 | true.
+new_budget(_, no) :- otherwise | true.
+exported procedure covers(Value?, YesNo).
+covers(N, yes) :- integer(N?), N? >= 1 | true.
+covers(_, no) :- otherwise | true.
+
+%% "By the *gossip protocol of equal parts*, a holder forwards a post to all their friends, each with an equal whole part of the rest of the budget."
+%% Of a post, a friend and a budget: the part of each friend.
+exported procedure protocol(Value?, Value?, Value?, Agent?, Store?, Bound).
+protocol(_, _, N, _, St, B?) :- friends(St?, F), part(N?, F?, B).
+procedure part(Value?, Integer?, Bound).
+part(N, F, bound(M?)) :- integer(N?), N? >= 1, F? >= 1 | M := (N? - 1) // F?.
+part(_, _, unbound) :- otherwise | true.
+%% "The holder's part is the cost and the remainder of the division."  Without a friend, or if the budget does not cover the cost, it is the budget.
+exported procedure leaves(Value?, Agent?, Store?, Bound).
+leaves(N, _, St, B?) :- friends(St?, F), rest(N?, F?, B).
+procedure rest(Value?, Integer?, Bound).
+rest(N, F, bound(M?)) :- integer(N?), N? >= 1, F? >= 1 | M := 1 + (N? - 1) mod F?.
+rest(N, _, bound(N?)) :- otherwise | true.
+procedure friends(Store?, Integer).
+friends(St, F?) :- atoms # rows(friend, St?, Rs), atoms # firsts(Rs?, [], Xs), atoms # count(Xs?, F).

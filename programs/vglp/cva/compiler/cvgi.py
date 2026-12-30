@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term] --- volition-guarded two-phase commit as a mapping.
+"""cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term | --terms] --- volition-guarded two-phase commit as a mapping.
 
 The paper: EShapiro2/IVMAT at 1b3d719, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
@@ -47,6 +47,8 @@ its guards that are initiators, by W7 of the Calculus.
 With --term it prints, in place of the contract, the set of contracts that it maps, as the term set(DECLARATIONS,
 CONTRACTS) that cvgi.glp reads, on one line, and on a second line the recipients, as a list of recipient(N, X).  An
 implication with a literal written >=N, of a tree before file 107 of the Calculus, is left out, with a line on standard error.
+With --terms it prints also an empty line, for what the pragmas say, and on a fourth line the contracts that each contract
+inherits from, a list of heir(M, MS), as ../platform/compile.sh reads them.
 """
 import itertools, os, re, sys
 
@@ -743,7 +745,7 @@ class Mapping:
         """The pairs of variables over agents of the implication that are possibly one."""
         return sorted({tuple(sorted(x)) for x in d['one'] if set(x) <= set(d['tvars']) & d['agentnames']})
 
-    def term(self):
+    def term(self, heirs=False):
         """The set of the contracts and the recipients, as terms of GLP."""
         name = lambda x: x[len('of_contracts_'):] if x.startswith('of_contracts_') else x
         q = lambda x: "'%s'" % x
@@ -811,7 +813,25 @@ class Mapping:
                 imps.append('vgi(%s,%s,%s,%s,%s,[%s])' % (q(d['N']), ls[0], ls[1], qs(d['Q']), qs(sorted(d['agentnames'])), ','.join('one(%s,%s)' % (q(x), q(y)) for x, y in self.pairs(d))))
             contracts.append('contract(%s,%s,[%s])' % (q(self.text[c]), qs(self.text[x] for x in self.supers[c]), ','.join(imps)))
         recs = ['recipient(%s,%s)' % (q(d['N']), q(x)) for d in self.acts for x in d['recs']]
-        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)]
+        return ['set([%s],[%s])' % (','.join(decls), ','.join(contracts)), '[%s]' % ','.join(recs)] + (['', self.heirs()] if heirs else [])
+
+    def heirs(self):
+        """Each contract of the set, and each that one of them inherits from, with those that it inherits from, by the names of
+        the modules of their algorithms: a digital contract and its abstract one have one module."""
+        read = self.syntax['gcsas'].read_sas
+        module = lambda c: re.sub('^digital_', '', const(c))
+
+        def parents(c, seen):
+            _, first, near, _, _ = read(self.w, c)
+            for p in near:
+                if p not in seen and p not in self.syntax['gcsas'].supers(c, first):
+                    seen.add(p)
+                    parents(p, seen)
+            return seen
+        up = {c: parents(c, set()) for c in self.contracts}
+        for c in sorted(set().union(*up.values()) - set(up)):
+            up[c] = parents(c, set())
+        return '[%s]' % ','.join("heir('%s',[%s])" % (module(c), ','.join("'%s'" % x for x in sorted({module(p) for p in up[c]} - {module(c)}))) for c in sorted(up))
 
     def header(self):
         """The declarations of the printed contract, and for each implication that is mapped its name, its tuple, its voters
@@ -868,7 +888,7 @@ def main():
         if a[0] == '--recipient':
             recs.append(a[1])
             a = a[2:]
-        elif a[0] in ('--report', '--term'):
+        elif a[0] in ('--report', '--term', '--terms'):
             mode = a[0]
             a = a[1:]
         else:
@@ -879,9 +899,9 @@ def main():
     here = os.getcwd()
     space, data = load(args[0])
     m = Mapping(space, data, args[1:], recs)
-    out = m.run() if mode != '--term' else m.term()
+    out = m.term(mode == '--terms') if mode in ('--term', '--terms') else m.run()
     os.chdir(here)
-    if mode == '--term':
+    if mode in ('--term', '--terms'):
         print('\n'.join(out))
     elif mode == '--report':
         seen = []

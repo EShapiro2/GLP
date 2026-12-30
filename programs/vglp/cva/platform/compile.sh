@@ -1,8 +1,10 @@
 #!/bin/sh
 # compile.sh TERM OUT [FILE ...] --- the program of the contracts of TERM, by Section 8 of the IVMAT paper.
-# TERM has two or three lines: the set of the contracts, their recipients, as cvgi.glp reads them, and what the pragmas say,
-# says(MOTIONS, FACTS, CONSENTS), which is says([],[],[]) where TERM has no third line.  MOTIONS are the computable predicates that
+# TERM has four lines: the set of the contracts, their recipients, as cvgi.glp reads them, what the pragmas say, and the contracts that they inherit from.
+# The third line is says(MOTIONS, FACTS, CONSENTS), and says([],[],[]) where it is empty.  MOTIONS are the computable predicates that
 # make a motion, FACTS the predicates that a machine finds, and CONSENTS the acts to which a person consented at an earlier act.
+# The fourth line is a list with heir(M, MS) for each contract of the set and each that one of them inherits from: M is the name of
+# the module of its algorithms, and MS those of the contracts that it inherits from.
 # The program is the directory OUT, which is made.  Its self.glp has decides/5 and finds/5, which algorithms.glp.txt prints, the
 # tables that tables.glp.txt prints from the acts of the mapping, the agent goal of agent.glp.txt, and the files that are named, as
 # test.glp.txt and minutes.test.txt.  Beside it are the modules of ../algorithms that it calls, and those that these call.
@@ -14,6 +16,7 @@ D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); A="$D/../algo
 W=$(mktemp -d "$D/tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 cat "$D/../compiler/cvgi.glp" "$D/tables.glp.txt" "$D/offers.glp.txt" "$D/algorithms.glp.txt" > "$W/tables.glp"
 SAYS=$(sed -n 3p "$T"); [ -n "$SAYS" ] || SAYS='says([],[],[])'
+HEIRS=$(sed -n 4p "$T"); [ -n "$HEIRS" ] || HEIRS="[]"
 # print GOAL ARGUMENTS FROM LAST: what GOAL prints for the set of the contracts and ARGUMENTS, from the line FROM; LAST starts a line that it must have
 print() {
   { echo "load ../${W#"$R/"}/tables.glp"; echo ":limit 2000000000"
@@ -25,7 +28,7 @@ print() {
 # The procedures that each module exports, each with the number of its arguments.
 EXPORTS=$(for f in "$A"/*.glp; do m=$(basename "$f" .glp)
   sed -n 's/^exported procedure \([a-z][A-Za-z0-9_]*\)(\(.*\))\..*/\1 \2/p' "$f" | awk -v m="$m" '{ p = $1; print "export(\047" m "\047,\047" p "\047," gsub(/,/, "") + 1 ")" }'; done | paste -sd, -)
-print algorithms "$SAYS,[$EXPORTS],$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
+print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
 print tables "$(sed -n 2p "$T"),$SAYS" 'The values' consent_of &
 P=$!

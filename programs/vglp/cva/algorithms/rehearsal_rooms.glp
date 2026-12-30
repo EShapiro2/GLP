@@ -1,0 +1,8 @@
+%% rehearsal_rooms.glp --- the algorithm of the test of Rehearsal Rooms, "x sees that p and q match" of Matching (IVMAT, Appendix B, "Computable phrases", kind 1).  The form is in ../compiler/README.md, and that of a post in posts.glp.
+%% "The activity is music, the place is a *studio*, an organisation that has rehearsal rooms, and the time is a slot."
+imported procedure posts#has(Constant?, Value?, Value?, YesNo).
+imported procedure posts#both(YesNo?, YesNo?, YesNo).
+imported procedure partners#match(Value?, Value?, YesNo).
+
+exported procedure match(Value?, Value?, YesNo).
+match(P, Q, B?) :- ground(P?) | posts # has(activity, P?, music, X), partners # match(P?, Q?, Y), posts # both(X?, Y?, B).
