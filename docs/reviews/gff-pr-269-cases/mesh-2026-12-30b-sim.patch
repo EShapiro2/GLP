@@ -1,6 +1,17 @@
+diff -ruN a/programs/gff/sim/feeds-sim/src/bin/gff_mesh.rs b/programs/gff/sim/feeds-sim/src/bin/gff_mesh.rs
+--- a/programs/gff/sim/feeds-sim/src/bin/gff_mesh.rs	2026-12-30 13:50:50.000000000 +0000
++++ b/programs/gff/sim/feeds-sim/src/bin/gff_mesh.rs	2026-12-31 09:07:42.000000000 +0000
+@@ -21,6 +21,7 @@
+ use mesh_core::simulate::CrashForming;
+ 
+ fn main() {
++    mesh_core::platform::BLOCK.store(std::env::var("BLOCK").is_ok(), std::sync::atomic::Ordering::Relaxed);
+     let o = Opts::parse(&["drop"], include_str!("gff_mesh.rs"));
+     let t0 = Instant::now();
+     let b = build(&o);
 diff -ruN a/programs/gff/sim/feeds-sim/src/contract.rs b/programs/gff/sim/feeds-sim/src/contract.rs
 --- a/programs/gff/sim/feeds-sim/src/contract.rs	2026-12-30 13:50:50.000000000 +0000
-+++ b/programs/gff/sim/feeds-sim/src/contract.rs	2026-12-30 17:13:26.000000000 +0000
++++ b/programs/gff/sim/feeds-sim/src/contract.rs	2026-12-31 09:07:42.000000000 +0000
 @@ -115,7 +115,7 @@
              Arg::Var(i) => sc.vars[i as usize].clone(),
              Arg::Const(c) => c.to_string(),
@@ -21,7 +32,7 @@ diff -ruN a/programs/gff/sim/feeds-sim/src/contract.rs b/programs/gff/sim/feeds-
          let r = if ground {
 diff -ruN a/programs/gff/sim/mesh-acts-rust/src/contract.rs b/programs/gff/sim/mesh-acts-rust/src/contract.rs
 --- a/programs/gff/sim/mesh-acts-rust/src/contract.rs	2026-12-30 13:50:50.000000000 +0000
-+++ b/programs/gff/sim/mesh-acts-rust/src/contract.rs	2026-12-30 17:34:07.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/contract.rs	2026-12-31 09:07:42.000000000 +0000
 @@ -42,6 +42,14 @@
  }
  
@@ -73,7 +84,7 @@ diff -ruN a/programs/gff/sim/mesh-acts-rust/src/contract.rs b/programs/gff/sim/m
              vars: s.vars.clone(),
 diff -ruN a/programs/gff/sim/mesh-acts-rust/src/matching.rs b/programs/gff/sim/mesh-acts-rust/src/matching.rs
 --- a/programs/gff/sim/mesh-acts-rust/src/matching.rs	2026-12-30 13:50:50.000000000 +0000
-+++ b/programs/gff/sim/mesh-acts-rust/src/matching.rs	2026-12-30 17:13:26.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/matching.rs	2026-12-31 09:07:42.000000000 +0000
 @@ -46,7 +46,7 @@
              }
              cnt += 1;
@@ -101,7 +112,7 @@ diff -ruN a/programs/gff/sim/mesh-acts-rust/src/matching.rs b/programs/gff/sim/m
      });
 diff -ruN a/programs/gff/sim/mesh-acts-rust/src/measures.rs b/programs/gff/sim/mesh-acts-rust/src/measures.rs
 --- a/programs/gff/sim/mesh-acts-rust/src/measures.rs	2026-12-30 13:50:50.000000000 +0000
-+++ b/programs/gff/sim/mesh-acts-rust/src/measures.rs	2026-12-30 17:13:26.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/measures.rs	2026-12-31 09:07:42.000000000 +0000
 @@ -114,6 +114,8 @@
          ("robust_random10", sum.mean(&acc).into()),
          ("live_links_mean", mean_count(live.iter().cloned()).into()),
@@ -124,8 +135,37 @@ diff -ruN a/programs/gff/sim/mesh-acts-rust/src/measures.rs b/programs/gff/sim/m
  
 diff -ruN a/programs/gff/sim/mesh-acts-rust/src/platform.rs b/programs/gff/sim/mesh-acts-rust/src/platform.rs
 --- a/programs/gff/sim/mesh-acts-rust/src/platform.rs	2026-12-30 13:50:50.000000000 +0000
-+++ b/programs/gff/sim/mesh-acts-rust/src/platform.rs	2026-12-30 17:32:37.000000000 +0000
-@@ -283,6 +283,12 @@
++++ b/programs/gff/sim/mesh-acts-rust/src/platform.rs	2026-12-31 09:11:55.000000000 +0000
+@@ -99,6 +99,9 @@
+     dirty_list: Vec<u32>,
+     active: BTreeSet<u32>,
+     pub parked: FMap<Key, u32>,
++    /// With BLOCK set: (Alice, Carol * 64 + Number), a condition of Relieve at Carol that Carol refused.  Alice proposes no
++    /// act that has it until it holds at Carol.
++    pub block: FMap<(u32, u32), u32>,
+     many: FMap<Key, Vec<u32>>,
+     pub waiting: FMap<u32, Vec<Key>>,
+     lock_epoch: Vec<u64>,
+@@ -145,6 +148,7 @@
+             dirty_list: Vec::new(),
+             active: BTreeSet::new(),
+             parked: FMap::default(),
++            block: FMap::default(),
+             many: FMap::default(),
+             waiting: FMap::default(),
+             lock_epoch: vec![0; n + 1],
+@@ -269,6 +273,10 @@
+     /// attempts they refused that they would now accept.
+     fn touch(&mut self, changed: &[(u32, u64)]) {
+         for &(y, mask) in changed {
++            if mask & (1 << self.voc.pointer) != 0 {
++                let ps: Vec<u32> = self.st.tuples(y, self.voc.pointer).iter().map(|t| t[0]).collect();
++                self.active.extend(ps);
++            }
+             let d = &mut self.dirty_mask[y as usize];
+             if *d == 0 {
+                 self.dirty_list.push(y);
+@@ -283,6 +291,12 @@
                  let b = k.binding();
                  let sc = &self.sch[k.sc as usize];
                  let role = std::iter::once(sc.init).chain(sc.participants.iter().cloned()).find(|&r| b[r] == y).unwrap();
@@ -138,9 +178,61 @@ diff -ruN a/programs/gff/sim/mesh-acts-rust/src/platform.rs b/programs/gff/sim/m
                  if part_fails(&self.st, sc, role, &b) != 0 {
                      keep.push(k);
                      continue;
+@@ -383,12 +397,27 @@
+         if self.is_off(x) {
+             return None;
+         }
++        let mut stop: Vec<Key> = Vec::new();
++        if BLOCK.load(std::sync::atomic::Ordering::Relaxed) {
++            for k in self.cands[x as usize].iter().flat_map(|(_, ks)| ks.iter()) {
++                let sc = &self.sch[k.sc as usize];
++                if !sc.numbered { continue }
++                let (c, n) = (k.v[sc.need_var("Carol")], k.v[sc.need_var("Number")]);
++                if let Some(&m) = self.block.get(&(x, c * 64 + n)) {
++                    if self.st.tuples(c, self.voc.pointer).iter().filter(|t| t[1] == self.author).count() as u32 + 2 <= m {
++                        self.block.remove(&(x, c * 64 + n));
++                    } else {
++                        stop.push(*k);
++                    }
++                }
++            }
++        }
+         let cx = &self.cands[x as usize];
+         if !self.pick_random {
+-            return cx.iter().flat_map(|(_, ks)| ks.iter()).find(|k| !self.parked.contains_key(k)).cloned();
++            return cx.iter().flat_map(|(_, ks)| ks.iter()).find(|k| !self.parked.contains_key(k) && !stop.contains(k)).cloned();
+         }
+         let free: Vec<Key> =
+-            cx.iter().flat_map(|(_, ks)| ks.iter()).filter(|k| !self.parked.contains_key(k)).cloned().collect();
++            cx.iter().flat_map(|(_, ks)| ks.iter()).filter(|k| !self.parked.contains_key(k) && !stop.contains(k)).cloned().collect();
+         if free.is_empty() {
+             return None;
+         }
+@@ -571,6 +600,15 @@
+             return;
+         }
+         self.stats.add(si, REFUSED);
++        if self.sch[si].numbered {
++            let sc = &self.sch[si];
++            let cv = sc.need_var("Carol");
++            if bad.iter().any(|&(r, m)| r == cv && (0..sc.part(r).len()).any(|i| m & (1 << i) != 0 && sc.part(r)[i].count.is_some())) {
++                let (x, c, n) = (b[sc.init], b[cv], b[sc.need_var("Number")]);
++                let e = self.block.entry((x, c * 64 + n)).or_insert(0);
++                *e = (*e).max(n);
++            }
++        }
+         let mut refusers: Vec<u32> = Vec::new();
+         for &(r, m) in &bad {
+             self.refusal(si, r, m);
+@@ -672,3 +710,5 @@
+         ]
+     }
+ }
++
++pub static BLOCK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 diff -ruN a/programs/gff/sim/mesh-acts-rust/src/scenarios.rs b/programs/gff/sim/mesh-acts-rust/src/scenarios.rs
 --- a/programs/gff/sim/mesh-acts-rust/src/scenarios.rs	2026-12-30 13:50:50.000000000 +0000
-+++ b/programs/gff/sim/mesh-acts-rust/src/scenarios.rs	2026-12-30 17:13:26.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/scenarios.rs	2026-12-31 09:07:42.000000000 +0000
 @@ -152,7 +152,7 @@
          }
          pf.run(t);
@@ -152,7 +244,7 @@ diff -ruN a/programs/gff/sim/mesh-acts-rust/src/scenarios.rs b/programs/gff/sim/
                  if g.friends(cand).iter().any(|&f| pf.follows(f) && !pf.is_off(f)) {
 diff -ruN a/programs/gff/sim/mesh-acts-rust/src/schema.rs b/programs/gff/sim/mesh-acts-rust/src/schema.rs
 --- a/programs/gff/sim/mesh-acts-rust/src/schema.rs	2026-12-30 13:50:50.000000000 +0000
-+++ b/programs/gff/sim/mesh-acts-rust/src/schema.rs	2026-12-30 17:32:44.000000000 +0000
++++ b/programs/gff/sim/mesh-acts-rust/src/schema.rs	2026-12-31 09:07:42.000000000 +0000
 @@ -49,12 +49,14 @@
  }
  
