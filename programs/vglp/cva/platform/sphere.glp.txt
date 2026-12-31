@@ -5,14 +5,14 @@
 %% The first act of the person: the key of the agent of the phone, whether it is the person, or another agent, as a child, the keys that the phone knows before, and the services that the app is configured with.
 Sphere_start ::= sphere(Key, Kind, List(Key), List(Service_of)).
 Service_of   ::= rendezvous(Key, String) ; directory(Key, String).
-%% The acts after it.  chooses(Q): the holder of a new phone chooses the person of the key Q, who then may create the agent of the phone.  refresh: the runtime started the program again, or the screen is empty.
-Sphere_act   ::= Tap ; chooses(Key) ; open_place ; close_place ; refresh.
+%% The acts after it.  chooses(Q): the holder of a new phone chooses the person of the key Q, who then may create the agent of the phone.  refresh: the runtime started the program again, or the screen is empty.  position(Lat, Long): the phone is there now, in millionths of a degree.
+Sphere_act   ::= Tap ; chooses(Key) ; open_place ; close_place ; refresh ; position(Integer, Integer).
 Sphere_in    ::= [] ; [Sphere_start | Stream(Sphere_act)].
 %% The program tells the person what the app shows, the key and the kind of the agent, whether the place is open, and whom the holder of a new phone chose.
 Place_is     ::= open ; closed.
 Told         ::= Deed_a ; me(Key, Kind) ; place(Place_is) ; chose(Key).
-%% What the phones send each other: a message of an agent, and the key of a new phone, to the person whom its holder chose.
-Talk         ::= agent(Wire) ; new_phone(Key).
+%% What the phones send each other: a message of an agent; the key of a new phone, to the person whom its holder chose; and the key of a person with the place where the person is, to the phones that are near, since a message of the network names only its receiver.
+Talk         ::= agent(Wire) ; new_phone(Key) ; is_at(Key, Value).
 
 %% Every agent has the same first goal, with the channel of the person and that of the network.  The output leaves by send_to_user and send_to_net.
 exported procedure agent(Channel(Sphere_in, Stream(Constant))?, Channel(Stream(NetMsg(Talk)), Stream(NetMsg(Talk)))?).
@@ -22,10 +22,10 @@ sphere_starts([], _).
 sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?) |
     declares_services(Ss?), declares_peers(Ks?, Pr),
     declare(trust(pan, closed)), declare(trust(lan, closed)), declare(nearby(pan, Pan)), declare(nearby(lan, Lan)),
-    near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X1),
-    now(T), Sd := T? mod 1000003, clock(X2, Rs), first_place(Kd?, As?, A1),
-    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), talks_in(N?, I1, X4), merge(X1?, X2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Xs),
-    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, Ds, _), talks_out(O2?, O3), merge(O1?, O3?, O4), to_peers(O4?, Pr?, Out), send_to_net(Out?),
+    near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X1), here_events(X1?, Z1),
+    now(T), Sd := T? mod 1000003, clock(X2, Rs), here_events(X2?, Z2), first_place(Kd?, As?, A1),
+    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), talks_in(N?, I1, X4), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), places(Y3?, Me?, Kd?, here(none, [], [], 0, Sd?, none), Xs, O5),
+    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, Ds, _), talks_out(O2?, O3), merge(O1?, O3?, O4), to_peers(O4?, Pr?, O6), merge(O5?, O6?, Out), send_to_net(Out?),
     deeds_shown(Ds?, Kd?, L2), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
 %% The networking layer has a session with each rendezvous server.
 procedure declares_services(List(Service_of)?).
@@ -71,6 +71,109 @@ procedure near_parts(YesNo?, YesNo?, Key?, Stream(Event)?, Stream(Event)).
 near_parts(yes, no, K, Xs, [parts(K?)|Xs?]).
 near_parts(_, _, _, Xs, Xs?) :- otherwise | true.
 
+%% --- The place --------------------------------------------------------------
+%% Where the agent of the phone is, by the implementation pragmas of Digital Place, Digital Encounters and Safe Places: a place has a position and a size, and phones that reach each other share a place, that of the person with the smallest key.  The phone of a child, as each that is not of a person, takes the place of a person whom it reaches, and tells its own to nobody.
+%% Two parts of the pragmas are not here.  A phone takes no turns between persons who do not reach each other, and a child's phone does not prefer the place of a guardian to that of another person whom it reaches.  Each act that needs a place needs also the consent or the presence of the guardian, by its contract.
+%% A phone that was not told its position has a place with no position, whose radius is 0.  It is one place until the phone takes another.
+%% here(P, Ks, Ns, M, N, Q): the place, the places before it, the phones that are near, the minute, a number for the name of the next place, and the position.
+Here_ev      ::= Event ; is_at(Key, Value) ; position(Integer, Integer).
+May_place    ::= none ; at(Value).
+May_pos      ::= none ; pos(Integer, Integer).
+Near_at      ::= near_at(Agent, May_place).
+Near_ats     ::= [] ; [Near_at | Near_ats].
+Here         ::= here(May_place, Values, Near_ats, Integer, Integer, May_pos).
+procedure here_events(Stream(Event)?, Stream(Here_ev)).
+here_events([], []).
+here_events([X|Xs], [X?|Ys?]) :- here_events(Xs?, Ys).
+%% places(Xs, Me, Kind, H, Ys, Os): the events for the app, with the place that the phone finds, and what the phones near are told.
+procedure places(Stream(Here_ev)?, Key?, Kind?, Here?, Stream(Event), Stream(NetMsg(Talk))).
+places([], _, _, _, [], []).
+places([minute(M)|Xs], Me, Kd, here(P, Ks, Ns, _, N, Q), [minute(M?)|Ys?], Os?) :- integer(M?) | place_made(here(P?, Ks?, Ns?, M?, N?, Q?), H, Ys, Ys1?), places(Xs?, Me?, Kd?, H?, Ys1, Os).
+places([meets(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q), [meets(K?)|Ys?], Os?) :- ground(K?), ground(P?), ground(Kd?), ground(Me?) | near_first(Ns?, K?, N1), tells_place(Me?, Kd?, P?, [near_at(K?, none)], Os, Os1?), places(Xs?, Me?, Kd?, here(P?, Ks?, N1?, M?, N?, Q?), Ys, Os1).
+places([parts(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q), [parts(K?)|Ys?], Os?) :- ground(K?) | near_less(Ns?, K?, N1), places(Xs?, Me?, Kd?, here(P?, Ks?, N1?, M?, N?, Q?), Ys, Os).
+places([is_at(K, V)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q), Ys?, Os?) :- ground(K?) | near_less(Ns?, K?, N1), settles(here(P?, Ks?, [near_at(K?, at(V?))|N1?], M?, N?, Q?), Me?, Kd?, Xs?, Ys, Os).
+places([position(A, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, _), Ys?, Os?) :- settles(here(P?, Ks?, Ns?, M?, N?, pos(A?, B?)), Me?, Kd?, Xs?, Ys, Os).
+places([taps(T)|Xs], Me, Kd, H, [taps(T?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
+places([key(K)|Xs], Me, Kd, H, [key(K?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
+places([finds(P, Vs)|Xs], Me, Kd, H, [finds(P?, Vs?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
+places([sees(S)|Xs], Me, Kd, H, [sees(S?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
+places([asks(Q)|Xs], Me, Kd, H, [asks(Q?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
+%% The first place is made at the first minute.
+procedure place_made(Here?, Here, Stream(Event), Stream(Event)?).
+place_made(here(none, Ks, Ns, M, N, Q), H?, Ys?, Ys1) :- integer(N?), ground(Q?) | new_place(Q?, N?, V), N1 := N? + 1, moved(V?, here(none, Ks?, Ns?, M?, N1?, Q?), H, Ys, Ys1?).
+place_made(here(at(V), Ks, Ns, M, N, Q), here(at(V?), Ks?, Ns?, M?, N?, Q?), Ys?, Ys).
+procedure new_place(May_pos?, Integer?, Value).
+new_place(none, N, place(X?, 0, 0, 0)) :- place_name(N?, X).
+new_place(pos(A, B), N, place(X?, A?, B?, 100)) :- place_name(N?, X).
+procedure place_name(Integer?, Constant).
+place_name(N, X?) :- integer(N?) | term_to_string(N?, S), string_concat(['place ', S?], X).
+%% The phone is at V from now.
+procedure moved(Value?, Here?, Here, Stream(Event), Stream(Event)?).
+moved(V, here(_, Ks, Ns, M, N, Q), here(at(V?), K1?, Ns?, M?, N?, Q?), [finds(is_at, [V?, M?])|Ys?], Ys) :- ground(V?), integer(M?) | place_with(Ks?, V?, K1).
+procedure place_with(Values?, Value?, Values).
+place_with([], V, [V?]).
+place_with([U|Us], V, [U?|Us?]) :- U? =?= V? | true.
+place_with([U|Us], V, [U?|Vs?]) :- otherwise | place_with(Us?, V?, Vs).
+%% The phone takes the place of the person whom it follows, if it reaches one.  Otherwise it stays, unless its position is outside its place: then it takes a place where it was before, or a new one.
+procedure settles(Here?, Key?, Kind?, Stream(Here_ev)?, Stream(Event), Stream(NetMsg(Talk))).
+settles(here(P, Ks, Ns, M, N, Q), Me, Kd, Xs, Ys?, Os?) :- ground(Ns?), ground(Me?), ground(Kd?), ground(P?) | followed(Ns?, Me?, Kd?, none, F), settles_at(F?, P?, here(P?, Ks?, Ns?, M?, N?, Q?), Me?, Kd?, Xs?, Ys, Os).
+procedure settles_at(May_near?, May_place?, Here?, Key?, Kind?, Stream(Here_ev)?, Stream(Event), Stream(NetMsg(Talk))).
+settles_at(near(_, V), at(U), H, Me, Kd, Xs, Ys?, Os?) :- V? =?= U? | places(Xs?, Me?, Kd?, H?, Ys, Os).
+settles_at(near(_, V), none, H, Me, Kd, Xs, Ys?, Os?) :- goes_to(V?, H?, Me?, Kd?, Xs?, Ys, Os).
+settles_at(near(_, V), at(U), H, Me, Kd, Xs, Ys?, Os?) :- V? =?\= U? | goes_to(V?, H?, Me?, Kd?, Xs?, Ys, Os).
+settles_at(none, P, here(_, Ks, Ns, M, N, Q), Me, Kd, Xs, Ys?, Os?) :- ground(P?), ground(Q?), ground(Ks?) | stays(P?, Q?, B), settles_here(B?, here(P?, Ks?, Ns?, M?, N?, Q?), Me?, Kd?, Xs?, Ys, Os).
+procedure settles_here(YesNo?, Here?, Key?, Kind?, Stream(Here_ev)?, Stream(Event), Stream(NetMsg(Talk))).
+settles_here(yes, H, Me, Kd, Xs, Ys?, Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
+settles_here(no, here(P, Ks, Ns, M, N, Q), Me, Kd, Xs, Ys?, Os?) :- ground(Ks?), ground(Q?), integer(N?) | place_around(Ks?, Q?, N?, V), N1 := N? + 1, goes_to(V?, here(P?, Ks?, Ns?, M?, N1?, Q?), Me?, Kd?, Xs?, Ys, Os).
+procedure goes_to(Value?, Here?, Key?, Kind?, Stream(Here_ev)?, Stream(Event), Stream(NetMsg(Talk))).
+goes_to(V, here(P, Ks, Ns, M, N, Q), Me, Kd, Xs, Ys?, Os?) :- ground(V?), ground(Ns?), ground(Kd?), ground(Me?) | moved(V?, here(P?, Ks?, Ns?, M?, N?, Q?), H, Ys, Ys1?), tells_place(Me?, Kd?, at(V?), Ns?, Os, Os1?), places(Xs?, Me?, Kd?, H?, Ys1, Os1).
+%% Of the phones near, that of the person with the smallest key, smaller than the key of the person of this phone.
+May_near     ::= none ; near(Agent, Value).
+procedure followed(Near_ats?, Key?, Kind?, May_near?, May_near).
+followed([], _, _, F, F?).
+followed([near_at(_, none)|Ns], Me, Kd, F, G?) :- followed(Ns?, Me?, Kd?, F?, G).
+followed([near_at(K, at(V))|Ns], Me, Kd, F, G?) :- ground(K?), ground(Me?), ground(Kd?), ground(F?) | may_follow(Kd?, K?, Me?, F?, B), followed_1(B?, near(K?, V?), F?, F1), followed(Ns?, Me?, Kd?, F1?, G).
+procedure followed_1(YesNo?, May_near?, May_near?, May_near).
+followed_1(yes, F, _, F?).
+followed_1(no, _, F, F?).
+procedure may_follow(Kind?, Agent?, Agent?, May_near?, YesNo).
+may_follow(is_person, K, Me, none, yes) :- K? @< Me? | true.
+may_follow(is_person, K, Me, near(J, _), yes) :- K? @< Me?, K? @< J? | true.
+may_follow(Kd, _, _, none, yes) :- Kd? =?\= is_person | true.
+may_follow(Kd, K, _, near(J, _), yes) :- Kd? =?\= is_person, K? @< J? | true.
+may_follow(_, _, _, _, no) :- otherwise | true.
+%% The phone stays while it does not know that it is outside its place.
+procedure stays(May_place?, May_pos?, YesNo).
+stays(none, _, yes).
+stays(at(_), none, yes).
+stays(at(V), pos(A, B), C?) :- around(V?, A?, B?, C).
+%% Whether the position is within the place.  A millionth of a degree is 0.111 metres to the north, and no more to the east.  A place with no position is around no position.
+procedure around(Value?, Integer?, Integer?, YesNo).
+around(place(_, A, B, R), C, D, Y?) :- integer(A?), integer(B?), integer(C?), integer(D?), integer(R?), R? > 0 | S := ((A? - C?) * (A? - C?) + (B? - D?) * (B? - D?)) * 12321, T := R? * R? * 1000000, at_most(S?, T?, Y).
+around(_, _, _, no) :- otherwise | true.
+procedure at_most(Integer?, Integer?, YesNo).
+at_most(S, T, yes) :- S? =< T? | true.
+at_most(S, T, no) :- S? > T? | true.
+procedure place_around(Values?, May_pos?, Integer?, Value).
+place_around([], Q, N, V?) :- new_place(Q?, N?, V).
+place_around([_|_], none, N, V?) :- new_place(none, N?, V).
+place_around([U|Us], pos(A, B), N, V?) :- ground(U?), ground(A?), ground(B?) | around(U?, A?, B?, C), place_around_1(C?, U?, Us?, pos(A?, B?), N?, V).
+procedure place_around_1(YesNo?, Value?, Values?, May_pos?, Integer?, Value).
+place_around_1(yes, U, _, _, _, U?).
+place_around_1(no, _, Us, Q, N, V?) :- place_around(Us?, Q?, N?, V).
+%% The phones near, each once.
+procedure near_first(Near_ats?, Agent?, Near_ats).
+near_first([], K, [near_at(K?, none)]).
+near_first([near_at(J, P)|Ns], K, [near_at(J?, P?)|Ns?]) :- J? =?= K? | true.
+near_first([N|Ns], K, [N?|Rs?]) :- otherwise | near_first(Ns?, K?, Rs).
+procedure near_less(Near_ats?, Agent?, Near_ats).
+near_less([], _, []).
+near_less([near_at(J, _)|Ns], K, Ns?) :- J? =?= K? | true.
+near_less([N|Ns], K, [N?|Rs?]) :- otherwise | near_less(Ns?, K?, Rs).
+%% A person's phone tells its place to each phone that is near, over the session that the networking layer has with a phone whose place is open.
+procedure tells_place(Key?, Kind?, May_place?, Near_ats?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+tells_place(Me, is_person, at(V), [near_at(K, _)|Ns], [msg(K?, is_at(Me?, V?))|Os?], Os1) :- ground(Me?), ground(V?), string(K?) | tells_place(Me?, is_person, at(V?), Ns?, Os, Os1?).
+tells_place(_, _, _, _, Os?, Os) :- otherwise | true.
 %% --- The clock --------------------------------------------------------------
 %% The app and the machine of the agent read each minute.  A minute in which the phone slept is not told.
 procedure clock(Stream(Event), Shown_s).
@@ -83,7 +186,7 @@ clock_next(U, Xs?, Rs?) :- wait_until(U?) | clock(Xs, Rs).
 %% --- The acts of the person -------------------------------------------------
 %% sphere_acts(As, Me, Kind, Xs, Ls, Os): the events of the app, what the person is told, and the messages.  A phone is chosen for once, so the kind is then that of a person.
 Telling      ::= tell(Told) ; again.
-procedure sphere_acts(Stream(Sphere_act)?, Key?, Kind?, Stream(Event), Stream(Telling), Stream(NetMsg(Talk))).
+procedure sphere_acts(Stream(Sphere_act)?, Key?, Kind?, Stream(Here_ev), Stream(Telling), Stream(NetMsg(Talk))).
 sphere_acts([], _, _, [], [], []).
 sphere_acts([refresh|As], Me, Kd, Xs?, [again|Ls?], Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
 sphere_acts([open_place|As], Me, Kd, Xs?, [tell(place(open))|Ls?], Os?) :- declare(trust(pan, open)), declare(trust(lan, open)), sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
@@ -95,13 +198,15 @@ sphere_acts([undertakes|As], Me, Kd, [taps(undertakes)|Xs?], Ls?, Os?) :- sphere
 sphere_acts([presses(N, Vs, Fs)|As], Me, Kd, [taps(presses(N?, Vs?, Fs?))|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
 sphere_acts([cancels(I)|As], Me, Kd, [taps(cancels(I?))|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
 sphere_acts([answers(Q, B)|As], Me, Kd, [taps(answers(Q?, B?))|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([position(A, B)|As], Me, Kd, [position(A?, B?)|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
 
 %% --- The network ------------------------------------------------------------
 %% Each message of an agent goes by Cold-call to the agent that it names.  The networking layer has a session with a phone that is not near, or whose place is closed, only if the program declared its key.
-procedure talks_in(Stream(NetMsg(Talk))?, Nets, Stream(Event)).
+procedure talks_in(Stream(NetMsg(Talk))?, Nets, Stream(Here_ev)).
 talks_in([], [], []).
 talks_in([msg(Q, agent(W))|Ms], [msg(Q?, W?)|Ns?], Xs?) :- talks_in(Ms?, Ns, Xs).
 talks_in([msg(_, new_phone(K))|Ms], Ns?, [key(K?)|Xs?]) :- talks_in(Ms?, Ns, Xs).
+talks_in([msg(_, is_at(Q, P))|Ms], Ns?, [is_at(Q?, P?)|Xs?]) :- talks_in(Ms?, Ns, Xs).
 procedure talks_out(Nets?, Stream(NetMsg(Talk))).
 talks_out([], []).
 talks_out([msg(Q, W)|Ns], [msg(Q?, agent(W?))|Ms?]) :- string(Q?) | talks_out(Ns?, Ms).

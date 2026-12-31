@@ -96,7 +96,11 @@ class _Net extends GlpNetwork {
   PubKey getIdentity() => pub;
   @override
   Future<String> send(PubKey pk, Uint8List payload) {
-    if (!known.contains(pk.hex)) strangers.add(pk.hex);
+    if (!known.contains(pk.hex) &&
+        !ProximityUnderlay.values.any(
+            (u) => room.met.contains('${u.name} ${pub.hex} ${pk.hex}'))) {
+      strangers.add(pk.hex);
+    }
     return Future.value(room.carry(pub, pk, payload));
   }
 
@@ -390,6 +394,59 @@ void main() {
     }
     print('${room.carried} messages, ${room.bytes} bytes');
     for (final p in all) {
+      p.agent.dispose();
+    }
+  });
+
+  test('persons whose phones are near encounter each other at one place',
+      () async {
+    final set = Directory('../programs/vglp/cva/tmp.sphere_places_$pid')
+      ..createSync();
+    addTearDown(() => set.deleteSync(recursive: true));
+    File('../programs/tests/vglp/cvgi/encounters.term')
+        .copySync('${set.path}/sphere.term');
+    final program = '${set.path}/out';
+    final r = await Process.run('sh', [
+      '../programs/vglp/cva/platform/sphere.sh',
+      '${set.path}/sphere.txt',
+      program,
+    ]);
+    if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
+    final room = _Room();
+    _Phone phone(String n) {
+      final k = generateKeyPair();
+      return _Phone(
+          n, 'is_person', _Net((pub: k.pub, priv: k.priv), room), program);
+    }
+
+    final all = [phone('alice'), phone('bob'), phone('carol')];
+    for (final p in all) {
+      await p.start();
+      await p.until('the texts', () => p.told.containsKey('asks_to_undertake'));
+      await p.act(_s('undertakes'));
+      await p.act(StructTerm(
+          'position', [ConstTerm(32000000), ConstTerm(34800000)]));
+    }
+    // Alice and Bob are near each other, and Carol's place is closed.
+    final [alice, bob, carol] = all;
+    for (final p in all) {
+      await p.press('Open place');
+    }
+    await alice.act(_s('open_place'));
+    await bob.act(_s('open_place'));
+    await alice.until('an encounter', () => alice.knows('Encountered', bob));
+    await bob.until('an encounter', () => bob.knows('Encountered', alice));
+    expect(alice.knows('Encountered', carol), isFalse);
+    expect(carol.list('Encountered'), isEmpty);
+    // Carol opens her place too, and the three are at the place of one of them.
+    await carol.act(_s('open_place'));
+    for (final p in [alice, bob]) {
+      await carol.until('an encounter', () => carol.knows('Encountered', p));
+      await p.until('an encounter', () => p.knows('Encountered', carol));
+    }
+    for (final p in all) {
+      expect(p.errors, isEmpty, reason: p.name);
+      expect(p.net.strangers, isEmpty, reason: p.name);
       p.agent.dispose();
     }
   });
