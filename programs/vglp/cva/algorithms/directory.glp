@@ -1,7 +1,7 @@
 %% The algorithm of the judgement of Directory (GNA), and its value "Given by the app".  The form is in ../compiler/README.md, "The algorithms of the computable phrases".
 imported procedure atoms#rows(Constant?, Store?, Rows).
 imported procedure atoms#among(Value?, Values?, YesNo).
-imported procedure rendezvous#links_expired(Rows?, Rows?, Integer?, Rows).
+imported procedure rendezvous#links_expired(Rows?, Rows?, Integer?, Rows, Bound).
 
 %% d judges by k to list x by e under m: x has asked d to verify the email address e by a code, and d has received that code from e.
 exported procedure judges_list(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
@@ -27,6 +27,6 @@ exported procedure new_code(Agent?, Value?, Value?, Value?, Integer?, Bound).
 new_code(X, D, E, S, _, bound(C?)) :- string(X?), ground(D?), ground(E?), ground(S?) | sign(verify(X?, D?, E?, S?), X?, C).
 new_code(_, _, _, _, _, unbound) :- otherwise | true.
 
-%% Kept by the phone: d holds n expired.  The machine of d finds it of each link that d holds supplied, once its clock is after the expiry of the link, as rendezvous.glp has it.  M is the minute of the clock.
-exported procedure finds_expired(Agent?, Store?, Integer?, Rows).
-finds_expired(_, St, M, Ns?) :- ground(St?) | atoms # rows(supplied, St?, Rs), atoms # rows(expired, St?, Xs), rendezvous # links_expired(Rs?, Xs?, M?, Ns).
+%% Kept by the phone: d holds n expired.  The machine of d finds it of each link that d holds supplied, once its clock is after the expiry of the link, as rendezvous.glp has it, at the time T of the clock in milliseconds.
+exported procedure finds_expired(Agent?, Store?, Integer?, Rows, Bound).
+finds_expired(_, St, T, Ns?, U?) :- ground(St?) | atoms # rows(supplied, St?, Rs), atoms # rows(expired, St?, Xs), rendezvous # links_expired(Rs?, Xs?, T?, Ns, U).

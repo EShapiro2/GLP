@@ -2,27 +2,28 @@
 %% The two terms are of GNA, Section 6.  A link is invitation(I, Rv, RvAddr, Serial, Expiry): the inviter's key, the key and the address of a rendezvous server, a whole number used once, and an expiry in milliseconds, the unit of now/1; the inviter signs it.  A permission is permission(B, A, Rv, RvAddr, Serial): the key of its giver, the key of the person it names, the key and the address of a rendezvous server, and a whole number used once; its giver signs it.
 imported procedure atoms#rows(Constant?, Store?, Rows).
 
-%% d holds n expired: the current time of d is after the expiry that the link n names.
-exported procedure expired(Value?, Agent?, Store?, YesNo).
-expired(N, _, St, B?) :- signature(N?, G), atoms # rows(time, St?, Rs), expired_at(G?, Rs?, B).
-procedure expired_at(Signature?, Rows?, YesNo).
-expired_at(signed(K, _, invitation(I, _, _, _, E)), [[T]|_], B?) :- K? =?= I?, integer(E?), integer(T?) | Ms := T? * 60000, after(Ms?, E?, B).
-expired_at(_, _, no) :- otherwise | true.
-procedure after(Integer?, Integer?, YesNo).
-after(T, E, yes) :- T? > E? | true.
-after(T, E, no) :- T? =< E? | true.
-
-%% Kept by the phone: d holds n expired.  The machine of d finds it of each link that d has registered for a person, once its clock is after the expiry of the link.  M is the minute of the clock.
-exported procedure finds_expired(Agent?, Store?, Integer?, Rows).
-finds_expired(_, St, M, Ns?) :- ground(St?) | atoms # rows(registered, St?, Rs), atoms # rows(expired, St?, Xs), links_expired(Rs?, Xs?, M?, Ns).
-%% The links that rows begin with, each once, that are expired at the minute M and are not among those that are found, Xs.
-exported procedure links_expired(Rows?, Rows?, Integer?, Rows).
-links_expired([], _, _, []).
-links_expired([[N|_]|Rs], Xs, M, Ns?) :- ground(N?), ground(Xs?), integer(M?) | among_rows([N?], Xs?, A), signature(N?, G), expired_at(G?, [[M?]], B), link_found(A?, B?, N?, Rs?, Xs?, M?, Ns).
-links_expired([_|Rs], Xs, M, Ns?) :- otherwise | links_expired(Rs?, Xs?, M?, Ns).
-procedure link_found(YesNo?, YesNo?, Value?, Rows?, Rows?, Integer?, Rows).
-link_found(no, yes, N, Rs, Xs, M, [[N?]|Ns?]) :- ground(N?) | links_expired(Rs?, [[N?]|Xs?], M?, Ns).
-link_found(_, _, _, Rs, Xs, M, Ns?) :- otherwise | links_expired(Rs?, Xs?, M?, Ns).
+%% Kept by the phone: d holds n expired.  The machine of d finds it of each link that d has registered for a person, once its clock is after the expiry of the link.  T is the time of the clock in milliseconds, and the last argument is the first time after it at which another link will have expired.
+exported procedure finds_expired(Agent?, Store?, Integer?, Rows, Bound).
+finds_expired(_, St, T, Ns?, U?) :- ground(St?) | atoms # rows(registered, St?, Rs), atoms # rows(expired, St?, Xs), links_expired(Rs?, Xs?, T?, Ns, U).
+%% The links that rows begin with, each once, that are expired at the time T and are not among those that are found, Xs, and the first time after T at which another will be.
+exported procedure links_expired(Rows?, Rows?, Integer?, Rows, Bound).
+links_expired([], _, _, [], unbound).
+links_expired([[N|_]|Rs], Xs, T, Ns?, U?) :- ground(N?), ground(Xs?) | among_rows([N?], Xs?, A), link_left(A?, N?, Rs?, Xs?, T?, Ns, U).
+links_expired([_|Rs], Xs, T, Ns?, U?) :- otherwise | links_expired(Rs?, Xs?, T?, Ns, U).
+procedure link_left(YesNo?, Value?, Rows?, Rows?, Integer?, Rows, Bound).
+link_left(yes, _, Rs, Xs, T, Ns?, U?) :- links_expired(Rs?, Xs?, T?, Ns, U).
+link_left(no, N, Rs, Xs, T, Ns?, U?) :- ground(N?) | signature(N?, G), expiry_in(G?, E), link_due(E?, N?, Rs?, Xs?, T?, Ns, U).
+%% The expiry that the link names.  A term that no inviter signed has none.
+procedure expiry_in(Signature?, Bound).
+expiry_in(signed(K, _, invitation(I, _, _, _, E)), bound(E?)) :- K? =?= I?, integer(E?) | true.
+expiry_in(_, unbound) :- otherwise | true.
+procedure link_due(Bound?, Value?, Rows?, Rows?, Integer?, Rows, Bound).
+link_due(bound(E), N, Rs, Xs, T, [[N?]|Ns?], U?) :- integer(E?), integer(T?), T? > E?, ground(N?) | links_expired(Rs?, [[N?]|Xs?], T?, Ns, U).
+link_due(bound(E), _, Rs, Xs, T, Ns?, U?) :- integer(E?), integer(T?), T? =< E? | U1 := E? + 1, links_expired(Rs?, Xs?, T?, Ns, U2), sooner(U1?, U2?, U).
+link_due(_, _, Rs, Xs, T, Ns?, U?) :- otherwise | links_expired(Rs?, Xs?, T?, Ns, U).
+procedure sooner(Integer?, Bound?, Bound).
+sooner(A, bound(B), bound(B?)) :- integer(A?), integer(B?), B? < A? | true.
+sooner(A, _, bound(A?)) :- otherwise | true.
 procedure among_rows(Values?, Rows?, YesNo).
 among_rows(_, [], no).
 among_rows(V, [U|_], yes) :- V? =?= U? | true.

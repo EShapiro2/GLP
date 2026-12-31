@@ -1,3 +1,3 @@
-finds_over(alice, [rel(loan, [[cup, 5], [pan, 9]])], 5, N1). %% []
-finds_over(alice, [rel(loan, [[cup, 5], [pan, 9]])], 6, N2). %% [[cup]]
-finds_over(alice, [rel(loan, [[cup, 5], [pan, 5]]), rel(over, [[cup]])], 6, N3). %% [[pan]]
+over_at([[cup, 5], [pan, 9]], [], 359999, N1). %% [[360000]]
+over_at([[cup, 5], [pan, 9]], [], 360000, N2). %% [[600000], [cup]]
+over_at([[cup, 5], [pan, 5]], [[cup]], 360000, N3). %% [[none], [pan]]
