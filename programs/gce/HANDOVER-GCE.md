@@ -1,4 +1,4 @@
-# GCE handover (GCE T8, 2026-12-31 13:06 UTC, after its 3rd compaction)
+# GCE handover (GCE T8, 2026-12-31 13:18 UTC, after its 3rd compaction)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.
 
@@ -15,18 +15,19 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade cc121eff6,
 
 7. `after/5` in `programs/vglp/cva/algorithms/chess.glp`, IVMAT's directory: the position after a move that a person picks on the board (Code T51, 2026-12-31 12:41 UTC), cea61617d.  vGLP T43 calls it for the field of Move and of Drawing move.
 
-## State, checked 2026-12-31 13:06 UTC
+## State, checked 2026-12-31 13:18 UTC
 
-- The plays are recorded with IVMAT T4's d0dcacd8c, which has the app of the new Time (24306d5e6), merged into this branch in a trial.  Two runs gave the same lines, and the acts are those of the earlier record, with other numbers, one act of Time in place of two, and in some joint acts the other party as the one who commits.
-- They fail on new-cascade cc121eff6, which has the new Time of the Calculus and the app of the old one.  Code T51 is asked to merge d0dcacd8c into it.
+- All twenty plays pass in a trial tree: Calculus T33's 43a13457a, with `programs/vglp`, `glp_runtime`, `programs/tests` and `programs/self.glp` of IVMAT T4's d0dcacd8c, which has the app of the new Time, and `programs/gce` and chess.glp of this branch.
+- On new-cascade cc121eff6 they fail: it has the new Time of the Calculus and the app of the old one.  Code T51 is asked to merge 43a13457a and d0dcacd8c with this branch.
+- Liquid DAO:1 has one act, Delegate: Delegate own and Delegate to the steward are gone, since by them a steward could delegate to herself (Calculus T33, 2026-12-31 13:05 UTC).
 - Section GCE of the suite: 103 of 103 passed.
 - Each NAME.glp is the one that adopt.py prints, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.
 - The list of faults: `docs/faults.md`.
 
 ## Next step
 
-1. When d0dcacd8c, or a later commit of IVMAT T4, is in new-cascade with this branch, run the plays there.  Code T51 has the proposal that Section GCE runs `plays.sh` (9 minutes on 4 cores).
-2. After 5 January: three acts of DAO and four of Liquid DAO are cases of another act of the same contract, and go, each with its button and its line of persons.txt (Calculus T33, 2026-12-31 08:24 UTC, item 5).
+1. When the three branches are in new-cascade, run the plays there.  Code T51 has the proposal that Section GCE runs `plays.sh` (9 minutes on 4 cores).
+2. After 5 January: three acts of DAO, and those left of four of Liquid DAO, are cases of another act of the same contract, and go, each with its button and its line of persons.txt (Calculus T33, 2026-12-31 08:24 UTC, item 5).
 3. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
 4. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
 
