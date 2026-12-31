@@ -1,0 +1,48 @@
+# The Sphere App with its half of the link to the Browser, and the Browser, both
+# built with one key at a push to code/sphere-browser whose commit message has
+# "[apk]".  A check that they build: neither file goes to a release, since no
+# tester gets them before Udi's yes to the Browser's language.
+#
+# The run ends green also when the build fails, so that GitHub sends no mail
+# (Udi, 2026-12-31 08:16 UTC).  The result is the last line, "RESULT: passed" or
+# "RESULT: failed".
+name: Sphere App with the Browser
+on:
+  push:
+    branches: [code/sphere-browser]
+permissions:
+  contents: read
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.14.3'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: sudo python3 -m pip install --break-system-packages pillow
+      - name: Build
+        run: |
+          set +e -o pipefail
+          r=passed
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          (cd browser && sh tests/make-certs.sh; gradle --console=plain :app:assembleDebug 2>&1 | grep -vE '^> Task|^$' | tail -40) || r="failed, the Browser"
+          bash phones/tools/build-sphere.sh childhood "$GITHUB_RUN_NUMBER" 2>&1 | tee build.txt | tail -60 || r="failed, the App"
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          grep -q com.eshapiro.browser.OPEN <("$aapt" dump permissions glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk) || r="failed, the App has no leave to open the Browser"
+          grep -E '^e: |error:' build.txt | head -20
+          ls -la browser/app/build/outputs/apk/debug glp_multiagent/build/app/outputs/flutter-apk
+          echo "RESULT: $r"
+          exit 0

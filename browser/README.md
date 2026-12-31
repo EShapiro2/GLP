@@ -17,4 +17,6 @@ On a web view of the phone that is too old for the rule on forms, a child's page
 3. The two apps are signed with one key.
 4. Its activity makes a `BrowserChannel` in `configureFlutterEngine`, and passes `onActivityResult` to it.  The comment of that class has the calls for Dart.
 
-Not there yet: the App's half in Dart, and an iPhone.
+The App's half in Dart is `glp_multiagent/lib/sphere_browser.dart`: it takes the sites from the program's `web_pages(Sites)`, and the lines `Help` and `Ask` of the sphere's file name the buttons that the Browser leads to.
+
+Not there yet: an iPhone.

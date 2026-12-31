@@ -15,7 +15,7 @@
 /// chooses the person who creates its agent.  What the program tells:
 /// `me(Key, Kind)`, `look(Icon, Colours)`, `asks_to_undertake(Texts)`,
 /// `place(open)` or `place(closed)`, `chose(Key)`,
-/// `names(Names)`, each `named(Key, Name)` or `by_card(Key, Name)`,
+/// `web_pages(Sites)`, `names(Names)`, each `named(Key, Name)` or `by_card(Key, Name)`,
 /// `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
 /// tells them again after a restart, on the runtime's `refresh`
 /// (programs/vglp/cva/platform/sphere.glp.txt).
@@ -259,6 +259,18 @@ class SphereView extends ChangeNotifier {
   /// Makes the sound of an atom of the agent of a key, `sounds(Key)`.
   void Function(String key)? onSounds;
 
+  /// The sites whose pages the person may open now, which the program tells,
+  /// and what opens the first page of one: null where the phone has no Browser.
+  List<String> pages = const [];
+  void Function(List<String> sites)? onPages;
+  Future<void> Function(String site)? openPage;
+
+  /// Whether a press on [v] opens a page.
+  bool isPage(GTerm v) => openPage != null && pages.contains(textOf(v));
+
+  /// Tells the screen that [openPage] changed.
+  void pagesReady() => notifyListeners();
+
   /// What the program says it cannot do, until the next act.
   String? notice;
 
@@ -290,6 +302,9 @@ class SphereView extends ChangeNotifier {
               else if (functor == 'by_card')
                 textOf(k): '${textOf(v)} ${digits(textOf(k))}',
         };
+      case GStruct(functor: 'web_pages', args: [final ss]):
+        pages = [for (final p in _items(ss)) textOf(p)];
+        onPages?.call(pages);
       case GStruct(functor: 'look', args: [final i, final f]):
         icon = textOf(i);
         family = textOf(f);
@@ -445,8 +460,15 @@ class SphereFile {
   final List<SphereTab> tabs;
   final Map<String, List<String>> on;
   final String? newPhone;
+
+  /// The titles of the buttons that the Browser leads to: `Help: Report`, that
+  /// of its sign for help, and `Ask: Allow`, that by which the person asks for
+  /// a page that is not of the sites.
+  final String? help, ask;
   const SphereFile(
-      {this.name = '',
+      {this.help,
+      this.ask,
+      this.name = '',
       this.icon = '',
       this.tabs = const [],
       this.on = const {},
@@ -456,7 +478,7 @@ class SphereFile {
     var name = '', icon = '';
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{};
-    String? newPhone;
+    String? newPhone, help, ask;
     for (final line in text.split('\n')) {
       final colon = line.indexOf(':');
       if (colon < 0) continue;
@@ -480,12 +502,22 @@ class SphereFile {
         ];
       } else if (key == 'New phone') {
         newPhone = value;
+      } else if (key == 'Help') {
+        help = value;
+      } else if (key == 'Ask') {
+        ask = value;
       } else if (key.startsWith('On ')) {
         on[key.substring(3)] = parts;
       }
     }
     return SphereFile(
-        name: name, icon: icon, tabs: tabs, on: on, newPhone: newPhone);
+        name: name,
+        icon: icon,
+        tabs: tabs,
+        on: on,
+        newPhone: newPhone,
+        help: help,
+        ask: ask);
   }
 
   /// The tab on which a button of the title [title] stands, or none.

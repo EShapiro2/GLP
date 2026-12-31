@@ -16,4 +16,11 @@
         tools:node="remove" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The Browser, an app of its own, which an app signed with its key alone
+         may open (browser/README.md). -->
+    <permission android:name="com.eshapiro.browser.OPEN" android:protectionLevel="signature" />
+    <uses-permission android:name="com.eshapiro.browser.OPEN" />
+    <queries>
+        <package android:name="com.eshapiro.browser" />
+    </queries>
 </manifest>
