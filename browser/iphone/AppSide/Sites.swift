@@ -10,9 +10,8 @@ enum Site {
         guard !name.isEmpty, !name.contains(where: { "/?#@:%\\[] ".contains($0) }) else { return nil }
         if !name.allSatisfy(\.isASCII) {
             // The form in which a domain in another script stands on the web, as xn--….
-            guard let url = URL(string: "https://\(name)/"), let host = url.host(percentEncoded: true),
-                  host.allSatisfy(\.isASCII) else { return nil }
-            name = host
+            guard let url = URL(string: "https://\(name)/") else { return nil }
+            name = String(url.absoluteString.dropFirst("https://".count).dropLast())
         }
         name = name.lowercased()
         let labels = name.split(separator: ".", omittingEmptySubsequences: false)

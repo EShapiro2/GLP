@@ -31,6 +31,11 @@ xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" 
   { grep -E "error:|BUILD FAILED" "$out/build.log" | sort -u | head -30 > "$out/errors.log"; rm "$out/build.log"; fail "no build"; }
 xcrun simctl bootstatus "$id" > /dev/null
 xcrun simctl keychain "$id" add-root-cert "$t/ca.pem" || fail "the simulator does not take the authority"
+# What is wrong with the app, if the phone does not take it.
+app=out/dd/Build/Products/Debug-iphonesimulator/BrowserHost.app
+xcrun simctl install "$id" "$app" > "$out/install.log" 2>&1 || {
+  for i in $(find "$app" -name Info.plist); do echo "$i"; plutil -p "$i"; done >> "$out/install.log"
+  find "$app" >> "$out/install.log"; rm -f "$out/build.log"; echo FAILED; sed 's/^/install: /' "$out/install.log"; exit 0; }
 curl -s --cacert "$t/ca.pem" https://hers.test/page | grep -q hers.test || fail "no web"
 xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd test-without-building > "$out/test.log" 2>&1
 code=$?
