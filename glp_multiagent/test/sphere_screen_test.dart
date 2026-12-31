@@ -191,6 +191,23 @@ void main() {
     expect(find.text('study'), findsOneWidget);
   });
 
+  testWidgets('an agent is shown by its name, by its card with its digits, or '
+      'by its digits', (t) async {
+    final (v, _) = _view('alice', 0);
+    final (bob, carol, dave) = ('0b' * 32, '0c' * 32, '0d' * 32);
+    v.handle(GStruct('place', [const GAtom('open')]));
+    v.handle(_with(1, [bob, carol, dave], const []));
+    v.handle(fixtureTerm("names([named('$bob', 'Bob'), by_card('$carol', 'Carol')])"));
+    await _pump(t, v);
+    expect(v.show(GAtom(bob)), 'Bob');
+    expect(v.show(GAtom(carol)), 'Carol 0c0c 0c0c');
+    expect(v.show(GAtom(dave)), '0d0d 0d0d');
+    // Each term has all the names.
+    v.handle(fixtureTerm("names([by_card('$dave', 'Dave')])"));
+    expect(v.show(GAtom(bob)), '0b0b 0b0b');
+    expect(v.show(GAtom(dave)), 'Dave 0d0d 0d0d');
+  });
+
   testWidgets('what sounds names an agent, and its page opens', (t) async {
     final (v, _) = _view('alice', 2);
     final sounded = <String>[];

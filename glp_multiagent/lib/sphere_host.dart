@@ -15,6 +15,7 @@
 /// chooses the person who creates its agent.  What the program tells:
 /// `me(Key, Kind)`, `look(Icon, Colours)`, `asks_to_undertake(Texts)`,
 /// `place(open)` or `place(closed)`, `chose(Key)`,
+/// `names(Names)`, each `named(Key, Name)` or `by_card(Key, Name)`,
 /// `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
 /// tells them again after a restart, on the runtime's `refresh`
 /// (programs/vglp/cva/platform/sphere.glp.txt).
@@ -236,6 +237,11 @@ class SphereView extends ChangeNotifier {
   final Future<void> Function(GTerm act) send;
   SphereView({required this.me, required this.send});
 
+  /// What the person reads for an agent, by its key: its name, or, where the
+  /// name is of the agent's card, the name with the first digits of the key.
+  /// An agent with no name here is shown by the digits.
+  Map<String, String> names = const {};
+
   String icon = '', family = '';
   List<SphereText> texts = const [];
 
@@ -274,6 +280,16 @@ class SphereView extends ChangeNotifier {
       case GStruct(functor: 'sounds', args: [final k]):
         onSounds?.call(textOf(k));
         return;
+      case GStruct(functor: 'names', args: [final ns]):
+        names = {
+          for (final n in _items(ns))
+            if (n case GStruct(:final functor, args: [final k, final v])
+                when textOf(v).isNotEmpty)
+              if (functor == 'named')
+                textOf(k): textOf(v)
+              else if (functor == 'by_card')
+                textOf(k): '${textOf(v)} ${digits(textOf(k))}',
+        };
       case GStruct(functor: 'look', args: [final i, final f]):
         icon = textOf(i);
         family = textOf(f);
@@ -364,7 +380,7 @@ class SphereView extends ChangeNotifier {
   String show(GTerm v) {
     final t = textOf(v);
     if (t == me) return 'you';
-    final n = screen?.names[t];
+    final n = names[t] ?? screen?.names[t];
     if (n != null && n.isNotEmpty) return n;
     return digits(t);
   }
@@ -382,9 +398,12 @@ class SphereView extends ChangeNotifier {
       isKey(t) ||
       (screen?.known.contains(t) ?? false) ||
       (screen?.near.contains(t) ?? false) ||
+      names.containsKey(t) ||
       (screen?.names.containsKey(t) ?? false);
   bool isNamed(String t) =>
-      !isKey(t) || (screen?.names[t]?.isNotEmpty ?? false);
+      !isKey(t) ||
+      names.containsKey(t) ||
+      (screen?.names[t]?.isNotEmpty ?? false);
 
   /// The title of the button that the person pressed for a volition that waits.
   /// The screen names a volition by its act alone, so this is the act pressed
