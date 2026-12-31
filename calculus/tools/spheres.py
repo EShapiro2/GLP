@@ -793,6 +793,9 @@ RULES_DIG = [
     # file 122 of the Calculus, for Udi's yes
     ('Anonymous Matching', 'contract.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
     ('Anonymous Matching', 'logic-pragmas.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
+    # Udi, 2026-12-31 14:36 UTC, "4. ok", in Papers Grassroots, to the two clauses of Maths #54 (its mails of 12:43 and 12:44 UTC, inbox Calculus)
+    ('Rendezvous', 'contract.txt', 'may withdraw the permission with Dave.', 'may withdraw the permission with Dave. Retired withdraw: When Bob is retired, each permission of his is withdrawn with Dave.'),
+    ('Directory', 'contract.txt', 'and by her email address and name if not; Dora then gives Bob an unexpired invitation link that Alice supplied, which Dora then no longer holds.', 'and by her email address and name if not. If Alice is still listed and Dora holds an unexpired invitation link that Alice supplied, Dora then gives Bob the link, and no longer holds it.'),
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
