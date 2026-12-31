@@ -552,7 +552,7 @@ rows_that_fit([R|Rs], Ps, Me, Ss?) :- ground(R?), ground(Ps?), ground(Me?) | fit
 procedure row_if(Fit?, Values?, Rows?, Rows).
 row_if(no_fit, _, Rs, Rs?).
 row_if(fit(_), R, Rs, [R?|Rs?]).
-%% The buttons: one for all the ways of an act with the same values of its needed variables, and one for two with one title and the same fields that request the same volitions: the first of them.
+%% The buttons: one for all the ways of an act with the same values of its needed variables, and one for two of one implication with one title and the same fields that request the same volitions: the first of them.
 procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered(Rs, Me, Kd, St, Bs?) :- offered_1(Rs?, Me?, Kd?, St?, [], Bs).
 procedure offered_1(Btns?, Agent?, Kind?, Store?, Is_theres?, Buttons).

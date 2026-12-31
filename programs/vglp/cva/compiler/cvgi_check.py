@@ -178,9 +178,9 @@ class Types:
                 for a, ag in zip(t[2], self.acts[name]['agent']):
                     self.walk(a, 'Agent' if ag else 'Any', out)
             elif ty == 'Volition' and t[1] == 'vol':
-                for a in t[2][0][2]:
-                    self.walk(a, 'Agent', out)
                 for a in t[2][1][2]:
+                    self.walk(a, 'Agent', out)
+                for a in t[2][2][2]:
                     a = a[2][0] if a[1] == 'not' else a
                     self.atom(a[1], a[2], out)
 
