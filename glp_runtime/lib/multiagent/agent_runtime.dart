@@ -287,13 +287,14 @@ class AgentRuntime {
   /// ([_verifyCompiled]).  Null where the agent compiles [program].
   final StoredProgram? compiled;
 
-  /// Whether [compiled] is the host's own program, compiled when the host was
-  /// built and shipped with it.  Such a program may lack a certificate, which
-  /// is refused to a program that calls an OS-privileged predicate (IGLP,
-  /// Code Format, the artefact): the host may give it as it may give the same
-  /// program's source, which the agent compiles and runs with no certificate.
-  /// A program that came from outside the host is not its own: it runs only
-  /// under a certificate that verifies.
+  /// Whether [compiled] is the host's own program: "The host's own program may
+  /// have no certificate, since it may call an OS-privileged predicate.  That
+  /// program is compiled when the host is built, and is a part of the host, as
+  /// the runtime is.  The loader verifies only that the program's body hashes
+  /// to the compiled identity" (IGLP, Implementation Notes, Boot).  A host sets
+  /// it only for a program of the package it was installed as, never for one
+  /// that came over the network or from a file a person chose: such a program
+  /// runs only under a certificate that verifies.
   final bool compiledIsHostsOwn;
 
   AgentRuntime({
