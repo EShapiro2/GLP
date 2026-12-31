@@ -10,6 +10,9 @@
 /// the other.  Each has the permission that the other gave, the server tells
 /// each the address of the other, and a message arrives.
 ///
+/// A stranger who gives Alice's phone a permission is told no address of hers:
+/// her phone asks the server only for an agent that its state names.
+///
 /// With no server the message does not arrive, so it is the server that
 /// brings the two together.
 ///
@@ -23,6 +26,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart' show Ed25519;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/isolate_protocol.dart' show screenTermOf;
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart' show messagesOf;
 import 'package:glp_multiagent/superapp_host.dart';
@@ -30,6 +34,7 @@ import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/multiagent/agent_runtime.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart' as glp;
+import 'package:glp_runtime/runtime/terms.dart' as rt;
 import 'package:grassroots_networking_core/grassroots_networking_core.dart'
     hide ProximityUnderlay;
 import 'package:grassroots_networking_glue/headless_glp_network.dart';
@@ -227,6 +232,68 @@ void main() {
         await goApart(0x41, [await server(0x40)], beforeNetwork: true);
     await bob.until('the message', () => arrived(alice, bob));
     expect([...alice.errors, ...bob.errors], isEmpty);
+  });
+
+  test('a stranger who gives a phone a permission gets no address of it',
+      () async {
+    if (noSodium != null) return markTestSkipped(noSodium!);
+    final rv = await server(0x50);
+    final kept = MemoryOutboundQueueStore();
+    final layer = HeadlessGrassrootsNetwork(
+        identity: await identity(0x53),
+        sodium: sodium!,
+        outboundQueueStore: kept);
+    final stranger = AgentRuntime(
+      agentId: 'stranger',
+      program: '${programsDir()}/tests/spheres/stranger/self.glp',
+      rootSelfGlpPath: '${programsDir()}/self.glp',
+      network: HeadlessGlpNetwork(layer),
+    );
+    addTearDown(() async {
+      stranger.dispose();
+      await layer.dispose();
+    });
+    final told = <String>[];
+    stranger.onUserOutput = (t) => told.add(formatTerm(screenTermOf(t)));
+    await stranger.initialize();
+    expect(await layer.start(), isTrue);
+
+    Future<void> waits(String what, bool Function() test) async {
+      for (var i = 0; !test(); i++) {
+        if (i > 1500) fail('no $what; the stranger is told $told');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    // Alice's phone, whose layer knows the stranger's key and address.
+    final sees = layer.getIdentity();
+    var (alice, a) = await phone('alice50', 0x51, [rv]);
+    await alice.until('the screen', () => alice.view.screen != null);
+    a.wan.putPeerAddress(sees, '127.0.0.1:${layer.boundPort}');
+    layer.wan.putPeerAddress(a.getIdentity(), '127.0.0.1:${a.boundPort}');
+    await stranger.injectUserInput(rt.StructTerm('gives', [
+      rt.ConstTerm(alice.key),
+      rt.ConstTerm(rv.key),
+      rt.ConstTerm(rv.address),
+    ]));
+    await waits('permission given', () => told.contains('gave'));
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(await kept.load(glp.PubKey.fromList(sees).hex), isEmpty,
+        reason: 'the permission is delivered');
+
+    // At its new address the phone asks the server for whom it may.
+    expect(await alice.host.save(), isTrue);
+    alice.host.dispose();
+    await a.dispose();
+    (alice, a) = await phone('alice50', 0x51, [rv]);
+    addTearDown(() async {
+      alice.host.dispose();
+      await a.dispose();
+    });
+    await alice.until('the screen', () => alice.view.screen != null);
+    await Future<void>.delayed(const Duration(seconds: 20));
+    expect(told, ['gave']);
+    expect([...alice.errors], isEmpty);
   });
 
   test('with no server they do not', () async {
