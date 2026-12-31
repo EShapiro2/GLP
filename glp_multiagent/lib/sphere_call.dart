@@ -33,8 +33,10 @@ abstract interface class LiveLink {
   void sendLive(String key, Uint8List part);
   set onLiveReceived(void Function(String sender, Uint8List part)? f);
 
-  /// Whether the way to the peer carries pictures too: Bluetooth does not.
-  bool carriesPictures(String key);
+  /// Whether the way to the peer is an IP network.  Bluetooth has no room for
+  /// pictures, and a payload there is dropped while the one before it waits for
+  /// the radio, so a voice goes in half as many parts.
+  bool overIp(String key);
 }
 
 /// Stands in for the layer's until GNA has the two functions (its Section
@@ -47,7 +49,7 @@ class NoLiveLink implements LiveLink {
   @override
   set onLiveReceived(void Function(String sender, Uint8List part)? f) {}
   @override
-  bool carriesPictures(String key) => false;
+  bool overIp(String key) => false;
 }
 
 /// The microphone, the speaker and the camera of the phone.
@@ -161,7 +163,8 @@ class SphereCalls extends ChangeNotifier {
     _voiceIn.reset();
     _pictureIn = PictureIn();
     void send(Uint8List part) => _link.sendLive(key, part);
-    final out = _voiceOut = VoiceOut(send);
+    final out = _voiceOut = 
+        VoiceOut(send, slow: () => !_link.overIp(key));
     _pictureOut = PictureOut(send);
     _then(() async {
       if (_voiceOut != out) return;
@@ -254,7 +257,7 @@ class SphereCalls extends ChangeNotifier {
     if (_sincePicture.elapsedMilliseconds < 125) return;
     _sincePicture.reset();
     own = jpeg;
-    if (_link.carriesPictures(textOf(person))) out.add(jpeg);
+    if (_link.overIp(textOf(person))) out.add(jpeg);
     notifyListeners();
   }
 
