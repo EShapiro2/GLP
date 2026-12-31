@@ -1,15 +1,17 @@
-/// Files that a loss of power does not undo (IGLP, CGLP 5aa059b,
-/// Implementation Notes, "Persistence": "The store and the queue keep what is
-/// written in them also through a loss of power, and a write is done only
-/// then").
+/// Files that a loss of power does not undo (IGLP, CGLP 681e572,
+/// Implementation Notes, "Persistence": "At a start and at a resumption the
+/// runtime sets a mark, running, in the store before the agent takes an
+/// event": a mark that a loss of power undoes is not set).
 ///
 /// Dart flushes the bytes of a file (`flush: true`, fsync), and has no call
 /// that flushes a directory.  So a file that is written, flushed and renamed
 /// over an older one may come back as the older one after a loss of power:
 /// the bytes are kept and the new name is not.  [putInPlace] flushes the
 /// directory too.  On iOS and macOS fsync hands the bytes to the drive, which
-/// may still hold them in its own memory; there `fcntl(F_FULLFSYNC)` asks the
-/// drive to write them (Apple, fsync(2)).
+/// may still hold them in its own memory; there `fcntl(F_FULLFSYNC)` "asks the
+/// drive to flush all buffered data" (Apple, fsync(2)).  It is called on the
+/// file under its new name, after the flush of the directory, as SQLite calls
+/// it on files and calls fsync on a directory.
 library;
 
 import 'dart:ffi';
@@ -36,9 +38,20 @@ final int Function(int, int) _fcntl = _libc.lookupFunction<
 const int _fullFsync = 51; // F_FULLFSYNC of <sys/fcntl.h> on Apple's systems.
 final bool _apple = Platform.isIOS || Platform.isMacOS;
 
-/// Have the disk keep the file or the directory [path], as it is now.
-/// Returns when it is kept, and throws where it is not.
-void flushToDisk(String path) {
+/// Hand the file or the directory [path], as it is now, to the disk.  Returns
+/// when that is done, and throws where it is not.
+void flushToDisk(String path) =>
+    _withOpen(path, (fd) => _fsync(fd) == 0, 'cannot flush it');
+
+/// On Apple's systems, have the drive write what it holds in its memory, by
+/// the file [path].  Elsewhere fsync does so.
+void flushDrive(String path) {
+  if (!_apple) return;
+  _withOpen(path, (fd) => _fcntl(fd, _fullFsync) != -1,
+      'cannot flush the drive by it');
+}
+
+void _withOpen(String path, bool Function(int fd) act, String fault) {
   if (Platform.isWindows) return;
   final units = SystemEncoding().encode(path);
   final name = _malloc(units.length + 1);
@@ -48,24 +61,28 @@ void flushToDisk(String path) {
   final fd = _open(name, 0); // O_RDONLY, which a directory needs.
   _free(name);
   if (fd < 0) throw FileSystemException('cannot open it to flush it', path);
-  final kept = _apple && _fcntl(fd, _fullFsync) != -1 || _fsync(fd) == 0;
+  final done = act(fd);
   _close(fd);
-  if (!kept) throw FileSystemException('cannot flush it', path);
+  if (!done) throw FileSystemException(fault, path);
 }
 
 /// Rename [next], written and flushed, over [path] in the same directory, and
 /// have the disk keep it.
 void putInPlaceSync(String next, String path) {
-  if (_apple) flushToDisk(next);
+  flushDrive(next);
   File(next).renameSync(path);
   flushToDisk(File(path).parent.path);
+  flushDrive(path);
 }
 
 /// [putInPlaceSync] on a thread of its own, since a flush waits for the disk.
 Future<void> putInPlace(String next, String path) =>
     Isolate.run(() => putInPlaceSync(next, path));
 
-/// Delete [path], and have the disk keep that it is gone.
+/// Delete [path], and hand that to the disk.  On Apple's systems no file is
+/// left by which to flush the drive, so a loss of power may bring [path] back;
+/// the store deletes only the running mark and a state that the mark refuses,
+/// and to find either again is safe.
 Future<void> deleteSurely(String path) => Isolate.run(() {
       File(path).deleteSync();
       flushToDisk(File(path).parent.path);

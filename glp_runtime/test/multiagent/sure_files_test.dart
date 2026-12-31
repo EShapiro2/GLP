@@ -26,6 +26,8 @@ void main() {
 
   test('a file or a directory that is not there is refused', () {
     flushToDisk(dir.path);
+    File('${dir.path}/f').writeAsStringSync('f');
+    flushDrive('${dir.path}/f');
     expect(() => flushToDisk('${dir.path}/none'),
         throwsA(isA<FileSystemException>()));
   });
