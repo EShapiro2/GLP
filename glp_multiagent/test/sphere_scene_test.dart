@@ -210,7 +210,17 @@ void main() {
     await carol.until('pupil', () => carol.has('Pupil of', 'Class 3B'));
     await press(bob, 'Assign', ['Class 3B'],
         [a('Write five lines about your street.')]);
-    await carol.until('assignment', () => carol.has('Assignments', 'Class 3B'));
+    await bob.until('assignment', () => bob.has('Assignments', 'Class 3B'));
+    save();
+    await carol.until('the button Hand in',
+        () => carol.screen.buttons.any((b) => b.title == 'Hand in'));
+    save();
+    print('carol Hand in shows ${[
+      for (final b in carol.screen.buttons)
+        if (b.title == 'Hand in')
+          '${[for (final v in b.shown) '${v.name}=${textOf(v.value)}']} '
+              'asks ${b.fields.length}'
+    ]}');
     await press(carol, 'Child class post', ['Class 3B'], [a('Only five?')]);
     await press(
         carol, 'Hand in', ['Class 3B'], [a('My street has nine houses.')]);
