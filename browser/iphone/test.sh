@@ -35,7 +35,14 @@ xcrun simctl keychain "$id" add-root-cert "$t/ca.pem" || fail "the simulator doe
 app=out/dd/Build/Products/Debug-iphonesimulator/BrowserHost.app
 xcrun simctl install "$id" "$app" > "$out/install.log" 2>&1 || {
   for i in $(find "$app" -name Info.plist); do echo "$i"; plutil -p "$i"; done >> "$out/install.log"
-  find "$app" >> "$out/install.log"; rm -f "$out/build.log"; echo FAILED; sed 's/^/install: /' "$out/install.log"; exit 0; }
+  for i in $(find "$app" -name "*.appexpt"); do plutil -p "$i"; done >> "$out/install.log"
+  find out/dd/Build/Intermediates.noindex -name "*xtension*" -o -name "*constvalues*" | grep -i brow >> "$out/install.log"
+  for i in $(find out/dd/Build/Intermediates.noindex -path "*BrowserPage*" -name "BrowserExtension*constvalues*"); do cat "$i"; done >> "$out/install.log"
+  grep -i "extensionpoint\|extractappint\|constvalues\|warning:" "$out/build.log" | cut -c1-900 | head -20 >> "$out/install.log"
+  (cd ../iphone-test && xcodegen generate --quiet && xcodebuild -project BrowserTest.xcodeproj -scheme BrowserTest -destination "id=$id" -derivedDataPath out/dd build > out-build.log 2>&1
+   plutil -p out/dd/Build/Products/Debug-iphonesimulator/BrowserTest.app/Extensions/*.appex/Info.plist
+   for i in $(find out/dd/Build/Intermediates.noindex -path "*BrowserPage*" -name "Page*constvalues*"); do cat "$i"; done) >> "$out/install.log" 2>&1
+  rm -f "$out/build.log"; echo FAILED; sed 's/^/install: /' "$out/install.log"; exit 0; }
 curl -s --cacert "$t/ca.pem" https://hers.test/page | grep -q hers.test || fail "no web"
 xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd test-without-building > "$out/test.log" 2>&1
 code=$?
