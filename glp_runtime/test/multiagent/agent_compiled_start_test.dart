@@ -47,6 +47,25 @@ echo([], []).
 final String _own = _echo.replaceFirst(
     ':- echo(In?, Out).', ':- echo(In?, Out), send_to_user([hello]).');
 
+/// The bytes [program] of a compiled program with the module's name changed, in
+/// the header of its artefact.
+Uint8List _broken(Uint8List program) {
+  int find(List<int> what, List<int> within) {
+    var at = 0;
+    while (!what.indexed.every((e) => within[at + e.$1] == e.$2)) {
+      at++;
+    }
+    return at;
+  }
+
+  final module = StoredProgram.fromBytes(program).module!;
+  final artefact = (module.artefact as Artefact).toBytes();
+  final broken = Uint8List.fromList(program);
+  broken[find(artefact, program) + find(utf8.encode(module.name), artefact)] ^=
+      1;
+  return broken;
+}
+
 void main() {
   late String root;
   late Directory dir;
@@ -252,6 +271,69 @@ void main() {
       a2.dispose();
     });
 
+    group('at a restart, by the bytes the store keeps', () {
+      final checked = contains('was checked before the store took it');
+      final log = <String>[];
+      late AgentStateStore store;
+      late ({PubKey pub, Uint8List priv}) kp;
+      setUp(() async {
+        log.clear();
+        kp = generateKeyPair();
+        store = MemoryAgentStateStore();
+        final a1 = host('a', '${dir.path}/no_such_source.glp', store, kp,
+            compiled: StoredProgram.fromBytes(bytes), own: true)
+          ..onLog = (_, line) => log.add(line);
+        await a1.initialize();
+        expect(log.join('\n'), isNot(checked));
+        expect(await a1.save(), isTrue);
+        a1.dispose();
+        log.clear();
+      });
+      AgentRuntime again(Uint8List program, {bool own = true}) =>
+          host('a', '${dir.path}/no_such_source.glp', store, kp,
+              compiled: StoredProgram.fromBytes(program), own: own)
+            ..onLog = (_, line) => log.add(line);
+
+      test('the same bytes are not checked again', () async {
+        final a2 = again(bytes);
+        await a2.initialize();
+        expect(log.join('\n'), checked);
+        expect(a2.firstStart, isFalse);
+        expect(out['a']!.join('\n'),
+            contains('Restored the agent\'s saved state'));
+        a2.dispose();
+      });
+
+      test('they are refused where the host no longer says that the program '
+          'is its own', () async {
+        final a2 = again(bytes, own: false);
+        await expectLater(
+            a2.initialize(),
+            throwsA(isA<ArgumentError>().having((e) => '${e.message}',
+                'message', contains('it carries no certificate'))));
+        a2.dispose();
+      });
+
+      test('other bytes are checked, and refused where the body is not the one '
+          'its identity names', () async {
+        final a2 = again(_broken(bytes));
+        await expectLater(
+            a2.initialize(),
+            throwsA(isA<ArgumentError>().having((e) => '${e.message}',
+                'message', contains('does not hash to the compiled identity'))));
+        expect(log.join('\n'), isNot(checked));
+        a2.dispose();
+      });
+
+      test('the program is checked where the store\'s is damaged', () async {
+        await store.saveProgram(_broken(bytes));
+        final a2 = again(bytes);
+        await a2.initialize();
+        expect(log.join('\n'), isNot(checked));
+        a2.dispose();
+      });
+    });
+
     test('is refused where the host does not say that it is its own',
         () async {
       final a = host('a', '${dir.path}/no_such_source.glp',
@@ -266,23 +348,9 @@ void main() {
 
     test('is refused where its body is not the one its identity names',
         () async {
-      // The module's name changed, in the header of its artefact.
-      int find(List<int> what, List<int> within, [int from = 0]) {
-        var at = from;
-        while (!what.indexed.every((e) => within[at + e.$1] == e.$2)) {
-          at++;
-        }
-        return at;
-      }
-
-      final module = StoredProgram.fromBytes(bytes).module!;
-      final artefact = (module.artefact as Artefact).toBytes();
-      final broken = Uint8List.fromList(bytes);
-      broken[find(artefact, bytes) +
-          find(utf8.encode(module.name), artefact)] ^= 1;
       final a = host('a', '${dir.path}/no_such_source.glp',
           MemoryAgentStateStore(), generateKeyPair(),
-          compiled: StoredProgram.fromBytes(broken), own: true);
+          compiled: StoredProgram.fromBytes(_broken(bytes)), own: true);
       await expectLater(
           a.initialize(),
           throwsA(isA<ArgumentError>().having((e) => '${e.message}', 'message',
