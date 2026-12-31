@@ -1,0 +1,13 @@
+Digital Homepages
+Digital Homepages is a subcontract of Digital Friendship.
+The *homepage* of a party has a *public name* and a *name for friends*.
+Alice and Bob are parties, Name and Close names.
+1. ■ Homepage. Write: Alice may write her homepage with Name and Close, provided Alice is a person. Anyone may read her public name.
+2. ■ Name for friends. Show name: Alice shows Bob the name for friends Close, provided Alice and Bob are friends and Alice has the name for friends Close. Forget name: Bob forgets the name for friends Close of Alice, provided Alice does not count Bob as a friend.
+3. ○ True homepage. Alice will keep her homepage true.
+Logic pragmas.
+Vocabulary: x has the public name n = public_name(x,n); x has the name for friends n = friend_name(x,n); x has shown y the name for friends n = friend_shown(x,y,n); y has the name for friends n of x = friend_name_of(y,x,n).
+After x writes x's homepage with n and m: no longer x has the public name any, no longer x has the name for friends any, x has the public name n and x has the name for friends m.
+After x shows y the name for friends n, which requires that x has not shown y the name for friends n: no longer x has shown y the name for friends any, no longer y has the name for friends any of x, x has shown y the name for friends n and y has the name for friends n of x.
+After y forgets the name for friends n of x: no longer x has shown y the name for friends n and no longer y has the name for friends n of x.
+Functional: x has the public name n, x has the name for friends n, y has the name for friends n of x.

@@ -1,0 +1,3 @@
+Digital Homepages
+Implementation pragmas.
+Card: Alice has the public name Name.
