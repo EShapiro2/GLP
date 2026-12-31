@@ -47,7 +47,7 @@ Leave the app by the Home button before a phone is switched off.  A phone that i
 These steps need four phones: A, a parent; B, an officer of the school; C, A's child, after step 14; and D, for the school itself, which has a phone or a computer of its own.  A and B are in each other's Contacts, after step 4.
 
 16. D: open the app, and tap "child", which also starts the phone of a school.  Pass the four lines by the sign ›.  B: tap "Contacts", and "Open place" if it is closed.  D: tap B's digits.
-17. B: tap "Organisations", then "Found".  Write a name in "organisation", what the school is for in "bylaws", and "head" in "role".  Tap "Found".  The school is now among B's Organisations.
+17. B: tap "Organisations", then "Found".  Pick D's digits in "organisation", write what the school is for in "bylaws", and "head" in "role".  Tap "Found".  The school is now among B's Organisations, by its digits.
 18. B: open the school, tap "Propose", take the line "have the names", write a name for anyone and one for friends, and tap "Propose".  Then tap "Write organisation", take the same act, which now stands first, and tap "Write organisation".  B's phone shows the name of the school.
 19. B: open the school, tap "Organisation acquaint", and pick A.  A: tap "yes".  A's Contacts show the school by its name.
 20. A: open C's page, tap "Child acquaint", and pick B.  C and B: tap "yes".  B's Contacts now show C.

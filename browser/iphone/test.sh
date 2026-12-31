@@ -48,7 +48,10 @@ xcrun simctl install "$id" "$app" > "$out/install.log" 2>&1 || {
    plutil -p out/dd/Build/Products/Debug-iphonesimulator/BrowserTest.app/Extensions/*.appex/Info.plist
    for i in $(find out/dd/Build/Intermediates.noindex -path "*BrowserPage*" -name "Page*constvalues*"); do cat "$i"; done) >> "$out/install.log" 2>&1
   rm -f "$out/build.log"; echo FAILED; sed 's/^/install: /' "$out/install.log"; exit 0; }
-curl -s --cacert "$t/ca.pem" https://hers.test/page | grep -q hers.test || fail "no web"
+# On the image macos-15 a curl that checks the authority failed, so this asks only
+# whether the web is up.  Whether the phone trusts it, the tests show.
+for i in $(seq 20); do curl -skv https://hers.test/page > "$out/web-try.log" 2>&1 && break; sleep 1; done
+grep -q "HTTP/1.*200" "$out/web-try.log" || fail "no web"
 xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd ${one:+-only-testing:BrowserUITests/BrowserTests/$one} test-without-building > "$out/test.log" 2>&1
 code=$?
 if [ $code = 0 ] && ! grep -q "^NO" "$out/results.txt"; then echo PASSED; else echo FAILED; fi
@@ -56,8 +59,11 @@ cat "$out/device.txt" "$out/results.txt"
 grep -E "^Test Case.*(passed|failed)|error:" "$out/test.log" | cut -c1-300
 # Where the Browser broke, if it did.
 for f in $(ls ~/Library/Logs/DiagnosticReports/BrowserPage*.ips 2>/dev/null | head -2); do python3 crash.py "$f"; done
-[ -z "$probe" ] || xcrun simctl spawn "$id" log show --last 5m --style compact --info --predicate '(process == "BrowserPage" OR process CONTAINS "WebContent" OR eventMessage CONTAINS "browserhost.browser" OR eventMessage CONTAINS "BrowserPage") AND NOT subsystem CONTAINS "xctest"' 2>&1 |
-  cut -c12-420 | head -1500 | sed 's/^/log: /'
+if [ -n "$probe" ]; then
+  xcrun simctl spawn "$id" log show --last 5m --style compact --info --predicate '(eventMessage CONTAINS "PAGE ") OR (process CONTAINS "WebKit" AND messageType == error)' > "$out/probe.txt" 2>&1
+  grep "PAGE " "$out/probe.txt" | cut -c12-500 | head -200 | sed 's/^/log: /'
+  grep -v "PAGE " "$out/probe.txt" | cut -c12-420 | head -200 | sed 's/^/log: /'
+fi
 for f in "$out"/*.png; do
   sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1
   echo "picture out/$(basename "${f%.png}").jpg $(base64 -i "${f%.png}.jpg" | tr -d '\n')"

@@ -1,22 +1,181 @@
 Name: Childhood
 Icon: 🧒
-Tabs: Classes 📚, Children 🎈, Friends 🤝, Groups 💬, Sites 🌐, Organisations 🏛️, Contacts 👋
+Pages: Classes 📚, Children 🎈, Friends 🤝, Groups 💬, Sites 🌐, Organisations 🏛️, Contacts 👋, Me 👤.
+On Classes: Pupil of.
+On Children: Wards, Guardianships, In care, Enter, Enter in care.
+On Groups: Create, Child create, Free create.
+On Sites: Reasons for sites, Allow.
+On Organisations: Takes part in.
+On Contacts: Encountered, Acquaint, Open place, Close place.
+On Me: Public name, Name for friends, Write, Write child, Guardians, Who sees where I am, Alarms, Set alarm, Quiet hours, Set, Safe places, Child encounter, Children encounter, Reasons, Reasons for groups, Reasons for playdates, Shelf, Borrowed, Works, Named, Shown in, Shown in a forum, Who can reach me, more: Take off, Change, Close, Shelve, Start, Found, Use link, Invite by link, Sign link, Open server, Withdraw.
+On one of Organisations, Takes part in: Safeguarders, Meet, Forum, Proposals, Proposals of the council, Answers to proposals, Removed, Appeals, Speak, Propose, Support, Answer, Vote, Act, Open, Enrol, Join, Organisation acquaint, Organisation befriend, more: Organ act, Organisations acquaint, Organisations befriend, Organisations of one officer befriend, Appoint, Establish, Write organisation, Amend, Found by an organisation, Speak showing, Restore, Withdraw support, Leave, Officer leave, Expel, Officer expel, End officer, Resign, Officer unfriend, Retire, Tell of server, Permit, Reach.
+On one of Classes, Pupil of: Timetables, Assignments, Work, Returned, Posts, Post own, Class post, Child class post, Hand in, Assign, Set timetable, Admit, Admit child, Class acquaint, more: Post showing, Class post showing, Roll, Muted, Withdraw, Take back, Take back own, Mute, Unmute, Leader mute, Leader unmute, Remove, Leave, Child leave, Close.
+On one of Groups: Posts, Post, Post own, Child post, Child post own, Join, Child join, Guardian join, Free join, Children free join, Children of one guardian join, Child add, Free acquaint, more: Post showing, Roll, Muted, Take back, Take back own, Mute, Unmute, Leader mute, Leader unmute, Withdraw, Remove, Child remove, Leave, Child leave, Close, Child close.
+On one of Children: Where she is, Reports, Requests, Messages, I sent, Sent, Sent to my child, Sent with a person in it, Message, Guardian message, Guardian call, Write child, Child acquaint, Child befriend, Children acquaint, Children befriend, Children of one guardian befriend, Guardian join, Children join, Allow, Enrol, Answer, more: Make guardian, Agree to guardian, Guardian set, Declare safe, Agree to freedom, Grant acquaintances, Grant friendships, Grant groups, Undertake, Message showing, Child unfriend, Child withdraw, Group close, Site disallow, School withdraw, Guardian call off, Playdate withdraw, Guardian decline, Guardian close, Withdraw agreement to guardian, Agree to end, Withdraw agreement to end, End guardian, Remove guardian, Resign, Guardian resign, Guardian unfriend, Disallow, Withdraw agreement to freedom, Withdraw acquaintances, Withdraw friendships, Withdraw groups, Of age, Ward retire, Guardian withdraw, Tell of server, Permit, Reach.
+On one of Guardians, Safeguarders: Answers to requests, Messages, I sent, Sent, Sent with a person in it, Child message, Message, Call, Ask, more: Start, Start as black, Child end, Tell of server, Permit, Reach.
+On one of Friends: Games, Won, Playdates, Invitations, Messages, I sent, Sent, Sent with a person in it, Message, Child message, Call, Invite, Start, Start as black, Lend, Introduce, more: Message showing, Unfriend, Person unfriend, Child end, Tell of server, Permit, Reach.
+On one of Work: Return.
+On one of Games: Move, Drawing move, Draw, Claim draw, Win, Time, more: Resign.
+On one of Playdates, Invitations: Accept, more: Decline, Call off, Withdraw, Guardian decline, Guardian call off, Playdate withdraw.
+On one of Reports, Open reports: Reply, Refer, more: Close.
+On one of Forum: Moderate, more: Take back, Withdraw from forum.
+On one of Removed, Appeals: Appeal, Restore, more: Withdraw removed.
+On one of Proposals, Proposals of the council: Support, Answer, more: Withdraw support.
+On one of Shown in: Withdraw.
+On one of Shown in a forum: Withdraw from forum, Withdraw removed.
+On one of Shelf, Borrowed: Lend, Return.
+On one of Works, Named: Add maker, Name, more: Unname, Leave.
+On one of Contacts: Reports, Messages, I sent, Sent, Sent with a person in it, Befriend, Free befriend, Message, Child message, Call, Introduce, Lend, Start, Start as black, more: Message showing, Person unfriend, Child end, Tell of server, Permit, Reach.
+On In a call: End call.
+On Help: Report, Open reports, Replies, Referrals.
 New phone: child
-On Children: Enter, Enter in care
-On Groups: Create, Child create, Free create
-On Sites: Allow
-On Organisations: Found
-On Contacts: Acquaint
-Me: Public name, Name for friends, Guardians, Quiet hours, Alarms, Safe places, Who can reach me
-On me: Write, Set, Set alarm
 Alarm: Alarms
 Ring: Call, Guardian call
 In call: In a call
-On In a call: End call
-Menu: Unfriend, Person unfriend, Child unfriend, Child end, Guardian unfriend, Officer unfriend, Resign, Guardian resign, End guardian, End officer, Of age, Retire, Leave, Child leave, Officer leave, Close, Child close, Guardian close, Remove, Child remove, Expel, Officer expel, Withdraw, Child withdraw, Withdraw agreement to guardian, Agree to end, Withdraw agreement to end, Withdraw agreement to freedom, Withdraw acquaintances, Withdraw friendships, Withdraw groups, Withdraw from forum, Withdraw removed, Withdraw support, Disallow, Unname, Take back, Take back own, Call off, Guardian call off, Guardian withdraw, Playdate withdraw, Group close, School withdraw, Site disallow, Remove guardian, Take off, Open server, Sign link, Invite by link, Use link, Tell of server, Permit, Reach
 Help: Report
 Ask: Allow
+Helpline BJ: 138, Ligne d'Assistance aux Enfants
+Helpline BW: 11611, Childline Botswana
+Helpline BF: 116, Allo 116
+Helpline BI: 116, Yaga Ndakumva
+Helpline CV: 800 10 20, Linha Disque Denúncia
+Helpline CM: 116, Lignes Vertes Cameroun
+Helpline CI: 116, Allo 116 Enfant en Détresse
+Helpline CD: 117, Tukinge Watoto
+Helpline SZ: 116, Eswatini Child Helpline
+Helpline SZ: 951, SWAGAA
+Helpline ET: 919, ECFA Child Helpline
+Helpline GH: 267, GISF Child Helpline
+Helpline GN: 116, AGUIAS 116
+Helpline KE: 116, Childline Kenya
+Helpline LS: 116, Child Helpline Lesotho
+Helpline LR: +231886521443, My Voice, My Safety
+Helpline MG: 147, Ligne Verte 147
+Helpline MW: 116, Tithandizane Helpline
+Helpline MR: 80001010, LATEF
+Helpline MU: 214 2451, Child Helpline Mauritius
+Helpline MZ: 116, Linha Fala Criança
+Helpline NA: 116, LifeLine/ChildLine Namibia
+Helpline NG: 0800 800 8001, Cece Yara Child Helpline
+Helpline NG: 0808 0551 376, HDI Nigeria Child Helpline
+Helpline SN: 116, Centre GINDDI
+Helpline SO: 116, National Child Helpline
+Helpline SO: 334, WAAPO Child Hotline
+Helpline ZA: 116, Childline South Africa
+Helpline TZ: 116, Tanzania National Child Helpline
+Helpline TG: 1011, Allo 1011
+Helpline UG: 116, Sauti 116
+Helpline ZM: 116, Childline Zambia
+Helpline ZW: 116, Childline Zimbabwe
+Helpline AR: 102, Línea 102
+Helpline AW: 131, Telefon Pa Hubentud
+Helpline BO: 156, Línea 156
+Helpline CA: 1 800 668 6868, Kids Help Phone
+Helpline CL: 800 200 818, Fonoinfancia
+Helpline CL: 1515, Línea Libre
+Helpline CO: 141, Línea 141
+Helpline CO: 106, Línea 106
+Helpline CR: 1147, Línea 1147
+Helpline CW: 918, Ayudo pa mucha i hoben
+Helpline DO: 809 636 3507, Línea Familiar CONTIGO
+Helpline GD: 473 800 4444, Sweet Water Foundation Child Helpline
+Helpline JM: 888 723 3776, SafeSpot
+Helpline NI: 133, Línea 133
+Helpline PY: 147, Fono Ayuda
+Helpline SR: 123, KJT Mi Lijn
+Helpline TT: 131, ChildLine
+Helpline US: 1 800 422 4453, National Child Abuse Hotline
+Helpline US: 1 800 448 3000, Boys Town National Hotline
+Helpline UY: 0800 5050, Línea Azul
+Helpline AU: 1800 55 1800, Kids Helpline
+Helpline BD: 1098, Bangladesh Child Helpline
+Helpline BD: 13219, 13219 Helpline
+Helpline BN: 121, Talian ANAK
+Helpline KH: 1280, Child Helpline Cambodia
+Helpline CN: 029 8109 1733, Child Emergency Hotline
+Helpline FJ: 1325, Child Helpline Fiji
+Helpline HK: 2755 1122, Parent-Child Support Line
+Helpline IN: 1098, Childline India
+Helpline ID: 1500771, TePSA
+Helpline JP: 0120 99 7777, Childline Japan
+Helpline KZ: 150, Balaga Komek
+Helpline KG: 111, Helpline for Children
+Helpline MV: 1412, Child Help Line
+Helpline MN: 108, Child Helpline 108
+Helpline NP: 1098, Child Helpline Nepal
+Helpline NZ: 0800 942 8787, What's Up?
+Helpline NZ: 0800 376 633, Youthline
+Helpline PK: 1098, Madadgaar National Helpline
+Helpline PG: 71508000, 1-Tok Kaunselin Helpim Lain
+Helpline PH: 163, Bantay Bata
+Helpline SG: 1800 2744 788, Tinkle Friend Helpline
+Helpline LK: 1929, Childline Sri Lanka
+Helpline TH: 1387, Childline Thailand
+Helpline VU: 087777, Vanuatu Youth Helpline
+Helpline VN: 111, National Hotline for Child Protection
+Helpline AL: 116 111, ALO 116 Albania
+Helpline AM: 0800 61 111, Child Protection Center
+Helpline AT: 147, Rat auf Draht
+Helpline AZ: 116 111, Azerbaijan Child Helpline
+Helpline BE: 102, Awel
+Helpline BA: 080 050 305, Plavi telefon
+Helpline BG: 116 111, National Telephone Line for Children
+Helpline HR: 116 111, Hrabri telefon
+Helpline CY: 116 111, Call 116111 Cyprus
+Helpline CZ: 116 111, Linka bezpečí
+Helpline DK: 116 111, BørneTelefonen
+Helpline EE: 116 111, Lasteabi
+Helpline FO: 116 111, Tú & Eg Ráðgevingin
+Helpline FI: 116 111, Lasten ja nuorten puhelin
+Helpline FR: 119, Allô Enfance en Danger
+Helpline FR: 3018, e-Enfance
+Helpline DE: 116 111, Kinder- und Jugendtelefon
+Helpline GI: 8008, Childline Gibraltar
+Helpline GR: 1056, The Smile of the Child
+Helpline HU: 116 111, Lelkisegély-vonal
+Helpline IS: 1717, Red Cross Helpline
+Helpline IE: 1800 66 66 66, Childline Ireland
+Helpline IL: 105, The 105 hotline
+Helpline IL: 1201, ERAN
+Helpline IT: 19696, Telefono Azzurro
+Helpline LV: 116 111, Bērnu un pusaudžu uzticības tālrunis
+Helpline LT: 116 111, Vaikų linija
+Helpline LU: 116 111, Kanner Jugendtelefon
+Helpline MT: 116 111, Support Line 179
+Helpline MD: 116 111, Telefonul Copilului
+Helpline ME: 116 111, National Child Helpline of Montenegro
+Helpline NL: 0800 0432, De Kindertelefoon
+Helpline MK: +38970390632, Alo Bushavko
+Helpline NO: 116 111, Alarmtelefonen for barn og unge
+Helpline NO: 800 333 21, Kors på halsen
+Helpline PL: 116 111, Telefon Zaufania
+Helpline PT: 116 111, SOS Criança e Jovem
+Helpline RO: 116 111, Telefonul Copilului
+Helpline RS: 116 111, NADEL
+Helpline SK: 116 111, Linka detskej istoty
+Helpline SI: 116 111, TOM
+Helpline ES: 116 111, Teléfono ANAR
+Helpline SE: 116 111, BRIS
+Helpline CH: 147, Pro Juventute
+Helpline LI: 147, Pro Juventute
+Helpline UA: 116 111, National Hotline for Children and Youth
+Helpline GB: 0800 1111, Childline
+Helpline DZ: 3033, Je t'écoute
+Helpline BH: 998, Child Helpline 998
+Helpline EG: 16000, Child Helpline Egypt
+Helpline IQ: 116, Child Helpline, Kurdistan Region
+Helpline JO: 110, JRF 110 Helpline
+Helpline KW: 147, Help Hotline
+Helpline LB: 78965304, Naba'a
+Helpline MA: +212624405889, Espace Maroc Cyberconfiance
+Helpline PS: 164, Sawa
+Helpline QA: 919, Hotline 919
+Helpline SA: 116 111, Saudi Child Helpline
+Helpline SD: 9696, Child Helpline 9696
+Helpline AE: 800700, Child Helpline, Sharjah
+Helpline AE: 800111, DFWAC Helpline
 Choice freedom: Acquaintances 👋, Friendships 🤝, Groups 💬
+Choice role: Teacher 📚, Safeguarder 🦺, Moderator ⚖️, Head 🏫
 Before: 🧒 Write to friends and play. Learn with your class.
 Before: 👪 Your grown-up must agree to new friends, groups and sites, and sees who they are.
 Before: 🆘 Does someone scare or hurt you? Tap 🆘 to tell a grown-up.
@@ -33,6 +192,7 @@ Word nobody: Nobody is near yet.
 Word you: you
 Word new: Something new
 Word no value: There is no value for ... now.
+Word no value next: That is not a move of chess here. Look at the board again.
 Word menu: more
 Word back: back
 Word next: next

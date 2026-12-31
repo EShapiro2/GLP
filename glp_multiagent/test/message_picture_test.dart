@@ -134,7 +134,7 @@ void main() {
           if (fails) throw StateError('no leave');
           return jpeg;
         });
-    final sphere = SphereFile.parse('Name: Childhood\nTabs: Friends 🤝\n');
+    final sphere = SphereFile.parse('Name: Childhood\nPages: Friends 🤝\n');
     v.handle(_screen());
     await t.pumpWidget(MaterialApp(home: SphereSurface(view: v, sphere: sphere)));
     await t.tap(find.widgetWithText(ListTile, 'Bob'));

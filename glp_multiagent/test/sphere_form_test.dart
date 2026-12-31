@@ -83,10 +83,11 @@ void main() {
           await t.tap(find.byKey(const Key('motion to_appoint')));
           await t.pumpAndSettle();
           await t.tap(find.text('Will'));
-          await t.enterText(
-              find.byKey(const Key('field to_appoint 2 role')), 'teacher');
+          await t.pumpAndSettle();
+          await t.ensureVisible(find.text('📚 Teacher'));
+          await t.tap(find.text('📚 Teacher'));
         }),
-        _act("to_appoint('${_hash(_will)}', teacher)"));
+        _act("to_appoint('${_hash(_will)}', 'Teacher')"));
   });
 
   testWidgets('a motion of the state is offered by its words', (t) async {
@@ -110,9 +111,10 @@ void main() {
           await t.enterText(
               find.byKey(const Key('field organisation')), 'The School');
           await t.enterText(find.byKey(const Key('field bylaws')), 'to teach');
-          await t.enterText(find.byKey(const Key('field role')), 'head');
+          await t.ensureVisible(find.text('🏫 Head'));
+          await t.tap(find.text('🏫 Head'));
         }),
-        _act("'The School', $b, head"));
+        _act("'The School', $b, 'Head'"));
     expect(
         await _sent(t, '[fld(amendment, value, motion)]', () async {
           await t.tap(find.byKey(const Key('motion to_have_bylaws')));

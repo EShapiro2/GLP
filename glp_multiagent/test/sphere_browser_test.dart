@@ -47,7 +47,7 @@ GTerm _screen() => GStruct('screens', [
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final sphere = SphereFile.parse(
-      'Name: Childhood\nTabs: Sites 🌐\nHelp: Report\nAsk: Allow');
+      'Name: Childhood\nPages: Sites 🌐\nHelp: Report\nAsk: Allow');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late List<MethodCall> calls;

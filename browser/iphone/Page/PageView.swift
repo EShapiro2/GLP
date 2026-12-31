@@ -219,7 +219,7 @@ final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
                 if waiting.remove(id) != nil { task.didFailWithError(URLError(.fileDoesNotExist, userInfo: [NSURLErrorFailingURLErrorKey: task.request.url as Any])) }
             }
             // It gives a page to the whole view, and not to a part of a page.
-            guard let url = task.request.url, task.request.mainDocumentURL == url else { return fail() }
+            guard let url = task.request.url, task.request.mainDocumentURL ?? url == url else { return fail() }
             let path = String(url.path(percentEncoded: false).dropFirst())
             gate.page(path) { page in
                 DispatchQueue.main.async { [self] in

@@ -164,8 +164,14 @@ void main() {
     await bob.yes();
     await alice.until('friend', () => alice.has('Friends', bob.key));
     await bob.until('friend', () => bob.has('Friends', alice.key));
-    // The permissions pass.
-    await Future<void>.delayed(const Duration(seconds: 3));
+    // The permissions pass: for three seconds neither phone has one to send.
+    final since = Stopwatch()..start();
+    while (since.elapsed < const Duration(seconds: 3)) {
+      for (final (p, name) in [(alice, names.$1), (bob, names.$2)]) {
+        if ((await queues[name]!.load(p.key)).isNotEmpty) since.reset();
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
 
     for (final (p, layer) in [(alice, a), (bob, b)]) {
       expect(await p.host.save(), isTrue);
