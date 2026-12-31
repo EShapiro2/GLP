@@ -38,10 +38,15 @@ jobs:
           r=passed
           mkdir -p ~/.android
           keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          export ORG_GRADLE_PROJECT_glpKeystore="$HOME/.android/debug.keystore"
           (cd browser && sh tests/make-certs.sh; gradle --console=plain :app:assembleRelease 2>&1 | grep -vE '^> Task|^$' | tail -40) || r="failed, the Browser"
           bash phones/tools/build-sphere.sh childhood "$GITHUB_RUN_NUMBER" 2>&1 | tee build.txt | tail -60 || r="failed, the App"
           aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
           grep -q com.eshapiro.browser.OPEN <("$aapt" dump permissions glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk) || r="failed, the App has no leave to open the Browser"
+          key() { "${aapt%/aapt2}/apksigner" verify --print-certs "$1" | grep -m1 'SHA-256'; }
+          a=$(key glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk); b=$(key browser/app/build/outputs/apk/release/app-release.apk)
+          echo "App: $a"; echo "Browser: $b"
+          [ -n "$a" ] && [ "$a" = "$b" ] || r="failed, the two apps have not one key"
           grep -E '^e: |error:' build.txt | head -20
           ls -la browser/app/build/outputs/apk/release glp_multiagent/build/app/outputs/flutter-apk
           echo "RESULT: $r"
