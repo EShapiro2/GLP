@@ -101,8 +101,9 @@ class SphereButton {
       [this.ends]);
 }
 
-/// An open question: the term that names it, and its words.
-typedef SphereQuestion = ({GTerm asked, List<SphereWord> words});
+/// An open question: the term that names it, its words, and the name of the act
+/// that it is on.
+typedef SphereQuestion = ({GTerm asked, String act, List<SphereWord> words});
 
 /// A list of the sphere: its contract, its name and its rows.
 typedef SphereList = ({
@@ -178,8 +179,8 @@ class SphereScreenTerm {
       refused: _items(at(5)),
       questions: [
         for (final q in _items(at(6)))
-          if (q case GStruct(functor: 'open_q', args: [final a, _, final ws]))
-            (asked: a, words: _words(ws)),
+          if (q case GStruct(functor: 'open_q', args: [final a, final n, final ws]))
+            (asked: a, act: textOf(n), words: _words(ws)),
       ],
       names: {
         for (final n in _items(at(8)))
@@ -207,12 +208,18 @@ List<GTerm> _items(GTerm t) => switch (t) {
       _ => const [],
     };
 
+/// The minute [m] since 1970 by the clock of the phone, `yyyy-mm-dd hh:mm`.
+String minuteOf(int m) =>
+    DateTime.fromMillisecondsSinceEpoch(m * 60000).toString().substring(0, 16);
+
 List<SphereWord> _words(GTerm t) => [
       for (final w in _items(t))
         if (w case GStruct(functor: 'word', args: [final c]))
           SphereWord.text(textOf(c))
         else if (w case GStruct(functor: 'shown', args: [final v]))
-          SphereWord.value(v),
+          SphereWord.value(v)
+        else if (w case GStruct(functor: 'minute', args: [final m]))
+          SphereWord.text(minuteOf(int.tryParse(textOf(m)) ?? 0)),
     ];
 
 /// A constant as its text.
@@ -394,6 +401,9 @@ class SphereView extends ChangeNotifier {
     return digits(t);
   }
 
+  /// The name of the phone's own agent, or empty.
+  String get ownName => names[me] ?? screen?.names[me] ?? '';
+
   /// The first digits of a key, by which two persons know their phones.
   static String digits(String t) =>
       isKey(t) ? '${t.substring(0, 4)} ${t.substring(4, 8)}' : t;
@@ -453,8 +463,10 @@ typedef SphereTab = ({String name, String icon});
 /// phone may be of, `New phone: child`.  Its lines `Before: ...` are what the
 /// holder of such a phone reads before the agent is created, `Menu: ...` names
 /// the buttons that stand behind the menu of a page, `Alarm: Alarms` the list
-/// whose times of day the phone sounds at (sphere_alarms.dart), and `Word yes: yes` gives
-/// a word of the app itself in the language of the community.  Where two
+/// whose times of day the phone sounds at (sphere_alarms.dart), `Ring: Call` the
+/// acts at whose question the phone rings, `In call: In a call` the list that
+/// names whom its person is in a call with (sphere_call.dart), and `Word yes:
+/// yes` gives a word of the app itself in the language of the community.  Where two
 /// buttons have one title, `Sign Disallow Site: 🌐` tells them apart, by a value
 /// that the button shows.  The program reads the contracts there
 /// (programs/vglp/cva/platform/sphere.sh).
@@ -467,8 +479,16 @@ class SphereFile {
   final Set<String> menu;
   final Map<String, String> words;
 
+  /// The lists on the page of the phone's own agent, which the round sign at
+  /// the top right opens: the line `Me`.  Its buttons are those of `On me`.
+  final List<String> me;
   /// The list whose times of day the phone sounds at, `Alarm: Alarms`, or null.
   final String? alarms;
+
+  /// The acts at whose question the phone rings, `Ring: Call, Guardian call`,
+  /// and the list that names whom its person is in a call with, or null.
+  final List<String> rings;
+  final String? inCall;
 
   /// The sign of a button whose title another button has too, by the title and
   /// the name of a value that it shows: `Sign Disallow Site: 🌐`.
@@ -476,8 +496,11 @@ class SphereFile {
   const SphereFile(
       {this.before = const [],
       this.menu = const {},
+      this.me = const [],
       this.words = const {},
       this.alarms,
+      this.rings = const [],
+      this.inCall,
       this.signs = const {},
       this.name = '',
       this.icon = '',
@@ -491,7 +514,11 @@ class SphereFile {
     'new': 'Something new',
     'menu': 'more',
     'no value': 'There is no value for ... now.',
+    'no microphone': 'The phone gave no microphone, so nobody hears you.',
+    'no camera': 'The phone gave no camera.',
   };
+
+  bool get hasOwnPage => me.isNotEmpty || on.containsKey('me');
 
   /// A word of the app itself, by its key, in the language of the sphere.
   String word(String key) => words[key] ?? _words[key] ?? key;
@@ -509,8 +536,9 @@ class SphereFile {
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{}, words = <String, String>{};
     final signs = <String, String>{};
-    final before = <String>[], menu = <String>{};
-    String? newPhone, alarms;
+    final before = <String>[], menu = <String>{}, me = <String>[];
+    var rings = <String>[];
+    String? newPhone, alarms, inCall;
     for (final line in text.split('\n')) {
       final colon = line.indexOf(':');
       if (colon < 0) continue;
@@ -536,10 +564,16 @@ class SphereFile {
         newPhone = value;
       } else if (key == 'Alarm') {
         alarms = value;
+      } else if (key == 'Ring') {
+        rings = parts;
+      } else if (key == 'In call') {
+        inCall = value;
       } else if (key == 'Before') {
         before.add(value);
       } else if (key == 'Menu') {
         menu.addAll(parts);
+      } else if (key == 'Me') {
+        me.addAll(parts);
       } else if (key.startsWith('Sign ')) {
         signs[key.substring(5).trim()] = value;
       } else if (key.startsWith('Word ')) {
@@ -556,8 +590,11 @@ class SphereFile {
         newPhone: newPhone,
         before: before,
         menu: menu,
+        me: me,
         words: words,
         alarms: alarms,
+        rings: rings,
+        inCall: inCall,
         signs: signs);
   }
 

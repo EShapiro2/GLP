@@ -65,8 +65,15 @@ class _Avatar extends StatelessWidget {
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: colour,
-      child: Text(
-          named ? view.show(of).characters.first.toUpperCase() : '·',
+      child: key == view.me && view.ownName.isEmpty
+          ? Icon(Icons.person, color: Colors.white, size: size * .6)
+          : Text(
+          named
+              ? (key == view.me ? view.ownName : view.show(of))
+                  .characters
+                  .first
+                  .toUpperCase()
+              : '·',
           style: TextStyle(
               color: Colors.white,
               fontSize: size * .42,
@@ -172,6 +179,12 @@ class _SphereSurfaceState extends State<SphereSurface> {
   AppBar _bar(String title) => AppBar(
         title: Text('${sphere.icon} $title'.trim()),
         actions: [
+          if (sphere.hasOwnPage && (view.screen?.undertaken ?? false))
+            IconButton(
+                key: const Key('me'),
+                tooltip: view.word('homepage'),
+                icon: _Avatar(view, GAtom(view.me), size: 32),
+                onPressed: () => _open(context, GAtom(view.me))),
           if (widget.onReport != null)
             IconButton(
                 key: const Key('report'),
@@ -780,10 +793,12 @@ class _ItemPage extends StatelessWidget {
           final id = _id(item);
           final here = <String, List<SphereButton>>{};
           final menu = <String, List<SphereButton>>{};
+          final own = textOf(item) == view.me;
           final all = [
             for (final b in s.buttons)
-              if (b.shown.any((v) => _id(v.value) == id) &&
-                  sphere.tabOf(b.title) == null)
+              if (own && sphere.tabOf(b.title) == 'me' ||
+                  b.shown.any((v) => _id(v.value) == id) &&
+                      sphere.tabOf(b.title) == null)
                 b
           ];
           final signs = <String, Set<String>>{};
@@ -812,7 +827,9 @@ class _ItemPage extends StatelessWidget {
                   onPressed: () => Navigator.maybePop(context)),
               title: Row(children: [
                 if (agent) ...[_Avatar(view, item), const SizedBox(width: 12)],
-                Expanded(child: Text(view.show(item))),
+                Expanded(
+                    child:
+                        Text(own ? view.word('homepage') : view.show(item))),
               ]),
               actions: [
                 if (menu.isNotEmpty)
@@ -834,6 +851,14 @@ class _ItemPage extends StatelessWidget {
                     if (q.words
                         .any((w) => w.value != null && _id(w.value!) == id))
                       _Question(view: view, question: q),
+                  if (own)
+                    for (final name in sphere.me)
+                      for (final l in s.lists)
+                        if (l.name == name && l.rows.isNotEmpty) ...[
+                          _heading(context, name),
+                          for (final r in l.rows)
+                            Card(child: ListTile(title: Text(sentence(view, r)))),
+                        ],
                   for (final m in messagesOf(s, item))
                     _Bubble(view: view, message: m),
                   const SizedBox(height: 8),

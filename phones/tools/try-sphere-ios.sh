@@ -22,7 +22,7 @@ sleep 45
 xcrun simctl io "$udid" screenshot "$out/0-opened.png"
 xcrun simctl terminate "$udid" "$id" || true
 cd "$H/../../glp_multiagent"
-flutter test integration_test/sphere_test.dart -d "$udid" --dart-define="GLP_SPHERE=$sphere" 2>&1 | while IFS= read -r line; do
+flutter test --reporter expanded integration_test/sphere_test.dart -d "$udid" --dart-define="GLP_SPHERE=$sphere" 2>&1 | while IFS= read -r line; do
   printf '%s\n' "$line"
   case $line in *"PICTURE "*) xcrun simctl io "$udid" screenshot "$out/${line##*PICTURE }.png" > /dev/null 2>&1 || true ;; esac
 done | tee "$out/log.txt"

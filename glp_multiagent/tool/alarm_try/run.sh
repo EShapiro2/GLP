@@ -19,7 +19,7 @@ lines = [l for l in open(app + "/pubspec.yaml") if re.match(r"  (%s):" % "|".joi
 s = open("pubspec.yaml").read()
 s = s.replace("  cupertino_icons", "".join(lines) + "  cupertino_icons", 1)
 open("pubspec.yaml", "w").write(s)
-m = open(app + "/android/app/src/main/AndroidManifest.xml").read()
+m = open(app + "/android/app/src/sphere/AndroidManifest.xml").read()
 leaves = re.findall(r"<uses-permission[^>]*(?:EXACT_ALARM|BOOT_COMPLETED|POST_NOTIFICATIONS)[^>]*/>", m)
 receivers = re.findall(r'<receiver\s+android:name="com\.dexterous[^>]*/>|<receiver\s+android:name="com\.dexterous[^>]*[^/]>.*?</receiver>', m, re.S)
 assert len(leaves) == 4 and len(receivers) == 2, (leaves, receivers)
