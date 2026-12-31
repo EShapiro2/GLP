@@ -1,0 +1,28 @@
+# What a flushed save of 55 KB costs on the emulator (Lean T4, 2026-12-31
+# 10:24 UTC).  A measurement on this branch alone; it always ends green.
+name: The cost of a save
+on:
+  push:
+    branches: [code/save-cost]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb push phones/tools/save-cost.sh /data/local/tmp/save-cost.sh
+            adb shell sh /data/local/tmp/save-cost.sh || true
