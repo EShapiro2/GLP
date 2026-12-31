@@ -58,12 +58,15 @@ void main() {
         reason: 'carol forwards the end to alice');
     expect(manager.delivered('bob', 'alice'), 0,
         reason: 'nothing of bob\'s reaches alice on the held link');
-    for (final line in manager.outputOf('alice')) {
-      expect(line, contains('saw(hello_from(bob))'),
-          reason: 'what alice sees is bob\'s greeting, which came from carol');
-    }
-    // In this order bob's greeting reached carol before she forwarded the
-    // end, and alice sees it.
-    expect(manager.outputOf('alice'), ['saw(hello_from(bob))']);
+    // Bob's greeting reached carol before she forwarded the end, so it came
+    // with the end, and alice sees it.  Alice's own greeting is held at her,
+    // the holder of a forwarded writer (IGLP, Held Links, case 2), and her
+    // runtime reports it.
+    expect(
+        manager.outputOf('alice'),
+        unorderedEquals([
+          'saw(hello_from(bob))',
+          matches(RegExp(r"^held\('_w'\(bob, \d+, \d+\), carol\)$")),
+        ]));
   });
 }
