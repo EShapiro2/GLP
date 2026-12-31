@@ -123,6 +123,7 @@ void main() {
     await alice.press('Create', values: [chat]);
     await alice.press('Join', with_: bob.key);
     await bob.yes();
+    await alice.until('Bob in', () => alice.button('Remove', bob.key) != null);
     await alice.press('Post own', with_: 'Chat', values: [const GAtom('Mine')]);
     await bob.press('Post', with_: 'Chat', values: [const GAtom('Yours')]);
     await alice.until(
