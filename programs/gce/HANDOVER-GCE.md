@@ -4,7 +4,7 @@ GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this fil
 
 ## Where the work is
 
-The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade cc121eff6, which has all of it to fc53ea574.  It added:
+The branch is `claude/project-thread-9wbwxy` of GLP, at new-cascade ec31ae24e.  It added:
 
 1. Twenty plays of the sixteen contracts, `NAME.scene` and `NAME.seen`, and `plays.sh`, which runs them.
 2. The new lines of the lists of ten contracts, as the Calculus has them since 1598c1f2e.  Pragmas need no yes of Udi, so the coordinator withdrew the question (2026-12-30 18:18 UTC).
@@ -17,8 +17,7 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade cc121eff6,
 
 ## State, checked 2026-12-31 13:18 UTC
 
-- All twenty plays pass in a trial tree: Calculus T33's 43a13457a, with `programs/vglp`, `glp_runtime`, `programs/tests` and `programs/self.glp` of IVMAT T4's d0dcacd8c, which has the app of the new Time, and `programs/gce` and chess.glp of this branch.
-- On new-cascade cc121eff6 they fail: it has the new Time of the Calculus and the app of the old one.  Code T51 is asked to merge 43a13457a and d0dcacd8c with this branch.
+- All of the branch is in new-cascade ec31ae24e, with the app of the new Time, and all twenty plays pass there (Code T51, 2026-12-31 13:39 UTC).
 - Liquid DAO:1 has one act, Delegate: Delegate own and Delegate to the steward are gone, since by them a steward could delegate to herself (Calculus T33, 2026-12-31 13:05 UTC).
 - Section GCE of the suite: 103 of 103 passed.
 - Each NAME.glp is the one that adopt.py prints, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.
@@ -26,7 +25,7 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade cc121eff6,
 
 ## Next step
 
-1. When the three branches are in new-cascade, run the plays there.  Code T51 has the proposal that Section GCE runs `plays.sh` (9 minutes on 4 cores).
+1. Code T51 has the proposal that Section GCE runs `plays.sh` (9 minutes on 4 cores).
 2. After 5 January: three acts of DAO, and those left of four of Liquid DAO, are cases of another act of the same contract, and go, each with its button and its line of persons.txt (Calculus T33, 2026-12-31 08:24 UTC, item 5).
 3. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
 4. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
