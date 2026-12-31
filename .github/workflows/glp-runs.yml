@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 env:
-  COMMIT: b9db63ddc6ed0d499c7e356cacdf5b3f81ecd486
+  COMMIT: 22078e11758d7b666fe07faa4d9bfc180506b1ac
 jobs:
   runs:
     name: ${{ matrix.name }}
