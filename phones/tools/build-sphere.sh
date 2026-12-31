@@ -40,4 +40,12 @@ fi
 bash tool/sync_glp_assets.sh --sphere "$sphere"
 ORG_GRADLE_PROJECT_glpAppId="com.eshapiro.sphere.$sphere" ORG_GRADLE_PROJECT_glpAppName="$name" \
   flutter build apk --profile -t lib/main_sphere.dart --dart-define="GLP_SPHERE=$sphere" --build-number="$number"
-echo "$G/glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk"
+apk="$G/glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk"
+# The permissions, held to src/sphere/AndroidManifest.xml.
+if aapt=$(ls "${ANDROID_HOME:-/none}"/build-tools/*/aapt2 2>/dev/null | tail -1) && [ -n "$aapt" ]; then
+  "$aapt" dump permissions "$apk" | tee "$S/app/permissions.txt" >&2
+  if grep -E "ACCESS_(BACKGROUND|COARSE)_LOCATION" "$S/app/permissions.txt" >&2; then
+    echo "build-sphere: the app asks for the place" >&2; exit 1
+  fi
+fi
+echo "$apk"

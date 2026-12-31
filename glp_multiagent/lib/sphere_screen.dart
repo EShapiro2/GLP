@@ -172,7 +172,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
           if (widget.onReport != null)
             IconButton(
                 key: const Key('report'),
-                tooltip: 'Report',
+                tooltip: 'Test log',
                 icon: const Icon(Icons.article_outlined),
                 onPressed: widget.onReport),
         ],

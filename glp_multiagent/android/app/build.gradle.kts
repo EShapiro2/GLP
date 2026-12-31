@@ -43,6 +43,10 @@ android {
     // activity, in its own package, is compiled too and not used: the manifest
     // names this app's own, com.eshapiro.grassapp.MainActivity.
     sourceSets["main"].java.srcDir("../../../networking/android/app/src/main/kotlin")
+    // A Sphere App's permissions (src/sphere/AndroidManifest.xml).
+    if (project.hasProperty("glpAppId")) {
+        sourceSets["profile"].manifest.srcFile("src/sphere/AndroidManifest.xml")
+    }
 
     buildTypes {
         release {
