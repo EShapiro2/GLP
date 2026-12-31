@@ -201,6 +201,13 @@ class _Disk implements AgentStateStore {
   }
 
   @override
+  Future<void> saveWithProgram(Uint8List s, Uint8List p) async {
+    if (app._ends(run, _At.beforeSave)) return;
+    await _d.saveWithProgram(s, p);
+    app._ends(run, _At.afterSave);
+  }
+
+  @override
   Future<void> saveProgram(Uint8List p) async {
     if (_up) await _d.saveProgram(p);
   }
