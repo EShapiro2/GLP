@@ -19,6 +19,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'chess_board.dart';
+import 'helpline.dart';
 import 'message_picture.dart';
 import 'phone_clock.dart' show dayTimeOf, dayTimeText;
 import 'sphere_host.dart';
@@ -269,7 +270,11 @@ class _SphereSurfaceState extends State<SphereSurface> {
           ..._others(view),
           if (first) ...[
             for (final q in s.questions) _Question(view: view, question: q),
-            for (final v in s.waiting) _Waiting(view: view, vol: v),
+            // One that asked for help shows only behind its sign: another may
+            // look at the phone.
+            for (final v in s.waiting)
+              if (sphere.help == null || view.titleOf(v) != sphere.help)
+                _Waiting(view: view, vol: v),
           ],
           if (met.isNotEmpty) _Place(view: view, screen: s, buttons: met),
           if (rows.isNotEmpty) _heading(context, tab.name),
@@ -571,7 +576,10 @@ class _Asks extends StatelessWidget {
 class _Waiting extends StatelessWidget {
   final SphereView view;
   final GTerm vol;
-  const _Waiting({required this.view, required this.vol});
+
+  /// Whether it asked for help: it says in plain words that it waits.
+  final bool help;
+  const _Waiting({required this.view, required this.vol, this.help = false});
 
   @override
   Widget build(BuildContext context) => _Asks(children: [
@@ -581,8 +589,16 @@ class _Waiting extends StatelessWidget {
               height: 16,
               child: CircularProgressIndicator(strokeWidth: 2)),
           const SizedBox(width: 10),
-          Expanded(child: Text(volText(view, vol))),
+          Expanded(
+              child: Text(help
+                  ? '${volText(view, vol)}. ${view.word('help waits').replaceFirst('...', _othersOf(view, vol).join(', '))}'
+                  : volText(view, vol))),
         ]),
+        for (final t in answersTo(view, vol))
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child:
+                  Text(t, style: const TextStyle(fontWeight: FontWeight.bold))),
         const SizedBox(height: 10),
         OutlinedButton(
             onPressed: view.busy != null ? null : () => view.cancel(vol),
@@ -593,17 +609,48 @@ class _Waiting extends StatelessWidget {
 /// What a volition is of: the title of the button that asked for it, where the
 /// person pressed it since the app started, and the other agents of it.
 String volText(SphereView view, GTerm vol) {
-  final others = <String>[];
-  if (vol case GStruct(functor: 'vol', args: [_, GList(:final items), ...])) {
-    others.addAll([
-      for (final a in items)
-        if (textOf(a) != view.me) view.show(a)
-    ]);
-  }
+  final others = _othersOf(view, vol);
   final title = view.titleOf(vol);
   return [if (title != null) title, if (others.isNotEmpty) others.join(', ')]
       .join(': ');
 }
+
+/// What the others answered to a volition that waits, in plain words: a decline
+/// is of a person who said no, and a refusal is of an agent on whose phone the
+/// act can not be taken now, as one with a guardian that is not theirs.
+/// `declined(V, Act, Attempt, X)` names the volition, and `refused(Act, Attempt,
+/// X)` only its act.
+List<String> answersTo(SphereView view, GTerm vol) {
+  final s = view.screen;
+  if (s == null || vol is! GStruct || vol.args.length < 2) return const [];
+  final agents = {for (final a in _agentsOf(vol)) textOf(a)};
+  return {
+    for (final d in s.declined)
+      if (d case GStruct(functor: 'declined', args: [final v, _, _, final x])
+          when formatTerm(v) == formatTerm(vol))
+        view.word('said no').replaceFirst('...', view.show(x)),
+    for (final d in s.refused)
+      if (d
+          case GStruct(
+            functor: 'refused',
+            args: [GStruct(:final functor, :final args), _, final x]
+          )
+          when functor == textOf(vol.args.first) &&
+              agents.difference({for (final a in args) textOf(a)}).isEmpty)
+        view.word('not now').replaceFirst('...', view.show(x)),
+  }.toList();
+}
+
+/// The other agents of a volition, as the person reads them.
+List<String> _othersOf(SphereView view, GTerm vol) => [
+      for (final a in _agentsOf(vol))
+        if (textOf(a) != view.me) view.show(a)
+    ];
+
+List<GTerm> _agentsOf(GTerm vol) => switch (vol) {
+      GStruct(functor: 'vol', args: [_, GList(:final items), ...]) => items,
+      _ => const [],
+    };
 
 /// The persons whose phones are near: the place is opened and closed, and each
 /// person near has the acts for which phones meet.
@@ -996,7 +1043,10 @@ class _Help extends StatelessWidget {
 class _HelpTiles extends StatelessWidget {
   final SphereView view;
   final List<SphereButton> ways;
-  const _HelpTiles({required this.view, required this.ways});
+
+  /// What the report begins with.
+  final String? text;
+  const _HelpTiles({required this.view, required this.ways, this.text});
 
   @override
   Widget build(BuildContext context) => GridView(
@@ -1013,7 +1063,7 @@ class _HelpTiles extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   onTap: view.busy != null
                       ? null
-                      : () => pressOne(context, view, [b]),
+                      : () => pressOne(context, view, [b], text: text),
                   child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -1026,6 +1076,42 @@ class _HelpTiles extends StatelessWidget {
               ),
         ],
       );
+}
+
+/// The helplines for children of the country where the phone is.  A press opens
+/// the phone's own calls at the number.
+class _Helplines extends StatefulWidget {
+  final SphereFile sphere;
+  const _Helplines(this.sphere);
+
+  @override
+  State<_Helplines> createState() => _HelplinesState();
+}
+
+class _HelplinesState extends State<_Helplines> {
+  String? _country;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.sphere.helplines.isEmpty) return;
+    phoneCountry().then((c) {
+      if (mounted) setState(() => _country = c);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        for (final h in widget.sphere.helplines[_country] ?? const <Helpline>[])
+          Card(
+            child: ListTile(
+              leading: const Text('📞', style: TextStyle(fontSize: 26)),
+              title: Text(h.number),
+              subtitle: Text(h.name),
+              onTap: () => dial(h.number),
+            ),
+          ),
+      ]);
 }
 
 /// A row on the page of [besides]: one that has a page of its own opens it.
@@ -1089,11 +1175,15 @@ class _ItemPage extends StatelessWidget {
 
   /// Which page of the owner it is: `Me`, or `Help`, that of the sign 🆘.
   final String list;
+
+  /// What a report from this page begins with.
+  final String? about;
   const _ItemPage(
       {required this.view,
       required this.sphere,
       required this.item,
-      this.list = 'Me'});
+      this.list = 'Me',
+      this.about});
 
   @override
   Widget build(BuildContext context) => _Look(
@@ -1206,13 +1296,23 @@ class _ItemPage extends StatelessWidget {
                     if (q.words
                         .any((w) => w.value != null && _id(w.value!) == id))
                       _Question(view: view, question: q),
+                  // What the person asked of the one of this page waits.
+                  if (!own)
+                    for (final v in s.waiting)
+                      if (view.titleOf(v) != sphere.help &&
+                          _agentsOf(v).any((a) => _id(a) == id))
+                        _Waiting(view: view, vol: v),
                   // A report that waits for a phone that is off.
                   if (help)
-                    _HelpTiles(view: view, ways: here[sphere.help] ?? const []),
+                    _HelpTiles(
+                        view: view,
+                        ways: here[sphere.help] ?? const [],
+                        text: about),
                   if (help)
                     for (final v in s.waiting)
                       if (view.titleOf(v) == sphere.help)
-                        _Waiting(view: view, vol: v),
+                        _Waiting(view: view, vol: v, help: true),
+                  if (help) _Helplines(sphere),
                   for (final name in order)
                     if (rowsOf(name) case final rows when rows.isNotEmpty) ...[
                       _heading(context, name),
@@ -1229,7 +1329,12 @@ class _ItemPage extends StatelessWidget {
                       child: ChessBoard(position: g.position, mine: g.mine),
                     ),
                   for (final m in messagesOf(s, item))
-                    _Bubble(view: view, message: m),
+                    _Bubble(
+                        view: view,
+                        message: m,
+                        report: s.buttons.any((b) => b.title == sphere.help)
+                            ? () => _report(context, m)
+                            : null),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 4, children: [
                     for (final t in here.entries)
@@ -1272,6 +1377,22 @@ class _ItemPage extends StatelessWidget {
         yield (position: p, mine: turn ? side : 3 - side);
       }
     }
+  }
+
+  /// The person picks to whom to report [m].  The report begins with the name
+  /// of the sender and a copy of the message (Children, 2026-12-31 13:47 UTC).
+  Future<void> _report(BuildContext context, SphereMessage m) {
+    final who = '${view.show(m.from)}: ', p = pictureOf(m.text);
+    final about = p == null
+        ? '$who${m.text}\n'
+        : messageWith(p, '$who${wordsOf(m.text)}');
+    return Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => _ItemPage(
+            view: view,
+            sphere: sphere,
+            item: GAtom(view.me),
+            list: 'Help',
+            about: about)));
   }
 
   Future<void> _menu(BuildContext context, Map<String, List<SphereButton>> menu,
@@ -1346,19 +1467,20 @@ List<SphereMessage> messagesOf(SphereScreenTerm s, GTerm item) {
 class _Bubble extends StatelessWidget {
   final SphereView view;
   final SphereMessage message;
-  const _Bubble({required this.view, required this.message});
+
+  /// Has the person report the message, or null where they may not.
+  final VoidCallback? report;
+  const _Bubble({required this.view, required this.message, this.report});
 
   @override
   Widget build(BuildContext context) {
     final mine = textOf(message.from) == view.me;
     final colours = Theme.of(context).colorScheme;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
+    final bubble = Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
+            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .74),
         decoration: BoxDecoration(
             color: mine ? colours.primary : colours.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(18)),
@@ -1379,8 +1501,19 @@ class _Bubble extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(t,
                     style: TextStyle(color: mine ? colours.onPrimary : null))),
-        ]),
-      ),
+        ]));
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: mine || report == null
+          ? bubble
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: bubble),
+              IconButton(
+                  tooltip: view.sphere.help,
+                  icon: Icon(Icons.flag_outlined,
+                      size: 20, color: colours.onSurfaceVariant),
+                  onPressed: view.busy != null ? null : report),
+            ]),
     );
   }
 }
@@ -1542,8 +1675,11 @@ class _FormState extends State<_Form> {
   @override
   void initState() {
     super.initState();
-    _entries.where((e) => !e.isAgent).firstOrNull?.text.text =
-        widget.text ?? '';
+    final given = widget.text ?? '';
+    if (_entries.where((e) => !e.isAgent).firstOrNull case final e?) {
+      e.picture = pictureOf(given);
+      e.text.text = e.picture == null ? given : wordsOf(given);
+    }
   }
 
   @override

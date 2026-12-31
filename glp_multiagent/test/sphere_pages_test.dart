@@ -9,10 +9,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/helpline.dart';
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart';
 import 'package:glp_multiagent/ui_runtime/look.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
+import 'package:glp_multiagent/zone_countries.dart';
 
 import 'fixture_term.dart';
 
@@ -82,7 +84,32 @@ const _shots = {
   'teacher-3-school': ('bob', ['#tab Organisations', 'Our School']),
 };
 
+final _dialled = <String>[];
+
 void main() {
+  setUp(() {
+    phoneCountry = () async => countryOf('Europe/London');
+    dial = (n) async {
+      _dialled.add(n);
+      return true;
+    };
+  });
+
+  test('the country of a time zone, and each number can be dialled', () {
+    expect(countryOf('Asia/Jerusalem'), 'IL');
+    expect(countryOf('Asia/Tel_Aviv'), 'IL');
+    expect(countryOf('Asia/Calcutta'), 'IN');
+    expect(countryOf('Etc/UTC'), null);
+    for (final MapEntry(key: country, value: all)
+        in _sphere.helplines.entries) {
+      expect(zoneCountries, contains('\n$country '), reason: country);
+      for (final h in all) {
+        expect(h.number, matches(RegExp(r'^\+?[0-9 ]{3,}$')), reason: country);
+        expect(h.name, isNotEmpty, reason: country);
+      }
+    }
+  });
+
   test('each button and each list has a page', () {
     final named = {
       for (final t in _sphere.tabs) t.name,
@@ -184,6 +211,58 @@ void main() {
     for (final n in ['Alice', 'Bob', 'Dave']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
+    await t.tap(find.text('0800 1111'));
+    expect(_dialled, ['0800 1111']);
+  });
+
+  testWidgets('a child reports a message, with a copy of it', (t) async {
+    await _open(t, 'carol', ['#tab Friends', 'Dave']);
+    // Only what another wrote.
+    expect(find.byTooltip('Report'), findsNWidgets(2));
+    Future<void> tap(Finder f) async {
+      await t.tap(f);
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await tap(find.byIcon(Icons.flag_outlined));
+    await tap(find.text('Alice').first);
+    expect(
+        find.textContaining('Dave: Do you come to the park?'), findsOneWidget);
+  });
+
+  testWidgets(
+      'an act that waits shows on the page of the other, with their '
+      'answer', (t) async {
+    final v = _view('alice');
+    final [String alice, bob, carol, dave] = [
+      for (final w in ['alice', 'bob', 'carol', 'dave']) _key(w)
+    ];
+    final s = fixtureTerm(_of('alice')[1]) as GStruct;
+    final one = s.args.first as GStruct, rest = s.args.skip(1);
+    final args = [...one.args];
+    args[3] = fixtureTerm("[vol(befriend, ['$alice', '$bob'], []), "
+        "vol(acquaint, ['$alice', '$carol', '$dave'], [])]");
+    args[4] = fixtureTerm("[declined(vol(befriend, ['$alice', '$bob'], []), "
+        "befriend('$bob', '$alice'), e('$alice', 1, 1), '$bob')]");
+    args[5] = fixtureTerm("[refused(acquaint('$carol', '$dave', '$alice'), "
+        "e('$alice', 2, 1), '$dave')]");
+    v.handle(GStruct(s.functor, [GStruct(one.functor, args), ...rest]));
+    t.view.physicalSize = const Size(780, 1660);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t
+        .pumpWidget(MaterialApp(home: SphereSurface(view: v, sphere: _sphere)));
+    expect(find.text('Bob said no.'), findsOneWidget);
+    expect(find.text('It can not be done with Dave now.'), findsOneWidget);
+    await t.tap(find.text('Carol').last);
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Bob said no.'), findsNothing);
+    expect(find.text('It can not be done with Dave now.'), findsOneWidget);
+    expect(find.text('cancel'), findsOneWidget);
   });
 
   final out = Platform.environment['SHOTS'];

@@ -31,6 +31,7 @@ import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:glp_runtime/runtime/terms.dart' as rt;
 
 import 'chess_board.dart' show ChessPosition;
+import 'helpline.dart' show Helpline;
 import 'isolate_protocol.dart' show runtimeTermOf, screenTermOf;
 import 'message_picture.dart' as pictures;
 import 'message_picture.dart' show lineOf;
@@ -770,6 +771,9 @@ class SphereFile {
   /// The values that a field of a type may take, each with its sign, by the
   /// type: `Choice freedom: Acquaintances 👋, Friendships 🤝`.
   final Map<String, List<SphereTab>> choices;
+
+  /// The helplines for children, by the country: `Helpline IL: 1201, ERAN`.
+  final Map<String, List<Helpline>> helplines;
   const SphereFile(
       {this.before = const [],
       this.pages = const [],
@@ -781,6 +785,7 @@ class SphereFile {
       this.ask,
       this.signs = const {},
       this.choices = const {},
+      this.helplines = const {},
       this.name = '',
       this.icon = '',
       this.tabs = const [],
@@ -806,6 +811,9 @@ class SphereFile {
     'take picture': 'Take a picture',
     'choose picture': 'Choose a picture',
     'no picture': 'The phone gave no picture.',
+    'help waits': 'It waits until the phone of ... is on.',
+    'said no': '... said no.',
+    'not now': 'It can not be done with ... now.',
   };
 
   /// The lists and the buttons of the page of the phone's own agent.
@@ -829,6 +837,7 @@ class SphereFile {
     final on = <String, List<String>>{}, onMore = <String, List<String>>{};
     final words = <String, String>{};
     final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
+    final helplines = <String, List<Helpline>>{};
     final before = <String>[], pages = <SpherePage>[];
     var rings = <String>[];
     String? newPhone, alarms, inCall, help, ask;
@@ -863,6 +872,10 @@ class SphereFile {
         ask = value;
       } else if (key == 'Before') {
         before.add(value);
+      } else if (key.startsWith('Helpline ')) {
+        final [number, ...name] = value.split(',');
+        (helplines[key.substring(9).trim()] ??= [])
+            .add((number: number.trim(), name: name.join(',').trim()));
       } else if (key.startsWith('Sign ')) {
         signs[key.substring(5).trim()] = value;
       } else if (key.startsWith('Word ')) {
@@ -893,7 +906,8 @@ class SphereFile {
         rings: rings,
         inCall: inCall,
         signs: signs,
-        choices: choices);
+        choices: choices,
+        helplines: helplines);
   }
 
   /// The names in [text], which commas part, with or without its full stop.
