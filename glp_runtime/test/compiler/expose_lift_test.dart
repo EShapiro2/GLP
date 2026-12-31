@@ -35,12 +35,12 @@ void main() {
   group('programs/sglp: -expose(monitor)', () {
     final sglp = File('../programs/sglp/self.glp').absolute.path;
 
-    test('lifts what monitor/4 carries, and not Queue or Clock', () {
+    test('lifts what monitor/4 carries, and not Queue or ClockStep', () {
       final lift = module(discover('../programs/sglp'), '/sglp/monitor.glp').lift!;
       expect(lift.scope.procedures.keys, contains('monitor/4'));
-      expect(lift.scope.types.keys, contains('Request'));
+      expect(lift.scope.types.keys, containsAll(['ClockRequest', 'LogEntry']));
       expect(lift.scope.types.keys, isNot(contains('Queue')));
-      expect(lift.scope.types.keys, isNot(contains('Clock')));
+      expect(lift.scope.types.keys, isNot(contains('ClockStep')));
     });
 
     test('a scope below sglp/self.glp has TimeUnit, not Queue or Clock', () {
