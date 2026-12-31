@@ -1,0 +1,79 @@
+# The whole suite of test/run_all_tests.sh on GitHub, its sections side by side:
+# at a push that changes .github/suite-asked.txt, on any branch, so that no
+# other push starts it.  Write there the time and the reason.  Each job
+# writes the suite's own output, its totals line last.  Four tests of
+# networking need IPv6 on the loopback and fail on GitHub's machines if they
+# have none.
+name: Suite
+on:
+  push:
+    paths: [.github/suite-asked.txt]
+permissions:
+  contents: read
+concurrency:
+  group: suite-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  sections:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: 1-programs, sections: TY A B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV OR LOAD}
+          - {name: 2-apps, sections: SG APPS GF GSC CALC GCE DL}
+          - {name: 3-vglp, sections: VG}
+          - {name: 4-sglp, sections: SGLP}
+          - {name: 5-runtime, sections: QD}
+          - {name: 6-app, sections: QF}
+          - {name: 7-networking, sections: NET}
+          - {name: 8-cascade-01, sections: CAS, shard: 1/12}
+          - {name: 8-cascade-02, sections: CAS, shard: 2/12}
+          - {name: 8-cascade-03, sections: CAS, shard: 3/12}
+          - {name: 8-cascade-04, sections: CAS, shard: 4/12}
+          - {name: 8-cascade-05, sections: CAS, shard: 5/12}
+          - {name: 8-cascade-06, sections: CAS, shard: 6/12}
+          - {name: 8-cascade-07, sections: CAS, shard: 7/12}
+          - {name: 8-cascade-08, sections: CAS, shard: 8/12}
+          - {name: 8-cascade-09, sections: CAS, shard: 9/12}
+          - {name: 8-cascade-10, sections: CAS, shard: 10/12}
+          - {name: 8-cascade-11, sections: CAS, shard: 11/12}
+          - {name: 8-cascade-12, sections: CAS, shard: 12/12}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - name: What the tests need
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xxd libsodium-dev
+          sudo mkdir -p /private/tmp && sudo chmod 1777 /private/tmp
+          sudo python3 -m pip install --break-system-packages pillow
+          (cd glp_runtime && dart pub get)
+      - name: Run
+        env:
+          GLP_SECTIONS: ${{ matrix.sections }}
+          GLP_CAS_SHARD: ${{ matrix.shard }}
+        run: |
+          set +e
+          echo "$GITHUB_REPOSITORY $(git rev-parse HEAD), $GLP_SECTIONS $GLP_CAS_SHARD" > out.txt
+          bash test/run_all_tests.sh >> out.txt 2>&1
+          s=$?
+          grep -E '^ *(FAIL|✗)|FAILED|RUN INVALID' out.txt | head -100
+          tail -n 30 out.txt
+          { echo '```'; head -1 out.txt; grep -E '^ *(FAIL|✗)|Total:|RUN INVALID' out.txt | cut -c1-300 | head -300; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: out.txt
+          retention-days: 30

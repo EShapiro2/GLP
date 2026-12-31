@@ -11507,6 +11507,14 @@ if _section CAS; then
 echo "=== Section CAS: The cascade, recorded whole ==="
 echo ""
 
+# With GLP_CAS_SHARD="I/N", as "3/16", each Nth record from the Ith is checked, so that N machines check them all (.github/workflows/suite.yml).
+CAS_COUNT=0
+_cas_mine() {
+    CAS_COUNT=$((CAS_COUNT + 1))
+    [ -z "${GLP_CAS_SHARD:-}" ] || [ $(((CAS_COUNT - 1) % ${GLP_CAS_SHARD#*/} + 1)) -eq "${GLP_CAS_SHARD%/*}" ]
+}
+[ -z "${GLP_CAS_SHARD:-}" ] || echo "The records $GLP_CAS_SHARD"
+
 # A contract's NAME is the one cascade.sh's table gives it, as GnW, not its
 # <contract> upper-cased.
 # Every contract of cascade.sh's table is named here, so that every record is
@@ -11517,6 +11525,7 @@ echo ""
 # The rows and each one's record are read from cascade.sh's own table, "    <row>) FILE=<file name>;", so that a contract renamed or added there is checked here and none is passed over in silence (Code #33, 2026-11-17: after the renaming of 2026-11-16 the list written here by hand named rows that were no more, and the section checked two records of 66 and passed); a row with no record is skipped only where its contract is dormant, gfwc.
 for cas_row in $(sed -n 's/^    \([a-z0-9_]*\)) FILE=\([A-Za-z0-9-]*\);.*/\1:\2/p' "$GLP_DIR/cascade.sh"); do
     cas_c=${cas_row%%:*}; cas_n=${cas_row#*:}
+    _cas_mine || continue
     cas_o="cascade/$cas_n"
     if [ ! -f "$GLP_DIR/$cas_o/manifest.md" ]; then
         [ "$cas_c" = gfwc ] || _check_fail "cascade $cas_c: its record is there" "no $cas_o/manifest.md"
@@ -11540,6 +11549,7 @@ for cas_o in "$GLP_DIR"/cascade/*/manifest.md; do
     cas_n=$(basename "$(dirname "$cas_o")")
     case "$cas_n" in *+*) continue ;; esac
     case "$cas_tab" in *" $cas_n "*) continue ;; esac
+    _cas_mine || continue
     cas_c=$(echo "$cas_n" | tr 'A-Z-' 'a-z_')
     cas_out=$(bash "$GLP_DIR/cascade.sh" "$cas_c" --check 2>&1; echo "exit $?")
     for cas_f in "$cas_n.txt" "$cas_n.md" "$cas_n.glp" schemas.txt full-contract.txt full-pragmas.txt flat.txt full-schemas.txt verdict.txt vmat.tex platform.vglp platform.glp interface.glp run.log; do
@@ -11551,6 +11561,7 @@ done
 # A composition of contracts, recorded in cascade/<NAME>+<NAME>/ (vGLP 7c631b1, Section 5.4, "The contract's words": "The compiler takes one contract or several: of several it prints the platform of their composition"; cascade.sh, several contracts): GSN and GC, both extending GKK.
 for cas_cs in "groups coins"; do
     cas_n=Groups+Coins
+    _cas_mine || continue
     cas_o="cascade/$cas_n"
     if [ ! -f "$GLP_DIR/$cas_o/manifest.md" ]; then _check_fail "cascade $cas_n: its record is there" "no $cas_o/manifest.md"; continue; fi
     cas_out=$(bash "$GLP_DIR/cascade.sh" $cas_cs --check 2>&1; echo "exit $?")
