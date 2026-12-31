@@ -35,17 +35,18 @@ main{max-width:1120px;margin:0 auto;padding:28px 24px 80px}
 .sh{display:flex;align-items:baseline;justify-content:space-between;margin:34px 0 12px}
 .sh h2{font-size:22px;letter-spacing:-.015em;margin:0;font-weight:700}
 .sh span{color:var(--mute);font-size:14px}
-.sh .hq{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:max-content;margin-left:auto}.sh .hq img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
-@media (max-width:640px){.sh .hq{align-items:flex-end}.sh .hq img{width:84px}}
+/* the QR code is on the line of the little spheres, at its right end, in their size (Udi, 2026-12-31) */
+.tops{display:flex;align-items:flex-start;margin:34px 0 26px}.tops+.sh{margin-top:0}
+.qr{flex:none;margin-left:auto}.qr img{display:block;box-sizing:border-box;width:88px;height:88px;border-radius:8px;border:1px solid var(--line)}
 /* the little spheres of the home page, one for each sphere of the site */
 #little:empty{display:none}
-#little{display:flex;gap:22px;margin:0 0 26px}
+#little{display:flex;gap:22px}
 #little>*{display:flex;flex-direction:column;align-items:center;width:104px;color:var(--mute);font-size:15px;font-weight:500;line-height:1.3;text-align:center;text-decoration:none}
 #little svg{width:88px;height:88px;border-radius:50%;margin-bottom:8px;transition:transform .15s}
 #little a:hover svg{transform:scale(1.06)}#little a:hover{color:var(--ink)}
 #little .on{color:var(--ink);font-weight:700}#little .on svg{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
 #little .off svg{opacity:.38}#little small{font-size:12.5px;font-weight:400;color:var(--mute)}
-@media (max-width:640px){.sh>div:has(#little){flex:1 0 100%}#little{gap:6px;justify-content:space-between}#little>*{width:auto;flex:1 1 0;min-width:0;font-size:13.5px}#little svg{width:60px;height:60px}#little small{font-size:11.5px}}
+@media (max-width:640px){.tops{gap:6px}#little{gap:6px;flex:1 1 0;min-width:0}#little>*{width:auto;flex:1 1 0;min-width:0;font-size:12.5px}#little svg,.qr img{width:60px;height:60px}#little small{font-size:11px}}
 .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow)}
 #mapcard{position:relative;overflow:hidden;padding:6px}
 #graph{display:block;width:100%;height:auto;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -257,7 +258,8 @@ table.roles td.r{font-family:var(--mono);white-space:nowrap}
       <h1>Social contracts that run.</h1>
       <p>Apps owned and run by the people who use them, on their own phones: no company, server or blockchain in the middle. Each app starts as a contract, a few rules in plain English saying who may do what, with whose agreement. Any group can start an app on its own, and separate groups can later join into one. Programs turn the contract into the app, and a theorem guarantees that every app built this way can grow like that, from the bottom up.</p>
     </div>
-    <div class="sh"><div><nav id="little" aria-label="Spheres"></nav><h2 id="sphere">Grassroots Sphere</h2></div><span class="hq"><a href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="84" height="84"></a><span id="hint">drag to turn the sphere, scroll to zoom</span></span></div>
+    <div class="tops"><nav id="little" aria-label="Spheres"></nav><a class="qr" href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="88" height="88"></a></div>
+    <div class="sh"><h2 id="sphere">Grassroots Sphere</h2><span id="hint">drag to turn the sphere, scroll to zoom</span></div>
     <div class="card" id="mapcard"><svg id="graph"></svg><div id="zoom"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="zout" aria-label="Zoom out" title="Zoom out">−</button></div><div id="tip" data-notr></div></div>
     <p class="small" style="text-align:center;margin-top:28px">The content of this site is derived from the GLP repository, <a href="https://github.com/EShapiro2/GLP" target="_blank" rel="noopener">https://github.com/EShapiro2/GLP</a>.</p>
   </section>

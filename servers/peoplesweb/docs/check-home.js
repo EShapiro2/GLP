@@ -20,7 +20,10 @@ const { chromium } = require('playwright');
     if (r.on !== to || r.h !== names[to]) errs.push(`from ${from}, the little sphere ${to} opens ${r.h}`);
   }
   console.log('opened each of', shown.join(', '), 'from each');
-  for (const w of [390, 1200]) { await p.setViewportSize({width: w, height: 800}); await open(base + '/'); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) errs.push(`at ${w} the page is ${o} too wide`); }
+  for (const w of [390, 1200]) { await p.setViewportSize({width: w, height: 800}); await open(base + '/'); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 0) errs.push(`at ${w} the page is ${o} too wide`);
+    // The QR code is on the line of the little spheres, right of them, in their size (Udi, 2026-12-31).
+    const [q, ...ss] = await p.evaluate(() => [document.querySelector('.qr img'), ...document.querySelectorAll('#little svg')].map(e => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.top, r.left, r.right].map(Math.round); }));
+    if (ss.some(x => x[0] !== q[0] || x[1] !== q[1] || x[2] !== q[2] || x[4] > q[3])) errs.push(`at ${w} the QR code is not in the line and the size of the little spheres: ${JSON.stringify([q, ...ss])}`); }
   console.log('errors', errs.length, errs.slice(0, 5).join(' | '));
   await b.close();
 })();
