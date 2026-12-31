@@ -52,9 +52,14 @@ void main() {
     await sees(find.text('Close place'), 30);
     await picture('5-open');
     // The form of an organisation.  No new phone is near, so the act waits.
-    for (final words in ['Organisations', 'Found']) {
-      await sees(find.text(words), 30);
-      await t.tap(find.text(words).first);
+    for (final it in [
+      find.byKey(const Key('me')),
+      find.byKey(const Key('ends')),
+      find.text('Found'),
+    ]) {
+      await sees(it, 30);
+      await t.ensureVisible(it.first);
+      await t.tap(it.first);
       await t.pump(const Duration(seconds: 1));
     }
     await sees(find.text('Any officer decides'), 30);

@@ -54,8 +54,9 @@ tap "Open place" 5; sleep 5; picture 4-place
 tap "Test log" 10; sleep 2; picture 5-log
 adb shell input keyevent KEYCODE_BACK; sees "Test log" 10
 # The form of an organisation.  No new phone is near, so the act waits.
-tap Organisations 5; tap Found 30; sees "Any officer decides" 10; picture 8-found
-tap cancel 5; tap Contacts 5
+tap "my homepage" 5; sleep 1; tap more 10; sleep 1; picture 8-menu
+tap Found 10; sees "Any officer decides" 10; picture 8-found
+tap cancel 5; sleep 1; tap back 5; tap Contacts 5
 # Five saves, one at each Home.
 for i in 1 2 3 4; do adb shell input keyevent KEYCODE_HOME; sleep 4; open; sees "Test log" 30; done
 adb shell input keyevent KEYCODE_HOME; sleep 8
