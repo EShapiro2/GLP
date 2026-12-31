@@ -63,6 +63,33 @@ procedure answer(Constant).
 answer(forty_two).
 ''';
 
+/// An agent that cold-calls itself, its person telling it its key, with a
+/// writer, and answers the call: the value comes back to it.  Once idle, it
+/// says so.
+const String _selfCaller = r'''
+SfIn ::= call(Key).
+SfMsg ::= ask(Constant?).
+
+exported procedure agent(Channel(Stream(SfIn), Stream(Constant))?, Channel(Stream(NetIn(SfMsg)), Stream(NetMsg(SfMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
+
+procedure start(Stream(SfIn)?, Stream(NetIn(SfMsg))?, Stream(NetMsg(SfMsg))).
+start([call(Me) | _], N, [msg(Me?, ask(A))]) :- ground(Me?) |
+    answered(A?), serve(N?), rest.
+start([], _, []).
+
+procedure answered(Constant?).
+answered(A) :- ground(A?) | send_to_user([answered(A?)]).
+
+procedure serve(Stream(NetIn(SfMsg))?).
+serve([msg(_, ask(forty_two)) | _]).
+serve([pending_link(_, _) | N]) :- serve(N?).
+serve([]).
+
+procedure rest.
+rest :- when_idle | send_to_user([idle]).
+''';
+
 /// An agent that cold-calls the peer its person names: `bob` in the tests, a
 /// readable name, which over a network stands for no key (IGLP 670d36a,
 /// Remark "Agent Names").
@@ -301,6 +328,20 @@ class _WireNetwork extends GlpNetwork {
   void removeRendezvousServer(PubKey pk) {}
 }
 
+/// A [_WireNetwork] that keeps a message to its own key, as a layer does: a
+/// device is not a peer of itself.
+class _OwnKeyKept extends _WireNetwork {
+  _OwnKeyKept(super.keyPair, super.wire);
+  int kept = 0;
+
+  @override
+  Future<String> send(PubKey pk, Uint8List payload) {
+    if (pk.hex != keyPair.pub.hex) return super.send(pk, payload);
+    kept++;
+    return Future.value('kept$kept');
+  }
+}
+
 /// A [_WireNetwork] that writes each declaration it is given into [log], as
 /// `layer: <function>(<arguments>)`, so a test can see what the layer was
 /// told and in what order with what the agent did.
@@ -412,6 +453,7 @@ void main() {
   late String declarer;
   late String reacher;
   late String failer;
+  late String selfCaller;
   late String peerReacher;
   final declaredPeer = generateKeyPair().pub;
   final declaredServer = generateKeyPair().pub;
@@ -424,6 +466,8 @@ void main() {
     play = '${dir.path}/play.glp';
     File(play).writeAsStringSync(_play);
     symbolic = '${dir.path}/symbolic.glp';
+    selfCaller = '${dir.path}/self_caller.glp';
+    File(selfCaller).writeAsStringSync(_selfCaller);
     File(symbolic).writeAsStringSync(_symbolic);
     placer = '${dir.path}/placer.glp';
     File(placer).writeAsStringSync(_placer);
@@ -591,6 +635,34 @@ void main() {
       expect(calleeNet.acknowledged, ['w0']);
       expect(callerNet.acknowledged, ['w1']);
       expect(toCoordinator, isEmpty);
+    });
+
+    test('a message of an agent to itself is applied at once, in the cycle '
+        'that sends it, and is not handed to the layer', () async {
+      // IGLP, Definition "madGLP Send Transaction": "If p = q the transaction
+      // is unary, and both changes are made to one state".  Until 2026-12-31
+      // the layer had the message, and a phone's layer kept it for ever.
+      final kp = generateKeyPair();
+      final wire = _Wire();
+      final net = _OwnKeyKept(kp, wire);
+      final agent = AgentRuntime(
+        agentId: 'a',
+        program: selfCaller,
+        rootSelfGlpPath: root,
+        keyPair: kp,
+        network: net,
+      );
+      final out = _Lines();
+      agent.onOutput = out.add;
+      await agent.initialize();
+      await agent
+          .injectUserInput(StructTerm('call', [ConstTerm(kp.pub.hex)]));
+      expect(shown(out), hasLength(2), reason: '$out');
+      expect(shown(out).first, contains('forty_two'));
+      expect(shown(out).last, contains('idle'));
+      expect(net.kept, 0);
+      expect(wire.carried, isEmpty);
+      expect(agent.ctx!.mp.sendableLength, 0);
     });
 
     test('a send the layer refuses is kept and sent again, and arrives once',

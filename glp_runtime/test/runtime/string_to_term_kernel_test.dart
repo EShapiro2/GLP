@@ -77,6 +77,8 @@ void main() {
         // The text was read inside "w(" and ").", which it may end itself
         // (audit pull request 368, 2026-12-31).
         'a). %', 'f(2)). %', 'a)', 'a). w(b', '% a', "'a", 'a :- b',
+        // A comment that does not end (audit pull request 368, 2026-12-31).
+        'a /*', 'a /* b', '/* a', 'a /*/', 'a /* b *',
       ]) {
         _expectNoTerm(rt, s);
       }
@@ -95,7 +97,8 @@ void main() {
 
     test('a comment or a space around the term is no part of it', () {
       final rt = GlpRuntime();
-      for (final s in ['f(2)', ' f(2) ', 'f(2) % two', '% two\nf(2)']) {
+      for (final s in ['f(2)', ' f(2) ', 'f(2) % two', '% two\nf(2)', 'f(2) /* two */', '/**/ f(2)', 'f(/* two\n */ 2)'
+      ]) {
         expect(_text(rt, _read(rt, s)), 'f(2)', reason: s);
       }
     });

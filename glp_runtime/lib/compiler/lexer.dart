@@ -322,9 +322,14 @@ class Lexer {
       }
       // Block comment: /* ... */
       else if (c == '/' && _peekNext() == '*') {
+        final line = _line, column = _column;
         _advance(); // /
         _advance(); // *
-        while (!_isAtEnd()) {
+        while (true) {
+          if (_isAtEnd()) {
+            throw CompileError('Unterminated comment', line, column,
+                phase: 'lexer');
+          }
           if (_peek() == '*' && _peekNext() == '/') {
             _advance(); // *
             _advance(); // /

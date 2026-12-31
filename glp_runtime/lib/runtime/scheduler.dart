@@ -541,7 +541,8 @@ class Scheduler {
       }
       await send();
       if (last.status == ExecutionStatus.capped) break;
-      if (!(rt.hasIdleWaits && rt.isIdle)) break;
+      // A Send of the agent to itself may have put goals in the queue.
+      if (rt.gq.length == 0 && !(rt.hasIdleWaits && rt.isIdle)) break;
       if (maxCycles != null && run >= maxCycles) break;
     }
     return _cumulativeResult(run, reductions, failedAtEntry, last);

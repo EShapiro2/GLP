@@ -1644,6 +1644,7 @@ class AgentRuntime {
   /// delivers, reduces until quiescent ... and then performs its Sends").
   void _bindGivenNetwork(GlpNetwork network) {
     _ctx!.network = network; // backs the seam predicates (IGLP Definition Seam Predicates)
+    _ctx!.appliesOwn = true;
 
     // Outgoing: the destination's name is its key.  A destination that is no
     // key names no agent over the layer, and its message is not sent.

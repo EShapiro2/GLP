@@ -473,10 +473,25 @@ class GlpRuntime {
   /// A message in a madGLP agent's outbox counts while it is one the agent's
   /// Send is enabled for, unsent and not held (Definition madGLP Send); a
   /// held message waits on authorise_link/2, not on the machine.
+  /// A goal whose wait/1 or wait_until/1 has ended can be reduced ("no clause
+  /// without when_idle can reduce another goal of the machine", the GLP paper,
+  /// appendix-guards.tex, d50e65e), also before its timer's firing is applied,
+  /// which puts it in the queue; every firing is followed by a drain.
   bool get isIdle {
     if (gq.length != 0) return false;
+    if (_waitEnded) return false;
     final ctx = madContext;
     return ctx is! MadContext || !ctx.mp.hasSendable;
+  }
+
+  /// Some goal's wait has ended and its timer's firing is not applied yet: the
+  /// timer fired and its firing waits to be applied, being pending and not
+  /// armed, or the machine's clock reads its deadline or later.
+  bool get _waitEnded {
+    if (_pendingTimers == 0) return false;
+    if (_pendingTimers > _armedWaits.length) return true;
+    final now = machineNow;
+    return _armedWaits.any((rec) => rec.waitDeadline! <= now);
   }
 
   /// The reader goal [goalId] suspends on while it waits on when_idle: the
