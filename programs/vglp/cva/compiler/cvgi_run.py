@@ -223,13 +223,13 @@ class Contract:
             s['agents'] = sorted({l[3][0][1] for l in every} | set(s['guards']))
             inbody = {v for l in s['body'] for v in self.names(l)}
             s['created'] = [x for x in s['agents'] if s['guards'] and x not in s['guards'] and x not in inbody]
-        # a volition names its implication by the first of the set with its head, its body and its guards; the undertakings of an agent that it creates are of its contract
+        # a volition names its implication by the first of the set with its head, its body and its guards, each a set; the undertakings of an agent that it creates are of its contract
         self.of_volition, texts = {}, {}
         for c in self.supers:
             # its implications in turn, by the numbers in their names, where they have numbers; that of the undertaking, 0, is the last
             for name in sorted((n for n in self.source if self.contract_of[n] == c), key=lambda n: int((re.search(r'_(\d+)$', n) or [0, 0])[1]) or len(self.source) + 1):
                 s = self.source[name]
-                text = repr(([l for l in s['head'] if not (l[2] == 'undertake' and l[3][0][1] in s['created'])], s['body'], sorted(s['guards'])))
+                text = repr(tuple(sorted({repr(l) for l in ls}) for ls in ([l for l in s['head'] if not (l[2] == 'undertake' and l[3][0][1] in s['created'])], s['body'], s['guards'])))
                 self.of_volition[name] = texts.setdefault(text, name)
 
     def named(self, act):

@@ -199,9 +199,12 @@ class Mapping:
         names = [space['NM'].name_of(n) for n in names]
         self.contracts = names + sorted({s for n in names for s in space['supercontracts'](w, n)} - set(names))
         self.supers = {c: sorted(space['supercontracts'](w, c)) for c in self.contracts}
+        faults = []
         for c in self.contracts:
             if not any(d['contract'] == c for d in data):
-                space['check'](c, w)
+                faults += ['%s: %s' % (c, f) for f in space['check'](c, w)]
+        if faults:                                              # nothing is printed of a set with a contract that tools/syntax.py refuses
+            sys.exit('\n'.join('cvgi.py: ' + f for f in faults))
         self.acts = [dict(d) for d in data if d['contract'] in self.contracts]
         self.text = {c: const(c) for c in self.contracts}
         for c in self.contracts:
@@ -216,12 +219,13 @@ class Mapping:
                                   kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, count=set(), one=[], fixed={}))
         for d in self.acts:
             d['source'] = (d['H'], d['B'])
-        # a volition has the implication of its act, which it names by the first of the set that has its head, its body and its guards
+        # a volition has the implication of its act, which it names by the first of the set that has its head, its body and its guards, each a set
+        as_set = lambda ls: sorted({repr(l) for l in ls})
         first = {}
         for c in self.contracts:
             for d in self.acts:
                 if d['contract'] == c:
-                    d['C'] = first.setdefault(repr((d['H'], d['B'], sorted(d['Q']))), d['N'])
+                    d['C'] = first.setdefault(repr((as_set(d['H']), as_set(d['B']), as_set(d['Q']))), d['N'])
         self.recipients = {}
         for r in recipients:
             a, x = r.rsplit(':', 1)

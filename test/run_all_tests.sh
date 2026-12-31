@@ -7436,6 +7436,9 @@ check "CVGI recipient: an implication with a recipient that has to vote is not m
 { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/unchanged.term")" "$(sed -n 2p "$CVGI/unchanged.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/unchanged.out" 2>&1
 check "CVGI unchanged: the act with two agents is mapped" "imp(Decide, p_2, .*fn(t, \[var(Alice), var(Bob)\])" "$(cat "$cvgi_tmp/unchanged.out")"
 check_not "CVGI unchanged: the case with one agent, which may change no local state, is not mapped (the Calculus, W5)" "con(p_2), fn(t, \[var(Alice), var(Alice)\])" "$(cat "$cvgi_tmp/unchanged.out")"
+{ echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/reordered.term")" "$(sed -n 2p "$CVGI/reordered.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/reordered.out" 2>&1
+check "CVGI reordered: the implications are mapped" "imp(Decide, p_4, " "$(cat "$cvgi_tmp/reordered.out")"
+check_not "CVGI reordered: two implications with the same literals and guards, in two orders, have one volition" "fn(vol, \[con(p_4)" "$(cat "$cvgi_tmp/reordered.out")"
 for cvgi_n in friendship payment overdue renewed computed counted one_agent message unchanged; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
     cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
