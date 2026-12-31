@@ -1,0 +1,17 @@
+
+%% --- Goals on the place of a phone, sphere.glp.txt, for test.sh, with the program of encounters.term ---
+%% The place that a phone with nobody near takes, 83 metres from the places n and u, where it is at u: n, if a contract names n and none names u, and else u.
+exported procedure test_alone(YesNo?, Value).
+test_alone(A, V?) :- place_alone(pos(0, 0), A?, place(u, 750, 0, 100), [place(n, -750, 0, 100)], [place(n, -750, 0, 100)], 1, V).
+%% A phone 300 metres away takes the place o, where it was before, and one that was nowhere there makes a new one.
+exported procedure test_before(Values?, Value).
+test_before(Ks, V?) :- place_alone(pos(3000, 0), yes, place(u, 750, 0, 100), Ks?, [place(n, -750, 0, 100)], 7, V).
+%% Of the persons near, bob is at a place that a contract of his names, and carol at one that a contract of this agent names if Nd has it.  The first is bob, and carol only if a contract names no place of the two.
+exported procedure test_followed(Values?, YesNo?, May_near).
+test_followed(Nd, B, F?) :- followed([near_at(dave, none), near_at(carol, told(place(c, 0, 0, 100), no)), near_at(erin, told(place(b, 0, 0, 100), B?))], Nd?, none, F).
+%% Whether alice, at a place that a contract of hers names if A is yes, goes to the place of bob, which a contract of his names if B is yes, and bob to hers; and whether a child goes.
+exported procedure test_leads(YesNo?, YesNo?, YesNo, YesNo, YesNo).
+test_leads(A, B, X?, Y?, Z?) :- ground(A?), ground(B?) | leads(is_person, bob, B?, alice, A?, X), leads(is_person, alice, A?, bob, B?, Y), leads(is_operated, bob, B?, carol, A?, Z).
+%% The places in the atoms of a state: that where the agent is has no name by a contract.
+exported procedure test_named(Values).
+test_named(Vs?) :- places_in([rel(is_at, [[place(h, 0, 0, 100), 5]]), rel(safe_place, [[place(s, 0, 0, 100), alice], [place(t, 0, 0, 100), bob], [place(s, 0, 0, 100), bob]]), rel(knows, [[bob]])], [], Vs).

@@ -1,4 +1,5 @@
 %% What the pragmas say.
+sounding(digital_children_1)
 button(digital_children, digital_children_1, 'Alice', [], [ask('Bob', [w('Alice'), s, w(asks), s, w(to), s, w(be), s, w(your), s, w(friend), p('.')])])
 button(digital_children, digital_children_2, 'Alice', [], [])
 button(digital_children, digital_children_3, 'Alice', [field(text, 'Text', value, message)], [])
@@ -74,7 +75,9 @@ phrase_of(undertake, [var(x), var(c)], [hole(1), word(' has undertaken '), hole(
 list_of(digital_children, 'Children', guardian, [var('Alice'), var('Wendy')])
 list_of(digital_children, 'Groups', member, [var('Alice'), var('Grupo'), var('Bob')])
 list_of(digital_children, 'Messages', message, [var('Alice'), var('Bob'), var('Text')])
-list_of(digital_children, 'Posts', posted, [var('Alice'), var('Text'), var('Bob'), var('Grupo')])
+list_of(digital_children, 'Sounds', message, [var('Alice'), var('Bob'), var('Text')])
+list_of(digital_children, 'Posts', group_message, [var('Alice'), var('Bob'), var('Text'), var('Grupo'), var('Carol')])
+list_of(digital_children, 'Sounds', group_message, [var('Alice'), var('Bob'), var('Text'), var('Grupo'), var('Carol')])
 list_of(digital_children, 'Friends', friend, [var('Alice'), var('Bob')])
 list_of(digital_children, 'Guardianships', guardian, [var('Alice'), var('Wendy')])
 list_of(digital_children, 'Wards', guardian, [var('Alice'), var('Wendy')])

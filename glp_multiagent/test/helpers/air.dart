@@ -129,7 +129,24 @@ class Air {
       }
     }
   }
+
   int _next = 0;
+
+  /// Each message not acknowledged yet, by its id, in order, with its
+  /// recipient: "the layer keeps a delivered message until it is acknowledged,
+  /// and delivers it again at restart otherwise" (GNA, Section 2.9).
+  final Map<String, (String, void Function())> _kept = {};
+
+  /// [n], a phone that came back, is delivered again what its app had not
+  /// acknowledged when it left.
+  void _again(AirNetwork n) {
+    final waits = {for (final q in _queued) q.$3};
+    for (final (to, deliver) in _kept.values.toList()) {
+      if (to == n.keyPair.pub.hex && !waits.contains(deliver)) {
+        Timer.run(deliver);
+      }
+    }
+  }
 
   /// The pairs told of each other, per underlay: `<underlay> <hex> <hex>`.
   final Set<String> _met = {};
@@ -140,9 +157,12 @@ class Air {
     final n = _next++;
     final id = 'm$n';
     final sent = 's$n';
-    void deliver() => _at[to.hex]
-        ?.onMessageReceived
-        ?.call(from, payload, id, sent, Underlay.pan);
+    void deliver() {
+      final phone = _at[to.hex];
+      phone?.onMessageReceived?.call(from, payload, id, sent, Underlay.pan);
+    }
+
+    _kept[id] = (to.hex, deliver);
     if (sessionsByRecognition &&
         !(_at[from.hex]?._connected.containsKey(to.hex) ?? false)) {
       _queued.add((from.hex, to.hex, deliver));
@@ -251,6 +271,7 @@ class AirNetwork extends GlpNetwork {
           cb) {
     _onConnected = cb;
     if (cb == null) return;
+    air._again(this);
     for (final pk in _connected.values) {
       cb(pk, Underlay.pan, air.application);
     }
@@ -292,7 +313,7 @@ class AirNetwork extends GlpNetwork {
   }
 
   @override
-  void acknowledge(String messageId) {}
+  void acknowledge(String messageId) => air._kept.remove(messageId);
   @override
   void putKnownPeer(PubKey pk) {
     known.add(pk.hex);

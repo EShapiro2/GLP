@@ -4,7 +4,7 @@ set -e
 D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); T=$1
 W=$(mktemp -d "$D/tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 cat "$D/../compiler/cvgi.glp" "$D/tables.glp.txt" "$D/offers.glp.txt" "$D/algorithms.glp.txt" "$D/pragmas.glp.txt" "$D/buttons.glp.txt" > "$W/buttons.glp"
-OUTS=$(grep '^button(\|^motion(\|^found_by(\|^stand(\|^give(\|^takes(\|^looks(\|^phrase_of(\|^list_of(' "$2" | paste -sd, - || true)
+OUTS=$(grep '^button(\|^motion(\|^found_by(\|^stand(\|^sounding(\|^give(\|^takes(\|^looks(\|^phrase_of(\|^list_of(' "$2" | paste -sd, - || true)
 { echo "load ../${W#"$R/"}/buttons.glp"; echo ":limit 2000000000"
   printf 'buttons(%s,%s,%s,%s,[%s],[%s],%s).\n' "$(sed -n 1p "$T")" "$(sed -n 2p "$T")" "$(sed -n '/^says(/p' "$2")" "$(sed -n 5p "$T")" "$OUTS" "$(sh "$D/exports.sh")" "$(sed -n 4p "$T")"; echo ":quit"; } |
   (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/out"

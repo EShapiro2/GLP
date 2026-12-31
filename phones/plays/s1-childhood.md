@@ -8,7 +8,7 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 - On each, open https://github.com/EShapiro2/GLP/releases/tag/sphere-childhood, download the .apk with the largest number, and open it.  Android asks to allow the install from the browser.
 - All phones have the same file, and use it within a day or two of its build: a phone's clock in the app starts at the build.
 - Bluetooth on.  Wi-Fi may be on or off; say which.  Keep the phones within a few metres, and the app on the screen.
-- At its first opening the app asks for Bluetooth, nearby devices, location and notifications.  Allow each.
+- At its first opening the app asks for nearby devices (Bluetooth) and notifications, and up to Android 11 for the location, which Bluetooth needs there.  Allow each.
 
 ## Two persons
 
