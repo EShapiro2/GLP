@@ -72,7 +72,10 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             }
         }
 
-    /** Whether the engine takes [RULE].  If not, the other guards hold a strict page. */
+    /**
+     * Whether the engine takes [RULE].  If not, a strict page posts no form at all,
+     * since the engine reports to nobody where a posted form is redirected.
+     */
     private val holdsRule = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
     init {
@@ -150,8 +153,9 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             val accept = request.requestHeaders.entries.firstOrNull { it.key.equals("Accept", true) }?.value
             if (!main && accept?.contains("text/html") != true) return null
             val url = request.url.toString()
-            if ((main || !strict) && may(url)) return null
-            if (main) post { events.refused(url) }
+            val posts = main && strict && !holdsRule && request.method != "GET"
+            if ((main || !strict) && !posts && may(url)) return null
+            if (main && !posts) post { events.refused(url) }
             return WebResourceResponse(
                 "text/html", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
             )

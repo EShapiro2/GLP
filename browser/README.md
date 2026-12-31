@@ -6,4 +6,6 @@ An app of its own, in a sandbox of its own, with the phone's web view.  It asks 
 - `appside`: the App's side, which holds the sites and answers.  Only the tests build it here.
 - `app/src/androidTest`: pages that try to leave the allowed sites, in an emulator, against a web inside the test (`.github/workflows/browser.yml`).
 
+On a web view of the phone that is too old for the rule on forms, a child's page posts no form.
+
 Not there yet: the link between the two apps.

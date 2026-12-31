@@ -81,8 +81,11 @@ class ScreenTest {
         val dir = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File)
             ?: test.targetContext.getExternalFilesDir(null)!!
         dir.mkdirs()
-        val file = File(dir, "$name.png")
-        test.uiAutomation.takeScreenshot()?.let { b -> file.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+        val file = File(dir, "$name.jpg")
+        test.uiAutomation.takeScreenshot()?.let { b ->
+            val small = Bitmap.createScaledBitmap(b, 360, 360 * b.height / b.width, true)
+            file.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        }
     }
 
     @Test fun thePageAndTheBar() = show {

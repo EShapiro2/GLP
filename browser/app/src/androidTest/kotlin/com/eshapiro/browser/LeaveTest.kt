@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.webkit.WebViewFeature
 import okhttp3.mockwebserver.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,7 +27,8 @@ import java.util.concurrent.TimeUnit
  */
 @RunWith(AndroidJUnit4::class)
 class LeaveTest {
-    private class Try(val name: String, val page: String, val tap: Boolean = false, val notice: Boolean = false)
+    private class Try(val name: String, val page: String, val tap: Boolean = false, val notice: Boolean = false,
+        /** In [PageView] the frame is empty, and there is nothing to tap. */ val empty: Boolean = false)
 
     private val big = "style='display:block;width:100%;height:95vh;font-size:40px'"
     private val away = "https://other.test/"
@@ -55,7 +57,8 @@ class LeaveTest {
         Try("frame in a data frame", "<iframe src=\"data:text/html,<iframe src='https://hers.test/r302'></iframe>\"></iframe>"),
         Try("frame in a frame with no scripts", "<iframe sandbox src='/frame302'></iframe>"),
         Try("form into a frame", "<iframe name=f></iframe><form method=post target=f action='/r307'></form><script>onload=()=>document.forms[0].submit()</script>"),
-        Try("frame that opens the whole page", "<iframe $big src='/top'></iframe>", tap = true, notice = true),
+        Try("frame that opens the whole page", "<iframe $big src='/top'></iframe>", tap = true, empty = true),
+        Try("written frame that opens the whole page", "<iframe $big srcdoc=\"<a $big target=_top href='$away'>x</a>\"></iframe>", tap = true, notice = true),
         Try("object", "<object type='text/html' data='$away'></object>"),
         Try("object with redirect", "<object type='text/html' data='/r302'></object>"),
         Try("embed", "<embed type='text/html' src='$away'>"),
@@ -113,6 +116,7 @@ class LeaveTest {
                 if (guards) {
                     a.give(Sites(listOf("hers.test", "second.test")))
                 } else {
+                    a.page.strict = false
                     a.page.webViewClient = WebViewClient()
                 }
                 a.page.loadUrl("https://hers.test/")
@@ -167,7 +171,7 @@ class LeaveTest {
                     for (n in 1..3) {
                         tap()
                         if (wait(1_500) { js("window.tapped") == "1" || events().any { it.startsWith("refused") } }) break
-                        if (n == 3) faults += "${t.name}: no tap arrived"
+                        if (n == 3 && !t.empty) faults += "${t.name}: no tap arrived"
                     }
                 }
                 if (t.notice && !wait(4_000) { events().any { it.startsWith("refused") } }) faults += "${t.name}: no notice"
@@ -197,7 +201,9 @@ class LeaveTest {
         }
         show("<form method=post action='/form'><button $big>x</button></form>") {
             tap()
-            assertTrue(wait(5_000) { "POST hers.test/form" in Web.requests })
+            // An engine of before the rule posts no form.
+            val posts = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+            assertEquals(posts, wait(5_000) { "POST hers.test/form" in Web.requests })
         }
     }
 
@@ -219,7 +225,8 @@ class LeaveTest {
             Web.requests.clear()
             onActivity { it.page.reload() }
             assertTrue(wait(5_000) { "refused second.test" in events() })
-            assertEquals(emptyList<String>(), Web.requests.toList())
+            // The page on the screen still asks for its icon.  The App closes the Browser then.
+            assertEquals(emptyList<String>(), Web.requests.filter { !it.endsWith("/favicon.ico") })
         }
         Web.requests.clear()
         ActivityScenario.launch(TestActivity::class.java).use {

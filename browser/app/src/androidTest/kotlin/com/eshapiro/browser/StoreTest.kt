@@ -49,6 +49,7 @@ class StoreTest {
                 a.give(Sites(listOf("hers.test")))
                 a.keep = !guards
                 if (!guards) {
+                    a.page.strict = false
                     a.page.webViewClient = WebViewClient()
                     CookieManager.getInstance().setAcceptThirdPartyCookies(a.page, true)
                 }

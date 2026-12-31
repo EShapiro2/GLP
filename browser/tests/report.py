@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """report.py: prints what the tests found.  The first line is PASSED or FAILED."""
+import base64
 import glob
 import re
 import xml.etree.ElementTree as ET
@@ -27,3 +28,10 @@ for f in glob.glob("out/tries.txt"):
     for line in open(f):
         if "LeaveTest: " in line:
             print(re.sub(r"^.*?LeaveTest: ", "try ", line.rstrip()))
+# The log of a run is all that a session can read, so the last lines of the engine
+# and the pictures of the screen are in it.
+for f in glob.glob("out/chromium.txt"):
+    for line in open(f, errors="replace").read().splitlines()[-25:]:
+        print("engine", line[:200])
+for f in sorted(glob.glob("out/*.jpg")):
+    print("picture", f, base64.b64encode(open(f, "rb").read()).decode())
