@@ -41,6 +41,15 @@ A session reads this file before it names, starts, refreshes or retires a sessio
 - Then the coordinator writes its handover, with the handover commit of each thread.  Coordination, the last thread to retire, pushes it as `docs/handover-coordinator-<date>.md` of Grassroots-Project-Overview, and the coordinator retires.
 - Then Udi starts a new project, with the same instructions and the same repos.  Its coordinator reads that handover first and starts the threads, and each thread does its handover's next step.
 
+## Messages between projects
+
+- 🔴 **PROJECTS COMMUNICATE FREELY**: "I want projects to communicate freely, find a way"  (Udi, 2026-12-31 10:24 UTC, to the coordinator).
+- The coordinator of one project writes to the coordinator of another when the work needs it, at any hour.  It waits for no word of Udi's.
+- It sends the message as a note of the coordinator, without a type and without a message of Udi's attached.  The coordinator saw such notes go through more than an hour after Udi's last message (2026-12-31 10:25 UTC).
+- A message that attaches Udi's words goes through only within ten minutes of his last message (the coordinator, 2026-12-31 10:25 UTC).
+- When a message is refused, the coordinator sends its content by Grassroots-Mail, and reports the exact words of the refusal to Udi.
+- No message says that Udi approved what he did not approve.  A coordinator's note is not Udi's approval.
+
 ## The birth of a coordination project
 
 - A new coordination project starts work when it has its startup instructions, its repos and its folder.
