@@ -3,7 +3,7 @@
 % contract_named(library, C): the contract, Library.
 procedure contract_named(Constant?, SDeclared).
 contract_named(library, environment([today], reflexive([knows], [sas(shelve, ['Alice'], ['Tome'], [atom(shelved, ['Alice', const('Tome')]), atom(shelf, ['Alice', const('Tome')])], [atom(identity, ['Alice']), not(atom(shelved, ['Alice', const('Tome')]))], true, ['Alice']),
- sas(lend, ['Alice', 'Bob'], ['Tome', 'Day', 'Today', 'TodayTwo'], [not(atom(shelf, ['Alice', const('Tome')])), atom(borrowed, ['Bob', const('Tome'), 'Alice', num('Day')])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(today, ['Alice', num('Today')]), atom(today, ['Bob', num('TodayTwo')]), atom(shelf, ['Alice', const('Tome')])], and(eq(num('Today'), num('TodayTwo')), gt(num('Day'), num('Today'))), ['Alice', 'Bob']),
+ sas(lend, ['Alice', 'Bob'], ['Tome', 'Day', 'Today'], [not(atom(shelf, ['Alice', const('Tome')])), atom(borrowed, ['Bob', const('Tome'), 'Alice', num('Day')])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(today, ['Alice', num('Today')]), atom(shelf, ['Alice', const('Tome')])], gt(num('Day'), num('Today')), ['Alice', 'Bob']),
  sas(return, ['Bob', 'Alice'], ['Tome', 'Day'], [not(atom(borrowed, ['Bob', const('Tome'), 'Alice', num('Day')])), atom(shelf, ['Alice', const('Tome')])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(borrowed, ['Bob', const('Tome'), 'Alice', num('Day')])], true, ['Bob'])]))).
 
 % origins_named(library, Os): the schemas of the term, each with the

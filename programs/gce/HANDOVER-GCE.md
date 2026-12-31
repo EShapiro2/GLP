@@ -1,31 +1,32 @@
-# GCE handover (GCE T8, after its 2nd compaction, 2026-12-30 17:54 UTC)
+# GCE handover (GCE T8, 2026-12-31 10:10 UTC)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.
 
 ## Where the work is
 
-The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade 134a4ed5d.  The contracts of GCE T7 (41620ccef) are in new-cascade.  The branch adds:
+The branch is `claude/project-thread-9wbwxy` of GLP, over calculus-new-cascade a80c20e98.  It adds:
 
-1. Twenty plays of the sixteen contracts, `NAME.scene` and `NAME.seen`, and `plays.sh`, which runs them: c3c5b5c7b, 84e45b381.
-2. The new lines of the lists of ten contracts, by IVMAT 38d0b53: a4ba37b3c and 7a970ead5.  They wait for Udi's yes, which the coordinator asked at 13:44 UTC, and nobody merges the branch before it.
-3. The change of Organisation by GO T21 (9aafc29ac): Join, Expel and Appoint take a decided motion and end it.  The plays of Disputes, Partnership and Warnings press Appoint with the motion.  Join of Foundation and Partnership has the shorter line, and six contracts are printed again.
-4. `chess/Chess-functions.glp` with the guards that GLP T25's compiler asks for.  At a merge with claude/project-thread-78bcm6 take the file of 06f96b9a0 there: it is this one, and it reads a text by the guard term_text.
-5. The condition "is a person" in the Logic pragmas of DAO, Joint Accounts, Stays and Recommendations, by the list of Calculus T33 of 17:25 UTC.  The patch for calculus/ is `/mnt/project-files/gce/persons-2026-12-30/persons-digital-revision.patch`, over 380b931c4, and Recommendations is GO T21's 196744691.  In Funded DAO and Joint Accounts the issuer of the coins is a party, by the coordinator's decision of 17:54 UTC, reported to Udi after; party-after-persons.patch is beside the first.
+1. Twenty plays of the sixteen contracts, `NAME.scene` and `NAME.seen`, and `plays.sh`, which runs them.
+2. The new lines of the lists of ten contracts, as the Calculus has them since 1598c1f2e.  Pragmas need no yes of Udi, so the coordinator withdrew the question (2026-12-30 18:18 UTC).
+3. The motions of Organisation (GO T21, 9aafc29ac): Join, Expel and Appoint take a decided motion and end it.
+4. The condition "is a person" in DAO, Joint Accounts, Stays and Recommendations.  In Funded DAO and Joint Accounts the issuer of the coins is a party, by the coordinator, who reports it to Udi.
+5. `chess/Chess-functions.glp` with the guards that GLP T25's compiler asks for.  At a merge with claude/project-thread-78bcm6 or code/readers take its file and `ui/pictures/chessboard.glp` of 06f96b9a0.
+6. Library: Lend requires the current date of Alice only (Calculus T33, 2026-12-31 09:51 UTC, c9cff27f3).
 
-After Udi's yes the lists go into new-cascade together with IVMAT-cvgi-107 and the lines of the other contracts, `/mnt/project-files/gce/lists-2026-12-30/lists-digital-revision.patch`.
+## State, checked 2026-12-31 10:08 UTC
 
-## State, checked 2026-12-30 17:54 UTC
-
-- All sixteen compile and all twenty plays pass with IVMAT-cvgi-107 7e3139642, digital-revision 380b931c4 with the patch of the persons, and the patch of the lists.  The order of some lines changed with 7e3139642, and five files .seen follow it.
+- All twenty plays pass with IVMAT-cvgi-107 e2b710fc5 and digital-revision 17149bb1c with the new Lend.
+- With the draft c9cff27f3 the eight contracts that have Time fail, since its new Time waits for Udi and IVMAT's app has the old one.  Run the plays again when both are in.
 - Section GCE of the suite: 103 of 103 passed.
-- Each NAME.glp is the one that adopt.py prints at calculus-new-cascade 8bc4e47c1 with the persons, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.
+- Each NAME.glp is the one that adopt.py prints, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.
 - The list of faults: `docs/faults.md`.
 
 ## Next step
 
-1. After Udi's yes to the lists, tell Code T51 to merge this branch with calculus-new-cascade, IVMAT-cvgi-107, digital-revision and the patch of the lists, and propose that Section GCE runs `plays.sh` (9 minutes on 4 cores).
-2. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
-3. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
+1. Code T51 has the request to merge the branch into new-cascade, with the proposal that Section GCE runs `plays.sh` (9 minutes on 4 cores).
+2. After 5 January: three acts of DAO and four of Liquid DAO are cases of another act of the same contract, and go, each with its button and its line of persons.txt (Calculus T33, 2026-12-31 08:24 UTC, item 5).
+3. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
+4. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
 
 ## Open
 
