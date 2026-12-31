@@ -96,13 +96,18 @@ void main() {
     );
   }
 
-  /// A phone over a new layer at a new address.
+  /// The queue that each phone's layer keeps on the phone.
+  final queues = <String, MemoryOutboundQueueStore>{};
+
+  /// A phone over a new layer at a new address.  The agent starts first, and
+  /// then, unless [online] is false, the layer.
   Future<(SpherePhone, HeadlessGrassrootsNetwork)> phone(
-      String name, int fill, List<Service> services) async {
+      String name, int fill, List<Service> services,
+      {bool online = true}) async {
     final layer = HeadlessGrassrootsNetwork(
       identity: await identity(fill),
       sodium: sodium!,
-      outboundQueueStore: MemoryOutboundQueueStore(),
+      outboundQueueStore: queues[name] ??= MemoryOutboundQueueStore(),
     );
     final net = HeadlessGlpNetwork(layer);
     final p = SpherePhone(
@@ -120,14 +125,17 @@ void main() {
         ),
         net);
     await p.host.start();
-    expect(await layer.start(), isTrue);
+    if (online) expect(await layer.start(), isTrue);
     return (p, layer);
   }
 
   /// Alice and Bob befriend, then both apps are opened again elsewhere, and
   /// Alice writes to Bob.
-  Future<(SpherePhone, SpherePhone)> goApart(
-      int fill, List<Service> services) async {
+  ///
+  /// With [beforeNetwork], Alice writes before the layer of her phone starts,
+  /// closes the app, and opens it again.
+  Future<(SpherePhone, SpherePhone)> goApart(int fill, List<Service> services,
+      {bool beforeNetwork = false}) async {
     final names = ('alice$fill', 'bob$fill');
     var (alice, a) = await phone(names.$1, fill, services);
     var (bob, b) = await phone(names.$2, fill + 1, services);
@@ -160,6 +168,26 @@ void main() {
       await layer.dispose();
       expect(p.errors, isEmpty);
     }
+    if (beforeNetwork) {
+      (alice, a) = await phone(names.$1, fill, services, online: false);
+      await alice.until('the friend', () => alice.has('Friends', bob.key));
+      final queue = queues[names.$1]!;
+      Future<List<OutboundQueueEntry>> toBob() async => [
+            for (final e in await queue.load(alice.key))
+              if (e.recipientHex == bob.key) e
+          ];
+      expect(await toBob(), isEmpty);
+      await alice
+          .press('Message', with_: bob.key, values: [const GAtom('From afar')]);
+      // The runtime gives the message to the layer, which keeps it.
+      while ((await toBob()).isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(await alice.host.save(), isTrue);
+      alice.host.dispose();
+      await a.dispose();
+      expect(alice.errors, isEmpty);
+    }
     (alice, a) = await phone(names.$1, fill, services);
     (bob, b) = await phone(names.$2, fill + 1, services);
     addTearDown(() async {
@@ -170,8 +198,10 @@ void main() {
     });
     expect(a.wan.observedPeerAddress(b.getIdentity()), isNull);
     await alice.until('the friend', () => alice.has('Friends', bob.key));
-    await alice
-        .press('Message', with_: bob.key, values: [const GAtom('From afar')]);
+    if (!beforeNetwork) {
+      await alice
+          .press('Message', with_: bob.key, values: [const GAtom('From afar')]);
+    }
     return (alice, bob);
   }
 
@@ -187,6 +217,15 @@ void main() {
     final clock = Stopwatch()..start();
     await bob.until('the message', () => arrived(alice, bob));
     printOnFailure('arrived in ${clock.elapsedMilliseconds} ms');
+    expect([...alice.errors, ...bob.errors], isEmpty);
+  });
+
+  test('a message written before the network starts arrives, also when the app '
+      'is closed before the network starts', () async {
+    if (noSodium != null) return markTestSkipped(noSodium!);
+    final (alice, bob) =
+        await goApart(0x41, [await server(0x40)], beforeNetwork: true);
+    await bob.until('the message', () => arrived(alice, bob));
     expect([...alice.errors, ...bob.errors], isEmpty);
   });
 
