@@ -1,0 +1,23 @@
+%% The test of expiry_test.sh: a server has registered a link with an expiry E that is no whole minute, and by its clock the agent finds the link expired after E, and at once.
+%% expires(D, R): the link expires D milliseconds from now, and R says whether its agent finds it so not before the expiry, and at most two seconds after it.
+exported procedure expires(Integer?, Values).
+expires(D, R?) :- integer(D?) | self_key(K), now(T), E := T? + D?, expires_at(E?, K?, R).
+procedure expires_at(Integer?, Key?, Values).
+expires_at(E, K, R?) :- integer(E?), ground(K?) | sign(invitation(K?, "rv", "1.2.3.4:5", 7, E?), K?, L), registers(L?, E?, K?, R).
+procedure registers(Value?, Integer?, Key?, Values).
+registers(L, E, K, R?) :- ground(L?), ground(K?) | dues(Ds), due_wakes([state([rel(registered, [[L?, ann]])])|Ws?], K?, Ds?, [], [], unbound, Ws, Rs), finds_it(Rs?, L?, E?, K?, R).
+procedure finds_it(Shown_s?, Value?, Integer?, Key?, Values).
+finds_it([S|_], L, E, K, R?) :- ground(L?) | now(T), as_report(S?, Rp), dues(Ds), with_dues(Rp?, Ds?, K?, [rel(registered, [[L?, ann]])], Rq), facts_only(Rq?, Fs), in_time(T?, E?, B), found_it(Fs?, L?, F), pair_of(B?, F?, R).
+finds_it([], _, _, _, [none]).
+procedure pair_of(YesNo?, YesNo?, Values).
+pair_of(A, B, [A?, B?]).
+procedure facts_only(Report?, Report).
+facts_only([], []).
+facts_only([fact(P, Vs)|Rp], [fact(P?, Vs?)|Fs?]) :- facts_only(Rp?, Fs).
+facts_only([_|Rp], Fs?) :- otherwise | facts_only(Rp?, Fs).
+procedure found_it(Report?, Value?, YesNo).
+found_it([fact(expired, [M])], L, yes) :- M? =?= L? | true.
+found_it(_, _, no) :- otherwise | true.
+procedure in_time(Integer?, Integer?, YesNo).
+in_time(T, E, yes) :- integer(T?), integer(E?), T? > E?, T? - E? < 2000 | true.
+in_time(_, _, no) :- otherwise | true.

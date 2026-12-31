@@ -1,11 +1,13 @@
 link_serial(7, S1). %% bound(7)
-link_expired(100, 160, X1). %% no
-link_expired(100, 161, X2). %% yes
+link_expired(60500, 60499, X1). %% [0, 60501, 0, 60501]
+link_expired(60500, 60500, X2). %% [0, 60501, 0, 60501]
+link_expired(60500, 60501, X3). %% [1, none, 1, none]
+link_expired(60500, 61000, X4). %% [1, none, 1, none]
 permission_at_server("rv", P1). %% yes
 permission_at_server("other", P2). %% no
 permission_for("alice", R1). %% yes
 permission_for("bob", R2). %% no
-links_found(160, no, F1). %% [0, 0]
-links_found(161, no, F2). %% [1, 1]
-links_found(161, yes, F3). %% [0, 0]
-links_found(561, no, F4). %% [2, 2]
+links_found(9600000, no, F1). %% [0, 0]
+links_found(9600001, no, F2). %% [1, 1]
+links_found(9600001, yes, F3). %% [0, 0]
+links_found(33600001, no, F4). %% [2, 2]

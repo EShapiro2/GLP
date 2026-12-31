@@ -744,4 +744,130 @@ void main() {
       p.agent.dispose();
     }
   });
+
+  test('two phones prove that they have one contract before any act', () async {
+    final set = Directory('../programs/vglp/cva/tmp.sphere_proof_$pid')
+      ..createSync();
+    addTearDown(() => set.deleteSync(recursive: true));
+    File('../programs/tests/vglp/cvgi/names.term')
+        .copySync('${set.path}/sphere.term');
+    final program = '${set.path}/out', other = '${set.path}/other';
+    final r = await Process.run('sh', [
+      '../programs/vglp/cva/platform/sphere.sh',
+      '${set.path}/sphere.txt',
+      program,
+    ]);
+    if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
+    // The program of another contract: the same, but for the hash of its text.
+    final c = await Process.run('cp', ['-r', program, other]);
+    expect(c.exitCode, 0);
+    final self = File('$other/self.glp');
+    final text = self.readAsStringSync();
+    final hash = RegExp(r"^contract_texts\(\['([0-9a-f]{64})'\]\)\.$",
+        multiLine: true);
+    expect(hash.allMatches(text), hasLength(1));
+    self.writeAsStringSync(text.replaceFirst(
+        hash, "contract_texts(['${'0' * 64}'])."));
+    final room = _Room();
+    _Phone phone(String n, String kind, String of) {
+      final k = generateKeyPair();
+      return _Phone(n, kind, _Net((pub: k.pub, priv: k.priv), room), of);
+    }
+
+    final alice = phone('alice', 'is_person', program),
+        bob = phone('bob', 'is_person', program),
+        eve = phone('eve', 'is_person', program),
+        mallory = phone('mallory', 'is_person', other),
+        wendy = phone('wendy', 'is_operated', program),
+        trudy = phone('trudy', 'is_operated', other);
+    final all = [alice, bob, eve, mallory, wendy, trudy];
+    Set<String> others(_Phone p) => switch (p.told['other_contracts']) {
+          final Term t => _items(_args(t)[0]).map(_text).toSet(),
+          _ => const {},
+        };
+    for (final p in all) {
+      await p.start();
+    }
+    Future<void> opens(_Phone p) async {
+      await p.until('the texts', () => p.told.containsKey('asks_to_undertake'));
+      await p.act(_s('undertakes'));
+      await p.until('undertaken', () => p.undertaken);
+      await p.act(_s('open_place'));
+    }
+
+    for (final p in [alice, bob, mallory]) {
+      await opens(p);
+    }
+    // Alice and Bob have one contract, and acquaint.  Mallory's phone has
+    // another: each of the two is told, and neither meets the other.
+    await alice.until('Bob and Mallory near',
+        () => alice.menu(0).toSet().containsAll({bob.key, mallory.key}));
+    await alice.press('Acquaint', values: [_s(bob.key)]);
+    await alice.until('a contact', () => alice.knows('Contacts', bob));
+    await alice.press('Acquaint', values: [_s(mallory.key)]);
+    await alice.until(
+        'another contract', () => others(alice).contains(mallory.key));
+    await mallory.until(
+        'another contract', () => others(mallory).contains(alice.key));
+
+    // The proof of Eve is changed on its way to Alice, so it is no proof.
+    final signed = [
+      for (final b in utf8.encode('undertaken'))
+        b.toRadixString(16).padLeft(2, '0')
+    ].join();
+    var changed = 0;
+    room.changes = (to, m) {
+      final t = _Room.latin1Text(m), at = t.indexOf(signed);
+      if (to.hex != alice.key || at < 0) return m;
+      changed++;
+      return m..[at + 1] = m[at + 1] == 0x34 ? 0x35 : 0x34;
+    };
+    await opens(eve);
+    await eve.until('Alice near', () => eve.menu(0).contains(alice.key));
+    await eve.press('Acquaint', values: [_s(alice.key)]);
+    await bob.until('Eve near', () => bob.menu(0).contains(eve.key));
+    await bob.press('Acquaint', values: [_s(eve.key)]);
+    await bob.until('a contact', () => bob.knows('Contacts', eve));
+    expect(changed, 1);
+    room.changes = null;
+    expect(alice.knows('Contacts', eve), isFalse);
+    expect(others(alice), {mallory.key});
+    expect(others(bob), isEmpty);
+
+    // A new phone proves the contract that it has, and undertakes it by the
+    // act by which it is entered.  One with another contract is not entered.
+    for (final p in [wendy, trudy]) {
+      await p.act(StructTerm('chooses', [_s(alice.key)]));
+      await alice.until('the new phone', () => alice.menu(2).contains(p.key));
+      await alice.press('Child', values: [_s(p.key)]);
+    }
+    await wendy.until('undertaken', () => wendy.list('Guardians').isNotEmpty ||
+        _text(wendy._screen(1)).contains('guardian'));
+    await alice.until('Trudy', () => others(alice).contains(trudy.key));
+    await trudy.until('Alice', () => others(trudy).contains(alice.key));
+    expect(_text(trudy._screen(1)).contains('guardian'), isFalse);
+    expect(others(wendy), isEmpty);
+
+    // The app of Alice is closed and opened again: the proofs were kept.
+    await alice.close();
+    await alice.start();
+    await alice.until('others', () => others(alice).length == 2);
+    room.went.clear();
+    await alice.press('Write child',
+        with_: [wendy], values: [_s('Wendy'), _s('Wen')]);
+    await alice.named('by_card', wendy, 'Wendy');
+    for (final p in [alice, wendy]) {
+      expect(
+          (room.went[p.key] ?? const [])
+              .map(_Room.latin1Text)
+              .any((t) => t.contains(signed)),
+          isFalse,
+          reason: '${p.name} has the proof already');
+    }
+    for (final p in all) {
+      expect(p.errors, isEmpty, reason: p.name);
+      expect(p.net.strangers, isEmpty, reason: p.name);
+      p.agent.dispose();
+    }
+  });
 }

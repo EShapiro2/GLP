@@ -219,6 +219,7 @@ class Mapping:
                                   agents={'Alice'}, created=set(), comp=set(), func=set(), pers=set(), fnc=set(), refl=set(), der={}, consts=set(),
                                   kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, count=set(), one=[], fixed={}))
         for d in self.acts:
+            d['H'], d['B'] = list(dict.fromkeys(d['H'])), list(dict.fromkeys(d['B']))    # two sets, so a literal that is there twice is one
             d['source'] = (d['H'], d['B'])
         # a volition has the implication of its act, which it names by the first of the set that has its head, its body and its guards, each a set
         as_set = lambda ls: sorted({repr(l) for l in ls})

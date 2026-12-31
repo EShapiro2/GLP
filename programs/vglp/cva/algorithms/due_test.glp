@@ -1,11 +1,16 @@
-%% The algorithm of a test contract, programs/tests/vglp/cvgi/due.term, by which the machine finds each loan that is over: a loan until the minute T is over once the clock is after it.  The form is in ../compiler/README.md, "Kept by the phone".
+%% The algorithm of a test contract, programs/tests/vglp/cvgi/due.term, by which the machine finds each loan that is over: The form is in ../compiler/README.md, "Kept by the phone".
 imported procedure atoms#rows(Constant?, Store?, Rows).
-exported procedure finds_over(Agent?, Store?, Integer?, Rows).
-finds_over(_, St, M, Ns?) :- ground(St?) | atoms # rows(loan, St?, Rs), atoms # rows(over, St?, Xs), loans_over(Rs?, Xs?, M?, Ns).
-procedure loans_over(Rows?, Rows?, Integer?, Rows).
-loans_over([], _, _, []).
-loans_over([[N, T]|Rs], Xs, M, Ns?) :- ground(N?), ground(Xs?), integer(M?), integer(T?), M? > T? | known_over([N?], Xs?, B), loan_over(B?, N?, N1?, Ns), loans_over(Rs?, Xs?, M?, N1).
-loans_over([_|Rs], Xs, M, Ns?) :- otherwise | loans_over(Rs?, Xs?, M?, Ns).
+exported procedure finds_over(Agent?, Store?, Integer?, Rows, Bound).
+finds_over(_, St, T, Ns?, U?) :- ground(St?) | atoms # rows(loan, St?, Rs), atoms # rows(over, St?, Xs), loans_over(Rs?, Xs?, T?, Ns, U).
+%% A loan until the minute M is over from the minute after it, at (M + 1) * 60000 milliseconds.
+procedure loans_over(Rows?, Rows?, Integer?, Rows, Bound).
+loans_over([], _, _, [], unbound).
+loans_over([[N, M]|Rs], Xs, T, Ns?, U?) :- ground(N?), ground(Xs?), integer(M?), integer(T?), T? // 60000 > M? | known_over([N?], Xs?, B), loan_over(B?, N?, N1?, Ns), loans_over(Rs?, Xs?, T?, N1, U).
+loans_over([[_, M]|Rs], Xs, T, Ns?, U?) :- integer(M?), integer(T?), T? // 60000 =< M? | V := (M? + 1) * 60000, loans_over(Rs?, Xs?, T?, Ns, U1), sooner_over(V?, U1?, U).
+loans_over([_|Rs], Xs, T, Ns?, U?) :- otherwise | loans_over(Rs?, Xs?, T?, Ns, U).
+procedure sooner_over(Integer?, Bound?, Bound).
+sooner_over(A, bound(B), bound(B?)) :- integer(A?), integer(B?), B? < A? | true.
+sooner_over(A, _, bound(A?)) :- otherwise | true.
 procedure loan_over(YesNo?, Value?, Rows?, Rows).
 loan_over(yes, _, Ns, Ns?).
 loan_over(no, N, Ns, [[N?]|Ns?]).
@@ -13,3 +18,9 @@ procedure known_over(Values?, Rows?, YesNo).
 known_over(_, [], no).
 known_over(V, [U|_], yes) :- V? =?= U? | true.
 known_over(V, [_|Us], B?) :- otherwise | known_over(V?, Us?, B).
+%% The loans Rs that are over at the time T and are not in Xs, and then the first time after T at which another will be, or none.
+exported procedure over_at(Rows?, Rows?, Integer?, Rows).
+over_at(Rs, Xs, T, [[V?]|Ns?]) :- loans_over(Rs?, Xs?, T?, Ns, U), over_next(U?, V).
+procedure over_next(Bound?, Value).
+over_next(bound(T), T?).
+over_next(unbound, none).

@@ -67,8 +67,8 @@ Nets   ::= [] ; [Net | Nets].
 %% The answers of a person to the request question and to the approval question, whose argument is an attempt, with the number that it was sent with, or an agent that sent hello.
 Request ::= undertake ; meet(Agent) ; request(Vol) ; cancel(Vol).
 About   ::= attempt(Att, Act, Integer) ; greeting(Agent).
-%% A report of the machine: the atoms that it shows, upto(P, Vs, N) for the atoms P(Vs, M) with M at most N, or an agent whose machine it reaches, or no longer reaches.  The report that the agent goal keeps has each agent that is reached.  In a test the agents have one machine, and a report that it reaches everyone has also the atoms that it shows.
-Reach_is   ::= no_change ; reaches(Agent) ; loses(Agent) ; everyone.
+%% A report of the machine: the atoms that it shows, upto(P, Vs, N) for the atoms P(Vs, M) with M at most N, or an agent whose machine it reaches, or no longer reaches, or the time of its clock in milliseconds, at which an atom is due.  The report that the agent goal keeps has each agent that is reached.  In a test the agents have one machine, and a report that it reaches everyone has also the atoms that it shows.
+Reach_is   ::= no_change ; clock(Integer) ; reaches(Agent) ; loses(Agent) ; everyone.
 Finding    ::= fact(Constant, Values) ; upto(Constant, Values, Integer) ; reach(Reach_is).
 Report  ::= [] ; [Finding | Report].
 Input   ::= person(Request) ; approval(About, YesNo) ; net(Net) ; report(Report) ; own.
@@ -629,8 +629,13 @@ report_after(Old, New, Rp?) :- change_of(New?, C, Fs), report_1(C?, Fs?, Old?, R
 procedure report_1(Reach_is?, Report?, Report?, Report).
 report_1(reaches(Q), _, Old, [reach(reaches(Q?))|Rp?]) :- ground(Q?) | without(reach(reaches(Q?)), Old?, Rp).
 report_1(loses(Q), _, Old, Rp?) :- without(reach(reaches(Q?)), Old?, Rp).
+report_1(clock(T), _, Old, [reach(clock(T?))|Rp?]) :- no_clock_in(Old?, Rp).
 report_1(everyone, Fs, _, [reach(everyone)|Fs?]).
-report_1(no_change, Fs, Old, Rp?) :- reached_only(Old?, Fs?, Rp).
+report_1(no_change, Fs, Old, Rp?) :- no_clock_in(Old?, O1), reached_only(O1?, Fs?, Rp).
+procedure no_clock_in(Report?, Report).
+no_clock_in([], []).
+no_clock_in([reach(clock(_))|Rp], Rp?).
+no_clock_in([F|Rp], [F?|Rq?]) :- otherwise | no_clock_in(Rp?, Rq).
 procedure reached_only(Report?, Report?, Report).
 reached_only([], Fs, Fs?).
 reached_only([reach(R)|Os], Fs, [reach(R?)|Rp?]) :- reached_only(Os?, Fs?, Rp).
@@ -1159,22 +1164,29 @@ nth(J, [_, O|Os], P?) :- J? > 1 | J1 := J? - 1, nth(J1?, [O?|Os?], P).
 nth(_, [O], O?) :- otherwise | true.
 
 %% --- What the machine finds of its state --------------------------------------
-%% The report of the machine has the minute of its clock, upto(time, [], M).  To it go the atoms that are due at that minute and that the agent does not have, as a link that has expired: each finder due(P, M) of the table dues/1 finds those of the predicate P, by the algorithm of the module M.
+%% The report of the machine has the time of its clock: the minute, upto(time, [], M), or by a later report clock(T) the milliseconds T.  To it go the atoms that are due at that time and that the agent does not have, as a link that has expired: each finder due(P, M) of the table dues/1 finds those of the predicate P, by the algorithm of the module M, and the first time after it at which another will be due.
 Due    ::= due(Constant, Constant).
 Dues   ::= [] ; [Due | Dues].
 procedure with_dues(Report?, Dues?, Agent?, Store?, Report).
 with_dues(Rp, [], _, _, Rp?).
-with_dues(Rp, [D|Ds], Me, St, Rq?) :- ground(Rp?) | minute_of(Rp?, M), dues_at(M?, [D?|Ds?], Me?, St?, Rp?, Rq).
-%% The minute of a report, or none.
-Minute_is ::= no_minute ; at_minute(Integer).
-procedure minute_of(Report?, Minute_is).
-minute_of([], no_minute).
-minute_of([upto(P, _, M)|_], at_minute(M?)) :- P? =?= time | true.
-minute_of([_|Rp], M?) :- otherwise | minute_of(Rp?, M).
-procedure dues_at(Minute_is?, Dues?, Agent?, Store?, Report?, Report).
-dues_at(no_minute, _, _, _, Rp, Rp?).
-dues_at(at_minute(_), [], _, _, Rp, Rp?).
-dues_at(at_minute(N), [due(P, M)|Ds], Me, St, Rp, Rq?) :- integer(N?), ground(P?), ground(Me?), ground(St?) | due_rows(P?, M?, Me?, St?, N?, Rs), facts_with(Rs?, P?, Rp?, R1), dues_at(at_minute(N?), Ds?, Me?, St?, R1?, Rq).
+with_dues(Rp, [D|Ds], Me, St, Rq?) :- ground(Rp?) | clock_of(Rp?, T), dues_at(T?, [D?|Ds?], Me?, St?, Rp?, Rq, _).
+%% The time of a report in milliseconds, or none.
+Clock_is ::= no_clock ; at_clock(Integer).
+procedure clock_of(Report?, Clock_is).
+clock_of([], no_clock).
+clock_of([reach(clock(T))|_], at_clock(T?)).
+clock_of([upto(P, _, M)|_], at_clock(T?)) :- P? =?= time, integer(M?) | T := M? * 60000.
+clock_of([_|Rp], T?) :- otherwise | clock_of(Rp?, T).
+%% dues_at(T, Ds, Me, St, Rp, Rq, U): the report Rp with the atoms that are due at the time T, and the first time after it at which another will be.
+procedure dues_at(Clock_is?, Dues?, Agent?, Store?, Report?, Report, Bound).
+dues_at(no_clock, _, _, _, Rp, Rp?, unbound).
+dues_at(at_clock(_), [], _, _, Rp, Rp?, unbound).
+dues_at(at_clock(T), [due(P, M)|Ds], Me, St, Rp, Rq?, U?) :- integer(T?), ground(P?), ground(Me?), ground(St?) | due_rows(P?, M?, Me?, St?, T?, Rs, U1), facts_with(Rs?, P?, Rp?, R1), dues_at(at_clock(T?), Ds?, Me?, St?, R1?, Rq, U2), sooner_of(U1?, U2?, U).
+procedure sooner_of(Bound?, Bound?, Bound).
+sooner_of(unbound, U, U?).
+sooner_of(bound(A), unbound, bound(A?)).
+sooner_of(bound(A), bound(B), bound(A?)) :- integer(A?), integer(B?), A? =< B? | true.
+sooner_of(bound(A), bound(B), bound(B?)) :- integer(A?), integer(B?), A? > B? | true.
 procedure facts_with(Rows?, Constant?, Report?, Report).
 facts_with([], _, Rp, Rp?).
 facts_with([V|Vs], P, Rp, [fact(P?, V?)|Rq?]) :- ground(P?) | facts_with(Vs?, P?, Rp?, Rq).
