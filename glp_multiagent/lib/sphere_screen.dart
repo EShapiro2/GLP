@@ -296,7 +296,12 @@ class _SphereSurfaceState extends State<SphereSurface> {
         ]),
       ),
       for (final e in byTitle.entries)
-        if (!met.contains(e.value.first)) _Bottom(view: view, ways: e.value),
+        if (!met.contains(e.value.first) &&
+            // The two buttons of the place take these acts too.
+            (met.isEmpty ||
+                (e.value.first != view.placeAct(open: true) &&
+                    e.value.first != view.placeAct(open: false))))
+          _Bottom(view: view, ways: e.value),
     ]);
   }
 
@@ -684,13 +689,17 @@ class _Place extends StatelessWidget {
         Expanded(
             child: FilledButton(
                 key: const Key('open place'),
-                onPressed: free && !open ? () => view.place(open: true) : null,
+                onPressed: free && (!open || view.placeAct(open: true) != null)
+                    ? () => view.place(open: true)
+                    : null,
                 child: Text(view.word('Open place')))),
         const SizedBox(width: 8),
         Expanded(
             child: OutlinedButton(
                 key: const Key('close place'),
-                onPressed: free && open ? () => view.place(open: false) : null,
+                onPressed: free && (open || view.placeAct(open: false) != null)
+                    ? () => view.place(open: false)
+                    : null,
                 child: Text(view.word('Close place')))),
       ]),
       if (open)

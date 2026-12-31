@@ -46,6 +46,8 @@ class SpherePhone {
           for (final l in screen.lists) '${l.name}: ${l.rows.length}'
         ]}, '
             'waiting ${screen.waiting.map(formatTerm)}, '
+            'declined ${screen.declined.map(formatTerm)}, '
+            'refused ${screen.refused.map(formatTerm)}, '
             'notice ${view.notice}, errors $errors');
       }
       await Future<void>.delayed(const Duration(milliseconds: 20));

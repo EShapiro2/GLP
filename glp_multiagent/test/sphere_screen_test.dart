@@ -99,6 +99,25 @@ void main() {
     expect(sent, ['open_place']);
   });
 
+  testWidgets('one press opens the place and takes the act of the contract',
+      (t) async {
+    const c = 'Digital Encounters';
+    final (v, sent) = _view('alice', 2);
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [], [button('$c', 1, 'Open place', [], [], ''), "
+          "button('$c', 2, 'Acquaint', [], [fld(bob, met, person)], '')], "
+          "[], [], [], [], [], [], [], "
+          "[listed('$c', 'Contacts', [[shown(bob)]])])")
+    ]));
+    await _pump(t, v);
+    expect(find.text('Open place'), findsOneWidget);
+    await t.tap(find.text('Open place'));
+    await t.pumpAndSettle();
+    expect(sent.first, 'open_place');
+    expect(sent.last, startsWith("presses('1'"));
+    expect(sent, hasLength(2));
+  });
+
   testWidgets('a row opens the page of its person, with the acts that name it',
       (t) async {
     final (v, sent) = _view('alice', 2);

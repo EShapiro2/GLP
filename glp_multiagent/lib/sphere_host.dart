@@ -641,8 +641,22 @@ class SphereView extends ChangeNotifier {
   Future<void> answer(SphereQuestion q, bool yes) => _act(formatTerm(q.asked),
       GStruct('answers', [q.asked, GAtom(yes ? 'yes' : 'no')]));
 
-  Future<void> place({required bool open}) =>
-      _act('place', GAtom(open ? 'open_place' : 'close_place'));
+  /// Opens or closes the place of the phone, and takes the act of the contract
+  /// that does so where the phone may take it: for the person they are one.
+  Future<void> place({required bool open}) async {
+    if (placeOpen != open) {
+      await _act('place', GAtom(open ? 'open_place' : 'close_place'));
+    }
+    if (placeAct(open: open) case final b?) await press(b, const []);
+  }
+
+  /// The button of the contract that opens the place, or closes it.
+  SphereButton? placeAct({required bool open}) => screen?.buttons
+      .where((b) => b.fields.isEmpty && b.title == placeTitle(open: open))
+      .firstOrNull;
+
+  static String placeTitle({required bool open}) =>
+      open ? 'Open place' : 'Close place';
 
   /// The holder of a new phone chooses the person who creates its agent.
   Future<void> choose(String key) =>

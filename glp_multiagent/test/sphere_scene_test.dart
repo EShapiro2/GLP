@@ -160,7 +160,7 @@ void main() {
     await press(carol, 'Set alarm', [], [a('07:00')]);
 
     await press(bob, 'Found', [], [
-      a('Our School'),
+      a(school.key),
       officerBylaws('to teach'),
       a('Teacher'),
     ]);
