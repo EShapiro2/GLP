@@ -50,6 +50,7 @@ dependencies:
   wakelock_plus: ^1.8.0
   image: ^4.15.1
   flutter_soloud: ^5.6.1
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
