@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 env:
-  COMMIT: 22078e11758d7b666fe07faa4d9bfc180506b1ac
+  COMMIT: 72c8a6cc685dd31fa8db1ad8005fe9c894512d48
 jobs:
   runs:
     name: ${{ matrix.name }}
@@ -45,6 +45,12 @@ jobs:
           - name: 4-the-suite-programs
             commands: |
               GLP_SECTIONS="SG APPS GF GSC CALC GCE OR" bash test/run_all_tests.sh
+          - name: 5-the-suite-sglp
+            commands: |
+              GLP_SECTIONS=SGLP bash test/run_all_tests.sh
+          - name: 6-the-suite-vglp
+            commands: |
+              GLP_SECTIONS=VG bash test/run_all_tests.sh
     steps:
       - uses: actions/checkout@v4
         with:
