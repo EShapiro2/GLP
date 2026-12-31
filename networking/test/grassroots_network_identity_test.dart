@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -413,6 +414,114 @@ void main() {
 
     expect(changes, [(a.networkId, null), (null, b.networkId)]);
   }, timeout: Timeout.none);
+
+  // Issue 212, Dan's run of 2026-12-31 on two phones: Wi-Fi comes back with
+  // its IPv4 address, the router's global IPv6 prefix comes about 7 s later,
+  // and the restart it caused dropped the LAN session that stood on the IPv4
+  // address.  The fingerprint is of both prefixes, so the runtime is told.
+  group('on a started layer', () {
+    final local = [
+      localPrefixOf(InternetAddress('127.0.0.1')),
+      localPrefixOf(InternetAddress('fe80::1c2:3ff:fe44:5566')),
+    ];
+    LocalNetwork at(List<String> addresses) => localNetworkFromPrefixes([
+          for (final a in addresses) localPrefixOf(InternetAddress(a)),
+          ...local,
+        ]);
+    final v4 = at(['192.168.7.5']);
+    final both = at(['192.168.7.5', '2001:db8:1::5']);
+    final off = at([]);
+
+    late GrassrootsNetwork network;
+    late LocalNetwork attached;
+    late List<(String?, String?)> changes;
+
+    Future<void> startOn(LocalNetwork first) async {
+      attached = first;
+      network = GrassrootsNetwork(
+        identity: await identity(),
+        underlays: const {Underlay.lan, Underlay.wan},
+        store: Store<AppState>(appReducer, initialState: const AppState()),
+        sodium: sodium,
+        localHostAddressReader: LoopbackHostReader().call,
+        localNetworkReader: () async => attached,
+        config: const GrassrootsNetworkConfig(
+          announceInterval: Duration(minutes: 30),
+        ),
+      );
+      addTearDown(network.dispose);
+      expect(await network.initialize(), isTrue);
+      await network.start();
+      await network.debugLocalNetworkRead;
+      changes = [];
+      network.wan!.onNetworkChanged =
+          (oldId, newId) => changes.add((oldId, newId));
+    }
+
+    Future<int> restartsOn(LocalNetwork next) async {
+      final before = network.debugUdpRestartsScheduled;
+      attached = next;
+      await network.debugRefreshLocalNetwork();
+      return network.debugUdpRestartsScheduled - before;
+    }
+
+    test('an IPv6 prefix that comes beside the IPv4 one, or goes, is told '
+        'and restarts nothing', () async {
+      await startOn(v4);
+      expect(await restartsOn(both), 0);
+      expect(await restartsOn(v4), 0);
+      expect(await restartsOn(both), 0);
+      expect(changes, [
+        (v4.networkId, both.networkId),
+        (both.networkId, v4.networkId),
+        (v4.networkId, both.networkId),
+      ]);
+    }, timeout: Timeout.none);
+
+    test('a move to another network of the same IPv4 prefix restarts once, '
+        'also where its IPv6 prefix comes later', () async {
+      await startOn(both);
+      final other = at(['192.168.7.5', '2001:db8:2::5']);
+      expect(await restartsOn(other), 1);
+      expect(await restartsOn(v4), 0);
+      expect(await restartsOn(both), 1);
+    }, timeout: Timeout.none);
+
+    test('Wi-Fi off and back, the IPv6 prefix later, restarts once, by the '
+        'connection type', () async {
+      await startOn(both);
+      network.debugConnectivityChanged([ConnectivityResult.wifi]);
+      final before = network.debugUdpRestartsScheduled;
+
+      attached = off;
+      network.debugConnectivityChanged([ConnectivityResult.none]);
+      await pumpEventQueue();
+      expect(network.debugUdpRestartsScheduled, before);
+
+      attached = v4;
+      network.debugConnectivityChanged([ConnectivityResult.wifi]);
+      await pumpEventQueue();
+      expect(network.debugUdpRestartsScheduled, before + 1);
+
+      expect(await restartsOn(both), 0);
+    }, timeout: Timeout.none);
+
+    test('Wi-Fi off and on at another network restarts once', () async {
+      await startOn(both);
+      network.debugConnectivityChanged([ConnectivityResult.wifi]);
+      final before = network.debugUdpRestartsScheduled;
+
+      attached = off;
+      network.debugConnectivityChanged([ConnectivityResult.none]);
+      await pumpEventQueue();
+      attached = at(['172.20.10.2']);
+      network.debugConnectivityChanged([ConnectivityResult.wifi]);
+      await pumpEventQueue();
+      expect(network.debugUdpRestartsScheduled, before + 1);
+
+      expect(await restartsOn(both), 1, reason: 'a later move is a move');
+    }, timeout: Timeout.none);
+  });
 
   test('onNetworkChanged fires with the old and new fingerprint', () async {
     final self = await identity();
