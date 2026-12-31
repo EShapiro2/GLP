@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.content.pm.PermissionInfo
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -14,6 +16,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.eshapiro.browser.Link
+import com.eshapiro.browser.Opener
 import com.eshapiro.browser.Opener.Ended
 import com.eshapiro.browser.Web
 import org.junit.AfterClass
@@ -25,6 +28,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** The App opens the Browser, another app on the phone, answers it, hears how it ended, and closes it. */
 @RunWith(AndroidJUnit4::class)
@@ -130,6 +134,41 @@ class LinkTest {
         assertTrue("the App closed the Browser", gone())
         assertTrue(wait { ends() == listOf<Ended>(Ended.Back) })
         assertFalse("it opens no more", open("https://hers.test/"))
+    }
+
+    @Test fun aFriendsWebsite() = ActivityScenario.launch(AppActivity::class.java).use {
+        val asked = CopyOnWriteArrayList<String>()
+        val links = { to: String -> "<a style='display:block;height:90vh;font-size:30px' href='$to'>fox</a>" }
+        // More than one parcel holds, and later than the question.
+        val site = Opener.Website("Ali") { path, give ->
+            asked += path
+            val page = when (path) {
+                "" -> links("on/a b") + "<!--" + "x".repeat(2_000_000) + "-->"
+                "on/a b" -> links("https://other.test/b")
+                else -> null
+            }
+            Handler(Looper.getMainLooper()).postDelayed({ give(page) }, 300)
+        }
+        val open = { path: String ->
+            var opened = false
+            it.onActivity { a -> opened = a.opener.open(site, path, "Childhood", null, null, "Allow") }
+            opened
+        }
+        assertTrue(open(""))
+        assertNotNull("the bar has the friend's name", phone.wait(Until.findObject(By.pkg(Link.PACKAGE).text("Ali")), 20_000))
+        assertNotNull("the page", phone.wait(Until.findObject(By.pkg(Link.PACKAGE).textContains("fox")), 20_000))
+        SystemClock.sleep(1_000)
+        picture("link-friend")
+        tapPage()
+        assertTrue("another page of the friend: $asked", wait { asked.toList() == listOf("", "on/a b") })
+        SystemClock.sleep(2_000)
+        tapPage()
+        press(By.text("Allow"))
+        assertTrue(gone())
+        assertTrue(wait { it.ends() == listOf<Ended>(Ended.Request("other.test", "https://other.test/b")) })
+        assertTrue(open("none"))
+        assertNotNull("no such page", phone.wait(Until.findObject(By.pkg(Link.PACKAGE).text("🌐💤")), 20_000))
+        assertEquals("nothing came from the web", emptyList<String>(), Web.requests.filter { r -> ".test/" in r })
     }
 
     @Test fun onlyAnAppOfTheKeyOpensTheBrowser() {

@@ -28,6 +28,9 @@ object Web {
     /** The cookies that came with the last request of an address, as "hers.test/a". */
     val cookies = ConcurrentHashMap<String, String>()
 
+    /** Each site to which the web view made a connection, with a request or without. */
+    val connects = CopyOnWriteArrayList<String>()
+
     private val server = MockWebServer()
     private var started = false
 
@@ -55,7 +58,10 @@ object Web {
         server.dispatcher = object : Dispatcher() {
             override fun peek() = MockResponse().setSocketPolicy(SocketPolicy.UPGRADE_TO_SSL_AT_END)
             override fun dispatch(request: RecordedRequest): MockResponse {
-                if (request.method == "CONNECT") return peek().clearHeaders()
+                if (request.method == "CONNECT") {
+                    connects += request.path!!.substringBefore(':')
+                    return peek().clearHeaders()
+                }
                 val at = request.getHeader("Host")!!.substringBefore(':') + request.path
                 requests += "${request.method} $at"
                 request.getHeader("Cookie")?.let { cookies[at] = it }
@@ -83,6 +89,7 @@ object Web {
         pages.clear()
         requests.clear()
         cookies.clear()
+        connects.clear()
     }
 
     /** The requests that came to [site]. */

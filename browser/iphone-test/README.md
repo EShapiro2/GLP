@@ -12,4 +12,4 @@ On a Mac with Xcode 26 and an iPhone with iOS 26:
 
 If Xcode says that the id is taken, change `com.eshapiro.browsertest` in `project.yml` and in `Page/Page.swift` to an id of yours, and do 2 again.
 
-`simulator.sh` runs the same on a simulator, and GitHub runs it (`.github/workflows/browser-iphone.yml`).
+`simulator.sh` runs the same on a simulator.  It ran on GitHub on 2026-12-31 (run 52930570712).

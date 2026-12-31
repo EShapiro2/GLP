@@ -4,3 +4,5 @@ Each change of this file starts a run of .github/workflows/browser.yml.
 3: 2026-12-31, the way back after a press on a link
 4: 2026-12-31, the link, with an app that opens the Browser
 5: 2026-12-31, the release build too
+6: 2026-12-31, a page of a friend's website
+7: 2026-12-31, a page of a friend's website, with the library of its test

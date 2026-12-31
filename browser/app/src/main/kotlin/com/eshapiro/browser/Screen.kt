@@ -44,7 +44,7 @@ sealed class End {
  * Only a press of the person ends it, never a page.
  */
 @SuppressLint("ViewConstructor")
-class Screen(context: Context, gate: Gate, private val look: Look, private val end: (End) -> Unit) :
+class Screen(context: Context, private val gate: Gate, private val look: Look, private val end: (End) -> Unit) :
     LinearLayout(context), PageView.Events {
     private class Notice(val sign: String, val address: String?)
 
@@ -163,7 +163,12 @@ class Screen(context: Context, gate: Gate, private val look: Look, private val e
         sheet.addView(wide("◀", false) { goBack() }, wideParams())
     }
 
-    private fun host(address: String?) = address?.let { Uri.parse(it).host } ?: ""
+    /** The site of [address], or the friend whose page it is. */
+    private fun host(address: String?) = when {
+        address == null -> ""
+        gate.friend != null && address.startsWith(Link.WEBSITE) -> gate.friend!!
+        else -> Uri.parse(address).host ?: ""
+    }
 
     private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
 

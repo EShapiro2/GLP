@@ -7,7 +7,9 @@ import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Parcel
+import android.os.ParcelFileDescriptor
 import android.os.RemoteException
+import java.io.IOException
 
 /**
  * The Browser as the App opens it, over its own screen and in its task.  It asks the
@@ -38,7 +40,12 @@ class BrowserActivity : Activity() {
             intent.getStringExtra(Link.HELP_SIGN),
             intent.getStringExtra(Link.ASK_WORD),
         )
-        screen = Screen(this, { ask(app, it) }, look, ::end).also {
+        val gate = object : Gate {
+            override val friend = intent.getStringExtra(Link.FRIEND)
+            override fun allows(address: String) = ask(app, address)
+            override fun page(path: String) = page(app, path)
+        }
+        screen = Screen(this, gate, look, ::end).also {
             it.page?.strict = intent.getBooleanExtra(Link.STRICT, true)
             setContentView(it)
             it.open(first)
@@ -53,6 +60,24 @@ class BrowserActivity : Activity() {
             app.transact(Link.ASK, question, answer, 0) && answer.readInt() == 1
         } catch (_: RemoteException) {
             false
+        } finally {
+            question.recycle()
+            answer.recycle()
+        }
+    }
+
+    private fun page(app: IBinder, path: String): ByteArray? {
+        val question = Parcel.obtain()
+        val answer = Parcel.obtain()
+        return try {
+            question.writeString(path)
+            if (!app.transact(Link.GIVE, question, answer, 0)) return null
+            val pipe = answer.readFileDescriptor() ?: return null
+            ParcelFileDescriptor.AutoCloseInputStream(pipe).use { if (it.read() == 1) it.readBytes() else null }
+        } catch (_: RemoteException) {
+            null
+        } catch (_: IOException) {
+            null
         } finally {
             question.recycle()
             answer.recycle()
