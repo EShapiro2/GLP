@@ -22,6 +22,10 @@ On a web view of the phone that is too old for the rule on forms, a child's page
 3. The two apps are signed with one key.  A phone gets the Browser's release build (`:app:assembleRelease`), never the debug build, which trusts the authority of the tests.
 4. Its activity makes a `BrowserChannel` in `configureFlutterEngine`, and passes `onActivityResult` to it.  The comment of that class has the calls for Dart.
 
+The App's half in Dart is `glp_multiagent/lib/sphere_browser.dart`: it takes the sites from the program's `web_pages(Sites)`, and the lines `Help` and `Ask` of the sphere's file name the buttons that the Browser leads to.
+
+The Sphere App does all this: `phones/tools/build-sphere.sh` builds the Browser with the App, for Android as a second file with the App's key, and for an iPhone as an extension that `iphone/add_to_app.rb` adds to the App's project for the build.  `glp_multiagent/integration_test/browser_test.dart` opens a page from there on both.
+
 On an iPhone:
 
 1. The App compiles `iphone/Link`, `iphone/AppSide` and `iphone/AppSideFlutter`, with the build setting `EX_ENABLE_EXTENSION_POINT_GENERATION`.

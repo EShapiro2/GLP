@@ -7439,7 +7439,7 @@ check_not "CVGI unchanged: the case with one agent, which may change no local st
 { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/reordered.term")" "$(sed -n 2p "$CVGI/reordered.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/reordered.out" 2>&1
 check "CVGI reordered: the implications are mapped" "imp(Decide, p_4, " "$(cat "$cvgi_tmp/reordered.out")"
 check_not "CVGI reordered: two implications with the same literals and guards, in two orders, have one volition" "fn(vol, \[con(p_4)" "$(cat "$cvgi_tmp/reordered.out")"
-for cvgi_n in friendship payment overdue renewed computed counted one_agent message unchanged; do
+for cvgi_n in friendship payment overdue renewed computed counted one_agent message unchanged reach; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
     cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
     cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
@@ -7454,6 +7454,16 @@ check_not "CVGI computed: the payee votes on the payment, since a phrase of his 
 check_not "CVGI counted: the payee votes on the payment, since it requires a counted atom of him" "recipient(payment_2" "$(cat "$cvgi_tmp/counted.voters")"
 check_not "CVGI one_agent: the person who joins votes, since the invited may be one agent with the inviter" "recipient(q_3" "$(cat "$cvgi_tmp/one_agent.voters")"
 check "CVGI message: the receiver of a message is its recipient, though the sender may be the receiver" "recipient(p_2, Bob)" "$(cat "$cvgi_tmp/message.voters")"
+check "CVGI reach: the agent whose address the server gives is a recipient, and a phone that is off keeps no server waiting" "recipient(reach_3, Bob)" "$(cat "$cvgi_tmp/reach.voters")"
+for cvgi_n in tell way minutes trio; do
+    { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
+    cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" --term "$CVGI/$cvgi_n.term" "$cvgi_tmp/$cvgi_n.out" $cvgi_n --runs 5 --seed 1 2>&1 | tail -3)
+    check "CVGI $cvgi_n: 5 random runs of what cvgi.glp prints" "5 runs of $cvgi_n, 0 with a failure" "$cvgi_runs"
+    cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" --term "$CVGI/$cvgi_n.term" "$cvgi_tmp/$cvgi_n.out" $cvgi_n --runs 5 --seed 1 --off --stop 2>&1 | tail -3)
+    check "CVGI $cvgi_n: 5 random runs in which phones go off, and one stops" "5 runs of $cvgi_n, 0 with a failure" "$cvgi_runs"
+    cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" --term "$CVGI/$cvgi_n.term" "$cvgi_tmp/$cvgi_n.out" $cvgi_n --runs 5 --seed 1 --planted 2>&1 | tail -3)
+    check "CVGI $cvgi_n: the runs find the planted fault, that no two acts conflict" "5 runs of $cvgi_n, [1-5] with a failure" "$cvgi_runs"
+done
 rm -rf "$cvgi_tmp"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
 check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"
@@ -7463,6 +7473,10 @@ cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/hosts.cvgi" hosts --runs 
 check "CVGI hosts: 5 random runs, in which only the introducer starts an introduction" "5 runs of hosts, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 3 --seed 1 2>&1 | tail -3)
 check "CVGI coins: 3 random runs, with counted atoms and one agent for several variables" "3 runs of coins, 0 with a failure" "$cvgi_runs"
+for cvgi_n in friendship:friends no_guard:no_guard hosts:hosts coins:coins; do
+    cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/${cvgi_n%:*}.cvgi" ${cvgi_n#*:} --runs 3 --seed 1 --off --stop 2>&1 | tail -3)
+    check "CVGI ${cvgi_n%:*}: 3 random runs in which phones go off, and one stops" "3 runs of ${cvgi_n#*:}, 0 with a failure" "$cvgi_runs"
+done
 algs_out=$("$CVA/algorithms/test.sh" 2>&1; echo "exit $?")
 check "The algorithms of the computable phrases: each goal of each NAME.test.txt gives its value (IVMAT, Appendix B)" "^exit 0$" "$algs_out"
 prag_out=$(sh "$CVA/platform/pragmas_test.sh" 2>&1; echo "exit $?")
@@ -7475,6 +7489,8 @@ step_out=$(sh "$CVA/platform/steps.sh" 2>&1; echo "exit $?")
 check "Each step of a run of a compiled program is a ready implication of the printed contract, with the same state after it, and five planted faults are found (IVMAT, Sections 3 and 8)" "^exit 0$" "$step_out"
 app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
 check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
+exp_out=$(sh "$CVA/platform/expiry_test.sh" 2>&1; echo "exit $?")
+check "A link has expired once the clock is after its expiry, also between two minutes (Digital Rendezvous, Use link)" "^exit 0$" "$exp_out"
 echo ""
 
 fi  # Section VG

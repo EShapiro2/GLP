@@ -1,0 +1,4 @@
+permission_serial("alice", "rv", S1). %% 1
+permission_serial("carol", "rv", S2). %% 0
+permission_serial("alice", "other", S3). %% 0
+read_by_rendezvous(B1). %% no

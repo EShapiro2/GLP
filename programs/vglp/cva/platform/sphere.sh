@@ -14,8 +14,12 @@ if [ "$1" = --term ]; then
 fi
 F="$(dirname "$1")/sphere.term"
 [ -s "$F" ] || { echo "sphere.sh: no $F; print it with sphere.sh --term" >&2; exit 1; }
-APP=1 sh "$D/compile.sh" "$F" "$2" "$D/sphere.glp.txt"
-# STOPGAP, for tests on phones only, until Digital Time:1 lets the time pass to any later one: its next time is the minute after, so a phone would take one act for each minute since 1970.  Here the first minute is that of the build, the same for all phones with one build.  FIRST_MINUTE=N names another, and FIRST_MINUTE=0 leaves the algorithm of Time as it is.
-if [ -f "$2/time.glp" ]; then
-  sed "s/^first_minute(bound(0))\./first_minute(bound(${FIRST_MINUTE:-$(($(date +%s) / 60))}))./" "$2/time.glp" > "$2/time.new"; mv "$2/time.new" "$2/time.glp"
+# The hash of FILE's set is that of the contract that the agent undertakes, which the phones send each other (sphere.glp.txt, "The signed undertaking").
+sum256() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -d ' ' -f 1; }
+W=$(mktemp -d "$D/tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
+{ cat "$D/sphere.glp.txt"; printf '%%%% The hash of the text of the contracts.\nprocedure contract_texts(Hashes).\ncontract_texts(['\''%s'\'']).\n' "$(sum256 < "$F")"; } > "$W/sphere"
+APP=1 sh "$D/compile.sh" "$F" "$2" "$W/sphere"
+# A phone is no service, so its app has no button that makes it a server, as Open server.  SERVICE=yes is for the app of a rendezvous server, a directory or a store (Services; the comment of developer.glp).
+if [ "${SERVICE:-no}" = no ] && [ -f "$2/developer.glp" ]; then
+  sed 's/^service(yes)\./service(no)./' "$2/developer.glp" > "$2/developer.new"; mv "$2/developer.new" "$2/developer.glp"
 fi

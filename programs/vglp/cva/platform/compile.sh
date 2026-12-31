@@ -31,12 +31,6 @@ print() {
   if ! grep -q "^$4(" "$W/$1"; then cat "$W/$1.out" >&2; exit 1; fi
 }
 EXPORTS=$(sh "$D/exports.sh")
-# The recipients are those that the check of Section 6 finds, unless the second line of TERM names some, for a test.
-RECS=$(sed -n 2p "$T")
-if [ -z "$RECS" ] || [ "$RECS" = "[]" ]; then
-  { echo "load ../programs/vglp/cva/compiler/cvgi.glp"; echo ":limit 2000000000"; printf 'voters(%s).\n' "$(sed -n 1p "$T")"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/voters.out" &
-  V=$!
-fi
 SAYS=$(sed -n 3p "$T"); [ -n "$SAYS" ] || SAYS='says([],[],[])'
 if [ -n "$(sed -n 6p "$T")" ]; then
   if ! sh "$D/pragmas.sh" "$T" > "$W/pragmas"; then grep '^%% Wrong' "$W/pragmas" >&2; exit 1; fi
@@ -62,8 +56,12 @@ print algorithms "$SAYS,[$EXPORTS],$HEIRS,[$CODES],$([ -n "$ANY" ] && echo yes |
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
 # The table of the buttons needs neither the recipients nor the other tables, and is made at the same time.
 if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons" & B=$!; fi
-if [ -n "$V" ]; then
-  wait $V
+# The recipients are those that the check of Section 6 finds, with the predicates that each algorithm reads, unless the second line of TERM names some, for a test.
+RECS=$(sed -n 2p "$T")
+if [ -z "$RECS" ] || [ "$RECS" = "[]" ]; then
+  # A motion phrase has only the values of the motion.
+  READS="[$({ sed -n 's/^reads_of(\([a-z][A-Za-z0-9_]*\), \(\[.*\]\))\..*/of(\1,\2)/p' "$W/algorithms"; echo "$SAYS" | sed 's/^says(\[\([^]]*\)\].*/\1/' | tr ',' '\n' | sed -n "s/^ *\('*[a-z].*\)\$/of(\1,[])/p"; } | paste -sd, -)]"
+  { echo "load ../programs/vglp/cva/compiler/cvgi.glp"; echo ":limit 2000000000"; printf 'voters_by(%s,%s).\n' "$(sed -n 1p "$T")" "$READS"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/voters.out"
   if ! grep -q '→ succeeds' "$W/voters.out"; then cat "$W/voters.out" >&2; exit 1; fi
   RECS="[$(sed -n "s/^\(GLP> \)*recipient(\([^,]*\), \([^)]*\))\$/recipient('\2','\3')/p" "$W/voters.out" | paste -sd, -)]"
 fi
@@ -78,7 +76,8 @@ fi
 sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables")" "$TYPES" > "$W/values"
 { grep -v '^Value ::=' "$W/tables"; cat "$W/values"; } > "$W/t"; mv "$W/t" "$W/tables"
 mkdir "$O"
-cat "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$D/conflicts.glp.txt" "$@" > "$O/self.glp"
+printf '%%%% The recipients of the acts: %s.\n' "$RECS" > "$W/recipients"
+cat "$W/recipients" "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$D/conflicts.glp.txt" "$@" > "$O/self.glp"
 TWO=$(sed -n 's/^\([A-Z][A-Za-z_0-9]*\) *::=.*/\1/p' "$O/self.glp" | sort | uniq -d | paste -sd' ' -)
 if [ -n "$TWO" ]; then echo "%% Wrong: two types of one name: $TWO." >&2; exit 1; fi
 if [ -n "$APP" ]; then sed 's/^procedure starts_up(/exported procedure starts_up(/' "$D/goal.glp.txt" | cat - "$D/questions.vglp.txt" > "$O/agents.vglp"; fi

@@ -25,7 +25,14 @@ android {
     // The tests are the App: they hold the sites.  The Browser's own build has no list.
     sourceSets["debug"].java.srcDir("../appside/kotlin")
     // The build for a phone.  The debug build trusts the authority of the tests, so nobody else gets it.
-    // Its key is the App's: the debug key of the machine that builds both.
+    // Its key is the App's: the keystore that glpKeystore names, or the debug key of the
+    // machine that builds both (glp_multiagent/android/app/build.gradle.kts).
+    (project.findProperty("glpKeystore") as String?)?.let {
+        signingConfigs.getByName("debug") {
+            storeFile = file(it)
+            storeType = "PKCS12"
+        }
+    }
     buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
     packaging { resources.excludes += "META-INF/*" }
 }

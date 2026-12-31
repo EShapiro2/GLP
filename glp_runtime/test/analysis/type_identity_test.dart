@@ -278,6 +278,29 @@ paint(_).
       expect(tables.identityOf('scrub/1'), isNull);
     });
 
+    test('the identity asked for by itself is that of the table', () {
+      const text = '''
+Colour ::= red ; green ; mixed(Colour, Shade).
+Shade ::= dark ; of(Colour?).
+Ware ::= item(Colour, Integer) ; lot(Wares).
+Wares ::= [] ; [Ware | Wares].
+exported procedure paint(Colour?).
+paint(_).
+procedure mix(Shade?, Colour).
+mix(_, _).
+procedure pack(Ware?, Shade).
+pack(_, _).
+''';
+      final whole = tablesOf(text);
+      final one = tablesOf(text);
+      // Asked for in another order than the table's, and each twice.
+      for (final key in ['pack/2', 'paint/1', 'mix/2', 'pack/2', 'paint/1']) {
+        expect(one.identityOf(key), whole.declared[key], reason: key);
+        expect(one.identityOf(key), isNotNull);
+      }
+      expect(one.declared, whole.declared);
+    });
+
   });
 
   group('over the root scope', () {

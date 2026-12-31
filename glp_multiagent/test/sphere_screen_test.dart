@@ -174,6 +174,20 @@ void main() {
     expect(sent, ["presses(digital_children_3, [bob], ['5'])"]);
   });
 
+  testWidgets('the person reads of an app with another version of the contract',
+      (t) async {
+    final (v, _) = _view('alice', 1);
+    v.handle(fixtureTerm("names([named(carol, 'Carol')])"));
+    v.handle(fixtureTerm('other_contracts([carol])'));
+    await _pump(t, v);
+    const words = 'The app of Carol has another version of the contract. '
+        'Update both apps.';
+    expect(find.text(words), findsOneWidget);
+    v.handle(fixtureTerm('other_contracts([])'));
+    await t.pump();
+    expect(find.text(words), findsNothing);
+  });
+
   testWidgets('a question has yes and no, and its answer names it',
       (t) async {
     final (v, sent) = _view('carol', 4);
@@ -241,7 +255,7 @@ void main() {
       'enters, are those of the file', (t) async {
     final file = SphereFile.parse('Name: Kindheit\nNew phone: child\n'
         'Before: Schreib: Freunden.\nBefore: Sag nein.\n'
-        'Menu: Message, Disallow\nWord menu: mehr\nWord next: weiter\n'
+        'On one of Friends: Befriend, more: Message, Disallow.\nWord menu: mehr\nWord next: weiter\n'
         'Sign Disallow Site: 🌐\nSign Disallow Act: 🎈\n'
         'Word child: Kind\nWord nobody: Niemand ist da.\n'
         'Word no value: Es gibt kein ... jetzt.\nWord yes: ja\n');
@@ -266,7 +280,7 @@ void main() {
     // A word that the file does not give is in English.
     expect([file.word('yes'), file.word('no')], ['ja', 'no']);
 
-    // A button of the line Menu stands behind the menu of the page.
+    // A button after "more" stands behind the menu of the page.
     final alice = SphereView(me: 'alice', send: (_) async {}, sphere: file)
       ..handle(GStruct('screens', [fixtureTerm(_screens[2])]));
     await t.pumpWidget(MaterialApp(

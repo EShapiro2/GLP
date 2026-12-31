@@ -71,6 +71,11 @@ abstract interface class CallDevices {
 }
 
 /// Follows the program: rings, and carries the call.
+///
+/// The microphone and the camera run only in a call that the owner asked for
+/// or agreed to since the app started, and stop when the owner ends it: at the
+/// press, also while the program cannot reach the other phone.  They start
+/// again only when the owner presses [resume].
 class SphereCalls extends ChangeNotifier {
   final SphereView view;
   final Ringer _ringer;
@@ -81,6 +86,16 @@ class SphereCalls extends ChangeNotifier {
   /// The question that rings, or null, and whom the owner is in a call with.
   SphereQuestion? rings;
   GTerm? inCall;
+
+  /// Whom the owner is in a call with by the program, while the microphone and
+  /// the camera are off, or null.
+  GTerm? held;
+
+  /// Whether the program carries out the owner's end of the call.
+  bool ending = false;
+
+  /// The keys of those with whom the owner asked for or agreed to a call.
+  final Set<String> _agreed = {};
 
   /// Whether the other hears the owner, and what else is on.
   bool muted = false, loud = false, camera = false;
@@ -104,6 +119,37 @@ class SphereCalls extends ChangeNotifier {
       this.view, this._ringer, this._link, this._devices, this._failed) {
     _link.onLiveReceived = _received;
     view.addListener(_follow);
+    view.onPress = _pressed;
+    _follow();
+  }
+
+  /// The owner's own act on a call, by its button.
+  void _pressed(SphereButton b) {
+    final others = [
+      for (final v in b.shown)
+        if (textOf(v.value) != view.me) textOf(v.value)
+    ];
+    if (_isEnd(b.title)) {
+      _agreed.removeAll(others);
+      _follow();
+    } else if (view.sphere.rings.any((r) => _plain(r) == _plain(b.title))) {
+      _agreed.addAll(others);
+    }
+  }
+
+  bool _isEnd(String act) => (view.sphere.on[view.sphere.inCall] ?? const [])
+      .any((t) => _plain(t) == _plain(act));
+
+  /// The owner answers the call that rings.
+  void answer(SphereQuestion q, bool yes) {
+    final caller = callerOf(q);
+    if (yes && caller != null) _agreed.add(textOf(caller));
+    view.answer(q, yes);
+  }
+
+  /// The owner turns the microphone on again, in the call that is [held].
+  void resume() {
+    if (held case final person?) _agreed.add(textOf(person));
     _follow();
   }
 
@@ -137,10 +183,25 @@ class SphereCalls extends ChangeNotifier {
         .expand((l) => l.rows)
         .firstOrNull;
     final with_ = row == null ? null : _other(row);
-    if ((with_ == null ? null : textOf(with_)) !=
+    final key = with_ == null ? null : textOf(with_);
+    _agreed.removeWhere((k) => inCall != null && k == textOf(inCall!) && k != key);
+    final live = key != null && _agreed.contains(key) ? with_ : null;
+    if ((live == null ? null : key) !=
         (inCall == null ? null : textOf(inCall!))) {
       _end();
-      if (with_ != null) _begin(with_);
+      if (live != null) _begin(live);
+      changed = true;
+    }
+    final off = live == null ? with_ : null;
+    final ends = off != null &&
+        (view.busy != null ||
+            s.waiting.any((v) =>
+                _isEnd(view.titleOf(v) ?? '') ||
+                v is GStruct && v.args.isNotEmpty && _isEnd(textOf(v.args[0]))));
+    if ((off == null ? null : key) != (held == null ? null : textOf(held!)) ||
+        ends != ending) {
+      held = off;
+      ending = ends;
       changed = true;
     }
     if (changed) notifyListeners();
@@ -168,8 +229,12 @@ class SphereCalls extends ChangeNotifier {
     _pictureOut = PictureOut(send);
     _then(() async {
       if (_voiceOut != out) return;
-      final heard =
-          await _devices.start(heard: out.add, play: _voiceIn.next);
+      final heard = await _devices.start(
+          // What comes from the microphone after the end goes nowhere.
+          heard: (samples) {
+            if (_voiceOut == out) out.add(samples);
+          },
+          play: _voiceIn.next);
       if (_voiceOut == out && !heard) {
         noMicrophone = true;
         notifyListeners();
@@ -264,6 +329,7 @@ class SphereCalls extends ChangeNotifier {
   @override
   void dispose() {
     view.removeListener(_follow);
+    view.onPress = null;
     _link.onLiveReceived = null;
     _end();
     if (rings != null) _then(_ringer.silence);
@@ -282,7 +348,9 @@ class SphereCallCover extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: Listenable.merge([calls, calls.view]),
       builder: (context, _) {
-        final covered = calls.rings != null || calls.inCall != null;
+        final held = calls.ending ? null : calls.held;
+        final covered =
+            calls.rings != null || calls.inCall != null || held != null;
         return Stack(children: [
           // The page under it is neither read out nor pressed.
           ExcludeSemantics(
@@ -291,7 +359,9 @@ class SphereCallCover extends StatelessWidget {
           if (calls.inCall case final person?)
             Positioned.fill(child: _Call(calls: calls, person: person))
           else if (calls.rings case final q?)
-            Positioned.fill(child: _Rings(calls: calls, question: q)),
+            Positioned.fill(child: _Rings(calls: calls, question: q))
+          else if (held != null)
+            Positioned.fill(child: _Call(calls: calls, person: held)),
         ]);
       });
 }
@@ -384,11 +454,11 @@ class _Rings extends StatelessWidget {
                   _Round(const Key('call no'), Icons.call_end, view.word('no'),
                       colour: const Color(0xFFC62F3B),
                       onPressed:
-                          free ? () => view.answer(question, false) : null),
+                          free ? () => calls.answer(question, false) : null),
                   _Round(const Key('call yes'), Icons.call, view.word('yes'),
                       colour: const Color(0xFF1E8E4E),
                       onPressed:
-                          free ? () => view.answer(question, true) : null),
+                          free ? () => calls.answer(question, true) : null),
                 ]),
           ),
         ]),
@@ -468,6 +538,11 @@ class _Call extends StatelessWidget {
                 spacing: 20,
                 runSpacing: 16,
                 children: [
+                  if (calls.inCall == null)
+                    _Round(const Key('resume'), Icons.call, view.word('call'),
+                        colour: const Color(0xFF1E8E4E),
+                        onPressed: calls.resume)
+                  else ...[
                   _Round(
                       const Key('mute'),
                       calls.muted ? Icons.mic_off : Icons.mic,
@@ -483,6 +558,7 @@ class _Call extends StatelessWidget {
                       view.word('camera'),
                       on: calls.camera,
                       onPressed: () => calls.setCamera(!calls.camera)),
+                  ],
                   for (final b in buttons)
                     _Round(Key('call ${b.title}'), Icons.call_end, b.title,
                         colour: const Color(0xFFC62F3B),

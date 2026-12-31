@@ -169,6 +169,20 @@ u(Out?) :- mwm([merge([1, 2])], Out).
               e.toString().contains('_univ_compose'))));
     });
 
+    test('an engine that compiles the root at its first use refuses it there',
+        () async {
+      final engine = GlpEngine(rootSelfGlpPath: mutant, rootAtFirstUse: true);
+      expect(
+          () => engine.combinedProgram,
+          throwsA(predicate((e) =>
+              e.toString().contains('univ_typing_root.glp') &&
+              e.toString().contains('_univ_compose'))));
+      final good = GlpEngine(rootSelfGlpPath: _root, rootAtFirstUse: true)
+        ..loadFile(program);
+      final r = await good.runGoal('compose(T)');
+      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
+    });
+
     test('under the root self.glp the same program loads and runs', () async {
       final engine = GlpEngine(rootSelfGlpPath: _root)..loadFile(program);
       final r = await engine.runGoal('compose(T)');
