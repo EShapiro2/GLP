@@ -20,13 +20,14 @@ apk=build/app/outputs/flutter-apk/app-profile.apk
 adb install -g -r -t $apk > leaves.txt 2>&1
 adb shell dumpsys package $id | grep -E "(RECORD_AUDIO|CAMERA|POST_NOTIFICATIONS): granted" | sort -u >> leaves.txt
 adb logcat -c
-(adb logcat -v raw 2>/dev/null | grep --line-buffered CALLTRY > said.txt) & said=$!
+# Nothing that goes on after this script may hold its output, or the run never ends.
+adb logcat -v raw > logcat.txt 2>/dev/null & said=$!
 timeout 300 flutter drive --profile --use-application-binary=$apk --driver=tool/call_try/driver.dart --target=integration_test/call_devices_test.dart > test.txt 2>&1 & test=$!
 rings() { adb shell dumpsys audio | grep "USAGE_NOTIFICATION_RINGTONE" | grep -q "state:started"; }
 while kill -0 $test 2>/dev/null; do
-  if [ -z "${rang:-}" ] && grep -q "CALLTRY rings" said.txt; then
+  if [ -z "${rang:-}" ] && grep -q "CALLTRY rings" logcat.txt; then
     sleep 5; if rings; then rang=yes; else rang=NO; adb shell dumpsys audio | grep "state:started" | cut -c1-240; fi
-  elif [ -n "${rang:-}" ] && [ -z "${quiet:-}" ] && grep -q "CALLTRY silent" said.txt; then
+  elif [ -n "${rang:-}" ] && [ -z "${quiet:-}" ] && grep -q "CALLTRY silent" logcat.txt; then
     sleep 2; if rings; then quiet=NO; else quiet=yes; fi
   fi
   sleep 0.5
@@ -35,5 +36,5 @@ wait $test && say yes "the test of the devices" || say NO "the test of the devic
 kill $said 2>/dev/null
 say "${rang:-NO}" "the phone rings, and goes on for five seconds"
 say "${quiet:-NO}" "the ring ends with the question"
-cat leaves.txt said.txt; [ $good = yes ] || tail -60 test.txt
+cat leaves.txt; grep CALLTRY logcat.txt; [ $good = yes ] || tail -60 test.txt
 [ $good = yes ] && echo PASSED || echo FAILED
