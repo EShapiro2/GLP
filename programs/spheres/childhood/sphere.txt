@@ -7,10 +7,13 @@ On Groups: Create, Child create, Free create
 On Sites: Allow
 On Organisations: Found
 On Contacts: Acquaint
-Me: Public name, Name for friends, Guardians, Quiet hours, Safe places
-On me: Write, Set alarm
+Me: Public name, Name for friends, Guardians, Quiet hours, Alarms, Safe places, Who can reach me
+On me: Write, Set, Set alarm
 Alarm: Alarms
-Menu: Unfriend, Person unfriend, Child unfriend, Child end, Guardian unfriend, Officer unfriend, Resign, Guardian resign, End guardian, End officer, Of age, Retire, Leave, Child leave, Officer leave, Close, Child close, Guardian close, Remove, Child remove, Expel, Officer expel, Withdraw, Child withdraw, Withdraw agreement to guardian, Agree to end, Withdraw agreement to end, Withdraw agreement to freedom, Withdraw acquaintances, Withdraw friendships, Withdraw groups, Withdraw from forum, Withdraw removed, Withdraw support, Disallow, Unname, Take back, Take back own, Call off, Guardian call off, Guardian withdraw
+Ring: Call, Guardian call
+In call: In a call
+On In a call: End call
+Menu: Unfriend, Person unfriend, Child unfriend, Child end, Guardian unfriend, Officer unfriend, Resign, Guardian resign, End guardian, End officer, Of age, Retire, Leave, Child leave, Officer leave, Close, Child close, Guardian close, Remove, Child remove, Expel, Officer expel, Withdraw, Child withdraw, Withdraw agreement to guardian, Agree to end, Withdraw agreement to end, Withdraw agreement to freedom, Withdraw acquaintances, Withdraw friendships, Withdraw groups, Withdraw from forum, Withdraw removed, Withdraw support, Disallow, Unname, Take back, Take back own, Call off, Guardian call off, Guardian withdraw, Playdate withdraw, Group close, School withdraw, Site disallow, Remove guardian, Take off, Open server, Sign link, Invite by link, Use link, Tell of server, Permit, Reach
 Help: Report
 Ask: Allow
 Before: 🧒 Write to friends and play. Learn with your class.
@@ -33,6 +36,4 @@ Word menu: more
 Word back: back
 Word next: next
 Word homepage: my homepage
-Sign Disallow Act: 🎈
-Sign Disallow Site: 🌐
 Digital Childhood

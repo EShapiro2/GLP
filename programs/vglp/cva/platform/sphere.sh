@@ -15,3 +15,7 @@ fi
 F="$(dirname "$1")/sphere.term"
 [ -s "$F" ] || { echo "sphere.sh: no $F; print it with sphere.sh --term" >&2; exit 1; }
 APP=1 sh "$D/compile.sh" "$F" "$2" "$D/sphere.glp.txt"
+# A phone is no service, so its app has no button that makes it a server, as Open server.  SERVICE=yes is for the app of a rendezvous server, a directory or a store (Services; the comment of developer.glp).
+if [ "${SERVICE:-no}" = no ] && [ -f "$2/developer.glp" ]; then
+  sed 's/^service(yes)\./service(no)./' "$2/developer.glp" > "$2/developer.new"; mv "$2/developer.new" "$2/developer.glp"
+fi
