@@ -1,8 +1,35 @@
 Name: Childhood
 Icon: 🧒
-Tabs: Children 🎈, Friends 🤝, Groups 💬, Contacts 👋
+Tabs: Classes 📚, Children 🎈, Friends 🤝, Groups 💬, Sites 🌐, Organisations 🏛️, Contacts 👋
 New phone: child
-On Children: Enter
-On Groups: Create, Child create
+On Children: Enter, Enter in care
+On Groups: Create, Child create, Free create
+On Sites: Allow
+On Organisations: Found
 On Contacts: Acquaint
-Digital Children
+Menu: Unfriend, Person unfriend, Child unfriend, Child end, Guardian unfriend, Officer unfriend, Resign, Guardian resign, End guardian, End officer, Of age, Retire, Leave, Child leave, Officer leave, Close, Child close, Guardian close, Remove, Child remove, Expel, Officer expel, Withdraw, Child withdraw, Withdraw agreement to guardian, Agree to end, Withdraw agreement to end, Withdraw agreement to freedom, Withdraw acquaintances, Withdraw friendships, Withdraw groups, Withdraw from forum, Withdraw removed, Withdraw support, Disallow, Unname, Take back, Take back own, Call off, Guardian call off, Guardian withdraw
+Help: Report
+Ask: Allow
+Before: 🧒 Write to friends and play. Learn with your class.
+Before: 👪 Your grown-up must agree to new friends, groups and sites, and sees who they are.
+Before: 🆘 Does someone scare or hurt you? Tap 🆘 to tell a grown-up.
+Before: 👋 You can say no, leave groups, and end friendships, but not with your grown-up.
+Word person: person
+Word child: child
+Word Undertake: Undertake
+Word yes: yes
+Word no: no
+Word cancel: cancel
+Word Open place: Open place
+Word Close place: Close place
+Word nobody: Nobody is near yet.
+Word you: you
+Word new: Something new
+Word no value: There is no value for ... now.
+Word menu: more
+Word back: back
+Word next: next
+Word homepage: my homepage
+Sign Disallow Act: 🎈
+Sign Disallow Site: 🌐
+Digital Childhood

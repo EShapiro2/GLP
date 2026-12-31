@@ -19,11 +19,37 @@ Cands    ::= [] ; [Cand | Cands].
 
 %% algorithms(Set, Says, Exports, Heirs, Any) prints them.  Any is yes for a test, in which a phrase with no algorithm is true, and a functional one has the value 1.  Otherwise such a phrase is named, by a line "No algorithm" (Appendix B, "Well-formed pragmas", 6).
 exported procedure algorithms(XSet?, XSays?, XExports?, Heirs?, XB?).
-algorithms(set(Ds, _), says(Ms, _, _), Es, Hs, B) :- algs_of(Ds?, Ms?, Es?, Hs?, B?, As), algs_four(As?, A1, A2, A3, A4),
-    alg_items(A4?, finds, yes, [clause(finds, [in(any), in(any), in(any), in(any), out(con(unbound))], [other], [])], I1),
+algorithms(set(Ds, _), says(Ms, Fa, _), Es, Hs, B) :- ground(Es?), ground(Hs?) | finders_of(Fa?, Es?, Hs?, Fs), finder_items(Fs?, I0), algs_of(Ds?, Ms?, Es?, Hs?, B?, As), algs_four(As?, A1, A2, A3, A4),
+    alg_items(A4?, finds, yes, [clause(finds, [in(any), in(any), in(any), in(any), out(con(unbound))], [other], [])|I0?], I1),
     alg_items(A3?, decides, no, [clause(decides, [in(any), in(any), in(any), in(any), out(con(no))], [other], []), declared(finds, [in(var('Constant')), in(var('Values')), in(var('Agent')), in(var('Store')), out(var('Bound'))])|I1?], I2),
     missing_items(A2?, [declared(decides, [in(var('Constant')), in(var('Values')), in(var('Agent')), in(var('Store')), out(var('YesNo'))])|I2?], I3),
     import_items(A1?, I3?, I4), p_items([heading('The algorithms of the computable phrases.')|I4?], Ss), send_to_user(Ss?).
+%% finder(P, Q, M): the machine finds the atoms of the predicate P that are due by the procedure Q of the module M, which is finds_P: Q(Agent?, Store?, Integer?, Rows), with the minute of the clock, and the terms of each atom that is due and that the agent does not have.
+%% An atom that an event of the phone brings, as the time, has none.  If several contracts have one for a predicate, the machine finds the atoms of each.
+Finder   ::= finder(Constant, Constant, Constant).
+Finders  ::= [] ; [Finder | Finders].
+procedure finders_of(XNames?, XExports?, Heirs?, Finders).
+finders_of([], _, _, []).
+finders_of([P|Ps], Es, Hs, Fs?) :- ground(P?), ground(Es?), ground(Hs?) | own_name(P?, P1), term_to_string(P1?, S), string_concat(['finds_', S?], Q), finders_in(Es?, Hs?, P1?, Q?, F1?, Fs), finders_of(Ps?, Es?, Hs?, F1).
+procedure finders_in(XExports?, Heirs?, Constant?, Constant?, Finders?, Finders).
+finders_in([], _, _, _, Fs, Fs?).
+finders_in([export(M, Q, 4)|Es], Hs, P, R, F0, Fs?) :- Q? =?= R?, ground(Hs?), ground(P?) | heir_of(Hs?, M?, A, M1, _), finder_add(A?, P?, Q?, M1?, F1?, Fs), finders_in(Es?, Hs?, P?, R?, F0?, F1).
+finders_in([_|Es], Hs, P, R, F0, Fs?) :- otherwise | finders_in(Es?, Hs?, P?, R?, F0?, Fs).
+procedure finder_add(XB?, Constant?, Constant?, Constant?, Finders?, Finders).
+finder_add(yes, P, Q, M, Fs, [finder(P?, Q?, M?)|Fs?]).
+finder_add(no, _, _, _, Fs, Fs?).
+%% The table of the finders, dues/1, and due_rows/6, which calls each.
+procedure finder_items(Finders?, PItems).
+finder_items(Fs, Js?) :- ground(Fs?) | finder_imports(Fs?, [declared(dues, [out(var('Dues'))]), clause(dues, [out(fn(list, Ts?))], [], []), declared(due_rows, [in(var('Constant')), in(var('Constant')), in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows'))])|Is?], Js), finder_terms(Fs?, Ts), finder_clauses(Fs?, Is).
+procedure finder_imports(Finders?, PItems?, PItems).
+finder_imports([], Is, Is?).
+finder_imports([finder(_, Q, M)|Fs], Is, [imported(M?, Q?, [in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows'))])|Js?]) :- finder_imports(Fs?, Is?, Js).
+procedure finder_terms(Finders?, XTerms).
+finder_terms([], []).
+finder_terms([finder(P, _, M)|Fs], [fn(due, [con(P?), con(M?)])|Ts?]) :- finder_terms(Fs?, Ts).
+procedure finder_clauses(Finders?, PItems).
+finder_clauses([], [clause(due_rows, [in(any), in(any), in(any), in(any), in(any), out(fn(list, []))], [other], [])]).
+finder_clauses([finder(P, Q, M)|Fs], [clause(due_rows, [in(con(P?)), in(con(M?)), in(var('Me')), in(var('St')), in(var('N')), out(var('Rs'))], [], [call(M?, Q?, [in(var('Me')), in(var('St')), in(var('N')), out(var('Rs'))])])|Is?]) :- ground(M?) | finder_clauses(Fs?, Is).
 procedure algs_four(Algs?, Algs, Algs, Algs, Algs).
 algs_four(X, X?, X?, X?, X?) :- ground(X?) | true.
 

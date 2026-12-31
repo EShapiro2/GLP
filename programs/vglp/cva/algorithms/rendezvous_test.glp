@@ -3,6 +3,8 @@ imported procedure rendezvous#link_at(PeerAddress?, Agent?, Value?, Value?, Inte
 imported procedure rendezvous#permission_at(PeerAddress?, Agent?, Value?, Value?, Value?, Bound).
 imported procedure rendezvous#serial(Value?, Bound).
 imported procedure rendezvous#expired(Value?, Agent?, Store?, YesNo).
+imported procedure rendezvous#finds_expired(Agent?, Store?, Integer?, Rows).
+imported procedure directory#finds_expired(Agent?, Store?, Integer?, Rows).
 imported procedure rendezvous#permission_of(Value?, Value?, Value?, YesNo).
 imported procedure rendezvous#recipient(Value?, Agent?, Store?, YesNo).
 
@@ -35,3 +37,21 @@ permission_for(X, B?) :- self_key(K), rendezvous # permission_at(address("1.2.3.
 procedure recipient_of(Bound?, Agent?, YesNo).
 recipient_of(bound(P), X, B?) :- rendezvous # recipient(P?, X?, [], B).
 recipient_of(unbound, _, no).
+
+%% The numbers of the links that a machine finds expired at the minute T, of two registered links and of two supplied ones, made at the minutes 100 and 500; and the same once the first is found.
+exported procedure links_found(Integer?, YesNo?, Values).
+links_found(T, F, [N?, K?]) :- self_key(K0), keys_two(K0?, K1, K2), rendezvous # link_at(address("1.2.3.4:5"), K1?, "rv", 7, 100, L1), rendezvous # link_at(address("1.2.3.4:5"), K2?, "rv", 8, 500, L2), found_of(L1?, L2?, T?, F?, N, K).
+procedure keys_two(Key?, Key, Key).
+keys_two(K, K?, K?) :- ground(K?) | true.
+procedure found_of(Bound?, Bound?, Integer?, YesNo?, Integer, Integer).
+found_of(bound(L1), bound(L2), T, F, N?, K?) :- ground(L1?), ground(L2?), integer(T?), ground(F?) | found_before(F?, L1?, X1, X2),
+    rendezvous # finds_expired("rv", [rel(registered, [[L1?, "ann"], [L1?, "ben"], [L2?, "ann"]]), rel(expired, X1?)], T?, R1), rows_count(R1?, 0, N),
+    directory # finds_expired("rv", [rel(supplied, [[L1?, "ann", "e", "m"], [L2?, "ann", "e", "m"]]), rel(expired, X2?)], T?, R2), rows_count(R2?, 0, K).
+found_of(unbound, _, _, _, 0, 0).
+found_of(bound(_), unbound, _, _, 0, 0).
+procedure found_before(YesNo?, Value?, Rows, Rows).
+found_before(yes, L, [[L?]], [[L?]]) :- ground(L?) | true.
+found_before(no, _, [], []).
+procedure rows_count(Rows?, Integer?, Integer).
+rows_count([], N, N?).
+rows_count([_|Rs], N, K?) :- integer(N?) | M := N? + 1, rows_count(Rs?, M?, K).

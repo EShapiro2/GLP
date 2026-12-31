@@ -1,0 +1,15 @@
+%% The algorithm of a test contract, programs/tests/vglp/cvgi/due.term, by which the machine finds each loan that is over: a loan until the minute T is over once the clock is after it.  The form is in ../compiler/README.md, "Kept by the phone".
+imported procedure atoms#rows(Constant?, Store?, Rows).
+exported procedure finds_over(Agent?, Store?, Integer?, Rows).
+finds_over(_, St, M, Ns?) :- ground(St?) | atoms # rows(loan, St?, Rs), atoms # rows(over, St?, Xs), loans_over(Rs?, Xs?, M?, Ns).
+procedure loans_over(Rows?, Rows?, Integer?, Rows).
+loans_over([], _, _, []).
+loans_over([[N, T]|Rs], Xs, M, Ns?) :- ground(N?), ground(Xs?), integer(M?), integer(T?), M? > T? | known_over([N?], Xs?, B), loan_over(B?, N?, N1?, Ns), loans_over(Rs?, Xs?, M?, N1).
+loans_over([_|Rs], Xs, M, Ns?) :- otherwise | loans_over(Rs?, Xs?, M?, Ns).
+procedure loan_over(YesNo?, Value?, Rows?, Rows).
+loan_over(yes, _, Ns, Ns?).
+loan_over(no, N, Ns, [[N?]|Ns?]).
+procedure known_over(Values?, Rows?, YesNo).
+known_over(_, [], no).
+known_over(V, [U|_], yes) :- V? =?= U? | true.
+known_over(V, [_|Us], B?) :- otherwise | known_over(V?, Us?, B).

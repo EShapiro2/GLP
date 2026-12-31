@@ -211,7 +211,9 @@ void main() {
   testWidgets('the words of the app, and what a child reads before the child '
       'enters, are those of the file', (t) async {
     final file = SphereFile.parse('Name: Kindheit\nNew phone: child\n'
-        'Before: Schreib: Freunden.\nBefore: Sag nein.\nMenu: Message\n'
+        'Before: Schreib: Freunden.\nBefore: Sag nein.\n'
+        'Menu: Message, Disallow\nWord menu: mehr\nWord next: weiter\n'
+        'Sign Disallow Site: 🌐\nSign Disallow Act: 🎈\n'
         'Word child: Kind\nWord nobody: Niemand ist da.\n'
         'Word no value: Es gibt kein ... jetzt.\nWord yes: ja\n');
     final v = SphereView(
@@ -221,9 +223,15 @@ void main() {
     await t.pumpWidget(
         MaterialApp(home: SphereSurface(view: v, sphere: file)));
     await t.pump();
-    for (final l in ['Kind', 'Schreib: Freunden.', 'Sag nein.', 'Niemand ist da.']) {
+    for (final l in ['Schreib: Freunden.', 'Sag nein.']) {
       expect(find.text(l), findsOneWidget);
     }
+    expect(find.text('Kind'), findsNothing);
+    await t.tap(find.byTooltip('weiter'));
+    await t.pump();
+    expect(find.text('Kind'), findsOneWidget);
+    expect(find.text('Niemand ist da.'), findsOneWidget);
+    expect(find.text('Sag nein.'), findsNothing);
     v.handle(fixtureTerm('no_value(act, place)'));
     expect(v.notice, 'Es gibt kein place jetzt.');
     // A word that the file does not give is in English.
@@ -241,9 +249,15 @@ void main() {
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('field Message')), findsNothing);
-    await t.tap(find.byKey(const Key('ends')));
+    await t.tap(find.byTooltip('mehr'));
     await t.pumpAndSettle();
     expect(find.text('Message'), findsOneWidget);
+
+    // Two buttons of one title each have a sign; one button alone has none.
+    SphereButton of(String n) => SphereButton(
+        'c', 'c_$n', 'Disallow', [(name: n, value: GAtom(n))], const []);
+    expect([for (final n in ['Act', 'Site', 'Wendy']) file.signOf(of(n))],
+        ['🎈', '🌐', '']);
   });
 
   testWidgets('what sounds names an agent, and its page opens', (t) async {

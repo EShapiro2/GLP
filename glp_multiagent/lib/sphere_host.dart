@@ -468,7 +468,9 @@ typedef SphereTab = ({String name, String icon});
 /// phone may be of, `New phone: child`.  Its lines `Before: ...` are what the
 /// holder of such a phone reads before the agent is created, `Menu: ...` names
 /// the buttons that stand behind the menu of a page, and `Word yes: yes` gives
-/// a word of the app itself in the language of the community.  The program reads the contracts there
+/// a word of the app itself in the language of the community.  Where two
+/// buttons have one title, `Sign Disallow Site: 🌐` tells them apart, by a value
+/// that the button shows.  The program reads the contracts there
 /// (programs/vglp/cva/platform/sphere.sh).
 class SphereFile {
   final String name, icon;
@@ -483,12 +485,17 @@ class SphereFile {
   /// of its sign for help, and `Ask: Allow`, that by which the person asks for
   /// a page that is not of the sites.
   final String? help, ask;
+
+  /// The sign of a button whose title another button has too, by the title and
+  /// the name of a value that it shows: `Sign Disallow Site: 🌐`.
+  final Map<String, String> signs;
   const SphereFile(
       {this.before = const [],
       this.menu = const {},
       this.words = const {},
       this.help,
       this.ask,
+      this.signs = const {},
       this.name = '',
       this.icon = '',
       this.tabs = const [],
@@ -499,16 +506,26 @@ class SphereFile {
   static const _words = {
     'nobody': 'Nobody is near yet.',
     'new': 'Something new',
+    'menu': 'more',
     'no value': 'There is no value for ... now.',
   };
 
   /// A word of the app itself, by its key, in the language of the sphere.
   String word(String key) => words[key] ?? _words[key] ?? key;
 
+  /// The sign of [b], or none.
+  String signOf(SphereButton b) =>
+      b.shown
+          .map((v) => signs['${b.title} ${v.name}'])
+          .nonNulls
+          .firstOrNull ??
+      '';
+
   factory SphereFile.parse(String text) {
     var name = '', icon = '';
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{}, words = <String, String>{};
+    final signs = <String, String>{};
     final before = <String>[], menu = <String>{};
     String? newPhone, help, ask;
     for (final line in text.split('\n')) {
@@ -542,6 +559,8 @@ class SphereFile {
         before.add(value);
       } else if (key == 'Menu') {
         menu.addAll(parts);
+      } else if (key.startsWith('Sign ')) {
+        signs[key.substring(5).trim()] = value;
       } else if (key.startsWith('Word ')) {
         if (value.isNotEmpty) words[key.substring(5).trim()] = value;
       } else if (key.startsWith('On ')) {
@@ -558,7 +577,8 @@ class SphereFile {
         menu: menu,
         words: words,
         help: help,
-        ask: ask);
+        ask: ask,
+        signs: signs);
   }
 
   /// The tab on which a button of the title [title] stands, or none.
