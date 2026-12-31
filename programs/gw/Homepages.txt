@@ -4,7 +4,6 @@
 % Subcontract of: Friendship, GSC's (programs/gsc/Friendship.txt).
 % Defines: homepage, public name and name for friends, in the box after the first line.
 % Last changed: first written 2026-12-31, the text Udi approved (Udi, 2026-12-31 09:34 UTC, in Papers Grassroots: "ok"); Logic pragmas and Implementation pragmas by GW T8, Interface pragmas by GW T8 and CSSN T25.
-% Schemas: Homepages.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Homepages
 Homepages is a subcontract of Friendship.
 The *homepage* of a party has a *public name* and a *name for friends*.

@@ -9,4 +9,4 @@ Reconnection: Carol [Tell of server]
   Bob [Permit]
   Alice [Reach]
   Bob [Withdraw] <perm>
-  Carol [Guardian withdraw] <perm>
+  Carol [Guardian withdraw]
