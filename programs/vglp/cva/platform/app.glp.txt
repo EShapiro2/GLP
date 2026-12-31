@@ -500,7 +500,7 @@ pressed_1([I|_], N, Sh, Qs, Ms, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Os, sents(Ka, 
     no_held(Hd?, I?, H1), copy(S?, S1, S2), nameds_joined(Ms?, Nm?, Nm1, Ds, D1?), wants(Qs?, I?, none, S2?, A?, A1, D1, D2?).
 procedure nameds_joined(Nameds?, Nameds?, Nameds, Deeds_a, Deeds_a?).
 nameds_joined([], Ns, Ns?, Ds?, Ds).
-nameds_joined([named(K, V)|Ms], Ns, [named(K?, V?)|Os?], [starts(K1?, K?)|Ds?], D1) :- ground(K?), ground(V?) | as_agent(V?, K1), nameds_joined(Ms?, Ns?, Os, Ds, D1?).
+nameds_joined([named(K, V)|Ms], Ns, [named(K?, V?)|Os?], [starts(K1?, V?)|Ds?], D1) :- ground(K?), ground(V?) | as_agent(K?, K1), nameds_joined(Ms?, Ns?, Os, Ds, D1?).
 %% The requests by buttons but for those of a volition.
 procedure no_held(Asks_held?, Vol?, Asks_held).
 no_held([], _, []).

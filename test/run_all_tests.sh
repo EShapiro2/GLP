@@ -7433,6 +7433,8 @@ for cvgi_n in friendship no_guard recipient coins hosts; do
     check "CVGI $cvgi_n: each implication is by Definition Syntax, and local, a communication or a meeting" "; 0 with a fault" "$cvgi_ok"
 done
 check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
+{ echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/retired.term")" "$(sed -n 2p "$CVGI/retired.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/retired.out" 2>&1
+check "CVGI retired: of an act with no guard the initiator with the most conditions is the proposer" "^imp(Attempt, p_3, \[pos(at(Alice, rec, \[fn(att, \[fn(r, \[var(Alice)," "$(grep '^imp(Attempt, p_3' "$cvgi_tmp/retired.out")"
 { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/unchanged.term")" "$(sed -n 2p "$CVGI/unchanged.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/unchanged.out" 2>&1
 check "CVGI unchanged: the act with two agents is mapped" "imp(Decide, p_2, .*fn(t, \[var(Alice), var(Bob)\])" "$(cat "$cvgi_tmp/unchanged.out")"
 check_not "CVGI unchanged: the case with one agent, which may change no local state, is not mapped (the Calculus, W5)" "con(p_2), fn(t, \[var(Alice), var(Alice)\])" "$(cat "$cvgi_tmp/unchanged.out")"
