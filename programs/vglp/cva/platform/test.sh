@@ -5,6 +5,7 @@
 # Agent has goals on procedures of agent.glp.txt, agent.goal, by agent.test.txt with the program of Requests, and what the REPL is to print of them, agent.lines.
 # Rivals has a goal in the same way, rivals.goal, rivals.test.txt and rivals.lines, with the program of Requests: a Propose waits only for the attempts that were there when it became ready.
 # Conflicts has goals on the conflicts of two acts, conflicts.glp.txt, in the same way: conflicts.goal, conflicts.test.txt and conflicts.lines, with the program of Bonds.
+# Proposer has a contract with the atoms that proposer.sh names, and with some that keep the assumption: what it is to print, proposer.lines, of proposer.term and of what its algorithms read, proposer.reads.
 # Places has goals on the place of a phone, sphere.glp.txt, in the same way: places.goal, places.test.txt and places.lines, with the program of Encounters.
 # Names has goals on the cards of the agents, sphere.glp.txt, in the same way: names.goal, names.test.txt and names.lines, with the program of Names.
 # Fair has a machine that answers each question at once: the agent goal is to read a message that arrives later, fair.test.txt.  That run does not end by itself, so it has a limit of reductions.
@@ -33,12 +34,13 @@ fair() {
   printf ':limit 1000000\n../%s/\ntest_fair(Read).\n:quit\n' "${W#"$R/"}/fair" | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/fair.out" 2>&1
   if l=$(sed 's/^GLP> //' "$W/fair.out" | grep '^Read = yes$'); then echo "ok fair: $l"; else echo "FAIL fair"; tail -5 "$W/fair.out"; fi
 }
-[ $# -gt 0 ] || set -- agent rivals conflicts places names fair friendship coins bonds withdrawn stays derived ward requests counts organisation links
+[ $# -gt 0 ] || set -- agent rivals conflicts proposer places names fair friendship coins bonds withdrawn stays derived ward requests counts organisation links
 for n in "$@"; do
   case $n in
     agent) goals agent requests "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$D/agent.test.txt" "$D/minutes.test.txt" ;;
     rivals) goals rivals requests "$D/network.test.txt" "$D/test.glp.txt" "$D/rivals.test.txt" "$D/minutes.test.txt" ;;
     conflicts) goals conflicts bonds "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$D/conflicts.test.txt" "$D/minutes.test.txt" ;;
+    proposer) if sh "$D/proposer.sh" "$C/$n.term" "$C/$n.reads" '[]' | diff "$C/$n.lines" -; then echo "ok $n: $(grep -c . "$C/$n.lines") warnings"; else echo "FAIL $n"; fi ;;
     names) APP=1 goals names names "$D/sphere.glp.txt" "$D/texts.test.txt" "$D/names.test.txt" ;;
     places) APP=1 goals places encounters "$D/sphere.glp.txt" "$D/texts.test.txt" "$D/places.test.txt" ;;
     fair) fair ;;

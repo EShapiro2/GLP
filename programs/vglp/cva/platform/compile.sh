@@ -67,8 +67,11 @@ if [ -z "$RECS" ] || [ "$RECS" = "[]" ]; then
 fi
 print tables "$RECS,$SAYS,$KINDS" 'The values' as_shown &
 P=$!
+# The atoms of the proposers that may break the assumption of Section 3, "The proposer", are named, and the program is made: whether an algorithm keeps the assumption is for the person who writes it.
+sh "$D/proposer.sh" "$T" "$W/algorithms" "$RECS" > "$W/warnings" & N=$!
 if [ -n "$OFFERS" ]; then print offers "$RECS,$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
+wait $N; cat "$W/warnings" >&2
 if [ -n "$APP" ]; then wait $B; TEXTS=$(sed -n '7s/^texts(\(.*\))$/\1/p' "$T"); printf '%%%% The texts of the contracts.\nprocedure texts(Texts).\ntexts(%s).\n' "${TEXTS:-[]}" > "$W/texts"; cat "$W/types" "$W/texts" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
 fi
