@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """cvgi_voters.py TERM [--why] --- the check of the voters, the test of voters(SET) of cvgi.glp.
 
-The paper: EShapiro2/IVMAT at 68a9a10, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
+The paper: EShapiro2/IVMAT at 3d5c123, Section 6 (sections/check.tex), with step 3 of "Finding
+the voters" as Distributed #21 has it for the next commit (mail to vGLP, 2026-12-31 12:39 UTC).  TERM is a file with the set of contracts that
 cvgi.py --term prints, its first line.  The program finds the voters of each implication of the set by the four steps of
 "Finding the voters", with the check on the implications, and prints the recipients as the list of recipient(N, X) that
 cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.
@@ -380,29 +381,29 @@ class Check:
         return not has_any(v[1]) and any(not has_any(u[1]) and self.direct(i, x, v, y, u) for u in us)
 
     def fails(self, i, x):
-        """The condition of Definition "Check of the Voters" that is not proved at the agent x of i, or None; and the
-        implications that add a delivery by which it fails at a voter."""
+        """The conditions of Definition "Check of the Voters" that are not proved at the agent x of i, each with the
+        implication and the agent of it that step 3 makes a voter: x of i if x is a recipient, and if x is a voter each recipient
+        at which an implication adds the delivery by which i fails."""
         V = [m for m in i.ags if self.votes(i, m)]
         if x in V:
+            out = []
             for d, z, w in self.deliveries:
-                for a in i.adds[x] + i.rems[x]:
-                    if meet(x, a, z, w, i, d) is not None:
-                        return 'changes a delivery', d
-                for a in i.forb[x]:
-                    if meet(x, (a[0], opened(a[1], [0])), z, w, i, d) is not None:
-                        return 'forbids a delivery', d
-                if w[0] in i.der[x]:
-                    return 'derives from a delivery', d
-            return None
+                if any(meet(x, a, z, w, i, d) is not None for a in i.rems[x]):
+                    out.append(('removes the delivery %s' % w[0], d, z))
+                elif any(meet(x, (a[0], opened(a[1], [0])), z, w, i, d) is not None for a in i.forb[x]):
+                    out.append(('forbids the delivery %s' % w[0], d, z))
+                elif w[0] in i.der[x]:
+                    out.append(('derives from the delivery %s' % w[0], d, z))
+            return out
         if not i.plain[x] or not all(self.open(i, x, u) for u in i.forb[x]):
-            return 'not plain', i
+            return [('not plain', i, x)]
         for u in i.req[x]:
             if not any(self.rests(i, m, v, x, [u]) for m in V for v in i.req[m]):
-                return 'requires %s' % (u,), i
+                return [('requires %s' % (u,), i, x)]
         for u in i.forb[x]:
             if not any(self.rests(i, x, u, m, i.forb[m]) for m in V):
-                return 'forbids %s' % (u,), i
-        return None
+                return [('forbids %s' % (u,), i, x)]
+        return []
 
     def share(self):
         """Acts with one volition have the same voters."""
@@ -457,16 +458,15 @@ class Check:
             more = {}
             for i in self.imps:
                 for x in i.ags:
-                    f = self.fails(i, x)
-                    if f:
-                        more[f[1].N] = '%s at %s of %s: %s' % (f[1].N, x, i.N, f[0])
+                    for why, d, z in self.fails(i, x):
+                        for y in d.of[z]:
+                            more.setdefault((d.N, y), '%s votes in %s: %s at %s %s' % (y, d.N, i.N, x, why))
             if not more:
                 break
-            for i in self.imps:
-                if i.N in more:
-                    self.voters[i.N] |= {y for x in i.ags for y in i.of[x]}
-                    if self.why:
-                        print(more[i.N], file=sys.stderr)
+            for (N, y), why in more.items():
+                self.voters[N].add(y)
+                if self.why:
+                    print(why, file=sys.stderr)
             self.share()
         return [(N, x) for N, x in dict.fromkeys((i.N, y) for i in self.imps for x in i.ags for y in sorted(i.of[x])) if x not in self.voters[N]]
 

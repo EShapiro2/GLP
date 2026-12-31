@@ -257,8 +257,9 @@ class _SphereSurfaceState extends State<SphereSurface> {
     ]);
   }
 
-  void _open(BuildContext context, GTerm item) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(
+  void _open(BuildContext context, GTerm item) => view.isPage(item)
+      ? view.openPage!(textOf(item))
+      : Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => _ItemPage(view: view, sphere: sphere, item: item)));
 
   /// The picture of an item: the avatar of an agent, the tab's icon of a thing.
@@ -276,7 +277,8 @@ class _SphereSurfaceState extends State<SphereSurface> {
       child: ListTile(
         leading: _picture(item, icon, 40),
         title: Text(view.show(item)),
-        trailing: const Icon(Icons.chevron_right),
+        trailing:
+            Icon(view.isPage(item) ? Icons.public : Icons.chevron_right),
         onTap: () => _open(context, item),
       ),
     );
@@ -1116,10 +1118,11 @@ Future<SphereButton?> _pick(BuildContext context, SphereView view,
 }
 
 /// Presses one of [ways], the buttons of one title: with more than one, the
-/// person picks; then the person fills in the fields.
+/// person picks; then the person fills in the fields.  [text] stands in the
+/// first field for a text, which the person may change.
 Future<void> pressOne(
     BuildContext context, SphereView view, List<SphereButton> ways,
-    {GTerm? besides}) async {
+    {GTerm? besides, String? text}) async {
   final b = await _pick(context, view, ways, besides);
   if (b == null) return;
   if (b.fields.isEmpty) return view.press(b, const []);
@@ -1127,7 +1130,7 @@ Future<void> pressOne(
   final values = await showModalBottomSheet<List<GTerm>>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _Form(view: view, button: b));
+      builder: (_) => _Form(view: view, button: b, text: text));
   if (values != null) view.press(b, values);
 }
 
@@ -1216,7 +1219,8 @@ class _Entry {
 class _Form extends StatefulWidget {
   final SphereView view;
   final SphereButton button;
-  const _Form({required this.view, required this.button});
+  final String? text;
+  const _Form({required this.view, required this.button, this.text});
 
   @override
   State<_Form> createState() => _FormState();
@@ -1226,6 +1230,13 @@ class _FormState extends State<_Form> {
   late final List<_Entry> _entries = [
     for (final f in widget.button.fields) _Entry(f)
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _entries.where((e) => !e.isAgent).firstOrNull?.text.text =
+        widget.text ?? '';
+  }
 
   @override
   void dispose() {

@@ -31,6 +31,12 @@ import UIKit
   /// (lib/app_identity.dart; GLP paper cce13ce, "Networking seam").
   private var appIdentity: FlutterMethodChannel?
 
+  #if BROWSER
+  /// The App's half of the link with the Browser, in a Sphere App
+  /// (browser/iphone/add_to_app.rb).
+  private var browser: BrowserChannel?
+  #endif
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -63,6 +69,14 @@ import UIKit
       }
       appIdentity = channel
     }
+    #if BROWSER
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BrowserChannel") {
+      browser = BrowserChannel(messenger: registrar.messenger()) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
+      }
+    }
+    #endif
   }
 
   override func applicationWillTerminate(_ application: UIApplication) {

@@ -1,0 +1,45 @@
+# XcodeGen: `xcodegen` here makes Browser.xcodeproj, for the tests.
+name: Browser
+options:
+  bundleIdPrefix: com.eshapiro
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  SWIFT_VERSION: "5.0"
+  EX_ENABLE_EXTENSION_POINT_GENERATION: YES
+  GENERATE_INFOPLIST_FILE: YES
+  MARKETING_VERSION: "1.0"
+  CURRENT_PROJECT_VERSION: "1"
+  CODE_SIGN_STYLE: Automatic
+targets:
+  BrowserHost:
+    type: application
+    platform: iOS
+    sources: [TestApp, AppSide, Link]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.eshapiro.browserhost
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    dependencies:
+      - target: BrowserPage
+    scheme:
+      testTargets: [BrowserUITests]
+  BrowserPage:
+    type: extensionkit-extension
+    platform: iOS
+    sources:
+      - path: Page
+        excludes: [Info.plist]
+      - Link
+    settings:
+      # Xcode does not write the extension point in the plist itself where the
+      # module has several files, and then no phone takes the app.
+      INFOPLIST_FILE: Page/Info.plist
+      BROWSER_APP_ID: com.eshapiro.browserhost
+      PRODUCT_BUNDLE_IDENTIFIER: com.eshapiro.browserhost.browser
+      INFOPLIST_KEY_CFBundleDisplayName: Browser
+  BrowserUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests, AppSide/Sites.swift]
+    dependencies:
+      - target: BrowserHost

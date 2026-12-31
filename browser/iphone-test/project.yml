@@ -1,0 +1,30 @@
+# XcodeGen: `xcodegen` here makes BrowserTest.xcodeproj.
+name: BrowserTest
+options:
+  bundleIdPrefix: com.eshapiro
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  SWIFT_VERSION: "5.0"
+  EX_ENABLE_EXTENSION_POINT_GENERATION: YES
+  GENERATE_INFOPLIST_FILE: YES
+  MARKETING_VERSION: "1.0"
+  CURRENT_PROJECT_VERSION: "1"
+  CODE_SIGN_STYLE: Automatic
+targets:
+  BrowserTest:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.eshapiro.browsertest
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    dependencies:
+      - target: BrowserPage
+  BrowserPage:
+    type: extensionkit-extension
+    platform: iOS
+    sources: [Page, Shared]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.eshapiro.browsertest.page
+      INFOPLIST_KEY_CFBundleDisplayName: BrowserPage

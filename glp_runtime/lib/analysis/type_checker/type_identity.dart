@@ -56,6 +56,7 @@
 
 library;
 
+import 'dart:collection' show HashMap;
 import 'dart:typed_data';
 
 import 'mode.dart';
@@ -258,7 +259,14 @@ class _Expansion {
   /// instance of [opaqueInstanceIdentityHex].  Empty everywhere else.
   final Map<String, String> opaque;
 
-  _Expansion(this.types, {this.holes = const {}, this.opaque = const {}});
+  /// The transitions of the states of the defined types of one scope, which
+  /// the expansions of its declarations share: each is made once.  Given only
+  /// where [holes] and [opaque] are empty, a state's transitions being those
+  /// of its definition there.
+  final Map<_State, Map<String, _State>>? made;
+
+  _Expansion(this.types,
+      {this.holes = const {}, this.opaque = const {}, this.made});
 
   /// The transitions of [s], computed on first use: a state the walk of
   /// [importExportDisagreement] reaches by instantiating a parameter need not
@@ -288,7 +296,10 @@ class _Expansion {
     while (work.isNotEmpty) {
       final s = work.removeLast();
       if (transitions.containsKey(s)) continue;
-      final t = _transitionsOf(s);
+      final made = this.made;
+      final t = made == null
+          ? _transitionsOf(s)
+          : made[s] ??= _transitionsOf(s);
       transitions[s] = t;
       work.addAll(t.values);
     }
@@ -506,43 +517,66 @@ Set<(String, bool)> bareInlinedParameters(
 
 /// Moore partition refinement.  Returns each state's block number.
 Map<_State, int> _minimise(Map<_State, Map<String, _State>> transitions) {
-  // An opaque state's class is its label's: 4, 5, ... in label order.
-  final labels = {
-    for (final s in transitions.keys)
-      if (s.kind == _Kind.opaque) s.name
-  }.toList()
-    ..sort();
-  final labelClass = {
-    for (var i = 0; i < labels.length; i++) labels[i]: _initialClass(_State.opaque('')) + i,
-  };
-  var block = <_State, int>{
-    for (final s in transitions.keys)
-      s: s.kind == _Kind.opaque ? labelClass[s.name]! : _initialClass(s),
-  };
+  final states = transitions.keys.toList();
+  final index = {for (var i = 0; i < states.length; i++) states[i]: i};
+
+  // Each state's transitions as pairs of a label's number and the target's
+  // index, in the order of the labels' numbers.
+  final labelNumber = <String, int>{};
+  final out = <Uint32List>[];
+  for (final to in transitions.values) {
+    final pairs = [
+      for (final MapEntry(:key, :value) in to.entries)
+        (labelNumber.putIfAbsent(key, () => labelNumber.length), index[value]!)
+    ]..sort((x, y) => x.$1 - y.$1);
+    final row = Uint32List(2 * pairs.length);
+    for (var i = 0; i < pairs.length; i++) {
+      row[2 * i] = pairs[i].$1;
+      row[2 * i + 1] = pairs[i].$2;
+    }
+    out.add(row);
+  }
+
+  // An opaque state's class is its label's.
+  final opaqueClass = <String, int>{};
+  final first = _initialClass(_State.opaque(''));
+  var block = Uint32List.fromList([
+    for (final s in states)
+      s.kind == _Kind.opaque
+          ? opaqueClass.putIfAbsent(s.name, () => first + opaqueClass.length)
+          : _initialClass(s),
+  ]);
+  var blocks = block.toSet().length;
 
   while (true) {
-    final signatures = <_State, String>{};
-    for (final entry in transitions.entries) {
-      final labels = entry.value.keys.toList()..sort();
-      final parts = [
-        '${block[entry.key]}',
-        for (final l in labels) '$l>${block[entry.value[l]!]}',
-      ];
-      signatures[entry.key] = parts.join('|');
+    // A state's signature: its block, and each label with its target's block.
+    final numbers = HashMap<Uint32List, int>(
+        equals: _sameNumbers, hashCode: Object.hashAll);
+    final next = Uint32List(states.length);
+    for (var i = 0; i < states.length; i++) {
+      final row = out[i];
+      final signature = Uint32List(row.length + 1);
+      signature[0] = block[i];
+      for (var j = 0; j < row.length; j += 2) {
+        signature[j + 1] = row[j];
+        signature[j + 2] = block[row[j + 1]];
+      }
+      next[i] = numbers.putIfAbsent(signature, () => numbers.length);
     }
-
-    final distinct = signatures.values.toSet().toList()..sort();
-    final bySignature = {
-      for (var i = 0; i < distinct.length; i++) distinct[i]: i,
-    };
-    final next = <_State, int>{
-      for (final e in signatures.entries) e.key: bySignature[e.value]!,
-    };
-
-    final before = block.values.toSet().length;
     block = next;
-    if (bySignature.length == before) return block;
+    if (numbers.length == blocks) {
+      return {for (var i = 0; i < states.length; i++) states[i]: block[i]};
+    }
+    blocks = numbers.length;
   }
+}
+
+bool _sameNumbers(Uint32List a, Uint32List b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 // =============================================================================
@@ -551,8 +585,14 @@ Map<_State, int> _minimise(Map<_State, Map<String, _State>> transitions) {
 
 /// The canonical print of the minimised type automaton of [decl], expanded
 /// against [env]'s type definitions.
-String canonicalTypeAutomatonPrint(ProcDecl decl, TypeEnvironment env) {
-  final expansion = _Expansion(env.types)..expand(decl);
+String canonicalTypeAutomatonPrint(ProcDecl decl, TypeEnvironment env) =>
+    _automatonPrint(decl, env, null);
+
+/// [canonicalTypeAutomatonPrint], the states of [env]'s types taken from
+/// [made] and kept there ([_Expansion.made]).
+String _automatonPrint(ProcDecl decl, TypeEnvironment env,
+    Map<_State, Map<String, _State>>? made) {
+  final expansion = _Expansion(env.types, made: made)..expand(decl);
   return _canonicalPrint(expansion.transitions, _State.proc);
 }
 
@@ -1252,11 +1292,23 @@ class _Pair {
 /// ι(T̄) ([OpaqueEntry]; TGLP modules.tex, Dynamic Activation, "Opaque
 /// types").  Its
 /// key is in [exported] too, at the entry's own identity, as before.
+///
+/// The identity of a declaration is computed when it is first asked for
+/// ([identityOf]), and a whole table when that table is: a program of a
+/// thousand declarations asks for the identities of a few, those of the
+/// procedures its goals call, at a restart under a new version.
 class TypeIdentityTables {
-  final Map<String, String> declared;
-  final Map<String, String> exported;
+  final _Identities _identities;
+
+  /// Whether these are the tables of an interface, which says nothing of the
+  /// module's scope: [declared] is empty then.
+  final bool _ofInterface;
+
+  Map<String, String> get declared =>
+      _ofInterface ? const {} : _identities.declared;
+  Map<String, String> get exported => _identities.exported;
+  Set<String> get unresolved => _identities.unresolved;
   final Set<String> parametric;
-  final Set<String> unresolved;
   final Map<String, OpaqueEntry> opaque;
 
   /// The scope [declared] was built in, with its parameterised declarations
@@ -1275,27 +1327,24 @@ class TypeIdentityTables {
   /// after an update is refused (IGLP, Termination and Restart).
   final ast.Module? source;
 
-  TypeIdentityTables({
-    required this.declared,
-    required this.exported,
-    required this.parametric,
-    required this.unresolved,
-    this.opaque = const {},
-    TypeEnvironment Function()? scope,
-    this.source,
-  }) : _scope = scope;
+  /// Tables that say nothing of any procedure.
+  TypeIdentityTables.empty() : this._(_Identities.none, const {});
+
+  TypeIdentityTables._(this._identities, this.parametric,
+      {this.opaque = const {},
+      TypeEnvironment Function()? scope,
+      this.source,
+      bool ofInterface = false})
+      : _scope = scope,
+        _ofInterface = ofInterface;
 
   /// These tables with [opaque] recorded beside them.
   TypeIdentityTables withOpaque(Map<String, OpaqueEntry> opaque) =>
-      TypeIdentityTables(
-        declared: declared,
-        exported: exported,
-        parametric: parametric,
-        unresolved: unresolved,
-        opaque: opaque,
-        scope: _scope,
-        source: source,
-      );
+      TypeIdentityTables._(_identities, parametric,
+          opaque: opaque,
+          scope: _scope,
+          source: source,
+          ofInterface: _ofInterface);
 
   /// The type identity of the procedure [key] of this scope as it stands for
   /// every instance of it, which a restart under a new version of the
@@ -1314,7 +1363,7 @@ class TypeIdentityTables {
   /// "Type Identity of a Type, Opaque Instance"), has none, as an undeclared,
   /// an unresolved or an imported one has none.
   String? procedureIdentity(String key) {
-    final identity = declared[key];
+    final identity = identityOf(key);
     if (identity != null) return identity;
     if (!parametric.contains(key)) return null;
     final build = _scope;
@@ -1349,8 +1398,7 @@ class TypeIdentityTables {
     final scope = _scopeBuilt ??= build();
     final template = scope.paramProcDecls[nameArity];
     if (template == null) {
-      if (declared.containsKey(nameArity) ||
-          unresolved.contains(nameArity)) {
+      if (_identities.declarations.containsKey(nameArity)) {
         throw OpaqueInstanceRefusal('$nameArity is declared in the caller\'s '
             'scope with no type parameter, so it has no opaque instance');
       }
@@ -1371,7 +1419,51 @@ class TypeIdentityTables {
 
   /// The identity `find_type(P/N, Type)` yields, or null when `P/N` has none —
   /// undeclared, parametric, or unresolved.
-  String? identityOf(String nameArity) => declared[nameArity];
+  String? identityOf(String nameArity) =>
+      _ofInterface ? null : _identities.of(nameArity);
+}
+
+/// The identities of the monomorphic [declarations] of a scope [_env], each
+/// computed once, when it is first asked for.
+class _Identities {
+  static final none = _Identities(const {}, TypeEnvironment.empty());
+
+  final Map<String, ProcDecl> declarations;
+  final TypeEnvironment _env;
+  final Map<String, String?> _known = {};
+  final Map<_State, Map<String, _State>> _made = {};
+
+  _Identities(this.declarations, this._env);
+
+  /// The identity of [key]'s declaration; null where there is none, and where
+  /// its signature names a type the scope does not define.
+  String? of(String key) {
+    final decl = declarations[key];
+    if (decl == null) return null;
+    return _known.putIfAbsent(key, () {
+      try {
+        return hex(hashOfPrint(_automatonPrint(decl, _env, _made)));
+      } on UnknownTypeError {
+        return null;
+      }
+    });
+  }
+
+  late final Map<String, String> declared = {
+    for (final key in declarations.keys)
+      if (of(key) case final identity?) key: identity,
+  };
+
+  late final Map<String, String> exported = {
+    for (final MapEntry(:key, value: decl) in declarations.entries)
+      if (decl.exported)
+        if (of(key) case final identity?) key: identity,
+  };
+
+  late final Set<String> unresolved = {
+    for (final key in declarations.keys)
+      if (of(key) == null) key,
+  };
 }
 
 /// Build the two tables from a module's type environment.
@@ -1388,10 +1480,8 @@ class TypeIdentityTables {
 /// automaton expands whatever types its signature reaches.
 TypeIdentityTables buildTypeIdentityTables(TypeEnvironment env,
     {Iterable<ProcDecl>? decls}) {
-  final declared = <String, String>{};
-  final exported = <String, String>{};
+  final monomorphic = <String, ProcDecl>{};
   final parametric = <String>{};
-  final unresolved = <String>{};
 
   for (final decl in decls ?? env.procedures.values) {
     if (decl.imported) continue;
@@ -1400,23 +1490,10 @@ TypeIdentityTables buildTypeIdentityTables(TypeEnvironment env,
       parametric.add(key);
       continue;
     }
-    final String identity;
-    try {
-      identity = typeIdentityHex(decl, env);
-    } on UnknownTypeError {
-      unresolved.add(key);
-      continue;
-    }
-    declared[key] = identity;
-    if (decl.exported) exported[key] = identity;
+    monomorphic[key] = decl;
   }
 
-  return TypeIdentityTables(
-    declared: declared,
-    exported: exported,
-    parametric: parametric,
-    unresolved: unresolved,
-  );
+  return TypeIdentityTables._(_Identities(monomorphic, env), parametric);
 }
 
 /// Build the two tables for a parsed module, against [ancestorScope] (the
@@ -1434,11 +1511,9 @@ TypeIdentityTables typeIdentityTablesForModule(ast.Module module,
   // The same scope, carrying the module's parameterised type definitions as
   // templates (buildModuleTypeEnvironment), for find_type/3's opaque
   // instances; built only where one is asked for.
-  return TypeIdentityTables(
-    declared: tables.declared,
-    exported: tables.exported,
-    parametric: tables.parametric,
-    unresolved: tables.unresolved,
+  return TypeIdentityTables._(
+    tables._identities,
+    tables.parametric,
     scope: () => buildTypeEnvironment(expanded, ancestorScope: base,
         typeTemplates: {
           for (final td in module.typeDefs)
@@ -1535,8 +1610,7 @@ TypeIdentityTables interfaceTypeIdentityTables({
       typeDefsText: typeDefsText,
       exportDeclarationTexts: exportDeclarationTexts);
   if (text.trim().isEmpty) {
-    return TypeIdentityTables(
-        declared: {}, exported: {}, parametric: {}, unresolved: {});
+    return TypeIdentityTables.empty();
   }
 
   final parsed = Parser(Lexer(text).tokenize()).parseInterface();
@@ -1602,11 +1676,9 @@ TypeIdentityTables interfaceTypeIdentityTables({
         templateEnv: templateEnv);
     if (record != null) opaque[t.key] = record;
   }
-  return TypeIdentityTables(
-    declared: const {},
-    exported: tables.exported,
-    parametric: tables.parametric,
-    unresolved: tables.unresolved,
-    opaque: opaque,
-  );
+  // The identities of an artefact that came from elsewhere are computed here,
+  // under the loader, and not at their first use.
+  tables._identities.exported;
+  return TypeIdentityTables._(tables._identities, tables.parametric,
+      opaque: opaque, ofInterface: true);
 }

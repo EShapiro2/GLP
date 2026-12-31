@@ -1391,7 +1391,7 @@ XTwinss ::= [] ; [XTwins | XTwinss].
 XVot   ::= vot(Constant, XNames, XNames).
 XVots  ::= [] ; [XVot | XVots].
 %% An atom that N adds at a recipient, with the variables over agents of N.
-XDel   ::= del(Constant, XNames, XLit).
+XDel   ::= del(Constant, XNames, XLit, XNames).
 XDels  ::= [] ; [XDel | XDels].
 
 %% A term, terms or a literal with the anonymous variable.
@@ -1617,17 +1617,23 @@ procedure each_has2(XB?, XLits?, XLit?, XLits?, XLit?, XNames?, XNames?, XB).
 each_has2(no, _, _, _, _, _, _, no).
 each_has2(yes, Es, D, Hs, U, A, Av, R?) :- each_has(Es?, D?, Hs?, U?, A?, Av?, R).
 
-%% Definition "Check of the Voters".  Step 3 of "Finding the voters": the implications each participant of which is made a voter.
-procedure failing(XChks?, XChks?, XVots?, XDels?, XDecls?, XNames).
+%% Definition "Check of the Voters".  Step 3 of "Finding the voters": the agents of the implications that are made voters.  A recipient at which an implication fails is one, and if an implication fails at a voter by a delivery there, each recipient at which an implication adds that delivery.
+procedure failing(XChks?, XChks?, XVots?, XDels?, XDecls?, XVots).
 failing([], _, _, _, _, []).
-failing([chk(N, Ag, Av, Ad, Rm, Rq, Fb, Pl, _, De, Of)|Cs], Es, Vt, Dl, Ds, Ns?) :-
-    ground(N?), ground(Ag?), ground(Av?), ground(Ad?), ground(Rq?), ground(Fb?), ground(Es?), ground(Vt?), ground(Dl?), ground(Ds?) |
+failing([chk(N, Ag, Av, _, Rm, Rq, Fb, Pl, _, De, Of)|Cs], Es, Vt, Dl, Ds, Ns?) :-
+    ground(N?), ground(Of?), ground(Av?), ground(Es?), ground(Vt?), ground(Dl?), ground(Ds?), ground(Fb?) |
     failing(Cs?, Es?, Vt?, Dl?, Ds?, N1), voters_in(N?, Vt?, Vn), of_voters(Of?, Vn?, V), n_twice(V?, V0, V9), n_twice(V0?, V1, V2), n_twice(V9?, V3, V4),
-    l_cat([Ad?, Rm?, Fb?], L1), ls_of(L1?, V1?, yes, L2), by_deliveries(Dl?, L2?, De?, V2?, Av?, N1?, N2),
-    n_minus(Ag?, V3?, Xs), at_recipients(Xs?, Pl?, V4?, Rq?, Fb?, Av?, Es?, Ds?, B), n_unless(B?, N?, N2?, Ns).
-procedure n_unless(XB?, Constant?, XNames?, XNames).
-n_unless(yes, _, Ns, Ns?).
-n_unless(no, N, Ns, Ms?) :- n_add(N?, Ns?, Ms).
+    l_cat([Rm?, Fb?], L1), ls_of(L1?, V1?, yes, L2), by_deliveries(Dl?, L2?, De?, V2?, Av?, N1?, N2),
+    n_minus(Ag?, V3?, Xs), at_recipients(Xs?, N?, Of?, Pl?, V4?, Rq?, Fb?, Av?, Es?, Ds?, N2?, Ns).
+%% The agents Ys of the implication N are made voters, if the answer is no.
+procedure votes_unless(XB?, Constant?, XNames?, XVots?, XVots).
+votes_unless(yes, _, _, Ns, Ns?).
+votes_unless(no, N, Ys, Ns, Ms?) :- vot_add(Ns?, N?, [], Ys?, Ms).
+%% The agents of the implication that have the value X in the case.
+procedure of_agent(XOfs?, Constant?, XNames).
+of_agent([], _, []).
+of_agent([of(X, Ys)|_], Y, Ys?) :- X? =?= Y? | true.
+of_agent([_|Os], X, Ys?) :- otherwise | of_agent(Os?, X?, Ys).
 procedure voters_in(Constant?, XVots?, XNames).
 voters_in(_, [], []).
 voters_in(N, [vot(M, _, V)|_], V?) :- N? =?= M? | true.
@@ -1640,11 +1646,11 @@ ls_of([_|Ls], Xs, W, Ms?) :- otherwise | ls_of(Ls?, Xs?, W?, Ms).
 procedure ls_of1(XB?, XB?, XLit?, XLits?, XLits).
 ls_of1(A, W, L, Ms, [L?|Ms?]) :- A? =?= W? | true.
 ls_of1(_, _, _, Ms, Ms?) :- otherwise | true.
-%% The implications that add a delivery by which the implication at hand fails at a voter: Ls has what it adds, removes and forbids at its voters V.
-procedure by_deliveries(XDels?, XLits?, XDers?, XNames?, XNames?, XNames?, XNames).
+%% The recipients at which an implication adds a delivery by which the implication at hand fails at a voter: Ls has what it removes and forbids at its voters V.
+procedure by_deliveries(XDels?, XLits?, XDers?, XNames?, XNames?, XVots?, XVots).
 by_deliveries([], _, _, _, _, Ns, Ns?).
-by_deliveries([del(N, Ad, D)|Dl], Ls, De, V, Av, N0, Ns?) :- ground(Ls?), ground(De?), ground(V?), ground(Av?), ground(D?) |
-    touches(Ls?, D?, Av?, Ad?, A1), from_it(De?, D?, V?, A2), b_or(A1?, A2?, A3), b_not(A3?, A4), n_unless(A4?, N?, N0?, N1), by_deliveries(Dl?, Ls?, De?, V?, Av?, N1?, Ns).
+by_deliveries([del(N, Ad, D, Ys)|Dl], Ls, De, V, Av, N0, Ns?) :- ground(Ls?), ground(De?), ground(V?), ground(Av?), ground(D?) |
+    touches(Ls?, D?, Av?, Ad?, A1), from_it(De?, D?, V?, A2), b_or(A1?, A2?, A3), b_not(A3?, A4), votes_unless(A4?, N?, Ys?, N0?, N1), by_deliveries(Dl?, Ls?, De?, V?, Av?, N1?, Ns).
 procedure touches(XLits?, XLit?, XNames?, XNames?, XB).
 touches([], _, _, _, no).
 touches([L|Ls], D, Av, Ad, R?) :- ground(D?), ground(Av?), ground(Ad?) | meets(D?, L?, Av?, Ad?, F), touches1(F?, Ls?, D?, Av?, Ad?, R).
@@ -1655,12 +1661,15 @@ procedure from_it(XDers?, XLit?, XNames?, XB).
 from_it([], _, _, no).
 from_it([from(X, P)|De], pos(at(Y, P1, Ts)), V, R?) :- P? =?= P1?, ground(V?) | n_in(X?, V?, A), from_it(De?, pos(at(Y?, P1?, Ts?)), V?, B), b_or(A?, B?, R).
 from_it([_|De], D, V, R?) :- otherwise | from_it(De?, D?, V?, R).
-%% The implication passes at each of the recipients: it is plain there, and each atom that it requires or forbids there is found.
-procedure at_recipients(XNames?, XNames?, XNames?, XLits?, XLits?, XNames?, XChks?, XDecls?, XB).
-at_recipients([], _, _, _, _, _, _, _, yes).
-at_recipients([X|Xs], Pl, V, Rq, Fb, Av, Es, Ds, R?) :- ground(V?), ground(Rq?), ground(Fb?), ground(Av?), ground(Ds?) |
-    n_within([X?|Xs?], Pl?, A), n_twice(V?, V1, V2), l_twice(Rq?, R1, R2), l_twice(Fb?, F1, F2),
-    ls_of(R1?, V1?, yes, Rv0), ls_simple(Rv0?, Av?, Ds?, Rv), ls_of(R2?, V2?, no, Rr), ls_of(F1?, V?, yes, F3), ls_uncounted(F3?, Ds?, Fv), ls_of(F2?, V?, no, Fr),
+%% The recipients at which the implication N fails.  It passes at one if it is plain there, and each atom that it requires or forbids there is found.
+procedure at_recipients(XNames?, Constant?, XOfs?, XNames?, XNames?, XLits?, XLits?, XNames?, XChks?, XDecls?, XVots?, XVots).
+at_recipients([], _, _, _, _, _, _, _, _, _, Ns, Ns?).
+at_recipients([X|Xs], N, Of, Pl, V, Rq, Fb, Av, Es, Ds, N0, Ns?) :- ground(X?), ground(N?), ground(Of?), ground(Pl?), ground(V?), ground(Rq?), ground(Fb?), ground(Av?), ground(Es?), ground(Ds?) |
+    at_recipient(X?, Pl?, V?, Rq?, Fb?, Av?, Es?, Ds?, B), of_agent(Of?, X?, Ys), votes_unless(B?, N?, Ys?, N0?, N1), at_recipients(Xs?, N?, Of?, Pl?, V?, Rq?, Fb?, Av?, Es?, Ds?, N1?, Ns).
+procedure at_recipient(Constant?, XNames?, XNames?, XLits?, XLits?, XNames?, XChks?, XDecls?, XB).
+at_recipient(X, Pl, V, Rq, Fb, Av, Es, Ds, R?) :- ground(X?), ground(V?), ground(Rq?), ground(Fb?), ground(Av?), ground(Ds?) |
+    n_in(X?, Pl?, A),
+    ls_of(Rq?, V?, yes, Rv0), ls_simple(Rv0?, Av?, Ds?, Rv), ls_of(Rq?, [X?], yes, Rr), ls_of(Fb?, V?, yes, F3), ls_uncounted(F3?, Ds?, Fv), ls_of(Fb?, [X?], yes, Fr),
     passes(A?, Rr?, Rv?, Fr?, Fv?, Av?, Es?, R).
 %% The atoms that may rest on another.
 procedure ls_simple(XLits?, XNames?, XDecls?, XLits).
@@ -1747,24 +1756,22 @@ carried([_|_], [], _, V, V?).
 %% Step 2: the deliveries, of the implications with new variables.
 procedure deliveries(XChks?, XVots?, XDels).
 deliveries([], _, []).
-deliveries([chk(N, _, Av, Ad, _, _, _, _, _, _, Of)|Es], Vt, Dl?) :- ground(Vt?), ground(N?) |
-    voters_in(N?, Vt?, Vn), of_voters(Of?, Vn?, V), ls_of(Ad?, V?, no, Ls), deliveries(Es?, Vt?, D1), dels(Ls?, N?, Av?, D1?, Dl).
-procedure dels(XLits?, Constant?, XNames?, XDels?, XDels).
-dels([], _, _, Dl, Dl?).
-dels([L|Ls], N, Av, Dl, [del(N?, Av?, L?)|Dm?]) :- ground(N?), ground(Av?) | dels(Ls?, N?, Av?, Dl?, Dm).
+deliveries([chk(N, _, Av, Ad, _, _, _, _, _, _, Of)|Es], Vt, Dl?) :- ground(Vt?), ground(N?), ground(Of?) |
+    voters_in(N?, Vt?, Vn), of_voters(Of?, Vn?, V), ls_of(Ad?, V?, no, Ls), deliveries(Es?, Vt?, D1), dels(Ls?, N?, Av?, Of?, D1?, Dl).
+procedure dels(XLits?, Constant?, XNames?, XOfs?, XDels?, XDels).
+dels([], _, _, _, Dl, Dl?).
+dels([pos(at(X, P, Ts))|Ls], N, Av, Of, Dl, [del(N?, Av?, pos(at(X?, P?, Ts?)), Ys?)|Dm?]) :- ground(N?), ground(Av?), ground(Of?), ground(X?) | of_agent(Of?, X?, Ys), dels(Ls?, N?, Av?, Of?, Dl?, Dm).
+dels([_|Ls], N, Av, Of, Dl, Dm?) :- otherwise | dels(Ls?, N?, Av?, Of?, Dl?, Dm).
 %% Steps 3 and 4.
 procedure settle(XVots?, XChks?, XChks?, XTwinss?, XDecls?, XVots).
 settle(Vt, Cs, Es, Ts, Ds, Vu?) :- ground(Vt?), ground(Cs?), ground(Es?), ground(Ts?), ground(Ds?) |
     deliveries(Es?, Vt?, Dl), failing(Cs?, Es?, Vt?, Dl?, Ds?, Ns), settle1(Ns?, Vt?, Cs?, Es?, Ts?, Ds?, Vu).
-procedure settle1(XNames?, XVots?, XChks?, XChks?, XTwinss?, XDecls?, XVots).
+procedure settle1(XVots?, XVots?, XChks?, XChks?, XTwinss?, XDecls?, XVots).
 settle1([], Vt, _, _, _, _, Vt?).
-settle1([N|Ns], Vt, Cs, Es, Ts, Ds, Vu?) :- ground(Ts?) | all_vote(Vt?, [N?|Ns?], V1), share(V1?, Ts?, V2), settle(V2?, Cs?, Es?, Ts?, Ds?, Vu).
-procedure all_vote(XVots?, XNames?, XVots).
-all_vote([], _, []).
-all_vote([vot(N, Ag, V)|Vt], Ns, [vot(N?, Ag?, V1?)|Vu?]) :- ground(Ns?), ground(N?), ground(Ag?) | n_in(N?, Ns?, A), n_choose(A?, Ag?, V?, V1), all_vote(Vt?, Ns?, Vu).
-procedure n_choose(XB?, XNames?, XNames?, XNames).
-n_choose(yes, Xs, _, Xs?).
-n_choose(no, _, Ys, Ys?).
+settle1([N|Ns], Vt, Cs, Es, Ts, Ds, Vu?) :- ground(Ts?) | vots_added([N?|Ns?], Vt?, V1), share(V1?, Ts?, V2), settle(V2?, Cs?, Es?, Ts?, Ds?, Vu).
+procedure vots_added(XVots?, XVots?, XVots).
+vots_added([], Vt, Vt?).
+vots_added([vot(N, _, V)|Ns], Vt, Vu?) :- vot_add(Vt?, N?, [], V?, V1), vots_added(Ns?, V1?, Vu).
 procedure others(XVots?, XRecs).
 others([], []).
 others([vot(N, Ag, V)|Vt], Rs?) :- n_minus(Ag?, V?, Xs), others(Vt?, R1), recs(Xs?, N?, R1?, Rs).
@@ -1788,6 +1795,17 @@ found_3(Cs, V0, Ts, Ds, Rs?) :- ground(Cs?), ground(Ts?) |
     renamed(Cs?, Es), share(V0?, Ts?, V1), settle(V1?, Cs?, Es?, Ts?, Ds?, V2), others(V2?, Rs).
 exported procedure voters(XSet?).
 voters(S) :- found(S?, Rs), send_to_user(Rs?).
+%% voters_by(S, As): the same, where As has the primitive predicates that the algorithms of computable predicates read.  A predicate that As does not have may read each that S names for it.
+exported procedure voters_by(XSet?, XOfs?).
+voters_by(set(Ds, Cs), As) :- ground(As?) | read_by(Ds?, As?, D1), voters(set(D1?, Cs?)).
+procedure read_by(XDecls?, XOfs?, XDecls).
+read_by([], _, []).
+read_by([computable(P, Ms, Ts, Ps)|Ds], As, [computable(P?, Ms?, Ts?, Qs?)|Es?]) :- ground(P?), ground(As?) | own_name(P?, P1), reads_in(As?, P1?, Ps?, Qs), read_by(Ds?, As?, Es).
+read_by([D|Ds], As, [D?|Es?]) :- otherwise | read_by(Ds?, As?, Es).
+procedure reads_in(XOfs?, Constant?, XNames?, XNames).
+reads_in([], _, Ps, Ps?).
+reads_in([of(P, Qs)|_], Q, _, Qs?) :- P? =?= Q? | true.
+reads_in([_|As], Q, Ps, Qs?) :- otherwise | reads_in(As?, Q?, Ps?, Qs).
 %% The mapping, with the voters that the check finds.
 exported procedure cvgi(XSet?).
 cvgi(S) :- ground(S?) | found(S?, Rs), mapping(S?, Rs?, Os), send_to_user(Os?).
