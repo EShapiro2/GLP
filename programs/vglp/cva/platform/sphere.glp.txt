@@ -8,11 +8,11 @@ Service_of   ::= rendezvous(Key, String) ; directory(Key, String).
 %% The acts after it.  chooses(Q): the holder of a new phone chooses the person of the key Q, who then may create the agent of the phone.  refresh: the runtime started the program again, or the screen is empty.  position(Lat, Long): the phone is there now, in millionths of a degree.
 Sphere_act   ::= Tap ; chooses(Key) ; open_place ; close_place ; refresh ; position(Integer, Integer).
 Sphere_in    ::= [] ; [Sphere_start | Stream(Sphere_act)].
-%% The program tells the person what the app shows, the key and the kind of the agent, whether the place is open, and whom the holder of a new phone chose.
+%% The program tells the person what the app shows, the key and the kind of the agent, whether the place is open, whom the holder of a new phone chose, and the agents whose phones have another contract.
 Place_is     ::= open ; closed.
-Told         ::= Deed_a ; me(Key, Kind) ; place(Place_is) ; chose(Key).
-%% What the phones send each other: a message of an agent; the key of a new phone, to the person whom its holder chose; and the key of a person with the place where the person is and whether a contract of the person names it, to the phones that are near, since a message of the network names only its receiver; the card of an agent, which the agent signed; and a permission to ask a rendezvous server for the address of the phone.  What a phone sends a rendezvous server, with its answer, and the notice of the server (GNA, Section 6, "Reconnection").
-Talk         ::= agent(Wire) ; new_phone(Key) ; is_at(Key, Value, YesNo) ; card(SignedTerm) ; permits(SignedTerm)
+Told         ::= Deed_a ; me(Key, Kind) ; place(Place_is) ; chose(Key) ; other_contracts(Keys_s).
+%% What the phones send each other: a message of an agent, with its sender; the signed undertaking of an agent; the key of a new phone, to the person whom its holder chose; and the key of a person with the place where the person is and whether a contract of the person names it, to the phones that are near, since a message of the network names only its receiver; the card of an agent, which the agent signed; and a permission to ask a rendezvous server for the address of the phone.  What a phone sends a rendezvous server, with its answer, and the notice of the server (GNA, Section 6, "Reconnection").
+Talk         ::= agent(Key, Wire) ; proof(Undertaking, SignedTerm) ; new_phone(Key) ; is_at(Key, Value, YesNo) ; card(SignedTerm) ; permits(SignedTerm)
                ; reach(Key, SignedTerm, Reached?) ; withdraw(Key, SignedTerm, Withdrawn?) ; punch(Key, String).
 Reached      ::= punch(Key, String) ; rejected.
 Withdrawn    ::= withdrawn ; rejected.
@@ -27,13 +27,12 @@ sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?), groun
     declare(trust(pan, closed)), declare(trust(lan, closed)), declare(nearby(pan, Pan)), declare(nearby(lan, Lan)),
     near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X0), near_carded(X0?, X1, E1), here_events(X1?, Z1),
     now(T), Sd := T? mod 1000003, clock(X2, R1), here_events(X2?, Z2), first_place(Kd?, As?, A1),
-    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), cards_in(N?, N4, E2), talks_in(N4?, I1, X4, F1), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), places(Y5?, Me?, Kd?, here(none, [], [], 0, Sd?, none, []), Xs, O5),
-    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, S0), deeds_carded(D0?, D1, E3), names_places(D1?, [], Ds, X5), nets_carded(O2?, O10, E4), talks_out(O10?, O3), merge(O1?, O3?, O4), merge(O4?, O9?, P1), merge(P1?, O11?, P3), merge(P3?, O14?, P2), to_peers(P2?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, O13), merge(O13?, O12?, Out), send_to_net(Out?),
-    declare(reachable(Rc)), declare(public_address(Pa)), far_reach(Rc?, F2, R2), merge(R1?, R2?, Rs), far_address(Pa?, F3), merge(F1?, F2?, F4), merge(F3?, F5?, F6), merge(F4?, F6?, F7),
-    by_contract(Me?, F7?, F8, S0?, Sh, X6, O14), merge(Y4?, X6?, Y5),
+    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), cards_in(N?, N4, E2), talks_in(N4?, V1, X4, F1), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), merge(Y4?, X6?, Y5), places(Y5?, Me?, Kd?, here(none, [], [], 0, Sd?, none, []), Xs, O5),
+    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, Sh), deeds_carded(D0?, D1, E3), names_places(D1?, [], Ds, X5), nets_carded(O2?, O10, E4), talks_out(O10?, V2), undertook(Sh?, Me?, Sh1, V3), merge(V1?, V2?, V4), merge(V3?, V4?, V5), own_proof(new, Me?, Pf), undertakings(V5?, un(Me?, Pf?, [Me?], [proved(Me?, undertaken)], []), I1, O3, L6), merge(O1?, O3?, O4), merge(O4?, O9?, P1), merge(P1?, O11?, P3), merge(P3?, O14?, P2), to_peers(P2?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, O13), merge(O13?, O12?, Out), send_to_net(Out?),
+    declare(reachable(Rc)), declare(public_address(Pa)), far_reach(Rc?, F2, R2), merge(R1?, R3?, R4), merge(R4?, R2?, Rs), far_address(Pa?, F3), merge(F1?, F2?, F4), merge(F3?, F5?, F6), merge(F4?, F6?, F7), by_contract(Me?, F7?, F8, Sh2?, Sh3, X6, O14),
     far(Me?, Ss?, [Me?], [], [], [], F8?, O9, O8),
-    shows_carded(Sh?, E5), merge(E1?, E2?, E6), merge(E3?, E4?, E7), merge(E5?, E6?, E8), merge(E7?, E8?, Es), cards(Es?, carding(Me?, Kd?, [], [], none, [], [], [], [], []), O11, O12, L4),
-    deeds_shown(Ds?, Kd?, L2, F5), merge(L1?, L2?, L5), merge(L4?, L5?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], [web_pages([])], [], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
+    dues(Du), due_states(Sh1?, Du?, Sh2, W1), merge(W1?, W2?, W3), dues(Dv), due_wakes(W3?, Me?, Dv?, [], [], unbound, W2, R3), shows_carded(Sh3?, E5), merge(E1?, E2?, E6), merge(E3?, E4?, E7), merge(E5?, E6?, E8), merge(E7?, E8?, Es), cards(Es?, carding(Me?, Kd?, [], [], none, [], [], [], [], []), O11, O12, L4),
+    deeds_shown(Ds?, Kd?, L2, F5), merge(L1?, L2?, L5), merge(L4?, L5?, L7), merge(L6?, L7?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], [web_pages([])], [], [], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
 %% The networking layer has a session with each rendezvous server.
 procedure declares_services(List(Service_of)?).
 declares_services([]).
@@ -241,6 +240,38 @@ clock_at(M, [minute(M?)|Xs?], [R?|Rs?]) :- integer(M?) | as_shown([upto(time, []
 procedure clock_next(Number?, Stream(Event), Shown_s).
 clock_next(U, Xs?, Rs?) :- wait_until(U?) | clock(Xs, Rs).
 
+%% The app and the machine read a minute as it begins.  An atom that is due at another time, as a link that has expired, is found then: the machine reports its clock to the agent at the first time at which an atom is due.
+%% The state of the agent after each act, if a contract has an atom that is due at a time.
+Due_ev       ::= state(Store) ; woke(Integer).
+procedure due_states(Shows?, Dues?, Shows, Stream(Due_ev)).
+due_states([], _, [], []).
+due_states(Sh, [], Sh?, []).
+due_states([now(A, st(W, St, P, As, C))|Sh], [D|Ds], [now(A?, st(W?, St?, P?, As?, C?))|S1?], [state(St?)|Es?]) :- ground(St?) | due_states(Sh?, [D?|Ds?], S1, Es).
+due_states([X|Sh], [D|Ds], [X?|S1?], Es?) :- otherwise | due_states(Sh?, [D?|Ds?], S1, Es).
+%% due_wakes(Es, Me, Ds, St, Fs, U, Ws, Rs): the state, the atoms that were due when the machine last looked, the time at which it looks again, those wakings, and the reports.
+procedure due_wakes(Stream(Due_ev)?, Key?, Dues?, Store?, Report?, Bound?, Stream(Due_ev), Shown_s).
+due_wakes([], _, _, _, _, _, [], []).
+due_wakes([state(S)|Es], Me, Ds, St, Fs, U, Ws?, Rs?) :- S? =?= St?, ground(St?) | due_wakes(Es?, Me?, Ds?, St?, Fs?, U?, Ws, Rs).
+due_wakes([state(S)|Es], Me, Ds, _, Fs, U, Ws?, Rs?) :- otherwise | due_looks(Es?, Me?, Ds?, S?, Fs?, U?, Ws, Rs).
+due_wakes([woke(_)|Es], Me, Ds, St, Fs, _, Ws?, Rs?) :- due_looks(Es?, Me?, Ds?, St?, Fs?, unbound, Ws, Rs).
+procedure due_looks(Stream(Due_ev)?, Key?, Dues?, Store?, Report?, Bound?, Stream(Due_ev), Shown_s).
+due_looks(Es, Me, Ds, St, Fs, U, Ws?, Rs?) :- ground(Me?), ground(Ds?), ground(St?) |
+    now(T), due_now(T?, Ds?, Me?, St?, F1, U1, T1), due_tells(F1?, Fs?, T1?, F2, Rs, R1?), due_waits(U1?, U?, U2, Ws, W1?), due_wakes(Es?, Me?, Ds?, St?, F2?, U2?, W1, R1).
+procedure due_now(Integer?, Dues?, Key?, Store?, Report, Bound, Integer).
+due_now(T, Ds, Me, St, Fs?, U?, T?) :- integer(T?) | dues_at(at_clock(T?), Ds?, Me?, St?, [], Fs, U).
+%% The machine reports its clock if other atoms are due than when it last looked.
+procedure due_tells(Report?, Report?, Integer?, Report, Shown_s, Shown_s?).
+due_tells([], _, _, [], Rs?, Rs).
+due_tells([F|Fs], Gs, _, Gs?, Rs?, Rs) :- [F?|Fs?] =?= Gs?, ground(Gs?) | true.
+due_tells([F|Fs], _, T, [F?|Fs?], [R?|Rs?], Rs) :- otherwise | as_shown([reach(clock(T?))], R).
+%% A waking that is no more needed does no harm.
+procedure due_waits(Bound?, Bound?, Bound, Stream(Due_ev), Stream(Due_ev)?).
+due_waits(unbound, U, U?, Ws?, Ws).
+due_waits(bound(A), U, U?, Ws?, Ws) :- bound(A?) =?= U?, ground(U?) | true.
+due_waits(bound(A), _, bound(A?), Ws?, W0) :- otherwise, integer(A?) | wakes_at(A?, W1), merge(W1?, W0?, Ws).
+procedure wakes_at(Integer?, Stream(Due_ev)).
+wakes_at(T, [woke(T?)]) :- integer(T?), wait_until(T?) | true.
+
 %% --- The acts of the person -------------------------------------------------
 %% sphere_acts(As, Me, Kind, Xs, Ls, Os): the events of the app, what the person is told, and the messages.  A phone is chosen for once, so the kind is then that of a person.
 Telling      ::= tell(Told) ; again.
@@ -260,9 +291,10 @@ sphere_acts([position(A, B)|As], Me, Kd, [position(A?, B?)|Xs?], Ls?, Os?) :- sp
 
 %% --- The network ------------------------------------------------------------
 %% Each message of an agent goes by Cold-call to the agent that it names.  The networking layer has a session with a phone that is not near, or whose place is closed, only if the program declared its key.
-procedure talks_in(Stream(NetMsg(Talk))?, Nets, Stream(Here_ev), Stream(Far_event)).
+procedure talks_in(Stream(NetMsg(Talk))?, Stream(Und_ev), Stream(Here_ev), Stream(Far_event)).
 talks_in([], [], [], []).
-talks_in([msg(Q, agent(W))|Ms], [msg(Q?, W?)|Ns?], Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(Q, agent(K, W))|Ms], [from(K?, msg(Q?, W?))|Ns?], Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(_, proof(U, P))|Ms], [proves(U?, P?)|Ns?], Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
 talks_in([msg(_, new_phone(K))|Ms], Ns?, [key(K?)|Xs?], Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
 talks_in([msg(_, is_at(Q, P, B))|Ms], Ns?, [is_at(Q?, P?, B?)|Xs?], Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
 talks_in([msg(_, permits(P))|Ms], Ns?, Xs?, [permits(P?)|Fs?]) :- talks_in(Ms?, Ns, Xs, Fs).
@@ -271,9 +303,9 @@ talks_in([msg(_, reach(_, _, rejected))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns,
 talks_in([msg(_, withdraw(_, _, rejected))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
 %% The cards were taken before, by cards_in.
 talks_in([msg(_, card(_))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
-procedure talks_out(Nets?, Stream(NetMsg(Talk))).
+procedure talks_out(Nets?, Stream(Und_ev)).
 talks_out([], []).
-talks_out([msg(Q, W)|Ns], [msg(Q?, agent(W?))|Ms?]) :- string(Q?) | talks_out(Ns?, Ms).
+talks_out([msg(Q, W)|Ns], [to(Q?, W?)|Es?]) :- string(Q?) | talks_out(Ns?, Es).
 Keys_s       ::= [] ; [Key | Keys_s].
 procedure to_peers(Stream(NetMsg(Talk))?, Keys_s?, Stream(NetMsg(Talk))).
 to_peers([], _, []).
@@ -286,6 +318,139 @@ procedure peer_there(Keys_s?, Key?, YesNo).
 peer_there([], _, no).
 peer_there([K|_], Q, yes) :- K? =?= Q? | true.
 peer_there([_|Ks], Q, A?) :- otherwise | peer_there(Ks?, Q?, A).
+
+%% --- The signed undertaking --------------------------------------------------
+%% GSA, Section 5: "When two parties come to know each other, each sends the other their signed undertaking, before any other act between them."
+%% undertaken(K, Hs): the agent K has undertaken the contract whose text has a hash of Hs.  new(K, Hs): K has the program of that contract, and has undertaken nothing yet.  K signs the term, which goes to each agent before the first message of K to it, and again once K has undertaken.  An agent that gets the proof of another and sent it none sends its own.
+%% The messages of an agent wait, in their order, until its proof comes.  Of an agent that is new only the votes pass, as on the act by which it undertakes, and no message once the phone has sent it a commit, until it proves that it has undertaken.  The messages of an agent with another contract are dropped, and the person is told of it.
+Hashes       ::= [] ; [Constant | Hashes].
+Undertaking  ::= undertaken(Key, Hashes) ; new(Key, Hashes).
+Proved_as    ::= undertaken ; new ; differs ; unknown.
+Proved       ::= proved(Key, Proved_as).
+Proveds      ::= [] ; [Proved | Proveds].
+Held         ::= held(Key, Net).
+Helds        ::= [] ; [Held | Helds].
+%% A message to an agent, and one of an agent; the proof of an agent; and the proof of the agent itself once it has undertaken.
+Und_ev       ::= to(Key, Wire) ; from(Key, Net) ; proves(Undertaking, SignedTerm) ; shows(Talk).
+%% un(Me, P, Se, Ps, Hs): the proof of the agent, whom it was sent to, what the others proved, and the messages that wait.
+Undertakings ::= un(Key, Talk, Keys_s, Proveds, Helds).
+procedure undertakings(Stream(Und_ev)?, Undertakings?, Nets, Stream(NetMsg(Talk)), Stream(Telling)).
+undertakings([], _, [], [], []).
+undertakings([to(Q, W)|Es], un(Me, P, Se, Ps, Hs), Ns?, Os?, Ls?) :- ground(Q?), ground(W?), ground(Me?), ground(P?), ground(Se?) |
+    peer_there(Se?, Q?, A), proves_to(A?, Q?, P?, Se?, S1, Os, [msg(Q?, agent(Me?, W?))|O1?]), commits_to(W?, Q?, Ps?, P1), undertakings(Es?, un(Me?, P?, S1?, P1?, Hs?), Ns, O1, Ls).
+undertakings([from(K, M)|Es], un(Me, P, Se, Ps, Hs), Ns?, Os?, Ls?) :- ground(K?), ground(M?), ground(Ps?) |
+    proved_is(Ps?, K?, A), may_pass(A?, M?, B), passes(B?, K?, M?, Hs?, H1, Ns, N1?), undertakings(Es?, un(Me?, P?, Se?, Ps?, H1?), N1, Os, Ls).
+undertakings([shows(P)|Es], un(Me, _, Se, Ps, Hs), Ns?, Os?, Ls?) :- ground(P?), ground(Se?), ground(Me?) |
+    keys_less(Se?, Me?, S1), proof_each(S1?, P?, Os, O1?), undertakings(Es?, un(Me?, P?, Se?, Ps?, Hs?), Ns, O1, Ls).
+undertakings([proves(U, P)|Es], S, Ns?, Os?, Ls?) :- ground(U?) |
+    signature(P?, Sg), contract_texts(Ts), proof_as(Sg?, U?, Ts?, A), proof_of(U?, K), proof_came(A?, K?, Es?, S?, Ns, Os, Ls).
+%% A proof that its agent did not sign is no proof.
+procedure proof_came(Proved_as?, Key?, Stream(Und_ev)?, Undertakings?, Nets, Stream(NetMsg(Talk)), Stream(Telling)).
+proof_came(unknown, _, Es, S, Ns?, Os?, Ls?) :- undertakings(Es?, S?, Ns, Os, Ls).
+proof_came(A, K, Es, un(Me, P, Se, Ps, Hs), Ns?, Os?, Ls?) :- otherwise, ground(K?), ground(P?), ground(Se?), ground(Ps?) |
+    proved_with(Ps?, K?, A?, P1), proveds_twice(P1?, P2, P3), differing(Ps?, D0), differing(P2?, D1), tells_differing(D0?, D1?, Ls, L1?),
+    held_back(Hs?, K?, H1, E1, Es?), peer_there(Se?, K?, B), proves_to(B?, K?, P?, Se?, S1, Os, O1?), undertakings(E1?, un(Me?, P?, S1?, P3?, H1?), Ns, O1, L1).
+procedure proveds_twice(Proveds?, Proveds, Proveds).
+proveds_twice(P, P?, P?) :- ground(P?) | true.
+procedure proves_to(YesNo?, Key?, Talk?, Keys_s?, Keys_s, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+proves_to(yes, _, _, Se, Se?, Os?, Os).
+proves_to(no, Q, P, Se, [Q?|Se?], [msg(Q?, P?)|Os?], Os) :- string(Q?) | true.
+procedure proof_each(Keys_s?, Talk?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+proof_each([], _, Os?, Os).
+proof_each([K|Ks], P, [msg(K?, P?)|Os?], O1) :- ground(P?), string(K?) | proof_each(Ks?, P?, Os, O1?).
+procedure commits_to(Wire?, Key?, Proveds?, Proveds).
+commits_to(protocol(commit(_, _)), Q, Ps, P1?) :- no_more_new(Ps?, Q?, P1).
+commits_to(_, _, Ps, Ps?) :- otherwise | true.
+procedure no_more_new(Proveds?, Key?, Proveds).
+no_more_new([], _, []).
+no_more_new([proved(K, new)|Ps], Q, Ps?) :- K? =?= Q? | true.
+no_more_new([P|Ps], Q, [P?|Rs?]) :- otherwise | no_more_new(Ps?, Q?, Rs).
+procedure proved_is(Proveds?, Key?, Proved_as).
+proved_is([], _, unknown).
+proved_is([proved(K, A)|_], Q, A?) :- K? =?= Q? | true.
+proved_is([_|Ps], Q, A?) :- otherwise | proved_is(Ps?, Q?, A).
+%% An agent that has undertaken is new no more.
+procedure proved_with(Proveds?, Key?, Proved_as?, Proveds).
+proved_with([], K, A, [proved(K?, A?)]).
+proved_with([proved(K, undertaken)|Ps], Q, new, [proved(K?, undertaken)|Ps?]) :- K? =?= Q? | true.
+proved_with([proved(K, B)|Ps], Q, A, Rs?) :- otherwise, ground(K?), ground(Q?) | same_key(K?, Q?, C), proved_with_1(C?, proved(K?, B?), Ps?, Q?, A?, Rs).
+procedure proved_with_1(YesNo?, Proved?, Proveds?, Key?, Proved_as?, Proveds).
+proved_with_1(yes, _, Ps, Q, A, [proved(Q?, A?)|Ps?]).
+proved_with_1(no, P, Ps, Q, A, [P?|Rs?]) :- proved_with(Ps?, Q?, A?, Rs).
+procedure same_key(Key?, Key?, YesNo).
+same_key(K, Q, yes) :- K? =?= Q? | true.
+same_key(K, Q, no) :- K? =?\= Q? | true.
+Passing      ::= passes ; waits ; drops.
+procedure may_pass(Proved_as?, Net?, Passing).
+may_pass(undertaken, _, passes).
+may_pass(differs, _, drops).
+may_pass(new, msg(_, protocol(L)), B?) :- new_may(L?, B).
+may_pass(_, _, waits) :- otherwise | true.
+procedure new_may(Msg?, Passing).
+new_may(att(_, _, _), waits).
+new_may(commit(_, _), waits).
+new_may(_, passes) :- otherwise | true.
+procedure passes(Passing?, Key?, Net?, Helds?, Helds, Nets, Nets?).
+passes(passes, _, M, Hs, Hs?, [M?|Ns?], Ns).
+passes(drops, _, _, Hs, Hs?, Ns?, Ns).
+passes(waits, K, M, Hs, H1?, Ns?, Ns) :- held_last(Hs?, held(K?, M?), H1).
+procedure held_last(Helds?, Held?, Helds).
+held_last([], H, [H?]).
+held_last([G|Hs], H, [G?|Rs?]) :- held_last(Hs?, H?, Rs).
+%% held_back(Hs, K, H1, Es, E1): the messages of K that wait are read again, before the others of the stream.
+procedure held_back(Helds?, Key?, Helds, Stream(Und_ev), Stream(Und_ev)?).
+held_back([], _, [], Es?, Es).
+held_back([held(K, M)|Hs], Q, H1?, [from(K?, M?)|Es?], E1) :- K? =?= Q?, ground(Q?) | held_back(Hs?, Q?, H1, Es, E1?).
+held_back([H|Hs], Q, [H?|H1?], Es?, E1) :- otherwise | held_back(Hs?, Q?, H1, Es, E1?).
+procedure differing(Proveds?, Keys_s).
+differing([], []).
+differing([proved(K, differs)|Ps], [K?|Ks?]) :- differing(Ps?, Ks).
+differing([_|Ps], Ks?) :- otherwise | differing(Ps?, Ks).
+procedure tells_differing(Keys_s?, Keys_s?, Stream(Telling), Stream(Telling)?).
+tells_differing(D0, D1, Ls?, Ls) :- D0? =?= D1? | true.
+tells_differing(_, D1, [tell(other_contracts(D1?))|Ls?], Ls) :- otherwise | true.
+%% What the signature of the agent on its proof shows: the two agree on a contract if they share a hash.
+procedure proof_as(Signature?, Undertaking?, Hashes?, Proved_as).
+proof_as(signed(S, _, T), U, Ts, A?) :- T? =?= U?, ground(U?) | proof_of(U?, K), same_key(S?, K?, B), proof_as_1(B?, U?, Ts?, A).
+proof_as(_, _, _, unknown) :- otherwise | true.
+procedure proof_as_1(YesNo?, Undertaking?, Hashes?, Proved_as).
+proof_as_1(no, _, _, unknown).
+proof_as_1(yes, undertaken(_, Hs), Ts, A?) :- shares(Hs?, Ts?, B), shared_as(B?, undertaken, A).
+proof_as_1(yes, new(_, Hs), Ts, A?) :- shares(Hs?, Ts?, B), shared_as(B?, new, A).
+procedure shared_as(YesNo?, Proved_as?, Proved_as).
+shared_as(yes, A, A?).
+shared_as(no, _, differs).
+procedure shares(Hashes?, Hashes?, YesNo).
+shares([], _, no).
+shares([H|Hs], Ts, B?) :- ground(Ts?) | has_hash(Ts?, H?, A), shares_1(A?, Hs?, Ts?, B).
+procedure shares_1(YesNo?, Hashes?, Hashes?, YesNo).
+shares_1(yes, _, _, yes).
+shares_1(no, Hs, Ts, B?) :- shares(Hs?, Ts?, B).
+procedure has_hash(Hashes?, Constant?, YesNo).
+has_hash([], _, no).
+has_hash([T|_], H, yes) :- T? =?= H? | true.
+has_hash([_|Ts], H, B?) :- otherwise | has_hash(Ts?, H?, B).
+procedure proof_of(Undertaking?, Key).
+proof_of(undertaken(K, _), K?).
+proof_of(new(K, _), K?).
+%% The proof of the agent itself, over the hashes that sphere.sh prints.
+procedure own_proof(Proved_as?, Key?, Talk).
+own_proof(undertaken, Me, P?) :- contract_texts(Hs), signs_proof(undertaken(Me?, Hs?), P).
+own_proof(A, Me, P?) :- A? =?\= undertaken | contract_texts(Hs), signs_proof(new(Me?, Hs?), P).
+procedure signs_proof(Undertaking?, Talk).
+signs_proof(U, proof(U?, P?)) :- ground(U?) | self_key(Sk), sign(U?, Sk?, P).
+%% undertook(Sh, Me, S1, Es): the shows of the agent goal pass, and by the first state in which the agent has undertaken, it shows its proof.
+procedure undertook(Shows?, Key?, Shows, Stream(Und_ev)).
+undertook([], _, [], []).
+undertook([now(A, st(W, St, P, As, C))|Sh], Me, [now(A?, st(W?, St?, P?, As?, C?))|S1?], Es?) :- ground(W?), ground(St?) | undertook_in(W?, St?, B), undertook_1(B?, Sh?, Me?, S1, Es).
+undertook([X|Sh], Me, [X?|S1?], Es?) :- otherwise | undertook(Sh?, Me?, S1, Es).
+procedure undertook_1(YesNo?, Shows?, Key?, Shows, Stream(Und_ev)).
+undertook_1(yes, Sh, Me, Sh?, [shows(P?)]) :- own_proof(undertaken, Me?, P).
+undertook_1(no, Sh, Me, S1?, Es?) :- undertook(Sh?, Me?, S1, Es).
+%% A person undertakes the contract at the first act of the app, and another agent by an act of the contract.
+procedure undertook_in(Owner?, Store?, YesNo).
+undertook_in(who(_, is_person, U), _, U?).
+undertook_in(who(_, Kd, _), St, B?) :- Kd? =?\= is_person | rows(undertook, St?, Rs), some_row(Rs?, B).
 
 %% --- The cards ---------------------------------------------------------------
 %% The card of an agent is card(K, Name, N, W), which the agent signed: its key, its public name by the line "Card" of the implementation pragmas, a number, the largest of its latest card, and whether it is a ward.
@@ -664,25 +829,26 @@ procedure keys_of(Agents?, Keys_s).
 keys_of([], []).
 keys_of([A|As], [A?|Ks?]) :- string(A?) | keys_of(As?, Ks).
 keys_of([_|As], Ks?) :- otherwise | keys_of(As?, Ks).
-%% last(Me, Look, Place, Chosen, Texts, Web, Screen, Names): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
+%% last(Me, Look, Place, Chosen, Texts, Web, Screen, Names, Others): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
 Tolds        ::= [] ; [Told | Tolds].
-Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds, Tolds, Tolds).
+Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds, Tolds, Tolds, Tolds).
 procedure tells_person(Stream(Telling)?, Last?, Stream(Told)).
 tells_person([], _, []).
 tells_person([again|Ls], L, Us?) :- ground(L?) | told_again(L?, U1?, Us), tells_person(Ls?, L?, U1).
 tells_person([tell(T)|Ls], L, [T?|Us?]) :- ground(T?) | told_last(T?, L?, L1), tells_person(Ls?, L1?, Us).
 procedure told_last(Told?, Last?, Last).
-told_last(look(S, V), last(M, _, P, C, X, W, Sc, Nm), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?, Nm?)).
-told_last(place(P), last(M, K, _, C, X, W, Sc, Nm), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?)).
-told_last(chose(Q), last(M, K, P, _, X, W, Sc, Nm), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?, Nm?)).
-told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc, Nm), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?, Nm?)).
-told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, W, _, Nm), last(M?, K?, P?, C?, [], W?, [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?)).
-told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, W, _, Nm), last(M?, K?, P?, C?, X?, W?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?)).
-told_last(web_pages(Vs), last(M, K, P, C, X, _, Sc, Nm), last(M?, K?, P?, C?, X?, [web_pages(Vs?)], Sc?, Nm?)).
-told_last(names(Ks), last(M, K, P, C, X, W, Sc, _), last(M?, K?, P?, C?, X?, W?, Sc?, [names(Ks?)])).
+told_last(look(S, V), last(M, _, P, C, X, W, Sc, Nm, Ot), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?, Nm?, Ot?)).
+told_last(place(P), last(M, K, _, C, X, W, Sc, Nm, Ot), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?, Ot?)).
+told_last(chose(Q), last(M, K, P, _, X, W, Sc, Nm, Ot), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?, Nm?, Ot?)).
+told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc, Nm, Ot), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?, Nm?, Ot?)).
+told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, W, _, Nm, Ot), last(M?, K?, P?, C?, [], W?, [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?, Ot?)).
+told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, W, _, Nm, Ot), last(M?, K?, P?, C?, X?, W?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?, Ot?)).
+told_last(web_pages(Vs), last(M, K, P, C, X, _, Sc, Nm, Ot), last(M?, K?, P?, C?, X?, [web_pages(Vs?)], Sc?, Nm?, Ot?)).
+told_last(names(Ks), last(M, K, P, C, X, W, Sc, _, Ot), last(M?, K?, P?, C?, X?, W?, Sc?, [names(Ks?)], Ot?)).
+told_last(other_contracts(Ks), last(M, K, P, C, X, W, Sc, Nm, _), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?, [other_contracts(Ks?)])).
 told_last(_, L, L?) :- otherwise | true.
 procedure told_again(Last?, Stream(Told)?, Stream(Told)).
-told_again(last(M, K, P, C, X, W, Sc, Nm), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(W?, U5?, U4), tolds_before(Sc?, U6?, U5), tolds_before(Nm?, Us?, U6).
+told_again(last(M, K, P, C, X, W, Sc, Nm, Ot), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(W?, U5?, U4), tolds_before(Sc?, U6?, U5), tolds_before(Nm?, U7?, U6), tolds_before(Ot?, Us?, U7).
 procedure tolds_before(Tolds?, Stream(Told)?, Stream(Told)).
 tolds_before([], Us, Us?).
 tolds_before([T|Ts], Us, [T?|Vs?]) :- tolds_before(Ts?, Us?, Vs).

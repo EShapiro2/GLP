@@ -33,23 +33,23 @@ finders_of([], _, _, []).
 finders_of([P|Ps], Es, Hs, Fs?) :- ground(P?), ground(Es?), ground(Hs?) | own_name(P?, P1), term_to_string(P1?, S), string_concat(['finds_', S?], Q), finders_in(Es?, Hs?, P1?, Q?, F1?, Fs), finders_of(Ps?, Es?, Hs?, F1).
 procedure finders_in(XExports?, Heirs?, Constant?, Constant?, Finders?, Finders).
 finders_in([], _, _, _, Fs, Fs?).
-finders_in([export(M, Q, 4)|Es], Hs, P, R, F0, Fs?) :- Q? =?= R?, ground(Hs?), ground(P?) | heir_of(Hs?, M?, A, M1, _), finder_add(A?, P?, Q?, M1?, F1?, Fs), finders_in(Es?, Hs?, P?, R?, F0?, F1).
+finders_in([export(M, Q, 5)|Es], Hs, P, R, F0, Fs?) :- Q? =?= R?, ground(Hs?), ground(P?) | heir_of(Hs?, M?, A, M1, _), finder_add(A?, P?, Q?, M1?, F1?, Fs), finders_in(Es?, Hs?, P?, R?, F0?, F1).
 finders_in([_|Es], Hs, P, R, F0, Fs?) :- otherwise | finders_in(Es?, Hs?, P?, R?, F0?, Fs).
 procedure finder_add(XB?, Constant?, Constant?, Constant?, Finders?, Finders).
 finder_add(yes, P, Q, M, Fs, [finder(P?, Q?, M?)|Fs?]).
 finder_add(no, _, _, _, Fs, Fs?).
-%% The table of the finders, dues/1, and due_rows/6, which calls each.
+%% The table of the finders, dues/1, and due_rows/7, which calls each.
 procedure finder_items(Finders?, PItems).
-finder_items(Fs, Js?) :- ground(Fs?) | finder_imports(Fs?, [declared(dues, [out(var('Dues'))]), clause(dues, [out(fn(list, Ts?))], [], []), declared(due_rows, [in(var('Constant')), in(var('Constant')), in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows'))])|Is?], Js), finder_terms(Fs?, Ts), finder_clauses(Fs?, Is).
+finder_items(Fs, Js?) :- ground(Fs?) | finder_imports(Fs?, [declared(dues, [out(var('Dues'))]), clause(dues, [out(fn(list, Ts?))], [], []), declared(due_rows, [in(var('Constant')), in(var('Constant')), in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows')), out(var('Bound'))])|Is?], Js), finder_terms(Fs?, Ts), finder_clauses(Fs?, Is).
 procedure finder_imports(Finders?, PItems?, PItems).
 finder_imports([], Is, Is?).
-finder_imports([finder(_, Q, M)|Fs], Is, [imported(M?, Q?, [in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows'))])|Js?]) :- finder_imports(Fs?, Is?, Js).
+finder_imports([finder(_, Q, M)|Fs], Is, [imported(M?, Q?, [in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows')), out(var('Bound'))])|Js?]) :- finder_imports(Fs?, Is?, Js).
 procedure finder_terms(Finders?, XTerms).
 finder_terms([], []).
 finder_terms([finder(P, _, M)|Fs], [fn(due, [con(P?), con(M?)])|Ts?]) :- finder_terms(Fs?, Ts).
 procedure finder_clauses(Finders?, PItems).
-finder_clauses([], [clause(due_rows, [in(any), in(any), in(any), in(any), in(any), out(fn(list, []))], [other], [])]).
-finder_clauses([finder(P, Q, M)|Fs], [clause(due_rows, [in(con(P?)), in(con(M?)), in(var('Me')), in(var('St')), in(var('N')), out(var('Rs'))], [], [call(M?, Q?, [in(var('Me')), in(var('St')), in(var('N')), out(var('Rs'))])])|Is?]) :- ground(M?) | finder_clauses(Fs?, Is).
+finder_clauses([], [clause(due_rows, [in(any), in(any), in(any), in(any), in(any), out(fn(list, [])), out(con(unbound))], [other], [])]).
+finder_clauses([finder(P, Q, M)|Fs], [clause(due_rows, [in(con(P?)), in(con(M?)), in(var('Me')), in(var('St')), in(var('N')), out(var('Rs')), out(var('U'))], [], [call(M?, Q?, [in(var('Me')), in(var('St')), in(var('N')), out(var('Rs')), out(var('U'))])])|Is?]) :- ground(M?) | finder_clauses(Fs?, Is).
 procedure algs_five(Algs?, Algs, Algs, Algs, Algs, Algs).
 algs_five(X, X?, X?, X?, X?, X?) :- ground(X?) | true.
 

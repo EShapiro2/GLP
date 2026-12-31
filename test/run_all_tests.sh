@@ -7489,6 +7489,8 @@ step_out=$(sh "$CVA/platform/steps.sh" 2>&1; echo "exit $?")
 check "Each step of a run of a compiled program is a ready implication of the printed contract, with the same state after it, and five planted faults are found (IVMAT, Sections 3 and 8)" "^exit 0$" "$step_out"
 app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
 check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
+exp_out=$(sh "$CVA/platform/expiry_test.sh" 2>&1; echo "exit $?")
+check "A link has expired once the clock is after its expiry, also between two minutes (Digital Rendezvous, Use link)" "^exit 0$" "$exp_out"
 echo ""
 
 fi  # Section VG

@@ -2,9 +2,8 @@
 imported procedure rendezvous#link_at(PeerAddress?, Agent?, Value?, Value?, Integer?, Bound).
 imported procedure rendezvous#permission_at(PeerAddress?, Agent?, Value?, Value?, Value?, Bound).
 imported procedure rendezvous#serial(Value?, Bound).
-imported procedure rendezvous#expired(Value?, Agent?, Store?, YesNo).
-imported procedure rendezvous#finds_expired(Agent?, Store?, Integer?, Rows).
-imported procedure directory#finds_expired(Agent?, Store?, Integer?, Rows).
+imported procedure rendezvous#finds_expired(Agent?, Store?, Integer?, Rows, Bound).
+imported procedure directory#finds_expired(Agent?, Store?, Integer?, Rows, Bound).
 imported procedure rendezvous#permission_of(Value?, Value?, Value?, YesNo).
 imported procedure rendezvous#recipient(Value?, Agent?, Store?, YesNo).
 
@@ -15,12 +14,18 @@ procedure serial_of(Bound?, Bound).
 serial_of(bound(L), V?) :- rendezvous # serial(L?, V).
 serial_of(unbound, unbound).
 
-%% A link made at the minute M is expired at the minute T.
-exported procedure link_expired(Integer?, Integer?, YesNo).
-link_expired(M, T, B?) :- self_key(K), rendezvous # link_at(address("1.2.3.4:5"), K?, "rv", 7, M?, L), expired_of(L?, T?, B).
-procedure expired_of(Bound?, Integer?, YesNo).
-expired_of(bound(L), T, B?) :- rendezvous # expired(L?, "rv", [rel(friend, [["bob"]]), rel(time, [[T?]])], B).
-expired_of(unbound, _, no).
+%% The links that the machine of a rendezvous server and that of a directory find expired at the time T, in milliseconds, of one link whose expiry is E, by their numbers, each with the first time after T at which it will find it.
+exported procedure link_expired(Integer?, Integer?, Values).
+link_expired(E, T, [N?, U?, K?, V?]) :- integer(T?) | self_key(K0), link_until(K0?, E?, L), expired_of(L?, T?, N, U, K, V).
+procedure expired_of(Value?, Integer?, Integer, Value, Integer, Value).
+expired_of(L, T, N?, U?, K?, V?) :- ground(L?), integer(T?) |
+    rendezvous # finds_expired("rv", [rel(registered, [[L?, "ann"]])], T?, R1, U1), rows_count(R1?, 0, N), time_of(U1?, U),
+    directory # finds_expired("rv", [rel(supplied, [[L?, "ann", "e", "m"]])], T?, R2, U2), rows_count(R2?, 0, K), time_of(U2?, V).
+procedure time_of(Bound?, Value).
+time_of(bound(T), T?).
+time_of(unbound, none).
+procedure link_until(Key?, Integer?, Value).
+link_until(K, E, L?) :- ground(K?), integer(E?) | sign(invitation(K?, "rv", "1.2.3.4:5", 7, E?), K?, L).
 
 %% A permission of the agent, for alice at the server rv, is read as one of the agent at the server D.
 exported procedure permission_at_server(Value?, YesNo).
@@ -38,15 +43,15 @@ procedure recipient_of(Bound?, Agent?, YesNo).
 recipient_of(bound(P), X, B?) :- rendezvous # recipient(P?, X?, [], B).
 recipient_of(unbound, _, no).
 
-%% The numbers of the links that a machine finds expired at the minute T, of two registered links and of two supplied ones, made at the minutes 100 and 500; and the same once the first is found.
+%% The numbers of the links that a machine finds expired at the time T, in milliseconds, of two registered links and of two supplied ones, made at the minutes 100 and 500; and the same once the first is found.
 exported procedure links_found(Integer?, YesNo?, Values).
 links_found(T, F, [N?, K?]) :- self_key(K0), keys_two(K0?, K1, K2), rendezvous # link_at(address("1.2.3.4:5"), K1?, "rv", 7, 100, L1), rendezvous # link_at(address("1.2.3.4:5"), K2?, "rv", 8, 500, L2), found_of(L1?, L2?, T?, F?, N, K).
 procedure keys_two(Key?, Key, Key).
 keys_two(K, K?, K?) :- ground(K?) | true.
 procedure found_of(Bound?, Bound?, Integer?, YesNo?, Integer, Integer).
 found_of(bound(L1), bound(L2), T, F, N?, K?) :- ground(L1?), ground(L2?), integer(T?), ground(F?) | found_before(F?, L1?, X1, X2),
-    rendezvous # finds_expired("rv", [rel(registered, [[L1?, "ann"], [L1?, "ben"], [L2?, "ann"]]), rel(expired, X1?)], T?, R1), rows_count(R1?, 0, N),
-    directory # finds_expired("rv", [rel(supplied, [[L1?, "ann", "e", "m"], [L2?, "ann", "e", "m"]]), rel(expired, X2?)], T?, R2), rows_count(R2?, 0, K).
+    rendezvous # finds_expired("rv", [rel(registered, [[L1?, "ann"], [L1?, "ben"], [L2?, "ann"]]), rel(expired, X1?)], T?, R1, _), rows_count(R1?, 0, N),
+    directory # finds_expired("rv", [rel(supplied, [[L1?, "ann", "e", "m"], [L2?, "ann", "e", "m"]]), rel(expired, X2?)], T?, R2, _), rows_count(R2?, 0, K).
 found_of(unbound, _, _, _, 0, 0).
 found_of(bound(_), unbound, _, _, 0, 0).
 procedure found_before(YesNo?, Value?, Rows, Rows).
