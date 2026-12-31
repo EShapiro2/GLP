@@ -1,6 +1,12 @@
 # The Android file of the Grassroots Sphere App, built at a push to
 # code/sphere-app whose commit message has "[apk]", and put in the prerelease
 # sphere-<sphere>, from which a phone installs it.
+#
+# A trial, on this branch alone: the run ends green also when the build or the
+# trial fails, so that GitHub sends no mail (Udi, 2026-12-31 08:16 UTC).  The
+# green mark is no pass.  The result is the line "RESULT: passed" or
+# "RESULT: failed" in the log, and the file RESULT of trial-<number>.zip in the
+# prerelease, with the logs and the pictures.
 name: Sphere App
 on:
   push:
@@ -15,6 +21,9 @@ jobs:
     if: contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    continue-on-error: true
+    outputs:
+      built: ${{ steps.build.outputs.built }}
     env:
       SPHERE: childhood
     steps:
@@ -56,31 +65,49 @@ jobs:
       - run: sudo python3 -m pip install --break-system-packages pillow
       - run: python3 -I -c "import PIL"
       - name: Build
-        run: bash phones/tools/build-sphere.sh "$SPHERE" "${{ github.run_number }}"
+        id: build
+        run: |
+          set -o pipefail
+          mkdir trial
+          if bash phones/tools/build-sphere.sh "$SPHERE" "${{ github.run_number }}" 2>&1 | tee trial/build.txt; then
+            echo "built=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "RESULT: failed, the build" | tee trial/RESULT
+          fi
+      - name: The prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "sphere-$SPHERE" > /dev/null 2>&1 || gh release create "sphere-$SPHERE" --prerelease --target "$GITHUB_SHA" --title "Sphere App: $SPHERE (test builds)" --notes "Test builds of the Android app. Install the file with the largest number."
       - name: Release
+        if: steps.build.outputs.built == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           f="$SPHERE-${{ github.run_number }}.apk"
           cp glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk "$f"
-          gh release view "sphere-$SPHERE" > /dev/null 2>&1 || gh release create "sphere-$SPHERE" --prerelease --target "$GITHUB_SHA" --title "Sphere App: $SPHERE (test builds)" --notes "Test builds of the Android app. Install the file with the largest number."
           gh release upload "sphere-$SPHERE" "$f" --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: ${{ env.SPHERE }}-*.apk
           retention-days: 3
-      - name: What went wrong
-        if: failure()
+          if-no-files-found: ignore
+      - name: The log of a build that failed
+        if: steps.build.outputs.built != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "::error::The build failed; its log is in this run."
+        run: |
+          zip -qr "trial-${{ github.run_number }}.zip" trial
+          gh release upload "sphere-$SPHERE" "trial-${{ github.run_number }}.zip" --clobber
   # The file opened on an emulator: the first screens, their pictures and the
   # time to each.
   try:
     needs: android
+    if: needs.android.outputs.built == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    continue-on-error: true
     env:
       SPHERE: childhood
     steps:
@@ -98,10 +125,18 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          script: bash phones/tools/try-sphere.sh "$SPHERE"-*.apk "com.eshapiro.sphere.$SPHERE" screens
-      - uses: actions/upload-artifact@v4
+          # The runner gives each line to a shell of its own.
+          script: |
+            bash -o pipefail -c 'bash phones/tools/try-sphere.sh "$SPHERE"-*.apk "com.eshapiro.sphere.$SPHERE" trial 2>&1 | tee try.txt' && echo "RESULT: passed" > RESULT || echo "RESULT: failed" > RESULT
+      - name: The result
         if: always()
-        with:
-          name: screens
-          path: screens
-          retention-days: 7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p trial
+          [ -f RESULT ] || echo "RESULT: failed, the emulator did not start" > RESULT
+          mv RESULT trial/
+          [ ! -f try.txt ] || { cat try.txt; mv try.txt trial/; }
+          cat trial/RESULT
+          zip -qr "trial-${{ github.run_number }}.zip" trial
+          gh release upload "sphere-$SPHERE" "trial-${{ github.run_number }}.zip" --clobber
