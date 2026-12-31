@@ -20,3 +20,4 @@ Z4 = yes
 Vs = [place(s, 0, 0, 100), place(t, 0, 0, 100)]
 Late = [meets(bob), finds(is_at, [place(b, 0, 0, 100), 1]), parts(bob), finds(is_at, [place('place 5', 9000, 0, 100), 1])]
 Early = [meets(bob), finds(is_at, [place(b, 0, 0, 100), 1])]
+Old = [minute(2), minute(3), meets(bob)]

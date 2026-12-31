@@ -21,6 +21,9 @@ test_late(Ys?) :- test_told([meets(bob), is_at(bob, place(b, 0, 0, 100), no), pa
 %% A message that comes before the phone finds bob near counts once it does.
 exported procedure test_early(Stream(Event)).
 test_early(Ys?) :- test_told([is_at(bob, place(b, 0, 0, 100), no), meets(bob)], Ys).
+%% It does not count two minutes later.
+exported procedure test_old(Stream(Event)).
+test_old(Ys?) :- test_told([is_at(bob, place(b, 0, 0, 100), no), minute(2), minute(3), meets(bob)], Ys).
 procedure test_told(Stream(Here_ev)?, Stream(Event)).
 test_told(Xs, Ys?) :- places(Xs?, carol, is_operated, here(at(place(u, 750, 0, 100)), [], [], 1, 1, none, []), Ys, Os), test_sent(Os?).
 procedure test_sent(Stream(NetMsg(Talk))?).
