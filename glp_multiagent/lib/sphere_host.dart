@@ -865,6 +865,8 @@ class SpherePage {
 ///   that no line names is behind the menu.
 /// - `Only on I agreed to an end: Withdraw agreement to end.`: the button stands
 ///   only where a row of that list names every agent and thing that it shows.
+/// - `Not yet: Call.`: the app has no button of these titles, since it does not
+///   do yet what the act is for.
 ///
 /// The rest is of the app: `Name` and `Icon`; `New phone: child`, the agent,
 /// not a person, that a new phone may be of; `Before: ...`, what the holder of
@@ -886,6 +888,9 @@ class SphereFile {
 
   /// The titles of the buttons that need a row of a list, by the list.
   final Map<String, List<String>> onlyOn;
+
+  /// The titles of the acts that the app does not offer yet.
+  final List<String> notYet;
   final String? newPhone;
   final List<String> before;
   final Map<String, String> words;
@@ -934,6 +939,7 @@ class SphereFile {
       this.on = const {},
       this.onMore = const {},
       this.onlyOn = const {},
+      this.notYet = const [],
       this.newPhone});
 
   /// The words that are not their own key.
@@ -967,11 +973,14 @@ class SphereFile {
   bool places(String title) =>
       title == help || tabOf(title) != null || pages.any((p) => p.has(title));
 
-  /// Whether [b] may stand on the screen [s], by the lines `Only on`.
-  bool stands(SphereScreenTerm s, SphereButton b) => onlyOn.entries
-      .where((e) => e.value.contains(b.title))
-      .every((e) => s.lists.where((l) => l.name == e.key).any((l) => l.rows.any(
-          (r) => b.shown.every((v) => r.any((w) =>
+  /// Whether [b] may stand on the screen [s], by the lines `Only on` and
+  /// `Not yet`.
+  bool stands(SphereScreenTerm s, SphereButton b) =>
+      !notYet.contains(b.title) &&
+      onlyOn.entries.where((e) => e.value.contains(b.title)).every((e) => s
+          .lists
+          .where((l) => l.name == e.key)
+          .any((l) => l.rows.any((r) => b.shown.every((v) => r.any((w) =>
               w.value != null &&
               formatTerm(w.value!) == formatTerm(v.value))))));
 
@@ -988,6 +997,7 @@ class SphereFile {
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{}, onMore = <String, List<String>>{};
     final onlyOn = <String, List<String>>{};
+    var notYet = <String>[];
     final words = <String, String>{};
     final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
     final helplines = <String, List<Helpline>>{};
@@ -1037,6 +1047,8 @@ class SphereFile {
         final [here, ...more] = value.split(RegExp(r'\bmore:'));
         pages.add(SpherePage(
             _parts(key.substring(10)), _parts(here), _parts(more.join(','))));
+      } else if (key == 'Not yet') {
+        notYet = parts;
       } else if (key.startsWith('Only on ')) {
         onlyOn[key.substring(8)] = parts;
       } else if (key.startsWith('On ')) {
@@ -1052,6 +1064,7 @@ class SphereFile {
         on: on,
         onMore: onMore,
         onlyOn: onlyOn,
+        notYet: notYet,
         newPhone: newPhone,
         before: before,
         pages: pages,

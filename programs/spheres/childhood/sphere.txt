@@ -28,6 +28,7 @@ On one of Works, Named: Add maker, Name, more: Unname, Leave.
 On one of Contacts: Reports, Messages, I sent, Sent, Sent with a person in it, Befriend, Free befriend, Message, Child message, Call, Introduce, Lend, Start, Start as black, more: Message showing, Person unfriend, Child end, Tell of server, Permit, Reach.
 Only on I agreed to a guardian: Withdraw agreement to guardian.
 Only on I agreed to an end: Withdraw agreement to end.
+Not yet: Call, Guardian call.
 On In a call: End call.
 On Help: Report, Open reports, Replies, Referrals.
 New phone: child
