@@ -24,8 +24,14 @@ test_early(Ys?) :- test_told([is_at(bob, place(b, 0, 0, 100), no), meets(bob)], 
 %% It does not count two minutes later.
 exported procedure test_old(Stream(Event)).
 test_old(Ys?) :- test_told([is_at(bob, place(b, 0, 0, 100), no), minute(2), minute(3), meets(bob)], Ys).
+%% A child whose guardian is alice is near bob, then also near alice, and takes the place of alice only.
+exported procedure test_guarded(Stream(Event)).
+test_guarded(Ys?) :- test_told([named([], [alice]), meets(bob), is_at(bob, place(b, 0, 0, 100), no), meets(alice), is_at(alice, place(a, 0, 0, 100), no), is_at(bob, place(b, 0, 0, 100), yes)], Ys).
+%% The guardians in the atoms of a state.
+exported procedure test_guardians(Values).
+test_guardians(Vs?) :- guardians_in([rel(knows, [[bob]]), rel(has_guardian, [[alice], [bob]])], Vs).
 procedure test_told(Stream(Here_ev)?, Stream(Event)).
-test_told(Xs, Ys?) :- places(Xs?, carol, is_operated, here(at(place(u, 750, 0, 100)), [], [], 1, 1, none, []), Ys, Os), test_sent(Os?).
+test_told(Xs, Ys?) :- places(Xs?, carol, is_operated, here(at(place(u, 750, 0, 100)), [], [], 1, 1, none, [], []), Ys, Os), test_sent(Os?).
 procedure test_sent(Stream(NetMsg(Talk))?).
 test_sent([]).
 test_sent([_|Os]) :- test_sent(Os?).
