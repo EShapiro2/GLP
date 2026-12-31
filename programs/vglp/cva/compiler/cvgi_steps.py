@@ -73,51 +73,12 @@ FUNCTIONS = {
 }
 
 
-def one_atom(s, t):
-    """The terms s and t, each with ANY in place of each anonymous variable, have a ground instance in common."""
-    return ANY in (s, t) or s == t or s[0] == t[0] == 'f' and s[1] == t[1] and len(s[2]) == len(t[2]) and all(map(one_atom, s[2], t[2]))
-
-
-def meet(a, b):
-    return any(p == q and len(x) == len(y) and all(map(one_atom, x, y)) for p, x in a for q, y in b)
-
-
 class Local(World):
     """A state of the agents, in which a derived atom and one of a functional computable predicate may have a variable with no value."""
 
-    def __init__(self, con, persons, others):
-        super().__init__(con, persons, others)
-        self.touches, self.clashes = {}, {}
-
     def reads(self, p):
-        """The primitive predicates on which a computable or a derived one rests."""
-        d = self.con.decl[p]
-        return {q for b in d['body'] for q in ([b[2]] if self.con.prim(b) else self.reads(b[2]))} if d['kind'] == 'derived' else self.con.reads.get(p, set())
-
-    def touched(self, x, g):
-        """What the act g, its name and its tuple, changes at x; what it requires or forbids there; the predicates that it derives from there; and its volition: Section 3, "Conflicts"."""
-        if (x, g) not in self.touches:
-            con, (n, t) = self.con, g
-            s, env = con.source[n], dict(zip(con.acts[n]['tvars'], t[2]))
-            args = lambda l: tuple(cvgi_run.image(a, env) for a in (l[3][1:-1] if con.counted(l[2]) else l[3][1:]))
-            here = lambda ls: [l for l in ls if env[l[3][0][1]] == ('c', x)]
-            changes = {(l[2], args(l)) for l in here(s['head'])}
-            begun = [l[3][1][1] for l in here(s['head']) if l[2] == 'undertake']
-            tests = {('undertake', (('c', u),)) for u in {con.contract_of[n]}.union(*(con.supers[u] for u in begun if u in con.supers)) - set(begun)}
-            if x in [env[z][1] for z in s['created']]:
-                tests.add(('undertake', (ANY,)))
-            tests |= {(l[2], args(l)) for l in here(s['body']) if con.prim(l)}
-            derives = set().union(*(self.reads(l[2]) for l in here(s['body']) if not con.prim(l)))
-            vol = CON[n], frozenset(env[y] for y in s['agents']), frozenset((l[1], env[l[3][0][1]], l[2], tuple(cvgi_run.image(a, env) for a in l[3][1:])) for l in s['head'])
-            self.touches[x, g] = changes, tests, derives, vol
-        return self.touches[x, g]
-
-    def conflict(self, x, g, h):
-        """The acts g and h conflict at x: Section 3, Definition "Conflict"."""
-        if (x, g, h) not in self.clashes:
-            (c1, t1, d1, v1), (c2, t2, d2, v2) = self.touched(x, g), self.touched(x, h)
-            self.clashes[x, g, h] = v1 == v2 or meet(c1, c2 | t2) or meet(c2, t1) or bool({p for p, a in c1} & d2 or {p for p, a in c2} & d1)
-        return self.clashes[x, g, h]
+        """The primitive predicates that a computable or a derived one rests on: the program names those of a computable one."""
+        return super().reads(p) if self.con.decl[p]['kind'] == 'derived' else self.con.reads.get(p, set())
 
     def holds(self, l, env, one=None):
         _, neg, pred, ts = l
@@ -137,10 +98,6 @@ class Local(World):
                         yield e2
                 seen.add(g)
             if neg and not some:
-                yield env
-        elif pred == 'conflicts':
-            n1, t1, n2, t2 = (ground(t, env) for t in ts[1:])
-            if self.conflict(env[ts[0][1]][1], (n1[1], t1), (n2[1], t2)) != neg:
                 yield env
         elif pred in FUNCTIONS or pred in ALGORITHMS:
             a = env[ts[0][1]][1]
@@ -247,6 +204,23 @@ def orders(path, con):
             ORDER[f] = n, [vs.index(x[1]) if x[0] == 'v' else x for x in t]
 
 
+def unquoted(con):
+    """The contract with its constants with no quotes."""
+    for imp in con.imps:
+        for part in ('head', 'body', 'order'):
+            imp[part] = [plain(l) for l in imp[part]]
+        imp['needs'] = [(k, plain(l)) for k, l in imp['needs']]
+        # a functional predicate gives its last argument a value, so its atoms are before those of the other computable ones
+        imp['order'].sort(key=lambda l: 3 if l[1] else 0 if con.prim(l) else 1 if 'functional' in con.decl[l[2]].get('mods', ()) else 2)
+    for part in con.source.values():
+        for k in ('head', 'body'):
+            part[k] = [plain(l) for l in part[k]]
+    for d in con.decl.values():
+        if d['kind'] == 'derived':
+            d['body'], d['head'] = [plain(l) for l in d['body']], plain(d['head'])
+    return con
+
+
 def contract(term_path, path):
     """The printed contract of cvgi.glp, in the lines of cvgi.py."""
     lit, out = cvgi_compare.literal, []
@@ -280,7 +254,7 @@ def contract(term_path, path):
     with tempfile.NamedTemporaryFile('w', encoding='utf-8', suffix='.cvgi') as t:
         t.write('\n'.join(out) + '\n')
         t.flush()
-        return Contract(t.name)
+        return unquoted(Contract(t.name))
 
 
 def message(t):
@@ -342,21 +316,9 @@ class Steps:
         con.reads = {p: set(filter(None, qs.split(', '))) for p, qs in re.findall(r'^reads_of\((\w+), \[(.*?)\]\)\.', open(program, encoding='utf-8').read(), re.M)}
         self.index = collections.defaultdict(list)
         for imp in con.imps:
-            for part in ('head', 'body', 'order'):
-                imp[part] = [plain(l) for l in imp[part]]
-            imp['gives'] = 'the giving up' in imp['name']
-            imp['needs'] = [(k, plain(l)) for k, l in imp['needs']]
-            # a functional predicate gives its last argument a value, so its atoms are before those of the other computable ones
-            imp['order'].sort(key=lambda l: 3 if l[1] else 0 if con.prim(l) else 1 if 'functional' in con.decl[l[2]].get('mods', ()) else 2)
             names = constants(imp['head'] + imp['body'], set()) & set(con.acts)
             for n in names or {None}:
                 self.index[imp['rule'], n].append(imp)
-        for part in con.source.values():
-            for k in ('head', 'body'):
-                part[k] = [plain(l) for l in part[k]]
-        for d in con.decl.values():
-            if d['kind'] == 'derived':
-                d['body'], d['head'] = [plain(l) for l in d['body']], plain(d['head'])
         self.rules, self.taken, self.faults, self.nothing = collections.Counter(), collections.Counter(), [], collections.Counter()
 
     def envs(self, imp, w, env):
@@ -424,6 +386,7 @@ class Run:
         assert not shown, '%s: a step with no state after it: %s' % (path, shown)
         assert self.todo, '%s: no step' % path
         self.w = Local(steps.con, persons, others)
+        self.w.sig = cvgi_run.Sigma(steps.con, self.w)
 
     def fault(self, a, step, why):
         self.s.faults.append('%s:%d: %s %s: %s' % (self.path, step[0], a, show_term(step[2])[:300], why[:1500]))
@@ -600,7 +563,7 @@ class Run:
                 self.s.faults.append('%s: the message of %s to %s was not read: %s' % (self.path, a, m[1][1], show(m[0])))
         seen, con = {}, self.s.con
         for imp in con.imps:
-            if imp['guards'] or imp['rule'] == 'Communicate' or imp['gives'] or not self.w.possible(imp, seen):
+            if imp['guards'] or imp['rule'] == 'Communicate' or imp['case'] == 'giving up' or not self.w.possible(imp, seen):
                 continue
             for e, head in self.s.envs(imp, self.w, {}):
                 if imp['rule'] == 'Propose' and not self.found(head):

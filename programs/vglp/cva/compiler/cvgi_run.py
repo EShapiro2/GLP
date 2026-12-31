@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
-"""cvgi_run.py FILE SCENARIO [--runs K] [--seed S] [--steps M] [--show] --- runs of the printed contract, against the contracts.
+"""cvgi_run.py FILE SCENARIO [--runs K] [--seed S] [--steps M] [--off] [--stop] [--late NAME] [--show] [--planted] [--term TERM] --- runs of the printed contract, against the contracts.
 
-The paper: EShapiro2/IVMAT at 68a9a10, Sections 3 and 4.  FILE is a contract that cvgi.py printed.  The program takes random runs
+The paper: EShapiro2/IVMAT at 68a9a10, Sections 3, 4 and 8.  FILE is a contract that cvgi.py printed, or with --term what
+cvgi.glp printed of the set of contracts on the first line of the file TERM.  The program takes random runs
 of it by the rules Will, Unwill and Act of the Calculus (Definitions "Act", "Ready act", "Transition" and "Run": proper ground instances,
 R1 to R4), over the agents of SCENARIO.  After each transition it computes the function sigma of Section 4 and tests:
 
   - Proposition "Safety": each change of the value of sigma is a transition of the contracts that were mapped, by Will,
     by Unwill, or by Act of an act that is ready and willed for each of its guards, with the label of Definition
     "Implementation, Correct, Complete";
-  - Lemma "Invariants", items 1 and 6: one atom of busy and one of count for an agent, one proposal of an act;
-  - Lemma "Termination": the wills then stay as they are, each transition that may be taken is taken, and at the end no
-    agent has a proposal, an attempt that it agreed to, or a message to send;
-  - Proposition "Liveness": at the end no act of the scenario may be taken in the value of sigma.
+  - Lemma "Invariants", items 1, 4 and 6: each attempt that an agent agreed to is in its record, the acts of two of them do not
+    conflict there, and each is ready there, unless its transaction is due; one atom of count, and one proposal of an act;
+  - Lemma "Termination": the wills then stay as they are, each transition that may be taken is taken, and at the end no agent
+    that did not stop has a proposal of a free act or an attempt of one, and with no stopped agent none has a message to send;
+  - Proposition "Rest": the run then ends;
+  - Proposition "Liveness in a Run with Stopped Agents": at the end no free act of the scenario may be taken in the value of sigma.
+
+As in Section 8, "Own acts", Propose of an act waits until the proposals and attempts are gone that conflict with it and that were there
+when it became ready, and an act with no guard and two voters or more is proposed and attempted only while each other voter is
+reached, and is given up only while one is not.  By --off the phones go off and come back, and an agent may have an old report of who is
+reached.  By --stop one agent stops for good.  By --late NAME the last guard of each act of that name wills it only by chance of one in
+40, and the acts that are taken while such an act waits are counted.  --planted is a planted fault: the phrase conflicts of the printed
+contract holds of an act and itself only, so the runs must have failures.
 
 A scenario names the persons, the other agents, the pairs of persons who are together, and the acts that the persons
 will and withdraw at random.  An act is named as the contract names it, with '@' and its contract if two contracts of FILE
-have an act of that name.  The scenarios are in SCENARIOS, below.  The program prints the count of each rule's
+have an act of that name.  A TERM has no names of acts, so the scenario of a test contract p names its implications p_1, p_2 and on in turn.  The scenarios are in SCENARIOS, below.  The program prints the count of each rule's
 acts over the runs, and each failure with its run and its seed.
 """
 import itertools, os, random, re, sys
@@ -59,6 +69,26 @@ SCENARIOS = {
     'no_guard': dict(persons=['alice', 'bob'], others=[], meets=[('alice', 'bob')], acts=[
         ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('meet', ('alice', 'bob')), ('meet', ('bob', 'alice')),
         ('clear', ('alice', 'bob')), ('clear', ('bob', 'alice'))]),
+    # the test contract tell: Tell, an act with no guard, by which Bob tells Alice of a friend, with Alice as its recipient or as a voter
+    'tell': dict(names='meet befriend unfriend tell', persons=['alice', 'bob', 'carol'], others=[], meets=[('alice', 'bob'), ('bob', 'carol'), ('alice', 'carol')], acts=[
+        ('undertake_p', (x,)) for x in ('alice', 'bob', 'carol')] + [(n, t) for n in ('meet', 'befriend', 'unfriend') for t in (('alice', 'bob'), ('bob', 'carol'), ('alice', 'carol'))]
+        + [('tell', t) for t in itertools.permutations(('alice', 'bob', 'carol'))]),
+    # the test contract way: Alice, a child, goes home, and Bob, her guardian, sees where she is
+    'way': dict(names='care appear go set_out take_place show_way stop_way tell_end', persons=['alice', 'bob'], others=[], meets=[('alice', 'bob')], acts=[
+        ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('care', ('alice', 'bob')), ('appear', ('alice', 'p1')), ('set_out', ('alice', 'bob', 'p3')), ('stop_way', ('alice', 'bob', 'p3'))]
+        + [('go', ('alice', y, x)) for x, y in itertools.permutations(('p1', 'p2', 'p3'), 2)]
+        + [(n, ('alice', 'bob', x)) for n in ('take_place', 'show_way') for x in ('p1', 'p2', 'p3')] + [('tell_end', ('alice', 'bob', 'p3'))]),
+    # the test contract minutes: a clock whose minutes Alice requests, beside a loan that reads the minute and has two guards, and Tell roll, which has its value by a phrase computed from two predicates
+    'minutes': dict(names='meet first_minute next_minute lend move first_roll next_roll list tell_roll', persons=['alice', 'bob'], others=[], meets=[('alice', 'bob')], acts=[
+        ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('meet', ('alice', 'bob')), ('first_minute', ('alice', 'm1')), ('first_roll', ('alice', 'x'))]
+        + [('next_minute', ('alice', b, a)) for a, b in (('m1', 'm2'), ('m2', 'm3'), ('m3', 'm4'), ('m4', 'm1'))]
+        + [('next_roll', ('alice', a, b)) for a, b in (('x', 'y'), ('y', 'x'))]
+        + [('lend', ('alice', 'bob', m)) for m in ('m1', 'm2', 'm3', 'm4')] + [('move', ('alice', m)) for m in ('m1', 'm2', 'm3', 'm4')]
+        + [('list', ('alice', k, r)) for k in ('k1', 'k2') for r in 'xy'] + [('tell_roll', ('alice', 'bob', 'r%s_%d' % (r, k))) for r in 'xy' for k in range(3)]),
+    # the test contract trio: Alice and Bob rest, and Carol asks for each order of the two.  Each of the two acts Join, with no guard, removes what the other requires, and is open to nobody, so one agent refuses it
+    'trio': dict(names='meet rest open ask join', persons=['alice', 'bob', 'carol'], others=[], meets=[('alice', 'bob'), ('bob', 'carol'), ('alice', 'carol')], acts=[
+        ('undertake_p', (x,)) for x in ('alice', 'bob', 'carol')] + [('meet', ('alice', 'carol')), ('meet', ('bob', 'carol')), ('rest', ('alice', 'yes')), ('rest', ('bob', 'yes')),
+        ('ask', ('carol', 'alice', 'bob')), ('ask', ('carol', 'bob', 'alice'))]),
     # the test contract hosts: Alice introduces herself to Bob, whom she knows no fact of, and Carol is their host
     'hosts': dict(persons=['alice', 'bob', 'carol'], others=[], meets=[('alice', 'bob'), ('bob', 'carol'), ('alice', 'carol')], acts=[
         ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('undertake_p', ('carol',)),
@@ -74,8 +104,11 @@ SCENARIOS = {
         ('discard', ('bob', 'alice')), ('discard', ('carol', 'alice')), ('ask', ('bob', 'alice')), ('ask', ('alice', 'bob'))]),
 }
 
-# the algorithms of the computable phrases of the test contracts, on the local state c of the agent a
-ALGORITHMS = {'rich': lambda c, a: sum(number(g[-1]) for g in c.get('coin', ())) >= 4}
+# the algorithms of the computable phrases of the test contracts, on the local state c of the agent a; that of a functional one gives its last argument, or None
+ALGORITHMS = {
+    'rich': lambda c, a: sum(number(g[-1]) for g in c.get('coin', ())) >= 4,
+    'roll_is': lambda c, a: ('c', 'r%s_%d' % (min(c['roll'])[0][1], len(c.get('listed', ())))) if c.get('roll') else None,
+}
 
 ANY = ('c', "'_'")          # the constant that is in place of an anonymous variable in the head of an act
 
@@ -214,10 +247,12 @@ class Contract:
             every = imp['head'] + imp['body']
             imp['needs'] = [(show(l), l) for l in imp['body'] if not l[1] and self.prim(l)]
             imp['agents'] = sorted({l[3][0][1] for l in every})
+            imp['case'] = case(imp)
             imp['over'] = sorted(self.types.agents(imp))
             inbody = {v for l in imp['body'] for v in self.names(l)}
             imp['created'] = [x for x in imp['agents'] if imp['guards'] and x not in imp['guards'] and x not in inbody]
-            imp['order'] = sorted(imp['body'], key=lambda l: 0 if not l[1] and self.prim(l) else 1 if not l[1] else 2)
+            # the atoms that give values first: the primitive ones, then the functional ones
+            imp['order'] = sorted(imp['body'], key=lambda l: 0 if not l[1] and self.prim(l) else 1 if not l[1] and 'functional' in self.decl[l[2]]['mods'] else 2 if not l[1] else 3)
         for s in self.source.values():
             every = s['head'] + s['body']
             s['agents'] = sorted({l[3][0][1] for l in every} | set(s['guards']))
@@ -232,9 +267,11 @@ class Contract:
                 text = repr(tuple(sorted({repr(l) for l in ls}) for ls in ([l for l in s['head'] if not (l[2] == 'undertake' and l[3][0][1] in s['created'])], s['body'], s['guards'])))
                 self.of_volition[name] = texts.setdefault(text, name)
 
-    def named(self, act):
+    def named(self, act, names):
         """The name N of the implication that a scenario names by its act, or by its act and its contract."""
         name, _, contract = act.partition('@')
+        if name in names:
+            return 'p_%d' % (names.index(name) + 1)
         out = []
         for N, a in self.acts.items():
             c = self.contract_of[N]
@@ -278,6 +315,11 @@ class Contract:
         return pred in self.decl and 'reflexive' in self.decl[pred]['mods']
 
 
+def one_atom(s, t):
+    """The terms s and t, each with ANY in place of each anonymous variable, have a ground instance in common."""
+    return ANY in (s, t) or s == t or s[0] == t[0] == 'f' and s[1] == t[1] and len(s[2]) == len(t[2]) and all(map(one_atom, s[2], t[2]))
+
+
 class World:
     """A state (c, W) over the agents of a scenario."""
 
@@ -285,6 +327,55 @@ class World:
         self.con, self.persons, self.P = con, set(persons), list(persons) + list(others)
         self.c = {p: {} for p in self.P}
         self.W = set()
+        self.seen, self.stopped, self.sig, self.planted = {}, set(), None, False
+
+    def recorded(self, x):
+        """The attempts in the record of x, each with its act."""
+        return [(m[2][0], (m[2][1][1], m[2][2])) for (m,) in self.c[x].get('rec', ()) if m[1] == 'att']
+
+    def proposed(self, x):
+        """The proposals of x, each its number and its act."""
+        return [(k, (N[1], t)) for k, a, N, t in self.c[x].get('prop', ())]
+
+    def agreed(self, x):
+        """The attempts that x agreed to, each with its act."""
+        return [(r, h) for r, h in self.recorded(x) if self.has(x, 'busy', (r,))]
+
+    def parts(self, x, g):
+        """What the act g = (N, t) changes at x, what it requires or forbids there, the predicates that it derives from there, and its volition: Definitions "Adds, Removes, Changes, Derives From" and "Requires, Forbids"."""
+        if (x, g) not in self.seen:
+            con = self.con
+            head, agents, vol, env, s = self.sig.act(*g)
+            cut = lambda p, a: a[:-1] if con.counted(p) else a
+            changes = {(p, cut(p, a)) for neg, y, p, a in head if y == x}
+            tests = {('undertake', (('c', con.contract_of[g[0]]),))}
+            tests |= {('undertake', (('c', u),)) for neg, y, p, a in head if y == x and p == 'undertake' for u in con.supers.get(a[0][1], [])}
+            if x in [env[z][1] for z in s['created']]:
+                tests.add(('undertake', (ANY,)))
+            derives = set()
+            for l in s['body']:
+                if env[l[3][0][1]][1] == x:
+                    if con.prim(l):
+                        tests.add((l[2], cut(l[2], tuple(image(a, env) for a in l[3][1:]))))
+                    else:
+                        derives |= self.reads(l[2])
+            self.seen[x, g] = changes, tests, derives, vol
+        return self.seen[x, g]
+
+    def reads(self, p):
+        """The primitive predicates that the computable or derived predicate p rests on."""
+        d = self.con.decl[p]
+        if d['kind'] == 'derived':
+            return {q for b in d['body'] for q in ([b[2]] if self.con.prim(b) else self.reads(b[2]))}
+        return set(d['given'])
+
+    def conflict(self, x, g, h):
+        """The acts g and h conflict at x: Definition "Conflict"."""
+        c1, t1, d1, v1 = self.parts(x, g)
+        c2, t2, d2, v2 = self.parts(x, h)
+        meet = lambda A, B: any(p == q and len(a) == len(b) and all(map(one_atom, a, b)) for p, a in A for q, b in B)
+        return v1 == v2 or meet(c1, c2 | t2) or meet(c2, t1) or bool({p for p, a in c1} & d2 or {p for p, a in c2} & d1)
+
 
     def model(self, a, pred):
         out = self.c[a].get(pred, ())
@@ -337,7 +428,15 @@ class World:
                     yield env
             elif pred in ALGORITHMS:
                 a = env[ts[0][1]][1]
-                if ALGORITHMS[pred](self.c[a], a, *(ground(t, env) for t in ts[1:])) != neg:
+                if 'functional' in d['mods']:
+                    v = ALGORITHMS[pred](self.c[a], a, *(ground(t, env) for t in ts[1:-1]))
+                    fit = list(match(ts[-1], v, env)) if v else []
+                    yield from ([] if fit else [env]) if neg else fit
+                elif ALGORITHMS[pred](self.c[a], a, *(ground(t, env) for t in ts[1:])) != neg:
+                    yield env
+            elif pred == 'conflicts':
+                N1, t1, N2, t2 = (ground(t, env) for t in ts[1:])
+                if ((N1, t1) == (N2, t2) if self.planted else self.conflict(env[ts[0][1]][1], (N1[1], t1), (N2[1], t2))) != neg:
                     yield env
             else:
                 raise NotImplementedError('the computable predicate ' + pred)
@@ -384,6 +483,8 @@ class World:
         """The acts of a printed implication that may be taken: (the ground head, the participants, the volition, env)."""
         guards = imp['guards']
         for agents in itertools.permutations(self.P, len(imp['agents'])):
+            if self.stopped & set(agents):
+                continue
             env0 = {x: ('c', a) for x, a in zip(imp['agents'], agents)}
             if any(not l[1] and self.con.prim(l) and not self.model(env0[l[3][0][1]][1], l[2]) for l in imp['body']):
                 continue
@@ -421,6 +522,27 @@ class World:
 
 
 # ---- sigma, and the contracts
+
+PROTOCOL = {'willing', 'rec', 'busy', 'prop', 'send', 'refused', 'declined', 'unchanged', 'voted', 'heard', 'count'}      # what the head of a Decide may have of the protocol
+
+
+def case(imp):
+    """The case of its rule that an implication is of, by its literals: 'commit', of Decide; 'giving up', of Decide and Drop, of an act with
+    no guard; 'unwilling', of Vote; 'not free', of Propose and Retract; or ''."""
+    has = lambda part, neg, pred: any(l[1] == neg and l[2] == pred for l in imp[part])
+    body = {(l[1], l[3][1][1]) for l in imp['body'] if l[2] == 'rec' and l[3][1][0] == 'f'}
+    sent = {l[3][1][1] for l in imp['head'] if l[2] == 'send' and not l[1]}
+    if imp['rule'] == 'Decide' and (False, 'att') in body:
+        if 'abort' not in sent and any(l[2] not in PROTOCOL for l in imp['head']) or 'commit' in sent:
+            return 'commit'
+        if not body & {(False, m) for m in ('no', 'unwilling', 'wound')} and not has('body', True, 'willing'):
+            return 'giving up'
+    if imp['rule'] == 'Drop' and (True, 'att') in body:
+        return 'giving up'
+    if imp['rule'] == 'Vote' and 'unwilling' in sent:
+        return 'unwilling'
+    return 'not free' if imp['rule'] in ('Propose', 'Retract') and has('body', False, 'held') else ''
+
 
 def attempt_of(imp):
     """The attempt att(r, N, t) in the record of the agent of an implication by Decide."""
@@ -519,6 +641,18 @@ class Sigma:
             w.c = old
         return None
 
+    def ready_at(self, c, name, t, x):
+        """A literal of the body at x that does not hold in the local state c_x, or None."""
+        w = self.w
+        head, parts, vol, env, s = self.act(name, t)
+        old, w.c = w.c, {y: {} for y in w.P}
+        for pred, args in c[x]:
+            w.c[x].setdefault(pred, set()).add(args)
+        try:
+            return next((show(l) for l in s['body'] if env[l[3][0][1]][1] == x and not any(True for _ in w.holds(l, env))), None)
+        finally:
+            w.c = old
+
     def step(self, before, after, imp, env):
         """Is the change of the value of sigma a transition of the contracts?  A reason if it is not."""
         (c0, W0), (c1, W1) = before, after
@@ -529,7 +663,7 @@ class Sigma:
             return None if x in self.w.persons or c0[x] else 'Will of %s, which is no person and has the empty local state' % x
         if c0 == c1 and len(W0 - W1) == 1 and not W1 - W0:
             return None
-        if imp['rule'] == 'Decide' and 'the commit' in imp['name']:
+        if imp['case'] == 'commit':
             m = attempt_of(imp)
             name, t = m[2][1][1], ground(m[2][2], env)
             head, parts, vol, e, s = self.act(name, t)
@@ -593,27 +727,102 @@ def candidates(con, world, sc):
     return sorted(set(out), key=repr)
 
 
-def run(con, sc, seed, steps, text, show_run=False):
+def act_of(imp, env):
+    """The act (N, t) of an implication by Propose, Attempt or Drop, or of a giving up."""
+    l = next(l for part in ('body', 'head') for l in imp[part] if l[2] == 'prop' and l[3][3][0] == 'c' and l[1] == (part == 'body' and imp['rule'] == 'Propose'))
+    return l[3][3][1], ground(l[3][4], env)
+
+
+class Own:
+    """What the agent goal puts up of the own acts that may be taken (Section 8, "Own acts")."""
+
+    def __init__(self, con, world, refuses):
+        self.con, self.w, self.refuses = con, world, refuses
+        self.reach, self.waits = {x: set(world.P) for x in world.P}, {}
+
+    def voters(self, g):
+        a = self.con.acts[g[0]]
+        env = dict(zip(a['tvars'], g[1][2]))
+        return {env[x][1] for x in a['voters']}
+
+    def put_up(self, acts):
+        out, ready = [], {}
+        for imp, x in acts:
+            up = imp['case'] == 'giving up'
+            if up or imp['rule'] in ('Propose', 'Attempt'):
+                g, p = act_of(imp, x[3]), x[3][imp['body'][0][3][0][1]][1]
+                if not self.con.source[g[0]]['guards'] and len(self.voters(g)) > 1:
+                    if up == (self.voters(g) - {p} <= self.reach[p]):
+                        continue
+                elif up:
+                    continue
+                if imp['rule'] == 'Propose':
+                    ready.setdefault((p, g), []).append((imp, x))
+                    continue
+            # a person votes unwilling only on an attempt that they refused
+            if imp['case'] == 'unwilling' and not self.refuses(next(l for l in imp['body'] if l[2] == 'rec')[3][1][2][1][1]):
+                continue
+            out.append((imp, x))
+        self.waits = {k: v for k, v in self.waits.items() if k in ready}
+        for (p, g), l in ready.items():
+            there = {('prop',) + z for z in self.w.proposed(p) if self.w.conflict(p, g, z[1])} | {('att',) + z for z in self.w.recorded(p) if self.w.conflict(p, g, z[1])}
+            if not self.waits.setdefault((p, g), there) & there:
+                out += l
+        return out
+
+
+def held(world, own, every):
+    """The acts that the stopped agents hold at the end of the run, and the free ones among the acts of every (Definition "Holds, Free")."""
+    S, rest = world.stopped, [x for x in world.P if x not in world.stopped]
+    H = {h for x in rest for r, h in world.agreed(x) if own.voters(h) & S}
+    H |= {(m[2][1][1], m[2][2]) for y in S for (m, z) in world.c[y].get('send', ()) if m[1] == 'commit' and z[1] in rest and own.voters((m[2][1][1], m[2][2])) & S}
+    live = {h for x in rest for r, h in world.recorded(x)} | {h for x in world.P for k, h in world.proposed(x)}
+    clash = lambda g: any(world.conflict(x, g, h) for h in H for x in (own.voters(g) & world.sig.act(*h)[1]) - S)
+    while True:
+        more = {g for g in live - H if clash(g)}
+        if not more:
+            return H, [g for g in every if not own.voters(g) & S and g not in H and not clash(g)]
+        H |= more
+
+
+def run(con, sc, seed, steps, text, opts):
     rnd = random.Random(seed)
     world = World(con, sc['persons'], sc['others'])
-    sigma = Sigma(con, world)
+    sigma, world.planted = Sigma(con, world), '--planted' in opts
+    world.sig = sigma
     cands = candidates(con, world, sc)
-    counts, fails = {}, []
-    value = sigma.value()
+    counts, fails, value = {}, [], sigma.value()
+    count = lambda k: counts.update({k: counts.get(k, 0) + 1})
+    off, gone = set(), set()
+    stop_at, stopper = (rnd.randint(steps // 2, steps), rnd.choice(world.P)) if '--stop' in opts else (0, None)
+    late = {con.of_volition[N] for N in con.source if opts.get('--late') and con.acts[N]['name'].split(' of ')[0].split(' ', 1)[-1] == opts['--late']}
+    is_late = lambda p, v: any(l[2] == 'willing' and l[3][0][2][0][1] in late and ('c', p) == max(l[3][0][2][1][2]) for l in v[2])
+    own = Own(con, world, lambda N: settle or rnd.random() < (0.002 if con.of_volition[N] in late else 0.3))
     n = 0
     while True:
         n += 1
-        seen = {}
-        acts = [(imp, x) for imp in con.imps if world.possible(imp, seen) for x in world.instances(imp, text)]
         settle = n > steps
+        if n == stop_at:
+            gone = {stopper}
+        if '--off' in opts:
+            off = set() if settle else off ^ {rnd.choice(world.P)} if rnd.random() < 0.02 else off
+        world.stopped = gone | off
+        if world.stopped or '--off' in opts:
+            if rnd.random() < 0.15:                      # a report of the machine; until it comes the agent has the last one
+                own.reach[rnd.choice(world.P)] = set(world.P) - world.stopped
+        seen = {}
+        acts = own.put_up([(imp, x) for imp in con.imps if world.possible(imp, seen) for x in world.instances(imp, text)])
         if settle and not acts:
-            break
+            if all(own.reach[x] == set(world.P) - gone for x in set(world.P) - gone):
+                break
+            own.reach = {x: set(world.P) - gone for x in world.P}
+            continue
         if n > 4 * steps + 2000:
             fails.append('the run does not end: %d acts may be taken' % len(acts))
             break
         roll = rnd.random()
         if not settle and (roll < 0.25 or not acts):
-            free = [(p, v, k) for (p, v, k) in cands if (p, v) not in world.W and (k != 'Withdraw' or rnd.random() < 0.15)]
+            free = [(p, v, k) for (p, v, k) in cands if (p, v) not in world.W and p not in world.stopped and (k != 'Withdraw' or rnd.random() < 0.15) and not (is_late(p, v) and rnd.random() < 0.975)]
             if free:
                 p, v, k = rnd.choice(free)
                 world.W.add((p, v))
@@ -628,45 +837,68 @@ def run(con, sc, seed, steps, text, show_run=False):
             continue
         imp, (head, agents, vol, env) = rnd.choice(acts)
         world.take(head, vol, bool(imp['guards']))
-        counts[imp['rule']] = counts.get(imp['rule'], 0) + 1
-        if show_run:
+        count(imp['rule'] + (', ' + imp['case'] if imp['case'] in ('giving up', 'not free') else ''))
+        if '--show' in opts:
             print('%4d %s' % (n, imp['name']), {k: show(v) for k, v in env.items() if k in ('Kn', 'An', 'Ap', 'Kq', 'Aq', 'Pq')})
         new = sigma.value()
         why = sigma.step(value, new, imp, env)
         if why:
             fails.append('step %d, %s: %s' % (n, imp['name'], why))
         if new[0] != value[0]:
-            name = attempt_of(imp)[2][1][1]
-            name = con.acts[name]['name']
-            counts['act ' + name] = counts.get('act ' + name, 0) + 1
+            name = con.acts[attempt_of(imp)[2][1][1]]['name']
+            count('act ' + name)
+            if late and any(con.of_volition[h[0]] in late for x in world.P for r, h in world.agreed(x)):
+                count('while %s waits, act %s' % (opts['--late'], name))
         value = new
-        for x in world.P:
-            if len(world.c[x].get('busy', ())) > 1:
-                fails.append('step %d: %s has two atoms of busy' % (n, x))
-            if len(world.c[x].get('count', ())) > 1:
-                fails.append('step %d: %s has two atoms of count' % (n, x))
-            props = [a[2:] for a in world.c[x].get('prop', ())]
-            if len(set(props)) != len(props):
-                fails.append('step %d: %s has two proposals of one act' % (n, x))
-    # Proposition "Liveness": the run ended, so no act of the scenario may be taken in the value of sigma
-    for name, t in sc['acts']:
-        t = ('f', 't', tuple(('c', a) for a in t))
-        head, parts, vol, env, s = sigma.act(name, t)
-        if all((env[g][1], vol) in value[1] for g in s['guards']) and not sigma.ready(value[0], name, t):
-            fails.append('at the end the act of %s with %s may be taken' % (name, show(t)))
-    for x in world.P:
-        for pred in ('prop', 'busy', 'send'):
-            for a in world.c[x].get(pred, ()):
-                fails.append('at the end %s has %s(%s)' % (x, pred, ','.join(show(t) for t in a)))
+        fails += ['step %d: %s' % (n, f) for x in world.P for f in invariants(world, value, x)]
+    world.stopped = gone
+    every = list(dict.fromkeys([(name, ('f', 't', tuple(('c', a) for a in t))) for name, t in sc['acts']] + [h for x in world.P for r, h in world.recorded(x) + world.proposed(x)]))
+    H, free = held(world, own, every)
+    counts['held at the end'], counts['free at the end'] = len(H), len(free)
+    # Proposition "Liveness in a Run with Stopped Agents": the run ended, so no free act may be taken in the value of sigma
+    for g in free:
+        head, parts, vol, env, s = sigma.act(*g)
+        if not parts & gone and all((env[y][1], vol) in value[1] for y in s['guards']) and not sigma.ready(value[0], *g):
+            fails.append('at the end the act of %s with %s may be taken' % (g[0], show(g[1])))
+    # Lemma "Termination"
+    for x in set(world.P) - gone:
+        for what, l in (('an attempt', world.recorded(x)), ('a proposal', world.proposed(x))):
+            fails += ['at the end %s has %s of the free act of %s with %s' % (x, what, h[0], show(h[1])) for r, h in l if h in free]
+        if not gone:
+            fails += ['at the end %s has %s(%s)' % (x, pred, ','.join(show(t) for t in a)) for pred in ('prop', 'busy', 'send') for a in world.c[x].get(pred, ())]
     return counts, fails, value
+
+
+def invariants(world, value, x):
+    """What fails of items 1, 4 and 6 of Lemma "Invariants" at x."""
+    agreed = world.agreed(x)
+    if len(agreed) != len(world.c[x].get('busy', ())):
+        yield '%s agreed to an attempt that is not in its record' % x
+    for (_, g), (_, h) in itertools.combinations(agreed, 2):
+        if world.conflict(x, g, h):
+            yield '%s agreed to attempts of two acts that conflict, of %s and %s' % (x, g[0], h[0])
+    due = {m[2][0] for (m,) in world.c[x].get('rec', ()) if m[1] == 'commit'} | {m[2][0] for y in world.P for (m, z) in world.c[y].get('send', ()) if m[1] == 'commit' and z[1] == x}
+    for r, g in agreed:
+        why = r not in due and world.sig.ready_at(value[0], g[0], g[1], x)
+        if why:
+            yield 'the act of %s that %s agreed to is not ready there: %s' % (g[0], x, why)
+    if len(world.c[x].get('count', ())) > 1:
+        yield '%s has two atoms of count' % x
+    acts = [h for k, h in world.proposed(x)]
+    if len(set(acts)) != len(acts):
+        yield '%s has two proposals of one act' % x
 
 
 def main():
     args, opts, a = [], {'--runs': 20, '--seed': 1, '--steps': 400}, sys.argv[1:]
-    show_run = '--show' in a
-    a = [x for x in a if x != '--show']
     while a:
-        if a[0] in opts:
+        if a[0] in ('--show', '--off', '--stop', '--planted'):
+            opts[a[0]] = True
+            a = a[1:]
+        elif a[0] in ('--late', '--term'):
+            opts[a[0]] = a[1]
+            a = a[2:]
+        elif a[0] in opts:
             opts[a[0]] = int(a[1])
             a = a[2:]
         else:
@@ -676,13 +908,17 @@ def main():
         sys.exit(__doc__ + '\nThe scenarios: ' + ', '.join(SCENARIOS))
     if os.environ.get('PYTHONHASHSEED') != '0':         # the order of a set depends on it, so with it a seed repeats its run
         os.execve(sys.executable, [sys.executable] + sys.argv, dict(os.environ, PYTHONHASHSEED='0'))
-    con = Contract(args[0])
+    if '--term' in opts:
+        from cvgi_steps import contract
+        con = contract(opts['--term'], args[0])
+    else:
+        con = Contract(args[0])
     text = [l for l in con.imps if l['rule'] == 'Undertake'][0]['head'][0][3][1][1]
     sc = SCENARIOS[args[1]]
-    sc = dict(sc, acts=[(con.named(a), t) for a, t in sc['acts']])
+    sc = dict(sc, acts=[(con.named(a, sc.get('names', '').split()), t) for a, t in sc['acts']])
     total, bad = {}, 0
     for k in range(opts['--runs']):
-        counts, fails, value = run(con, sc, opts['--seed'] + k, opts['--steps'], text, show_run)
+        counts, fails, value = run(con, sc, opts['--seed'] + k, opts['--steps'], text, opts)
         for r, c in counts.items():
             total[r] = total.get(r, 0) + c
         bad += bool(fails)
