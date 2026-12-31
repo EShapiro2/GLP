@@ -16,3 +16,20 @@ for how in notrunc,fsync notrunc; do
 done
 grep " /data " /proc/mounts
 rm -r $d
+# A file flushed, renamed and its directory flushed, as the app's store does.
+# Each time has the start of three commands in it; "nothing to flush" has it
+# alone, and the difference is the cost.
+mkdir -p $d; cd $d; dd if=/dev/urandom of=state bs=1024 count=55 2> /dev/null; sync
+for how in "sure save" "nothing to flush"; do
+  i=0; : > /data/local/tmp/t
+  while [ $i -lt 40 ]; do
+    if [ "$how" = "sure save" ]; then
+      a=$(date +%s%N); dd if=state of=next bs=56320 conv=fsync 2> /dev/null; mv next kept; fsync .; b=$(date +%s%N)
+    else
+      a=$(date +%s%N); dd if=state of=/dev/null bs=56320 2> /dev/null; mv --help > /dev/null; fsync .; b=$(date +%s%N)
+    fi
+    echo $(((b - a) / 10000)) >> /data/local/tmp/t; i=$((i + 1))
+  done
+  echo "$how, in hundredths of a millisecond: $(sort -n /data/local/tmp/t | tr '\n' ' ')"
+done
+rm -r $d /data/local/tmp/t
