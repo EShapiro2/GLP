@@ -56,7 +56,9 @@ if [ -n "$(sed -n 5p "$T")" ]; then
   if ! sh "$D/types.sh" "$T" "$(echo "$SAYS" | sed 's/^says(\(\[[^]]*\]\).*/\1/')" "$TYPES" "$FIELDS" > "$W/types"; then grep '^%% Wrong' "$W/types" >&2; exit 1; fi
   KINDS=$(sed -n '/^kinds(/p' "$W/types"); grep -v '^kinds(' "$W/types" > "$W/t"; mv "$W/t" "$W/types"
 fi
-print algorithms "$SAYS,[$EXPORTS],$HEIRS,$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
+# What the modules of the contracts read of the agent state.
+CODES=$(sh "$D/reads.sh" $(echo "$HEIRS" | tr -c 'a-z_0-9\n' ' '))
+print algorithms "$SAYS,[$EXPORTS],$HEIRS,[$CODES],$([ -n "$ANY" ] && echo yes || echo no)" 'The algorithms' finds
 if grep '^%% No algorithm' "$W/algorithms" >&2; then exit 1; fi
 # The table of the buttons needs neither the recipients nor the other tables, and is made at the same time.
 if [ -n "$APP" ]; then sh "$D/buttons.sh" "$T" "$W/pragmas" > "$W/buttons" & B=$!; fi
@@ -76,7 +78,7 @@ fi
 sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables")" "$TYPES" > "$W/values"
 { grep -v '^Value ::=' "$W/tables"; cat "$W/values"; } > "$W/t"; mv "$W/t" "$W/tables"
 mkdir "$O"
-cat "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$@" > "$O/self.glp"
+cat "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$D/conflicts.glp.txt" "$@" > "$O/self.glp"
 TWO=$(sed -n 's/^\([A-Z][A-Za-z_0-9]*\) *::=.*/\1/p' "$O/self.glp" | sort | uniq -d | paste -sd' ' -)
 if [ -n "$TWO" ]; then echo "%% Wrong: two types of one name: $TWO." >&2; exit 1; fi
 if [ -n "$APP" ]; then sed 's/^procedure starts_up(/exported procedure starts_up(/' "$D/goal.glp.txt" | cat - "$D/questions.vglp.txt" > "$O/agents.vglp"; fi
