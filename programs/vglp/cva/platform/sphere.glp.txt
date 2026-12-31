@@ -262,14 +262,15 @@ talks_out([msg(Q, W)|Ns], [msg(Q?, agent(W?))|Ms?]) :- string(Q?) | talks_out(Ns
 Keys_s       ::= [] ; [Key | Keys_s].
 procedure to_peers(Stream(NetMsg(Talk))?, Keys_s?, Stream(NetMsg(Talk))).
 to_peers([], _, []).
-to_peers([msg(Q, T)|Ms], Ks, [msg(Q?, T?)|Ns?]) :- ground(Q?), ground(Ks?) | peer_there(Ks?, Q?, A), peer_with(A?, Q?, Ks?, K1), to_peers(Ms?, K1?, Ns).
+to_peers([msg(Q, T)|Ms], Ks, Ns?) :- ground(Q?), ground(Ks?) | peer_there(Ks?, Q?, A), peer_first(A?, msg(Q?, T?), Ms?, Ks?, Ns).
+%% The message goes out only after the program has declared the key.
+procedure peer_first(YesNo?, NetMsg(Talk)?, Stream(NetMsg(Talk))?, Keys_s?, Stream(NetMsg(Talk))).
+peer_first(yes, M, Ms, Ks, [M?|Ns?]) :- to_peers(Ms?, Ks?, Ns).
+peer_first(no, msg(Q, T), Ms, Ks, Ns?) :- ground(Q?) | declare(peer(Q?)), peer_first(yes, msg(Q?, T?), Ms?, [Q?|Ks?], Ns).
 procedure peer_there(Keys_s?, Key?, YesNo).
 peer_there([], _, no).
 peer_there([K|_], Q, yes) :- K? =?= Q? | true.
 peer_there([_|Ks], Q, A?) :- otherwise | peer_there(Ks?, Q?, A).
-procedure peer_with(YesNo?, Key?, Keys_s?, Keys_s).
-peer_with(yes, _, Ks, Ks?).
-peer_with(no, Q, Ks, [Q?|Ks?]) :- ground(Q?) | declare(peer(Q?)).
 
 %% --- What the person is told ------------------------------------------------
 %% The answers to the questions of the agent are for the agent.  An agent that is not the person undertakes nothing, so its holder is asked for nothing.
