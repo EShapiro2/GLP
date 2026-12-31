@@ -568,6 +568,7 @@ dec_if(no, _, Ds, Ds?).
 procedure refs_willed(Refs?, Vols?, Refs).
 refs_willed([], _, []).
 refs_willed([refused(G, E, X)|Rs], Ws, Ts?) :- ground(Ws?) | act_vol(G?, G1, I), in(I?, Ws?, B), ref_if(B?, refused(G1?, E?, X?), R1?, Ts), refs_willed(Rs?, Ws?, R1).
+refs_willed([unchanged(_)|Rs], Ws, Ts?) :- refs_willed(Rs?, Ws?, Ts).
 procedure ref_if(YesNo?, Ref?, Refs?, Refs).
 ref_if(yes, R, Rs, [R?|Rs?]).
 ref_if(no, _, Rs, Rs?).

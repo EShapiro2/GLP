@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_steps.py TERM CONTRACT PROGRAM SHOWS ... --- is each step of a run of a compiled program a step of the printed contract?
 
-The paper: EShapiro2/IVMAT at 96d8479, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
+The paper: EShapiro2/IVMAT at 68a9a10, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
 line.  CONTRACT is the printed contract, which the goal cvgi(SET, RECIPIENTS) of cvgi.glp prints of that set.  PROGRAM is the
 file self.glp that compile.sh makes of it.  Each SHOWS has what the program showed in a run, with the state of the agent goal
 after each input that it read and after each own act that it took: `now(Agent, State)` after `read(Agent, Input)` or
