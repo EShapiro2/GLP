@@ -203,6 +203,17 @@ class _SlowStore extends MemoryAgentStateStore {
   }
 }
 
+/// A store that refuses to set the running mark while [refuses].
+class _MarkRefused extends MemoryAgentStateStore {
+  bool refuses = false;
+
+  @override
+  Future<void> saveRunning(bool running) async {
+    if (refuses && running) throw StateError('the mark is refused');
+    return super.saveRunning(running);
+  }
+}
+
 /// A message the layer holds: its sender, its recipient, its payload and the
 /// id the layer gave it.
 typedef _Held = ({String from, String to, Uint8List payload, String id});
@@ -917,6 +928,120 @@ void main() {
     await deliverTo('t', t3);
     expect(out['t']!.where((l) => l.startsWith('< message(')),
         ['< message(later)']);
+  });
+
+  // "The agent takes no event while the application is in the background, also
+  // when the phone starts it there" (IGLP 585c476, Implementation Notes,
+  // "Persistence", When).
+  test('an application started in the background: the agent takes no event and '
+      'changes nothing in its store, so an end there is a graceful exit, and '
+      'it goes on when the application comes to the screen', () async {
+    final kpS = generateKeyPair();
+    final kpT = generateKeyPair();
+    final store = MemoryAgentStateStore();
+    final s = host('s', sender, MemoryAgentStateStore(), kpS);
+    final t1 = host('t', teller, store, kpT);
+    await s.initialize();
+    await t1.initialize();
+    expect(await t1.save(), isTrue);
+    t1.dispose();
+    final saved = await store.load();
+    await s.injectUserInput(ConstTerm('kept'));
+    final held = queue.toList();
+    out['t']!.clear();
+
+    // Started in the background, with a message, and ended there.
+    final t2 = host('t', teller, store, kpT);
+    await t2.initialize(inBackground: true);
+    unawaited(deliverTo('t', t2));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(delivered['t'], isEmpty);
+    expect(await store.loadRunning(), isFalse);
+    expect(await t2.save(), isTrue, reason: 'the store holds its state');
+    expect(await store.load(), saved);
+    t2.dispose();
+
+    // Started in the background again, and brought to the screen.
+    queue.addAll(held);
+    final t3 = host('t', teller, store, kpT);
+    await t3.initialize(inBackground: true);
+    final applied = deliverTo('t', t3);
+    await t3.resume();
+    await applied;
+    expect(t3.restartedAfterCrash, isFalse);
+    expect(t3.firstStart, isFalse);
+    expect(await store.loadRunning(), isTrue);
+    expect(delivered['t'], hasLength(1));
+    expect(out['t']!.where((l) => l.startsWith('< message(')),
+        ['< message(kept)']);
+    // And from there it is suspended and resumed as any other.
+    expect(await t3.save(), isTrue);
+    expect(await store.loadRunning(), isFalse);
+    await t3.resume();
+    expect(await store.loadRunning(), isTrue);
+  });
+
+  test('an application started in the background after a crash, or for the '
+      'first time: its agent starts when it comes to the screen', () async {
+    final kp = generateKeyPair();
+    final store = MemoryAgentStateStore();
+    final a1 = host('a', idle, store, kp);
+    await a1.initialize(inBackground: true);
+    expect(await a1.save(), isFalse, reason: 'there is no state yet');
+    expect(a1.firstStart, isFalse);
+    expect(await store.loadIncarnation(), isNull);
+    await a1.resume();
+    expect(a1.firstStart, isTrue);
+    expect(await store.loadIncarnation(), 1);
+    a1.dispose(); // a crash
+
+    final a2 = host('a', idle, store, kp);
+    await a2.initialize(inBackground: true);
+    expect(await store.loadIncarnation(), 1);
+    a2.dispose();
+
+    final a3 = host('a', idle, store, kp);
+    await a3.initialize(inBackground: true);
+    await a3.resume();
+    expect(a3.restartedAfterCrash, isTrue);
+    expect(await store.loadIncarnation(), 2);
+  });
+
+  test('an application that comes to the screen while its agent reads the '
+      'state starts it at once', () async {
+    final kp = generateKeyPair();
+    final store = _SlowStore();
+    final t1 = host('t', teller, store, kp);
+    await t1.initialize();
+    expect(await t1.save(), isTrue);
+    t1.dispose();
+
+    final t2 = host('t', teller, store, kp);
+    store.duringStart = t2.resume;
+    await t2.initialize(inBackground: true);
+    expect(await store.loadRunning(), isTrue);
+    expect(t2.initialized, isTrue);
+  });
+
+  test('a start that cannot set the running mark is reported, and is made at '
+      'the next resumption', () async {
+    final kp = generateKeyPair();
+    final store = _MarkRefused();
+    final t1 = host('t', teller, store, kp);
+    await t1.initialize();
+    expect(await t1.save(), isTrue);
+    t1.dispose();
+
+    final t2 = host('t', teller, store, kp);
+    await t2.initialize(inBackground: true);
+    store.refuses = true;
+    await expectLater(t2.resume(), throwsStateError);
+    expect(out['t']!.last, startsWith('[ERROR] The agent does not start'));
+    expect(t2.initialized, isFalse);
+    store.refuses = false;
+    await t2.resume();
+    expect(t2.initialized, isTrue);
+    expect(t2.restartedAfterCrash, isFalse);
   });
 
   test('a saved state is refused under another key', () async {

@@ -177,6 +177,56 @@ void main() {
   });
   tearDownAll(() => dir.deleteSync(recursive: true));
 
+  // "The agent takes no event while the application is in the background, also
+  // when the phone starts it there" (IGLP 585c476, Implementation Notes,
+  // "Persistence", When).
+  test('an app that the phone starts in the background: the agent starts, and '
+      'the app sends its first act, when the app comes to the screen, and an '
+      'end in the background loses nothing', () async {
+    final kp = generateKeyPair();
+    final path = '${dir.path}/agents/carol.state';
+    _Launch launch() => _Launch(SuperAppHost(
+          agentId: 'carol',
+          program: '$programs/social/graph/core',
+          rootSelfGlpPath: '$programs/self.glp',
+          network: _Alone(kp),
+          manifest: superappManifest,
+          stateStore: FileAgentStateStore(path),
+        ));
+
+    final first = launch();
+    await first.host.start(inBackground: true);
+    expect(first.screen(), isEmpty);
+    await first.host.resume();
+    await first.until(() => first.form() != null);
+    first.request(const GAtom('open_place'));
+    await first.host.idle;
+    final seen = first.screen();
+    expect(await first.host.save(), isTrue);
+    first.host.dispose();
+
+    // Started in the background and ended there: the layer has the agent's
+    // declarations, and the person's screen nothing.
+    final second = launch();
+    await second.host.start(inBackground: true);
+    expect((second.host.network as _Alone).declared,
+        unorderedEquals(['pan open', 'lan open']));
+    expect(second.screen(), isEmpty);
+    second.host.dispose();
+
+    final third = launch();
+    await third.host.start(inBackground: true);
+    await third.host.resume();
+    await third.host.idle;
+    expect(third.host.agent.restartedAfterCrash, isFalse);
+    expect(third.host.agent.firstStart, isFalse);
+    expect(third.screen(), seen);
+    for (final launch in [first, second, third]) {
+      expect(launch.errors, isEmpty);
+    }
+    third.host.dispose();
+  });
+
   test(
       'a deployed agent\'s second start goes on from the state its store '
       'holds, the app sending no first act, and the runtime\'s refresh draws '

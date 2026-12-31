@@ -213,7 +213,11 @@ class SuperAppHost {
   /// loss of the state, reported in the transcript, and the agent starts
   /// afresh, as at a first start (IGLP d70ec2e, Implementation Notes,
   /// "Persistence"); a state of another agent throws.
-  Future<void> start() async {
+  ///
+  /// [inBackground] says that the phone started the app in the background: the
+  /// agent then starts when the app comes to the screen, at [resume]
+  /// ([AgentRuntime.initialize]).
+  Future<void> start({bool inBackground = false}) async {
     agent.onUserOutput = (term) {
       onUserOutput?.call(term);
       final t = screenTermOf(term);
@@ -231,15 +235,24 @@ class SuperAppHost {
     agent.onOutput = (line) => onOutput?.call(line);
     final log = onLog;
     if (log != null) agent.onLog = log;
-    await agent.initialize();
-    if (agent.firstStart) {
-      await act(firstAct?.call(key) ??
-          rt.StructTerm(superappEntry, [
-            rt.ConstTerm(key),
-            rt.ConstTerm(rt.nil),
-            _services(),
-          ]));
-    }
+    await agent.initialize(inBackground: inBackground);
+    await _actFirst();
+  }
+
+  /// Whether the act that starts the app has been sent.
+  bool _acted = false;
+
+  /// The act that starts the app, sent once, when the agent has made a first
+  /// start.
+  Future<void> _actFirst() async {
+    if (!agent.firstStart || _acted) return;
+    _acted = true;
+    await act(firstAct?.call(key) ??
+        rt.StructTerm(superappEntry, [
+          rt.ConstTerm(key),
+          rt.ConstTerm(rt.nil),
+          _services(),
+        ]));
   }
 
   /// The person's act [term], a ground term, handed to the agent after the
@@ -265,8 +278,12 @@ class SuperAppHost {
 
   /// The app resumed from the background: the agent takes events again, and
   /// the running mark is set ([AgentRuntime.resume]; IGLP db0a117,
-  /// Implementation Notes, "Persistence", When).
-  Future<void> resume() => agent.resume();
+  /// Implementation Notes, "Persistence", When).  Where the phone started the
+  /// app in the background, the agent starts now ([start]).
+  Future<void> resume() async {
+    await agent.resume();
+    await _actFirst();
+  }
 
   void dispose() => agent.dispose();
 

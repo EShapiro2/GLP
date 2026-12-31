@@ -28,6 +28,7 @@ import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/runtime/terms.dart' as rt;
 import 'package:path_provider/path_provider.dart';
 
+import 'app_background.dart';
 import 'app_identity.dart' show installedApp;
 import 'debuglog/app_reporting.dart';
 import 'glp_sources.dart';
@@ -67,7 +68,7 @@ class _TesterScreenState extends State<TesterScreen> {
   SuperAppHost? _host;
   DebugReporter? _reporter;
   AppLifecycleListener? _lifecycle;
-  AppLifecycleListener? _background;
+  AppBackground? _background;
   String _status = 'Starting…';
   final List<String> _notices = [];
   final _key = TextEditingController();
@@ -155,24 +156,14 @@ class _TesterScreenState extends State<TesterScreen> {
       };
       // The agent's state is saved when the app goes to the background, and
       // at no other time, as the app's is (main_superapp.dart).
-      _background = AppLifecycleListener(onStateChange: (state) {
-        if (state == AppLifecycleState.paused) {
-          host.save().catchError((Object e, StackTrace stack) {
-            _caught(e, stack);
-            return false;
-          });
-        } else if (state == AppLifecycleState.resumed) {
-          host.resume().catchError((Object e, StackTrace stack) {
-            _caught(e, stack);
-          });
-        }
-      });
+      final background = _background = AppBackground(
+          save: host.save, resume: host.resume, onFault: _caught);
       setState(() {
         _host = host;
         _status = 'Ready, key ${net.key.hex}';
       });
       try {
-        await host.start();
+        await background.starting(host.start);
       } finally {
         await net.attestation.give(host.agent.runningApp);
       }
