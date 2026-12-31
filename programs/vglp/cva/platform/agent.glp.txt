@@ -604,14 +604,14 @@ awaited([_|Hs], G, Me, Pr, Rc, Rs?) :- otherwise | awaited(Hs?, G?, Me?, Pr?, Rc
 procedure still_there(Rivals?, Props?, Msgs?, Rivals).
 still_there([], _, _, []).
 still_there([proposal(K)|Rs], Pr, Rc, Ss?) :- integer(K?), ground(Pr?) | has_number(Pr?, K?, A), still_there(Rs?, Pr?, Rc?, S1), with_rival(A?, proposal(K?), S1?, Ss).
-still_there([attempted(E)|Rs], Pr, Rc, Ss?) :- ground(E?), ground(Rc?) | sent_number(Rc?, E?, N), is_there(N?, A), still_there(Rs?, Pr?, Rc?, S1), with_rival(A?, attempted(E?), S1?, Ss).
+still_there([attempted(E)|Rs], Pr, Rc, Ss?) :- ground(E?), ground(Rc?) | sent_number(Rc?, E?, N), in_record(N?, A), still_there(Rs?, Pr?, Rc?, S1), with_rival(A?, attempted(E?), S1?, Ss).
 procedure has_number(Props?, Integer?, YesNo).
 has_number([], _, no).
 has_number([prop(K, _, _)|_], N, yes) :- K? =?= N? | true.
 has_number([_|Ps], N, B?) :- otherwise | has_number(Ps?, N?, B).
-procedure is_there(Number_of?, YesNo).
-is_there(not_there, no).
-is_there(sent_with(_), yes).
+procedure in_record(Number_of?, YesNo).
+in_record(not_there, no).
+in_record(sent_with(_), yes).
 %% What each Propose waits for, of those that are put up.
 procedure rivals_kept(Owns?, Holds).
 rivals_kept([], []).
