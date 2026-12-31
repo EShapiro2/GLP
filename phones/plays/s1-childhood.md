@@ -6,6 +6,7 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 
 - Two Android phones, A and B; a third, C, for a child, if there is one.
 - On each, open https://github.com/EShapiro2/GLP/releases/tag/sphere-childhood, download the .apk with the largest number, and open it.  Android asks to allow the install from the browser.
+- All phones have the same file, and use it within a day or two of its build: a phone's clock in the app starts at the build.
 - Bluetooth on.  Wi-Fi may be on or off; say which.  Keep the phones within a few metres, and the app on the screen.
 - At its first opening the app asks for Bluetooth, nearby devices, location and notifications.  Allow each.
 
@@ -21,6 +22,8 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 8. A: tap "Groups", type a name, tap "Create"; then open the group, tap "Join" and pick B.  B: tap "yes".  A types in the group and taps "Post own", and B types there and taps "Post".  A reads both posts.
 
 A message that a person sent is not yet on their own screen, and a member who did not create the group does not see its posts: known.  An agent has no name yet, and is shown by eight digits: known.
+
+Leave the app by the Home button before a phone is switched off.  A phone that is switched off, or stops, with the app on the screen loses everything in the app: known.
 
 ## A child
 

@@ -317,6 +317,14 @@ String sentence(SphereView view, List<SphereWord> words) {
   return t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
 }
 
+/// A line of a contract, a term that it defines, `*child*`, in italics.
+TextSpan _line(String l) => TextSpan(children: [
+      for (final (i, p) in l.split('*').indexed)
+        TextSpan(
+            text: p,
+            style: i.isOdd ? const TextStyle(fontStyle: FontStyle.italic) : null)
+    ]);
+
 class _Undertake extends StatelessWidget {
   final SphereView view;
   const _Undertake({required this.view});
@@ -331,7 +339,7 @@ class _Undertake extends StatelessWidget {
               for (final l in view.texts.first.lines)
                 Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(l)),
+                    child: Text.rich(_line(l))),
               const SizedBox(height: 8),
             ],
             for (final t in view.texts.skip(1))
@@ -351,7 +359,7 @@ class _Undertake extends StatelessWidget {
                                             padding:
                                                 const EdgeInsets.symmetric(
                                                     vertical: 4),
-                                            child: Text(l)),
+                                            child: Text.rich(_line(l))),
                                     ]),
                               ))),
                 ),
