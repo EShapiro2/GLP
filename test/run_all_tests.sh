@@ -7454,6 +7454,11 @@ check_not "CVGI computed: the payee votes on the payment, since a phrase of his 
 check_not "CVGI counted: the payee votes on the payment, since it requires a counted atom of him" "recipient(payment_2" "$(cat "$cvgi_tmp/counted.voters")"
 check_not "CVGI one_agent: the person who joins votes, since the invited may be one agent with the inviter" "recipient(q_3" "$(cat "$cvgi_tmp/one_agent.voters")"
 check "CVGI message: the receiver of a message is its recipient, though the sender may be the receiver" "recipient(p_2, Bob)" "$(cat "$cvgi_tmp/message.voters")"
+for cvgi_n in way minutes trio; do
+    { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
+    cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" --term "$CVGI/$cvgi_n.term" "$cvgi_tmp/$cvgi_n.out" $cvgi_n --runs 5 --seed 1 2>&1 | tail -3)
+    check "CVGI $cvgi_n: 5 random runs of what cvgi.glp prints" "5 runs of $cvgi_n, 0 with a failure" "$cvgi_runs"
+done
 rm -rf "$cvgi_tmp"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
 check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"

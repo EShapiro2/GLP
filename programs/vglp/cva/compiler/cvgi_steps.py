@@ -199,6 +199,23 @@ def orders(path, con):
             ORDER[f] = n, [vs.index(x[1]) if x[0] == 'v' else x for x in t]
 
 
+def unquoted(con):
+    """The contract with its constants with no quotes."""
+    for imp in con.imps:
+        for part in ('head', 'body', 'order'):
+            imp[part] = [plain(l) for l in imp[part]]
+        imp['needs'] = [(k, plain(l)) for k, l in imp['needs']]
+        # a functional predicate gives its last argument a value, so its atoms are before those of the other computable ones
+        imp['order'].sort(key=lambda l: 3 if l[1] else 0 if con.prim(l) else 1 if 'functional' in con.decl[l[2]].get('mods', ()) else 2)
+    for part in con.source.values():
+        for k in ('head', 'body'):
+            part[k] = [plain(l) for l in part[k]]
+    for d in con.decl.values():
+        if d['kind'] == 'derived':
+            d['body'], d['head'] = [plain(l) for l in d['body']], plain(d['head'])
+    return con
+
+
 def contract(term_path, path):
     """The printed contract of cvgi.glp, in the lines of cvgi.py."""
     lit, out = cvgi_compare.literal, []
@@ -232,7 +249,7 @@ def contract(term_path, path):
     with tempfile.NamedTemporaryFile('w', encoding='utf-8', suffix='.cvgi') as t:
         t.write('\n'.join(out) + '\n')
         t.flush()
-        return Contract(t.name)
+        return unquoted(Contract(t.name))
 
 
 def message(t):
@@ -291,20 +308,9 @@ class Steps:
         orders(program, con)
         self.index = collections.defaultdict(list)
         for imp in con.imps:
-            for part in ('head', 'body', 'order'):
-                imp[part] = [plain(l) for l in imp[part]]
-            imp['needs'] = [(k, plain(l)) for k, l in imp['needs']]
-            # a functional predicate gives its last argument a value, so its atoms are before those of the other computable ones
-            imp['order'].sort(key=lambda l: 3 if l[1] else 0 if con.prim(l) else 1 if 'functional' in con.decl[l[2]].get('mods', ()) else 2)
             names = constants(imp['head'] + imp['body'], set()) & set(con.acts)
             for n in names or {None}:
                 self.index[imp['rule'], n].append(imp)
-        for part in con.source.values():
-            for k in ('head', 'body'):
-                part[k] = [plain(l) for l in part[k]]
-        for d in con.decl.values():
-            if d['kind'] == 'derived':
-                d['body'], d['head'] = [plain(l) for l in d['body']], plain(d['head'])
         self.rules, self.taken, self.faults, self.nothing = collections.Counter(), collections.Counter(), [], collections.Counter()
 
     def envs(self, imp, w, env):
@@ -372,6 +378,7 @@ class Run:
         assert not shown, '%s: a step with no state after it: %s' % (path, shown)
         assert self.todo, '%s: no step' % path
         self.w = Local(steps.con, persons, others)
+        self.w.sig = cvgi_run.Sigma(steps.con, self.w)
 
     def fault(self, a, step, why):
         self.s.faults.append('%s:%d: %s %s: %s' % (self.path, step[0], a, show_term(step[2])[:300], why[:1500]))
