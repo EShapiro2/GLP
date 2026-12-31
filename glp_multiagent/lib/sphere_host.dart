@@ -559,9 +559,13 @@ class SphereView extends ChangeNotifier {
         for (final t in [...given, ...?screen?.standing]) formatTerm(t): t
       }.values.toList();
 
+  /// Hears of each button that the person presses.
+  void Function(SphereButton b)? onPress;
+
   /// Presses [b] with the values of its fields, in turn.
   Future<void> press(SphereButton b, List<GTerm> values) {
     _pressed = b.title;
+    onPress?.call(b);
     for (final (i, f) in b.fields.indexed) {
       if (f.type != 'motion' || i >= values.length) continue;
       if (values[i] case final GStruct m) {
@@ -696,18 +700,39 @@ SphereView sphereView(SuperAppHost host,
 /// A tab of the sphere: the list that it is of, and its icon.
 typedef SphereTab = ({String name, String icon});
 
-/// What the sphere's own file, `sphere.txt`, says of its app: the name and
-/// the icon, the tabs in their order, `Tabs: Children 🧒, Friends 🤝`, and on
-/// which tab a button stands that no person or thing on the screen leads to,
-/// `On Groups: Create, Child create`; and the agent, not a person, that a new
-/// phone may be of, `New phone: child`.  Its lines `Before: ...` are what the
-/// holder of such a phone reads before the agent is created, `Menu: ...` names
-/// the buttons that stand behind the menu of a page, `Alarm: Alarms` the list
-/// whose times of day the phone sounds at (sphere_alarms.dart), `Ring: Call` the
-/// acts at whose question the phone rings, `In call: In a call` the list that
-/// names whom its person is in a call with (sphere_call.dart), and `Word yes:
-/// yes` gives a word of the app itself in the language of the community.  Where two
-/// buttons have one title, `Sign Disallow Site: 🌐` tells them apart, by a value
+/// The page of one person or thing of the lists [of], `On one of Children:
+/// Call, Write child, more: Of age`: the lists and the buttons of [here] stand
+/// on it in their order, and those of [more] behind the menu ⋯.
+class SpherePage {
+  final List<String> of, here, more;
+  const SpherePage(this.of, this.here, this.more);
+
+  bool has(String title) => here.contains(title) || more.contains(title);
+}
+
+/// What the sphere's own file, `sphere.txt`, says of its app.
+///
+/// Its pages are in the forms of Interface pragmas of the sphere's contract
+/// (Distributed #21, 2026-12-31 13:27 UTC, for IVMAT, Appendix B):
+///
+/// - `Pages: Children 🎈, Friends 🤝, Me 👤.`: a page for each list, in this
+///   order, with its sign.  `Me` is the page of the phone's own agent, which
+///   the round sign at the top right opens; each other page is a tab.
+/// - `On Groups: Create, Child create.`: the buttons, and further lists, on the
+///   page of the list Groups.
+/// - `On one of Children: Call, Write child, more: Of age.`: the page of one of
+///   the list ([SpherePage]).  A thing in the lists of two such lines has the
+///   page of the first; an agent whom none has, that of the last.  A button
+///   that no line names is behind the menu.
+///
+/// The rest is of the app: `Name` and `Icon`; `New phone: child`, the agent,
+/// not a person, that a new phone may be of; `Before: ...`, what the holder of
+/// such a phone reads before the agent is created; `Alarm: Alarms`, the list
+/// whose times of day the phone sounds at (sphere_alarms.dart); `Ring: Call`,
+/// the acts at whose question the phone rings, and `In call: In a call`, the
+/// list that names whom its person is in a call with (sphere_call.dart); `Word
+/// yes: yes`, a word of the app in the language of the community; and `Sign
+/// Disallow Site: 🌐`, which tells two buttons of one title apart, by a value
 /// that the button shows.  The program reads the contracts there
 /// (programs/vglp/cva/platform/sphere.sh).
 class SphereFile {
@@ -716,12 +741,10 @@ class SphereFile {
   final Map<String, List<String>> on;
   final String? newPhone;
   final List<String> before;
-  final Set<String> menu;
   final Map<String, String> words;
 
-  /// The lists on the page of the phone's own agent, which the round sign at
-  /// the top right opens: the line `Me`.  Its buttons are those of `On me`.
-  final List<String> me;
+  /// The page of one of a list, in the order of their lines.
+  final List<SpherePage> pages;
 
   /// The list whose times of day the phone sounds at, `Alarm: Alarms`, or null.
   final String? alarms;
@@ -745,8 +768,7 @@ class SphereFile {
   final Map<String, List<SphereTab>> choices;
   const SphereFile(
       {this.before = const [],
-      this.menu = const {},
-      this.me = const [],
+      this.pages = const [],
       this.words = const {},
       this.alarms,
       this.rings = const [],
@@ -774,13 +796,21 @@ class SphereFile {
     'mute': 'Mute',
     'loud': 'Loudspeaker',
     'camera': 'Camera',
+    'call': 'Call',
     'picture': 'Picture',
     'take picture': 'Take a picture',
     'choose picture': 'Choose a picture',
     'no picture': 'The phone gave no picture.',
   };
 
-  bool get hasOwnPage => me.isNotEmpty || on.containsKey('me');
+  /// The lists and the buttons of the page of the phone's own agent.
+  List<String> get me => on['Me'] ?? const [];
+
+  /// Whether a line gives the buttons of the title [title] their place.
+  bool places(String title) =>
+      title == help ||
+      tabOf(title) != null ||
+      pages.any((p) => p.has(title));
 
   /// A word of the app itself, by its key, in the language of the sphere.
   String word(String key) => words[key] ?? _words[key] ?? key;
@@ -795,7 +825,7 @@ class SphereFile {
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{}, words = <String, String>{};
     final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
-    final before = <String>[], menu = <String>{}, me = <String>[];
+    final before = <String>[], pages = <SpherePage>[];
     var rings = <String>[];
     String? newPhone, alarms, inCall, help, ask;
     for (final line in text.split('\n')) {
@@ -803,16 +833,16 @@ class SphereFile {
       if (colon < 0) continue;
       final key = line.substring(0, colon).trim();
       final value = line.substring(colon + 1).trim();
-      final parts = [
-        for (final p in value.split(','))
-          if (p.trim().isNotEmpty) p.trim()
-      ];
+      final parts = _parts(value);
       if (key == 'Name') {
         name = value;
       } else if (key == 'Icon') {
         icon = value;
-      } else if (key == 'Tabs') {
-        tabs = _signed(parts);
+      } else if (key == 'Pages') {
+        tabs = [
+          for (final t in _signed(parts))
+            if (t.name != 'Me') t
+        ];
       } else if (key.startsWith('Choice ')) {
         choices[key.substring(7).trim()] = _signed(parts);
       } else if (key == 'New phone') {
@@ -829,14 +859,14 @@ class SphereFile {
         ask = value;
       } else if (key == 'Before') {
         before.add(value);
-      } else if (key == 'Menu') {
-        menu.addAll(parts);
-      } else if (key == 'Me') {
-        me.addAll(parts);
       } else if (key.startsWith('Sign ')) {
         signs[key.substring(5).trim()] = value;
       } else if (key.startsWith('Word ')) {
         if (value.isNotEmpty) words[key.substring(5).trim()] = value;
+      } else if (key.startsWith('On one of ')) {
+        final [here, ...more] = value.split(RegExp(r'\bmore:'));
+        pages.add(SpherePage(
+            _parts(key.substring(10)), _parts(here), _parts(more.join(','))));
       } else if (key.startsWith('On ')) {
         on[key.substring(3)] = parts;
       }
@@ -848,8 +878,7 @@ class SphereFile {
         on: on,
         newPhone: newPhone,
         before: before,
-        menu: menu,
-        me: me,
+        pages: pages,
         words: words,
         help: help,
         ask: ask,
@@ -859,6 +888,12 @@ class SphereFile {
         signs: signs,
         choices: choices);
   }
+
+  /// The names in [text], which commas part, with or without its full stop.
+  static List<String> _parts(String text) => [
+        for (final p in text.trim().replaceFirst(RegExp(r'\.$'), '').split(','))
+          if (p.trim().isNotEmpty) p.trim()
+      ];
 
   /// Each of [parts] as its name and the sign after it.
   static List<SphereTab> _signed(List<String> parts) => [

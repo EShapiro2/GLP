@@ -15,7 +15,7 @@ import 'fixture_term.dart';
 
 final _me = 'a' * 64;
 
-final _sphere = SphereFile.parse('Name: Childhood\nTabs: Alarms ⏰, Friends 🤝\n'
+final _sphere = SphereFile.parse('Name: Childhood\nPages: Alarms ⏰, Friends 🤝\n'
     'On Alarms: Set alarm\nAlarm: Alarms\n');
 
 /// A screen with the alarms [hours], and the button that sets one.

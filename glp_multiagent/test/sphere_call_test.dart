@@ -17,17 +17,19 @@ import 'fixture_term.dart';
 
 final _alice = 'a' * 64, _bob = 'b' * 64, _eve = 'e' * 64;
 
-final _sphere = SphereFile.parse('Name: Childhood\nTabs: Friends 🤝\n'
+final _sphere = SphereFile.parse('Name: Childhood\nPages: Friends 🤝\n'
     'Ring: Call, Guardian call\nIn call: In a call\nOn In a call: End call\n');
 
 String _attempt(String from, String act) =>
     "attempt(e('$from', 3, 4), $act('$from', '$_bob'))";
 
-GTerm _screen(String me, {String? asks, String act = 'call', String? with_}) =>
+GTerm _screen(String me, {String? asks, String act = 'call', String? with_,
+        bool ends = false}) =>
     GStruct('screens', [
       fixtureTerm("screen(yes, [], [${with_ == null ? '' : "button('Calls', "
               "'End call', 'End call', [named('Bob', '$with_')], [])"}], "
-          "[], [], [], [${asks == null ? '' : "open_q(${_attempt(asks, act)}, "
+          "[${ends ? "vol('end_call', ['$me', '$with_'], 1)" : ''}], "
+          "[], [], [${asks == null ? '' : "open_q(${_attempt(asks, act)}, "
               "'$act', [shown('$asks'), word(' is calling you.')])"}], [], "
           "[named('$_alice', 'Alice'), named('$_bob', 'Bob')], [], "
           "[listed('Calls', 'In a call', [${with_ == null ? '' : "[shown('$me'), "
@@ -106,6 +108,12 @@ class _Phone {
   late final _Link link;
   late final SphereView view;
   late final SphereCalls calls;
+
+  /// The person presses the button of an act with the agent of [key].
+  Future<void> press(String title, String key) => view.press(
+      SphereButton('Calls', title.toLowerCase().replaceAll(' ', '_'), title,
+          [(name: 'Bob', value: GAtom(key))], const []),
+      const []);
   _Phone(_Air air, this.me) {
     link = _Link(air, me);
     view = SphereView(
@@ -146,7 +154,10 @@ void main() {
   test('two phones in a call hear each other, and nobody else', () async {
     final air = _Air(), alice = _Phone(air, _alice), bob = _Phone(air, _bob);
     final eve = _Link(air, _eve);
+    await alice.press('Call', _bob);
     alice.view.handle(_screen(_alice, with_: _bob));
+    bob.view.handle(_screen(_bob, asks: _alice));
+    bob.calls.answer(bob.view.screen!.questions.single, true);
     bob.view.handle(_screen(_bob, with_: _alice));
     await pumpEventQueue();
     alice.devices.heard!(_tone(12));
@@ -184,7 +195,10 @@ void main() {
   test('a picture goes only while the camera is on, and not by Bluetooth',
       () async {
     final air = _Air(), alice = _Phone(air, _alice), bob = _Phone(air, _bob);
+    await alice.press('Call', _bob);
     alice.view.handle(_screen(_alice, with_: _bob));
+    bob.view.handle(_screen(_bob, asks: _alice));
+    bob.calls.answer(bob.view.screen!.questions.single, true);
     bob.view.handle(_screen(_bob, with_: _alice));
     await pumpEventQueue();
     expect(alice.devices.seen, isNull, reason: 'the camera begins off');
@@ -213,6 +227,63 @@ void main() {
     expect(alice.calls.own, _jpeg);
     alice.calls.dispose();
     bob.calls.dispose();
+  });
+
+  test('the end of a call stops the microphone and the camera at the press',
+      () async {
+    final air = _Air(), alice = _Phone(air, _alice);
+    final waits = _screen(_alice, with_: _bob, ends: true);
+    await alice.press('Call', _bob);
+    alice.view.handle(_screen(_alice, with_: _bob));
+    await pumpEventQueue();
+    alice.calls.setCamera(true);
+    await pumpEventQueue();
+    final heard = alice.devices.heard!, seen = alice.devices.seen!;
+    await alice.press('End call', _bob);
+    await pumpEventQueue();
+    // The program has not said a word yet.
+    expect(alice.devices.log, ['start', 'camera true', 'stop']);
+    expect(alice.calls.inCall, isNull);
+    final sent = alice.link.sent.length;
+    heard(_tone(4));
+    await Future<void>.delayed(const Duration(milliseconds: 130));
+    seen(_jpeg);
+    expect(alice.link.sent, hasLength(sent));
+    // The other phone is out of reach, and then there again.
+    alice.view.handle(waits);
+    expect(alice.calls.ending, isTrue);
+    alice.view.handle(_screen(_alice, with_: _bob));
+    alice.view.handle(waits);
+    PictureOut((p) => _Link(air, _bob).sendLive(_alice, p)).add(_jpeg);
+    expect(alice.calls.theirs, isNull);
+    alice.view.handle(_screen(_alice));
+    await pumpEventQueue();
+    expect(alice.devices.log, ['start', 'camera true', 'stop']);
+    expect((alice.calls.held, alice.calls.ending), (null, false));
+    // The next call is one of its own.
+    await alice.press('Call', _bob);
+    alice.view.handle(_screen(_alice, with_: _bob));
+    await pumpEventQueue();
+    expect(alice.devices.log.last, 'start');
+    // The other ends it, and then no old yes begins one.
+    alice.view.handle(_screen(_alice));
+    alice.view.handle(_screen(_alice, with_: _bob));
+    await pumpEventQueue();
+    expect(alice.devices.log.last, 'stop');
+    alice.calls.dispose();
+  });
+
+  test('a call from before the app started does not start the microphone',
+      () async {
+    final alice = _Phone(_Air(), _alice);
+    alice.view.handle(_screen(_alice, with_: _bob));
+    await pumpEventQueue();
+    expect(alice.devices.log, isEmpty);
+    expect(textOf(alice.calls.held!), _bob);
+    alice.calls.resume();
+    await pumpEventQueue();
+    expect(alice.devices.log, ['start']);
+    alice.calls.dispose();
   });
 
   testWidgets('the page of a ring and of a call, with large letters',
