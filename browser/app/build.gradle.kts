@@ -19,11 +19,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     // The tests are the App: they hold the sites.  The Browser's own build has no list.
     sourceSets["debug"].java.srcDir("../appside/kotlin")
     packaging { resources.excludes += "META-INF/*" }
 }
+
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
 
 dependencies {
     implementation("androidx.webkit:webkit:1.14.0")

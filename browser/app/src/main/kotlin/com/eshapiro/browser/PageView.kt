@@ -83,12 +83,12 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             useWideViewPort = true
             loadWithOverviewMode = true
             // The menu on selected text leads to no other app.
-            disabledActionModeMenuItems = WebSettings.MENU_ITEM_SHARE or
-                WebSettings.MENU_ITEM_WEB_SEARCH or WebSettings.MENU_ITEM_PROCESS_TEXT
+            setDisabledActionModeMenuItems(WebSettings.MENU_ITEM_SHARE or
+                WebSettings.MENU_ITEM_WEB_SEARCH or WebSettings.MENU_ITEM_PROCESS_TEXT)
         }
         if (Build.VERSION.SDK_INT >= 26) {
-            textClassifier = TextClassifier.NO_OP
-            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+            setTextClassifier(TextClassifier.NO_OP)
+            setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
         }
         strict = true
         webViewClient = Client()
