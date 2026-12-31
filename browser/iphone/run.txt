@@ -5,3 +5,4 @@ Each change of this file starts a run of .github/workflows/browser-iphone.yml.
 4: 2026-12-31, the same, since no Mac was free
 5: 2026-12-31, the extension point written in the plist
 6: 2026-12-31, probe: which way of giving a friend's page shows it
+7: 2026-12-31, probe: why a friend's page stays white on an iPhone

@@ -11,6 +11,7 @@ On Android it is an app of its own.  On an iPhone, from iOS 26, it is an extensi
 - `app/src/androidTest`: pages that try to leave the allowed sites, in an emulator, against a web inside the test (`.github/workflows/browser.yml`).
 
 A friend's page runs no script and loads nothing from the web, so nobody on the web learns who reads it.  It leads to the web only at a press of the person.
+On an iPhone the engine connects to the site of a link at the press, before the App answers.  So the site of a link that does not open gets a connection from the phone, with no request.
 
 On a web view of the phone that is too old for the rule on forms, a child's page posts no form.
 

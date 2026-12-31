@@ -7,10 +7,10 @@ cd "$(dirname "$0")"
 out=/tmp/browser-iphone; rm -rf "$out"; mkdir -p "$out"
 fail() { echo FAILED; echo "$1"; tail -40 "$out"/*.log; exit 0; }
 
-# A run whose line in run.txt says "probe" tries only probe/main.swift, on the Mac.
-if tail -1 run.txt | grep -q probe; then
-  swiftc -swift-version 5 -o "$out/probe" probe/main.swift 2> "$out/probe.log" || fail "no build"
-  echo PROBE; ("$out/probe" & p=$!; (sleep 120; kill $p 2>/dev/null) & wait $p) 2>&1; exit 0
+# A run whose line in run.txt says "probe" makes one test, with logs of the Browser.
+only=(); if tail -1 run.txt | grep -q probe; then
+  python3 probe.py || fail "no probe"
+  only=(-only-testing:BrowserUITests/BrowserTests/testAFriendsPageTellsTheWebNothing)
 fi
 
 # An authority and a certificate, made afresh and kept nowhere.
@@ -50,11 +50,13 @@ xcrun simctl install "$id" "$app" > "$out/install.log" 2>&1 || {
    for i in $(find out/dd/Build/Intermediates.noindex -path "*BrowserPage*" -name "Page*constvalues*"); do cat "$i"; done) >> "$out/install.log" 2>&1
   rm -f "$out/build.log"; echo FAILED; sed 's/^/install: /' "$out/install.log"; exit 0; }
 curl -s --cacert "$t/ca.pem" https://hers.test/page | grep -q hers.test || fail "no web"
-xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd test-without-building > "$out/test.log" 2>&1
+xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd ${only[@]+"${only[@]}"} test-without-building > "$out/test.log" 2>&1
 code=$?
 if [ $code = 0 ] && ! grep -q "^NO" "$out/results.txt"; then echo PASSED; else echo FAILED; fi
 cat "$out/device.txt" "$out/results.txt"
 grep -E "^Test Case.*(passed|failed)|error:" "$out/test.log" | cut -c1-300
+[ ${#only[@]} = 0 ] || xcrun simctl spawn "$id" log show --last 8m --style compact --predicate 'process == "BrowserPage" OR (process CONTAINS "WebContent" AND messageType >= 16)' 2>&1 |
+  grep -E "PAGE|rror|ault|violat|sandbox" | grep -v "PAGE.*NSLog" | cut -c1-330 | head -150
 for f in "$out"/*.png; do
   sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1
   echo "picture out/$(basename "${f%.png}").jpg $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
