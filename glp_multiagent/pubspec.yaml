@@ -45,6 +45,11 @@ dependencies:
   timezone: ^0.10.1
   flutter_timezone: ^5.1.1
   flutter_alarmkit: ^0.5.0
+  record: ^7.2.0
+  camera: ^0.12.2
+  wakelock_plus: ^1.8.0
+  image: ^4.15.1
+  flutter_soloud: ^5.6.1
 
 dev_dependencies:
   flutter_test:

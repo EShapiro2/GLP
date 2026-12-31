@@ -7,11 +7,16 @@
 /// Child Rights by Design, 2026-12-31, item 2).
 library;
 
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'sphere_call.dart' show Ringer;
 import 'sphere_host.dart' show SphereFile;
 
-class SphereNotices {
+class SphereNotices implements Ringer {
   final _plugin = FlutterLocalNotificationsPlugin();
   final SphereFile _sphere;
 
@@ -56,8 +61,11 @@ class SphereNotices {
   }
 
   /// One notice for each agent, the newest in place of the older ones.
-  Future<void> sound(String key) => _plugin.show(
-      key.hashCode & 0x7fffffff,
+  Future<void> sound(String key) async {
+    // A call rings by itself.
+    if (_rings == key) return;
+    await _plugin.show(
+      _id(key),
       _sphere.name,
       _sphere.word('new'),
       const NotificationDetails(
@@ -68,4 +76,54 @@ class SphereNotices {
           iOS: DarwinNotificationDetails(presentSound: true),
           macOS: DarwinNotificationDetails(presentSound: true)),
       payload: key);
+  }
+
+  static int _id(String key) => key.hashCode & 0x6fffffff;
+
+  /// The key of the agent whose call rings, or null.
+  String? _rings;
+  Timer? _again;
+
+  /// Android's flag by which a notice sounds until it is taken away.
+  static const _insistent = 4;
+
+  @override
+  Future<void> ring(String key) async {
+    _rings = key;
+    _again?.cancel();
+    // The sound of a notice of an iPhone ends, so it is made again.
+    if (!Platform.isAndroid) {
+      _again = Timer.periodic(
+          const Duration(seconds: 4), (_) => _ring(key).ignore());
+    }
+    await _ring(key);
+  }
+
+  Future<void> _ring(String key) => _plugin.show(
+      _id(key),
+      _sphere.name,
+      '📞',
+      NotificationDetails(
+          android: AndroidNotificationDetails('calls', 'Calls',
+              importance: Importance.max,
+              priority: Priority.max,
+              category: AndroidNotificationCategory.call,
+              visibility: NotificationVisibility.public,
+              ongoing: true,
+              autoCancel: false,
+              sound: const UriAndroidNotificationSound(
+                  'content://settings/system/ringtone'),
+              audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
+              additionalFlags: Int32List.fromList(const [_insistent])),
+          iOS: const DarwinNotificationDetails(presentSound: true),
+          macOS: const DarwinNotificationDetails(presentSound: true)),
+      payload: key);
+
+  @override
+  Future<void> silence() async {
+    final key = _rings;
+    _rings = null;
+    _again?.cancel();
+    if (key != null) await _plugin.cancel(_id(key));
+  }
 }

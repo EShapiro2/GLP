@@ -20,6 +20,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'app_identity.dart' show installedApp;
+import 'call_devices.dart';
 import 'debuglog/device.dart' show buildCommit;
 import 'glp_sources.dart';
 import 'phone_clock.dart';
@@ -27,6 +28,7 @@ import 'phone_network.dart';
 import 'save_on_back.dart';
 import 'saved_identity.dart';
 import 'sphere_alarms.dart';
+import 'sphere_call.dart';
 import 'sphere_host.dart';
 import 'sphere_notices.dart';
 import 'sphere_screen.dart';
@@ -77,6 +79,8 @@ class _SphereAppState extends State<SphereApp> {
   /// Child Rights by Design, 2026-12-31, item 1).
   bool _isPerson = false;
 
+  SphereCalls? _calls;
+
   String _status = 'Starting…';
   final List<String> _log = [];
 
@@ -100,6 +104,7 @@ class _SphereAppState extends State<SphereApp> {
   @override
   void dispose() {
     _background?.dispose();
+    _calls?.dispose();
     _host?.dispose();
     _net?.dispose();
     super.dispose();
@@ -204,6 +209,9 @@ class _SphereAppState extends State<SphereApp> {
         step('agent started');
         final from = await notices.start();
         SphereAlarms(view, phoneClock(_file.name), _caught);
+        final calls = SphereCalls(view, notices, const NoLiveLink(),
+            PhoneCallDevices(_caught), _caught);
+        if (mounted) setState(() => _calls = calls);
         if (from != null && from.isNotEmpty) open(from);
       } finally {
         await net.attestation.give(host.agent.runningApp);
@@ -257,6 +265,10 @@ class _SphereAppState extends State<SphereApp> {
       listenable: view ?? ValueNotifier(0),
       builder: (context, _) => MaterialApp(
         navigatorKey: _navigator,
+        builder: (context, child) => switch (_calls) {
+          final calls? => SphereCallCover(calls: calls, child: child!),
+          null => child!,
+        },
         title: _name,
         debugShowCheckedModeBanner: false,
         theme: _looks
