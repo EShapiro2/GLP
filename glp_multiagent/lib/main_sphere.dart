@@ -204,8 +204,14 @@ class _SphereAppState extends State<SphereApp> {
       }
       // The network starts behind the first screen.  What the person did
       // before is in the layer's queue.
-      await net.start();
-      step('network ready, transports ${net.transports}');
+      try {
+        await net.start();
+        step(net.transports
+            ? 'network ready'
+            : 'error: the network has no transport');
+      } catch (e, stack) {
+        _caught(e, stack);
+      }
       await notices.askLeave();
     } catch (e, stack) {
       _caught(e, stack);

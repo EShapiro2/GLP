@@ -3,7 +3,7 @@
 /// the agent declares and sends before the start stands in the layer.  A
 /// message sent before the layer starts is kept on the phone before `send`
 /// returns, is there in the layer of the next opening when the app is closed
-/// before the start, and arrives once the layer runs.
+/// before the start, and arrives, once, when the layer runs.
 library;
 
 import 'dart:async';
@@ -65,8 +65,8 @@ void main() {
 
   for (final closed in [false, true]) {
     test(
-        'a message sent before the layer starts arrives'
-        '${closed ? ', the app closed and opened again before the start' : ''}',
+        'a message sent before the layer starts arrives once'
+        '${closed ? ', and so does an older one, of an app closed before its layer started' : ''}',
         () async {
       if (noSodium != null) return markTestSkipped(noSodium!);
       final aliceId = await identity(closed ? 0x61 : 0x51);
@@ -76,9 +76,14 @@ void main() {
           sodium: sodium!,
           outboundQueueStore: MemoryOutboundQueueStore());
       addTearDown(bob.dispose);
-      final got = Completer<String>();
+      final got = <String>[], sent = closed ? ['older', 'early'] : ['early'];
+      final all = Completer<void>();
       bob.onMessageReceived = (sender, payload, id, senderId, underlay) {
-        if (!got.isCompleted) got.complete(utf8.decode(payload));
+        got.add(utf8.decode(payload));
+        if (got.toSet().length == sent.length && !all.isCompleted) {
+          all.complete();
+        }
+        unawaited(bob.acknowledge(id));
       };
       bob.putKnownPeer(aliceId.publicKey);
       expect(await bob.start(), isTrue);
@@ -95,17 +100,21 @@ void main() {
       var alice = phone(aliceId);
       var net = GrassrootsGlpNetwork(alice);
       declares(net);
-      await net.send(bobKey, Uint8List.fromList(utf8.encode('early')));
+      await net.send(bobKey, Uint8List.fromList(utf8.encode(sent.first)));
       if (closed) {
         await alice.dispose();
         alice = phone(aliceId);
         net = GrassrootsGlpNetwork(alice);
         declares(net);
+        await net.send(bobKey, Uint8List.fromList(utf8.encode(sent.last)));
       }
       addTearDown(alice.dispose);
       expect(await alice.initialize(), isTrue);
       net.putPeerAddress(bobKey, '127.0.0.1:${bob.boundPort}');
-      expect(await got.future.timeout(const Duration(seconds: 60)), 'early');
+      await all.future.timeout(const Duration(seconds: 60));
+      // Long enough for a second delivery, were there one.
+      await Future<void>.delayed(const Duration(seconds: 8));
+      expect(got..sort(), sent..sort());
       expect(alice.store.state.settings.trustLevelOf(ProximityUnderlay.lan).name,
           'open');
     }, timeout: const Timeout(Duration(minutes: 2)));
