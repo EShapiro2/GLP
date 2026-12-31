@@ -1,0 +1,17 @@
+%% The algorithm of the computable phrase of Quiet Hours (CSSN; Childhood, "Quiet Hours", clause 3; IVMAT, Appendix B, "Types and algorithms").  Digital Quiet Hours has it from Quiet Hours, and the current time of its person from Digital Time.
+%% Type: hours = Hours.
+%% Hours are hours(From, To): the minute of the day in UTC at which they begin, and that at which they end, each from 0 to 1439.  If To is before From they pass midnight, and if the two are equal they are the whole day.  The screen shows them in the time of the phone.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% "x is in quiet hours": the current time of x is in some quiet hours that x has.
+exported procedure in_quiet_hours(Agent?, Store?, YesNo).
+in_quiet_hours(_, St, B?) :- ground(St?) | atoms # rows(time, St?, Ts), atoms # rows(quiet_hours, St?, Hs), at_time(Ts?, Hs?, B).
+procedure at_time(Rows?, Rows?, YesNo).
+at_time([[T]|_], Hs, B?) :- integer(T?) | M := T? mod 1440, in_some(Hs?, M?, B).
+at_time(_, _, no) :- otherwise | true.
+procedure in_some(Rows?, Integer?, YesNo).
+in_some([], _, no).
+in_some([[hours(F, U)]|_], M, yes) :- integer(F?), integer(U?), F? < U?, F? =< M?, M? < U? | true.
+in_some([[hours(F, U)]|_], M, yes) :- integer(F?), integer(U?), F? >= U?, M? >= F? | true.
+in_some([[hours(F, U)]|_], M, yes) :- integer(F?), integer(U?), F? >= U?, M? < U? | true.
+in_some([_|Hs], M, B?) :- otherwise, integer(M?) | in_some(Hs?, M?, B).

@@ -872,14 +872,13 @@ List<SphereMessage> messagesOf(SphereScreenTerm s, GTerm item) {
         return null;
       }
 
-      final message = after('has the message');
-      final post = after('has the post');
+      final text = after('has the message') ?? after('has the post');
       final from = after('from'), of = after('of'), into = after('in');
-      if (message != null && from != null && _id(from) == id) {
-        found.add((from: from, text: textOf(message)));
-      } else if (post != null && of != null && into != null &&
-          _id(into) == id) {
-        found.add((from: of, text: textOf(post)));
+      if (text == null) continue;
+      if (from != null && _id(from) == id) {
+        found.add((from: from, text: textOf(text)));
+      } else if (of != null && into != null && _id(into) == id) {
+        found.add((from: of, text: textOf(text)));
       }
     }
   }

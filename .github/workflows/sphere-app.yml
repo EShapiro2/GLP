@@ -75,6 +75,14 @@ jobs:
           else
             echo "RESULT: failed, the build" | tee trial/RESULT
           fi
+      # Whose key signed the file.  Where the secret is there, a file of another
+      # key goes to no release.
+      - name: The signature
+        if: steps.build.outputs.built == 'yes'
+        run: |
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$signer" verify --print-certs glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk | tee signature.txt
+          [ -z "$HAS_KEY" ] || grep -q "CN=Grassroots Sphere Apps" signature.txt
       - name: The prerelease
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,7 @@
+in_quiet_hours(wendy, [rel(time, [[1500]]), rel(quiet_hours, [[hours(0, 120)]])], A1). %% yes
+in_quiet_hours(wendy, [rel(time, [[1560]]), rel(quiet_hours, [[hours(0, 120)]])], A2). %% no
+in_quiet_hours(wendy, [rel(time, [[1500]]), rel(quiet_hours, [[hours(600, 660)], [hours(1320, 420)]])], A3). %% yes
+in_quiet_hours(wendy, [rel(time, [[2820]]), rel(quiet_hours, [[hours(1320, 420)]])], A4). %% yes
+in_quiet_hours(wendy, [rel(time, [[2000]]), rel(quiet_hours, [[hours(1320, 420)]])], A5). %% no
+in_quiet_hours(wendy, [rel(time, [[2000]])], A6). %% no
+in_quiet_hours(wendy, [rel(quiet_hours, [[hours(1320, 420)]])], A7). %% no

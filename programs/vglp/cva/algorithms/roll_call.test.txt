@@ -1,0 +1,6 @@
+roll_is(maths, alice, alice, [rel(listed, [[carol, maths], [dan, art]])], A1). %% bound('[\'4c26d9074c27d89ede59270c0ac14b71e071b15239519f75474b2f3ba63481f5\']')
+roll_is(maths, alice, bob, [rel(roll, [[carol, maths, alice], [dan, maths, eve]])], A2). %% bound('[\'4c26d9074c27d89ede59270c0ac14b71e071b15239519f75474b2f3ba63481f5\']')
+roll_is(maths, alice, bob, [], A3). %% bound('[]')
+posted_for(hello, bob, maths, carol, alice, [rel(audience, [["['ec4f2dbb3b140095550c9afbbb69b5d6fd9e814b9da82fad0b34e9fcbe56f1cb']", hello, bob, art], ["['4c26d9074c27d89ede59270c0ac14b71e071b15239519f75474b2f3ba63481f5']", hello, bob, maths]])], A4). %% yes
+posted_for(hello, bob, maths, dan, alice, [rel(audience, [["['4c26d9074c27d89ede59270c0ac14b71e071b15239519f75474b2f3ba63481f5']", hello, bob, maths]])], A5). %% no
+posted_for(hello, bob, maths, carol, alice, [], A6). %% no
