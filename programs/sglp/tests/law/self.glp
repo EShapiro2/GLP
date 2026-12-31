@@ -33,7 +33,7 @@ law(K, S?) :-
 
 %% pending(Times?, R?): a goal of rate R a second, translated as the
 %% transformation translates G @ r, G being released/3.
-procedure pending(MutualRef?, Number?).
+procedure pending(MutualRef(Number)?, Number?).
 pending(Times, R) :-
     number(R?) |
     rated(R?, Tok),
@@ -41,7 +41,7 @@ pending(Times, R) :-
 
 %% released(Tok?, Times?, R?): released, go(T), record the clock T and be
 %% pending again.
-procedure released(Token?, MutualRef?, Number?).
+procedure released(Token?, MutualRef(Number)?, Number?).
 released(go(T), Times, R) :-
     number(R?) |
     stream_append(T?, Times?, _),

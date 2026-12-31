@@ -5,9 +5,12 @@
 %% A person, its key, its role and its attributes (Section 3, Definition "Person, Census"): the source defines no Person, so it is that of the persons run n agents draws, person(K, agent, []).
 Person ::= person(Constant, Constant, List(Constant)).
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Term)?).
+
 %% person(fair)
 %% binds(Rating, fair_rating)
-exported procedure fair_rating(Rating, Person?, Integer?, MutualRef?).
+exported procedure fair_rating(Rating, Person?, Integer?, MutualRef(Seen)?).
 fair_rating(R?, _, S, _)
 :-
 random(S?, 5, K, _)

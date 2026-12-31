@@ -515,7 +515,7 @@ ClauseCheckResult checkClause(
         //
         // A key an EARLIER BODY ATOM carries is the same source form occurring
         // again in the body, which SRSW admits only under a relaxation (a
-        // guard that implies the reader ground, or the type MutualRef).  It is no pair with the earlier
+        // guard that implies the reader ground, or the type MutualRef(X)).  It is no pair with the earlier
         // occurrence, but it is one with the body occurrence of its partner,
         // so it is kept for condition 3(a) ([_checkBodyBodyPairs]).
         if (variableLocations[varKey] != 'head') {
@@ -1093,7 +1093,7 @@ List<GuardMeetError> definedGuardMeetErrors(ast.Clause clause,
 
 /// The base names of the variables of [clause] a reader of which may occur
 /// more than once by the type of some occurrence ([licensesRepeatedReader]):
-/// "A reader of type `MutualRef` may occur more than once" (TGLP
+/// "A reader of type `MutualRef(X)` may occur more than once" (TGLP
 /// `typed-constant-readers.tex`).
 ///
 /// The question is asked of EVERY occurrence, and of the type the occurrence
@@ -1103,8 +1103,8 @@ List<GuardMeetError> definedGuardMeetErrors(ast.Clause clause,
 /// (Definition "Moded Head"), a body occurrence's off the produced moded term of
 /// its unit goal, and a guard's off the guard atom, guards being type-checked as
 /// a conjunction with the body: `is_mutual_ref(Ref?)`, declared
-/// `procedure is_mutual_ref(MutualRef?)`, gives the occurrence it tests the
-/// type `MutualRef?` it narrows it to ("Type checking of guards").
+/// `procedure(X) is_mutual_ref(MutualRef(X)?)`, gives the occurrence it tests the
+/// type `MutualRef(X)?` it narrows it to ("Type checking of guards").
 ///
 /// The key is the BASE name --- the moded head carries `X` at the key `X?` and
 /// `X?` at the key `X` (Definition "Moded Head", step 2), and SRSW counts a
@@ -2556,7 +2556,7 @@ ClauseDualityError? _bodyBodyPairError(
 /// the first body occurrence of each key only.
 ///
 /// TGLP def:well-typed-clause condition 3 is "for every variable pair X and X?
-/// in C", and a reader of type MutualRef may occur in the body more than once
+/// in C", and a reader of type MutualRef(X) may occur in the body more than once
 /// (TGLP typed-constant-readers.tex), so each body occurrence of X? is a pair with
 /// the body occurrence of X and is compared with it.  [bodyOccurrences] holds,
 /// for each key whose first occurrence is in the body, every body occurrence in
@@ -3877,7 +3877,14 @@ class _CallInstantiation {
       final own = result.variableTypes[key];
       if (own == null) continue; // untyped by this binding: the goal's to say
       for (final (partner, kind) in partnersOf(i, key)) {
-        if (!_pairHolds(key, own, partner, kind, dfa)) {
+        // A guard atom narrows the head occurrence it tests, so it holds where
+        // the two types have a meet, is_mutual_ref(R?) on an occurrence of a
+        // union among whose alternatives is MutualRef(X) (TGLP typed-glp.tex,
+        // "Type checking of guards").
+        final holds = i < clause.guardAtoms.length && kind == _Partner.headSame
+            ? meetOfTypes(partner.typeState, own.typeState, dfa, env) != null
+            : _pairHolds(key, own, partner, kind, dfa);
+        if (!holds) {
           failing++;
           firstFailing ??= key;
           break;

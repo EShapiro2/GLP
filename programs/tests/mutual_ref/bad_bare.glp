@@ -1,0 +1,2 @@
+procedure q(MutualRef?).
+q(R) :- is_mutual_ref(R?) | true.

@@ -10,7 +10,7 @@ pmwm(In, Out?) :-
     allocate_mutual_reference(Ref, Out),
     pmwm_main(In?, Ref?).
 
-procedure(X) pmwm_main(Cmds(X)?, MutualRef?).
+procedure(X) pmwm_main(Cmds(X)?, MutualRef(X)?).
 pmwm_main(In, Ref) :-
     is_mutual_ref(Ref?) |
     pmwm1(In?, Ref?, done, Done),
@@ -18,7 +18,7 @@ pmwm_main(In, Ref) :-
 
 Done ::= done.
 
-procedure(X) pmwm1(Cmds(X)?, MutualRef?, Done?, Done).
+procedure(X) pmwm1(Cmds(X)?, MutualRef(X)?, Done?, Done).
 pmwm1([stream(Xs)|Streams], Ref, L, R?) :-
     is_mutual_ref(Ref?) |
     pmwm_copy(Xs?, Ref?, L?, M),
@@ -29,14 +29,14 @@ pmwm1([merge(NewIn)|Streams], Ref, L, R?) :-
     pmwm1(Streams?, Ref?, M?, R).
 pmwm1([], _, L, L?).
 
-procedure(X) pmwm_copy(Stream(X)?, MutualRef?, Done?, Done).
+procedure(X) pmwm_copy(Stream(X)?, MutualRef(X)?, Done?, Done).
 pmwm_copy([X|Xs], Ref, L, R?) :-
     is_mutual_ref(Ref?) |
     stream_append(X?, Ref?, Ref1),
     pmwm_copy(Xs?, Ref1?, L?, R).
 pmwm_copy([], _, L, L?).
 
-procedure pclose_when_done(Done?, MutualRef?).
+procedure(X) pclose_when_done(Done?, MutualRef(X)?).
 pclose_when_done(done, Ref) :-
     is_mutual_ref(Ref?) |
     close_mutual_reference(Ref?).

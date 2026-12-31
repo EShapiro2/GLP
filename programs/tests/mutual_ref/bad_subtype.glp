@@ -1,0 +1,4 @@
+procedure p(MutualRef(Integer)?).
+p(R) :- is_mutual_ref(R?) | q(R?).
+procedure q(MutualRef(Number)?).
+q(R) :- is_mutual_ref(R?) | stream_append(1.5, R?, R1), close_mutual_reference(R1?).

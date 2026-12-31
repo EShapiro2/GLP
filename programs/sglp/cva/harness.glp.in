@@ -61,9 +61,10 @@
 Seat(X) ::= seat(Key, Stream(Ask(Question))?, Stream(X)?).
 
 imported procedure population#cva_check(Integer?, Stream(Key)?, Constant).
-imported procedure(X) population#cva_agents(Integer?, Stream(Key)?, MutualRef?,
-                                            MutualRef?, Stream(Key),
-                                            Stream(Seat(X))).
+imported procedure population#cva_agents(Integer?, Stream(Key)?,
+                                         MutualRef(ClockRequest)?,
+                                         MutualRef(LogEntry)?, Stream(Key),
+                                         Stream(Seat(Output))).
 imported procedure population#cva_draw(Integer?, Stream(Key)?, Stream(population#Drawn)).
 
 %% run(Ks?, C?, U?, Seed?): the run of the run declaration's persons until C
@@ -111,18 +112,18 @@ go(no, _, _, _, _, _) :- send_to_user([refused]).
 
 %% ended(Es?, Log?, Zero, Total?): the monitor's one entry, its clock, written
 %% to the log; it starts the count of the messages from 0, and the count is
-%% written after it.  Clock is the monitor's, its last entry (monitor.glp).
-Clock ::= clock(Number).
-procedure ended(Stream(Clock)?, MutualRef?, Integer, Integer?).
+%% written after it.  LogEntry is the monitor's (monitor.glp), which writes no
+%% entry but its clock.
+procedure ended(Stream(LogEntry)?, MutualRef(LogEntry)?, Integer, Integer?).
 ended([clock(C)|_], Log, 0, Total) :- number(C?) |
     stream_append(clock(C?), Log?, _),
     counted(Total?, Log?).
+ended([_|Es], Log, Zero?, Total) :- otherwise | ended(Es?, Log?, Zero, Total?).
 ended([], _, 0, _).
 
 %% counted(Total?, Log?): the count of the messages, written to the log, from
 %% which run.sh takes it, messages(N), apart from the log's file.
-Count ::= messages(Integer).
-procedure counted(Integer?, MutualRef?).
+procedure counted(Integer?, MutualRef(LogEntry)?).
 counted(N, Log) :- integer(N?) | stream_append(messages(N?), Log?, _).
 
 %% network(Ks?, Ss?, B?, K0?, Zero?, Total): the network over the agents keyed Ks, and at

@@ -5,9 +5,12 @@
 %% A person, its key, its role and its attributes (Section 3, Definition "Person, Census"): the source defines no Person, so it is that of the persons run n agents draws, person(K, agent, []).
 Person ::= person(Constant, Constant, List(Constant)).
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Term)?).
+
 %% person(stepper)
 %% binds(Ready, get_ready)
-exported procedure get_ready(Ready?, Person?, Integer?, MutualRef?).
+exported procedure get_ready(Ready?, Person?, Integer?, MutualRef(Seen)?).
 get_ready(ready(R?), _, _, _)
 :-
 rated(0.000011574074074074073, Tok)
@@ -20,7 +23,7 @@ say(stop, _)
 say(go(_), slot(yes))
 .
 %% binds(Panel, judge_fast)
-exported procedure judge_fast(Panel?, Person?, Integer?, MutualRef?).
+exported procedure judge_fast(Panel?, Person?, Integer?, MutualRef(Seen)?).
 judge_fast(panel(Cs), _, _, _)
 :-
 judge_cards(Cs?)

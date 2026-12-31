@@ -15,14 +15,19 @@
 %% reads the clock of the previous Release; a canonical CVA platform reads the
 %% date further on, as it takes the person's answer.
 
-Request ::= time(Number?).
-Clock   ::= clock(Number).
+%% ClockRequest: a request of the clock; LogEntry: an entry of the log, a
+%% question, an answer or an output of the program at a time and an agent, the
+%% monitor's clock at the end, and, in the run of a canonical CVA platform, the
+%% count of the messages.  The expose of this module brings both to the
+%% printed modules and the harnesses.
+ClockRequest ::= time(Number?).
+LogEntry     ::= entry(Number, Integer, Constant, Term) ; clock(Number) ; messages(Integer).
 
 %% monitor(Requests?, Seed?, Horizon?, Log?): the input stream, the clock's
 %% seed, the horizon in seconds and the log's reference; it starts the
 %% engine's clock with the seed, the machine's at zero, and its own at zero.
-exported procedure monitor(Stream(Request)?, Integer?, Number?,
-                           MutualRef?).
+exported procedure monitor(Stream(ClockRequest)?, Integer?, Number?,
+                           MutualRef(LogEntry)?).
 monitor(In, Seed, Horizon, Log) :-
     start_clock(Seed?),
     set_clock(0),
@@ -30,7 +35,7 @@ monitor(In, Seed, Horizon, Log) :-
 
 %% monitor_loop(Requests?, Clock?, Horizon?, Log?): a time request answered from
 %% the clock of the last step; the step taken only when the machine rests.
-procedure monitor_loop(Stream(Request)?, Number?, Number?, MutualRef?).
+procedure monitor_loop(Stream(ClockRequest)?, Number?, Number?, MutualRef(LogEntry)?).
 monitor_loop([time(Clock?)|In], Clock, Horizon, Log) :-
     number(Clock?) |
     monitor_loop(In?, Clock?, Horizon?, Log?).
@@ -42,7 +47,7 @@ monitor_loop(In, _, Horizon, Log) :-
 %% stepped(Step?, Requests?, Horizon?, Log?): released(T) sets the machine's
 %% clock to T seconds and goes on with T as the clock; stopped(C) writes
 %% clock(C) to the log and ends.
-procedure stepped(ClockStep?, Stream(Request)?, Number?, MutualRef?).
+procedure stepped(ClockStep?, Stream(ClockRequest)?, Number?, MutualRef(LogEntry)?).
 stepped(released(T), In, Horizon, Log) :-
     number(T?) |
     Ms := floor(T? * 1000),

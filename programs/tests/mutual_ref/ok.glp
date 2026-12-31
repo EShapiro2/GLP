@@ -1,0 +1,19 @@
+Shape ::= circle(Integer) ; square(Integer).
+Log ::= none ; MutualRef(Shape).
+
+procedure logged(MutualRef(Integer)?, MutualRef(Integer)?).
+logged(R1, R2) :- is_mutual_ref(R1?), is_mutual_ref(R2?) |
+    stream_append(1, R1?, R3), stream_append(2, R2?, R4), done(R3?), done(R4?).
+
+procedure done(MutualRef(Integer)?).
+done(R) :- is_mutual_ref(R?) | true.
+
+procedure both(Stream(Integer)).
+both(Out?) :- allocate_mutual_reference(R, Out), logged(R?, R?).
+
+procedure shape(Log?).
+shape(none).
+shape(R) :- is_mutual_ref(R?) | stream_append(circle(3), R?, R1), close_mutual_reference(R1?).
+
+exported procedure shapes(Stream(Shape)).
+shapes(Out?) :- allocate_mutual_reference(R, Out), shape(R?).

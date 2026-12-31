@@ -127,7 +127,7 @@ void main() {
       // self.glp as a one-module program (GLP's round six, item 4).
       final engine = GlpEngine(rootSelfGlpPath: _root)
         ..loadSource('''
-procedure(X) mwm1(MwmInput(X)?, MutualRef?, Done?, Done).
+procedure(X) mwm1(MwmInput(X)?, MutualRef(X)?, Done?, Done).
 mwm1(_, _, _, done).
 procedure u(Stream(Integer)).
 u(Out?) :- mwm([merge([1, 2])], Out).

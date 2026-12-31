@@ -1,15 +1,12 @@
 // glp_runtime/test/analysis/mutual_ref_test.dart
 //
-// `MutualRef` is a primitive type.
-// Spec: TGLP (Moded-Types) 99332fc, sections/typed-glp.tex sec:type-declarations
-// --- "The primitive types are Integer, Real, String, Module and MutualRef, the
-// last an opaque handle on the tail of a stream, through which mwm/2 appends in
-// constant time ... MutualRef is not among them [Number, Constant, Exp]: a
-// mutual reference holds the writer of a stream tail, so it is neither ground
-// nor a constant type" --- and sections/well-typing.tex, row 9 of the
-// consistency table: "mutual reference term | MutualRef".
-// GLP-Spec 556efc9, sections/appendix-guards.tex, carries the guard row, the
-// three MWM kernels and the three wrappers as the catalogue types them.
+// `MutualRef(T)` is a primitive type, the mutual references to the tail of a
+// stream of T.
+// Spec: TGLP (Moded-Types) cd66dd7, sections/typed-glp.tex, "Type
+// Declarations", and sections/well-typing.tex, the consistency table; the
+// GLP paper 55d68af, sections/appendix-guards.tex, has the guard, the three
+// kernels and the three wrappers with their types.  Until 2026-12-31 the type
+// was MutualRef, with no T, and a stream of integers could get a string.
 //
 // Until 2026-09-23 the whole family was declared with wildcards, and
 // `'_allocate_mutual_reference'(_, _)` was the one root `_`-declaration that
@@ -21,8 +18,10 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 import 'package:glp_runtime/analysis/type_checker/program_dfa.dart';
-import 'package:glp_runtime/analysis/type_checker/type_ast.dart';
+import 'package:glp_runtime/analysis/type_checker/subtyping.dart';
 import 'package:glp_runtime/analysis/type_checker/type_checker.dart';
+import 'package:glp_runtime/compiler/lexer.dart';
+import 'package:glp_runtime/compiler/parser.dart';
 import 'package:glp_runtime/compiler/program_linker.dart';
 import 'package:glp_runtime/engine/glp_engine.dart';
 import 'package:glp_runtime/runtime/module_hierarchy.dart' show rootScope;
@@ -36,27 +35,50 @@ void main() {
   final scope = rootScope(rootSelfPath);
 
   group('MutualRef is a primitive type', () {
-    test('it is a primitive leaf, outside Constant, its reader alone repeated', () {
-      final env = scope;
+    test('it is outside Constant, and its reader alone is repeated', () {
+      final env = buildModuleTypeEnvironment(
+          Parser(Lexer('procedure hold(MutualRef(Integer)?).\nhold(_).\n')
+                  .tokenize())
+              .parseModule(),
+          ancestorScope: scope);
       final dfa = buildProgramDFA(env);
+      const ref = 'MutualRef<Integer>';
+      expect(dfa.getState(ref).isMutualRefType, isTrue);
+      expect(dfa.getState('$ref?').isMutualRefType, isTrue);
+      expect(isSubtype(dfa.getState(ref), dfa.getState('Constant'), dfa),
+          isFalse);
 
-      // A state of its own, in both modes, with no outgoing transition ---
-      // a leaf, exactly as `Module` is.
-      expect(dfa.getState('MutualRef').isPrimitiveType, isTrue);
-      expect(dfa.getState('MutualRef?').isPrimitiveType, isTrue);
-      expect(dfa.getAutomaton('MutualRef').transitions, isEmpty);
-      expect(TypeRef.builtins, contains('MutualRef'));
-
-      // Outside `Constant ::= Number ; String ; Module.`
-      expect(dfa.getAutomaton('Constant').acceptedPrimitives,
-          isNot(contains('MutualRef')));
-
-      // "A reader of type MutualRef may occur more than once"; a reader of a
-      // constant type occurs once unless a guard implies it ground (TGLP
-      // typed-constant-readers.tex, 076f1e7).
-      expect(licensesRepeatedReader(dfa.getState('MutualRef?')), isTrue);
+      // "A reader of type MutualRef(T) may occur more than once"; a reader of
+      // a constant type occurs once unless a guard implies it ground (TGLP
+      // typed-constant-readers.tex).
+      expect(licensesRepeatedReader(dfa.getState('$ref?')), isTrue);
       for (final t in const ['Integer?', 'Module?', 'Constant?', '_?']) {
         expect(licensesRepeatedReader(dfa.getState(t)), isFalse, reason: t);
+      }
+    });
+
+    // Each program of programs/tests/mutual_ref: ok.glp loads and runs, and
+    // each other is refused, for the reason its first comment has.
+    test('the stream of a MutualRef(T) gets elements of T, and T is one type',
+        () async {
+      const dir = '../programs/tests/mutual_ref';
+      final engine = GlpEngine(rootSelfGlpPath: rootSelfPath);
+      expect(engine.loadFile(File('$dir/ok.glp').absolute.path), isTrue);
+      final r = await engine.runGoal('both(S)');
+      expect(r.succeeded, isTrue, reason: '${r.error}');
+      for (final name in const [
+        'bad_element',
+        'bad_subtype',
+        'bad_supertype',
+        'bad_bare',
+        'bad_term',
+        'bad_ground',
+      ]) {
+        expect(
+            () => GlpEngine(rootSelfGlpPath: rootSelfPath)
+                .loadFile(File('$dir/$name.glp').absolute.path),
+            throwsA(anything),
+            reason: name);
       }
     });
 
@@ -98,7 +120,7 @@ void main() {
       // reference is produced by the runtime and never written as a literal, so
       // every literal at the position is refused.
       final result = checkSource('''
-procedure hold(MutualRef?).
+procedure hold(MutualRef(Integer)?).
 hold(3).
 ''', ancestorScope: scope);
       expect(result.errors, isNotEmpty);
@@ -110,17 +132,17 @@ hold(3).
     });
 
     test('is_mutual_ref narrows a union by the meet, as module/1 does', () {
-      // `Held ::= String ; MutualRef.` is the `Content ::= String ; Module.`
+      // `Held ::= String ; MutualRef(Integer).` is the `Content ::= String ; Module.`
       // case: the guard tests the alternative its clause is for, and it is the
       // MEET --- `MutualRef?` --- that condition 3(b) compares against the body.
       // Asking `Held <: MutualRef` instead refuses the clause.
       final result = checkSource('''
-Held ::= String ; MutualRef.
+Held ::= String ; MutualRef(Integer).
 
-procedure take_ref(MutualRef?, MutualRef).
+procedure take_ref(MutualRef(Integer)?, MutualRef(Integer)).
 take_ref(R, R?).
 
-procedure use_held(Held?, MutualRef).
+procedure use_held(Held?, MutualRef(Integer)).
 use_held(H, R?) :- is_mutual_ref(H?) | take_ref(H?, R).
 ''', ancestorScope: scope);
       expect(result.errors.map((e) => e.message).toList(), isEmpty);
@@ -148,9 +170,9 @@ use_held(H, R?) :- is_mutual_ref(H?) | take_ref(H?, R).
     test('a reader declared MutualRef? read twice in the body loads, no guard',
         () {
       expect(refusal('''
-procedure take(MutualRef?).
+procedure take(MutualRef(Integer)?).
 take(_).
-procedure twice(MutualRef?).
+procedure twice(MutualRef(Integer)?).
 twice(R) :- take(R?), take(R?).
 '''), isEmpty);
     });
@@ -176,8 +198,8 @@ twice(R) :- take(R?), take(R?).
       // no file behind it may not (GLP's round six, item 4), and it did until
       // 2026-10-04 for nothing it called.
       expect(refusal('''
-RefOrInteger ::= MutualRef ; Integer.
-procedure take(MutualRef?).
+RefOrInteger ::= MutualRef(Integer) ; Integer.
+procedure take(MutualRef(Integer)?).
 take(_).
 procedure twice(RefOrInteger?).
 twice(R) :- is_mutual_ref(R?) | take(R?), take(R?).
@@ -190,11 +212,11 @@ twice(N) :- integer(N?) | true.
       // groundness-implying guard (GLP-Spec glp.tex, Definition "SRSW of a
       // Guarded Clause").
       expect(refusal('''
-procedure sink_w(MutualRef).
+procedure sink_w(MutualRef(Integer)).
 sink_w(X?) :- allocate_mutual_reference(X, S), drain(S?).
 procedure drain(Stream(Integer)?).
 drain(_).
-procedure two(MutualRef?).
+procedure two(MutualRef(Integer)?).
 two(R) :- is_mutual_ref(R?) | sink_w(R).
 '''), contains(
           'Writer variable "R" occurs 2 times; a writer occurs at most once'));
@@ -205,7 +227,7 @@ procedure two(Term?).
 two(R) :- ground(R?) | sink_w(R).
 '''), contains('Writer variable "R" occurs 2 times'));
       expect(refusal('''
-procedure two(MutualRef?, MutualRef?).
+procedure two(MutualRef(Integer)?, MutualRef(Integer)?).
 two(R, R) :- is_mutual_ref(R?) | true.
 '''), contains('Writer variable "R" occurs 2 times in the head'));
       expect(refusal('''
@@ -217,10 +239,10 @@ two(R, R) :- ground(R?) | true.
     test("the root's mwm/2 runs, its Ref declared MutualRef?", () async {
       final engine = GlpEngine(rootSelfGlpPath: rootSelfPath);
       for (final decl in const [
-        'procedure(X) mwm_main(MwmInput(X)?, MutualRef?).',
-        'procedure(X) mwm1(MwmInput(X)?, MutualRef?, Done?, Done).',
-        'procedure(X) mwm_copy(Stream(X)?, MutualRef?, Done?, Done).',
-        'procedure close_when_done(Done?, MutualRef?).',
+        'procedure(X) mwm_main(MwmInput(X)?, MutualRef(X)?).',
+        'procedure(X) mwm1(MwmInput(X)?, MutualRef(X)?, Done?, Done).',
+        'procedure(X) mwm_copy(Stream(X)?, MutualRef(X)?, Done?, Done).',
+        'procedure(X) close_when_done(Done?, MutualRef(X)?).',
       ]) {
         expect(rootSource, contains(decl));
       }

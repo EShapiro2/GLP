@@ -17,10 +17,12 @@ imported procedure population#persons(Integer?, Stream(Constant)?, Constant,
                                       List(Person), Integer).
 imported procedure population#stochastic_person(Integer?, Person?, Profiles,
                                                 Integer).
-imported procedure(X) population#start_screen(Integer?, Stream(X)?, MutualRef?,
-                                              MutualRef?, MutualRef).
-imported procedure population#person(Integer?, Profiles?, Person?, MutualRef?,
-                                     MutualRef?, Integer?, MutualRef?,
+imported procedure population#start_screen(Integer?, Stream(Output)?,
+                                           MutualRef(ClockRequest)?,
+                                           MutualRef(LogEntry)?, MutualRef(population#Seen)).
+imported procedure population#person(Integer?, Profiles?, Person?,
+                                     MutualRef(ClockRequest)?, MutualRef(population#Seen)?,
+                                     Integer?, MutualRef(LogEntry)?,
                                      Stream(Ask)?).
 
 %% run(Ns): the run declaration's run, Ns the counts the program read.

@@ -5,9 +5,12 @@
 %% A person, its key, its role and its attributes (Section 3, Definition "Person, Census"): the source defines no Person, so it is that of the persons run n agents draws, person(K, agent, []).
 Person ::= person(Constant, Constant, List(Constant)).
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Term)?).
+
 %% person(homophile)
 %% binds(Menu, homophile_menu)
-exported procedure homophile_menu(Menu?, Person?, Integer?, MutualRef?).
+exported procedure homophile_menu(Menu?, Person?, Integer?, MutualRef(Seen)?).
 homophile_menu(M, _, S, _)
 :-
 random(S?, 100, K, S1)
@@ -38,7 +41,7 @@ one_of(Os?, S?, P)
 
 %% person(indifferent)
 %% binds(Menu, indifferent_menu)
-exported procedure indifferent_menu(Menu?, Person?, Integer?, MutualRef?).
+exported procedure indifferent_menu(Menu?, Person?, Integer?, MutualRef(Seen)?).
 indifferent_menu(M, _, S, _)
 :-
 random(S?, 100, K, S1)
@@ -69,7 +72,7 @@ one_of(Os?, S?, P)
 
 %% person(wary)
 %% binds(Approval, wary_approval)
-exported procedure wary_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure wary_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 wary_approval(C, _, S, _)
 :-
 random(S?, 100, K, _)
@@ -96,7 +99,7 @@ true
 
 %% person(sociable)
 %% binds(Approval, sociable_approval)
-exported procedure sociable_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure sociable_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 sociable_approval(C, _, S, _)
 :-
 random(S?, 100, K, _)

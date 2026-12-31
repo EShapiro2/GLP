@@ -1,6 +1,7 @@
 # The tests of the runtime of GLP at one commit, for pull request 368 of Grassroots-Audit.
 # It runs only when this file changes on the branch claude/project-thread-78bcm6, and it is on no other branch.
-# Each job checks out COMMIT, not the commit of this file, prints the full commit, each command, its output and its exit status, and fails if a command fails or prints a line that begins with FAIL.  The same text is a file of the run.
+# Each job checks out COMMIT, not the commit of this file, prints the full commit, each command, its output and its exit status.  The last line is PASSED, or FAILED if a command fails or prints a line that begins with FAIL.  The same text is a file of the run.
+# A job that says FAILED ends without failure, so GitHub sends no mail of it (Udi, 2026-12-31 08:16 UTC).  So the green mark of a run is no pass: read the last line of each job.
 name: GLP runs
 on:
   push:
@@ -15,6 +16,7 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -83,12 +85,10 @@ jobs:
             if [ $status -eq 0 ]; then echo "PASSED"; else echo "FAILED"; fi
             return $status
           }
-          set -o pipefail
           set +e
           runs | tee "$out"
-          s=$?
           { echo '```'; head -2 "$out"; grep -E '^(==|exit|ok|FAIL|PASSED|FAILED|[0-9:]+ \+[0-9]+.*(passed|failed))' "$out" | cut -c1-300 | grep -v '^ok .*Wrong' | tail -n 400; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit $s
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
