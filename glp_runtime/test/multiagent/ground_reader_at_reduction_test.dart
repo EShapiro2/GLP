@@ -47,14 +47,14 @@ say(P, ch(_, [P?])).
 
 /// _oneAgent's agents' program, a program directory's self.glp (boot_program.dart).
 final String _oneAgentProgram = '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(F)), Stream(NetMsg(F)))?).
-agent(ch(In, []), ch(N, [])) :- declare(trust(pan, open)), start(In?, N?).
-procedure start(Stream(Constant)?, Stream(NetMsg(F))?).
-start([alice | _], N) :- alice_init(alice, N?).
-start(_, _) :- otherwise | true.
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(F)), Stream(NetMsg(F)))?).
+agent(ch(In, []), ch(N, Out?)) :- declare(trust(pan, open)), start(In?, N?, Out).
+procedure start(Stream(Constant)?, Stream(NetIn(F))?, Stream(NetMsg(F))).
+start([alice | _], N, Out?) :- alice_init(alice, N?, Out).
+start(_, _, []) :- otherwise | true.
 
-procedure alice_init(Constant?, Stream(NetMsg(F))?).
-alice_init(_, _) :- p(a, Y), r(Y?).
+procedure alice_init(Constant?, Stream(NetIn(F))?, Stream(NetMsg(F))).
+alice_init(_, _, []) :- p(a, Y), r(Y?).
 $_procs''';
 
 /// q at alice, r at bob: alice sends bob Y? before p is reduced, so bob's r
@@ -68,19 +68,20 @@ say(P, ch(_, [P?])).
 
 /// _twoAgents's agents' program, a program directory's self.glp (boot_program.dart).
 final String _twoAgentsProgram = '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(F)), Stream(NetMsg(F)))?).
-agent(ch(In, []), ch(N, [])) :- declare(trust(pan, open)), start(In?, N?).
-procedure start(Stream(Constant)?, Stream(NetMsg(F))?).
-start([alice | _], N) :- alice_init(alice, N?).
-start([bob | _], N) :- bob_init(bob, N?).
-start(_, _) :- otherwise | true.
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(F)), Stream(NetMsg(F)))?).
+agent(ch(In, []), ch(N, Out?)) :- declare(trust(pan, open)), start(In?, N?, Out).
+procedure start(Stream(Constant)?, Stream(NetIn(F))?, Stream(NetMsg(F))).
+start([alice | _], N, Out?) :- alice_init(alice, N?, Out).
+start([bob | _], N, Out?) :- bob_init(bob, N?, Out).
+start(_, _, []) :- otherwise | true.
 
-procedure alice_init(Constant?, Stream(NetMsg(F))?).
-alice_init(_, _) :- send_to_net([msg(bob, Y?)]), p(a, Y).
+procedure alice_init(Constant?, Stream(NetIn(F))?, Stream(NetMsg(F))).
+alice_init(_, _, [msg(bob, Y?)]) :- p(a, Y).
 
-procedure bob_init(Constant?, Stream(NetMsg(F))?).
-bob_init(_, [msg(_, Y) | _]) :- r(Y?).
-bob_init(_, []).
+procedure bob_init(Constant?, Stream(NetIn(F))?, Stream(NetMsg(F))).
+bob_init(_, [msg(_, Y) | _], []) :- r(Y?).
+bob_init(P, [pending_link(_, _) | N], Out?) :- bob_init(P?, N?, Out).
+bob_init(_, [], []).
 $_procs''';
 
 /// As [_twoAgents], with a itself communicated to alice: bob sends alice the
@@ -96,36 +97,36 @@ say(P, ch(_, [P?])).
 
 /// _fromBob's agents' program, a program directory's self.glp (boot_program.dart).
 final String _fromBobProgram = '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Msg)), Stream(NetMsg(Msg)))?).
-agent(ch(In, []), ch(N, [])) :- declare(trust(pan, open)), start(In?, N?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Msg)), Stream(NetMsg(Msg)))?).
+agent(ch(In, []), ch(N, Out?)) :- declare(trust(pan, open)), start(In?, N?, Out).
 %% What the two agents send each other: bob the constant alice's p reads, alice
 %% the term p assigns.
 Msg ::= to_alice(Constant) ; to_bob(F).
 
-procedure start(Stream(Constant)?, Stream(NetMsg(Msg))?).
-start([alice | _], N) :- alice_init(alice, N?).
-start([bob | _], N) :- bob_init(bob, N?).
-start(_, _) :- otherwise | true.
+procedure start(Stream(Constant)?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+start([alice | _], N, Out?) :- alice_init(alice, N?, Out).
+start([bob | _], N, Out?) :- bob_init(bob, N?, Out).
+start(_, _, []) :- otherwise | true.
 
-procedure alice_init(Constant?, Stream(NetMsg(Msg))?).
-alice_init(_, [msg(_, to_alice(A)) | _]) :- send_to_net([msg(bob, to_bob(Y?))]), p(A?, Y).
-alice_init(_, _) :- otherwise | true.
+procedure alice_init(Constant?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+alice_init(_, [msg(_, to_alice(A)) | _], [msg(bob, to_bob(Y?))]) :- p(A?, Y).
+alice_init(_, _, []) :- otherwise | true.
 
-procedure bob_init(Constant?, Stream(NetMsg(Msg))?).
-bob_init(_, In) :- send_to_net([msg(alice, to_alice(A?))]), give(A), take(In?).
+procedure bob_init(Constant?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+bob_init(_, In, [msg(alice, to_alice(A?))]) :- give(A), take(In?).
 
 procedure give(Constant).
 give(a).
 
-procedure take(Stream(NetMsg(Msg))?).
+procedure take(Stream(NetIn(Msg))?).
 take([msg(_, to_bob(Y)) | _]) :- r(Y?).
 take(_) :- otherwise | true.
 $_procs''';
 
 /// alice's half of [_twoAgents], run in one engine over madGLP: she sends bob the reader Y?, and p assigns Y its value.
 final String _aliceSends = '''
-procedure go.
-go :- send_to_net([msg(bob, Y?)]), p(a, Y).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(F)), Stream(NetMsg(F)))?).
+agent(ch(_, []), ch(_, [msg(bob, Y?)])) :- p(a, Y).
 $_procs''';
 
 /// Whether [t] is the term f(a).
@@ -149,7 +150,7 @@ void main() {
       toBob.add(msg.payload);
     };
     expect(alice.loadSource(_aliceSends, filename: 'alice'), isTrue);
-    final run = await alice.runGoal('go');
+    final run = await alice.runGoal('agent(ch([], _), ch([], _))');
     expect(run.error, isNull);
     expect(aliceLines, ['q(a)']);
 

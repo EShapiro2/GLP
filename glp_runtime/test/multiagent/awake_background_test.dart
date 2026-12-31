@@ -27,8 +27,8 @@ import 'package:glp_runtime/runtime/terms.dart';
 const String _writer = r'''
 LiMsg ::= link(Stream(Constant)).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(LiMsg)), Stream(NetMsg(LiMsg)))?).
-agent(ch(In, []), ch(_, [])) :- send_to_net([msg(r, link(Xs?))]), write_each(In?, Xs).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(LiMsg)), Stream(NetMsg(LiMsg)))?).
+agent(ch(In, []), ch(_, [msg(r, link(Xs?))])) :- write_each(In?, Xs).
 
 procedure write_each(Stream(Constant)?, Stream(Constant)).
 write_each([refresh | In], Xs?) :- write_each(In?, Xs).
@@ -40,11 +40,12 @@ const String _reader = r'''
 LiMsg ::= link(Stream(Constant)).
 LiOut ::= read(List(Constant)).
 
-exported procedure agent(Channel(Stream(Constant), Stream(LiOut))?, Channel(Stream(NetMsg(LiMsg)), Stream(NetMsg(LiMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(LiOut))?, Channel(Stream(NetIn(LiMsg)), Stream(NetMsg(LiMsg)))?).
 agent(ch(_, []), ch(N, [])) :- r_in(N?).
 
-procedure r_in(Stream(NetMsg(LiMsg))?).
+procedure r_in(Stream(NetIn(LiMsg))?).
 r_in([msg(_, link(Xs)) | _]) :- read_each(Xs?, []).
+r_in([pending_link(_, _) | N]) :- r_in(N?).
 r_in([]).
 
 procedure read_each(Stream(Constant)?, List(Constant)?).

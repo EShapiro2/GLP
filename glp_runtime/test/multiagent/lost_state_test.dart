@@ -30,21 +30,22 @@ Life    ::= ended.
 Act     ::= Constant ; call(Constant) ; hello.
 Told    ::= read(Constant) ; called(Constant) ; opened ; reader_widowed ; greeted ; lost.
 
-exported procedure agent(Channel(Stream(Act), Stream(Told))?, Channel(Stream(NetMsg(Msg)), Stream(NetMsg(Msg)))?).
-agent(ch(In, []), ch(N, [])) :- ${me == 'p' ? 'p_starts(In?, N?)' : 'calls(N?, In?)'}.
+exported procedure agent(Channel(Stream(Act), Stream(Told))?, Channel(Stream(NetIn(Msg)), Stream(NetMsg(Msg)))?).
+agent(ch(In, []), ch(N, Out?)) :- ${me == 'p' ? 'p_starts(In?, N?, Out)' : 'calls(N?, In?, Out)'}.
 
-procedure p_starts(Stream(Act)?, Stream(NetMsg(Msg))?).
-p_starts([open|In], N) :- send_to_net([msg($other, channel(ch(Ys?, Xs)))]), acts(In?, Ys), reads(Xs?), calls(N?, []).
-p_starts([call(W)|In], N) :- send_to_net([msg($other, word(W?))]), p_starts(In?, N?).
-p_starts([hello|In], N) :- send_to_net([msg($other, hello(L?))]), keeps(L), p_starts(In?, N?).
-p_starts([refresh|In], N) :- p_starts(In?, N?).
-p_starts([], N) :- calls(N?, []).
+procedure p_starts(Stream(Act)?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+p_starts([open|In], N, [msg($other, channel(ch(Ys?, Xs)))|Out?]) :- acts(In?, Ys, Out1), reads(Xs?), calls(N?, [], Out2), merge(Out1?, Out2?, Out).
+p_starts([call(W)|In], N, [msg($other, word(W?))|Out?]) :- p_starts(In?, N?, Out).
+p_starts([hello|In], N, [msg($other, hello(L?))|Out?]) :- keeps(L), p_starts(In?, N?, Out).
+p_starts([refresh|In], N, Out?) :- p_starts(In?, N?, Out).
+p_starts([], N, Out?) :- calls(N?, [], Out).
 
-procedure calls(Stream(NetMsg(Msg))?, Stream(Act)?).
-calls([msg(_, word(W))|N], In) :- ground(W?) | send_to_user([called(W?)]), calls(N?, In?).
-calls([msg(_, channel(ch(Xs, Ys?)))|N], In) :- send_to_user([opened]), reads(Xs?), acts(In?, Ys), calls(N?, []).
-calls([msg(_, hello(L))|N], In) :- send_to_user([greeted]), watches(L?), calls(N?, In?).
-calls([], _).
+procedure calls(Stream(NetIn(Msg))?, Stream(Act)?, Stream(NetMsg(Msg))).
+calls([msg(_, word(W))|N], In, Out?) :- ground(W?) | send_to_user([called(W?)]), calls(N?, In?, Out).
+calls([msg(_, channel(ch(Xs, Ys?)))|N], In, Out?) :- send_to_user([opened]), reads(Xs?), acts(In?, Ys, Out1), calls(N?, [], Out2), merge(Out1?, Out2?, Out).
+calls([msg(_, hello(L))|N], In, Out?) :- send_to_user([greeted]), watches(L?), calls(N?, In?, Out).
+calls([pending_link(_, _)|N], In, Out?) :- calls(N?, In?, Out).
+calls([], _, []).
 
 %% The agent keeps the writer of the hello that it sent, and gives it no value.
 procedure keeps(Life).
@@ -54,11 +55,11 @@ procedure watches(Life?).
 watches(ended).
 watches(L) :- widowed_reader(L?) | send_to_user([lost]).
 
-procedure acts(Stream(Act)?, Stream(Constant)).
-acts([refresh|In], Ys?) :- acts(In?, Ys).
-acts([call(W)|In], Ys?) :- send_to_net([msg($other, word(W?))]), acts(In?, Ys).
-acts([W|In], [W?|Ys?]) :- constant(W?), W? =?\\= refresh | acts(In?, Ys).
-acts([], []).
+procedure acts(Stream(Act)?, Stream(Constant), Stream(NetMsg(Msg))).
+acts([refresh|In], Ys?, Out?) :- acts(In?, Ys, Out).
+acts([call(W)|In], Ys?, [msg($other, word(W?))|Out?]) :- acts(In?, Ys, Out).
+acts([W|In], [W?|Ys?], Out?) :- constant(W?), W? =?\\= refresh | acts(In?, Ys, Out).
+acts([], [], []).
 
 procedure reads(Stream(Constant)?).
 reads([W|Xs]) :- ground(W?) | send_to_user([read(W?)]), reads(Xs?).

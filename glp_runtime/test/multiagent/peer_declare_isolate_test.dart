@@ -53,53 +53,49 @@ const _program = '''
 PdMsg ::= go ; ready ; declared ; key(Key) ; declare(Key) ; hello(Constant).
 DaveKey ::= waiting ; got(Key).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(PdMsg)), Stream(NetMsg(PdMsg)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
-procedure start(Stream(Constant)?, Stream(NetMsg(PdMsg))?).
-start([P | _], N) :- agent_init(P?, N?).
-start([], _).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(PdMsg)), Stream(NetMsg(PdMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
+procedure start(Stream(Constant)?, Stream(NetIn(PdMsg))?, Stream(NetMsg(PdMsg))).
+start([P | _], N, Out?) :- agent_init(P?, N?, Out).
+start([], _, []).
 
-procedure agent_init(Constant?, Stream(NetMsg(PdMsg))?).
-agent_init(bob, In) :-
-    declare(trust(pan, closed)),
-    send_to_net([msg(dave, ready)]), bob_in(In?).
-agent_init(dave, In) :- declare(trust(pan, open)), dave_key(In?).
-agent_init(alice, In) :-
-    declare(trust(pan, open)), self_key(K), send_to_net([msg(dave, key(K?))]), called(alice, In?).
-agent_init(carol, In) :- declare(trust(pan, open)), called(carol, In?).
+procedure agent_init(Constant?, Stream(NetIn(PdMsg))?, Stream(NetMsg(PdMsg))).
+agent_init(bob, In, [msg(dave, ready) | Out?]) :-
+    declare(trust(pan, closed)), bob_in(In?, Out).
+agent_init(dave, In, Out?) :- declare(trust(pan, open)), dave_key(In?, Out).
+agent_init(alice, In, Out?) :-
+    declare(trust(pan, open)), self_key(K), Out = [msg(dave, key(K?)) | Out1?], called(alice, In?, Out1).
+agent_init(carol, In, Out?) :- declare(trust(pan, open)), called(carol, In?, Out).
 
-procedure bob_in(Stream(NetMsg(PdMsg))?).
-bob_in([msg(bob, declare(K)) | In]) :- ground(K?) |
-    declare(peer(K?)), send_to_net([msg(dave, declared)]), heard(In?).
-bob_in([_ | In]) :- otherwise | bob_in(In?).
-bob_in([]).
+procedure bob_in(Stream(NetIn(PdMsg))?, Stream(NetMsg(PdMsg))).
+bob_in([msg(bob, declare(K)) | In], [msg(dave, declared)]) :- ground(K?) |
+    declare(peer(K?)), heard(In?).
+bob_in([_ | In], Out?) :- otherwise | bob_in(In?, Out).
+bob_in([], []).
 
-procedure dave_key(Stream(NetMsg(PdMsg))?).
-dave_key(In) :- dave_wait(In?, no, waiting).
+procedure dave_key(Stream(NetIn(PdMsg))?, Stream(NetMsg(PdMsg))).
+dave_key(In, Out?) :- dave_wait(In?, no, waiting, Out).
 
-procedure dave_wait(Stream(NetMsg(PdMsg))?, Constant?, DaveKey?).
-dave_wait([msg(dave, ready) | In], _, got(K)) :- ground(K?) |
-    send_to_net([msg(bob, declare(K?))]), dave_go(In?).
-dave_wait([msg(dave, ready) | In], _, waiting) :- dave_wait(In?, yes, waiting).
-dave_wait([msg(dave, key(K)) | In], yes, _) :- ground(K?) |
-    send_to_net([msg(bob, declare(K?))]), dave_go(In?).
-dave_wait([msg(dave, key(K)) | In], no, _) :- ground(K?) |
-    dave_wait(In?, no, got(K?)).
-dave_wait([_ | In], R, S) :- otherwise | dave_wait(In?, R?, S?).
-dave_wait([], _, _).
+procedure dave_wait(Stream(NetIn(PdMsg))?, Constant?, DaveKey?, Stream(NetMsg(PdMsg))).
+dave_wait([msg(dave, ready) | In], _, got(K), [msg(bob, declare(K?)) | Out?]) :- ground(K?) | dave_go(In?, Out).
+dave_wait([msg(dave, ready) | In], _, waiting, Out?) :- dave_wait(In?, yes, waiting, Out).
+dave_wait([msg(dave, key(K)) | In], yes, _, [msg(bob, declare(K?)) | Out?]) :- ground(K?) | dave_go(In?, Out).
+dave_wait([msg(dave, key(K)) | In], no, _, Out?) :- ground(K?) |
+    dave_wait(In?, no, got(K?), Out).
+dave_wait([_ | In], R, S, Out?) :- otherwise | dave_wait(In?, R?, S?, Out).
+dave_wait([], _, _, []).
 
-procedure dave_go(Stream(NetMsg(PdMsg))?).
-dave_go([msg(dave, declared) | _]) :-
-    send_to_net([msg(alice, go), msg(carol, go)]).
-dave_go([_ | In]) :- otherwise | dave_go(In?).
-dave_go([]).
+procedure dave_go(Stream(NetIn(PdMsg))?, Stream(NetMsg(PdMsg))).
+dave_go([msg(dave, declared) | _], [msg(alice, go), msg(carol, go)]).
+dave_go([_ | In], Out?) :- otherwise | dave_go(In?, Out).
+dave_go([], []).
 
-procedure called(Constant?, Stream(NetMsg(PdMsg))?).
-called(P, [msg(_, go) | _]) :- send_to_net([msg(bob, hello(P?))]).
-called(P, [_ | In]) :- otherwise | called(P?, In?).
-called(_, []).
+procedure called(Constant?, Stream(NetIn(PdMsg))?, Stream(NetMsg(PdMsg))).
+called(P, [msg(_, go) | _], [msg(bob, hello(P?))]).
+called(P, [_ | In], Out?) :- otherwise | called(P?, In?, Out).
+called(_, [], []).
 
-procedure heard(Stream(NetMsg(PdMsg))?).
+procedure heard(Stream(NetIn(PdMsg))?).
 heard([msg(bob, hello(Caller)) | In]) :- ground(Caller?) |
     send_to_user([Caller?]), heard(In?).
 heard([_ | In]) :- otherwise | heard(In?).

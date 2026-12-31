@@ -966,6 +966,18 @@ class GlpEngine {
     }
   }
 
+  static const _queryHead = "'_glp_query_' :- ";
+
+  /// [typed] with [name] in place of the `_` that the parser read at [line]
+  /// and [column] of the query's clause.
+  static String _replaceAt(String typed, int line, int column, String name) {
+    final lines = '$_queryHead$typed'.split('\n');
+    final l = lines[line - 1];
+    assert(l[column - 1] == '_');
+    lines[line - 1] = l.replaceRange(column - 1, column, name);
+    return lines.join('\n').substring(_queryHead.length);
+  }
+
   /// [typed], a goal typed at the prompt, with the goal by which the runtime
   /// sends its network output.
   ///
@@ -974,12 +986,12 @@ class GlpEngine {
   /// Attestation Between Agents"), and one that has is refused, throwing
   /// [GoalRefused].  In madGLP mode the runtime posts `send_to_net(Out?)` with
   /// a goal `agent(_, ch(_, Out))`, as a boot does, where the goal has no
-  /// reader of Out.
+  /// reader of Out; an Out that is `_` gets a name.
   String _withNetworkOutput(String typed) {
     final List<Goal> goals;
     try {
       final parsed =
-          Parser(Lexer("'_glp_query_' :- $typed.").tokenize()).parseModule();
+          Parser(Lexer('$_queryHead$typed.').tokenize()).parseModule();
       goals = parsed.procedures.first.clauses.first.body ?? const [];
     } on Object {
       return typed; // [_post] reports what does not parse.
@@ -992,16 +1004,28 @@ class GlpEngine {
       }
     }
     if (madContext == null) return typed;
-    final sends = [
-      for (final g in goals)
-        if (g.functor == 'agent' && g.arity == 2)
-          if (g.args[1]
-              case StructTerm(functor: 'ch', args: [_, final VarTerm out]))
-            if (!out.isReader &&
-                !RegExp('\\b${out.name}\\?').hasMatch(typed))
-              'send_to_net(${out.name}?)',
-    ];
-    return [typed, ...sends].join(', ');
+    var text = typed;
+    final sends = <String>[];
+    // From the last goal to the first, so that a name written for a `_`
+    // moves no place that is still to be read.
+    for (final g in goals.reversed) {
+      if (g.functor != 'agent' || g.arity != 2) continue;
+      if (g.args[1] case StructTerm(functor: 'ch', args: [_, final out])) {
+        if (out is VarTerm &&
+            !out.isReader &&
+            !RegExp('\\b${out.name}\\?').hasMatch(typed)) {
+          sends.add('send_to_net(${out.name}?)');
+        } else if (out is UnderscoreTerm && !out.isReader) {
+          var name = 'NetOut';
+          while (text.contains(name)) {
+            name += '1';
+          }
+          text = _replaceAt(text, out.line, out.column, name);
+          sends.add('send_to_net($name?)');
+        }
+      }
+    }
+    return [text, ...sends].join(', ');
   }
 
   /// Post a goal to the engine: check it, put it on the machine's queue, and

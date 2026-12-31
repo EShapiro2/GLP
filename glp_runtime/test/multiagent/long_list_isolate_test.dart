@@ -35,26 +35,27 @@ say(P, ch(_, [P?])).
 
 /// The agents' program, a program directory's self.glp (boot_program.dart).
 const String _program = '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Stream(Integer))), Stream(NetMsg(Stream(Integer))))?).
-agent(ch(In, []), ch(N, [])) :- declare(trust(pan, open)), start(In?, N?).
-procedure start(Stream(Constant)?, Stream(NetMsg(Stream(Integer)))?).
-start([alice | _], N) :- alice_init(alice, N?).
-start([bob | _], N) :- bob_init(bob, N?).
-start(_, _) :- otherwise | true.
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Stream(Integer))), Stream(NetMsg(Stream(Integer))))?).
+agent(ch(In, []), ch(N, Out?)) :- declare(trust(pan, open)), start(In?, N?, Out).
+procedure start(Stream(Constant)?, Stream(NetIn(Stream(Integer)))?, Stream(NetMsg(Stream(Integer)))).
+start([alice | _], N, Out?) :- alice_init(alice, N?, Out).
+start([bob | _], N, Out?) :- bob_init(bob, N?, Out).
+start(_, _, []) :- otherwise | true.
 
-procedure alice_init(Constant?, Stream(NetMsg(Stream(Integer)))?).
-alice_init(_, _) :- gen($_n, Xs, D), ship(D?, Xs?).
+procedure alice_init(Constant?, Stream(NetIn(Stream(Integer)))?, Stream(NetMsg(Stream(Integer)))).
+alice_init(_, _, Out?) :- gen($_n, Xs, D), ship(D?, Xs?, Out).
 
-procedure bob_init(Constant?, Stream(NetMsg(Stream(Integer)))?).
-bob_init(_, [msg(_, Xs) | _]) :- check(Xs?, $_n, R), report(R?).
-bob_init(_, []).
+procedure bob_init(Constant?, Stream(NetIn(Stream(Integer)))?, Stream(NetMsg(Stream(Integer)))).
+bob_init(P, [pending_link(_, _) | N], Out?) :- bob_init(P?, N?, Out).
+bob_init(_, [msg(_, Xs) | _], []) :- check(Xs?, $_n, R), report(R?).
+bob_init(_, [], []).
 
 procedure gen(Integer?, Stream(Integer), Done).
 gen(0, [], done).
 gen(N, [N?|Xs?], D?) :- N? > 0 | N1 := N? - 1, gen(N1?, Xs, D).
 
-procedure ship(Done?, Stream(Integer)?).
-ship(done, Xs) :- send_to_net([msg(bob, Xs?)]).
+procedure ship(Done?, Stream(Integer)?, Stream(NetMsg(Stream(Integer)))).
+ship(done, Xs, [msg(bob, Xs?)]).
 
 procedure check(Stream(Integer)?, Integer?, Constant).
 check([X|Xs], N, R?) :- X? =?= N? | N1 := N? - 1, check(Xs?, N1?, R).

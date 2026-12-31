@@ -112,14 +112,16 @@ acts(Me, [permit(F, Rv, RvAddr, Serial) | In], Out?) :- ground(Me?), ground(F?) 
     sign(permission(Me?, F?, Rv?, RvAddr?, Serial?), Me?, Perm),
     report_permission(F?, Perm?),
     acts(Me?, In?, Out).
-acts(Me, [reach(Tag, Rv, Perm) | In], [msg(Rv?, reach(Me?, Signed?, Reply)) | Out?]) :- ground(Me?) |
+acts(Me, [reach(Tag, Rv, Perm) | In], Out?) :- ground(Me?) |
     sign(reach(Me?, Perm?), Me?, Signed),
+    send_signed(reach, Rv?, Me?, Signed?, Reply, Out, Out1?),
     on_reply(Tag?, Reply?),
-    acts(Me?, In?, Out).
-acts(Me, [withdraw(Tag, Rv, Perm) | In], [msg(Rv?, withdraw(Me?, Signed?, Reply)) | Out?]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [withdraw(Tag, Rv, Perm) | In], Out?) :- ground(Me?) |
     sign(withdraw(Me?, Perm?), Me?, Signed),
+    send_signed(withdraw, Rv?, Me?, Signed?, Reply, Out, Out1?),
     on_reply(Tag?, Reply?),
-    acts(Me?, In?, Out).
+    acts(Me?, In?, Out1).
 acts(Me, [make_link(Tag, Rv, RvAddr, Serial, Offset) | In], Out?) :- ground(Me?) |
     sign_link(Tag?, Me?, Me?, Rv?, RvAddr?, Serial?, Offset?),
     acts(Me?, In?, Out).
@@ -129,14 +131,16 @@ acts(Me, [forge_link(Tag, I, Rv, RvAddr, Serial, Offset) | In], Out?) :- ground(
 acts(Me, [register(Tag, Rv, Link) | In], [msg(Rv?, register(Me?, Link?, Reply)) | Out?]) :- ground(Me?) |
     on_reply(Tag?, Reply?),
     acts(Me?, In?, Out).
-acts(Me, [redeem(Tag, Rv, _, Link) | In], [msg(Rv?, redeem(Me?, Signed?, Reply)) | Out?]) :- ground(Me?), ground(Link?) |
+acts(Me, [redeem(Tag, Rv, _, Link) | In], Out?) :- ground(Me?), ground(Link?) |
     sign(redeem(Me?, Link?), Me?, Signed),
+    send_signed(redeem, Rv?, Me?, Signed?, Reply, Out, Out1?),
     on_reply(Tag?, Reply?),
-    acts(Me?, In?, Out).
-acts(Me, [redeem_as(Tag, Rv, R, Link) | In], [msg(Rv?, redeem(R?, Signed?, Reply)) | Out?]) :- ground(Me?), ground(R?), ground(Link?) |
+    acts(Me?, In?, Out1).
+acts(Me, [redeem_as(Tag, Rv, R, Link) | In], Out?) :- ground(Me?), ground(R?), ground(Link?) |
     sign(redeem(R?, Link?), Me?, Signed),
+    send_signed(redeem, Rv?, R?, Signed?, Reply, Out, Out1?),
     on_reply(Tag?, Reply?),
-    acts(Me?, In?, Out).
+    acts(Me?, In?, Out1).
 acts(_, [], []).
 
 procedure report_permission(Key?, SignedTerm?).
@@ -156,6 +160,15 @@ sign_link(Tag, Signer, I, Rv, RvAddr, Serial, Offset) :-
 procedure report_link(Integer?, SignedTerm?).
 report_link(Tag, Link) :- ground(Link?) |
     send_to_user([link(Tag?, Link?)]).
+
+%% send_signed(Kind, Rv, R, Signed, Reply, Out, Out1): the request Kind of R to
+%% the server Rv, once Signed is there, on Out, followed by Out1.
+SignedKind ::= reach ; withdraw ; redeem.
+
+procedure send_signed(SignedKind?, Key?, Key?, SignedTerm?, SignalReply, Stream(NetMsg(ServerMsg)), Stream(NetMsg(ServerMsg))?).
+send_signed(reach, Rv, R, Signed, Reply?, [msg(Rv?, reach(R?, Signed?, Reply)) | Out?], Out) :- ground(Signed?) | true.
+send_signed(withdraw, Rv, R, Signed, Reply?, [msg(Rv?, withdraw(R?, Signed?, Reply)) | Out?], Out) :- ground(Signed?) | true.
+send_signed(redeem, Rv, R, Signed, Reply?, [msg(Rv?, redeem(R?, Signed?, Reply)) | Out?], Out) :- ground(Signed?) | true.
 
 %% on_reply(Tag, Reply): on a punch, the other's key and address, the
 %% address is declared as that key's and punched towards.

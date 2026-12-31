@@ -42,16 +42,16 @@ const _program = '''
 WnMsg ::= poke.
 WanNote ::= note(Reach, PeerAddress, PeerAddress).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(WnMsg)), Stream(NetMsg(WnMsg)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(WnMsg)), Stream(NetMsg(WnMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
 
-procedure start(Stream(Constant)?, Stream(NetMsg(WnMsg))?).
-start([alice | _], N) :- declare(trust(pan, open)), wait(N?).
-start([bob | _], _).
-start([carol | _], _) :- send_to_net([msg(alice, poke)]).
-start([], _).
+procedure start(Stream(Constant)?, Stream(NetIn(WnMsg))?, Stream(NetMsg(WnMsg))).
+start([alice | _], N, []) :- declare(trust(pan, open)), wait(N?).
+start([bob | _], _, []).
+start([carol | _], _, [msg(alice, poke)]).
+start([], _, []).
 
-procedure wait(Stream(NetMsg(WnMsg))?).
+procedure wait(Stream(NetIn(WnMsg))?).
 wait([msg(_, poke) | _]) :- declare(reachable(S)), watch(S?).
 wait([_ | N]) :- otherwise | wait(N?).
 wait([]).

@@ -45,31 +45,31 @@ late Directory _madDir;
 final Map<String, String> _madFiles = {};
 
 String _agentClause(String id) => '''
-exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).
-agent(ch(_, []), ch(N, [])) :- declare(trust(pan, open)), ${id}_init($id, N?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(_, []), ch(N, Out?)) :- declare(trust(pan, open)), ${id}_init($id, N?, Out).
 ''';
 
 const String _mad = r'''
 Go ::= go.
 
-procedure(X) a_init(Constant?, Stream(NetMsg(X))?).
-a_init(_, _) :- send_to_net([msg(b, ping)]), report.
+procedure a_init(Constant?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).
+a_init(_, _, [msg(b, ping)]) :- report.
 
 procedure report.
 report :- when_idle | send_to_user([idle]).
 
-procedure(X) c_init(Constant?, Stream(NetMsg(X))?).
-c_init(_, _) :- send_to_net([msg(b, ping)]), sender(X), waiter(X?).
+procedure c_init(Constant?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).
+c_init(_, _, [msg(b, ping) | Out?]) :- sender(X, Out), waiter(X?).
 
-procedure sender(Go).
-sender(go) :- when_idle | send_to_net([msg(b, pong)]), send_to_user([sender]).
+procedure sender(Go, Stream(NetMsg(Constant))).
+sender(go, [msg(b, pong)]) :- when_idle | send_to_user([sender]).
 
 procedure waiter(Go?).
 waiter(go) :- when_idle | send_to_user([waiter]).
 
-procedure(X) b_init(Constant?, Stream(NetMsg(X))?).
-b_init(_, [msg(_, M) | _]) :- send_to_user([got(M?)]).
-b_init(_, _) :- otherwise | true.
+procedure b_init(Constant?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).
+b_init(_, [msg(_, M) | _], []) :- send_to_user([got(M?)]).
+b_init(_, _, []) :- otherwise | true.
 ''';
 
 /// An agent of [_mad] started at [id]'s init, what it sends to its person and
@@ -289,7 +289,7 @@ void main() {
       // boot module").
       final config = bootWithProgram(
           'procedure boot.\nboot :- agent(ch(_?, _), ch(_?, _))@a, say(a, ch(_?, _))@a, agent(ch(_?, _), ch(_?, _))@b, say(b, ch(_?, _))@b.\nexported procedure say(Constant?, Channel(Stream(Constant), Stream(Constant))?).\nsay(P, ch(_, [P?])).\n',
-          'exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).\nagent(ch(In, []), ch(N, [])) :- declare(trust(pan, open)), start(In?, N?).\nprocedure(X) start(Stream(Constant)?, Stream(NetMsg(X))?).\nstart([a | _], N) :- a_init(a, N?).\nstart([b | _], N) :- b_init(b, N?).\nstart(_, _) :- otherwise | true.\n$_mad');
+          'exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).\nagent(ch(In, []), ch(N, Out?)) :- declare(trust(pan, open)), start(In?, N?, Out).\nprocedure start(Stream(Constant)?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).\nstart([a | _], N, Out?) :- a_init(a, N?, Out).\nstart([b | _], N, Out?) :- b_init(b, N?, Out).\nstart(_, _, []) :- otherwise | true.\n$_mad');
       final manager = IsolateManager();
       try {
         await manager.boot(config);

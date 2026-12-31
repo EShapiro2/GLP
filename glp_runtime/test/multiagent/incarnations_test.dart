@@ -46,14 +46,14 @@ import 'package:glp_runtime/wire/payload_codec.dart';
 const String _playA = r'''
 RsMsg ::= value(Constant) ; ping.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(RsMsg)), Stream(NetMsg(RsMsg)))?).
-agent(ch(In, []), ch(_, [])) :- send_to_net([msg(b, value(X?))]), relay(In?, X).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(RsMsg)), Stream(NetMsg(RsMsg)))?).
+agent(ch(In, []), ch(_, [msg(b, value(X?)) | Out?])) :- relay(In?, X, Out).
 
-procedure relay(Stream(Constant)?, Constant).
-relay([go | _], hello).
-relay([ping | In], X?) :- send_to_net([msg(b, ping)]), relay(In?, X).
-relay([refresh | In], X?) :- relay(In?, X).
-relay([], none).
+procedure relay(Stream(Constant)?, Constant, Stream(NetMsg(RsMsg))).
+relay([go | _], hello, []).
+relay([ping | In], X?, [msg(b, ping) | Out?]) :- relay(In?, X, Out).
+relay([refresh | In], X?, Out?) :- relay(In?, X, Out).
+relay([], none, []).
 ''';
 
 /// `b` tells its person what the reader becomes, `got(hello)`, or that it
@@ -64,12 +64,13 @@ const String _playB = r'''
 RsMsg ::= value(Constant) ; ping.
 RsOut ::= got(Constant) ; widowed.
 
-exported procedure agent(Channel(Stream(Constant), Stream(RsOut))?, Channel(Stream(NetMsg(RsMsg)), Stream(NetMsg(RsMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(RsOut))?, Channel(Stream(NetIn(RsMsg)), Stream(NetMsg(RsMsg)))?).
 agent(ch(_, []), ch(N, [])) :- b_in(N?).
 
-procedure b_in(Stream(NetMsg(RsMsg))?).
+procedure b_in(Stream(NetIn(RsMsg))?).
 b_in([msg(_, value(V)) | _]) :- show(V?).
 b_in([msg(_, ping) | In]) :- b_in(In?).
+b_in([pending_link(_, _) | In]) :- b_in(In?).
 b_in([]).
 
 procedure show(Constant?).
@@ -82,23 +83,23 @@ show(V) :- widowed_reader(V?) | send_to_user([widowed]).
 const String _playC = r'''
 RsMsg ::= value(Constant) ; ping.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(RsMsg)), Stream(NetMsg(RsMsg)))?).
-agent(ch(In, []), ch(_, [])) :- offer(In?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(RsMsg)), Stream(NetMsg(RsMsg)))?).
+agent(ch(In, []), ch(_, Out?)) :- offer(In?, Out).
 
-procedure offer(Stream(Constant)?).
-offer([offer | In]) :- send_to_net([msg(b, value(X?))]), relay(In?, X).
-offer([]).
+procedure offer(Stream(Constant)?, Stream(NetMsg(RsMsg))).
+offer([offer | In], [msg(b, value(X?)) | Out?]) :- relay(In?, X, Out).
+offer([], []).
 
-procedure relay(Stream(Constant)?, Constant).
-relay([go | _], hello).
-relay([ping | In], X?) :- send_to_net([msg(b, ping)]), relay(In?, X).
-relay([], none).
+procedure relay(Stream(Constant)?, Constant, Stream(NetMsg(RsMsg))).
+relay([go | _], hello, []).
+relay([ping | In], X?, [msg(b, ping) | Out?]) :- relay(In?, X, Out).
+relay([], none, []).
 ''';
 
 /// `b` as [_playB] has it, which cold-calls `a` with `ping` at its start.
 final String _playD = _playB.replaceFirst(
     'agent(ch(_, []), ch(N, [])) :- b_in(N?).',
-    'agent(ch(_, []), ch(N, [])) :- send_to_net([msg(a, ping)]), b_in(N?).');
+    'agent(ch(_, []), ch(N, [msg(a, ping)])) :- b_in(N?).');
 
 /// A message the layer holds: its sender, its recipient, its payload and the
 /// id the layer gave it.
