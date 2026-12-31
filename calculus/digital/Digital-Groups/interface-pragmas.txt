@@ -3,7 +3,7 @@ Interface pragmas.
 Look: 💬, social
 Groups: Alice is a member of the group Grupo of Bob.
 Messages: Alice has the message Text from Bob.
-Posts: Alice has the post Text of Bob in Grupo.
+Posts: Alice has the message Text of Bob in Grupo delivered by Carol.
 Message: Alice [Message] <text>
 Group: Alice [Create] <name> [Close]
 Joining and Leaving: Alice [Join]
