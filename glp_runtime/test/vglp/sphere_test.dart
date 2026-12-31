@@ -34,6 +34,12 @@ typedef _KeyPair = ({PubKey pub, Uint8List priv});
 class _Room {
   final Map<String, _Net> at = {};
   final Set<String> met = {};
+
+  /// The sessions, each a phone and the phone that it reaches.  With [unseen]
+  /// a phone that went off is reached until [notice], as by the layer, which
+  /// finds it only when it has no answer.
+  final Set<(String, String)> sessions = {};
+  bool unseen = false;
   final List<(String, void Function())> waiting = [];
   int carried = 0, bytes = 0;
 
@@ -73,7 +79,35 @@ class _Room {
     return 's$n';
   }
 
+  /// Two phones that are on have a session if one declares the other a peer or
+  /// they are near each other.
+  void reached() {
+    for (final a in at.values) {
+      for (final b in at.values) {
+        if (identical(a, b)) continue;
+        final s = (a.pub.hex, b.pub.hex);
+        final up = a.isOn &&
+            b.isOn &&
+            (a.known.contains(b.pub.hex) ||
+                b.known.contains(a.pub.hex) ||
+                ProximityUnderlay.values.any((u) =>
+                    met.contains('${u.name} ${a.pub.hex} ${b.pub.hex}')));
+        if (up && sessions.add(s)) {
+          Timer.run(() => a.onPeerConnected?.call(b.pub, Underlay.lan, null));
+        } else if (!up && !(unseen && a.isOn) && sessions.remove(s)) {
+          Timer.run(() => a.onPeerDisconnected?.call(b.pub, Underlay.lan));
+        }
+      }
+    }
+  }
+
+  void notice() {
+    unseen = false;
+    reached();
+  }
+
   void joined(_Net n) {
+    reached();
     final due = [for (final w in waiting) if (w.$1 == n.pub.hex) w.$2];
     waiting.removeWhere((w) => w.$1 == n.pub.hex);
     due.forEach(Timer.run);
@@ -96,6 +130,7 @@ class _Room {
         }
       }
     }
+    reached();
   }
 }
 
@@ -111,6 +146,7 @@ class _Net extends GlpNetwork {
     room.at[pub.hex] = this;
   }
   PubKey get pub => keys.pub;
+  bool get isOn => onMessageReceived != null;
 
   @override
   PubKey getIdentity() => pub;
@@ -127,11 +163,15 @@ class _Net extends GlpNetwork {
   @override
   void acknowledge(String messageId) {}
   @override
-  void putKnownPeer(PubKey pk) => known.add(pk.hex);
+  void putKnownPeer(PubKey pk) {
+    if (known.add(pk.hex)) room.reached();
+  }
+
   @override
   void removeKnownPeer(PubKey pk) => known.remove(pk.hex);
   @override
-  bool isPeerReachable(PubKey pk) => room.at.containsKey(pk.hex);
+  bool isPeerReachable(PubKey pk) =>
+      room.sessions.contains((pub.hex, pk.hex));
   @override
   List<Underlay> peerUnderlays(PubKey pk) => const [Underlay.lan];
   @override
@@ -238,6 +278,7 @@ class _Phone {
     await _acts;
     expect(await agent.save(), isTrue);
     net.onMessageReceived = null;
+    net.room.reached();
     agent.dispose();
   }
 
@@ -597,6 +638,45 @@ void main() {
     for (final p in all) {
       expect(p.errors, isEmpty, reason: p.name);
       expect(p.net.strangers, isEmpty, reason: p.name);
+      p.agent.dispose();
+    }
+  });
+
+  test('a phone that is off stops no act that its owner takes no part in',
+      () async {
+    final set = Directory('../programs/vglp/cva/tmp.sphere_off_$pid')
+      ..createSync();
+    addTearDown(() => set.deleteSync(recursive: true));
+    File('../programs/tests/vglp/cvgi/coins.term')
+        .copySync('${set.path}/sphere.term');
+    final program = '${set.path}/out';
+    final r = await Process.run(
+        'sh',
+        [
+          '../programs/vglp/cva/platform/sphere.sh',
+          '${set.path}/sphere.txt',
+          program,
+        ],
+        environment: {'ANY': '1'});
+    if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
+    final room = _Room();
+    _Phone phone(String n) {
+      final k = generateKeyPair();
+      return _Phone(
+          n, 'is_person', _Net((pub: k.pub, priv: k.priv), room), program);
+    }
+
+    final all = [phone('alice'), phone('bob'), phone('carol')];
+    for (final p in all) {
+      await p.start();
+      await p.until('the texts', () => p.told.containsKey('asks_to_undertake'));
+      await p.act(_s('undertakes'));
+      await p.act(_s('open_place'));
+    }
+    final [alice, bob, carol] = all;
+    await alice.until('two near', () => alice.menu(0).length == 2);
+    print(alice.buttons.map(_text).toList());
+    for (final p in all) {
       p.agent.dispose();
     }
   });
