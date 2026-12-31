@@ -1,19 +1,19 @@
 Name: Childhood
 Icon: 🧒
 Pages: Classes 📚, Children 🎈, Friends 🤝, Groups 💬, Sites 🌐, Organisations 🏛️, Contacts 👋, Me 👤.
-On Classes: Pupil of, Open.
-On Children: Enter, Enter in care.
+On Classes: Pupil of.
+On Children: Wards, Guardianships, In care, Enter, Enter in care.
 On Groups: Create, Child create, Free create.
 On Sites: Reasons for sites, Allow.
-On Organisations: Takes part in, Found.
-On Contacts: Acquaint, Use link.
-On Me: Public name, Name for friends, Write, Write child, Guardians, Who sees where I am, Alarms, Set alarm, Take off, Quiet hours, Set, Change, Safe places, Close, Child encounter, Children encounter, Reasons for groups, Reasons for playdates, Shelf, Borrowed, Shelve, Works, Named, Start, Who can reach me, Withdraw, Sign link, Invite by link, Open server.
-On one of Organisations, Takes part in: Safeguarders, Meet, Forum, Speak, Proposals, Proposals of the council, Answers to proposals, Propose, Vote, Act, Organ act, Enrol, Join, Organisation acquaint, Organisation befriend, Organisations acquaint, Organisations befriend, Organisations of one officer befriend, Appoint, Establish, Write organisation, Amend, Found by an organisation, Removed, Appeals, more: Speak showing, Leave, Officer leave, Expel, Officer expel, End officer, Resign, Officer unfriend, Retire, Tell of server, Open server, Permit, Reach.
-On one of Classes, Pupil of: Timetables, Assignments, Work, Returned, Class post, Child class post, Assign, Set timetable, Admit, Admit child, Class acquaint, more: Class post showing, Take back, Take back own, Mute, Unmute, Leader mute, Leader unmute, Remove, Leave, Child leave, Close.
-On one of Groups: Post, Post own, Child post, Child post own, Join, Child join, Guardian join, Free join, Children free join, Children of one guardian join, Child add, Free acquaint, more: Post showing, Take back, Take back own, Mute, Unmute, Leader mute, Leader unmute, Withdraw, Remove, Child remove, Leave, Child leave, Close, Child close.
-On one of Children: Where she is, Reports, Requests, Message, Guardian message, Guardian call, Write child, Child acquaint, Child befriend, Children acquaint, Children befriend, Children of one guardian befriend, Guardian join, Children join, Make guardian, Agree to guardian, Enrol, Allow, Guardian set, Declare safe, Agree to freedom, Grant acquaintances, Grant friendships, Grant groups, Answer, Undertake, more: Message showing, Child unfriend, Child withdraw, Group close, Site disallow, School withdraw, Guardian call off, Playdate withdraw, Guardian decline, Guardian close, Withdraw agreement to guardian, Agree to end, Withdraw agreement to end, End guardian, Remove guardian, Resign, Guardian resign, Guardian unfriend, Disallow, Withdraw agreement to freedom, Withdraw acquaintances, Withdraw friendships, Withdraw groups, Of age, Tell of server, Permit, Reach.
-On one of Friends: Games, Playdates, Invitations, Message, Child message, Call, Invite, Start, Start as black, Lend, Introduce, more: Message showing, Take back, Unfriend, Person unfriend, Child end, Tell of server, Permit, Reach, Guardian withdraw.
-On one of Guardians, Safeguarders: Open reports, Replies, Answers to requests, Child message, Message, Call, Ask, more: Child end, Take back, Tell of server, Permit, Reach.
+On Organisations: Takes part in.
+On Contacts: Encountered, Acquaint, Open place, Close place.
+On Me: Public name, Name for friends, Write, Write child, Guardians, Who sees where I am, Alarms, Set alarm, Quiet hours, Set, Safe places, Child encounter, Children encounter, Reasons, Reasons for groups, Reasons for playdates, Shelf, Borrowed, Works, Named, Shown in, Shown in a forum, Who can reach me, more: Take off, Change, Close, Shelve, Start, Found, Use link, Invite by link, Sign link, Open server, Withdraw.
+On one of Organisations, Takes part in: Safeguarders, Meet, Forum, Proposals, Proposals of the council, Answers to proposals, Removed, Appeals, Speak, Propose, Vote, Act, Open, Enrol, Join, Organisation acquaint, Organisation befriend, more: Organ act, Organisations acquaint, Organisations befriend, Organisations of one officer befriend, Appoint, Establish, Write organisation, Amend, Found by an organisation, Speak showing, Leave, Officer leave, Expel, Officer expel, End officer, Resign, Officer unfriend, Retire, Tell of server, Permit, Reach.
+On one of Classes, Pupil of: Timetables, Assignments, Work, Returned, Posts, Class post, Child class post, Assign, Set timetable, Admit, Admit child, Class acquaint, more: Class post showing, Roll, Muted, Withdraw, Take back, Take back own, Mute, Unmute, Leader mute, Leader unmute, Remove, Leave, Child leave, Close.
+On one of Groups: Posts, Post, Post own, Child post, Child post own, Join, Child join, Guardian join, Free join, Children free join, Children of one guardian join, Child add, Free acquaint, more: Post showing, Roll, Muted, Take back, Take back own, Mute, Unmute, Leader mute, Leader unmute, Withdraw, Remove, Child remove, Leave, Child leave, Close, Child close.
+On one of Children: Where she is, Reports, Requests, Messages, Sent, Sent to my child, Sent with a person in it, Message, Guardian message, Guardian call, Write child, Child acquaint, Child befriend, Children acquaint, Children befriend, Children of one guardian befriend, Guardian join, Children join, Allow, Enrol, Answer, more: Make guardian, Agree to guardian, Guardian set, Declare safe, Agree to freedom, Grant acquaintances, Grant friendships, Grant groups, Undertake, Message showing, Child unfriend, Child withdraw, Group close, Site disallow, School withdraw, Guardian call off, Playdate withdraw, Guardian decline, Guardian close, Withdraw agreement to guardian, Agree to end, Withdraw agreement to end, End guardian, Remove guardian, Resign, Guardian resign, Guardian unfriend, Disallow, Withdraw agreement to freedom, Withdraw acquaintances, Withdraw friendships, Withdraw groups, Of age, Ward retire, Guardian withdraw, Tell of server, Permit, Reach.
+On one of Guardians, Safeguarders: Answers to requests, Messages, I sent, Sent, Sent with a person in it, Child message, Message, Call, Ask, more: Child end, Tell of server, Permit, Reach.
+On one of Friends: Games, Won, Playdates, Invitations, Messages, I sent, Sent, Sent with a person in it, Message, Child message, Call, Invite, Start, Start as black, Lend, Introduce, more: Message showing, Unfriend, Person unfriend, Child end, Tell of server, Permit, Reach.
 On one of Assignments: Hand in.
 On one of Work: Return.
 On one of Games: Move, Drawing move, Draw, Claim draw, Win, Time, more: Resign.
@@ -22,10 +22,13 @@ On one of Reports, Open reports: Reply, Refer, more: Close.
 On one of Forum: Moderate, more: Take back, Withdraw from forum.
 On one of Removed, Appeals: Appeal, Restore, more: Withdraw removed.
 On one of Proposals, Proposals of the council: Support, Answer, more: Withdraw support.
+On one of Shown in: Withdraw.
+On one of Shown in a forum: Withdraw from forum, Withdraw removed.
 On one of Shelf, Borrowed: Lend, Return.
 On one of Works, Named: Add maker, Name, more: Unname, Leave.
-On one of Contacts: Reports, Befriend, Free befriend, Message, Child message, Call, Introduce, Lend, Start, Start as black, more: Message showing, Take back, Person unfriend, Child end, Tell of server, Permit, Reach, Guardian withdraw.
+On one of Contacts: Reports, Messages, I sent, Sent, Sent with a person in it, Befriend, Free befriend, Message, Child message, Call, Introduce, Lend, Start, Start as black, more: Message showing, Person unfriend, Child end, Tell of server, Permit, Reach.
 On In a call: End call.
+On Help: Report, Open reports, Replies, Referrals.
 New phone: child
 Alarm: Alarms
 Ring: Call, Guardian call
@@ -33,6 +36,7 @@ In call: In a call
 Help: Report
 Ask: Allow
 Choice freedom: Acquaintances 👋, Friendships 🤝, Groups 💬
+Choice role: Teacher 📚, Safeguarder 🦺, Head 🏫
 Before: 🧒 Write to friends and play. Learn with your class.
 Before: 👪 Your grown-up must agree to new friends, groups and sites, and sees who they are.
 Before: 🆘 Does someone scare or hurt you? Tap 🆘 to tell a grown-up.
