@@ -175,6 +175,18 @@ void main() {
     await bob.until('the second message',
         () => messagesOf(bob.screen, GAtom(alice.key)).length == 2);
 
+    // A group of the two, and a post of each, which its leader reads.
+    const chat = GAtom('Chat');
+    await alice.press('Create', values: [chat]);
+    await alice.press('Join', with_: bob.key);
+    await bob.yes();
+    await alice.press('Post own', with_: 'Chat', values: [const GAtom('Mine')]);
+    await bob.press('Post', with_: 'Chat', values: [const GAtom('Yours')]);
+    await alice.until(
+        'both posts', () => messagesOf(alice.screen, chat).length == 2);
+    expect([for (final m in messagesOf(alice.screen, chat)) m.text],
+        unorderedEquals(['Mine', 'Yours']));
+
     expect([...alice.errors, ...bob.errors], isEmpty);
     alice.host.dispose();
     bob.host.dispose();

@@ -72,6 +72,7 @@ class _SphereAppState extends State<SphereApp> {
   final List<String> _log = [];
 
   void _note(String line) {
+    debugPrint('sphere: $line');
     _log.add('${DateTime.now().toIso8601String()} $line');
     if (_log.length > 500) _log.removeAt(0);
   }
