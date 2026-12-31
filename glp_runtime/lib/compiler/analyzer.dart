@@ -526,8 +526,8 @@ class Analyzer {
       }
     }
 
-    // The variables the guard's success makes ground: X and X? may each occur
-    // more than once (Remark "Guards and SRSW").
+    // The variables the guard's success makes ground: X? may occur more than
+    // once (GLP-Spec glp.tex, Definition "SRSW of a Guarded Clause").
     for (final v in groundedBy(guard, _definedGuards)) {
       varTable.markGrounded(v.name);
     }
