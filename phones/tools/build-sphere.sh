@@ -15,11 +15,7 @@ S="$G/programs/spheres/$sphere"
 [ -f "$S/sphere.txt" ] || { echo "build-sphere: no $S/sphere.txt" >&2; exit 1; }
 name=$(sed -n 's/^Name: *//p' "$S/sphere.txt" | head -1)
 rm -rf "$S/app"
-if [ -f "$G/programs/vglp/cva/platform/sphere.sh" ]; then
-  sh "$G/programs/vglp/cva/platform/sphere.sh" "$S/sphere.txt" "$S/app"
-else  # until sphere.sh is there: a program that only shows that the build works
-  cp -r "$G/programs/phones/harness" "$S/app"
-fi
+sh "$G/programs/vglp/cva/platform/sphere.sh" "$S/sphere.txt" "$S/app"
 cd "$G/glp_multiagent"
 # The icon of the sphere, in the place of the app's own in this build alone.
 R=android/app/src/profile/res

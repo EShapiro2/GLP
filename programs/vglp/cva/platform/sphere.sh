@@ -1,12 +1,12 @@
 #!/bin/sh
 # sphere.sh FILE OUT --- the program of a sphere on a phone, the directory OUT: all the contracts of the sphere compiled as one set, with the app, the phone and its join to the network, sphere.glp.txt.
-# FILE is the sphere.txt of a directory of programs/spheres.  It has the lines "Name: " and "Icon: ", and the name of a contract on each other line.
+# FILE is the sphere.txt of a directory of programs/spheres.  Its lines with ": ", as "Name: " and "Icon: ", are for the app (glp_multiagent/lib/sphere_host.dart); each other line is the name of a contract.
 # The set of its contracts is in sphere.term beside it, as term.sh prints it, since the contracts of a sphere may be in a repo that the build of the app does not read.
 # sphere.sh --term TREE SPHERE FILE prints that file again, by term.sh from the contracts in the directory SPHERE of TREE.  Do it when a contract, or FILE, changes.
 set -e
 D=$(cd "$(dirname "$0")" && pwd)
 # names FILE: the contracts of FILE.
-names() { sed -e '/^Name: /d' -e '/^Icon: /d' -e '/^#/d' -e '/^[[:space:]]*$/d' "$1"; }
+names() { sed -e '/: /d' -e '/^#/d' -e '/^[[:space:]]*$/d' "$1"; }
 if [ "$1" = --term ]; then
   T=$2; S=$3; F=$4; O="$(dirname "$F")/sphere.term"
   names "$F" | { set --; while IFS= read -r n; do set -- "$@" "$n"; done; sh "$D/term.sh" "$T" "$S" "$@"; } > "$O.new"

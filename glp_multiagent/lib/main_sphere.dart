@@ -10,6 +10,7 @@
 /// how long each act took, for a tester to send.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -53,6 +54,20 @@ class _SphereAppState extends State<SphereApp> {
   Looks? _looks;
   SphereFile _file = const SphereFile(name: 'Grassroots');
   String get _name => _file.name;
+  /// Of which agent this phone is, while its holder has not said.
+  Completer<String>? _kind;
+
+  /// Asks, where a new phone of the sphere may be of another agent than a
+  /// person, of which this one is.
+  Future<String> _askKind() async {
+    if (_file.newPhone == null) return isPerson;
+    final asked = Completer<String>();
+    setState(() => _kind = asked);
+    final kind = await asked.future;
+    if (mounted) setState(() => _kind = null);
+    return kind;
+  }
+
   String _status = 'Starting…';
   final List<String> _log = [];
 
@@ -102,14 +117,18 @@ class _SphereAppState extends State<SphereApp> {
       _note('key ${net.key.hex}');
       step('network ready, transports ${net.transports}');
       final support = await getApplicationSupportDirectory();
-      final store = FileAgentStateStore(
-          '${agentsDirectory(support).path}/$_persona-$sphere.state');
+      final state =
+          File('${agentsDirectory(support).path}/$_persona-$sphere.state');
+      final store = FileAgentStateStore(state.path);
+      // The kind is said once: the program keeps it in its state.
+      final kind = state.existsSync() ? isPerson : await _askKind();
+      _note('kind $kind');
       final host = sphereHost(
         agentId: _persona,
         program: glp.sphereProgram(sphere),
         rootSelfGlpPath: glp.rootSelfGlp,
         network: net.network,
-        kind: isPerson,
+        kind: kind,
         services: readServices(glp.coreDir),
         stateStore: store,
         installedApp: await installedApp(),
@@ -196,7 +215,9 @@ class _SphereAppState extends State<SphereApp> {
             ThemeData(useMaterial3: true),
         home: SaveOnBack(
           save: _host?.save,
-          child: view?.screen == null
+          child: _kind != null
+              ? SphereKind(sphere: _file, onKind: _kind!.complete)
+              : view?.screen == null
               ? Scaffold(
                   appBar: AppBar(title: Text(_name), actions: [
                     IconButton(
