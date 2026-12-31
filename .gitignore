@@ -34,3 +34,6 @@ __pycache__/
 
 # The suite's run directories where the Mac's Grassroots/tmp is not (test/run_all_tests.sh)
 /tmp/
+
+## The program of a sphere, printed for its app (programs/vglp/cva/platform/sphere.sh)
+programs/spheres/*/app/
