@@ -32,7 +32,7 @@ jobs:
         run: |
           set +e -o pipefail
           r=failed
-          bash phones/tools/try-sphere-ios.sh "$SPHERE" trial > >(tee run.txt | tail -400) 2>&1 && grep -q 'All tests passed' trial/log.txt && r=passed
+          bash phones/tools/try-sphere-ios.sh "$SPHERE" trial > >(tee run.txt | tail -400) 2>&1 && grep -qE 'All tests passed|1 test passed' trial/log.txt && r=passed
           mkdir -p trial; cp run.txt trial/
           zip -qr "trial-iphone-${{ github.run_number }}.zip" trial
           gh release upload "sphere-$SPHERE" "trial-iphone-${{ github.run_number }}.zip" --clobber

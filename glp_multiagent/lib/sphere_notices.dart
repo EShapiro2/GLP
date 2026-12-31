@@ -20,13 +20,19 @@ class SphereNotices {
 
   SphereNotices(this._sphere, this._open);
 
+  /// The phone asks for the leave at [askLeave], and not before.
+  static const _askLater = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false);
+
   /// The key of the notice by which the app was opened, or null.
   Future<String?> start() async {
     await _plugin.initialize(
         const InitializationSettings(
             android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-            iOS: DarwinInitializationSettings(),
-            macOS: DarwinInitializationSettings()),
+            iOS: _askLater,
+            macOS: _askLater),
         onDidReceiveNotificationResponse: (r) {
       final key = r.payload;
       if (key != null && key.isNotEmpty) _open(key);
@@ -37,12 +43,16 @@ class SphereNotices {
         : null;
   }
 
-  /// Asks, on Android, for the leave to show notices.
+  /// Asks for the leave to show notices.
   Future<void> askLeave() async {
     await _plugin
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(alert: true, sound: true);
   }
 
   /// One notice for each agent, the newest in place of the older ones.

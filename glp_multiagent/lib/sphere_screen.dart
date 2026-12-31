@@ -16,6 +16,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'phone_clock.dart' show dayTimeOf, dayTimeText;
 import 'sphere_host.dart';
 import 'ui_runtime/term.dart';
 
@@ -64,8 +65,15 @@ class _Avatar extends StatelessWidget {
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: colour,
-      child: Text(
-          named ? view.show(of).characters.first.toUpperCase() : '·',
+      child: key == view.me && view.ownName.isEmpty
+          ? Icon(Icons.person, color: Colors.white, size: size * .6)
+          : Text(
+          named
+              ? (key == view.me ? view.ownName : view.show(of))
+                  .characters
+                  .first
+                  .toUpperCase()
+              : '·',
           style: TextStyle(
               color: Colors.white,
               fontSize: size * .42,
@@ -171,6 +179,12 @@ class _SphereSurfaceState extends State<SphereSurface> {
   AppBar _bar(String title) => AppBar(
         title: Text('${sphere.icon} $title'.trim()),
         actions: [
+          if (sphere.hasOwnPage && (view.screen?.undertaken ?? false))
+            IconButton(
+                key: const Key('me'),
+                tooltip: view.word('homepage'),
+                icon: _Avatar(view, GAtom(view.me), size: 32),
+                onPressed: () => _open(context, GAtom(view.me))),
           if (widget.onReport != null)
             IconButton(
                 key: const Key('report'),
@@ -681,6 +695,10 @@ class _BottomState extends State<_Bottom> {
           controller: _text,
           minLines: 1,
           maxLines: 4,
+          readOnly: typed != null && _isTime(typed),
+          onTap: typed != null && _isTime(typed)
+              ? () => _pickTime(context, _text, () => setState(() {}))
+              : null,
           decoration: InputDecoration(
               hintText: typed?.name,
               isDense: true,
@@ -728,10 +746,29 @@ class _BottomState extends State<_Bottom> {
 SphereField? _typed(SphereButton b) => switch (b.fields) {
       [final f]
           when f.from == 'value' &&
-              (f.type == 'message' || f.name == 'name' || f.name == 'text') =>
+              (f.type == 'message' ||
+                  f.name == 'name' ||
+                  f.name == 'text' ||
+                  _isTime(f)) =>
         f,
       _ => null,
     };
+
+/// Whether [f] is a time of day, which the person picks and does not type.
+bool _isTime(SphereField f) =>
+    f.type.replaceAll('_', ' ') == 'time of day';
+
+/// Puts in [text] the time of day that the person picks, as `07:00`.
+Future<void> _pickTime(BuildContext context, TextEditingController text,
+    VoidCallback then) async {
+  final now = dayTimeOf(text.text) ?? 7 * 60;
+  final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: now ~/ 60, minute: now % 60));
+  if (t == null || !context.mounted) return;
+  text.text = dayTimeText(t.hour, t.minute);
+  then();
+}
 
 /// The page of a person or a thing: the messages, and each button that names
 /// it.
@@ -756,10 +793,12 @@ class _ItemPage extends StatelessWidget {
           final id = _id(item);
           final here = <String, List<SphereButton>>{};
           final menu = <String, List<SphereButton>>{};
+          final own = textOf(item) == view.me;
           final all = [
             for (final b in s.buttons)
-              if (b.shown.any((v) => _id(v.value) == id) &&
-                  sphere.tabOf(b.title) == null)
+              if (own && sphere.tabOf(b.title) == 'me' ||
+                  b.shown.any((v) => _id(v.value) == id) &&
+                      sphere.tabOf(b.title) == null)
                 b
           ];
           final signs = <String, Set<String>>{};
@@ -788,7 +827,9 @@ class _ItemPage extends StatelessWidget {
                   onPressed: () => Navigator.maybePop(context)),
               title: Row(children: [
                 if (agent) ...[_Avatar(view, item), const SizedBox(width: 12)],
-                Expanded(child: Text(view.show(item))),
+                Expanded(
+                    child:
+                        Text(own ? view.word('homepage') : view.show(item))),
               ]),
               actions: [
                 if (menu.isNotEmpty)
@@ -810,6 +851,14 @@ class _ItemPage extends StatelessWidget {
                     if (q.words
                         .any((w) => w.value != null && _id(w.value!) == id))
                       _Question(view: view, question: q),
+                  if (own)
+                    for (final name in sphere.me)
+                      for (final l in s.lists)
+                        if (l.name == name && l.rows.isNotEmpty) ...[
+                          _heading(context, name),
+                          for (final r in l.rows)
+                            Card(child: ListTile(title: Text(sentence(view, r)))),
+                        ],
                   for (final m in messagesOf(s, item))
                     _Bubble(view: view, message: m),
                   const SizedBox(height: 8),
@@ -1074,7 +1123,12 @@ class _FormState extends State<_Form> {
                 TextField(
                   key: Key('field ${f.name}'),
                   controller: _texts[i],
-                  autofocus: b.fields.length == 1,
+                  autofocus: b.fields.length == 1 && !_isTime(f),
+                  readOnly: _isTime(f),
+                  onTap: _isTime(f)
+                      ? () => _pickTime(
+                          context, _texts[i], () => setState(() {}))
+                      : null,
                   decoration: InputDecoration(
                       isDense: true,
                       border: OutlineInputBorder(
