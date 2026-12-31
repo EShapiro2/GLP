@@ -21,6 +21,9 @@
 /// (programs/vglp/cva/platform/sphere.glp.txt).
 library;
 
+import 'dart:convert' show utf8;
+
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart';
@@ -30,6 +33,7 @@ import 'package:glp_runtime/runtime/terms.dart' as rt;
 import 'isolate_protocol.dart' show runtimeTermOf, screenTermOf;
 import 'message_picture.dart' as pictures;
 import 'message_picture.dart' show lineOf;
+import 'phone_clock.dart' show dayTimeText;
 import 'superapp_host.dart';
 import 'ui_runtime/manifest.dart';
 import 'ui_runtime/term.dart';
@@ -90,6 +94,50 @@ class SphereWord {
 /// `agent`, `created`, `new_phone` or `value`), and its type.
 typedef SphereField = ({String name, String from, String type});
 
+/// A motion that a field for an act of an organisation offers: the functor of
+/// its term, its words, each a text or the place of an argument, counted from
+/// one, and a field for each argument (IVMAT, Appendix B, "Motions").
+typedef SphereMotion = ({
+  String name,
+  List<({String? text, int hole})> words,
+  List<SphereField> fields
+});
+
+/// The hash by which a motion names an agent: SHA-256 of the text of its key,
+/// in hexadecimal, as the program's `hash_of`.
+String hashOfKey(String key) => '${sha256.convert(utf8.encode(key))}';
+
+/// The term of [m] with [values], in which the hash of an agent stands for the
+/// agent, as the program's `motion_term`.
+GTerm motionTerm(SphereMotion m, List<GTerm> values) => GStruct(m.name, [
+      for (final (i, v) in values.indexed)
+        m.fields[i].from == 'agent' ? GAtom(hashOfKey(textOf(v))) : v
+    ]);
+
+/// The bylaws of an organisation with [purpose] in which any officer decides
+/// each act: the purpose and 16 entries (GO, organisation.glp).
+GTerm officerBylaws(String purpose) => GStruct('bylaws', [
+      GAtom(purpose),
+      const GStruct('rule', [GAtom('other'), GAtom('officer'), GAtom('any')]),
+      for (var i = 1; i < 16; i++) const GAtom('none'),
+    ]);
+
+/// The hours between two times of day, in minutes, by the clock of the phone,
+/// as the program has them, in minutes of the day in UTC; and back.
+GTerm hoursTerm(int from, int to, {Duration? zone}) => GStruct('hours', [
+      for (final t in [from, to]) GInt((t - _zone(zone)) % (24 * 60)),
+    ]);
+(int, int)? hoursOf(GTerm t, {Duration? zone}) => switch (t) {
+      GStruct(functor: 'hours', args: [GInt(value: final f), GInt(value: final u)]) =>
+        ((f + _zone(zone)) % (24 * 60), (u + _zone(zone)) % (24 * 60)),
+      _ => null,
+    };
+int _zone(Duration? z) => (z ?? DateTime.now().timeZoneOffset).inMinutes;
+
+/// The number of the day of [d], from 1970-01-01, as the program counts dates.
+int dayNumber(DateTime d) =>
+    DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
+
 /// A button that the screen offers.
 class SphereButton {
   final String contract, name, title;
@@ -123,6 +171,10 @@ class SphereScreenTerm {
   final List<GTerm> waiting;
   final List<GTerm> declined, refused;
   final List<SphereQuestion> questions;
+
+  /// The motions that a field may take, and those that the state has.
+  final List<SphereMotion> motions;
+  final List<GStruct> standing;
   final Map<String, String> names;
   final List<SphereList> lists;
 
@@ -140,6 +192,8 @@ class SphereScreenTerm {
     this.declined = const [],
     this.refused = const [],
     this.questions = const [],
+    this.motions = const [],
+    this.standing = const [],
     this.names = const {},
     this.lists = const [],
     this.near = const [],
@@ -158,6 +212,28 @@ class SphereScreenTerm {
       _ => const <List<String>>[],
     };
     List<String> menu(int i) => i < menus.length ? menus[i] : const [];
+    final motions = [
+      for (final m in _items(at(7)))
+        if (m case GStruct(functor: 'motion', args: [final n, final ws, final fs]))
+          _motion(textOf(n), _items(ws), _items(fs)),
+    ];
+    final standing = <String, GStruct>{};
+    void find(GTerm t) {
+      switch (t) {
+        case GList(:final items):
+          items.forEach(find);
+        case GStruct(:final functor, :final args):
+          if (motions.any(
+              (m) => m.name == functor && m.fields.length == args.length)) {
+            standing[formatTerm(t)] = t;
+          } else {
+            args.forEach(find);
+          }
+        default:
+      }
+    }
+
+    if (motions.isNotEmpty) find(at(1));
     return SphereScreenTerm(
       isChild: _items(at(1)).any((r) =>
           r is GStruct && r.functor == 'rel' && textOf(r.args.first) == 'child'
@@ -172,8 +248,7 @@ class SphereScreenTerm {
                   (name: textOf(x), value: v),
             ], [
               for (final f in _items(fs))
-                if (f case GStruct(functor: 'fld', args: [final x, final o, final ty]))
-                  (name: textOf(x), from: textOf(o), type: textOf(ty)),
+                if (_field(f) case final f?) f,
             ], more.isEmpty ? null : textOf(more.first) == 'ends'),
       ],
       waiting: _items(at(3)),
@@ -184,6 +259,8 @@ class SphereScreenTerm {
           if (q case GStruct(functor: 'open_q', args: [final a, final n, final ws]))
             (asked: a, act: textOf(n), words: _words(ws)),
       ],
+      motions: motions,
+      standing: [...standing.values],
       names: {
         for (final n in _items(at(8)))
           if (n case GStruct(functor: 'named', args: [final k, final v]))
@@ -203,6 +280,40 @@ class SphereScreenTerm {
       newPhones: menu(2),
     );
   }
+}
+
+SphereField? _field(GTerm f) => switch (f) {
+      GStruct(functor: 'fld', args: [final x, final o, final ty]) => (
+          name: textOf(x),
+          from: textOf(o),
+          type: textOf(x) == 'bylaws' ? 'bylaws' : textOf(ty)
+        ),
+      _ => null,
+    };
+
+/// A motion of the menu.  The type of an argument that stands after the word
+/// "bylaws" is bylaws, which the contract's schema calls a text.
+SphereMotion _motion(String name, List<GTerm> words, List<GTerm> fields) {
+  final ws = [
+    for (final w in words)
+      if (w case GStruct(functor: 'word', args: [final c]))
+        (text: textOf(c), hole: 0)
+      else if (w case GStruct(functor: 'hole', args: [GInt(value: final n)]))
+        (text: null, hole: n),
+  ];
+  bool ofBylaws(int hole) {
+    final i = ws.indexWhere((w) => w.hole == hole);
+    return i > 0 && (ws[i - 1].text ?? '').trimRight().endsWith('bylaws');
+  }
+
+  return (
+    name: name,
+    words: ws,
+    fields: [
+      for (final (i, f) in fields.map(_field).nonNulls.indexed)
+        ofBylaws(i + 1) ? (name: f.name, from: f.from, type: 'bylaws') : f,
+    ]
+  );
 }
 
 List<GTerm> _items(GTerm t) => switch (t) {
@@ -400,11 +511,45 @@ class SphereView extends ChangeNotifier {
   /// What the person reads for a value: "you" for the owner, an agent's name,
   /// or the first digits of its key.
   String show(GTerm v) {
+    if (hoursOf(v) case (final from, final to)) {
+      return [
+        for (final t in [from, to]) dayTimeText(t ~/ 60, t % 60)
+      ].join(' – ');
+    }
+    if (v case GStruct(functor: 'bylaws', args: [final purpose, ...final rest])) {
+      final own = officerBylaws(textOf(purpose)) as GStruct;
+      return formatTerm(own) == formatTerm(v)
+          ? '${lineOf(textOf(purpose))} (${word('Any officer decides')})'
+          : [lineOf(textOf(purpose)), for (final e in rest) if (textOf(e) != 'none') textOf(e)]
+              .join(', ');
+    }
     final t = textOf(v);
     if (t == me) return word('you');
     final n = names[t] ?? screen?.names[t];
     if (n != null && n.isNotEmpty) return n;
     return digits(t);
+  }
+
+  /// The words of the motion [m], with the values of [t], a term of it, in
+  /// their places, or with "..." in each place.
+  String motionWords(SphereMotion m, [GStruct? t]) => [
+        for (final w in m.words)
+          if (w.text case final x?)
+            x
+          else if (t == null)
+            '...'
+          else if (m.fields[w.hole - 1].from == 'agent')
+            _byHash(t.args[w.hole - 1])
+          else
+            show(t.args[w.hole - 1])
+      ].join();
+
+  /// The agent of the state whose hash is [h], or the digits of the hash.
+  String _byHash(GTerm h) {
+    for (final k in [me, ...?screen?.known]) {
+      if (hashOfKey(k) == textOf(h)) return show(GAtom(k));
+    }
+    return show(h);
   }
 
   /// The name of the phone's own agent, or empty.
@@ -499,6 +644,10 @@ class SphereFile {
   /// The sign of a button whose title another button has too, by the title and
   /// the name of a value that it shows: `Sign Disallow Site: 🌐`.
   final Map<String, String> signs;
+
+  /// The values that a field of a type may take, each with its sign, by the
+  /// type: `Choice freedom: Acquaintances 👋, Friendships 🤝`.
+  final Map<String, List<SphereTab>> choices;
   const SphereFile(
       {this.before = const [],
       this.menu = const {},
@@ -508,6 +657,7 @@ class SphereFile {
       this.rings = const [],
       this.inCall,
       this.signs = const {},
+      this.choices = const {},
       this.name = '',
       this.icon = '',
       this.tabs = const [],
@@ -548,7 +698,7 @@ class SphereFile {
     var name = '', icon = '';
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{}, words = <String, String>{};
-    final signs = <String, String>{};
+    final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
     final before = <String>[], menu = <String>{}, me = <String>[];
     var rings = <String>[];
     String? newPhone, alarms, inCall;
@@ -566,13 +716,9 @@ class SphereFile {
       } else if (key == 'Icon') {
         icon = value;
       } else if (key == 'Tabs') {
-        tabs = [
-          for (final p in parts)
-            if (p.lastIndexOf(' ') case final i when i > 0)
-              (name: p.substring(0, i), icon: p.substring(i + 1))
-            else
-              (name: p, icon: '')
-        ];
+        tabs = _signed(parts);
+      } else if (key.startsWith('Choice ')) {
+        choices[key.substring(7).trim()] = _signed(parts);
       } else if (key == 'New phone') {
         newPhone = value;
       } else if (key == 'Alarm') {
@@ -608,8 +754,18 @@ class SphereFile {
         alarms: alarms,
         rings: rings,
         inCall: inCall,
-        signs: signs);
+        signs: signs,
+        choices: choices);
   }
+
+  /// Each of [parts] as its name and the sign after it.
+  static List<SphereTab> _signed(List<String> parts) => [
+        for (final p in parts)
+          if (p.lastIndexOf(' ') case final i when i > 0)
+            (name: p.substring(0, i), icon: p.substring(i + 1))
+          else
+            (name: p, icon: '')
+      ];
 
   /// The tab on which a button of the title [title] stands, or none.
   String? tabOf(String title) => on.entries

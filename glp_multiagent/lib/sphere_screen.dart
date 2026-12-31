@@ -1105,7 +1105,73 @@ GTerm? _fieldValue(SphereField f, String t) {
   return n == null ? GAtom(v) : GInt(n);
 }
 
-/// The fields of a button: a menu of agents, or a text.
+/// What the person gives for a field: the fields of a motion are entries too.
+class _Entry {
+  final SphereField field;
+  final text = TextEditingController();
+
+  /// The end of the hours, whose beginning is [text].
+  final until = TextEditingController();
+
+  /// The agent, or the value of a choice.
+  String? pick;
+  Uint8List? picture;
+  DateTime? day;
+
+  /// The motion of the state that the person took, or the one of the menu whose
+  /// [parts] the person fills in.
+  GStruct? standing;
+  SphereMotion? motion;
+  List<_Entry> parts = const [];
+  _Entry(this.field);
+
+  void take(SphereMotion? m, [GStruct? t]) {
+    for (final p in parts) {
+      p.dispose();
+    }
+    motion = m;
+    standing = t;
+    parts = [for (final f in m?.fields ?? const <SphereField>[]) _Entry(f)];
+  }
+
+  void dispose() {
+    text.dispose();
+    until.dispose();
+    for (final p in parts) {
+      p.dispose();
+    }
+  }
+
+  bool get isAgent => const {'met', 'agent', 'new_phone'}.contains(field.from);
+
+  /// The value, or null while the person has not given it.
+  GTerm? value(SphereFile sphere) {
+    if (isAgent || sphere.choices.containsKey(field.type)) {
+      return pick == null ? null : GAtom(pick!);
+    }
+    if (picture case final p?) return GAtom(messageWith(p, text.text.trim()));
+    switch (field.type) {
+      case 'motion':
+        final vs = [for (final p in parts) p.value(sphere)];
+        return standing ??
+            (motion == null || vs.contains(null)
+                ? null
+                : motionTerm(motion!, [for (final v in vs) v!]));
+      case 'hours':
+        final f = dayTimeOf(text.text), u = dayTimeOf(until.text);
+        return f == null || u == null ? null : hoursTerm(f, u);
+      case 'date':
+        return day == null ? null : GInt(dayNumber(day!));
+      case 'bylaws':
+        final t = text.text.trim();
+        return t.isEmpty ? null : officerBylaws(t);
+    }
+    return _fieldValue(field, text.text);
+  }
+}
+
+/// The fields of a button: a menu of agents, of motions or of the values of a
+/// choice, a time or a day that the person picks, or a text.
 class _Form extends StatefulWidget {
   final SphereView view;
   final SphereButton button;
@@ -1116,20 +1182,14 @@ class _Form extends StatefulWidget {
 }
 
 class _FormState extends State<_Form> {
-  late final List<TextEditingController> _texts = [
-    for (final _ in widget.button.fields) TextEditingController()
-  ];
-  late final List<String?> _picks = [
-    for (final _ in widget.button.fields) null
-  ];
-  late final List<Uint8List?> _pictures = [
-    for (final _ in widget.button.fields) null
+  late final List<_Entry> _entries = [
+    for (final f in widget.button.fields) _Entry(f)
   ];
 
   @override
   void dispose() {
-    for (final t in _texts) {
-      t.dispose();
+    for (final e in _entries) {
+      e.dispose();
     }
     super.dispose();
   }
@@ -1150,30 +1210,16 @@ class _FormState extends State<_Form> {
     }.toList();
   }
 
-  static bool _picked(SphereField f) =>
-      const {'met', 'agent', 'new_phone'}.contains(f.from);
-
-  GTerm? _value(int i) {
-    final f = widget.button.fields[i];
-    if (_picked(f)) {
-      return _picks[i] == null ? null : GAtom(_picks[i]!);
-    }
-    if (_pictures[i] case final p?) {
-      return GAtom(messageWith(p, _texts[i].text.trim()));
-    }
-    return _fieldValue(f, _texts[i].text);
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: widget.view, builder: (context, _) => _sheet(context));
 
   Widget _sheet(BuildContext context) {
-    final b = widget.button;
+    final b = widget.button, view = widget.view;
     // The phones of a field are near only while the place is open.
-    final closed = !widget.view.placeOpen &&
+    final closed = !view.placeOpen &&
         b.fields.any((f) => f.from == 'met' || f.from == 'new_phone');
-    final values = [for (var i = 0; i < b.fields.length; i++) _value(i)];
+    final values = [for (final e in _entries) e.value(view.sphere)];
     final ready = !values.contains(null);
     return SafeArea(
       child: Padding(
@@ -1186,48 +1232,18 @@ class _FormState extends State<_Form> {
             if (closed)
               FilledButton(
                   key: const Key('open place'),
-                  onPressed: widget.view.busy != null
-                      ? null
-                      : () => widget.view.place(open: true),
-                  child: Text(widget.view.word('Open place'))),
-            for (final (i, f) in b.fields.indexed) ...[
-              _heading(context, f.from == 'met' ? f.type : f.name),
-              if (_picked(f))
-                _agents(i, f)
-              else ...[
-                TextField(
-                  key: Key('field ${f.name}'),
-                  controller: _texts[i],
-                  autofocus: b.fields.length == 1 && !_isTime(f),
-                  readOnly: _isTime(f),
-                  onTap: _isTime(f)
-                      ? () => _pickTime(
-                          context, _texts[i], () => setState(() {}))
-                      : null,
-                  decoration: InputDecoration(
-                      isDense: true,
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12))),
-                  onChanged: (_) => setState(() {}),
-                ),
-                if (_pictures[i] case final p?)
-                  _Attached(widget.view, p,
-                      onRemove: () => setState(() => _pictures[i] = null)),
-                Wrap(spacing: 4, children: [
-                  if (f.type == 'message')
-                    PictureButton(
-                        word: widget.view.word,
-                        pick: widget.view.pickPicture,
-                        onPicture: (p) {
-                          if (mounted) setState(() => _pictures[i] = p);
-                        }),
-                  for (final t in _things(f))
-                    ActionChip(
-                        label: Text(t),
-                        onPressed: () => setState(() => _texts[i].text = t)),
-                ]),
-              ],
-            ],
+                  onPressed:
+                      view.busy != null ? null : () => view.place(open: true),
+                  child: Text(view.word('Open place'))),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final e in _entries) ..._entry(context, e, '')
+                    ]),
+              ),
+            ),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(
@@ -1242,7 +1258,7 @@ class _FormState extends State<_Form> {
               const SizedBox(width: 8),
               OutlinedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text(widget.view.word('cancel'))),
+                  child: Text(view.word('cancel'))),
             ]),
           ],
         ),
@@ -1250,8 +1266,145 @@ class _FormState extends State<_Form> {
     );
   }
 
-  Widget _agents(int i, SphereField f) {
+  /// The field [e]; [at] is the way to it from the button, for its key.
+  List<Widget> _entry(BuildContext context, _Entry e, String at) {
+    final f = e.field, view = widget.view, key = '$at${f.name}';
+    final alone = widget.button.fields.length == 1 && at.isEmpty;
+    final choices = view.sphere.choices[f.type];
+    return [
+      _heading(context, f.from == 'met' ? f.type : f.name),
+      if (e.isAgent)
+        _agents(e)
+      else if (choices != null)
+        for (final c in choices)
+          _choice(Key('choice ${c.name}'), '${c.icon} ${c.name}'.trim(),
+              e.pick == c.name, () => e.pick = c.name)
+      else
+        ...switch (f.type) {
+          'motion' => _motions(context, e, at),
+          'hours' => [
+              Row(children: [
+                const ExcludeSemantics(
+                    child: Text('🌙', style: TextStyle(fontSize: 24))),
+                for (final (c, w) in [(e.text, 'from'), (e.until, 'to')]) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: _text(context, c, key: Key('field $key $w'),
+                          label: view.word(w), time: true)),
+                ],
+              ]),
+            ],
+          'date' => [
+              OutlinedButton(
+                  key: Key('field $key'),
+                  onPressed: () => _pickDay(context, e),
+                  child: Text(e.day == null
+                      ? view.word('choose a day')
+                      : MaterialLocalizations.of(context)
+                          .formatFullDate(e.day!))),
+            ],
+          'bylaws' => [
+              _text(context, e.text,
+                  key: Key('field $key'), label: view.word('purpose')),
+              _choice(null, view.word('Any officer decides'), true, () {}),
+            ],
+          _ => [
+              _text(context, e.text,
+                  key: Key('field $key'), first: alone, time: _isTime(f)),
+              if (e.picture case final p?)
+                _Attached(view, p,
+                    onRemove: () => setState(() => e.picture = null)),
+              Wrap(spacing: 4, children: [
+                if (f.type == 'message')
+                  PictureButton(
+                      word: view.word,
+                      pick: view.pickPicture,
+                      onPicture: (p) {
+                        if (mounted) setState(() => e.picture = p);
+                      }),
+                for (final t in _things(f))
+                  ActionChip(
+                      label: Text(t),
+                      onPressed: () => setState(() => e.text.text = t)),
+              ]),
+            ],
+        },
+    ];
+  }
+
+  Widget _text(BuildContext context, TextEditingController c,
+          {required Key key,
+          String? label,
+          bool first = false,
+          bool time = false}) =>
+      TextField(
+        key: key,
+        controller: c,
+        autofocus: first && !time,
+        readOnly: time,
+        onTap: time ? () => _pickTime(context, c, () => setState(() {})) : null,
+        decoration: InputDecoration(
+            labelText: label,
+            isDense: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+        onChanged: (_) => setState(() {}),
+      );
+
+  /// A line with a round sign, which is on where it is taken.
+  Widget _choice(Key? key, String title, bool taken, VoidCallback take) =>
+      ListTile(
+        key: key,
+        dense: true,
+        title: Text(title),
+        selected: taken,
+        trailing: Icon(
+            taken ? Icons.radio_button_checked : Icons.radio_button_off),
+        onTap: () => setState(take),
+      );
+
+  /// The motions that the state has, then those of the menu, each by its words,
+  /// with the fields of the one that is taken under it.
+  List<Widget> _motions(BuildContext context, _Entry e, String at) {
     final view = widget.view, s = view.screen;
+    if (s == null) return const [];
+    return [
+      for (final (i, t) in s.standing.indexed)
+        for (final m in s.motions)
+          if (m.name == t.functor)
+            _choice(Key('standing $at$i'), view.motionWords(m, t),
+                e.standing != null && formatTerm(e.standing!) == formatTerm(t),
+                () => e.take(null, t)),
+      for (final m in s.motions) ...[
+        _choice(Key('motion $at${m.name}'), view.motionWords(m),
+            identical(e.motion, m) || e.motion?.name == m.name, () {
+          if (e.motion?.name != m.name) e.take(m);
+        }),
+        if (e.motion?.name == m.name)
+          Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, p) in e.parts.indexed)
+                    ..._entry(context, p, '$at${m.name} ${i + 1} '),
+                ]),
+          ),
+      ],
+    ];
+  }
+
+  Future<void> _pickDay(BuildContext context, _Entry e) async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+        context: context,
+        initialDate: e.day ?? now,
+        firstDate: DateTime(now.year, now.month, now.day),
+        lastDate: DateTime(now.year + 5));
+    if (d != null && mounted) setState(() => e.day = d);
+  }
+
+  Widget _agents(_Entry e) {
+    final f = e.field, view = widget.view, s = view.screen;
     final agents = switch (f.from) {
           'met' => s?.near,
           'new_phone' => s?.newPhones,
@@ -1264,11 +1417,11 @@ class _FormState extends State<_Form> {
         ListTile(
           leading: _Avatar(view, GAtom(k)),
           title: Text(view.show(GAtom(k))),
-          selected: _picks[i] == k,
-          trailing: Icon(_picks[i] == k
+          selected: e.pick == k,
+          trailing: Icon(e.pick == k
               ? Icons.radio_button_checked
               : Icons.radio_button_off),
-          onTap: () => setState(() => _picks[i] = k),
+          onTap: () => setState(() => e.pick = k),
         ),
     ]);
   }
