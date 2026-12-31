@@ -1,0 +1,32 @@
+%% The algorithms of the computable phrases of Roll Call (CSSN; Childhood, "Roll Call", clause 2; IVMAT, Appendix B, "Types and algorithms").
+%% An audience is the text of a list, which string_to_term reads: the hash of the public key of each agent on the roll that the author has when the post is made.  So the post is of an answer type with no recursion (W6 of the Calculus), and has no agent in it (W8).
+Hashes ::= [] ; [Constant | Hashes].
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% "x sees that the roll of g of y is r": of a group of x it is the list of its members, and of another group those that y showed x.
+exported procedure roll_is(Value?, Value?, Agent?, Store?, Bound).
+roll_is(G, Y, X, St, bound(R?)) :- X? =?= Y? | atoms # rows(listed, St?, Rs), members(Rs?, G?, Hs), term_to_string(Hs?, R).
+roll_is(G, Y, _, St, bound(R?)) :- otherwise | atoms # rows(roll, St?, Rs), shown(Rs?, G?, Y?, Hs), term_to_string(Hs?, R).
+procedure members(Rows?, Value?, Hashes).
+members([], _, []).
+members([[Z, G1]|Rs], G, [H?|Hs?]) :- string(Z?), ground(G?), G1? =?= G? | hash(Z?, H), members(Rs?, G?, Hs).
+members([_|Rs], G, Hs?) :- otherwise | members(Rs?, G?, Hs).
+procedure shown(Rows?, Value?, Value?, Hashes).
+shown([], _, _, []).
+shown([[Z, G1, Y1]|Rs], G, Y, [H?|Hs?]) :- string(Z?), ground(G?), ground(Y?), G1? =?= G?, Y1? =?= Y? | hash(Z?, H), shown(Rs?, G?, Y?, Hs).
+shown([_|Rs], G, Y, Hs?) :- otherwise | shown(Rs?, G?, Y?, Hs).
+
+%% "x has t of y in g posted for z": z is in the audience that x has of t of y in g.
+exported procedure posted_for(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+posted_for(T, Y, G, Z, _, St, B?) :- atoms # rows(audience, St?, Rs), audience_of(Rs?, T?, Y?, G?, A), named(A?, Z?, B).
+procedure audience_of(Rows?, Value?, Value?, Value?, Bound).
+audience_of([], _, _, _, unbound).
+audience_of([[A, T1, Y1, G1]|_], T, Y, G, bound(A?)) :- T1? =?= T?, Y1? =?= Y?, G1? =?= G? | true.
+audience_of([_|Rs], T, Y, G, A?) :- otherwise | audience_of(Rs?, T?, Y?, G?, A).
+procedure named(Bound?, Value?, YesNo).
+named(bound(A), Z, B?) :- string(A?), string(Z?) | string_to_term(A?, Hs), hash(Z?, H), in_list(Hs?, H?, B).
+named(_, _, no) :- otherwise | true.
+procedure in_list(Hashes?, Constant?, YesNo).
+in_list([], _, no).
+in_list([H|_], K, yes) :- H? =?= K? | true.
+in_list([_|Hs], K, B?) :- otherwise | in_list(Hs?, K?, B).

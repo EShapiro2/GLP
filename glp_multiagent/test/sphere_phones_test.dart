@@ -118,18 +118,29 @@ void main() {
     await bob.until('the second message',
         () => messagesOf(bob.screen, GAtom(alice.key)).length == 2);
 
-    // A group of the two, and a post of each, which its leader reads.
+    // A group of the two, and a post of each, which both read.
     const chat = GAtom('Chat');
     await alice.press('Create', values: [chat]);
     await alice.press('Join', with_: bob.key);
     await bob.yes();
     await alice.until('Bob in', () => alice.button('Remove', bob.key) != null);
+    // Where the sphere has Roll Call, a post names those on the roll that its
+    // author has, so each waits until both are there.
+    for (final p in [alice, bob]) {
+      await p.until(
+          'the roll',
+          () => p.screen.lists
+              .where((l) => l.name == 'Roll')
+              .every((l) => l.rows.length == 2));
+    }
     await alice.press('Post own', with_: 'Chat', values: [const GAtom('Mine')]);
     await bob.press('Post', with_: 'Chat', values: [const GAtom('Yours')]);
-    await alice.until(
-        'both posts', () => messagesOf(alice.screen, chat).length == 2);
-    expect([for (final m in messagesOf(alice.screen, chat)) m.text],
-        unorderedEquals(['Mine', 'Yours']));
+    for (final p in [alice, bob]) {
+      await p.until(
+          'both posts', () => messagesOf(p.screen, chat).length == 2);
+      expect([for (final m in messagesOf(p.screen, chat)) m.text],
+          unorderedEquals(['Mine', 'Yours']));
+    }
 
     expect([...alice.errors, ...bob.errors], isEmpty);
     alice.host.dispose();

@@ -1728,7 +1728,7 @@ shares([noshare(_)|Ss], Qs?, Ns?) :- shares(Ss?, Qs, Ns).
 procedure thresholds(Stream(Integer)?, Integer?, Stream(Integer)).
 thresholds([], _, []).
 thresholds([_], _, []).
-thresholds([P, P1|Ps], A, [T?|Ts?]) :- T := A? + P?, thresholds([P1?|Ps?], T?, Ts).
+thresholds([P, P1|Ps], A, [T?|Ts?]) :- integer(P?), integer(A?) | T := A? + P?, A1 := A? + P?, thresholds([P1?|Ps?], A1?, Ts).
 
 %% roles(Ds?, Rs): the roles of the dimensions Ds, each once, in the order of
 %% their first dimensions.  role_dims(Ds?, R?, Rd): the dimensions of Ds of the
@@ -1937,7 +1937,7 @@ pclause(Af, HE, PY, RE, RY, QT, RN, Dn, Q, Rl, J, P, Tl, Ls?) :- ground(QT?), gr
     G =.. [P?, PY?, var('H?'), var('K?'), var('Scr?')],
     RG =.. [RN?, var('A?'), QT?, RE?, RY?, var('Mon?'), var('Log?')],
     clause(person(var('A'), PW?, var('H'), var('Mon'), var('Scr'), var('Seed'), var('Log'), [ask(QT?, At?) | var('As')]),
-           [ground(var('H?'))],
+           [integer(var('A?')), ground(var('H?'))],
            [split_random_seed(var('Seed?'), var('K'), var('S')), '#'(profiles, G?), RG?,
             person(var('A?'), PR?, var('H?'), var('Mon?'), var('Scr?'), var('S?'), var('Log?'), var('As?'))], Tl?, Ls).
 
@@ -2006,11 +2006,13 @@ wa_clause('$prim'(G), _, RN, Tl, Ls?) :- ground(G?) |
     Gd =.. [G?, var('X1?')],
     relay_clause(RN?, var('X1'), [Gd?], var('X1?'), [], Tl?, Ls).
 wa_clause(A, Hs, RN, Tl, Ls?) :- otherwise, compound(A?), ground(A?), ground(Hs?) |
-    parts_n(A?, F, As, NA), x_names(Xs0), y_names(Ys0),
-    take(NA?, Xs0?, Xs), take(NA?, Ys0?, Ys),
+    parts_n(A?, F, As, NA), xy_names(NA?, Xs, Ys),
     w_clause1(Xs?, Ys?, F?, As?, Hs?, RN?, Tl?, Ls).
 wa_clause(A, _, RN, Tl, Ls?) :- otherwise, constant(A?) |
     relay_clause(RN?, A?, [], A?, [], Tl?, Ls).
+%% xy_names(N?, Xs, Ys): the first N of the names X, and the first N of the names Y.
+procedure xy_names(Integer?, List(Name), List(Name)).
+xy_names(N, Xs?, Ys?) :- integer(N?) | x_names(Xs0), y_names(Ys0), take(N?, Xs0?, Xs), take(N?, Ys0?, Ys).
 procedure w_clause1(List(Name)?, List(Name)?, Term?, Terms?, List(Hole)?, Term?, Terms?, Terms).
 w_clause1(Xs, Ys, F, As, Hs, RN, Tl, Ls?) :-
     ground(Xs?), ground(Ys?), ground(F?), ground(As?), ground(Hs?) |
@@ -2046,10 +2048,18 @@ procedure relay_clause(Term?, Term?, Terms?, Term?, Terms?, Terms?, Terms).
 relay_clause(RN, Qt, Gs, Ct, AG, Tl, Ls?) :- ground(RN?), ground(AG?) |
     rc_vars(AG?, VA, VT, VM, VL),
     H =.. [RN?, VA?, VT?, Qt?, Ct?, VM?, VL?],
-    clause(H?, Gs?, AG?, Tl?, Ls).
+    agent_guards(AG?, Gs?, Gs1), clause(H?, Gs1?, AG?, Tl?, Ls).
 procedure rc_vars(Terms?, Term, Term, Term, Term).
 rc_vars([], var('_'), var('_'), var('_'), var('_')).
 rc_vars([_|_], var('A'), var('Type'), var('Mon'), var('Log')).
+%% agent_guards(AG?, Gs?, Gs1): the guards Gs, and integer(A?) and
+%% constant(Type?) where more than one goal of a clause, AG its goals that take
+%% the agent and the type, does: a reader occurs once unless a guard implies it
+%% ground (TGLP, typed-constant-readers.tex, "Readers of constant types").
+procedure agent_guards(Terms?, Terms?, Terms).
+agent_guards([], Gs, Gs?).
+agent_guards([_], Gs, Gs?).
+agent_guards([_, _|_], Gs, Gs1?) :- append(Gs?, [integer(var('A?')), constant(var('Type?'))], Gs1).
 
 %% profiles_terms(Dn?, J?, Q?, Rl?, I?, PW, PR): the stochastic person of the
 %% role Rl in the clause's head, Rl its functor, Q at the J-th of its
@@ -2188,7 +2198,7 @@ pp_body1(no, Vs, _, Nm, All, Tl, Ls?) :- present_clauses(Vs?, Nm?, All?, Tl?, Ls
 pp_body1(yes, _, T, Nm, All, Tl, Ls?) :- proc_name(pw, T?, All?, BN), whole_top(Nm?, BN?, Tl?, Ls).
 procedure pp_wp(Term?, Terms?, Integer?, Term?, List(Proc)?, List(TypeDef)?, Terms?, Terms).
 pp_wp(F, As, K, Nm, All, Tys, Tl, Ls?) :- ground(As?), ground(Nm?), integer(K?) |
-    length(As?, NA), x_names(Xs0), y_names(Ys0), take(NA?, Xs0?, Xs), take(NA?, Ys0?, Ys),
+    length(As?, NA), xy_names(NA?, Xs, Ys),
     answer_types(As?, K?, 1, ATs), nth_or_none(K?, As?, DK), undual(DK?, WT),
     append(ATs?, [WT?, dual('MutualRef'), dual('MutualRef')], Ts2),
     answer_decl(Nm?, [dual('Integer'), dual('Constant')|Ts2?], Ls2?, Ls),
@@ -2216,8 +2226,7 @@ h_answer_clauses([], _, _, Tl, Tl?).
 h_answer_clauses([v(C, X, Gs, L, Ks, _)|Vs], Nm, All, Tl, Ls?) :- ground(Nm?), ground(All?) |
     h_answer_clauses(Vs?, Nm?, All?, Tl?, Ls1),
     compose(Nm?, [var('A'), var('Type'), C?, X?, var('Mon'), var('Log')], H),
-    answer_body(L?, Ks?, All?, B),
-    clause(H?, Gs?, B?, Ls1?, Ls).
+    answer_clause(H?, Gs?, L?, Ks?, All?, Ls1?, Ls).
 %% pp_fa(Es?, L?, Key?, T?, Nm?, All?, Tys?, Tail?, Ls): the answer procedure
 %% Nm of the position Key, of type T, of the question logged L, its arguments
 %% Es: its declaration, each position shown of its type, read, the copy's of
@@ -2253,8 +2262,7 @@ f_answer_clauses([v(C, X, Gs, Lh, Ks, _)|Vs], Nm, L, Key, Hs, Map, All, Tl, Ls?)
     f_answer_clauses(Vs?, Nm?, L?, Key?, Hs?, Map?, All?, Tl?, Ls1),
     fill_hole(Hs?, C?, Hs1), append(Hs1?, [X?, var('Mon'), var('Log')], HA),
     compose(Nm?, [var('A'), var('Type')|HA?], H),
-    frame_log(L?, Key?, Lh?, Map?, F), answer_body(F?, Ks?, All?, B),
-    clause(H?, Gs?, B?, Ls1?, Ls).
+    frame_log(L?, Key?, Lh?, Map?, F), answer_clause(H?, Gs?, F?, Ks?, All?, Ls1?, Ls).
 procedure fill_hole(Terms?, Term?, Terms).
 fill_hole([], _, []).
 fill_hole([hole|Hs], C, [C?|Hs1?]) :- ground(C?) | fill_hole(Hs?, C?, Hs1).
@@ -2347,12 +2355,13 @@ build_clause3(Fn, Gn, CG, Cur0, Nn, Sn, Hs, Cs, S, C, X, Gs, Nm, All, Tl, Ls?) :
     hole_goals_w(Hs?, 0, Fn?, All?, HG),
     cut_goals_w(Cs?, Cur0?, Nn?, Sn?, Gn?, All?, CutG, COut),
     slot_terms(Fn?, Gn?, FsOut),
-    append(CG?, HG?, B1), append(B1?, CutG?, Body),
-    build_clause4(Body?, Nm?, C?, X?, S?, COut?, FsOut?, Gs?, Tl?, Ls).
-procedure build_clause4(Terms?, Term?, Term?, Term?, Term?, Term?, Term?, Terms?, Terms?, Terms).
-build_clause4(Body, Nm, C, X, S, COut, FsOut, Gs, Tl, Ls?) :- ground(Body?) |
-    build_head(Body?, Nm?, C?, X?, S?, COut?, FsOut?, H),
-    clause(H?, Gs?, Body?, Tl?, Ls).
+    append(HG?, CutG?, AG),
+    build_clause4(CG?, AG?, Nm?, C?, X?, S?, COut?, FsOut?, Gs?, Tl?, Ls).
+procedure build_clause4(Terms?, Terms?, Term?, Term?, Term?, Term?, Term?, Term?, Terms?, Terms?, Terms).
+build_clause4(CG, AG, Nm, C, X, S, COut, FsOut, Gs, Tl, Ls?) :- ground(AG?) |
+    build_head(AG?, Nm?, C?, X?, S?, COut?, FsOut?, H),
+    agent_guards(AG?, Gs?, Gs1), append(CG?, AG?, Body),
+    clause(H?, Gs1?, Body?, Tl?, Ls).
 %% holes_of(Ks?, Hs), cuts_of(Ks?, Cs): the goals of the positions the person
 %% writes, h(T, Key, In, Out), and of the positions left open, g(pp, T, In,
 %% Out), in order.
@@ -2435,7 +2444,7 @@ slot_terms([n(FW, _)|Fn], Gn, [slot(var(FW?))|T?]) :- slot_terms(Fn?, Gn?, T).
 procedure count_guard(Integer?, Terms?, Terms).
 count_guard(0, Gs, Gs?).
 count_guard(NH, Gs, Gs1?) :- integer(NH?), NH? > 0 | append(Gs?, [integer(var('C0?'))], Gs1).
-%% build_head(Body?, Nm?, C?, X?, S?, COut?, FsOut?, H): the head; the agent,
+%% build_head(AG?, Nm?, C?, X?, S?, COut?, FsOut?, H): the head; the agent,
 %% the type and the references _ where the clause spawns no goal.
 procedure build_head(Terms?, Term?, Term?, Term?, Term?, Term?, Term?, Term).
 build_head([], Nm, C, X, S, COut, FsOut, H?) :-
@@ -2457,10 +2466,14 @@ fw_clauses([v(C, X, Gs, L, Ks, _)|Vs], Nm, All, Tl, Ls?) :- ground(Nm?), ground(
     compose(Nm?, [var('A'), var('Type'), var('C'), var('J'), var('F'), C?, X?, var('Mon'), var('Log')], H),
     append(Gs?, [ground(var('F?'))], Gs1),
     ks_goals(Ks?, none, All?, KGs),
+    fw_clause(H?, Gs1?, L?, KGs?, Ls1?, Ls).
+procedure fw_clause(Term?, Terms?, Term?, Terms?, Terms?, Terms).
+fw_clause(H, Gs, L, KGs, Tl, Ls?) :- ground(KGs?) |
+    agent_guards([log|KGs?], Gs?, Gs1),
     clause(H?, Gs1?, [stream_append(time(var('Time')), var('Mon?'), var('_')),
                       whole_frame(var('F?'), var('C?'), var('J?'), L?, var('E')),
                       stream_append(entry(var('Time?'), var('A?'), var('Type?'), var('E?')), var('Log?'), var('_'))|KGs?],
-           Ls1?, Ls).
+           Tl?, Ls).
 procedure present_clauses(List(Form)?, Term?, List(Proc)?, Terms?, Terms).
 present_clauses([], _, _, Tl, Tl?).
 present_clauses([v(C, X, Gs, L, Ks, _)|Vs], Nm, All, Tl, Ls?) :- ground(Nm?), ground(All?) |
@@ -2471,22 +2484,28 @@ present_clauses([v(C, X, Gs, L, Ks, _)|Vs], Nm, All, Tl, Ls?) :- ground(Nm?), gr
 procedure present_clause(Terms?, Term?, Term?, Term?, Terms?, Terms?, Terms).
 present_clause([], Nm, C, X, Gs, Tl, Ls?) :-
     compose(Nm?, [var('_'), var('_'), C?, X?, var('_'), var('_')], H), clause(H?, Gs?, [], Tl?, Ls).
-present_clause([B|Bs], Nm, C, X, Gs, Tl, Ls?) :-
-    compose(Nm?, [var('A'), var('Type'), C?, X?, var('Mon'), var('Log')], H), clause(H?, Gs?, [B?|Bs?], Tl?, Ls).
+present_clause([B|Bs], Nm, C, X, Gs, Tl, Ls?) :- ground(B?), ground(Bs?) |
+    compose(Nm?, [var('A'), var('Type'), C?, X?, var('Mon'), var('Log')], H),
+    agent_guards([B?|Bs?], Gs?, Gs1), clause(H?, Gs1?, [B?|Bs?], Tl?, Ls).
 procedure w_answer_clauses(List(WForm)?, Term?, Term?, List(Proc)?, Terms?, Terms).
 w_answer_clauses([], _, _, _, Tl, Tl?).
 w_answer_clauses([w(Hs, Ws, Gs, Ls0, Ks, _)|WVs], F, Nm, All, Tl, Ls?) :- ground(F?), ground(Nm?), ground(All?) |
     w_answer_clauses(WVs?, F?, Nm?, All?, Tl?, Ls1),
     append(Hs?, Ws?, HA1), append(HA1?, [var('Mon'), var('Log')], HA2),
     compose(Nm?, [var('A'), var('Type')|HA2?], H),
-    compose(F?, Ls0?, L), answer_body(L?, Ks?, All?, B),
-    clause(H?, Gs?, B?, Ls1?, Ls).
-%% answer_body(L?, Ks?, All?, B): the clock asked, the term L logged, and the
-%% goals Ks spawned.
-procedure answer_body(Term?, List(Spawn)?, List(Proc)?, Terms).
-answer_body(L, Ks, All, [stream_append(time(var('Time')), var('Mon?'), var('_')),
-                         stream_append(entry(var('Time?'), var('A?'), var('Type?'), L?), var('Log?'), var('_'))|Gs?]) :-
-    ks_goals(Ks?, none, All?, Gs).
+    compose(F?, Ls0?, L), answer_clause(H?, Gs?, L?, Ks?, All?, Ls1?, Ls).
+%% answer_clause(H?, Gs?, L?, Ks?, All?, Tail?, Ls): the clause of an answer
+%% procedure of the head H and the guards Gs: the clock asked, the term L
+%% logged, and the goals Ks spawned.
+procedure answer_clause(Term?, Terms?, Term?, List(Spawn)?, List(Proc)?, Terms?, Terms).
+answer_clause(H, Gs, L, Ks, All, Tl, Ls?) :-
+    ks_goals(Ks?, none, All?, KGs), answer_clause1(H?, Gs?, L?, KGs?, Tl?, Ls).
+procedure answer_clause1(Term?, Terms?, Term?, Terms?, Terms?, Terms).
+answer_clause1(H, Gs, L, KGs, Tl, Ls?) :- ground(KGs?) |
+    agent_guards([log|KGs?], Gs?, Gs1),
+    clause(H?, Gs1?, [stream_append(time(var('Time')), var('Mon?'), var('_')),
+                         stream_append(entry(var('Time?'), var('A?'), var('Type?'), L?), var('Log?'), var('_'))|KGs?],
+           Tl?, Ls).
 %% ks_goals(Ks?, L?, All?, Gs): the goals Ks spawn, of the procedures All:
 %% g(K, T, In, Out), the procedure of kind K of the type T on In and Out; and
 %% h(T, Key, In, Out), the answer fa of the position Key, of type T, of the
@@ -2591,7 +2610,7 @@ procedure pp_screen(Terms?, Terms).
 pp_screen(Tl, ['', '%% The screen of an agent (sGLP\'s paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").',
                'Seen(X) ::= seen(List(X)?).',
                'exported procedure(X) screen(Integer?, Stream(X)?, List(X)?, Stream(Seen(X))?, MutualRef?, MutualRef?).',
-               'screen(A, [E|O], Os, Rs, Mon, Log) :- ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).',
+               'screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).',
                'screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).',
                'screen(_, [], _, [], _, _).',
                '', '%% An agent\'s screen on the program\'s output O to its person, and its reference, Scr, on which the person goals request seen(L).',
@@ -2615,12 +2634,12 @@ pp_run(run(N, _, C, U, Seed), Ds, Rls, KT, Tl, Ls?) :- ground(Ds?) |
 procedure pp_run1(Terms?, Term?, Term?, Term?, Term?, List(Dim)?, Terms?, Term?, Terms?, Terms).
 pp_run1(Ts, N, C, U, Seed, Ds, Rls, KT, Tl, ['', '%% The run declaration: its persons, horizon, seed and thresholds.'|Ls?]) :-
     ground(Ts?), ground(N?), ground(Ds?), ground(Rls?) |
-    length(Ts?, NT), integers(NT?, ITs), persons_type(N?, PT),
+    length(Ts?, NT), integers(NT?, ITs), length(Ts?, NT1), persons_type(N?, PT),
     append([N?, C?, U?, Seed?], Ts?, DAs), compose(declaration, DAs?, DH),
     decl('exported procedure ', declaration, [PT?, 'Number', 'Span', 'Integer'|ITs?], L2?, Ls),
     clause(DH?, [], [], L3?, L2),
     pp_persons(N?, KT?, Rls?, L4?, L3),
-    pp_stochastic(Ds?, Rls?, NT?, L5?, L4),
+    pp_stochastic(Ds?, Rls?, NT1?, L5?, L4),
     dim_procs(Ds?, Tl?, L5).
 %% persons_type(N?, T): the type of the declaration's persons, Integer for a
 %% number of agents and Constant for a census's name.
@@ -2693,9 +2712,12 @@ role_stochastic([R|Rs], Ds, Tn, Tl, Ls?) :- ground(R?), ground(Ds?), ground(Tn?)
 procedure role_heads(List(Dim)?, Term?, List(Name)?, Terms, List(Name)).
 role_heads([], _, _, [], []).
 role_heads([dim(_, _, _, Ts, _, R1)|Ds], R, Tn, Hs?, TR?) :- ground(Tn?), ground(R?) |
-    length(Ts?, NT), take(NT?, Tn?, Tj), drop(NT?, Tn?, Tn1),
+    length(Ts?, NT), take_drop(NT?, Tn?, Tj, Tn1),
     role_heads1(R1?, R?, Tj?, H1, T1), role_heads(Ds?, R?, Tn1?, H2, T2),
     append(H1?, H2?, Hs), append(T1?, T2?, TR).
+%% take_drop(N?, Ns?, Ts, Ds): the first N names of Ns, and the others.
+procedure take_drop(Integer?, List(Name)?, List(Name), List(Name)).
+take_drop(N, Ns, Ts?, Ds?) :- integer(N?), ground(Ns?) | take(N?, Ns?, Ts), drop(N?, Ns?, Ds).
 procedure role_heads1(Term?, Term?, List(Name)?, Terms, List(Name)).
 role_heads1(R1, R, Tj, Ws?, Tj?) :- R1? =?= R?, ground(Tj?) | writes(Tj?, Ws).
 role_heads1(R1, R, Tj, Us?, []) :- R1? =?\= R? | blanks(Tj?, Us).
@@ -2777,7 +2799,7 @@ fixed_entries(N, C, U, Seed, Ts, KT, Tl, ['', '%% The run\'s entries of one arit
           'seats(A, [person(K, R, V)|Ps], B, Mon, Log, [K?|Ks?], [seat(K?, Asks, O)|Ss?]) :- integer(A?), integer(B?), ground(K?), ground(V?) | split_random_seed(B?, S, B2), stochastic_agent(A?, S?, person(K?, R?, V?), Mon?, Log?, Asks?, O?), A1 := A? + 1, seats(A1?, Ps?, B2?, Mon?, Log?, Ks, Ss).'|L6?], L5),
     decl('procedure(X) ', stochastic_agent,
          [dual('Integer'), dual('Integer'), dual('Person'), dual('MutualRef'), dual('MutualRef'), dual('Stream'('Ask')), dual('Stream'('X'))], L7?, L6),
-    clause(stochastic_agent(var('A'), var('B'), var('H'), var('Mon'), var('Log'), var('Asks'), var('O')), [ground(var('H?'))],
+    clause(stochastic_agent(var('A'), var('B'), var('H'), var('Mon'), var('Log'), var('Asks'), var('O')), [integer(var('A?')), ground(var('H?'))],
            [SG1?, split_random_seed(var('S?'), var('Seed'), var('_')),
             start_screen(var('A?'), var('O?'), var('Mon?'), var('Log?'), var('Scr')),
             person(var('A?'), var('P?'), var('H?'), var('Mon?'), var('Scr?'), var('Seed?'), var('Log?'), var('Asks?'))],
@@ -2828,8 +2850,7 @@ draws([_|_], [], []).
 procedure picks(List(Dim)?, List(Name)?, List(Name)?, List(Name)?, Terms).
 picks([], _, _, _, []).
 picks([dim(_, D, _, Ts, _, _)|Ds], [n(_, KR)|Kn], Tn, [n(PW, _)|Pn], [G?|Gs?]) :- ground(Tn?) |
-    length(Ts?, NT), take(NT?, Tn?, Tj), reads(Tj?, TRs),
-    drop(NT?, Tn?, Tn1),
+    length(Ts?, NT), take_drop(NT?, Tn?, Tj, Tn1), reads(Tj?, TRs),
     append([var(KR?)|TRs?], [var(PW?)], As), compose(D?, As?, G),
     picks(Ds?, Kn?, Tn1?, Pn?, Gs).
 picks([_|_], [], _, _, []).
@@ -2843,7 +2864,7 @@ dim_procs([dim(_, D, Qs, Ts, Nm, _)|Ds], Tl, ['', C?|Ls?]) :- ground(Ts?), groun
     C =.. ['%% The draw of the dimension', D?],
     dim_procs(Ds?, Tl?, Ls2),
     length(Ts?, NT), dual_integers(NT?, DTs), append([dual('Integer')|DTs?], [Nm?], DT),
-    t_names(Tn0), take(NT?, Tn0?, Tn),
+    t_names(Tn0), length(Ts?, NT1), take(NT1?, Tn0?, Tn),
     dim_clauses(Qs?, D?, Tn?, 1, Ls2?, Ls1),
     decl('procedure ', D?, DT?, Ls1?, Ls).
 procedure dim_clauses(Terms?, Term?, List(Name)?, Integer?, Terms?, Terms).
@@ -2860,7 +2881,7 @@ dim_clause(Gs, Tn, D, Q, Tl, Ls?) :- ground(Gs?) |
 %% The guards of the I-th of NT + 1 profiles: K above the (I-1)-th threshold,
 %% and up to the I-th.
 procedure dim_guards(Integer?, Integer?, List(Name)?, Terms).
-dim_guards(I, NT, Tn, Gs?) :- ground(Tn?) | above(I?, Tn?, G1), upto(I?, NT?, Tn?, G2), append(G1?, G2?, Gs).
+dim_guards(I, NT, Tn, Gs?) :- integer(I?), ground(Tn?) | above(I?, Tn?, G1), upto(I?, NT?, Tn?, G2), append(G1?, G2?, Gs).
 procedure above(Integer?, List(Name)?, Terms).
 above(I, _, []) :- I? =< 1 | true.
 above(I, Tn, ['>'(var('K?'), var(R?))]) :- I? > 1 | I1 := I? - 1, nth_name(I1?, Tn?, N), reader_of(N?, R).
@@ -3083,7 +3104,7 @@ check_mix(D, K, Sum, W, [E?]) :- otherwise, ground(D?), ground(K?), ground(Sum?)
 procedure share_sum(List(Share)?, Integer?, Integer, Ans?, Ans).
 share_sum([], A, A?, W, W?).
 share_sum([share(Q, P)|Ss], A, Sum?, W, W1?) :- constant(Q?), number(P?), P? >= 0 |
-    N := round(P? * 100), D := abs(P? * 100 - N?), share_sum1(D?, N?, A?, Ss?, Sum, W?, W1).
+    N := round(P? * 100), D := abs(P? * 100 - round(P? * 100)), share_sum1(D?, N?, A?, Ss?, Sum, W?, W1).
 share_sum([S|Ss], A, Sum?, _, W?) :- otherwise, ground(S?) | share_sum(Ss?, A?, Sum, no, W).
 procedure share_sum1(Number?, Integer?, Integer?, List(Share)?, Integer, Ans?, Ans).
 share_sum1(D, N, A, Ss, Sum?, W, W1?) :- D? < 0.000001 | A1 := A? + N?, share_sum(Ss?, A1?, Sum, W?, W1).
@@ -3226,7 +3247,7 @@ proc_named(fw(T, Nm), Tys, Ok?) :- otherwise, ground(T?), ground(Nm?), ground(Ty
     z_names(Zs), expand(answer, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs), variants_named(Vs?, Ok).
 procedure wp_named(Terms?, Integer?, List(TypeDef)?, Ans).
 wp_named(As, K, Tys, Ok?) :- ground(As?) |
-    length(As?, NA), x_names(Xs0), y_names(Ys0), take(NA?, Xs0?, Xs), take(NA?, Ys0?, Ys),
+    length(As?, NA), xy_names(NA?, Xs, Ys),
     z_names(Zs), wvariants(As?, Xs?, Ys?, K?, 1, Tys?, Zs?, WVs), variants_named(WVs?, Ok).
 %% roots_named(Rs?, Tys?, A): A is no where a form of a question, of an
 %% alternative wf, ran out of names.
@@ -3442,7 +3463,7 @@ check_names([cl(H, Gs, Bs)|Cs], Es?) :- ground(H?), ground(Gs?), ground(Bs?) |
     var_names(cl(H?, Gs?, Bs?), [], U), rated(Bs?, [], Rs), length(Rs?, NR),
     check_names0(U?, NR?, H?, E1), check_names(Cs?, E2), append(E1?, E2?, Es).
 procedure check_names0(Terms?, Integer?, Term?, Terms).
-check_names0(U, NR, H, Es?) :- ground(U?) |
+check_names0(U, NR, H, Es?) :- ground(U?), integer(NR?) |
     tok_names(TN), scr_names(SN), fresh(TN?, U?, NR?, T), fresh(SN?, U?, 1, Sc),
     length(T?, NT), length(Sc?, NS), check_names1(NT?, NS?, NR?, H?, Es).
 procedure check_names1(Integer?, Integer?, Integer?, Term?, Terms).

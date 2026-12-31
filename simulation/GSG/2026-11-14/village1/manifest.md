@@ -5,6 +5,7 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 - name: GSG
 - cascade: cascade/GSG/2026-11-13
 - cascade commit: 21701666
+- platform: simulation/platforms/GSG-2026-11-13
 - source: GSG_sglp.glp
 - source path: /tmp/tmp.hI53tOFWFX/GSG_sglp.glp
 - source commit: outside the repository

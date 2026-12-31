@@ -11,8 +11,8 @@ Sphere_in    ::= [] ; [Sphere_start | Stream(Sphere_act)].
 %% The program tells the person what the app shows, the key and the kind of the agent, whether the place is open, and whom the holder of a new phone chose.
 Place_is     ::= open ; closed.
 Told         ::= Deed_a ; me(Key, Kind) ; place(Place_is) ; chose(Key).
-%% What the phones send each other: a message of an agent; the key of a new phone, to the person whom its holder chose; and the key of a person with the place where the person is and whether a contract of the person names it, to the phones that are near, since a message of the network names only its receiver; and a permission to ask a rendezvous server for the address of the phone.  What a phone sends a rendezvous server, with its answer, and the notice of the server (GNA, Section 6, "Reconnection").
-Talk         ::= agent(Wire) ; new_phone(Key) ; is_at(Key, Value, YesNo) ; permits(SignedTerm)
+%% What the phones send each other: a message of an agent; the key of a new phone, to the person whom its holder chose; and the key of a person with the place where the person is and whether a contract of the person names it, to the phones that are near, since a message of the network names only its receiver; the card of an agent, which the agent signed; and a permission to ask a rendezvous server for the address of the phone.  What a phone sends a rendezvous server, with its answer, and the notice of the server (GNA, Section 6, "Reconnection").
+Talk         ::= agent(Wire) ; new_phone(Key) ; is_at(Key, Value, YesNo) ; card(SignedTerm) ; permits(SignedTerm)
                ; reach(Key, SignedTerm, Reached?) ; withdraw(Key, SignedTerm, Withdrawn?) ; punch(Key, String).
 Reached      ::= punch(Key, String) ; rejected.
 Withdrawn    ::= withdrawn ; rejected.
@@ -25,13 +25,14 @@ sphere_starts([], _).
 sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?), ground(Ss?) |
     declares_services(Ss?), declares_peers(Ks?, Pr),
     declare(trust(pan, closed)), declare(trust(lan, closed)), declare(nearby(pan, Pan)), declare(nearby(lan, Lan)),
-    near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X1), here_events(X1?, Z1),
+    near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X0), near_carded(X0?, X1, E1), here_events(X1?, Z1),
     now(T), Sd := T? mod 1000003, clock(X2, R1), here_events(X2?, Z2), first_place(Kd?, As?, A1),
-    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), talks_in(N?, I1, X4, F1), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), places(Y4?, Me?, Kd?, here(none, [], [], 0, Sd?, none, []), Xs, O5),
-    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, _), names_places(D0?, [], Ds, X5), talks_out(O2?, O3), merge(O1?, O3?, O4), merge(O4?, O9?, P1), to_peers(P1?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, Out), send_to_net(Out?),
+    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), cards_in(N?, N4, E2), talks_in(N4?, I1, X4, F1), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), places(Y4?, Me?, Kd?, here(none, [], [], 0, Sd?, none, []), Xs, O5),
+    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, Sh), deeds_carded(D0?, D1, E3), names_places(D1?, [], Ds, X5), nets_carded(O2?, O10, E4), talks_out(O10?, O3), merge(O1?, O3?, O4), merge(O4?, O9?, P1), merge(P1?, O11?, P2), to_peers(P2?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, O13), merge(O13?, O12?, Out), send_to_net(Out?),
     declare(reachable(Rc)), declare(public_address(Pa)), far_reach(Rc?, F2, R2), merge(R1?, R2?, Rs), far_address(Pa?, F3), merge(F1?, F2?, F4), merge(F3?, F5?, F6), merge(F4?, F6?, F7),
     far(Me?, Ss?, [Me?], [], [], [], F7?, O9, O8),
-    deeds_shown(Ds?, Kd?, L2, F5), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], [web_pages([])], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
+    shows_carded(Sh?, E5), merge(E1?, E2?, E6), merge(E3?, E4?, E7), merge(E5?, E6?, E8), merge(E7?, E8?, Es), cards(Es?, carding(Me?, Kd?, [], [], none, [], [], [], [], []), O11, O12, L4),
+    deeds_shown(Ds?, Kd?, L2, F5), merge(L1?, L2?, L5), merge(L4?, L5?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], [web_pages([])], [], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
 %% The networking layer has a session with each rendezvous server.
 procedure declares_services(List(Service_of)?).
 declares_services([]).
@@ -265,6 +266,8 @@ talks_in([msg(_, permits(P))|Ms], Ns?, Xs?, [permits(P?)|Fs?]) :- talks_in(Ms?, 
 talks_in([msg(_, punch(K, A))|Ms], Ns?, Xs?, [punch(K?, A?)|Fs?]) :- talks_in(Ms?, Ns, Xs, Fs).
 talks_in([msg(_, reach(_, _, rejected))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
 talks_in([msg(_, withdraw(_, _, rejected))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
+%% The cards were taken before, by cards_in.
+talks_in([msg(_, card(_))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
 procedure talks_out(Nets?, Stream(NetMsg(Talk))).
 talks_out([], []).
 talks_out([msg(Q, W)|Ns], [msg(Q?, agent(W?))|Ms?]) :- string(Q?) | talks_out(Ns?, Ms).
@@ -280,6 +283,161 @@ procedure peer_there(Keys_s?, Key?, YesNo).
 peer_there([], _, no).
 peer_there([K|_], Q, yes) :- K? =?= Q? | true.
 peer_there([_|Ks], Q, A?) :- otherwise | peer_there(Ks?, Q?, A).
+
+%% --- The cards ---------------------------------------------------------------
+%% The card of an agent is card(K, Name, N, W), which the agent signed: its key, its public name by the line "Card" of the implementation pragmas, a number, the largest of its latest card, and whether it is a ward.
+%% A person's phone sends its card to the phones that it meets, and each phone to the other agents of each act that the agent takes.  With the attempt and the commit of an act that names another agent the phone sends the card that it has of that agent; with an attempt that of a ward only if the person is a guardian of the ward.
+%% A new card of the person goes to the other agents of its acts at once, and to a phone that was only near when the two meet again.
+Whose        ::= of_person ; of_ward.
+May_card     ::= none ; has(SignedTerm, Constant, Integer, Whose).
+%% The card of the agent K, and the agents to which the phone sent it.
+Card_of      ::= card_of(Key, SignedTerm, Constant, Integer, Whose, Keys_s).
+Cards_of     ::= [] ; [Card_of | Cards_of].
+Sent_as      ::= attempt ; commit.
+Card_ev      ::= meets(Key) ; parts(Key) ; came(SignedTerm) ; card(Constant) ; names(Known_ass) ; sends(Key, Sent_as, Act) ; takes(Act) ; guards(Keys_s).
+%% carding(Me, Kind, Near, Met, Card, Due, Cards, Guards, Named, Told): the phones that are near, those that got the card for being near, the card of the agent, the other agents of its acts, the cards of others, its wards, the names by the lines "Shown as", and the names that the person was told.
+Carding      ::= carding(Key, Kind, Keys_s, Keys_s, May_card, Keys_s, Cards_of, Keys_s, Known_ass, Known_ass).
+
+%% What the cards need of the events, the deeds, the messages and the shows of the agent goal.
+procedure near_carded(Stream(Event)?, Stream(Event), Stream(Card_ev)).
+near_carded([], [], []).
+near_carded([meets(K)|Xs], [meets(K?)|Ys?], [meets(K?)|Es?]) :- string(K?) | near_carded(Xs?, Ys, Es).
+near_carded([parts(K)|Xs], [parts(K?)|Ys?], [parts(K?)|Es?]) :- string(K?) | near_carded(Xs?, Ys, Es).
+near_carded([X|Xs], [X?|Ys?], Es?) :- otherwise | near_carded(Xs?, Ys, Es).
+procedure cards_in(Stream(NetMsg(Talk))?, Stream(NetMsg(Talk)), Stream(Card_ev)).
+cards_in([], [], []).
+cards_in([msg(_, card(C))|Ms], Ns?, [came(C?)|Es?]) :- cards_in(Ms?, Ns, Es).
+cards_in([M|Ms], [M?|Ns?], Es?) :- otherwise | cards_in(Ms?, Ns, Es).
+procedure deeds_carded(Deeds_a?, Deeds_a, Stream(Card_ev)).
+deeds_carded([], [], []).
+deeds_carded([names(Ks)|Ds], Rs?, [names(Ks?)|Es?]) :- deeds_carded(Ds?, Rs, Es).
+deeds_carded([card(N)|Ds], Rs?, [card(N?)|Es?]) :- deeds_carded(Ds?, Rs, Es).
+deeds_carded([D|Ds], [D?|Rs?], Es?) :- otherwise | deeds_carded(Ds?, Rs, Es).
+procedure nets_carded(Nets?, Nets, Stream(Card_ev)).
+nets_carded([], [], []).
+nets_carded([msg(Q, protocol(att(E, G, N)))|Ms], [msg(Q?, protocol(att(E?, G?, N?)))|Ns?], [sends(Q?, attempt, G?)|Es?]) :- string(Q?), ground(G?) | nets_carded(Ms?, Ns, Es).
+nets_carded([msg(Q, protocol(commit(E, G)))|Ms], [msg(Q?, protocol(commit(E?, G?)))|Ns?], [sends(Q?, commit, G?)|Es?]) :- string(Q?), ground(G?) | nets_carded(Ms?, Ns, Es).
+nets_carded([M|Ms], [M?|Ns?], Es?) :- otherwise | nets_carded(Ms?, Ns, Es).
+procedure shows_carded(Shows?, Stream(Card_ev)).
+shows_carded([], []).
+shows_carded([took(_, commits(_, G))|Sh], [takes(G?)|Es?]) :- shows_carded(Sh?, Es).
+shows_carded([took(_, closes(_, G))|Sh], [takes(G?)|Es?]) :- shows_carded(Sh?, Es).
+shows_carded([now(_, st(_, St, _, _, _))|Sh], [guards(Ks?)|Es?]) :- rows(guardian, St?, Rs), wards_in(Rs?, Ks), shows_carded(Sh?, Es).
+shows_carded([_|Sh], Es?) :- otherwise | shows_carded(Sh?, Es).
+procedure wards_in(Rows?, Keys_s).
+wards_in([], []).
+wards_in([[K|_]|Rs], [K?|Ks?]) :- string(K?) | wards_in(Rs?, Ks).
+wards_in([_|Rs], Ks?) :- otherwise | wards_in(Rs?, Ks).
+
+%% cards(Es, S, Ps, Ns, Ls): the cards to the agents of acts, Ps, those to the phones that are near, Ns, and the names that the person is told.
+procedure cards(Stream(Card_ev)?, Carding?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk)), Stream(Telling)).
+cards([], _, [], [], []).
+cards([meets(K)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), Ps?, Ns?, Ls?) :- ground(K?), ground(Kd?), ground(C?) |
+    peer_with_1(Ne?, K?, N1), card_meets(Kd?, C?, K?, Mt?, Du?, M1, D1, Ns, Ns1?), cards(Es?, carding(Me?, Kd?, N1?, M1?, C?, D1?, Cs?, Gu?, Nm?, To?), Ps, Ns1, Ls).
+cards([parts(K)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), Ps?, Ns?, Ls?) :- keys_less(Ne?, K?, N1), cards(Es?, carding(Me?, Kd?, N1?, Mt?, C?, Du?, Cs?, Gu?, Nm?, To?), Ps, Ns, Ls).
+cards([card(Name)|Es], carding(Me, Kd, Ne, _, C, Du, Cs, Gu, Nm, To), Ps?, Ns?, Ls?) :- ground(Me?), ground(Kd?), ground(Ne?), ground(Du?), ground(Name?) |
+    now(T), self_key(Sk), whose(Kd?, W), card_made(C?, T?, Sk?, Me?, Name?, W?, C1), card_twice(C1?, C2, C3), card_twice(C3?, C4, C5), cards_each(Du?, C2?, Ps, Ps1?), near_only(Kd?, Ne?, Du?, N1), keys_twice(N1?, N2, N3), cards_each(N2?, C4?, Ns, Ns1?),
+    names_told(carding(Me?, Kd?, Ne?, N3?, C5?, Du?, Cs?, Gu?, Nm?, To?), S1, Ls, Ls1?), cards(Es?, S1?, Ps1, Ns1, Ls1).
+cards([names(Nm)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, _, To), Ps?, Ns?, Ls?) :- names_told(carding(Me?, Kd?, Ne?, Mt?, C?, Du?, Cs?, Gu?, Nm?, To?), S1, Ls, Ls1?), cards(Es?, S1?, Ps, Ns, Ls1).
+cards([guards(Gu)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, _, Nm, To), Ps?, Ns?, Ls?) :- cards(Es?, carding(Me?, Kd?, Ne?, Mt?, C?, Du?, Cs?, Gu?, Nm?, To?), Ps, Ns, Ls).
+cards([takes(G)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), Ps?, Ns?, Ls?) :- ground(Me?) |
+    parties_but(G?, Me?, Ys), keys_of(Ys?, Ks), card_due(Ks?, C?, Mt?, Du?, C1, M1, D1, Ps, Ps1?), cards(Es?, carding(Me?, Kd?, Ne?, M1?, C1?, D1?, Cs?, Gu?, Nm?, To?), Ps1, Ns, Ls).
+cards([sends(Q, A, G)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), Ps?, Ns?, Ls?) :- ground(Gu?) |
+    named_act(G?, Ws), cards_with(Cs?, Q?, A?, Ws?, Gu?, C1, Ps, Ps1?), cards(Es?, carding(Me?, Kd?, Ne?, Mt?, C?, Du?, C1?, Gu?, Nm?, To?), Ps1, Ns, Ls).
+cards([came(P)|Es], S, Ps?, Ns?, Ls?) :- ground(P?) | signature(P?, Sg), card_came(Sg?, P?, S?, S1), names_told(S1?, S2, Ls, Ls1?), cards(Es?, S2?, Ps, Ns, Ls1).
+
+procedure whose(Kind?, Whose).
+whose(is_person, of_person).
+whose(K, of_ward) :- K? =?\= is_person | true.
+%% The number of a card is the time at which it was made, and larger than that of the one before.
+procedure card_made(May_card?, Integer?, Key?, Key?, Constant?, Whose?, May_card).
+card_made(none, T, Sk, Me, Name, W, has(P?, Name?, T?, W?)) :- integer(T?), ground(Name?), ground(W?) | sign(card(Me?, Name?, T?, W?), Sk?, P).
+card_made(has(_, _, N, _), T, Sk, Me, Name, W, C?) :- integer(N?), T? > N? | card_made(none, T?, Sk?, Me?, Name?, W?, C).
+card_made(has(_, _, N, _), T, Sk, Me, Name, W, C?) :- integer(N?), T? =< N? | T1 := N? + 1, card_made(none, T1?, Sk?, Me?, Name?, W?, C).
+procedure card_twice(May_card?, May_card, May_card).
+card_twice(C, C?, C?) :- ground(C?) | true.
+procedure keys_twice(Keys_s?, Keys_s, Keys_s).
+keys_twice(Ks, Ks?, Ks?) :- ground(Ks?) | true.
+procedure peer_with_1(Keys_s?, Key?, Keys_s).
+peer_with_1(Ks, K, Rs?) :- ground(Ks?), ground(K?) | peer_there(Ks?, K?, A), key_with(A?, K?, Ks?, Rs).
+procedure key_with(YesNo?, Key?, Keys_s?, Keys_s).
+key_with(yes, _, Ks, Ks?).
+key_with(no, K, Ks, [K?|Ks?]).
+procedure keys_less(Keys_s?, Key?, Keys_s).
+keys_less([], _, []).
+keys_less([K|Ks], Q, Ks?) :- K? =?= Q? | true.
+keys_less([K|Ks], Q, [K?|Rs?]) :- otherwise | keys_less(Ks?, Q?, Rs).
+%% The phones near that are of no agent of an act, for a person.
+procedure near_only(Kind?, Keys_s?, Keys_s?, Keys_s).
+near_only(Kd, _, _, []) :- Kd? =?\= is_person | true.
+near_only(is_person, [], _, []).
+near_only(is_person, [K|Ks], Du, Rs?) :- ground(K?), ground(Du?) | peer_there(Du?, K?, A), key_unless(A?, K?, R1?, Rs), near_only(is_person, Ks?, Du?, R1).
+procedure key_unless(YesNo?, Key?, Keys_s?, Keys_s).
+key_unless(yes, _, Ks, Ks?).
+key_unless(no, K, Ks, [K?|Ks?]).
+procedure cards_each(Keys_s?, May_card?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+cards_each([], _, Os?, Os).
+cards_each([_|_], none, Os?, Os).
+cards_each([K|Ks], has(P, N, T, W), [msg(K?, card(P?))|Os?], O1) :- ground(P?), string(K?) | cards_each(Ks?, has(P?, N?, T?, W?), Os, O1?).
+%% card_meets(Kind, Card, K, Met, Due, Met1, Due1, Os, O1): K, which the phone meets, gets the card of a person, if it has not got it.
+procedure card_meets(Kind?, May_card?, Key?, Keys_s?, Keys_s?, Keys_s, Keys_s, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+card_meets(is_person, has(P, _, _, _), K, Mt, Du, M1?, Du?, Os?, O1) :- ground(K?), ground(Mt?), ground(Du?) | peer_there(Mt?, K?, A), peer_there(Du?, K?, B), either(A?, B?, D), card_meets_1(D?, P?, K?, Mt?, M1, Os, O1?).
+card_meets(_, _, _, Mt, Du, Mt?, Du?, Os?, Os) :- otherwise | true.
+procedure card_meets_1(YesNo?, SignedTerm?, Key?, Keys_s?, Keys_s, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+card_meets_1(yes, _, _, Mt, Mt?, Os?, Os).
+card_meets_1(no, P, K, Mt, [K?|Mt?], [msg(K?, card(P?))|Os?], Os) :- string(K?) | true.
+%% card_due(Ks, Card, Met, Due, Card, Met, Due1, Os, O1): the other agents of an act that the agent took get its card.
+procedure card_due(Keys_s?, May_card?, Keys_s?, Keys_s?, May_card, Keys_s, Keys_s, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+card_due([], C, Mt, Du, C?, Mt?, Du?, Os?, Os).
+card_due([K|Ks], C, Mt, Du, C1?, M1?, D1?, Os?, O1) :- ground(K?), ground(C?), ground(Mt?), ground(Du?) |
+    peer_there(Du?, K?, A), peer_there(Mt?, K?, B), either(A?, B?, D), card_unless(D?, K?, C?, Os, O2?), peer_with_1(Du?, K?, Du1), card_due(Ks?, C?, Mt?, Du1?, C1, M1, D1, O2, O1?).
+procedure card_unless(YesNo?, Key?, May_card?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+card_unless(yes, _, _, Os?, Os).
+card_unless(no, K, C, Os?, O1) :- cards_each([K?], C?, Os, O1?).
+%% cards_with(Cs, Q, A, Ws, Gu, C1, Os, O1): the message with an act of the words Ws, an attempt or a commit, goes to Q, and with it each card of an agent that the act names and that Q has not got.
+procedure cards_with(Cards_of?, Key?, Sent_as?, Words?, Keys_s?, Cards_of, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+cards_with([], _, _, _, _, [], Os?, Os).
+cards_with([card_of(K, P, N, T, W, Se)|Cs], Q, A, Ws, Gu, [card_of(K?, P?, N?, T?, W?, S1?)|C1?], Os?, O1) :- ground(K?), ground(P?), ground(W?), ground(Se?), ground(Q?), ground(A?), ground(Ws?), ground(Gu?) |
+    shows_key(Ws?, K?, B1), peer_there([K?|Se?], Q?, B2), peer_there(Gu?, K?, B3), may_go(W?, A?, B3?, B4), card_goes(B1?, B2?, B4?, B5), card_goes_1(B5?, Q?, P?, Se?, S1, Os, O2?), cards_with(Cs?, Q?, A?, Ws?, Gu?, C1, O2, O1?).
+procedure shows_key(Words?, Key?, YesNo).
+shows_key([], _, no).
+shows_key([shown(V)|_], K, yes) :- V? =?= K? | true.
+shows_key([_|Ws], K, B?) :- otherwise | shows_key(Ws?, K?, B).
+procedure may_go(Whose?, Sent_as?, YesNo?, YesNo).
+may_go(of_ward, attempt, B, B?).
+may_go(_, _, _, yes) :- otherwise | true.
+procedure card_goes(YesNo?, YesNo?, YesNo?, YesNo).
+card_goes(yes, no, yes, yes).
+card_goes(_, _, _, no) :- otherwise | true.
+procedure card_goes_1(YesNo?, Key?, SignedTerm?, Keys_s?, Keys_s, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+card_goes_1(no, _, _, Se, Se?, Os?, Os).
+card_goes_1(yes, Q, P, Se, [Q?|Se?], [msg(Q?, card(P?))|Os?], Os) :- string(Q?) | true.
+%% card_came(Sg, P, S, S1): the phone keeps the card P if the agent K that it names signed it and its number is larger than that of the one it has.
+procedure card_came(Signature?, SignedTerm?, Carding?, Carding).
+card_came(signed(S, _, card(K, Name, N, W)), P, carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), carding(Me?, Kd?, Ne?, Mt?, C?, Du?, C1?, Gu?, Nm?, To?)) :- S? =?= K?, K? =?\= Me?, ground(Me?), string(K?), string(Name?), integer(N?), string(W?) |
+    as_whose(W?, W1), card_kept(Cs?, card_of(K?, P?, Name?, N?, W1?, []), C1).
+card_came(_, _, S, S?) :- otherwise | true.
+%% A card that does not say that its agent is a person is that of a ward.
+procedure as_whose(Constant?, Whose).
+as_whose(of_person, of_person).
+as_whose(W, of_ward) :- W? =?\= of_person | true.
+procedure card_kept(Cards_of?, Card_of?, Cards_of).
+card_kept([], C, [C?]).
+card_kept([card_of(K, _, _, N0, _, _)|Cs], card_of(Q, P, Name, N, W, Se), [card_of(Q?, P?, Name?, N?, W?, Se?)|Cs?]) :- K? =?= Q?, N? > N0?, ground(Q?), integer(N?) | true.
+card_kept([card_of(K, P0, M0, N0, W0, Se)|Cs], card_of(Q, _, _, N, _, _), [card_of(K?, P0?, M0?, N0?, W0?, Se?)|Cs?]) :- K? =?= Q?, ground(K?), integer(N0?), N? =< N0? | true.
+card_kept([C|Cs], D, [C?|C1?]) :- otherwise | card_kept(Cs?, D?, C1).
+%% The names that the person is told, once they change: those of the lines "Shown as", then those of the cards.
+procedure names_told(Carding?, Carding, Stream(Telling), Stream(Telling)?).
+names_told(carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), carding(Me?, Kd?, Ne?, Mt?, C?, Du?, Cs?, Gu?, Nm?, T1?), Ls?, L1) :- ground(Me?), ground(C?), ground(Cs?), ground(Nm?) | own_known(C?, Me?, Nm?, K0), cards_known(Cs?, K0?, K1), names_told_1(K1?, To?, T1, Ls, L1?).
+procedure names_told_1(Known_ass?, Known_ass?, Known_ass, Stream(Telling), Stream(Telling)?).
+names_told_1(Ks, To, To?, Ls?, Ls) :- Ks? =?= To? | true.
+names_told_1(Ks, _, Ks?, [tell(names(Ks?))|Ls?], Ls) :- otherwise, ground(Ks?) | true.
+procedure own_known(May_card?, Key?, Known_ass?, Known_ass).
+own_known(none, _, Ks, Ks?).
+own_known(has(_, Name, _, _), Me, Ks, Rs?) :- known_with(Ks?, by_card(Me?, Name?), Rs).
+procedure cards_known(Cards_of?, Known_ass?, Known_ass).
+cards_known([], Ks, Ks?).
+cards_known([card_of(K, _, Name, _, _, _)|Cs], Ks, Rs?) :- known_with(Ks?, by_card(K?, Name?), K1), cards_known(Cs?, K1?, Rs).
 
 %% --- A phone that is far -----------------------------------------------------
 %% GSA, Section 4.2, "Reconnection", and GNA, Section 6, for the phones of a sphere.  The agent permits each agent that its state names to ask a rendezvous server for its address: the term permission(Me, Q, Rv, A, N), signed, N the time.  It withdraws the permission when its state names the agent no more.  When the layer loses an agent, or the phone has a new address, it gives the server each permission of an agent that its state names and that it has no session with, since the server then has its address; the server gives each of the two the address of the other, and each opens a path to it.
@@ -408,6 +566,9 @@ deeds_shown([web_pages(Vs)|Ds], Kd, [tell(web_pages(Vs?))|Ls?], Fs?) :- deeds_sh
 deeds_shown([sounds(K)|Ds], Kd, [tell(sounds(K?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([name_taken(N)|Ds], Kd, [tell(name_taken(N?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([no_value(N, X)|Ds], Kd, [tell(no_value(N?, X?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+%% The names go by the cards.
+deeds_shown([names(_)|Ds], Kd, Ls?, Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([card(_)|Ds], Kd, Ls?, Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([starts(K, N)|Ds], Kd, [tell(starts(K?, N?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([screens(S)|Ds], Kd, [tell(screens(S?))|Ls?], [names(As?)|Fs?]) :- ground(S?) | named_in(S?, As), deeds_shown(Ds?, Kd?, Ls, Fs).
 %% The agents that the state of the agent names.
@@ -417,24 +578,25 @@ procedure keys_of(Agents?, Keys_s).
 keys_of([], []).
 keys_of([A|As], [A?|Ks?]) :- string(A?) | keys_of(As?, Ks).
 keys_of([_|As], Ks?) :- otherwise | keys_of(As?, Ks).
-%% last(Me, Look, Place, Chosen, Texts, Screen): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
+%% last(Me, Look, Place, Chosen, Texts, Web, Screen, Names): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
 Tolds        ::= [] ; [Told | Tolds].
-Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds, Tolds).
+Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds, Tolds, Tolds).
 procedure tells_person(Stream(Telling)?, Last?, Stream(Told)).
 tells_person([], _, []).
 tells_person([again|Ls], L, Us?) :- ground(L?) | told_again(L?, U1?, Us), tells_person(Ls?, L?, U1).
 tells_person([tell(T)|Ls], L, [T?|Us?]) :- ground(T?) | told_last(T?, L?, L1), tells_person(Ls?, L1?, Us).
 procedure told_last(Told?, Last?, Last).
-told_last(look(S, V), last(M, _, P, C, X, W, Sc), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?)).
-told_last(place(P), last(M, K, _, C, X, W, Sc), last(M?, K?, P?, C?, X?, W?, Sc?)).
-told_last(chose(Q), last(M, K, P, _, X, W, Sc), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?)).
-told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?)).
-told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, W, _), last(M?, K?, P?, C?, [], W?, [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
-told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, W, _), last(M?, K?, P?, C?, X?, W?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
-told_last(web_pages(Vs), last(M, K, P, C, X, _, Sc), last(M?, K?, P?, C?, X?, [web_pages(Vs?)], Sc?)).
+told_last(look(S, V), last(M, _, P, C, X, W, Sc, Nm), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?, Nm?)).
+told_last(place(P), last(M, K, _, C, X, W, Sc, Nm), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?)).
+told_last(chose(Q), last(M, K, P, _, X, W, Sc, Nm), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?, Nm?)).
+told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc, Nm), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?, Nm?)).
+told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, W, _, Nm), last(M?, K?, P?, C?, [], W?, [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?)).
+told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, W, _, Nm), last(M?, K?, P?, C?, X?, W?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?)).
+told_last(web_pages(Vs), last(M, K, P, C, X, _, Sc, Nm), last(M?, K?, P?, C?, X?, [web_pages(Vs?)], Sc?, Nm?)).
+told_last(names(Ks), last(M, K, P, C, X, W, Sc, _), last(M?, K?, P?, C?, X?, W?, Sc?, [names(Ks?)])).
 told_last(_, L, L?) :- otherwise | true.
 procedure told_again(Last?, Stream(Told)?, Stream(Told)).
-told_again(last(M, K, P, C, X, W, Sc), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(W?, U5?, U4), tolds_before(Sc?, Us?, U5).
+told_again(last(M, K, P, C, X, W, Sc, Nm), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(W?, U5?, U4), tolds_before(Sc?, U6?, U5), tolds_before(Nm?, Us?, U6).
 procedure tolds_before(Tolds?, Stream(Told)?, Stream(Told)).
 tolds_before([], Us, Us?).
 tolds_before([T|Ts], Us, [T?|Vs?]) :- tolds_before(Ts?, Us?, Vs).

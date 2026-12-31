@@ -48,6 +48,17 @@ android {
         sourceSets["profile"].manifest.srcFile("src/sphere/AndroidManifest.xml")
     }
 
+    // The key of the Sphere Apps' test files, by its keystore
+    // (.github/workflows/sphere-app.yml); without it the debug key of the
+    // machine, which Gradle looks for in a place that differs from one machine
+    // to another.
+    (project.findProperty("glpKeystore") as String?)?.let {
+        signingConfigs.getByName("debug") {
+            storeFile = file(it)
+            storeType = "PKCS12"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

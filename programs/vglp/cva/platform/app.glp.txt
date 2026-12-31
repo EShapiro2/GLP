@@ -31,6 +31,9 @@ Phrases_of ::= [] ; [Phrase_of | Phrases_of].
 %% list_of(C, H, P, Ps): the list H of the contract C has the atoms of P that fit the patterns.
 List_of  ::= list_of(Constant, Constant, Constant, Pats).
 Lists_of ::= [] ; [List_of | Lists_of].
+%% name_of(P, N, Q, Ps): an atom of P that fits the patterns gives the agent Q the name N.
+Name_of  ::= name_of(Constant, Pat, Pat, Pats).
+Names_of ::= [] ; [Name_of | Names_of].
 %% Atoms, each as the words of its phrase, and a list of them with its contract and its name.
 Worded   ::= [] ; [Words | Worded].
 Listed   ::= listed(Constant, Constant, Worded).
@@ -77,7 +80,10 @@ Looks    ::= [] ; [Look | Looks].
 Text_of  ::= text(Constant, Names).
 Texts    ::= [] ; [Text_of | Texts].
 %% What the app does: it gives its icon and its colours at its start, shows the text of the contract and those of the contracts that it inherits from and of its supercontracts, and asks its person to undertake it, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= Look ; sounds(Agent) ; web_pages(Values) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+Deed_a   ::= Look ; names(Known_ass) ; card(Constant) ; sounds(Agent) ; web_pages(Values) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+%% names(Ks): the names by which the app shows agents, each agent once: named(K, N) by a line "Shown as", and by_card(K, N) by the card of the agent, which only the program of a phone has.  card(N): the name of the card of the agent.
+Known_as  ::= named(Agent, Value) ; by_card(Agent, Constant).
+Known_ass ::= [] ; [Known_as | Known_ass].
 Deeds_a  ::= [] ; [Deed_a | Deeds_a].
 
 %% --- The state of the app ---------------------------------------------------
@@ -131,7 +137,7 @@ app_shows_first(S0, T, app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), 
 
 %% --- An event ---------------------------------------------------------------
 procedure reads(Event?, Table?, App?, App, Deeds_a, Deeds_a?).
-reads(sees(now(_, S)), _, app(S0, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), copy(S2?, S3, S4), copy(S4?, S5, S6), copy(S0?, S7, S8), askeds_twice(Qs?, Qa, Qb), still_open(Qa?, S3?, Q0), askeds_twice(Q0?, Q1, Q2), sounds(Li, Ns), sounds_new(Li?, S7?, S5?, Ds, D3?), web_page_names(Wp), web_pages_new(Wp?, S8?, S6?, D3, D2?), sounds_asked(Q2?, Qb?, Ns?, D2, D1?).
+reads(sees(now(_, S)), _, app(S0, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), copy(S2?, S3, S4), copy(S4?, S5, S6), copy(S6?, S9, S10), copy(S0?, S7, S8), copy(S8?, S11, S12), askeds_twice(Qs?, Qa, Qb), still_open(Qa?, S3?, Q0), askeds_twice(Q0?, Q1, Q2), names_new(S7?, S5?, Ds, D4?), sounds(Li, Ns), sounds_new(Li?, S11?, S9?, D4, D3?), web_page_names(Wp), web_pages_new(Wp?, S12?, S10?, D3, D2?), sounds_asked(Q2?, Qb?, Ns?, D2, D1?).
 reads(sees(took(_, commits(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1).
 reads(sees(took(_, closes(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1).
 reads(asks(Q), _, app(S, P, A, Qs), app(S2?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), askeds_twice(Qs?, Qa, Qb), still_open([Q?|Qa?], S1?, Q0), askeds_twice(Q0?, Q1, Q2), sounds(_, Ns), sounds_asked(Q2?, Qb?, Ns?, Ds, D1?).
@@ -195,6 +201,43 @@ askeds_twice(Qs, Qs?, Qs?) :- ground(Qs?) | true.
 procedure sounds_if(YesNo?, YesNo?, Agent?, Deeds_a, Deeds_a?).
 sounds_if(no, yes, K, [sounds(K?)|Ds?], Ds).
 sounds_if(_, _, _, Ds?, Ds) :- otherwise | true.
+%% The names of the agents and of the card, by the first line that has a fact, once they change.
+procedure names_new(State?, State?, Deeds_a, Deeds_a?).
+names_new(S0, S1, Ds?, D2) :- names_by(Sh, Cd), copy(S0?, S2, S3), copy(S1?, S4, S5), knowns_twice(Sh?, Sh1, Sh2), knowns_twice(Cd?, Cd1, Cd2),
+    known_in(Sh1?, S2?, K0), known_in(Sh2?, S4?, K1), names_if_new(K0?, K1?, Ds, D1?), known_in(Cd1?, S3?, C0), known_in(Cd2?, S5?, C1), card_if_new(C0?, C1?, D1, D2?).
+procedure knowns_twice(Names_of?, Names_of, Names_of).
+knowns_twice(Ns, Ns?, Ns?) :- ground(Ns?) | true.
+procedure names_if_new(Known_ass?, Known_ass?, Deeds_a, Deeds_a?).
+names_if_new(K0, K1, Ds?, Ds) :- K0? =?= K1? | true.
+names_if_new(_, K1, [names(K1?)|Ds?], Ds) :- otherwise | true.
+procedure card_if_new(Known_ass?, Known_ass?, Deeds_a, Deeds_a?).
+card_if_new(K0, K1, Ds?, Ds) :- K0? =?= K1? | true.
+card_if_new(_, [named(_, N)|_], [card(N?)|Ds?], Ds) :- otherwise, constant(N?) | true.
+card_if_new(_, _, Ds?, Ds) :- otherwise | true.
+procedure known_in(Names_of?, State?, Known_ass).
+known_in(Ls, st(who(Me, _, _), St, _, _, _), Ks?) :- known_lines(Ls?, Me?, St?, [], Ks).
+procedure known_lines(Names_of?, Agent?, Store?, Known_ass?, Known_ass).
+known_lines([], _, _, Ks, Ks?).
+known_lines([name_of(P, N, Q, Ps)|Ls], Me, St, K0, Ks?) :- ground(Me?), ground(St?) | rows(P?, St?, Rs), known_rows(Rs?, N?, Q?, Ps?, Me?, K0?, K1), known_lines(Ls?, Me?, St?, K1?, Ks).
+procedure known_rows(Rows?, Pat?, Pat?, Pats?, Agent?, Known_ass?, Known_ass).
+known_rows([], _, _, _, _, Ks, Ks?).
+known_rows([R|Rs], N, Q, Ps, Me, K0, Ks?) :- ground(N?), ground(Q?), ground(Ps?), ground(Me?) | fits(Ps?, R?, [b(1, Me?)], F), known_row(F?, N?, Q?, K0?, K1), known_rows(Rs?, N?, Q?, Ps?, Me?, K1?, Ks).
+procedure known_row(Fit?, Pat?, Pat?, Known_ass?, Known_ass).
+known_row(no_fit, _, _, Ks, Ks?).
+known_row(fit(E), N, Q, K0, Ks?) :- ground(E?) | pat_value(Q?, E?, A), pat_value(N?, E?, B), known_row_1(A?, B?, K0?, Ks).
+procedure known_row_1(Bound?, Bound?, Known_ass?, Known_ass).
+known_row_1(bound(Q), bound(N), K0, Ks?) :- as_agent(Q?, A), known_with(K0?, named(A?, N?), Ks).
+known_row_1(_, _, Ks, Ks?) :- otherwise | true.
+%% A name after the others, if its agent has none.
+procedure known_with(Known_ass?, Known_as?, Known_ass).
+known_with([], K, [K?]).
+known_with([K|Ks], L, [K?|Rs?]) :- ground(K?), ground(L?) | known_agent(K?, A), known_agent(L?, B), known_with_1(A?, B?, Ks?, L?, Rs).
+procedure known_with_1(Agent?, Agent?, Known_ass?, Known_as?, Known_ass).
+known_with_1(A, B, Ks, _, Ks?) :- A? =?= B? | true.
+known_with_1(A, B, Ks, L, Rs?) :- A? =?\= B? | known_with(Ks?, L?, Rs).
+procedure known_agent(Known_as?, Agent).
+known_agent(named(A, _), A?).
+known_agent(by_card(A, _), A?).
 %% The minute of the phone is an atom that the phone finds, if an act that the person guards adds the current time.
 procedure finds_minute(Btns?, Integer?, FoundAts?, FoundAts, Deeds_a, Deeds_a?).
 finds_minute([], _, Fo, Fo?, Ds?, Ds).
