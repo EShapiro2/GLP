@@ -32,7 +32,7 @@
 /// 64 lowercase hex characters, as self_key/1 presents it.  Until 2026-10-12 the host built the
 /// simulation's network itself, always.
 ///
-/// Graceful exit, crash and restart (IGLP f0baae5, madglp-spec.tex, Graceful Exit, Crash and Restart, Definitions "Graceful Exit, Crash", "Restart" and "Restart after a Crash"; Implementation Notes, "Persistence"): where the host is given an [AgentStateStore], the agent's local state survives a graceful exit of its application, kept by the store.  "The host saves the state at a graceful exit of the application, and at no other time": the host calls [save] then --- the phone app when it goes to the background, AppLifecycleState.paused, "after the save the agent takes no event until the application resumes"; a headless host at its termination signal --- and the whole state the Persistence note lists is saved.  The agent is event-driven (Implementation Notes, "Event-driven execution"): each event --- the initial start, a message the layer delivers, the person's act, a place event, and a wait's timer that fired --- is one cycle, which applies the event, reduces to quiescence, hands its Sends to the layer and acknowledges the message it applied, at once, with or without a store; the cycles are taken one at a time, in order of arrival, and a save is taken between them.  At every start and every resumption the runtime sets the running mark in the store, and the save clears it.  An application that Android keeps awake in the background is the one exception: its agent takes events there, and the runtime saves the state after each, before it hands the event's messages to the layer and acknowledges the message it applied, so an end of the application during an event loses nothing ([keepAwake]; CGLP 64ab44d, Persistence, When and Failure).  A start that finds a saved state and the mark clear follows a graceful exit, and the agent goes on from that state, with no entry goal posted, and hands to the layer the messages that state holds undelivered.  A start that finds the mark set follows a crash, which erases the local state: the runtime discards the saved state, increments the incarnation the store keeps and writes it to the store at once, and starts the agent afresh, under the key pair the store keeps ([initialize]).  Where a save fails, the mark stays set, so the next start follows a crash, and the failure is reported on [onLog]; a saved state the runtime cannot read or cannot restore, one written under an earlier format of the store or under a program the store no longer keeps, is lost, reported, and the agent starts as after a crash.  Until 2026-12-05 a crash restarted the agent from the state last saved, in the next incarnation, every link end retired, and saved that state at once (IGLP db0a117); until 2026-11-10 the state was saved in every event cycle (GLP #14, Code_inbox 2026-11-10 08:11 UTC).  The store keeps the compiled program the agent runs, and a restart after a graceful exit may load a new version of it: the state is restored under the new version when every procedure called by a goal of the resolvent is defined in it with the same type identity, and otherwise the update is refused and the agent restarts under the version it exited under (IGLP 61f3283; [StoredProgram]).  Until 2026-11-08 a state saved under other code than the program compiled to was refused, and the restart threw.
+/// Graceful exit, crash and restart (IGLP f0baae5, madglp-spec.tex, Graceful Exit, Crash and Restart, Definitions "Graceful Exit, Crash", "Restart" and "Restart after a Crash"; Implementation Notes, "Persistence"): where the host is given an [AgentStateStore], the agent's local state survives a graceful exit of its application, kept by the store.  "The host saves the state at a graceful exit of the application, and at no other time": the host calls [save] then --- the phone app when it goes to the background, AppLifecycleState.paused, "after the save the agent takes no event until the application resumes"; a headless host at its termination signal --- and the whole state the Persistence note lists is saved.  The agent is event-driven (Implementation Notes, "Event-driven execution"): each event --- the initial start, a message the layer delivers, the person's act, a place event, and a wait's timer that fired --- is one cycle, which applies the event, reduces to quiescence, hands its Sends to the layer and acknowledges the message it applied, at once, with or without a store; the cycles are taken one at a time, in order of arrival, and a save is taken between them.  At every start and every resumption the runtime sets the running mark in the store, and the save clears it.  A start that finds a saved state and the mark clear follows a graceful exit, and the agent goes on from that state, with no entry goal posted, and hands to the layer the messages that state holds undelivered.  A start that finds the mark set follows a crash, which erases the local state: the runtime discards the saved state, increments the incarnation the store keeps and writes it to the store at once, and starts the agent afresh, under the key pair the store keeps ([initialize]).  Where a save fails, the mark stays set, so the next start follows a crash, and the failure is reported on [onLog]; a saved state the runtime cannot read or cannot restore, one written under an earlier format of the store or under a program the store no longer keeps, is lost, reported, and the agent starts as after a crash.  Until 2026-12-05 a crash restarted the agent from the state last saved, in the next incarnation, every link end retired, and saved that state at once (IGLP db0a117); until 2026-11-10 the state was saved in every event cycle (GLP #14, Code_inbox 2026-11-10 08:11 UTC).  The store keeps the compiled program the agent runs, and a restart after a graceful exit may load a new version of it: the state is restored under the new version when every procedure called by a goal of the resolvent is defined in it with the same type identity, and otherwise the update is refused and the agent restarts under the version it exited under (IGLP 61f3283; [StoredProgram]).  Until 2026-11-08 a state saved under other code than the program compiled to was refused, and the restart threw.
 library;
 
 import 'dart:async';
@@ -218,32 +218,6 @@ class AgentRuntime {
 
   /// Whether the application is suspended ([save], [resume]).
   bool get suspended => _suspended;
-
-  /// The application is in the background, and Android keeps it awake there
-  /// ([keepAwake]).  The agent takes events there, and saves its state after
-  /// each: "After that save the runtime hands the messages of the event to the
-  /// layer, and acknowledges the event's message" (CGLP 64ab44d, Persistence,
-  /// When; [_leave]).  So the running
-  /// mark is clear, and an application that ends during an event restarts from
-  /// the state before it, the layer delivering its message again.
-  bool _awake = false;
-
-  /// Whether the application is awake in the background ([keepAwake]).
-  bool get awake => _awake;
-
-  /// Whether the running mark is set in the store, as far as this start knows.
-  bool _marked = false;
-
-  /// The messages applied and not yet acknowledged to the layer: awake in the
-  /// background, those of the events since the last save.
-  final List<String> _applied = [];
-
-  /// The next try of a save that failed, awake in the background.
-  Timer? _saveAgain;
-
-  /// How long after a save that failed the runtime tries again, where no event
-  /// comes before.
-  static const _saveAgainAfter = Duration(minutes: 1);
 
   /// Whether the running mark was set in the store at this start, so that the restart was one after a crash (IGLP 3923073, Definition "Restart after a Crash"; Persistence, Restart), or the saved state was lost (Failure): the agent started afresh in the next incarnation.
   bool get restartedAfterCrash => _restartedAfterCrash;
@@ -496,13 +470,8 @@ class AgentRuntime {
   /// reads the state, under which [runningApp] stands and the layer has the
   /// agent's declarations, and changes nothing in the store.  The agent starts
   /// at [resume], and an end before that leaves the store as it was.
-  ///
-  /// [awake] says that the application is in the background and Android keeps
-  /// it awake there: the agent starts, and takes events as [keepAwake] says.
-  Future<void> initialize(
-      {bool inBackground = false, bool awake = false}) async {
-    _inBackground = inBackground && !awake;
-    _awake = awake && stateStore != null;
+  Future<void> initialize({bool inBackground = false}) async {
+    _inBackground = inBackground;
     _log('INIT: Starting');
     // The agent's key pair, for the simulation's layer: provided, or the one
     // its store keeps, or made now, at the agent's spawn, before anything is
@@ -529,7 +498,6 @@ class AgentRuntime {
     // save, so "a start that finds the mark set follows a crash" (IGLP
     // 3923073, Persistence, When and Restart).
     final crashed = store != null && await store.loadRunning();
-    _marked = crashed;
     _setUpProgram();
     if (crashed) {
       return _startWhenShown(() => _startAfresh(crashed: true, saved: saved));
@@ -573,7 +541,7 @@ class AgentRuntime {
   Future<void> _goOnFromSaved() async {
     final store = stateStore!;
     await store.saveIncarnation(_ctx!.incarnation);
-    if (!_awake) await _mark(store);
+    await store.saveRunning(true);
     await _begin(const _Resume());
     // The person's screen is not part of the local state: at a restart the
     // runtime grants refresh, an Input addressed to no construct, in the
@@ -605,7 +573,7 @@ class AgentRuntime {
     if (store != null) await _keepProgram(store);
     if (store != null) {
       await store.saveIncarnation(_ctx!.incarnation);
-      if (!_awake) await _mark(store);
+      await store.saveRunning(true);
     }
     await _begin(const _Boot());
     _firstStart = true;
@@ -630,7 +598,7 @@ class AgentRuntime {
     _ctx!.startInIncarnation(crashedIn + 1);
     // Set also where the state was lost with the mark clear, so that an end
     // before the boot is a crash too.
-    await _mark(store);
+    await store.saveRunning(true);
     await store.saveIncarnation(_ctx!.incarnation);
     await store.discard();
     _log('INIT: the agent restarts after a crash: the saved state is '
@@ -1417,7 +1385,6 @@ class AgentRuntime {
     if (event is _Resumption) return _resumeNow();
     if (event is _Save) {
       _bindWaiting();
-      _awake = false;
       final kept = await _saveNow();
       // The application exits gracefully, or on a phone goes to the
       // background: the agent takes no event from now until it resumes or
@@ -1428,7 +1395,7 @@ class AgentRuntime {
       final store = stateStore;
       if (kept && store != null && !_disposed) {
         try {
-          await _unmark(store);
+          await store.saveRunning(false);
         } catch (e) {
           _log('[ERROR] the running mark was not cleared: $e; the next start '
               'restarts after a crash');
@@ -1439,66 +1406,10 @@ class AgentRuntime {
       event.kept.complete(kept);
       return;
     }
-    if (event is _KeepAwake) return _keepAwakeNow(event);
     await _applyAndSend(event);
     if (event is _Message && event.messageId.isNotEmpty) {
-      _applied.add(event.messageId);
+      _ctx?.network?.acknowledge(event.messageId);
     }
-    if (!_waitsToLeave) _acknowledge();
-  }
-
-  /// Acknowledge to the layer the messages the agent has applied.
-  void _acknowledge() {
-    for (final id in _applied) {
-      _ctx?.network?.acknowledge(id);
-    }
-    _applied.clear();
-  }
-
-  /// Set the running mark, or clear it where it is set.
-  Future<void> _mark(AgentStateStore store) async {
-    await store.saveRunning(true);
-    _marked = true;
-  }
-
-  Future<void> _unmark(AgentStateStore store) async {
-    if (!_marked) return;
-    await store.saveRunning(false);
-    _marked = false;
-  }
-
-  /// Whether messages of the agent, and acknowledgements, wait for a save that
-  /// failed, awake in the background ([_leave]).
-  bool _waitsToLeave = false;
-
-  /// Try again, after a minute, the save that failed.
-  void _saveLater() {
-    if (_disposed) return;
-    _waitsToLeave = true;
-    _saveAgain?.cancel();
-    _saveAgain = Timer(_saveAgainAfter, () {
-      unawaited(_submit(const _Retry()).catchError((Object _) {}));
-    });
-  }
-
-  /// Hand the messages that the agent has made to the layer, and wait for its
-  /// answers: the Sends of a cycle, made each time the agent comes to rest.
-  /// Awake in the background, the state is saved first, with the messages in
-  /// it.  Where the save fails nothing leaves the agent, and the save is tried
-  /// again at the next event, or after a minute.  Returns the number of
-  /// messages handed over.
-  Future<int> _leave() async {
-    if (_awake) {
-      if (!await _saveAwake()) {
-        _log('AWAKE: no message leaves the agent before its state is saved');
-        return 0;
-      }
-    }
-    _saveAgain?.cancel();
-    _waitsToLeave = false;
-    final handed = _ctx!.flushMessages();
-    await _ctx!.answered();
-    return handed;
   }
 
   /// Save the agent's local state in its store: the host's one call, made at a graceful exit of the application --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP f0baae5, Implementation Notes, "Persistence", When: "The host saves the state at a graceful exit of the application (Definition Graceful Exit, Crash), and at no other time.  A phone ends an application in the background with no notice, so on a phone the host saves the state when the application goes to the background").  Taken as a cycle of the agent's, after the cycle in hand and ahead of the events that wait, so that the state saved is one between cycles, every Send of the last cycle handed over; what those events deliver that is not delivered again is bound first ([_bindWaiting]).  True where the state is kept.  False where the save fails --- the running mark stays set, so the next start follows a crash, and the failure is reported on [onLog], as `[ERROR]` (Failure: "If a save fails, the running mark stays set, so the next start follows a crash; the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it, in one step ([AgentStateStore.saveWithProgram]).
@@ -1543,35 +1454,6 @@ class AgentRuntime {
   Future<void> resume() async {
     if (_disposed) return;
     if (!_inBackground) return _submitRequest(const _Resumption());
-    return _startNow();
-  }
-
-  /// The application goes to the background, and Android keeps it awake there:
-  /// the host calls this in place of [save].  The state is saved and the
-  /// running mark cleared, and the agent goes on taking events, each followed
-  /// by a save before its messages leave ([_leave]), until the host calls
-  /// [resume], [save] or this again.  Completes with whether the state is
-  /// kept; where it is not, no message leaves the agent until a save is.
-  /// Where the application started in the background and its agent waits, the
-  /// agent starts.  With no store this does nothing.
-  Future<bool> keepAwake() async {
-    if (stateStore == null || _disposed) return false;
-    if (_inBackground) {
-      _awake = true;
-      await _startNow();
-      return !_marked;
-    }
-    final event = _KeepAwake();
-    unawaited(_submitRequest(event).then((_) {
-      if (!event.kept.isCompleted) event.kept.complete(false);
-    }, onError: (Object _) {
-      if (!event.kept.isCompleted) event.kept.complete(false);
-    }));
-    return event.kept.future;
-  }
-
-  /// Make the start that waits for the application to come to the screen.
-  Future<void> _startNow() async {
     _inBackground = false;
     final start = _waitingStart;
     if (start == null) return;
@@ -1592,11 +1474,11 @@ class AgentRuntime {
   /// bound at the save woke are reduced first ([_bindWaiting]), by a cycle
   /// that binds nothing.
   Future<void> _resumeNow() async {
-    if (!_suspended && !_awake) return;
+    if (!_suspended) return;
     final store = stateStore;
     if (store != null) {
       try {
-        await _mark(store);
+        await store.saveRunning(true);
       } catch (e) {
         // "If the runtime cannot set the running mark at a start or a
         // resumption, it reports it, and the agent does not start or resume"
@@ -1608,17 +1490,8 @@ class AgentRuntime {
         return;
       }
     }
-    _awake = false;
     _suspended = false;
     _log('RESUMED: the agent takes events again');
-    // What waited for a save leaves now, the mark being set.
-    if (_waitsToLeave) _events.addFirst((const _Retry(), Completer<void>()));
-    _goOn();
-  }
-
-  /// Reduce, ahead of the events that wait, the goals that events bound at the
-  /// save woke.
-  void _goOn() {
     if (_boundAtSave.isEmpty) return;
     final bound = _boundAtSave.toList();
     _boundAtSave.clear();
@@ -1635,44 +1508,11 @@ class AgentRuntime {
     }));
   }
 
-  /// Save the state, awake in the background, and clear the running mark where
-  /// it is set; false where the state is not kept, and then the save is tried
-  /// again.
-  Future<bool> _saveAwake() async {
-    if (!await _saveNow()) {
-      _saveLater();
-      return false;
-    }
-    try {
-      await _unmark(stateStore!);
-    } catch (e) {
-      _log('[ERROR] the running mark was not cleared: $e; an end of the '
-          'application is a crash until it is');
-    }
-    return true;
-  }
-
-  /// The cycle of [keepAwake].  The state is saved as it stands; a run in
-  /// progress goes on, and saves again when it comes to rest.
-  Future<void> _keepAwakeNow(_KeepAwake event) async {
-    _awake = true;
-    final kept = await _saveAwake();
-    _log('AWAKE: the agent takes events in the background, and saves its '
-        'state after each');
-    if (_suspended) {
-      _suspended = false;
-      _goOn();
-    }
-    event.kept.complete(kept && !_marked);
-  }
-
   /// The save [save] asked for, in its cycle.
   Future<bool> _saveNow() async {
     final store = stateStore;
     if (store == null || _disposed) return false;
-    final clock = Stopwatch()..start();
     final bytes = _snapshot();
-    final read = clock.elapsedMilliseconds;
     try {
       // The first state of a new version is kept with the version, in one
       // step, so the store has the program of its state at every moment.
@@ -1687,8 +1527,7 @@ class AgentRuntime {
           'stays set, so the next start follows a crash');
       return false;
     }
-    _log('SAVED: the agent\'s state (${bytes.length} bytes), read in '
-        '$read ms and written in ${clock.elapsedMilliseconds - read} ms');
+    _log('SAVED: the agent\'s state (${bytes.length} bytes)');
     return true;
   }
 
@@ -2037,8 +1876,9 @@ class AgentRuntime {
     _goalsToLog = _goalsToLogFirst;
     try {
       var messagesFlushed = 0;
-      final result = await _scheduler!.drainAndSend(() async {
-        messagesFlushed += await _leave();
+      final result = await _scheduler!.drainAndSend(() {
+        messagesFlushed += _ctx!.flushMessages();
+        return _ctx!.answered();
       }, turn: _turn, debug: _tracing);
       return _runDone(result, messagesFlushed);
     } catch (e, st) {
@@ -2107,7 +1947,6 @@ class AgentRuntime {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _saveAgain?.cancel();
     _wakeRun();
     _log('DISPOSED: the agent takes no event and saves nothing');
     final network = _ctx?.network;
@@ -2216,13 +2055,6 @@ final class _Save extends _HostRequest {
   final Completer<bool> kept = Completer<bool>();
   @override
   String toString() => 'the save the host asked for';
-}
-
-/// The application goes to the background, where it stays awake ([AgentRuntime.keepAwake]): its cycle saves the state and completes [kept] with whether it is kept.
-final class _KeepAwake extends _HostRequest {
-  final Completer<bool> kept = Completer<bool>();
-  @override
-  String toString() => 'the application staying awake in the background';
 }
 
 /// The application's resumption, which the host announces ([AgentRuntime.resume]).
