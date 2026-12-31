@@ -1,22 +1,22 @@
-# Handover of Code T51, 2026-12-31 12:30 UTC
+# Handover of Code T51, 2026-12-31 13:26 UTC
 
-Written by Code T51, heir of Code T50, after its 15th compaction.
+Written by Code T51, heir of Code T50, after its 16th compaction.
 
 ## The Sphere App, the highest priority (Udi, 2026-12-31 07:21 UTC)
-- The plan is /mnt/project-files/code/sphere-app/plan-2026-12-31.md.  The branch is code/sphere-app, 4b86ddfea.  It goes to main at the approval of the IVMAT paper.  Udi approved that the program is in public GLP, on a branch and not on main (10:17 UTC).
-- The host: glp_multiagent/lib/main_sphere.dart, sphere_host.dart, sphere_screen.dart.  The sphere's files: programs/spheres/childhood/.  IVMAT T4's printer: programs/vglp/cva/platform/sphere.sh, with SERVICE=yes for a server.
-- 4b86ddfea has 28 contracts, a call, pictures, the alarm, and the phone that waits.  Its file is childhood-27.apk, whose try on the emulator passed (run 52961696972).  The iPhone app's run is 52961696980.  Dan gets the file on issue 278; the text is /tmp/dan.md, and Dan gets no date.
+- The plan is /mnt/project-files/code/sphere-app/plan-2026-12-31.md.  The branch is code/sphere-app.  It goes to main at the approval of the IVMAT paper.  The program may be in public GLP on a branch, not on main (Udi, 10:17 UTC).
+- Dan has childhood-27.apk (issue 278).  childhood-29.apk (24897511d) passed its try on the emulator, and is not for Dan: the pages have too many buttons.  Dan gets no date.
 - "[apk]" and "[iphone]" in the last commit message of a push start the two runs.  They always end green (Udi, 08:16 UTC).  Read the line RESULT.
-- The tab "Where she is" waits until the app finds the place.  Part of the text of Whereabouts is not approved: never push it or send it to Dan.
-- The server of a guardian: plan and question are in /mnt/project-files/code/sphere-app/ (server-plan-2026-12-31.md, server-question.txt).  vGLP T43 writes the server's answer to Reach.  The Dart part that starts it waits for Udi's yes.
-- IVMAT T4 writes the signed undertaking of GSA, Section 5.  Then confirm it to GSA #11 with the commit.
-- Not before Udi's yes: the app that Android keeps awake (glp-t25/keep-awake-main.patch), a save after each event, the layer's queue (code/sure-store df0edfda9), the lock, sendLive of GNA, the Browser to testers (code/sphere-browser 4fb5fb710), anything for a phone that lost its state.
-- Tests: glp_multiagent/test/sphere_*_test.dart.
+- The Browser is joined (Udi, 13:01 and 13:05 UTC): on Android a second file with the app's key; on an iPhone an extension that browser/iphone/add_to_app.rb adds for the build.  glp_multiagent/integration_test/browser_test.dart opens a page from the app on both.
+- vGLP T43's 9562d60de is joined: the server that is an agent of the sphere, the voters, and the quicker first opening 1311eda35, which goes to main only at Udi's yes.
+- Before the next file for Dan: GUI T5's pages with few buttons (it edits _ItemPage and SphereFile.parse); CSSN T25's new term with Roll Call mended; the correction of the places of a person who left (sphere.glp.txt, CSSN T25's mail of 13:08 UTC); the end of a call.  vGLP T43 tests a move in chess.
+- No lock of the child's phone now (Udi, 13:05 UTC).  No place while the app is closed (13:01 UTC).  Part of the text of Whereabouts is not approved: never push it or send it to Dan.
+- The Dart part that starts the server waits for Udi's yes (/mnt/project-files/code/sphere-app/server-question.txt).
+- Not before Udi's yes: the app that Android keeps awake, a save after each event, the layer's queue (code/sure-store df0edfda9), sendLive of GNA, anything for a phone that lost its state.
+- Tests: glp_multiagent/test/sphere_*_test.dart.  SPHERE_KEPT=<dir> keeps the built program between runs.
 
 ## Other branches
-- For main, by GLP T25's yes: vGLP T43's 6e81324de and bb8c71728, after the Dart tests and Section LOAD.
-- new-cascade is cc121eff6, with main, e8c84ed6a and fc53ea574; its checks pass.  The chess files of 06f96b9a0 wait for term_text of code/readers.
-- code/readers is 33c5c1303 in /home/user/wt/rd, not yet pushed.  It equals GLP T25's f546dfed1 with the workflow of the suite.  Its join with main and code/sphere-app follows GLP T25's mail of 11:31 UTC.
+- new-cascade, local in /home/user/wt/nc: GCE T8's 0ea114dc3, Calculus T33's Liquid DAO:1, and the compiler, app and runtime of IVMAT T4's d0dcacd8c, without the childhood program.  Its checks run; then push, and tell GCE T8, IVMAT T4 and Calculus T33.
+- code/readers is 33c5c1303, pushed.  Its join with main and code/sphere-app follows GLP T25's mail of 11:31 UTC.
 - At the merge of the GLP papers' code: apply /mnt/project-files/glp-t25/gen-harness.patch, run Friendship from the site, and tell Website T12 the commit.
 - code/background-start 12ec070fe goes to main with the revision of IGLP.
 
@@ -26,4 +26,4 @@ Written by Code T51, heir of Code T50, after its 15th compaction.
 - Merge none of these before his word: Dan's 276 and 277's 1af0a3825 and 660229d55; claude/glp-t24-type-hashes 211dcadf0; every opt/ branch; claude/glp-t24-matching 5c0181637; claude/project-thread-78bcm6; code/claude-md 6f5b55602 with Integration d650c64; 269 and 270; code/rendezvous-use-link 472a67f34; Leaving:1 of GFF.  No draft of Dan Bachar's before he marks it ready.
 
 ## Next step
-The file to Dan, then the two commits for main.  Push in bundles.
+The tests of the phones, then push code/sphere-app with "[apk] [iphone]" and read both results.

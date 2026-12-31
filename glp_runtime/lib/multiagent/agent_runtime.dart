@@ -209,6 +209,14 @@ class AgentRuntime {
   /// kept it; null where the agent compiled its program.
   StoredProgram? _ran;
 
+  /// The program that the store keeps, as [initialize] read it; null where it
+  /// keeps none, or none that can be read, and after another is kept.
+  StoredProgram? _keptProgram;
+
+  /// Whether [compiled] passed the loader's checks: by [_verifyCompiled] at
+  /// this start, or at the one at which the store took it ([_checkedBefore]).
+  bool _compiledChecked = false;
+
 
   /// The program the agent runs is a new version the store does not keep yet: an update was taken ([_restoreSaved]), and the new version is kept with the first state saved under it ([save]), so that a state the store holds is always of the program it keeps, or of the one [program] compiles to.
   bool _programToKeep = false;
@@ -480,6 +488,7 @@ class AgentRuntime {
     // save, so "a start that finds the mark set follows a crash" (IGLP
     // 3923073, Persistence, When and Restart).
     final crashed = store != null && await store.loadRunning();
+    await _readKeptProgram(store);
     _setUpProgram();
     if (crashed) {
       await _restartAfterCrash(store, saved);
@@ -614,8 +623,43 @@ class AgentRuntime {
   /// compilation.
   void _setUpProgram() {
     final given = compiled;
-    if (given != null) _verifyCompiled(given, hostsOwn: compiledIsHostsOwn);
+    if (given != null && !_compiledChecked) {
+      if (_checkedBefore(given)) {
+        _log('INIT: the compiled program the host gave is the one the store '
+            'keeps, and was checked before the store took it');
+      } else {
+        _verifyCompiled(given, hostsOwn: compiledIsHostsOwn);
+      }
+      _compiledChecked = true;
+    }
     _setUp(stored: given);
+  }
+
+  /// Read the program that [store] keeps, where the host gave one to compare
+  /// with it.  One that cannot be read is no program here, and the restore
+  /// says so ([_restoreSaved]).
+  Future<void> _readKeptProgram(AgentStateStore? store) async {
+    if (store == null || compiled == null) return;
+    try {
+      final bytes = await store.loadProgram();
+      if (bytes != null) _keptProgram = StoredProgram.fromBytes(bytes);
+    } on Object catch (e) {
+      _log('INIT: the program the store keeps cannot be read: $e');
+    }
+  }
+
+  /// Whether [given] is byte for byte the program that the store keeps.  The
+  /// store takes a program only once it passed the loader's checks
+  /// ([_verifyCompiled]), and it is as safe as the key pair and the state that
+  /// the store keeps, so the checks are not made again.  One with no
+  /// certificate was let through as the host's own, and is checked, and so
+  /// refused, where the host no longer says so.
+  bool _checkedBefore(StoredProgram given) {
+    final kept = _keptProgram;
+    return kept != null &&
+        given.hasProgramOf(kept) &&
+        (compiledIsHostsOwn ||
+            !(given.module!.artefact as Artefact).certificate.isRefused);
   }
 
   /// The loader's first step on the module of a compiled program the host
@@ -690,7 +734,9 @@ class AgentRuntime {
 
     // Use GlpEngine — the ONE way to run GLP programs.
     final engine = GlpEngine(
-        rootSelfGlpPath: rootSelfGlpPath, identity: LayerSigner(network));
+        rootSelfGlpPath: rootSelfGlpPath,
+        identity: LayerSigner(network),
+        rootAtFirstUse: stored != null);
     _engine = engine;
 
     // Enable madGLP mode (creates the MadContext)
@@ -746,7 +792,7 @@ class AgentRuntime {
       _image = CodeImage.fromArtefactBytes(_code!);
       _appModule = engine.appModule;
     }
-    _programIdentity = codeIdentityOf(_image!);
+    _programIdentity = stored?.identity ?? codeIdentityOf(_image!);
 
     _runtime = engine.runtime;
     _runtime!.selfApps = (
@@ -924,9 +970,18 @@ class AgentRuntime {
   /// that is neither [program]'s compilation nor the program the store keeps.
   Future<void> _restoreSaved(AgentStateStore store, Uint8List saved) async {
     final savedUnder = StateReader(saved).programIdentity;
-    final keptBytes = await store.loadProgram();
-    final kept =
-        keptBytes == null ? null : StoredProgram.fromBytes(keptBytes);
+    var kept = _keptProgram;
+    if (kept == null) {
+      final keptBytes = await store.loadProgram();
+      kept = keptBytes == null ? null : StoredProgram.fromBytes(keptBytes);
+    }
+    // The same bytes of code have one identity, which is hashed once.
+    final ran = _ran;
+    final keptIdentity = kept == null
+        ? null
+        : ran != null && ran.hasCodeOf(kept)
+            ? ran.identity
+            : kept.identity;
     // The same program is the same code and the same module: a new version
     // that changes a type and not the code has the code's identity and
     // another module, and is an update, compared by type identity (IGLP,
@@ -935,17 +990,17 @@ class AgentRuntime {
     // program the state was saved under, whose restore then threw on the
     // module (Cloud #10, Code_inbox 2026-11-09 14:39 UTC, point 3).
     final sameModule = kept == null ||
-        !bytesEqual(kept.identity, savedUnder) ||
+        !bytesEqual(keptIdentity!, savedUnder) ||
         (_ran?.hasModuleOf(kept) ?? false) ||
         _sameAppModule(kept.module, _appModule);
     if (bytesEqual(savedUnder, _programIdentity!) && sameModule) {
       _restore(saved);
-      if (kept == null || !bytesEqual(kept.identity, _programIdentity!)) {
+      if (kept == null || !bytesEqual(keptIdentity!, _programIdentity!)) {
         await _keepProgram(store);
       }
       return;
     }
-    if (kept == null || !bytesEqual(kept.identity, savedUnder)) {
+    if (kept == null || !bytesEqual(keptIdentity!, savedUnder)) {
       throw StateError('the saved state is of another program than $program '
           'compiles to, and the store keeps no compiled program it was saved '
           'under: the program counters of its goals index code the agent '
@@ -1095,6 +1150,7 @@ class AgentRuntime {
   /// pair, the compiled program it runs").
   Future<void> _keepProgram(AgentStateStore store) async {
     await store.saveProgram(_programBytes());
+    _keptProgram = null;
     _log('INIT: the store keeps the compiled program the agent runs');
   }
 
@@ -1450,6 +1506,7 @@ class AgentRuntime {
       // step, so the store has the program of its state at every moment.
       if (_programToKeep) {
         await store.saveWithProgram(bytes, _programBytes());
+        _keptProgram = null;
         _programToKeep = false;
       } else {
         await store.save(bytes);
