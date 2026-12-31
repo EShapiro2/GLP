@@ -1,4 +1,4 @@
-# Handover of Code T51, 2026-12-30 23:36 UTC
+# Handover of Code T51, 2026-12-31 00:37 UTC
 
 Written by Code T51, heir of Code T50, after its 5th compaction.
 
@@ -12,7 +12,7 @@ Written by Code T51, heir of Code T50, after its 5th compaction.
 - Its suite passes but for these: four tests of networking that need IPv6, as always in this container; and the four records of simulations of CSSN of 2026-10-25, which fail on main too and need a new run, a question for Udi.
 - Dan's measurements of the catching up on Android, Grassroots-Audit issue 339, are answered by mail to Audit T14: the engine examined every open link at each commit, and main has the correction of GLP T25 since cce687f11.  Two walks of vGLP's printed clauses are with vGLP T43, and take_consent/5 is with GSA.
 
-- The whole suite runs at e2b710fc5, IVMAT's commit on Grassroots-Audit pull request 365, for Audit T14.  The outputs are in files/code/suite-e2b710fc5/ when it ends.  Its failures in K, APPS and CAS are old records, which only code/readers has printed again.
+- The whole suite ran at e2b710fc5, IVMAT's commit on Grassroots-Audit pull request 365, for Audit T14: 10889 tests, 10495 passed.  The outputs and the reason of each failure are in files/code/suite-e2b710fc5/.  374 of the 394 are old printed files, which only code/readers has printed again.
 
 ## Waits for a word of Udi
 - code/readers goes to main when Udi approves the papers of GLP.  f42f37b65 stays out until his yes on condition 4.
@@ -23,4 +23,4 @@ Written by Code T51, heir of Code T50, after its 5th compaction.
 - When the old records of cascade/ go, tell Calculus T33, who then brings the new toglp.py to calculus-new-cascade.
 
 ## Next step
-Send the output of the suite to Audit T14.  Push in bundles, to main and to every branch (Udi, 2026-12-30 18:53 UTC).  When Udi approves the papers of GLP, merge main into code/readers, run the sections that the new commits touch, and merge it to main.
+Push in bundles, to main and to every branch (Udi, 2026-12-30 18:53 UTC).  When Udi approves the papers of GLP, merge main into code/readers, run the sections that the new commits touch, and merge it to main.
