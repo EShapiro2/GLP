@@ -6,7 +6,8 @@ import WebKit
 /// The web view's process: IsoHost's own UI extension.
 @MainActor final class Side: NSObject, WebSide {
   static let it = Side(); var host: HostSide?; var held = [String](); var link: NSXPCConnection?
-  lazy var web = Web(say: { self.say($0) }, tap: { self.host?.tap($0) })
+  var toHost: ((String) -> Void)? // p7's channel, where that is the one in use
+  lazy var web = Web(say: { self.say($0) }, tap: { if let f = self.toHost { f($0) } else { self.host?.tap($0) } })
   func say(_ t: String) { if let host { host.say(t) } else { held.append(t) } }
   nonisolated func accept(_ c: NSXPCConnection) -> Bool {
     nonisolated(unsafe) let c = c
@@ -25,7 +26,11 @@ import WebKit
 
 @main struct WebExtension: AppExtension {
   @AppExtensionPoint.Bind var boundExtensionPoint: AppExtensionPoint { AppExtensionPoint.Identifier(host: "co.bachar.isohost", name: "web") }
-  var configuration: AppExtensionSceneConfiguration {
-    AppExtensionSceneConfiguration(PrimitiveAppExtensionScene(id: "web") { Shown(view: Side.it.web.view) } onConnection: { Side.it.accept($0) })
+  @AppExtensionSceneBuilder var scenes: some AppExtensionScene {
+    PrimitiveAppExtensionScene(id: "web") { Shown(view: Side.it.web.view) } onConnection: { Side.it.accept($0) }
+    PrimitiveAppExtensionScene(id: "split") { Shown(view: Side.it.web.view) } onConnection: { Pages.it.accept($0) }
+    PrimitiveAppExtensionScene(id: "pages") { Shown(view: Pages.it.frame) } onConnection: { Pages.it.accept($0) }
+    PrimitiveAppExtensionScene(id: "plain") { Text("a second scene of pid \(getpid())") } onConnection: { Pages.it.accept($0) }
   }
+  var configuration: AppExtensionSceneConfiguration { AppExtensionSceneConfiguration(scenes) }
 }

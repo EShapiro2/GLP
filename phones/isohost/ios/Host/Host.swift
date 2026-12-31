@@ -81,11 +81,15 @@ struct Screen: View {
         let monitor = try await AppExtensionPoint.Monitor(appExtensionPoint: .web)
         for _ in 0..<50 where monitor.identities.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
         m.add("host extensions \(monitor.identities.map(\.bundleIdentifier)), unapproved \(monitor.state.unapprovedCount), disabled \(monitor.state.disabledCount)")
-        identity = monitor.identities.first
+        identity = monitor.identities.first { $0.bundleIdentifier.hasSuffix(".web") }
       } catch { m.add("host the extension point failed: \(error)") }
       try? await Task.sleep(for: .seconds(30)); m.cookies(); try? await Task.sleep(for: .seconds(2)); m.runControl(); try? await Task.sleep(for: .seconds(8)); m.cookies()
     }
   }
 }
 
-@main struct IsoHost: App { var body: some Scene { WindowGroup { Screen() } } }
+@main struct IsoHost: App { var body: some Scene { WindowGroup {
+  // No argument: p6.  "fetch": p7's pages.  "split": two web views in two extensions.  "twice": one extension shown twice.
+  let a = CommandLine.arguments.dropFirst().first ?? ""
+  if a == "fetch" { PagesScreen() } else if a == "split" || a == "twice" { SplitScreen(twice: a == "twice") } else { Screen() }
+} } }

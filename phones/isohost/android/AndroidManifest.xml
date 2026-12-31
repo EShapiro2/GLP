@@ -6,6 +6,8 @@
     <activity android:name=".Host" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
+    <!-- p7: the App fetches every part of a page for its web view. -->
+    <activity android:name=".Fetch" android:exported="true" android:configChanges="orientation|screenSize" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"/>
     <!-- A1 to A8: the process under test. -->
     <service android:name=".IsoService" android:isolatedProcess="true" android:process=":iso" android:exported="false"/>
     <!-- C2: the control, a second process under the app's own UID. -->

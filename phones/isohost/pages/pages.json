@@ -1,0 +1,8 @@
+[["own", "https://own.isohost.test/own.html"],
+ ["example", "https://example.com/"],
+ ["wikipedia", "https://en.wikipedia.org/wiki/Smartphone"],
+ ["news", "https://www.bbc.com/"],
+ ["app", "https://github.com/flutter/flutter"],
+ ["form", "https://httpbin.org/forms/post"],
+ ["redirect", "https://httpbin.org/redirect-to?status_code=301&url=https%3A%2F%2Fexample.com%2F"],
+ ["missing", "https://httpbin.org/status/404"]]

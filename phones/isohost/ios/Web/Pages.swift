@@ -1,0 +1,82 @@
+import SwiftUI
+import UIKit
+import WebKit
+
+/// The scheme grs: in the web view.  Every request goes to the App, over XPC.
+@MainActor final class AppScheme: NSObject, WKURLSchemeHandler {
+  let host: FetchSide, rewrite: Bool; var live = Set<ObjectIdentifier>(), served = [[Any]]()
+  init(host: FetchSide, rewrite: Bool) { self.host = host; self.rewrite = rewrite }
+  func webView(_ w: WKWebView, start t: any WKURLSchemeTask) {
+    let r = t.request, id = ObjectIdentifier(t), began = Date.now; live.insert(id)
+    var body = r.httpBody
+    if body == nil, let s = r.httpBodyStream { s.open(); var d = Data(), b = [UInt8](repeating: 0, count: 4096); while case let n = s.read(&b, maxLength: 4096), n > 0 { d.append(contentsOf: b.prefix(n)) }; s.close(); body = d }
+    let q = json(["url": r.url!.absoluteString, "method": r.httpMethod ?? "GET", "headers": r.allHTTPHeaderFields ?? [:], "rewrite": rewrite])
+    nonisolated(unsafe) let task = t; let sent = body?.count ?? -1
+    host.fetch(q, body: body) { head, data in DispatchQueue.main.async {
+      let h = object(head), status = h["status"] as? Int ?? 0
+      self.served.append([r.url!.absoluteString, r.httpMethod ?? "GET", status > 0 ? status : "App failed: \(h["error"] ?? "?")", data.count, Int(Date.now.timeIntervalSince(began) * 1000), h["final"] ?? "", sent])
+      guard self.live.remove(id) != nil else { return }
+      if status == 0 { task.didFailWithError(URLError(.cannotLoadFromNetwork)); return }
+      task.didReceive(HTTPURLResponse(url: r.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: h["headers"] as? [String: String])!); task.didReceive(data); task.didFinish()
+    } }
+  }
+  func webView(_ w: WKWebView, stop t: any WKURLSchemeTask) { live.remove(ObjectIdentifier(t)) }
+}
+
+@MainActor final class Pages: NSObject, PageSide, WKNavigationDelegate {
+  static let it = Pages(); let frame = UIView(); var link: NSXPCConnection?, host: FetchSide?
+  var web: WKWebView?, scheme: AppScheme?, finished = 0, failed = [String](), began = Date.now, page = ("", "", ""), done: ((Data, Data) -> Void)?, cpu = 0
+  let secret = UnsafeMutablePointer<UInt8>.allocate(capacity: 32)
+
+  nonisolated func accept(_ c: NSXPCConnection) -> Bool {
+    nonisolated(unsafe) let c = c
+    c.exportedInterface = NSXPCInterface(with: PageSide.self); c.exportedObject = self; c.remoteObjectInterface = NSXPCInterface(with: FetchSide.self); c.resume()
+    DispatchQueue.main.async { self.link = c; self.host = c.remoteObjectProxy as? FetchSide; Side.it.toHost = { self.host?.tapped($0) } }
+    return true
+  }
+  nonisolated func load(mode: String, name: String, url: String, collect: String, reply: @escaping (Data, Data) -> Void) { nonisolated(unsafe) let reply = reply; Task { @MainActor in await self.show(mode, name, url, collect, reply) } }
+  func show(_ mode: String, _ name: String, _ url: String, _ collect: String, _ reply: @escaping (Data, Data) -> Void) async {
+    let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent()
+    scheme = AppScheme(host: host!, rewrite: mode == "rewrite"); c.setURLSchemeHandler(scheme, forURLScheme: "grs")
+    if mode != "direct" {
+      do { let l = try await WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "shut", encodedContentRuleList: "[" + (["^https?:"] + (mode == "shut-ws" ? ["^wss?:"] : [])).map { #"{"trigger":{"url-filter":"\#($0)"},"action":{"type":"block"}}"# }.joined(separator: ",") + "]"); c.userContentController.add(l!) }
+      catch { reply(json(["error": "the network was not shut: \(error)"]), Data()); return }
+    }
+    web?.removeFromSuperview(); let w = WKWebView(frame: frame.bounds, configuration: c); w.autoresizingMask = [.flexibleWidth, .flexibleHeight]; w.navigationDelegate = self; frame.addSubview(w); web = w
+    finished = 0; failed = []; page = (mode, name, collect); done = reply; began = .now; cpu = usage().0
+    let own = name == "own"; w.load(URLRequest(url: URL(string: mode == "direct" && !own ? url : url.replacingOccurrences(of: "https://", with: "grs://", options: .anchored))!))
+    DispatchQueue.main.asyncAfter(deadline: .now() + 35) { if self.web === w { self.end() } }
+  }
+  func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+    guard w === web else { return }; finished += 1
+    if page.1 == "form" && finished == 1 { w.evaluateJavaScript("document.querySelector('[name=custname]').value='dummy name';document.querySelector('[name=comments]').value='dummy comment';document.querySelector('form').submit();0"); return }
+    DispatchQueue.main.asyncAfter(deadline: .now() + (page.1 == "own" ? 9 : 5)) { if self.web === w { self.end() } }
+  }
+  func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { failed.append("\(e)") }
+  func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { failed.append("not begun: \(e)"); if w === web { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if self.web === w { self.end() } } } }
+  func end() {
+    guard let reply = done, let w = web else { return }; done = nil; let took = Int(Date.now.timeIntervalSince(began) * 1000), u = usage()
+    w.evaluateJavaScript(page.2) { v, e in
+      var o = object(Data(((v as? String) ?? "{}").utf8)); o["mode"] = self.page.0; o["page"] = self.page.1; o["finished"] = self.finished; o["failed"] = self.failed; o["took"] = took; o["served"] = self.scheme!.served; o["extension cpu"] = u.0 - self.cpu; o["extension memory"] = u.1
+      if let e { o["collect failed"] = "\(e)" }
+      w.takeSnapshot(with: nil) { i, _ in reply(json(o), i?.jpegData(compressionQuality: 0.6) ?? Data()) }
+    }
+  }
+
+  nonisolated func describe(reply: @escaping (Data) -> Void) { nonisolated(unsafe) let reply = reply; DispatchQueue.main.async {
+    let id = Bundle.main.bundleIdentifier!; _ = SecRandomCopyBytes(kSecRandomDefault, 32, self.secret)
+    let f = URL.documentsDirectory.appending(path: "secret.txt"); try? FileManager.default.createDirectory(at: .documentsDirectory, withIntermediateDirectories: true); let wrote = (try? Data("file of \(id)".utf8).write(to: f)) != nil
+    let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: id, kSecAttrAccount as String: "secret"]
+    SecItemDelete(q as CFDictionary); var add = q; add[kSecValueData as String] = Data("key of \(id)".utf8); add[kSecReturnAttributes as String] = true; var r: CFTypeRef?; let s = SecItemAdd(add as CFDictionary, &r)
+    let c = HTTPCookie(properties: [.domain: "isohost.test", .path: "/", .name: "who", .value: id, .expires: Date.now + 86400])!
+    Side.it.web.view.configuration.websiteDataStore.httpCookieStore.setCookie(c) {
+      reply(json(["id": id, "pid": Int(getpid()), "dir": NSHomeDirectory(), "file": f.path, "wrote": wrote, "service": id, "group": (r as? [String: Any])?[kSecAttrAccessGroup as String] as? String ?? "?", "keychain add": Int(s), "address": String(UInt(bitPattern: self.secret), radix: 16)]))
+    }
+  } }
+  nonisolated func reach(_ other: Data, reply: @escaping (String) -> Void) { nonisolated(unsafe) let reply = reply; DispatchQueue.main.async {
+    let o = object(other); var lines = [String]()
+    probe(pid: Int32(o["pid"] as! Int), file: o["file"] as! String, dir: o["dir"] as! String, service: o["service"] as! String, group: o["group"] as! String, address: UInt64(o["address"] as! String, radix: 16)!) { lines.append($0) }
+    reply(lines.joined(separator: "\n"))
+  } }
+  nonisolated func cookies(reply: @escaping (String) -> Void) { nonisolated(unsafe) let reply = reply; DispatchQueue.main.async { Side.it.web.view.configuration.websiteDataStore.httpCookieStore.getAllCookies { reply("\($0.map { "\($0.name)=\($0.value)" })") } } }
+}
