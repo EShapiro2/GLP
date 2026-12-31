@@ -192,6 +192,7 @@ Word nobody: Nobody is near yet.
 Word you: you
 Word new: Something new
 Word no value: There is no value for ... now.
+Word no value next: That is not a move of chess here. Look at the board again.
 Word menu: more
 Word back: back
 Word next: next
