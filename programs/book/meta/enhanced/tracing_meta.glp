@@ -8,14 +8,23 @@
 %% in the program. Each reduction is recorded as the trace node
 %% t(I, Time, SubTrace).
 
-procedure run(_?, _).
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal)
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+
+Trace ::= true ; (Trace, Trace) ; t(Integer, Integer, Trace).
+
+procedure run(Goal?, Trace).
 run(true, true).                                               % halt
 run((A, B), (TA?, TB?)) :- run(A?, TA), run(B?, TB).           % fork
 run(A, t(I?, Time?, TB?)) :- known(A?) |                       % reduce
     now(Time), reduce(A?, B, I), run(B?, TB).
 
 %% Object program: merge, with clause serial numbers
-procedure reduce(_?, _, Integer).
+procedure reduce(Goal?, Goal, Integer).
+reduce(true, true, 0).
+reduce((A, B), (A?, B?), 0).
 reduce(merge([X|Xs], Ys, [X?|Zs?]), merge(Xs?, Ys?, Zs), 1).
 reduce(merge(Xs, [Y|Ys], [Y?|Zs?]), merge(Xs?, Ys?, Zs), 2).
 reduce(merge([], [], []), true, 3).

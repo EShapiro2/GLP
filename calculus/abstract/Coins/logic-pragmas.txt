@@ -1,0 +1,16 @@
+Coins
+Coins inherits from Notes.
+A *coin* is a note that is a unit of its issuer's debt. An *Alice-coin* is a coin issued by Alice.
+Alice, Bob and Carol are parties, Sum a number, Carol possibly Alice or Bob.
+1. ■ Pay issuer: Alice may pay the issuer Bob Sum Bob-coins, provided Alice knows Bob.
+2. ■ Redeem: Alice may redeem a Bob-coin against a Carol-coin, provided Alice knows Bob and Alice knows Carol.
+3. ○ Pricing. Alice will price her offerings in Alice-coins and accept them in payment at those prices.
+4. ■ Ask: Alice may ask Bob for issuers, provided Alice knows Bob. Name issuer: Bob names Carol to Alice, provided Bob has Alice's request for issuers, Alice holds a Bob-coin and Bob holds a Carol-coin.
+Logic pragmas.
+Vocabulary: y has x's request for issuers = asked_issuers(y,x); x has named z to y = named_issuer(x,z,y); x holds n y-coins = note(x,y,coin,n); z holds n w-coins in escrow from x for y on k = escrow_note(z,w,coin,x,y,k,n).
+x holds a y-coin: x holds 1 y-coins.
+After x pays the issuer y n y-coins: no longer x holds n y-coins and y holds n y-coins.
+After x redeems a y-coin against a z-coin: no longer x holds a y-coin, y holds a y-coin, no longer y holds a z-coin, x holds a z-coin and x knows z.
+After x asks y for issuers, which requires that y does not have x's request for issuers: y has x's request for issuers.
+After x names z to y, which requires that x has not named z to y: x has named z to y and y knows z.
+Counted: x holds n y-coins; z holds n w-coins in escrow from x for y on k.

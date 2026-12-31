@@ -352,7 +352,7 @@ changes_each([X|Xs], T, H, Ds, I0, [clause(changes, [in(T?), in(var('M_')), out(
     ls_at(H?, X?, Hx), changes_at(Hx?, Ds?, Cs), at_agent(X?, Xs?, Gs), changes_each(Xs?, T?, H?, Ds?, I0?, Is).
 
 %% --- Volitions --------------------------------------------------------------
-%% A volition is the agents of an act and the literals of its head.  Its rows: a row for each literal, with its agent and its arguments, and one for each agent that is in no literal; the acts whose rows have the same signs and predicates are a class.  A row has its predicate and its sign.
+%% A volition is the agents of an act and the literals of its head.  Its rows: a row for each literal, with its agent and its arguments, and one for each agent that is in no literal; the acts of one implication whose rows have the same signs and predicates are a class, since a volition has the implication of its act.  A row has its predicate and its sign.
 PRow    ::= row(Constant, Constant, XTerms).
 PRows   ::= [] ; [PRow | PRows].
 PRowss  ::= [] ; [PRows | PRowss].
@@ -386,8 +386,8 @@ PSig    ::= sig(XNames, Constant).
 PSigs   ::= [] ; [PSig | PSigs].
 procedure vols(PActs?, PSigs?, PVols).
 vols([], _, []).
-vols([pact(F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of))|As], Sg, [vol(C?, pact(F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?)), Rw?)|Ws?]) :- ground(F?), ground(H?), ground(Ag?), ground(Sg?) |
-    rows_of(H?, Ag?, R1), signature(R1?, S), lit_rows(H?, [], Rw), string_two(F?, F1, F2), class_of(Sg?, S?, F1?, F2?, Sg?, C, S1), vols(As?, S1?, Ws).
+vols([pact(F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of))|As], Sg, [vol(C?, pact(F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?)), Rw?)|Ws?]) :- ground(I?), ground(F?), ground(H?), ground(Ag?), ground(Sg?) |
+    vol_first(I?, M), rows_of(H?, Ag?, R1), signature(R1?, S), lit_rows(H?, [], Rw), string_two(F?, F1, F2), class_of(Sg?, [M?|S?], F1?, F2?, Sg?, C, S1), vols(As?, S1?, Ws).
 procedure class_of(PSigs?, XNames?, Constant?, Constant?, PSigs?, Constant, PSigs).
 class_of([], S, F, G, Sg, F?, [sig(S?, G?)|Sg?]).
 class_of([sig(T, C)|_], S, _, _, Sg, C?, Sg?) :- T? =?= S? | true.

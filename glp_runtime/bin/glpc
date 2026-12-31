@@ -17,6 +17,10 @@ cd "$RUNTIME_DIR"
 EXE="bin/glp_repl_exe"
 if [ ! -f "$EXE" ] || [ -n "$(find lib bin -name '*.dart' -newer "$EXE" 2>/dev/null | head -1)" ]; then
   echo "[glpc] rebuilding $EXE (sources changed)..." >&2
-  dart compile exe bin/glp_repl.dart -o "$EXE" >/dev/null
+  # Built beside and moved into place, so that a glpc that runs, or builds, at
+  # the same time is not disturbed ("Text file busy").
+  trap 'rm -f "$EXE.$$"' EXIT
+  dart compile exe bin/glp_repl.dart -o "$EXE.$$" >/dev/null
+  mv -f "$EXE.$$" "$EXE"
 fi
 exec "$EXE" "$@"

@@ -1,0 +1,1 @@
+scene([actor(alice,is_person,[clock(1),undertakes_it,press('Shelve',[],[atlas]),press('Acquaint',[],[bob]),press('Lend',[bob,atlas],[3]),lacks_button('Lend'),press('Lend',[bob,atlas],[4])]),actor(bob,is_person,[clock(1),undertakes_it,say(digital_acquaintance_1,yes),say(digital_library_2,yes),press('Return',[atlas,alice],[]),say(digital_library_2,no)])]).

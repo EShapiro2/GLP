@@ -1,0 +1,7 @@
+Friendship
+Interface pragmas.
+Look: 🤝, social
+Friends: Alice counts Bob as a friend.
+Befriend: Alice [Befriend]
+  Bob: Alice asks to be your friend.
+Unfriend: Alice [Unfriend]

@@ -10,7 +10,7 @@
 %   Therefore NarrowReq is NOT <: WideReq.
 
 NarrowResp ::= ok.
-WideResp ::= ok ; error(_).
+WideResp ::= ok ; error(Term).
 
 NarrowReq ::= query(NarrowResp?).
 WideReq ::= query(WideResp?).

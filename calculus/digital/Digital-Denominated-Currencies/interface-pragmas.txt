@@ -1,0 +1,28 @@
+Digital Denominated Currencies
+Interface pragmas.
+Look: 💱, money
+Issue denominated bond: Alice [Issue denominated bond] <amount> <denomination> <maturity>
+Swap, Redeem, Escrow: Alice [Swap] <amount given> <amount wanted> <type wanted>
+  Bob: Alice asks to swap coins or bonds with you.
+  Alice [Redeem]
+  Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>
+  Alice [Deposit] <amount> <condition>
+  Carol: Alice asks to deposit coins or bonds with you.
+  Alice [Deposit own coins] <amount> <condition>
+  Carol: Alice asks to deposit her own coins with you.
+  Alice [Deposit with the issuer] <amount> <condition>
+  Carol: Alice asks to deposit your coins with you.
+  Alice [Deposit more] <amount> <condition>
+  Carol: Alice asks to deposit more coins with you.
+  Alice [Deposit own bonds] <amount> <condition>
+  Carol: Alice asks to deposit her own bonds with you.
+  Alice [Deposit bond with the issuer] <amount> <condition>
+  Carol: Alice asks to deposit your bonds with you.
+  Alice [Deposit bond more] <amount> <condition>
+  Carol: Alice asks to deposit more bonds with you.
+  Carol [Release] <amount>
+  Bob: Carol asks to release coins or bonds to you.
+  Carol [Return] <amount>
+  Alice: Carol asks to return coins or bonds to you.
+Accept: Alice [Accept] <limit> [Accept by bond] <limit>
+Pay accepted coins: Alice [Pay accepted coins] [Pay own accepted coins] [Pay accepted coins to the issuer]

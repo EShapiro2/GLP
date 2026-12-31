@@ -332,51 +332,53 @@
    ]
   },
   "first": {
-   "phrase": "b is the first position",
+   "phrase": "x sees that the first position is b",
    "vars": [
+    "x",
     "b"
    ]
   },
   "follows": {
-   "phrase": "v is the legality of c after b",
+   "phrase": "x sees that c is legal after b",
    "vars": [
-    "v",
+    "x",
     "c",
     "b"
    ]
   },
   "side": {
-   "phrase": "s is the side to move of b",
+   "phrase": "x sees that the side to move of b is s",
    "vars": [
-    "s",
-    "b"
+    "x",
+    "b",
+    "s"
    ]
   },
   "mate": {
-   "phrase": "v is the mate of b",
+   "phrase": "x sees that the side to move of b is checkmated",
    "vars": [
-    "v",
+    "x",
     "b"
    ]
   },
   "draw": {
-   "phrase": "v is the draw of b",
+   "phrase": "x sees that b may be claimed drawn",
    "vars": [
-    "v",
+    "x",
     "b"
    ]
   },
   "autodraw": {
-   "phrase": "v is the automatic draw of b",
+   "phrase": "x sees that b ends the game drawn",
    "vars": [
-    "v",
+    "x",
     "b"
    ]
   },
   "mature": {
-   "phrase": "v is the maturity of b",
+   "phrase": "x sees that both have moved before b",
    "vars": [
-    "v",
+    "x",
     "b"
    ]
   },
@@ -957,7 +959,7 @@
      "kind": "action",
      "schema": "time",
      "button": "Time",
-     "sentence": "Alice may claim Game against Bob on time at Board of Day",
+     "sentence": "Alice may claim Game against Bob on time at Board of Day with Limit days a move",
      "then": null,
      "thenIt": null,
      "me": 1,

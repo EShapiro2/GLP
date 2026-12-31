@@ -1,0 +1,2 @@
+Chat strengthens Groups: holds
+Chat restricts it (Groups): holds

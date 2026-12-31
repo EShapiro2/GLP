@@ -7,7 +7,7 @@ procedure drops(Nets?).
 drops([]).
 drops([_|Os]) :- drops(Os?).
 procedure fifth(Shows?, Integer?, Inputs, Shows).
-fifth(Sh, 0, [net(msg(bob, hello))|In?], Sh?) :- arrives_no_more(In).
+fifth(Sh, 0, [net(msg(z, hello(bob)))|In?], Sh?) :- arrives_no_more(In).
 fifth([read(_, report(_))|Sh], N, In?, Sh1?) :- N? > 0 | N1 := N? - 1, fifth(Sh?, N1?, In, Sh1).
 fifth([_|Sh], N, In?, Sh1?) :- otherwise | fifth(Sh?, N?, In, Sh1).
 %% The network input stream stays open.

@@ -1,0 +1,471 @@
+/// A Grassroots Sphere App: one agent whose program is that of a sphere, all
+/// its contracts compiled together by IVMAT's compiler (IVMAT, Section 8 and
+/// Appendix B; programs/vglp/cva/platform/sphere.sh), in place of the
+/// Grassroots App's `programs/social/graph/core`.  There is no mini-app, no
+/// store and no invitation to a program (Udi, 2026-12-31 07:21 UTC).
+///
+/// The host is the app's own [SuperAppHost], given the program and the first
+/// act; what the program tells the person it tells as terms, which
+/// [SphereView] keeps and sphere_screen.dart draws; nothing is drawn by the
+/// bridge.
+///
+/// The person's acts, each a ground term: the first `sphere(Me, Kind, Known,
+/// Services)`; then `undertakes`, `presses(Name, Shown, Fields)`,
+/// `cancels(Vol)`, `answers(Asked, YesNo)`, `open_place`, `close_place`, and `chooses(Key)`, by which the holder of a new phone
+/// chooses the person who creates its agent.  What the program tells:
+/// `me(Key, Kind)`, `look(Icon, Colours)`, `asks_to_undertake(Texts)`,
+/// `place(open)` or `place(closed)`, `chose(Key)`,
+/// `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
+/// tells them again after a restart, on the runtime's `refresh`
+/// (programs/vglp/cva/platform/sphere.glp.txt).
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/glp_network.dart';
+import 'package:glp_runtime/multiagent/stored_program.dart';
+import 'package:glp_runtime/runtime/terms.dart' as rt;
+
+import 'isolate_protocol.dart' show runtimeTermOf, screenTermOf;
+import 'superapp_host.dart';
+import 'ui_runtime/manifest.dart';
+import 'ui_runtime/term.dart';
+
+/// The kind of an agent whose person holds the phone, and of a ward's.
+const String isPerson = 'is_person', isOperated = 'is_operated';
+
+/// The first act of a sphere's person.
+rt.Term sphereFirstAct(
+        String me, String kind, List<String> known, List<Service> services) =>
+    runtimeTermOf(GStruct('sphere', [
+      GAtom(me),
+      GAtom(kind),
+      GList([for (final k in known) GAtom(k)]),
+      GList([
+        for (final s in services)
+          GStruct(s.kind.name, [GAtom(s.key), GAtom(s.address)]),
+      ]),
+    ]));
+
+/// The host of the program of a sphere at [program], which runs [compiled],
+/// the same program compiled at the build of the app, where it is given (IGLP,
+/// Implementation Notes, "Boot").
+SuperAppHost sphereHost({
+  required String agentId,
+  required String program,
+  required String rootSelfGlpPath,
+  required GlpNetwork network,
+  required String kind,
+  List<String> known = const [],
+  List<Service> services = const [],
+  AgentStateStore? stateStore,
+  Application? installedApp,
+  StoredProgram? compiled,
+}) =>
+    SuperAppHost(
+      agentId: agentId,
+      program: program,
+      rootSelfGlpPath: rootSelfGlpPath,
+      network: network,
+      manifest: const Manifest(title: 'Sphere', panels: [], activity: []),
+      services: services,
+      firstAct: (me) => sphereFirstAct(me, kind, known, services),
+      stateStore: stateStore,
+      installedApp: installedApp,
+      compiled: compiled,
+    );
+
+/// A word of a phrase: text, or a value shown.
+class SphereWord {
+  final String? text;
+  final GTerm? value;
+  const SphereWord.text(this.text) : value = null;
+  const SphereWord.value(this.value) : text = null;
+}
+
+/// A field of a button: its name, where its value comes from (`met`,
+/// `agent`, `created`, `new_phone` or `value`), and its type.
+typedef SphereField = ({String name, String from, String type});
+
+/// A button that the screen offers.
+class SphereButton {
+  final String contract, name, title;
+  final List<({String name, GTerm value})> shown;
+  final List<SphereField> fields;
+
+  /// Whether the act only ends something, where the program says it.
+  final bool? ends;
+  const SphereButton(
+      this.contract, this.name, this.title, this.shown, this.fields,
+      [this.ends]);
+}
+
+/// An open question: the term that names it, and its words.
+typedef SphereQuestion = ({GTerm asked, List<SphereWord> words});
+
+/// A list of the sphere: its contract, its name and its rows.
+typedef SphereList = ({
+  String contract,
+  String name,
+  List<List<SphereWord>> rows
+});
+
+/// The screen of the program (app.glp.txt, `Screen`).
+class SphereScreenTerm {
+  final bool undertaken;
+  final List<SphereButton> buttons;
+
+  /// The volitions that wait, each as the program wrote it.
+  final List<GTerm> waiting;
+  final List<GTerm> declined, refused;
+  final List<SphereQuestion> questions;
+  final Map<String, String> names;
+  final List<SphereList> lists;
+
+  /// The keys that a field may take: of the phones near, of the agents in the
+  /// state, and of the new phones whose holder chose the owner.
+  final List<String> near, known, newPhones;
+
+  /// Whether the state says that its agent is a child.
+  final bool isChild;
+  const SphereScreenTerm({
+    this.isChild = false,
+    this.undertaken = false,
+    this.buttons = const [],
+    this.waiting = const [],
+    this.declined = const [],
+    this.refused = const [],
+    this.questions = const [],
+    this.names = const {},
+    this.lists = const [],
+    this.near = const [],
+    this.known = const [],
+    this.newPhones = const [],
+  });
+
+  /// Reads `screen(...)`; a part that is not of its form is left out, so that
+  /// one the program adds stops nothing.
+  factory SphereScreenTerm.of(GStruct s) {
+    GTerm at(int i) => i < s.args.length ? s.args[i] : const GList([]);
+    final menus = switch (at(11)) {
+      GStruct(functor: 'menus', args: final a) => [
+          for (final m in a) [for (final k in _items(m)) textOf(k)]
+        ],
+      _ => const <List<String>>[],
+    };
+    List<String> menu(int i) => i < menus.length ? menus[i] : const [];
+    return SphereScreenTerm(
+      isChild: _items(at(1)).any((r) =>
+          r is GStruct && r.functor == 'rel' && textOf(r.args.first) == 'child'
+              && _items(r.args.last).isNotEmpty),
+      undertaken: textOf(at(0)) == 'yes',
+      buttons: [
+        for (final b in _items(at(2)))
+          if (b case GStruct(functor: 'button', args: [final c, final n, final t, final sh, final fs, ...final more]))
+            SphereButton(textOf(c), textOf(n), textOf(t), [
+              for (final v in _items(sh))
+                if (v case GStruct(functor: 'named', args: [final x, final v]))
+                  (name: textOf(x), value: v),
+            ], [
+              for (final f in _items(fs))
+                if (f case GStruct(functor: 'fld', args: [final x, final o, final ty]))
+                  (name: textOf(x), from: textOf(o), type: textOf(ty)),
+            ], more.isEmpty ? null : textOf(more.first) == 'ends'),
+      ],
+      waiting: _items(at(3)),
+      declined: _items(at(4)),
+      refused: _items(at(5)),
+      questions: [
+        for (final q in _items(at(6)))
+          if (q case GStruct(functor: 'open_q', args: [final a, _, final ws]))
+            (asked: a, words: _words(ws)),
+      ],
+      names: {
+        for (final n in _items(at(8)))
+          if (n case GStruct(functor: 'named', args: [final k, final v]))
+            textOf(k): textOf(v),
+      },
+      lists: [
+        for (final l in _items(at(10)))
+          if (l case GStruct(functor: 'listed', args: [final c, final n, final rows]))
+            (
+              contract: textOf(c),
+              name: textOf(n),
+              rows: [for (final r in _items(rows)) _words(r)]
+            ),
+      ],
+      near: menu(0),
+      known: menu(1),
+      newPhones: menu(2),
+    );
+  }
+}
+
+List<GTerm> _items(GTerm t) => switch (t) {
+      GList(:final items) => items,
+      _ => const [],
+    };
+
+List<SphereWord> _words(GTerm t) => [
+      for (final w in _items(t))
+        if (w case GStruct(functor: 'word', args: [final c]))
+          SphereWord.text(textOf(c))
+        else if (w case GStruct(functor: 'shown', args: [final v]))
+          SphereWord.value(v),
+    ];
+
+/// A constant as its text.
+String textOf(GTerm t) => switch (t) {
+      GAtom(:final name) => name,
+      GString(:final value) => value,
+      GInt(:final value) => '$value',
+      GReal(:final value) => '$value',
+      _ => displayText(t),
+    };
+
+/// The text of a contract that the person is asked to undertake.
+typedef SphereText = ({String name, List<String> lines});
+
+/// What the program told its person last, for the screen to draw, and the
+/// person's acts.
+class SphereView extends ChangeNotifier {
+  /// The owner's key.
+  final String me;
+
+  /// Hands an act of the person to the agent.
+  final Future<void> Function(GTerm act) send;
+  SphereView({required this.me, required this.send});
+
+  String icon = '', family = '';
+  List<SphereText> texts = const [];
+
+  /// Whether the place is open: closed until the program tells of it.
+  bool placeOpen = false;
+  SphereScreenTerm? screen;
+
+  /// The kind of the agent, and whom the holder of its new phone chose.
+  String kind = isPerson;
+  String? chosen;
+
+  /// Whether this is a new phone whose agent is not created yet.
+  bool get isNew => kind != isPerson && !child;
+
+  /// What the program says it cannot do, until the next act.
+  String? notice;
+
+  /// The act that waits for the program's answer, by its key, since when.
+  String? busy;
+  DateTime? _since;
+
+  /// How long each act took until the screen changed, the newest last.
+  final List<({String act, Duration took})> times = [];
+
+  /// A term that the program told the person.
+  void handle(GTerm t) {
+    switch (t) {
+      case GStruct(functor: 'me', args: [_, final k]):
+        kind = textOf(k);
+      case GStruct(functor: 'chose', args: [final k]):
+        chosen = textOf(k);
+        _answered();
+      case GStruct(functor: 'look', args: [final i, final f]):
+        icon = textOf(i);
+        family = textOf(f);
+      case GStruct(functor: 'asks_to_undertake', args: [final ts]):
+        texts = [
+          for (final x in _items(ts))
+            if (x case GStruct(functor: 'text', args: [final n, final ls]))
+              (name: textOf(n), lines: [for (final l in _items(ls)) textOf(l)]),
+        ];
+      case GStruct(functor: 'place', args: [final p]):
+        placeOpen = textOf(p) == 'open';
+        _answered();
+      case GStruct(functor: 'no_value', args: [_, final x]):
+        notice = 'There is no value for ${textOf(x)} now.';
+        _answered();
+      case final GStruct s when s.functor == 'screens' && s.args.length == 1:
+        if (s.args.single case final GStruct screen) {
+          final now = this.screen = SphereScreenTerm.of(screen);
+          final waiting = {for (final v in now.waiting) formatTerm(v)};
+          _titles.removeWhere((k, _) => !waiting.contains(k));
+          final pressed = _pressed;
+          if (pressed != null) {
+            for (final v in waiting) {
+              _titles.putIfAbsent(v, () => pressed);
+            }
+          }
+          _pressed = null;
+          _answered();
+        }
+      default:
+        return;
+    }
+    notifyListeners();
+  }
+
+  void _answered() {
+    final act = busy, since = _since;
+    if (act != null && since != null) {
+      times.add((act: act, took: DateTime.now().difference(since)));
+      if (times.length > 200) times.removeAt(0);
+    }
+    busy = null;
+    _since = null;
+  }
+
+  Future<void> _act(String key, GTerm act) {
+    notice = null;
+    busy = key;
+    _since = DateTime.now();
+    notifyListeners();
+    // An act that changes nothing is answered by no screen: once the agent
+    // took it, the button is free again.
+    return send(act).whenComplete(() {
+      if (busy != key) return;
+      _answered();
+      notifyListeners();
+    });
+  }
+
+  Future<void> undertake() => _act('undertake', const GAtom('undertakes'));
+
+  /// Presses [b] with the values of its fields, in turn.
+  Future<void> press(SphereButton b, List<GTerm> values) {
+    _pressed = b.title;
+    return _act(
+        keyOf(b),
+        GStruct('presses', [
+          GAtom(b.name),
+          GList([for (final v in b.shown) v.value]),
+          GList(values),
+        ]));
+  }
+
+  Future<void> cancel(GTerm vol) => _act(formatTerm(vol), GStruct('cancels', [vol]));
+
+  Future<void> answer(SphereQuestion q, bool yes) => _act(formatTerm(q.asked),
+      GStruct('answers', [q.asked, GAtom(yes ? 'yes' : 'no')]));
+
+  Future<void> place({required bool open}) =>
+      _act('place', GAtom(open ? 'open_place' : 'close_place'));
+
+  /// The holder of a new phone chooses the person who creates its agent.
+  Future<void> choose(String key) =>
+      _act('chooses', GStruct('chooses', [GAtom(key)]));
+
+  /// What the person reads for a value: "you" for the owner, an agent's name,
+  /// or the first digits of its key.
+  String show(GTerm v) {
+    final t = textOf(v);
+    if (t == me) return 'you';
+    final n = screen?.names[t];
+    if (n != null && n.isNotEmpty) return n;
+    return digits(t);
+  }
+
+  /// The first digits of a key, by which two persons know their phones.
+  static String digits(String t) =>
+      isKey(t) ? '${t.substring(0, 4)} ${t.substring(4, 8)}' : t;
+
+  /// Whether the owner of the phone is a child, a ward whom another operates,
+  /// by the words of the state.
+  bool get child => screen?.isChild ?? false;
+
+  /// Whether [t] is an agent, and whether it has a name.
+  bool isAgent(String t) =>
+      isKey(t) ||
+      (screen?.known.contains(t) ?? false) ||
+      (screen?.near.contains(t) ?? false) ||
+      (screen?.names.containsKey(t) ?? false);
+  bool isNamed(String t) =>
+      !isKey(t) || (screen?.names[t]?.isNotEmpty ?? false);
+
+  /// The title of the button that the person pressed for a volition that waits.
+  /// The screen names a volition by its act alone, so this is the act pressed
+  /// last before the volition was first there.
+  final Map<String, String> _titles = {};
+  String? _pressed;
+  String? titleOf(GTerm vol) => _titles[formatTerm(vol)];
+
+  /// Whether [t] is the key of an agent.
+  static bool isKey(String t) => RegExp(r'^[0-9a-f]{64}$').hasMatch(t);
+
+  static String keyOf(SphereButton b) =>
+      '${b.name} ${b.shown.map((v) => formatTerm(v.value)).join(' ')}';
+}
+
+/// Connects [view] to the program of [host].
+SphereView sphereView(SuperAppHost host) {
+  final view = SphereView(
+      me: host.key, send: (act) => host.act(runtimeTermOf(act)));
+  final told = host.onUserOutput;
+  host.onUserOutput = (term) {
+    told?.call(term);
+    view.handle(screenTermOf(term));
+  };
+  return view;
+}
+
+/// A tab of the sphere: the list that it is of, and its icon.
+typedef SphereTab = ({String name, String icon});
+
+/// What the sphere's own file, `sphere.txt`, says of its app: the name and
+/// the icon, the tabs in their order, `Tabs: Children 🧒, Friends 🤝`, and on
+/// which tab a button stands that no person or thing on the screen leads to,
+/// `On Groups: Create, Child create`; and the agent, not a person, that a new
+/// phone may be of, `New phone: child`.  The program reads the contracts there
+/// (programs/vglp/cva/platform/sphere.sh).
+class SphereFile {
+  final String name, icon;
+  final List<SphereTab> tabs;
+  final Map<String, List<String>> on;
+  final String? newPhone;
+  const SphereFile(
+      {this.name = '',
+      this.icon = '',
+      this.tabs = const [],
+      this.on = const {},
+      this.newPhone});
+
+  factory SphereFile.parse(String text) {
+    var name = '', icon = '';
+    var tabs = <SphereTab>[];
+    final on = <String, List<String>>{};
+    String? newPhone;
+    for (final line in text.split('\n')) {
+      final colon = line.indexOf(':');
+      if (colon < 0) continue;
+      final key = line.substring(0, colon).trim();
+      final value = line.substring(colon + 1).trim();
+      final parts = [
+        for (final p in value.split(','))
+          if (p.trim().isNotEmpty) p.trim()
+      ];
+      if (key == 'Name') {
+        name = value;
+      } else if (key == 'Icon') {
+        icon = value;
+      } else if (key == 'Tabs') {
+        tabs = [
+          for (final p in parts)
+            if (p.lastIndexOf(' ') case final i when i > 0)
+              (name: p.substring(0, i), icon: p.substring(i + 1))
+            else
+              (name: p, icon: '')
+        ];
+      } else if (key == 'New phone') {
+        newPhone = value;
+      } else if (key.startsWith('On ')) {
+        on[key.substring(3)] = parts;
+      }
+    }
+    return SphereFile(
+        name: name, icon: icon, tabs: tabs, on: on, newPhone: newPhone);
+  }
+
+  /// The tab on which a button of the title [title] stands, or none.
+  String? tabOf(String title) => on.entries
+      .where((e) => e.value.contains(title))
+      .map((e) => e.key)
+      .firstOrNull;
+}

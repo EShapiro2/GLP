@@ -6,8 +6,9 @@ programs/gce/lib/Library.txt	1
 programs/gce/stay/Stays.txt	1
 programs/gce/warnings/Warnings.txt	1
 programs/gm/Gossip.txt	1
+programs/gm/Lending.txt	1
 programs/gm/Promoted-Gossip.txt	1
-programs/gm/Tennis-Courts.txt	1
+programs/gm/Tennis-Courts.txt	2
 programs/go/Backed-Community-Bank.txt	1
 programs/go/Commercial-Bank.txt	1
 programs/go/Community-Market.txt	1

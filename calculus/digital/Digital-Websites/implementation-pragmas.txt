@@ -1,0 +1,7 @@
+Digital Websites
+Implementation pragmas.
+Open: a computable predicate, first_homepage(Alice, Page): Page is the public page with the text "Alice's homepage", with Alice named by her key, which the app shows by her name; Alice's app writes it and she signs it.  Its algorithm is first_homepage of programs/vglp/cva/algorithms/websites.glp.
+Pages: a computable predicate, empty_path(Alice, Path): Path is the empty path.  Its algorithm is empty_path of the same file.
+Given by the app: Page of Publish, by signed_page from <page>.
+Given by the app: Page of Supersede, by new_version from <page>.
+Given by the app: Page of Supersede homepage, by new_homepage from <page>.

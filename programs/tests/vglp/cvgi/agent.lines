@@ -1,5 +1,5 @@
 Before = []
-After = [own(c_vote(e(alice, 1, 1)), votes_unwilling(e(alice, 1, 1), by_hand(z, alice)))]
+After = [own(c_vote(e(alice, 1, 1)), votes_unwilling(e(alice, 1, 1), by_hand(cart, z, alice)))]
 First = [greeting(bob)]
 Second = []
 Times = [times(vol(c, [bob], []), 2)]

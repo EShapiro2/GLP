@@ -1,4 +1,4 @@
-C          commute yes; return yes; recover same
+C          commute yes; return yes; recover equivalent
 names: 0 names of two kinds neither of which is under the other
 1 contracts, 0 with a fault
 --- sasx/C.txt
@@ -14,3 +14,4 @@ C:1. ■ Forget: Alice may forget, provided Alice knows someone.
 --- adopt.py --tree C: exit 0
 C: compiled; printed flat.txt, full-contract.txt, full-pragmas.txt, full-schemas.txt, relations.txt, schemas.txt, term.glp.txt
 C.glp: contract_named(c, ...
+origins_named(c, [origin(forget, ['C'])]).

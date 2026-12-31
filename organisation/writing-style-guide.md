@@ -34,6 +34,7 @@ A message Udi sends in his name is his.  Write the fewest sentences that name wh
 - Short, direct statements mixed with longer explanatory sentences; a complex idea is broken into separate sentences.
 - Foundation first: the principle, then its implications; observation, challenge, proposed solution, specification.  A paper concludes with broader implications or future work.
 - His constructions: "Here we present..."; "Thus", "Hence", "Therefore"; "We note that..."; "One may conceive of..."; "Contrast this with...".
+- A sentence follows from the one before it, and says so where the reader must know it: Hence, Thus, Therefore, since.  A row of facts with no reason between them is not an explanation.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
 
 ## 3. How Definitions Are Introduced
 
@@ -72,7 +73,7 @@ A complex concept is enumerated with (\ia), (\ib), (\ic), in parallel structure,
 - **NEVER do the minimal fix if it is not the correct one.  ALWAYS do the correct fix.**
 - **NEVER introduce fluff.  ALWAYS remove fluff.**
 - **NEVER use "the author" (singular).**  Always "the authors": the singular leaks single authorship in a double-blind submission.
-- **NEVER use gloss.**  Do not follow a term or statement with a restatement of it in different words.  Either the term stands, or the term needs fixing.
+- **NEVER use gloss.**  Do not follow a term or statement with a restatement of it in different words.  Either the term stands, or the term needs fixing.  One exception: the sentence after a hard definition, in Section 12.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
 
 ## 9. Synthesis
 
@@ -111,6 +112,10 @@ Joined into Sections 1 to 8 on 2026-12-14.
 - 🔴 **Mathematical text never forward-references a definition.**  Move the earlier-needed material earlier; no "(defined below)" and no forward `\ref`.
 - 🔴 A term is marked `\temph` once, in the definition that defines it; a definition that uses a term defined elsewhere writes it plain.  Use `\temph` only for defined terms inside definitions; everywhere else, use `\emph`.
 - 🔴 A definition states what the thing is and nothing else: no repetition, no explanation, no consequence.
+- A definition has about 60 words, a formula counted as one word.  It defines one notion, or a few that belong together, as "Oblivious, Interactive, Grassroots".  A definition of more than 140 words is broken into several, unless it lists the transactions of one transition system.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
+- Before a definition or a theorem, one sentence says why the paper needs it, as "To define the notion formally we employ the notion of projection."  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
+- If one line says what the paper proves, that line is the theorem.  The steps of its proof are lemmas, and its cases are corollaries.  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
+- After a hard definition, one sentence outside its box may say it in words, as Udi's "Namely, a federation graph is fully-defined by its members' subgraphs."  (Udi, 2026-12-30 06:35 UTC, "yes", in Papers Grassroots)
 
 ## 13. Mathematical Self-Containment
 
@@ -355,14 +360,14 @@ Why: a supposition that restates a definition's hypothesis at length; name the d
 Source: Udi, 2026-11-27 14:08 UTC, to vGLP #27: "Claudese, note it and try again"; the right text, 14:14 UTC, "yes"; reported by vGLP #27.
 
 Wrong: If the answer is yes, the question waits only while a question with priority over α, answered yes, is pending at q, or while q is blocked, and both end as for the start.
-Right: If q answers yes, its question waits while q has a question with priority over α answered yes pending, or q is blocked.  Such a question is of an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q comes to be blocked again only finitely often.
+Right: If q answers yes, its question waits while q has a question with priority over α answered yes pending, or q is blocked.  Such a question belongs to an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q becomes blocked again only finitely often.
 Why: two conditions and a conclusion by analogy in one sentence; say each fact, and why it holds, in its own sentence.
-Source: Udi, 2026-11-27 14:20 and 14:22 UTC, to vGLP #27, reported by vGLP #27.
+Source: Udi, 2026-11-27 14:20 and 14:22 UTC, to vGLP #27, reported by vGLP #27.  Two phrases of the right text are changed by claudese.md 46 and 47 (Udi, 2026-12-30 06:35 UTC, "yes").
 
 Wrong: Both end, as they do for the start.
-Right: Such a question is of an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q comes to be blocked again only finitely often.
+Right: Such a question belongs to an attempt that is not stuck, so it closes at q.  An attempt that blocks q closes at q, as shown above, and q becomes blocked again only finitely often.
 Why: "as they do for X" points at an analogy in place of the fact; state the fact and its reason.
-Source: Udi, 2026-11-27 14:21 and 14:22 UTC, to vGLP #27, reported by vGLP #27.
+Source: Udi, 2026-11-27 14:21 and 14:22 UTC, to vGLP #27, reported by vGLP #27.  Two phrases of the right text are changed by claudese.md 46 and 47 (Udi, 2026-12-30 06:35 UTC, "yes").
 
 Wrong: with H' and B' sets of well-typed literals and Q' a set of agents of its literals, any of the three empty.
 Right: with H' and B' sets of well-typed literals and Q' a set of agents of its literals; any of the three may be empty.

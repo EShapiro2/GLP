@@ -1,30 +1,36 @@
 % Tennis Courts: the contract, the one copy, its owner's.
 % Owner: GM (Udi, 2026-11-18, approving the recommendation, reported by the coordinator).
 % Paper: GM, Grassroots Matching, in preparation (EShapiro2/GM-Grassroots-Matching), which prints it in its box.
-% Last changed: 2026-11-29, GM T1: Book in the Logic pragmas requires that the slot has no partner (Udi, 2026-11-29 20:05 UTC, "yes" to item 7 of MonotonicGC docs/marked-contracts-2026-11-29-monotonic3.md at da13efa, reported by Monotonic #3); before, 2026-11-25, GM: Book records Carol as the partner, Cancel ends it, Withdraw added (Audit #137), Partner added (Audit #137, PR 162); before, 2026-11-18, written from the paper at GM main 794a6a2; first line as Udi approved it, 2026-11-18, on the Calculus's recommendation; the Logic pragmas are the Calculus's, in calculus/contracts; no Interface pragmas yet.
+% Last changed: 2026-12-30, GM T5: the app makes the meeting key and the post, by the Interface pragmas and the Implementation pragmas (the IVMAT paper, branch revision at c424c48, Appendix B, "Buttons"); before, 2026-12-30, GM T4: in the Logic pragmas the club is Orga and the court is Res, as in Booking:1, since the additions of a citation have the names of the act cited (the Calculus, Definition Full text, item 3; Lean Paper T2, 2026-12-30 02:17 UTC), as on GLP branch calculus-citations of Calculus T32; before, 2026-12-29, GM T4: the labels of Book are in the order of its text (Appendix B of the IVMAT paper, approved by Udi, 2026-12-29 22:17 UTC; vGLP T42, 22:36 UTC); before, the same day, GM T4: the Logic pragmas are those of the spheres, GLP branch spheres at ac65ec503, where Club sees the bound of bookings, as in Booking (Calculus T32, 2df1b8fcf); before, the same day, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: in the Logic pragmas a booking is also Carol's, and it ends by the act Cancel partner of Tennis Courts:2, which has no guard, since an act changes the state of its participants only (the Calculus; Calculus T32, 2026-12-29 16:18 UTC); the line "Renaming of Booking" is deleted, since the Calculus has no such line, and a court is a resource (Calculus T32, 2026-12-29 16:39 UTC); the conditions are written with "not" and "any" (the Calculus, Section 2.1; Calculus T32, 16:49 UTC); before, the same day, GM T4: the clause Organisation ward acquaint is deleted, since Guardians:4 has its effect, and Book and Partner have "provided Alice knows Carol" in their text (Udi, 2026-12-29 12:14 UTC, "yes to all", reported by Maths #50; Calculus record item 343); the act Withdraw is named "Withdraw as partner" (Udi, 2026-12-19 15:30 UTC, reported by Maths #37); before, 2026-12-28, GM T4: Book and Partner in the Logic pragmas require that Alice knows Carol, by W7 of the Calculus (Udi, 2026-12-28 18:24 UTC, reported by Maths #50; Calculus record item 331); before, 2026-11-29, GM T1: Book in the Logic pragmas requires that the slot has no partner (Udi, 2026-11-29 20:05 UTC, "yes" to item 7 of MonotonicGC docs/marked-contracts-2026-11-29-monotonic3.md at da13efa, reported by Monotonic #3); before, 2026-11-25, GM: Book records Carol as the partner, Cancel ends it, Withdraw added (Audit #137), Partner added (Audit #137, PR 162); before, 2026-11-18, written from the paper at GM main 794a6a2; first line as Udi approved it, 2026-11-18, on the Calculus's recommendation; the Logic pragmas are the Calculus's, in calculus/contracts; no Interface pragmas yet.
 Tennis Courts
 Tennis Courts inherits from Booking and Partners.
 The activity is tennis, the place is a *club*, an organisation that has a fixed number of courts, and the time is a slot.
 A booking is of the one who books and of a *partner*, and counts among the outstanding bookings of each.
 Alice and Carol are persons, Club a club, Court a court, Slot a slot.
-1. ■ Book: Booking:1, by Alice and Carol jointly, each a participant of the Club with fewer outstanding bookings than the bound; Carol is the partner of the booking.
-2. ■ Organisation and ward. Organisation ward acquaint: Club, an organisation, and Wendy, a ward, may jointly come to know each other.
-3. ■ Cancel: Booking:2; the cancel frees the slot and ends the partner's part in the booking.
-4. ■ Withdraw: Carol may withdraw as the partner of a booking, which stays the booking of the one who booked.
-5. ■ Partner: Alice and Carol may jointly make Carol the partner of a booking of Alice that has no partner, Carol a participant of the Club with fewer outstanding bookings than the bound; so a partner is replaced, the old one withdrawing, while the slot stays booked.
+1. ■ Book: Booking:1, by Alice and Carol jointly, each a participant of the Club with fewer outstanding bookings than the bound, provided Alice knows Carol; Carol is the partner of the booking.
+2. ■ Cancel: Booking:2; the cancel frees the slot and ends the partner's part in the booking.
+3. ■ Withdraw as partner: Carol may withdraw as the partner of a booking, which stays the booking of the one who booked.
+4. ■ Partner: Alice and Carol may jointly make Carol the partner of a booking of Alice that has no partner, Carol a participant of the Club with fewer outstanding bookings than the bound, provided Alice knows Carol. So a partner is replaced, the old one withdrawing, while the slot stays booked.
 Logic pragmas
-Tennis Courts unites Booking and Partners, and extends and augments the union.
+Tennis Courts inherits from Booking and Partners.
 The activity is tennis, the place is a *club*, an organisation that has a fixed number of courts, and the time is a slot.
 A booking is of the one who books and of a *partner*, and counts among the outstanding bookings of each.
-Alice and Carol are persons, Club an organisation, Court a court, Slot a slot.
-1. ■ Book: Booking:1, only if Carol is a participant of Club, Club has Carol as a participant, Carol has fewer outstanding bookings in Club than the bound and Club has Slot of Court partnered by no one, with the consent of Carol, and then Club has Slot of Court partnered by Carol.
-2. ■ Organisation and ward. Organisation ward acquaint: Club and Wendy may jointly come to know each other, provided Club is an organisation, Club has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.
-3. ■ Cancel: Booking:2, and then Club has Slot of Court partnered by no one.
-4. ■ Withdraw: Carol may withdraw from Slot of Court in Club.
-5. ■ Partner: Alice and Carol may jointly partner Slot of Court in Club, provided Club has Slot of Court booked by Alice, Club has Slot of Court partnered by no one, Carol is a participant of Club, Club has Carol as a participant and Carol has fewer outstanding bookings in Club than the bound.
+Alice and Carol are persons, Orga an organisation, Res a resource, Slot a slot.
+1. ■ Book: Booking:1, only if Alice knows Carol, Carol is a participant of Orga, Orga has Carol as a participant, Orga sees that Carol has fewer outstanding bookings than the bound and Orga does not have Slot of Res partnered by any, with the consent of Carol, and then Orga has Slot of Res partnered by Carol and Carol has a booking of Slot of Res in Orga.
+2. ■ Cancel: Booking:2. Cancel partner: Carol withdraws from Slot of Res in Orga, provided Orga does not have Slot of Res booked by any.
+3. ■ Withdraw as partner: Carol may withdraw from Slot of Res in Orga.
+4. ■ Partner: Alice and Carol may jointly partner Slot of Res in Orga, provided Alice has a booking of Slot of Res in Orga, Orga has Slot of Res booked by Alice, Orga does not have Slot of Res partnered by any, Alice knows Carol, Carol is a participant of Orga, Orga has Carol as a participant and Orga sees that Carol has fewer outstanding bookings than the bound.
 Logic pragmas.
-Renaming of Booking: a court for a resource.
 Vocabulary: z has s of r partnered by x = partnered(z,r,s,x).
-After x and y come to know each other: x and y know each other.
-After x withdraws from s of r in z: no longer z has s of r partnered by x.
-After x and y partner s of r in z: z has s of r partnered by y.
+After x withdraws from s of r in z: no longer z has s of r partnered by x and no longer x has a booking of s of r in z.
+After x and y partner s of r in z: z has s of r partnered by y and y has a booking of s of r in z.
+Interface pragmas
+Look: 🎾, sharing
+Book: Alice [Book] <slot> <court>
+  Carol: Alice asks you to partner her booking.
+Cancel: Alice [Cancel]
+Withdraw as partner: Carol [Withdraw as partner]
+Partner: Alice [Partner]
+  Carol: Alice asks you to partner her booking.
+Implementation pragmas
+Given by the app: Post of Post, by new_tennis_plan from <rendezvous server> <club> <slot> <who you are> <whom you seek>.

@@ -1,0 +1,552 @@
+#!/usr/bin/env python3
+"""syntax.py [NAME ...] --- the verdict of the Calculus on each contract: syntactically grassroots, or the conditions of
+Definition Syntax (the Calculus, Section 2.1) that its implications fail.  Run from the top of a tree of the tools, after
+tools/gcsas.py (sas/, sasx/); calculus/tools/spheres.py --tree D writes one for each sphere.
+
+    python3 tools/syntax.py            every contract of sasx/, a line each, and the count
+    python3 tools/syntax.py NAME ...   the contracts named
+
+The implications of a contract are its expanded schemas (sasx/, the full text: Definition Full text), each with its
+origin, the label before its name.  The checks, by the names of the paper:
+
+    W1 Head        each head literal is of a primitive predicate; no x:phi(x) of a reflexive phi; no deletion of a
+                   persistent predicate ('Persistent: ...' of the Logic pragmas)
+    W2 Deletion    the body has x:s for each literal ~x:s of the head
+    W3 Functional  for a head atom x:phi(t..., v) of a functional phi ('Functional: ...'), no other atom of phi at x in
+                   the head, and ~x:phi(t..., _) in the body or the head if the implication does not create x; and no two
+                   head atoms, or negations of two, of a counted phi at one agent that may be of one count
+    W4 Computable  no computable atom has an anonymous variable, and a derived atom, 'x points beyond y if x points to z
+                   and x is further from z than from y' of the Logic pragmas, has one only in a place that a primitive
+                   atom of its clause has (the Calculus at 75ecfe1; Udi, 2026-12-28 20:28 UTC)
+    W5 No guard    with no guard, each agent has a literal in the head, and the act changes a local state: the head has an
+                   atom x:s with not x:s' in the body, s an instance of s', or it has no longer x:s with x:s in the body
+                   and no atom at x that has a common instance with s; in this case s has no anonymous variable if its
+                   predicate is reflexive or counted (the Calculus at 7055551; Udi, 2026-12-29 21:57 UTC, file 113)
+    W6 Guard       with a guard, no variable of the head is of a recursive type, as 'Seals a list of signatures' of the names line
+    W7 Initiator   an agent x, in Q if Q is not empty, such that each other universally quantified variable is given by
+                   x, given defined inductively: a variable of a primitive body atom of x; x in Q, a variable of the head
+                   that is not an agent variable, or that the implication creates, or that is an agent of an introductory
+                   implication that the implication is or augments; and the last argument of a functional computable body
+                   atom of x whose other variables are given by x
+    Q              each guard is an agent of the implication, the agent of one of its literals
+    W8 Provenance  each agent variable of a head atom is an agent or occurs in a primitive body atom
+    W9 Volition    the graph of the agents, u to v where v occurs in a primitive body atom of u, is connected, or each of
+                   its components has a guard or an agent that the implication creates
+    C1             the head of each implication has only predicates of the contract
+    C2             it declares person and k = 0, or it does not and k >= 1; the tools read a contract with a first
+                   line as k >= 1, and one with none (Identity) as declaring person
+    C3             an introductory implication is the implication of its origin, and in the origin of no other implication of the contract
+    C4             no head has a literal of person; a head atom x:undertake(t) is in an implication with guards, x is
+                   not a guard, and t is of the type contract (the Calculus at f0fa5f1)
+    R5             an agent that undertakes by an act it neither guards nor is created by is not a person
+
+A contract of which these hold is well-formed.  It is syntactically grassroots if it or one of its supercontracts has an
+introductory implication (the Calculus at 95d3e0f, Section 2.1; Udi 2026-12-20 20:35 UTC, for his retrospective
+approval).  Its supercontracts are those its first line names as 'N is a subcontract of A.', theirs, and those of each
+contract it inherits from (Definition Full text, item 5).
+
+Read as the paper's Section 5.3 has the implemented language: a role in place of a guard, 'deciders(Wendy)', guards for
+the agent it names; a guard that is a ward is a guard; 'no one' in a place of an effect, an argument '_' of a head
+literal, ends a fact for every agent, and W2 and W8 are not read of it.  The computable predicates are those of numbers
+and those that 'Computable:' names; of them sum, product and those that 'Functional:' names are functional, the value
+last.  A text of the owners of today may have a fact of numbers with no agent and its value first.  A primitive body atom of x is a body atom x:s, and x occurs in it.  The agent variables of an
+implication are its agents, the names that are the agent of a literal of some implication of the contract, and the
+names of a kind of agent in the names line.
+"""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, 'tools')
+import names as NM
+import gcsas
+import toglp
+
+NUM = {'le', 'ge', 'gt', 'lt', 'eq', 'ne', 'sum', 'product', 'difference', 'today', 'author'}    # numbers and constraints, computable (supplied.py)
+WILDS = ('_', gcsas.WILD)
+
+
+def pragma_preds(w, n, word):
+    """The predicates of the phrases of a pragma 'Functional: s, ...' or 'Persistent: s, ...' of n and of the contracts
+    it is written from (the Calculus, Section 2.2)."""
+    out = set()
+    lex = w.lexicon(n)
+    norm = lambda t: re.sub(r'[ ,]+', ' ', t).strip()
+    for c in [n] + [x for x in w.known if x != n]:
+        p = os.path.join('gr', NM.file_of(c) + '.txt')
+        if not os.path.exists(p):
+            continue
+        for l in open(p, encoding='utf-8'):
+            if l.startswith(word + ': '):
+                for t in re.split(r'; |, (?!for [a-z](?:[;,.]|$))(?=[a-z])', l[len(word) + 2:].rstrip().rstrip('.')):
+                    out |= {pr for tt, pr, a in lex.basic if norm(tt) == norm(t)}
+    return out
+
+
+def is_var(x):
+    return re.fullmatch(gcsas.NAME, x) is not None and x not in WILDS
+
+
+def VS(l):
+    """The variables of a literal, those inside a compound term, 'bond(Day)', among them."""
+    return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[A-Z][A-Za-z0-9]*", a) if is_var(x)}
+
+
+FUNCTIONAL = {'today', 'sum', 'product', 'difference'}    # computable and functional: the value, the first argument as the tools write it
+
+
+def check(n, w):
+    lex = w.lexicon(n)
+    comp = lex.env_preds() | lex.env_preds('fn') | NUM
+    refl = lex.refl_preds()
+    der = lex.der_clauses()
+    func, pers, cntd = (pragma_preds(w, n, k) for k in ('Functional', 'Persistent', 'Counted'))
+    own = {p for t, p, a in lex.basic} | {p for t, p, a in lex.roles} | {'person'}
+    acts = [e for e in toglp.schemas(n, agents=True) if e['kind'] == 'act']
+    # a name with no kind in the names lines that is no agent is a constant the contract names, as the role Arbiter or
+    # the currency Dollar, as toglp.py writes the term (val(C))
+    values, _, kinds = toglp.values_of(n, set(), set(), set())
+    ag = toglp.agents_of(acts, values)
+    ak = {'person'} | {k for x in ag for k in kinds.get(x, ())}
+    ag = ag | {x for x, ks in kinds.items() if ks & ak}
+    consts = {a.lstrip('*#') for e in acts for l in e['head'] + e['body'] for a in l[2]
+              if re.fullmatch(gcsas.NAME, a.lstrip('*#')) and a.lstrip('*#') not in kinds and a.lstrip('*#') not in ag}
+    vs = lambda l: VS(l) - consts
+    star = lambda ls: [(l[0], l[1], tuple(x.lstrip('*') for x in l[2])) for l in ls]     # '*Sum', a number of notes, is the variable Sum
+    for e in acts:
+        e['counts'] = [l for l in e['head'] if l[2] and l[2][-1][:1] == '*']     # the head literals of a counted predicate, its number last
+        e['head'], e['body'] = star(e['head']), star(e['body'])
+    # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
+    # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
+    agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and (l[1] not in comp or gcsas.number_of_agent(l)) and is_var(l[2][0])} | {x for x in ag if is_var(x)}
+    faults = clause_faults(der, comp)
+    intro = []
+    for e in acts:
+        lab = '%s %s' % (e['label'], e['name'])
+        H, B = e['head'], e['body']
+        counts = e['counts']
+        Q = []
+        for g in e['guards']:
+            m = re.match(r'^\w+\((\w+)[,)]', g)          # a role in place of a guard, 'deciders(Wendy)' or 'deciders(Wendy,-Bob)', guards for the agent it names
+            Q.append(m.group(1) if m else g)
+        for l in H + B:          # a term is a variable, a constant or a compound term (Definition Syntax): '<D', fewer than D persons, is none
+            if any(re.match(r'[<>]', x) for x in l[2]):
+                faults.append('%s: Syntax, %s(%s) counts atoms, and no literal does' % (lab, l[1], ','.join(l[2])))
+        prim = lambda l: l[1] not in comp and l[1] not in der
+        agents = {l[2][0] for l in H + B if l[2] and is_var(l[2][0]) and (prim(l) or gcsas.number_of_agent(l) or l[1] not in NUM and l[2][0] in agentnames)} | set(Q)     # x of each literal x:s, s primitive or computable (Definition Syntax); a computable atom whose first argument is no agent, as one of numbers or of a deal, is of the initiator (given_by)
+        created = {x for x in agents if Q and x not in Q and not any(x in l[2] for l in B)}
+        bpos = [l for l in B if not l[0] and prim(l)]          # primitive body atoms
+        allvars = {x for l in H + B for x in vs(l)} | set(Q)
+        fcomp = func & comp           # 'Functional:' of a computable phrase: a functional computable predicate, its value last (the Calculus at 218883b)
+        fnc = FUNCTIONAL | lex.env_preds('fn') | fcomp
+        value = lambda l: (l[2][-1:], l[2][:-1]) if l[1] == 'today' or l[1] in fcomp or gcsas.number_of_agent(l) else (l[2][:1], l[2][1:])     # the tools write the value first, 'n is m plus k = sum(n,m,k)' (gcsas.py ARITH), 'Functions: n is the root of m', and today(x,t) last
+        # W1
+        for l in H:
+            if l[1] in comp:
+                faults.append('%s: W1, %s is computable' % (lab, l[1]))
+            if l[1] in der:
+                faults.append('%s: W1, %s is derived' % (lab, l[1]))
+            if l[1] in refl and len(l[2]) == 2 and l[2][0] == l[2][1]:
+                faults.append('%s: W1, %s(%s) of a reflexive predicate' % (lab, l[1], ','.join(l[2])))
+            if l[0] and l[1] in pers:
+                faults.append('%s: W1, deletes %s, which is persistent' % (lab, l[1]))
+        # W2
+        for l in H:
+            if l[0] and not any(x in WILDS for x in l[2]) and (False, l[1], l[2]) not in B:
+                faults.append('%s: W2, deletes %s(%s), which the body does not require' % (lab, l[1], ','.join(l[2])))
+        # W3
+        for l in H:
+            if not l[0] and l[1] in func - comp:
+                key = l[2][:-1]
+                if any(m is not l and not m[0] and m[1] == l[1] and m[2][0] == l[2][0] for m in H):
+                    faults.append('%s: W3, two head atoms of %s at %s' % (lab, l[1], l[2][0]))
+                if l[2][0] not in created and not any(b[0] and b[1] == l[1] and b[2][:-1] == key and b[2][-1] in WILDS for b in B + H):
+                    faults.append('%s: W3, neither the body nor the head has that no %s(%s, _) holds' % (lab, l[1], ','.join(key)))
+        for i, l in enumerate(counts):
+            for m in counts[:i]:
+                if l[:2] == m[:2] and l[2][0] == m[2][0] and match(l[2][1:-1], m[2][1:-1], lambda x: is_var(x) and x not in consts, True):
+                    faults.append('%s: W3, two %s of %s at %s that may be of one count: %s and %s' % (lab, 'negated atoms' if l[0] else 'head atoms', l[1], l[2][0], ','.join(m[2][1:]), ','.join(l[2][1:])))
+        # W4 (the Calculus at 23b9990)
+        for l in H + B:
+            if l[1] in comp and any(a in WILDS for a in l[2]):
+                faults.append('%s: W4, %s(%s) is computable and has an anonymous variable' % (lab, l[1], ','.join(l[2])))
+            if l[1] in der:
+                cp = {x for b in der[l[1]][1] if b[1] not in comp for x in cvars(b)}
+                for a, x in zip(l[2], der[l[1]][0]):
+                    if a in WILDS and x not in cp:
+                        faults.append('%s: W4, %s(%s) has an anonymous variable for %s, which is in no primitive atom of its clause' % (lab, l[1], ','.join(l[2]), x))
+        # Q: each guard is an agent of the implication (Definition Syntax: 'its guards are the set Q of agents of C')
+        subj = {l[2][0] for l in H + B if l[2] and (prim(l) or gcsas.number_of_agent(l) or l[1] in fcomp or l[1] in der) and is_var(l[2][0])}
+        for g in Q:
+            if g not in subj:
+                faults.append('%s: Q, the guard %s is the agent of no literal' % (lab, g))
+        # W5
+        if not Q:
+            for x in agents:
+                if not any(l[2] and l[2][0] == x for l in H):
+                    faults.append('%s: W5, no guard, and %s has no literal in the head' % (lab, x))
+            if not changes(H, B, prim, lambda x: is_var(x) and x not in consts, refl | cntd):
+                faults.append('%s: W5, no guard, and the act may change no local state' % lab)
+        # W6
+        if Q:
+            for x in sorted({x for l in H for x in vs(l)}):
+                for k in sorted(k for k in kinds.get(x, ()) if k.startswith('list of ')):     # each other type of the contracts has neither recursion nor parameters, an answer type
+                    faults.append('%s: W6, a guard, and %s of the head is a %s, a recursive type' % (lab, x, k))
+        # W7
+        def given(x):
+            return given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agents | agentnames, created)
+
+        def missing(x):
+            return sorted(y for y in allvars if y != x and y not in given(x))
+        cands = Q if Q else sorted(agents)
+        if cands and not any(not missing(x) for x in cands):
+            faults.append('%s: W7, no initiator: %s' % (lab, '; '.join('%s is not given %s' % (x, ', '.join(missing(x))) for x in cands)))
+        elif not cands:
+            faults.append('%s: W7, no initiator: no agent' % lab)
+        # W8
+        bvars = {x for l in bpos for x in vs(l)}
+        for l in H:
+            for x in vs((l[0], l[1], l[2][1:])):
+                if x in agentnames and x not in agents and x not in bvars:
+                    faults.append('%s: W8, %s of a head atom is no agent and in no primitive body atom' % (lab, x))
+        # W9
+        adj = {x: set() for x in agents}
+        for l in bpos:
+            if l[2] and l[2][0] in adj:
+                for y in vs((l[0], l[1], l[2][1:])):
+                    if y in adj and y != l[2][0]:
+                        adj[l[2][0]].add(y)
+                        adj[y].add(l[2][0])
+        seen, comps = set(), []
+        for x in sorted(agents):
+            if x not in seen:
+                st, c = [x], set()
+                while st:
+                    y = st.pop()
+                    if y not in c:
+                        c.add(y)
+                        st.extend(adj[y] - c)
+                seen |= c
+                comps.append(c)
+        if len(comps) > 1:
+            for c in comps:
+                if not (c & set(Q)) and not (c & created):
+                    faults.append('%s: W9, %s has no guard and no agent it creates' % (lab, ' and '.join(sorted(c))))
+        # C1, C4, R5 (the Calculus, record item 283): a head atom p:undertake(t), persistent, in an implication with
+        # guards; if p neither guards the act nor is created by it, p is not a person
+        for l in H:
+            if l[1] == 'person':
+                faults.append('%s: C4, the head has person' % lab)
+            elif l[1] == 'undertake':
+                if l[0]:
+                    faults.append('%s: W1, deletes undertake, which is persistent' % lab)
+                if not Q:
+                    faults.append('%s: C4, undertake in the head of an implication with no guards' % lab)
+                p_ = l[2][0] if l[2] else None
+                if p_ in [g for g in e['guards'] if not re.match(r'^\w+\(', g)]:     # the Calculus at f0fa5f1, C4: x not a guard, so a person undertakes only by an implied undertaking; a role, 'deciders(Wendy)', guards for those it lists, not for Wendy
+                    faults.append('%s: C4, %s undertakes and guards the act' % (lab, p_))
+                t_ = l[2][1] if len(l[2]) > 1 else None
+                if t_ is not None and 'contract' not in kinds.get(t_, ()):     # C4 and S1: t of the type contract
+                    faults.append('%s: C4, %s of undertake is not of the type contract' % (lab, t_))
+                if p_ not in Q and p_ not in created and 'person' in kinds.get(p_, ()):
+                    faults.append('%s: R5, %s undertakes by an act it neither guards nor is created by, and is a person' % (lab, p_))
+            elif l[1] not in own:
+                faults.append('%s: C1, the head has %s, no predicate of the contract' % (lab, l[1]))
+        # introductory: two agents, both guards, body x:person, y:person, head atoms only, each naming the other
+        if len(Q) == 2 and set(Q) == agents and sorted(B) == sorted([(False, 'person', (x,)) for x in Q]) \
+                and all(not l[0] for l in H) and all(Q[1 - Q.index(l[2][0])] in l[2] for l in H):
+            intro.append(e)
+    INTRO[n] = bool(intro)
+    faults += c3([(e['label'], e['name']) for e in acts], [acts.index(i) for i in intro])
+    return list(dict.fromkeys(faults))
+
+
+def c3(acts, intro):
+    """C3 of an introductory implication, of the indices intro of acts, each its label and its name.  A label is the clause
+    of the origin, and with '+' the clauses of its additions: so an introductory act with additions is not its origin."""
+    faults = []
+    for i in intro:
+        org, more = acts[i][0].split('+')[0], '+' in acts[i][0]
+        if more:
+            faults.append('C3: the introductory %s %s has additions, and is not its origin' % acts[i])
+        for j, (lab, name) in enumerate(acts):
+            if j != i and org in lab.split('+'):
+                faults.append('C3: %s %s has the origin of the introductory %s' % (lab, name, org))
+    return faults
+
+
+INTRO = {}     # contract -> it has an introductory implication
+
+
+def supercontracts(w, n, seen=None):
+    """The supercontracts of n: those its first line names as 'N is a subcontract of A.', theirs, and those of each
+    contract it inherits from (the Calculus at 95d3e0f: a subcontract of a subcontract of a contract is a subcontract
+    of it; Definition Full text, item 5)."""
+    seen = set() if seen is None else seen
+    if n in seen:
+        return set()
+    seen.add(n)
+    _, first, parents, _, _ = gcsas.read_sas(w, n)
+    out = set(gcsas.supers(n, first))
+    for s in list(out):
+        out |= supercontracts(w, s, seen)
+    for p in parents:
+        out |= supercontracts(w, p, seen)
+    return out
+
+
+def introductory(w, n):
+    """n has an introductory implication."""
+    if n not in INTRO:
+        try:
+            check(n, w)
+        except gcsas.Err:
+            INTRO[n] = False
+    return INTRO[n]
+
+
+def grassroots(w, n):
+    """The fault of a well-formed n that is not syntactically grassroots, or None."""
+    if introductory(w, n) or any(introductory(w, s) for s in supercontracts(w, n)):
+        return None
+    return 'not syntactically grassroots: no introductory implication in it or in a supercontract'
+
+
+def introduced(Q, H, B):
+    """The agents of the introductory implications that the implication (Q, H, B) is or augments (Definition Syntax,
+    'Introduction'): each two guards x and y with x:person and y:person in the body and, in the head, an atom of x that
+    has y or an atom of y that has x.  The introductory implication has those head atoms, the two body atoms and the two
+    guards, so the head, the body and the guards of (Q, H, B) include its own, and neither creates x or y."""
+    out = set()
+    for x in Q:
+        for y in Q:
+            if x != y and (False, 'person', (x,)) in B and (False, 'person', (y,)) in B \
+                    and any(not l[0] and l[2] and l[2][0] == x and y in l[2][1:] for l in H):
+                out |= {x, y}
+    return out
+
+
+def parts(t):
+    """A term as its functor and its arguments: 'bond(Day)' is ('bond', ['Day']), and a word is (word, None)."""
+    m = re.fullmatch(r'(\w+)\((.*)\)', t)
+    if not m:
+        return t, None
+    out, d, b = [], 0, ''
+    for c in m.group(2):
+        d += (c == '(') - (c == ')')
+        if c == ',' and not d:
+            out, b = out + [b.strip()], ''
+        else:
+            b += c
+    return m.group(1), out + [b.strip()]
+
+
+def match(ts, us, isvar, both):
+    """The terms ts are the terms us with a term in place of each anonymous variable, a named variable being itself (IVMAT
+    T3, 2026-12-29 14:47 UTC: x:p(A) <- not x:p(C) may change no state); or, with both, ts and us have a common instance,
+    the variables of the two taken apart."""
+    env, fresh = {}, [0]
+
+    def name(t, side):
+        if t in WILDS:
+            fresh[0] += 1
+            return ('_', fresh[0])
+        return (side, t)
+
+    def walk(v):
+        while v in env:
+            v = env[v]
+        return v
+
+    def go(a, sa, b, sb):
+        va = (isvar(a) or a in WILDS) and (both or sa == 'u')
+        vb = both and isvar(b) or b in WILDS
+        x, y = name(a, sa) if va else None, name(b, sb) if vb else None
+        x, y = walk(x) if x else ('t', a, sa), walk(y) if y else ('t', b, sb)
+        if x == y:
+            return True
+        if x[0] != 't':
+            env[x] = y
+            return True
+        if y[0] != 't':
+            env[y] = x
+            return True
+        (f, k), (g, l) = parts(x[1]), parts(y[1])
+        return f == g and (k is None) == (l is None) and (k is None or len(k) == len(l) and all(go(p, x[2], q, y[2]) for p, q in zip(k, l)))
+    return len(ts) == len(us) and all(go(t, 'l', u, 'u') for t, u in zip(ts, us))     # 't' marks a term that is no variable (Code T50, 2026-12-29 20:13 UTC)
+
+
+def changes(H, B, prim, isvar, whole=()):
+    """The second condition of W5: a ground instance whose body holds changes the local state of an agent x.  A literal
+    of a predicate of whole, those reflexive or counted, removes an atom for sure only if it has no anonymous variable."""
+    for n, p, a in H:
+        if not n and any(b[0] and prim(b) and b[1] == p and b[2][:1] == a[:1] and match(a[1:], b[2][1:], isvar, False) for b in B):
+            return True
+        if n and not (p in whole and any(x in WILDS for x in a)) and (False, p, a) in B and not any(not h[0] and h[1] == p and h[2][:1] == a[:1] and match(a[1:], h[2][1:], isvar, True) for h in H):
+            return True
+    return False
+
+
+def cvars(l):
+    """The variables of a literal of a clause: the places of a phrase, lower-case letters, those of a term among them."""
+    return {x for a in l[2] for x in re.findall(r"(?<![A-Za-z0-9_'])[a-z](?![A-Za-z0-9_'(])", a)}
+
+
+def clause_faults(der, comp):
+    """The faults of the clauses x:p(x1, ..., xk) <- x:s1, ..., x:sn of the derived predicates (the Calculus at 75ecfe1,
+    Definition Syntax, 'Predicates and types'; Udi, 2026-12-28 20:28 UTC): x, x1, ..., xk are different variables; the
+    body has atoms only, of primitive and computable predicates, each of the agent x; no computable one has an anonymous
+    variable; and each variable that is not x or one of x1, ..., xk is in a primitive atom.  A fact of numbers has no
+    agent in its atom as the tools write it, and is of x."""
+    out = []
+    for p, (args, body) in sorted(der.items()):
+        lab = 'the clause of %s' % p
+        if len(set(args)) < len(args):
+            out.append('%s: a variable is twice in its head' % lab)
+        inprim = {x for l in body if l[1] not in comp and l[1] not in der for x in cvars(l)}
+        for l in body:
+            at = '%s(%s)' % (l[1], ','.join(l[2]))
+            if l[0]:
+                out.append('%s: a negative literal, %s' % (lab, at))
+            if l[1] in der:
+                out.append('%s: %s is derived' % (lab, at))
+            if l[1] in comp and any(a in WILDS for a in l[2]):
+                out.append('%s: %s is computable and has an anonymous variable' % (lab, at))
+            if l[1] not in NUM and l[2][:1] != args[:1]:
+                out.append('%s: %s is not of the agent %s' % (lab, at, args[0]))
+        for x in sorted({x for l in body for x in cvars(l)} - set(args) - inprim):
+            out.append('%s: %s is in no primitive atom' % (lab, x))
+    return out
+
+
+def given_by(x, Q, H, B, bpos, fnc, value, vs, agents, agentvars, created):
+    """The variables given by x (W7 of the Calculus, record item 331, file 99 item 1; Udi, 2026-12-28 18:24 UTC), the
+    least set with those of a primitive body atom of x; with those of the head, x in Q, that are not agent variables
+    (agentvars), or that the implication creates (created), or that are agents of an introductory implication that it
+    is or augments; and with the last argument of a functional computable body atom of x that has no agent variable and
+    whose other variables it has.
+    A computable atom whose first argument is no agent, as one of numbers (sum, product, difference) or
+    of a 'Functions:' phrase written value first, is of the initiator, where the tools are to place it (Maths #37,
+    2026-12-19 09:39 UTC: "A computation is of the agent x: the tools are to place a fact of numbers at the initiator")."""
+    out = {x} | {y for l in bpos if l[2] and l[2][0] == x for y in vs(l)}
+    if x in Q:
+        intro = introduced(Q, H, B)
+        out |= {y for l in H for y in vs(l) if y not in agentvars or y in created or y in intro}
+    grew = True
+    while grew:
+        grew = False
+        for l in B:
+            if l[1] in fnc and not l[0] and l[2] and (l[2][0] == x or l[2][0] not in agents):
+                val, rest = value(l)
+                if vs((l[0], l[1], rest)) <= out and not vs((l[0], l[1], val)) <= out and not vs((l[0], l[1], val)) & agentvars:     # no computed value is an agent (record item 338; Udi, 2026-12-28 20:26 UTC)
+                    out |= vs((l[0], l[1], val))
+                    grew = True
+    return out
+
+
+def selftest():
+    """The cases of Audit 293 (2026-12-19 09:50 UTC): a computation fed by the head, a chain of two steps, a cycle with no
+    seed, and a computable atom with an anonymous variable.  A literal is (negated, predicate, arguments), the agent
+    first; f and g are functional computable predicates of x, their value last.  The cases of an agent variable of the
+    head (record item 331): the guard X is not given the agent Y of the head, unless a body atom of X has Y, or the
+    implication creates Y, or it is or augments an introductory implication of X and Y.  The cases of W5 (record item 345):
+    an act with no guard adds an atom that its body requires absent, or removes one and adds none that may be the same; r is reflexive (file 113, 2026-12-29)."""
+    vs = lambda l: {a for a in l[2] if a[:1].isupper()}
+    value = lambda l: (l[2][-1:], l[2][:-1])
+    fnc = {'f', 'g'}
+    P = lambda *a: (False, 'p', a)
+    F = lambda pr, *a: (False, pr, a)
+    cases = [
+        ('head-fed', 'X', ['X'], [F('q', 'X', 'N', 'M')], [F('f', 'X', 'N', 'M', 'K')], {'K'}, True),
+        ('two-step chain', 'X', [], [], [P('X', 'A'), F('f', 'X', 'A', 'B'), F('g', 'X', 'B', 'C')], {'C'}, True),
+        ('unseeded cycle', 'X', [], [], [F('f', 'X', 'N', 'M'), F('g', 'X', 'M', 'N')], {'N', 'M'}, False),
+        ('another agent computes', 'X', [], [], [P('X', 'A'), F('f', 'Y', 'A', 'B')], {'B'}, False),
+        ('computed agent', 'X', [], [], [P('X', 'A'), F('f', 'X', 'A', 'Z')], {'Z'}, False),
+        ('head agent', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'A')], {'Y'}, False),
+        ('head agent in the body', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'Y')], {'Y'}, True),
+        ('head agent, another has it', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'Z'), P('Z', 'Y')], {'Y'}, False),
+        ('head agent created', 'X', ['X'], [F('q', 'Y', 'X')], [P('X', 'A')], {'Y'}, True),
+        ('introduction', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [F('person', 'X'), F('person', 'Y')], {'Y'}, True),
+        ('introduction augmented', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('r', 'Y', 'A')], [F('person', 'X'), F('person', 'Y'), P('Y', 'A')], {'Y'}, True),
+        ('two guards, no person', 'X', ['X', 'Y'], [F('q', 'X', 'Y'), F('q', 'Y', 'X')], [P('X', 'A'), P('Y', 'A')], {'Y'}, False),
+    ]
+    bad = 0
+    for name, x, Q, H, B, want, holds in cases:
+        bpos = [l for l in B if l[1] not in fnc]
+        created = {'Y'} if name == 'head agent created' else set()
+        got = want <= given_by(x, Q, H, B, bpos, fnc, value, vs, {'X', 'Y'}, {'X', 'Y', 'Z'}, created)
+        print('%-24s %s' % (name, 'given' if got else 'not given'))
+        bad += got != holds
+    no = lambda *a: (True, 'p', a)
+    prim = lambda l: l[1] not in fnc
+    w5 = [
+        ('added, was absent', [P('X', 'A')], [no('X', 'A')], True),
+        ('added, none was held', [P('X', 'A')], [no('X', '_')], True),
+        ('added, may hold', [P('X', 'A')], [F('q', 'X', 'A')], False),
+        ('added, another variable', [P('X', 'A')], [no('X', 'C')], False),
+        ('another was absent', [P('X', 'A')], [no('X', 'b')], False),
+        ('absent at another', [P('X', 'A')], [no('Y', 'A')], False),
+        ('absent, of the same two', [P('X', 'A', 'B')], [no('X', 'A', 'A')], False),
+        ('removed', [no('X', 'A')], [P('X', 'A')], True),
+        ('removed, replaced', [no('X', 'A'), P('X', 'B')], [P('X', 'A')], False),
+        ('removed, a constant', [no('X', 'a'), P('X', 'b')], [P('X', 'a')], True),
+        ('removed, in a term', [no('X', 'f(A)'), P('X', 'g(A)')], [P('X', 'f(A)')], True),
+        ('removed, a constant added', [no('X', 'A'), P('X', 'b')], [P('X', 'A')], False),
+        ('removed, any', [no('X', '_'), P('X', 'b')], [P('X', '_')], False),
+        ('removed, any, none added', [no('X', '_')], [P('X', '_')], True),
+        ('removed, reflexive', [(True, 'r', ('X', 'A'))], [F('r', 'X', 'A')], True),
+        ('removed, any, reflexive', [(True, 'r', ('X', '_'))], [F('r', 'X', '_')], False),
+    ]
+    for name, H, B, holds in w5:
+        got = changes(H, B, prim, lambda x: x[:1].isupper(), {'r'})
+        print('%-24s %s' % (name, 'changes a state' if got else 'may change none'))
+        bad += got != holds
+    w3 = [      # W3 of a counted predicate: the counts of two head atoms at one agent, without their numbers
+        ('counts, coin and Type', ['Bob', 'coin'], ['Bob', 'Type'], True),
+        ('counts, Type and coin', ['Bob', 'Type'], ['Bob', 'coin'], True),
+        ('counts, two variables', ['Bob', 'Type'], ['Bob', 'Other'], True),
+        ('counts, coin and bond', ['Bob', 'coin'], ['Bob', 'bond(E)'], False),
+        ('counts, one variable twice', ['A', 'A'], ['coin', 'share'], False),
+    ]
+    for name, a, b, holds in w3:
+        got = match(a, b, lambda x: x[:1].isupper(), True)
+        print('%-24s %s' % (name, 'may be one count' if got else 'are two counts'))
+        bad += got != holds
+    w_c3 = [
+        ('introductory, own', [('Friends:1', 'Meet'), ('Friends:2', 'Part')], [0], True),
+        ('introductory, inherited', [('Acquaintance:1', 'Acquaint'), ('Encounters:2', 'Encounter')], [0], True),
+        ('introductory, with additions', [('Acquaintance:1+Encounters:2', 'Acquaint')], [0], False),
+        ('introductory, augmented too', [('Acquaintance:1', 'Acquaint'), ('Acquaintance:1+Encounters:2', 'Encounter')], [0], False),
+    ]
+    for name, acts, intro, holds in w_c3:
+        got = not c3(acts, intro)
+        print('%-24s %s' % (name, 'C3 holds' if got else 'C3 fault'))
+        bad += got != holds
+    w4 = any(a in WILDS for a in F('f', 'X', '_', 'K')[2])
+    print('%-24s %s' % ('computable wildcard', 'W4 fault' if w4 else 'no fault'))
+    bad += not w4
+    print('%d cases, %d that differ' % (len(cases) + len(w5) + len(w3) + len(w_c3) + 1, bad))
+    return bad
+
+
+def main():
+    if sys.argv[1:] == ['--test']:
+        sys.exit(1 if selftest() else 0)
+    names = [NM.name_of(a) for a in sys.argv[1:]] or NM.names_in('sasx')
+    w = gcsas.World(NM.names_in('gr'))
+    bad = 0
+    for n in names:
+        try:
+            fs = check(n, w)
+            if not fs:
+                fs = [f for f in [grassroots(w, n)] if f]
+        except gcsas.Err as e:
+            fs = ['not read: %s' % e]
+        bad += bool(fs)
+        print('%-10s %s' % (NM.file_of(n), 'syntactically grassroots' if not fs else 'not syntactically grassroots'))
+        for f in fs:
+            print('    ' + f)
+    print('%d contracts, %d not syntactically grassroots' % (len(names), bad))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,2 @@
+Digital Single-Person Company
+Digital Single-Person Company inherits Single-Person Company, and inherits from Digital Corporation.

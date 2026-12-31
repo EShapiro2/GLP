@@ -64,6 +64,7 @@ import 'dart:io';
 
 import 'package:glp_runtime/multiagent/agent_runtime.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/runtime/terms.dart' as rt;
 
@@ -188,6 +189,7 @@ class SuperAppHost {
     this.firstAct,
     this.stateStore,
     this.installedApp,
+    StoredProgram? compiled,
   }) : agent = AgentRuntime(
           agentId: agentId,
           program: program,
@@ -195,6 +197,8 @@ class SuperAppHost {
           network: network,
           stateStore: stateStore,
           installedApp: installedApp,
+          compiled: compiled,
+          compiledIsHostsOwn: compiled != null,
         );
 
   /// The agent's key, as 64 lowercase hex characters: its name, the layer's

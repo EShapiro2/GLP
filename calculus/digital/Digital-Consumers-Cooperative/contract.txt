@@ -1,0 +1,2 @@
+Digital Consumers' Cooperative
+Digital Consumers' Cooperative inherits Consumers' Cooperative, and inherits from Digital Cooperative and Digital Trading Company.

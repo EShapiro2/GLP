@@ -16,24 +16,24 @@ test_string(X, X?) :- string(X?) | true.
 procedure test_constant(Constant?, Constant).
 test_constant(X, X?) :- constant(X?) | true.
 
-procedure test_compound(_?, _).
+procedure test_compound(Term?, Term).
 test_compound(X, X?) :- compound(X?) | true.
 
-procedure test_list(_?, _).
+procedure test_list(Term?, Term).
 test_list(X, X?) :- list(X?) | true.
 
 % --- Groundness guards ---
 
-procedure test_ground(_?, _).
+procedure test_ground(Term?, Term).
 test_ground(X, X?) :- ground(X?) | true.
 
-procedure test_known(_?, _).
+procedure test_known(Term?, Term).
 test_known(X, X?) :- known(X?) | true.
 
-procedure test_unknown(_?, _).
+procedure test_unknown(Term?, Term).
 test_unknown(X, X?) :- unknown(X?) | true.
 
-procedure test_no_readers(_?, _).
+procedure test_no_readers(Term?, Term).
 test_no_readers(X, X?) :- no_readers(X?) | true.
 
 % --- Comparison guards ---
@@ -58,7 +58,7 @@ test_arith_neq(X, Y, 1) :- X? =\= Y? | true.
 
 % --- Equality guard ---
 
-procedure test_eq(_?, _?, Integer).
+procedure test_eq(Term?, Term?, Integer).
 test_eq(X, Y, 1) :- X? =?= Y? | true.
 
 % --- Time guards ---
@@ -71,5 +71,5 @@ test_wait_until(T, 1) :- wait_until(T?) | true.
 
 % --- is_mutual_ref guard ---
 
-procedure test_is_mutual_ref(_?, Integer).
+procedure test_is_mutual_ref(MutualRef?, Integer).
 test_is_mutual_ref(X, 1) :- is_mutual_ref(X?) | true.

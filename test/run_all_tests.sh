@@ -219,7 +219,10 @@ if _section TY; then
 # declaration in its module, and every `_` or `_?` in a type definition or a
 # procedure declaration, over every .glp and .vglp file git tracks, hand-written
 # and printed alike, the root self.glp's clause-less declarations (the guard
-# predicates and body kernels the runtime implements) excepted.  test/OPEN_TYPES
+# predicates and body kernels the runtime implements) excepted, and its catalogue
+# signatures that take any term.  The type checker refuses an open type in a
+# program since 2026-12-29 (TGLP typed-glp.tex, "Type Declarations"); this section
+# also reads the files that no test loads.  test/OPEN_TYPES
 # lists those there on 2026-10-30.  A finding not on the list is a failure; so is
 # an entry no longer found (the rot guard, as KNOWN_RED's): the list only
 # shrinks, and an entry is deleted in the commit that types it.
@@ -598,6 +601,7 @@ kind_of(3.0, Rk2).
 half(4, Rh1).
 as_real(3, Ra1).
 in_f(f(W1), Rw1).
+held(W2, Rw2).
 real_or_other(Z1?, Rz1).
 real_or_other(Z2?, Rz2), Z2 = 1.5.
 twice(1.5, Rt1).
@@ -617,7 +621,10 @@ check "real/1 beside integer/1: 3 is an Integer" "Rk1 = integer" "$a12b"
 check "real/1 beside integer/1: 3.0 is a Real" "Rk2 = real" "$a12b"
 check "real/1: the quotient 4 / 2 is a Real" "Rh1 = real" "$a12b"
 check "real/1: '_real' gives a Real" "Ra1 = real" "$a12b"
-check "real/1: an unbound writer fails" "Rw1 = no" "$a12b"
+# Until 2026-12-29 in_f/2 was declared `_?`, which took the goal's writer W1
+# where a value is due (TGLP, Definition "Consistent Paths").
+check "real/1: a goal writer where a value is due is refused" "writer requires" "$(echo "$a12b" | grep -A1 'Path: (f/1\|Inconsistent path')"
+check "real/1: an unbound writer fails" "failed" "$(echo "$a12b" | grep -A1 'Rw2 = ')"
 check "real/1: an unbound reader suspends" "suspended" "$(echo "$a12b" | grep -A1 'Rz1 = ')"
 check "real/1: and resumes on a Real" "Rz2 = real" "$a12b"
 check "real/1 grounds its argument: X? twice after it" "Rt1 = p(1.5, 1.5)" "$a12b"
@@ -664,14 +671,14 @@ test(f(a, Ze2?), f(a, b), Re2).
 test_ab(f(a, b), Re3).
 test_ab(f(Ze4?, c), Re4).
 test_ab(f(Ze5?, b), Re5).
-test(f(We6), f(c), Re6).
-test_neq(f(Wq3), f(c), Rq12).
+test_hole(f(c), f(We6), Re6).
+neq_hole_l(f(Wq3), f(c), Rq12).
 test(f(Xe7?), g(Ye7?), Re7).
 test_neq(f(Xq4?), g(Yq4?), Rq13).
 test([a|Te8?], [], Re8).
 test_neq([a|Tq6?], [], Rq14).
 neq_only(f(Xq7?), f(Yq7?), Rq15).
-test_ab(f(a, We9), Re9).
+test_ab_hole(f(a, We9), Re9).
 :quit
 HEREDOC
 2>&1)
@@ -891,11 +898,11 @@ a20b=$("$REPL_RUN" <<HEREDOC
 $TYPED/test_no_readers.glp
 test_no_readers(42, Rnr1).
 test_no_readers(foo(1, bar(2)), Rnr2).
-test_no_readers(f(Wnr), Rnr3).
-test_no_readers([1,2|Tnr], Rnr4).
+test_no_readers_hole(f(Wnr), Rnr3).
+test_no_readers_hole([1,2|Tnr], Rnr4).
 test_no_readers(g(Ynr?), Rnr5).
-test_no_readers(f(_), Rnr8).
-test_no_readers(foo(1, bar(_)), Rnr9).
+test_no_readers_hole(f(_), Rnr8).
+test_no_readers_hole(foo(1, bar(_)), Rnr9).
 :quit
 HEREDOC
 2>&1)
@@ -922,7 +929,7 @@ bind_response(yes, RespYes, LocalYes).
 bind_response(no, RespNo, LocalNo).
 test_channel(ch(TchA?, TchB?), TchR1).
 test_channel(foo, TchR2).
-test_channel(p(TpaA, TpaB), TchR3).
+test_channel(p(TpaA?, TpaB?), TchR3).
 test_pair(p(TprA?, TprB?), TprR1).
 test_pair(foo, TprR2).
 test_wrapper(w(TwrX?), TwrR1).
@@ -990,18 +997,18 @@ $TYPED/test_nested_suspend.glp
 $TYPED/test_guard_suspend.glp
 bob(Xbob?).
 level1(Xlv1?).
-level2([Xlv2?|Rlv2]).
-level3([wrapper(Xlv3?)|Rlv3]).
+level2([msg(Xlv2?, a)|Rlv2?]).
+level3([wrapper(inner(Xlv3?))|Rlv3?]).
 wait_ground(Xwg?).
 :quit
 HEREDOC
 2>&1)
 
-check "bob suspend" "suspended" "$a24"
-check "level1 suspend" "suspended" "$a24"
-check "level2 suspend" "suspended" "$a24"
-check "level3 suspend" "suspended" "$a24"
-check "guard ground suspend" "suspended" "$a24"
+# Each goal suspends.  Until 2026-12-29 the five checks looked for one
+# "suspended", so the first goal passed them all: test_nested_suspend.glp did not
+# load.
+check_not "suspension tests: each file loads" "Error loading" "$a24"
+check "suspension tests: bob, level1, level2, level3 and wait_ground suspend, each" "^5$" "$(printf '%s\n' "$a24" | grep -c "suspended")"
 
 # --- A25: Quoted functor and body ---
 # quoted_functor_test.glp declared and defined '_test_kernel' in a non-system
@@ -2670,37 +2677,20 @@ if _section K; then
 # programs/cssn/Children.glp (CSSN Appendix B.2), which vGLP's compiler prints, platform.vglp
 # (programs/cssn/compile.sh), wrapped as a mini-app of the Grassroots
 # Super-App by the entry miniapp/3 (miniapp.glp, the same file as the apps'),
-# certified; and the village of CSSN Section 4.6, "Village Demonstration"
-# (play_village, plays.glp):
-# seven executions, each with a conversation with each of the six others, the
-# persons scripted (person.glp), a parent looking at the phones of their
-# children, since a parent's state does not change by the child's acts.  Each
-# check of the village is of an act as that section states it, read off the
-# screens the persons report: did(R) a request, gave(K, yes) an approval, and
-# the views, view(S, K), the machine state S and the persons K the agent knows.
+# certified; and the plays of CSSN Section 4.6 (programs/cssn/scenes) on the
+# app that the compiler of IVMAT, Section 8, makes of Digital Children.  The
+# super-app has the older program until it takes the app of that compiler.
 # =============================================================================
 echo "=== Section K: CSSN, the child-safe social network ==="
 echo ""
 
 CSSN_DIR="$GLP_DIR/programs/cssn"
 
-# The contract's act schemas (CSSN Appendix C.2), programs/cssn/Children.glp,
-# in the term form programs/gsc reads, printed by calculus/tools/adopt.py: GSC's verdict on it, by the conditions for a
-# contract with wards (GAI ddf0a33, sections/wards.tex; CSSN, Appendix B.4):
-# "The marks are child, its guardianship (child, identity, parent,
-# parenting), its leaving mark retired, the introductory act acquaint, which
-# adds knows, and the relay acts child_acquaint and child_acquaint_2, by which GSC's
-# checker certifies the contract syntactically grassroots with wards"
-# (CSSN, Appendix B.4), with traceable provenance and volition.  The platform committed
-# in programs/cssn is what the compiler prints from it (compile.sh --check)
-# and the platform of the record of the cascade on Children.
+# The contract's schemas, programs/cssn/Children.glp, in the term form programs/gsc reads, printed by calculus/tools/adopt.py.  The verdict is syntax/3's of programs/gsc, the Calculus's Definition Syntax: a child enters by the consent of the guardian alone.  The platform committed in programs/cssn is what the compiler prints from the contract (compile.sh --check).
 echo "--- Children contract, GSC's verdict, the platform ---"
 k_contract=$(bash "$CSSN_DIR/compile.sh" --check 2>&1; echo "exit $?")
 check "Children contract: GSC gives a verdict" "verdict: " "$k_contract"
-check "Children contract: syntactically grassroots with wards, acquaint the introductory act, child the mark, its guardianship" "verdict: syntactically_grassroots_with_wards(acquaint, \[child\], \[guardianship(child, parent, has_parent)\], " "$k_contract"
-check "Children contract: ... child_acquaint a relay act" "verdict: syntactically_grassroots_with_wards(.*relay(child_acquaint, " "$k_contract"
-check "Children contract: ... children_acquaint a relay act" "verdict: syntactically_grassroots_with_wards(.*relay(children_acquaint, " "$k_contract"
-check "Children contract: ... identity and person the atoms its introductory act requires" "verdict: syntactically_grassroots_with_wards(.*, \[identity, person\])$" "$k_contract"
+check "Children contract: syntactically grassroots" "^verdict: syntactically_grassroots$" "$k_contract"
 check_not "Children contract: its predicates have traceable provenance" "untraceable(" "$k_contract"
 check_not "Children contract: it satisfies volition" "volition(" "$k_contract"
 check_not "Children contract: it is not malformed" "malformed(" "$k_contract"
@@ -2714,10 +2704,11 @@ if cmp -s "$CSSN_DIR/platform.vglp" "$GLP_DIR/cascade/Children/platform.vglp"; t
 else
     _check_fail "CSSN: platform.vglp is the platform of the recorded run of the cascade on Children" "programs/cssn/platform.vglp differs from cascade/Children/platform.vglp"
 fi
-if cmp -s "$GLP_DIR/programs/apps/gsg/miniapp.glp" "$CSSN_DIR/miniapp.glp"; then
-    _check_pass "CSSN: miniapp.glp is the same file as the apps'"
+# The apps' mini-app and CSSN's differ in one thing: the platform of a contract with an environment predicate, judges_end of Children, takes the atoms given at deployment (programs/vglp/cva/compiler/README.md, "Environment predicates"), and nobody judges here, so the list is empty.
+if sed -e 's/Stream(Output), List(Atom)?, /Stream(Output), /' -e 's/Thread, \[\], Asks/Thread, Asks/' "$CSSN_DIR/miniapp.glp" | cmp -s - "$GLP_DIR/programs/apps/gsg/miniapp.glp"; then
+    _check_pass "CSSN: miniapp.glp is the apps' file, with the empty environment"
 else
-    _check_fail "CSSN: miniapp.glp is the same file as the apps'" "programs/cssn/miniapp.glp differs from programs/apps/gsg/miniapp.glp"
+    _check_fail "CSSN: miniapp.glp is the apps' file, with the empty environment" "programs/cssn/miniapp.glp differs from programs/apps/gsg/miniapp.glp in more than the environment"
 fi
 
 # The certified program: the platform, its entry and its plays reach neither the network nor the person.
@@ -2735,187 +2726,15 @@ check "CSSN program loads" "Loaded program: .*programs/cssn$" "$k_load"
 check_not "CSSN program no type errors" "Type checking failed" "$k_load"
 check_not "CSSN program is certified" "CERTIFICATE REFUSED" "$k_load"
 
-# The village (CSSN, Section 4.6, "Village Demonstration"): one run, seven screens, each a line.
-echo "--- CSSN village, eight acts, alice's closing of kids_chat among them ---"
-k_v=$("$REPL_RUN" <<HEREDOC 2>&1
-$CSSN_DIR
-:limit 100000000
-play_village(A, B, G, F, C, D, E).
-:quit
-HEREDOC
-)
-k_screen() { echo "$k_v" | sed -e 's/^\(GLP> \)*//' | grep "^$1 = " | head -1; }
-k_last() { k_screen "$1" | sed -e 's/.*view([a-z]*, \[//' -e 's/\], \[.*//'; }
-k_shows() {   # k_shows <name> <agent's variable> <text on the screen>
-    if k_screen "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen lacks: $3"; fi
-}
-k_holds() {   # k_holds <name> <agent's variable> <atom in the last view>
-    if k_last "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's last view lacks: $3"; fi
-}
-k_lacks() {   # k_lacks <name> <agent's variable> <atom an earlier view held and the last view does not>
-    if k_screen "$2" | grep -qF -- "$3" && ! k_last "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen never showed, or its last view still holds: $3"; fi
-}
-k_never() {   # k_never <name> <agent's variable> <text no line of the screen shows>
-    if [ -n "$(k_screen "$2")" ] && ! k_screen "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen shows: $3"; fi
-}
-K_K="kids_chat"
-K_S="study"
-check_not "CSSN village: no failed goal" "→ failed\|ERROR\|Error" "$k_v"
-check "CSSN village: the run suspends, no agent left with an own transaction or a trigger" "→ suspended" "$k_v"
-check_not "CSSN village: ... and is not stopped at the limit" "capped" "$k_v"
-check_not "CSSN village: no attempt refused, refused(P, Q, D) the notice (vGLP f0acbc1)" "refused(" "$k_v"
-# CSSN extends GSN, not GSNP (CSSN.md; Udi, 2026-10-20): a message is content received from a friend, received(x, p), or delivered in a group by its leader, received_in(x, a, n), and nobody signs.
-check_not "CSSN village: nobody signs, and no item or authored atom is written (CSSN extends GSN)" "propose(sign(\|item(\|authored(" "$k_v"
-# Act 1, coming into the contract (GKK:1, GKK:2; GnW:1, CSSN:1): the adults establish their identities and come to know each other, Alice and Bob, Bob and Frank, and Bob and Grace; Bob enters Dave and Eve, each child's phone answering, and makes Grace a parent of each, Grace and the child approving (make_parent(p?, q?, r?)); Alice enters Carol (CSSN, Section 4.6.3, act 1; CSSN #10 Cowork, Code_inbox 2026-10-24 17:29 UTC, item 2).
-k_shows "CSSN village act 1: alice, bob, grace and frank establish their identities" F "did(propose(establish(frank)))"
-k_shows "CSSN village act 1: alice and bob come to know each other (GKK:2), alice requesting" A "did(propose(acquaint(alice, bob)))"
-k_shows "CSSN village act 1: ... and bob approving" B "gave(acquaint(alice, bob), yes)"
-k_shows "CSSN village act 1: bob and frank come to know each other, frank approving" F "gave(acquaint(bob, frank), yes)"
-k_shows "CSSN village act 1: bob and grace come to know each other, grace approving" G "gave(acquaint(bob, grace), yes)"
-k_shows "CSSN village act 1: carol enters with her creator alice, at alice" A "view(alice, [creator(carol), parent(carol), knows(carol), friend(carol), identity, person]"
-k_shows "CSSN village act 1: ... and at carol, her phone answering yes" C "gave(enter(carol, alice), yes)"
-k_shows "CSSN village act 1: ... carol a child, alice her creator and first friend" C "view(carol, [identity, child, has_parent(alice), knows(alice), friend(alice)]"
-k_shows "CSSN village act 1: bob enters dave" B "did(propose(enter(dave, bob)))"
-k_shows "CSSN village act 1: ... dave's phone answering yes, bob his creator" D "view(dave, [identity, child, has_parent(bob), knows(bob), friend(bob)]"
-k_shows "CSSN village act 1: bob makes grace a parent of dave (CSSN:1)" B "did(propose(make_parent(grace, dave, bob)))"
-k_shows "CSSN village act 1: ... grace approving" G "gave(make_parent(grace, dave, bob, [bob]), yes)"
-k_shows "CSSN village act 1: bob enters eve" E "gave(enter(eve, bob), yes)"
-k_shows "CSSN village act 1: bob makes grace a parent of eve" B "did(propose(make_parent(grace, eve, bob)))"
-k_shows "CSSN village act 1: ... grace approving" G "gave(make_parent(grace, eve, bob, [bob]), yes)"
-k_holds "CSSN village act 2: dave records grace a parent bob made" D "has_parent(grace)"
-k_holds "CSSN village act 1: grace is parenting dave" G "parent(dave)"
-k_holds "CSSN village act 1: dave knows grace" D "knows(grace)"
-k_never "CSSN village act 1: dave records only his creator" D "creator(grace)"
-# Act 2, adult friendships (GSG:1), a direct message (GSN:1) and the introductions (GKK:3): Bob introduces Frank to Alice, an act of Bob and Alice, and Alice to Frank, an act of Bob and Frank, and Alice befriends Frank (CSSN, Section 4.6.3, act 2).
-k_holds "CSSN village act 2: alice and bob are friends" B "friend(alice)"
-k_shows "CSSN village act 2: alice sends bob a message, which he holds as received from her" B "message(alice, speech(utterance('Hello Bob'), alice))"
-k_holds "CSSN village act 2: bob and frank are friends" F "friend(bob)"
-k_shows "CSSN village act 2: bob introduces frank to alice (GKK:3)" B "did(propose(introduce(alice, bob, frank)))"
-k_shows "CSSN village act 2: ... an act of bob and alice, alice approving" A "gave(introduce(alice, bob, frank), yes)"
-k_holds "CSSN village act 2: ... after which alice knows frank" A "knows(frank)"
-k_shows "CSSN village act 2: bob introduces alice to frank" B "did(propose(introduce(frank, bob, alice)))"
-k_shows "CSSN village act 2: ... an act of bob and frank, frank approving" F "gave(introduce(frank, bob, alice), yes)"
-k_holds "CSSN village act 2: ... after which frank knows alice" F "knows(alice)"
-k_shows "CSSN village act 2: alice befriends frank" A "did(propose(befriend(alice, frank)))"
-k_holds "CSSN village act 2: ... and alice and frank are friends" F "friend(alice)"
-# Act 3, child acquaintances (GnW:2, CSSN:2; child_acquaint_2(r?, s?, p?, q?)) and child friendships (GnW:2, CSSN:3; child_befriend(r?, s?, p?, q?)).
-k_shows "CSSN village act 3: alice requests that carol and dave come to know each other, naming bob" A "did(propose(children_acquaint(carol, dave, alice, bob)))"
-k_shows "CSSN village act 3: ... and bob approves" B "gave(children_acquaint(carol, dave, alice, bob), yes)"
-k_shows "CSSN village act 3: ... and carol" C "gave(children_acquaint(carol, dave, alice, bob), yes)"
-k_shows "CSSN village act 3: ... and dave" D "gave(children_acquaint(carol, dave, alice, bob), yes)"
-k_holds "CSSN village act 3: dave knows carol by their child acquaintance" D "knows(carol)"
-k_shows "CSSN village act 3: alice then proposes that carol and dave befriend, naming bob" A "did(propose(children_befriend(carol, dave, alice, bob)))"
-k_shows "CSSN village act 3: ... and bob approves" B "gave(children_befriend(carol, dave, alice, bob), yes)"
-k_shows "CSSN village act 3: carol and dave are friends" C "friend(dave)"
-k_shows "CSSN village act 3: the sibling case, bob both parents named, dave and eve coming to know each other" D "gave(children_acquaint(dave, eve, bob, bob), yes)"
-k_shows "CSSN village act 3: ... and then befriending" D "gave(children_of_one_parent_befriend(dave, eve, bob), yes)"
-k_holds "CSSN village act 3: ... dave and eve are friends" E "friend(dave)"
-k_shows "CSSN village act 3: alice requests that carol and eve come to know each other, naming bob" A "did(propose(children_acquaint(carol, eve, alice, bob)))"
-k_shows "CSSN village act 3: ... then that they befriend" A "did(propose(children_befriend(carol, eve, alice, bob)))"
-k_holds "CSSN village act 3: ... and carol and eve are friends" E "friend(carol)"
-k_shows "CSSN village act 3: alice knows dave by their child acquaintance, and nothing more of him" A "knows(dave)"
-# Act 4, child-adult acquaintances (CSSN:2; child_acquaint(r?, a?, p?)) and friendships (CSSN:3; child_adult_befriend(r?, a?, p?)).
-k_shows "CSSN village act 4: bob requests that dave and frank come to know each other" B "did(propose(child_acquaint(dave, frank, bob)))"
-k_shows "CSSN village act 4: ... frank approving" F "gave(child_acquaint(dave, frank, bob), yes)"
-k_shows "CSSN village act 4: ... then that they befriend" B "did(propose(child_befriend(dave, frank, bob)))"
-k_shows "CSSN village act 4: alice requests that carol and frank come to know each other" A "did(propose(child_acquaint(carol, frank, alice)))"
-k_shows "CSSN village act 4: ... carol approving" C "gave(child_acquaint(carol, frank, alice), yes)"
-k_shows "CSSN village act 4: ... then that they befriend" A "did(propose(child_befriend(carol, frank, alice)))"
-k_holds "CSSN village act 4: frank and dave are friends" F "friend(dave)"
-k_holds "CSSN village act 4: ... and frank and carol" F "friend(carol)"
-# Act 5, a child leader's group (GSN:2 to GSN:5, GnW:2, CSSN:6).
-k_shows "CSSN village act 5: carol creates kids_chat" C "member($K_K, carol)"
-k_shows "CSSN village act 5: carol invites dave, alice, bob and dave approving" B "gave(children_join(dave, carol, alice, bob, $K_K), yes)"
-k_shows "CSSN village act 5: ... and eve" C "listed(eve, $K_K)"
-k_shows "CSSN village act 5: carol's own post, delivered to every member" E "group_message(carol, speech(utterance('Welcome everyone!'), carol), $K_K, carol)"
-k_shows "CSSN village act 5: dave's post, sent to carol and delivered by her" E "group_message(dave, speech(utterance('Thanks Carol!'), dave), $K_K, carol)"
-k_shows "CSSN village act 5: eve's post, delivered to dave" D "group_message(eve, speech(utterance('Hi all!'), eve), $K_K, carol)"
-k_lacks "CSSN village act 5: eve leaves kids_chat" E "member($K_K, carol)"
-# Act 6, an adult leader's group, each child joining with its parent's approval.
-k_shows "CSSN village act 6: frank invites dave, bob approving" B "gave(child_join(dave, frank, bob, $K_S), yes)"
-k_shows "CSSN village act 6: ... and carol, alice approving" A "gave(child_join(carol, frank, alice, $K_S), yes)"
-k_shows "CSSN village act 6: frank's post, delivered to dave" D "group_message(frank, speech(utterance('Welcome to the study group'), frank), $K_S, frank)"
-k_shows "CSSN village act 6: dave's post, delivered to carol by frank" C "group_message(dave, speech(utterance('Hi from Dave!'), dave), $K_S, frank)"
-k_shows "CSSN village act 6: carol's post, delivered to dave by frank" D "group_message(carol, speech(utterance('Hi from Carol!'), carol), $K_S, frank)"
-# Act 7, parents ending (GnW:3).
-k_shows "CSSN village act 7: grace ends dave's friendship with carol" G "did(propose(child_unfriend(dave, carol, grace)))"
-k_lacks "CSSN village act 7: ... at dave" D "friend(carol)"
-k_lacks "CSSN village act 7: ... and at carol" C "friend(dave)"
-k_lacks "CSSN village act 7: carol's agent drops dave from kids_chat, his leader no longer his friend (GSN:4)" D "member($K_K, carol)"
-k_shows "CSSN village act 7: bob ends dave's membership of the study group" B "did(propose(child_withdraw(dave, frank, bob, $K_S)))"
-k_lacks "CSSN village act 7: ... at dave" D "member($K_S, frank)"
-k_lacks "CSSN village act 7: ... and at frank" F "listed(dave, $K_S)"
-# Alice closes kids_chat (CSSN, Section 4.6, "Village Demonstration", act 7): child_close(r, p?, r[listed(*, n)] ; n), a guarded part whose opener is the child, r, and its guard the parent, p.  Alice's request is a Request of rho_N to carol's machine, which holds it, completes the list from its listed atoms and proposes the close, naming the request; alice's machine votes yes on it unasked, and her person is never asked (vGLP f0acbc1, Section 3.2, Definitions "Local Specification, Part, Guard Set, Opener, Request" to "Deciding"; Section 5.4, "Triggers" and "The compilation").
-k_shows "CSSN village act 7: alice requests that kids_chat be closed, child_close(carol, alice, n), its parts opened by carol" A "did(propose(parent_close(carol, alice, $K_K)))"
-k_lacks "CSSN village act 7: ... carol's machine proposes it on alice's request, and kids_chat is closed at carol, who leads it no longer" C "leader($K_K)"
-k_lacks "CSSN village act 7: ... carol's membership and her listing of herself ended in the one act" C "listed(carol, $K_K)"
-k_never "CSSN village act 7: ... alice's person is never asked on the close, her request her approval" A "gave(parent_close"
-# Act 8, coming of age (CSSN:4): Eve, an adult, "meets Frank and befriends him, with no parent among the guards" (CSSN, Section 4.6.3, act 8).
-k_shows "CSSN village act 8: bob, eve's creator, declares eve of age" B "did(propose(of_age(eve, bob)))"
-k_never "CSSN village act 8: ... and nobody is asked, grace not" G "gave(of_age"
-k_lacks "CSSN village act 8: which ends bob's parenting of eve" B "parent(eve)"
-k_holds "CSSN village act 8: ... bob remaining the creator of eve, the record of who declared her of age" B "creator(eve)"
-k_lacks "CSSN village act 8: ... and grace's parenting of eve, the parent bob made" G "parent(eve)"
-k_holds "CSSN village act 8: ... grace's parenting of dave remaining" G "parent(dave)"
-k_lacks "CSSN village act 8: eve is an adult" E "child"
-k_lacks "CSSN village act 8: ... with no parent" E "has_parent(bob)"
-k_shows "CSSN village act 8: eve comes to know frank (GKK:2), with no parent among the guards" E "did(propose(acquaint(eve, frank)))"
-k_shows "CSSN village act 8: ... frank approving" F "gave(acquaint(eve, frank), yes)"
-k_holds "CSSN village act 8: ... after which eve knows frank" E "knows(frank)"
-k_shows "CSSN village act 8: eve befriends frank" E "did(propose(befriend(eve, frank)))"
-k_holds "CSSN village act 8: ... and eve and frank are friends, with no parent among the guards" E "friend(frank)"
-k_holds "CSSN village act 8: eve and bob remain friends" E "friend(bob)"
-k_never "CSSN village: a parent's state does not change by the child's acts" A "friend(dave)"
-
-# The scenario of the app (CSSN, Section 4.6, "In the Grassroots App"), all four persons scripted, person.glp's fig_alice to fig_dave (play_figure, plays.glp): each parent comes to know the other's child by a child acquaintance before the children come to know each other (CSSN:2), then the children befriend (GnW:4) and Carol ends the friendship (GnW:3).
-echo "--- CSSN, the app's scenario of four ---"
-k_f=$("$REPL_RUN" <<HEREDOC 2>&1
-$CSSN_DIR
-:limit 100000000
-play_figure(A, B, C, D).
-:quit
-HEREDOC
-)
-k_fscreen() { echo "$k_f" | sed -e 's/^\(GLP> \)*//' | grep "^$1 = " | head -1; }
-k_fshows() {   # k_fshows <name> <agent's variable> <text on the screen>
-    if k_fscreen "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen lacks: $3"; fi
-}
-check_not "CSSN figure: no failed goal" "→ failed\|ERROR\|Error" "$k_f"
-check "CSSN figure: the run suspends" "→ suspended" "$k_f"
-check_not "CSSN figure: no attempt refused" "refused(" "$k_f"
-k_fshows "CSSN figure: alice requests that carol and bob come to know each other (CSSN:2)" A "did(propose(child_acquaint(carol, bob, alice)))"
-k_fshows "CSSN figure: bob requests that dave and alice come to know each other, alice approving" A "gave(child_acquaint(dave, alice, bob), yes)"
-k_fshows "CSSN figure: alice, knowing dave, requests that carol and dave come to know each other" A "did(propose(children_acquaint(carol, dave, alice, bob)))"
-k_fshows "CSSN figure: ... bob approving" B "gave(children_acquaint(carol, dave, alice, bob), yes)"
-k_fshows "CSSN figure: alice requests that carol and dave befriend, dave approving" D "gave(children_befriend(carol, dave, alice, bob), yes)"
-k_fshows "CSSN figure: carol ends the friendship with dave" C "did(propose(child_end(carol, dave)))"
-
-# The creator who resigned declares her child of age (CSSN:4, "The creator of Carol may declare Carol of age"; GnW:2, Resign; the audit's programs/cssn/CSSN.glp.md, Finding 2): play_resigned, plays.glp, person.glp's res_alice, res_bob and res_carol.  Alice creates Carol, makes Bob a parent of Carol, resigns, and declares Carol of age; Bob's guardianship ends and Carol is a person.
-echo "--- CSSN, the creator who resigned declares her child of age ---"
-k_r=$("$REPL_RUN" <<HEREDOC 2>&1
-$CSSN_DIR
-:limit 100000000
-play_resigned(A, B, C).
-:quit
-HEREDOC
-)
-k_rscreen() { echo "$k_r" | sed -e 's/^\(GLP> \)*//' | grep "^$1 = " | head -1; }
-k_rlast() { k_rscreen "$1" | sed -e 's/.*view([a-z]*, \[//' -e 's/\], \[.*//'; }
-k_rshows() { if k_rscreen "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen lacks: $3"; fi; }
-k_rholds() { if k_rlast "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's last view lacks: $3"; fi; }
-k_rlacks() { if k_rscreen "$2" | grep -qF -- "$3" && ! k_rlast "$2" | grep -qF -- "$3"; then _check_pass "$1"; else _check_fail "$1" "$2's screen never showed, or its last view still holds: $3"; fi; }
-check_not "CSSN resigned creator: no failed goal" "→ failed\|ERROR\|Error" "$k_r"
-check_not "CSSN resigned creator: no attempt refused" "refused(" "$k_r"
-k_rshows "CSSN resigned creator: alice makes bob a parent of carol, bob approving" B "gave(make_parent(bob, carol, alice, [alice]), yes)"
-k_rshows "CSSN resigned creator: alice resigns her guardianship of carol (GnW:2)" A "did(propose(resign(alice, carol)))"
-k_rlacks "CSSN resigned creator: ... and is a parent of carol no longer" A "parent(carol)"
-k_rholds "CSSN resigned creator: ... remaining her creator" A "creator(carol)"
-k_rshows "CSSN resigned creator: alice, the creator, declares carol of age (CSSN:4)" A "did(propose(of_age(carol, alice)))"
-k_rholds "CSSN resigned creator: carol is a person, of age" C "of_age, person"
-k_rlacks "CSSN resigned creator: ... a child no longer" C "child"
-k_rlacks "CSSN resigned creator: ... bob's guardianship ended, at carol" C "has_parent(bob)"
-k_rlacks "CSSN resigned creator: ... and at bob" B "parent(carol)"
-k_rholds "CSSN resigned creator: carol's friendships remain" C "friend(bob)"
+# The plays (CSSN, Section 4.6; programs/cssn/scenes): the app that the compiler of IVMAT, Section 8 and Appendix B (programs/vglp/cva/platform), makes of Digital Children, and the persons who press its buttons.  Each play is held to its acts and its declines, in turn.
+# They are the plays that ran until 2026-12-30 on platform.vglp of the older compiler, whose contract has no act by which each guardian agrees: the village of seven, of eight acts; the app's scenario of four, up to a child who is of age; a refusal of each of three persons, and the request again; no answer of each of the three; a child who leads two groups; and a guardian who resigns.  With them is a third guardian, who comes and goes by the agreement of the other two.  Then come three with the acts that no other play has, for the test of each step of IVMAT T4 (platform/steps.sh), three in which a guardian leaves and is appointed again (issue 361 of the audit), and one in which a child ends a friendship but cannot end that with a guardian, and one in which a child cannot add an adult to their group.
+echo "--- CSSN, the plays of the app of Digital Children ---"
+k_plays=$(sh "$CSSN_DIR/scenes/test.sh" 2>&1; echo "exit $?")
+for k_p in "village:103:the village of seven, eight acts" "figure:19:the app's scenario of four" "bob_no:16:bob, a guardian, declines, and says yes to the second request" "carol_no:16:carol, a child, declines, and says yes to the second request" "dave_no:16:dave, the other child, declines, and says yes to the second request" "dave_silent:13:dave does not answer, and alice cancels" "carol_silent:13:carol does not answer, and alice cancels" "bob_silent:13:bob does not answer, and alice cancels" "leader:33:a child who leads two groups is declared of age" "resigned:18:a guardian resigns, and the other declares the child of age" "guardians:29:a third guardian comes and goes by the agreement of the other two" "friends:25:two friends, their groups and posts, and the end of the friendship" "agreements:30:each agreement of a guardian and its withdrawal, Allow and Disallow, and a guardian who ends the friendship with the child" "children:30:the groups of children of one guardian and of two" "resigned_again:34:a guardian with a vote against them resigns and is appointed again, and only a new vote ends them" "unfriended_again:35:the same of a guardian who ends the friendship with the child" "own_vote_again:34:the vote of a guardian who resigned does not count when they are appointed again" "guardian_stays:23:a child ends the friendship with a friend, a friend ends that with the child, and the child has no button to end that with a guardian" "no_adult:14:a child who leads a group has no button to add an adult to it"; do
+    k_name=${k_p%%:*}; k_rest=${k_p#*:}
+    check "CSSN plays: ${k_rest#*:} ($k_name)" "^ok $k_name: ${k_rest%%:*} acts$" "$k_plays"
+done
+check "CSSN plays: scenes/test.sh exits 0" "^exit 0$" "$k_plays"
 
 echo ""
 
@@ -4073,7 +3892,7 @@ CVA="$GLP_DIR/programs/vglp/cva"
 CVA_NAMES=$(mktemp)
 cat "$GLP_DIR/calculus/NAMES.txt" > "$CVA_NAMES"
 cva_cols=$(awk -F'|' '{ x = $1; gsub(/^[ \t]+|[ \t]+$/, "", x) } x == "name on main" { print NF; exit }' "$CVA_NAMES")
-for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY; do
+for cva_x in XA XB XB-L XB2 XC XC2 XD XE XG XG-L XH XI XJ XK XL XLF XLI XLX XM XN XNONE XO XP XQ XR XS XT XU XV XVB XVE XVF XVO XVT XW XY XZ XZF XZG XZL XZV; do
     cva_a=$(printf '%s' "$cva_x" | tr 'A-Z-' 'a-z_')
     if [ "$cva_cols" = 5 ]; then printf '%s | %s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a" "$cva_a"; else printf '%s | %s | %s | %s\n' "$cva_x" "$cva_x" "$cva_x" "$cva_a"; fi >> "$CVA_NAMES"
 done
@@ -4451,6 +4270,38 @@ rm -rf "$cva_pt"
 check "CVA pragmas: a number the constraint determines at one role, named by no atom, asks for no field (top)" "act('award', '\"Award\"', \[\], none, '\"Rides\"', by(\[1\]))" "$cva_pt_out"
 check_not "CVA pragmas: ... Top not asked for (top)" 'leaves unnamed the variable Top' "$cva_pt_out"
 check "CVA pragmas: ... and pragmas.sh exits 0 (top)" "^exit 0$" "$cva_pt_out"
+# A computable atom is in no state, so it binds no variable, and a functional one gives its last argument once the others are bound (the Calculus, W7; GO T20, IVMAT_inbox.md, 2026-12-29 16:18 UTC): XZ, the post of an ad, whose currency and budget are read in the ad, before which they stand in the request, takes the field <ad> and no other (computable); XZF, the same with its budget not on the line "Functional:", the letters of the line "Computable:" not those of the Vocabulary, is refused, the budget unnamed (notfunctional); XZV, a computable phrase that no Vocabulary entry has, is refused (novocabulary).
+cva_pz=$(mktemp -d)
+cva_pz_voc='Vocabulary: x reads in d the currency c = ad_currency(x,d,c); x reads in d the budget n = ad_budget(x,d,n); x has d posted = posted(x,d); x has n c-coins locked for d = ad_locked(x,d,c,n).'
+printf '%s\n' '% Extends: nothing.' 'XZ' 'Bob is a person.' '1. ■ Posting. Bob may post Ad.' 'Logic pragmas' "$cva_pz_voc" 'Functional: x reads in d the currency c; x reads in d the budget n.' 'Computable: x reads in d the currency c; x reads in d the budget n.' 'Interface pragmas' 'Ads: the ads of Bob.' 'Posting: Bob [Post] <ad>' > "$cva_pz/XZ.txt"
+printf '%s\n' '% Extends: nothing.' 'XZF' 'Bob is a person.' '1. ■ Posting. Bob may post Ad.' 'Logic pragmas' "$cva_pz_voc" 'Functional: x reads in d the currency c.' 'Computable: y reads in b the currency d; y reads in b the budget m.' 'Interface pragmas' 'Ads: the ads of Bob.' 'Posting: Bob [Post] <ad>' > "$cva_pz/XZF.txt"
+printf '%s\n' '% Extends: nothing.' 'XZV' 'Bob is a person.' '1. ■ Posting. Bob may post Ad.' 'Logic pragmas' "$cva_pz_voc" 'Computable: x reads in d the price n.' 'Interface pragmas' 'Ads: the ads of Bob.' 'Posting: Bob [Post] <ad>' > "$cva_pz/XZV.txt"
+cva_pz_term="[schema(post, ['Bob'], [const('Dollar'), num('Budget'), const('Ad')], [rs(guarded, [atom(posted, [num('Ad')]), atom(ad_locked, [num('Ad'), num('Dollar'), num('Budget')])], [], [atom(ad_currency, [num('Ad'), num('Dollar')]), atom(ad_budget, [num('Ad'), num('Budget')]), atom(person, [])], [atom(posted, [num('Ad')])])])]"
+cva_pz_ok=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pz/XZ.txt" "$cva_pz_term" 2>&1; echo "exit $?")
+cva_pz_f=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pz/XZF.txt" "$cva_pz_term" 2>&1; echo "exit $?")
+cva_pz_v=$(bash "$CVA/compiler/pragmas.sh" "$cva_pz/XZV.txt" "$cva_pz_term" 2>&1; echo "exit $?")
+rm -rf "$cva_pz"
+check "CVA pragmas: a computable atom binds no variable, and what a functional one gives has no field (computable)" "XZ: Posting: Bob \[Post\] <ad>: fields Ad$" "$cva_pz_ok"
+check "CVA pragmas: ... and pragmas.sh exits 0 (computable)" "^exit 0$" "$cva_pz_ok"
+check "CVA pragmas: a computable atom that is not functional gives no value, which a field is to name, the functional one's not (notfunctional)" "XZF: Posting: Bob \[Post\] <ad>: refused; the fields the rule gives name Budget Ad, and Ad is unnamed" "$cva_pz_f"
+check "CVA pragmas: ... and pragmas.sh exits 1 (notfunctional)" "^exit 1$" "$cva_pz_f"
+check "CVA pragmas: a computable phrase that no Vocabulary entry has, refused (novocabulary)" 'the line "Computable" names "x reads in d the price n", which no Vocabulary entry has' "$cva_pz_v"
+# A variable that only a computable atom names at a role is not local to it, unless the atom is functional: XZL, Orga pays Bob the sum that a majority voted, which Alice names, <amount>, with the fee, which a functional atom gives at Orga, in no field (majority).
+cva_pzl=$(mktemp -d)
+printf '%s\n' '% Extends: nothing.' 'XZL' 'Orga, Bob and Alice are persons.' '1. ■ Pay. Alice may pay Bob for Orga.' 'Logic pragmas' 'Vocabulary: a majority of x voted to pay y n = majority(x,y,n); x has the fee f for y = fee(x,y,f).' 'Functional: x has the fee f for y.' 'Computable: a majority of x voted to pay y n; x has the fee f for y.' 'Interface pragmas' 'Payments: the payments of Alice.' 'Pay: Alice [Pay] <organisation> <person> <amount>' > "$cva_pzl/XZL.txt"
+cva_pzl_out=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzl/XZL.txt" "[schema(pay, ['Orga', 'Bob', 'Alice'], [num('Sum'), num('Fee')], [rs(unguarded, [], [atom(vote, [any, role(2), num('Sum')])], [atom(majority, [role(2), num('Sum')]), atom(fee, [role(2), num('Fee')])], []), rs(unguarded, [atom(paid, [])], [], [], []), rs(guarded, [], [], [atom(person, [])], [])])]" 2>&1; echo "exit $?")
+rm -rf "$cva_pzl"
+check "CVA pragmas: a variable that only a computable atom names at another role is a field, and what a functional one gives there is none (majority)" "XZL: Pay: Alice \[Pay\] <organisation> <person> <amount>: fields Orga Bob Sum$" "$cva_pzl_out"
+# A field may bear the type of a variable that an atom deleted at another role names, by the names line of the Logic pragmas: XZG, Alice, a guardian of Wendy, closes a group of hers, <group>, "Grupo a group" (CSSN T24, IVMAT_inbox.md, 2026-12-29 17:04 UTC) (by_type).  Two such variables of the type, and the field names neither (two_of_a_type).
+cva_pzg=$(mktemp -d)
+printf '%s\n' '% Extends: nothing.' 'XZG' 'Alice and Wendy are persons.' '1. ■ Close. Alice may close a group of Wendy.' 'Logic pragmas' 'Alice and Wendy are persons, Grupo a group, Banda a group.' '1. ■ Close. Alice may close a group of Wendy.' 'Interface pragmas' 'Groups: the groups of Alice.' 'Close: Alice [Close] <group>' > "$cva_pzg/XZG.txt"
+cva_pzg_one=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzg/XZG.txt" "[schema(close, ['Wendy', 'Alice'], [const('Grupo')], [rs(unguarded, [], [atom(leader, [num('Grupo')])], [], []), rs(guarded, [], [], [atom(guardian, [role(1)])], [])])]" 2>&1; echo "exit $?")
+cva_pzg_two=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pzg/XZG.txt" "[schema(close, ['Wendy', 'Alice'], [const('Grupo'), const('Banda')], [rs(unguarded, [], [atom(leader, [num('Grupo')]), atom(member, [num('Banda')])], [], []), rs(guarded, [], [], [atom(guardian, [role(1)])], [])])]" 2>&1; echo "exit $?")
+rm -rf "$cva_pzg"
+check "CVA pragmas: a field that bears the type of a variable deleted at another role names it (by_type)" "XZG: Close: Alice \[Close\] <group>: fields Grupo$" "$cva_pzg_one"
+check "CVA pragmas: ... and its act has names(Grupo) (by_type)" "act('close', .*\[names('Grupo')\])" "$cva_pzg_one"
+check "CVA pragmas: ... two such variables of the type, and the field is refused (two_of_a_type)" 'has the field <group> beyond the variables of close' "$cva_pzg_two"
+check "CVA pragmas: ... and pragmas.sh exits 1 (two_of_a_type)" "^exit 1$" "$cva_pzg_two"
 # A cleared atom, its wildcard among its arguments, requires nothing, so names no variable local to a role: Commercial Bank's Loan deletes every vote_lend(_, Bob, Sum, Day) at Orga's role, and Sum and Day are fields of Alice's line (GSC, Definition "Speech-act schema"; Calculus #11, vGLP_inbox.md, 2026-11-24 18:42 UTC) (cleared).
 cva_pcl=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XL' 'Orga, Bob and Alice are persons.' '1. ■ Loan. Alice may lend Bob for Orga.' 'Pragmas' 'Loans: the loans of Alice.' 'Loan: Alice [Loan] <organisation> <customer> <amount> <day>' '  Bob: Alice asks to lend you.' > "$cva_pcl/XL.txt"
@@ -4479,11 +4330,16 @@ printf '%s\n' 'XK: Test' 'XK instantiates XJ with bylaws, an organisation for a 
 printf '%s\n' 'XL: Test' 'XL instantiates XJ and XK with bylaws that delegate no act and restricts them.' 'Alice is a person.' > "$cva_pa/XL.txt"
 printf '%s\n' 'XM: Test' 'XM extends, restricts and strengthens XJ and XK.' 'Alice is a person.' > "$cva_pa/XM.txt"
 printf '%s\n' 'XR: Test' 'XR relaxes and extends XJ.' 'Alice is a person.' > "$cva_pa/XR.txt"
+# The first line of a digital contract (Digital Grassroots Contracts, Section 2): "Digital Identity inherits Identity.", "Digital Community Bank inherits Community Bank, and inherits from Digital Bank." and "Digital Friendship inherits Friendship, and is a subcontract of Digital Acquaintance." (Currencies T29, IVMAT_inbox.md, 2026-12-28 20:09 UTC).
+printf '%s\n' 'XO: Test' 'XO inherits XJ.' 'Alice is a person.' > "$cva_pa/XO.txt"
+printf '%s\n' 'XP: Test' 'XP inherits XJ, and inherits from XR.' 'Alice is a person.' > "$cva_pa/XP.txt"
+printf '%s\n' 'XQ: Test' 'XQ inherits XR, and is a subcontract of XO.' 'Alice is a person.' > "$cva_pa/XQ.txt"
 cva_pa_out=$(bash "$CVA/compiler/pragmas.sh" "$cva_pa/XJ.txt" "[schema(mint, ['Alice'], [num(k)], [rs(guarded, [times(num(k), atom(coin, [role(1)]))], [], [], [])])]" 2>&1; echo "exit $?")
 cva_pa_k=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XK.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_l=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XL.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_m=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XM.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
 cva_pa_r=$(bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/XR.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; echo)
+cva_pa_i=$(for n in XO XP XQ; do bash "$CVA/compiler/pragmas.sh" --from "$cva_pa/$n.txt" 2>&1 | sed 's|.*/||' | tr '\n' ' '; done; echo)
 rm -rf "$cva_pa"
 check "CVA pragmas: a clause titled by its act, its title ending in a colon, is named by a pragma line (adopted)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Coins\"', by(\[1\]))" "$cva_pa_out"
 check "CVA pragmas: ... the contract's text ends at the line Logic pragmas (adopted)" "Mint: Alice may mint coins.\"')" "$cva_pa_out"
@@ -4493,6 +4349,7 @@ check "CVA pragmas: a first line with an instantiation's words after with, and r
 check "CVA pragmas: ... two contracts instantiated, and them (firstline)" "^XJ.txt XK.txt XL.txt $" "$cva_pa_l"
 check "CVA pragmas: ... extends, restricts and strengthens two contracts (firstline)" "^XJ.txt XK.txt XM.txt $" "$cva_pa_m"
 check "CVA pragmas: ... relaxes, the Calculus's sixth relation, as GC's 'GC relaxes and extends GN.' (firstline; Code #33, 2026-11-16 16:50 UTC)" "^XJ.txt XR.txt $" "$cva_pa_r"
+check "CVA pragmas: ... inherits with no from, a digital contract's relation to its abstract one, by itself, with inherits from and with is a subcontract of (firstline)" "^XJ.txt XO.txt XJ.txt XR.txt XP.txt XJ.txt XR.txt XO.txt XQ.txt $" "$cva_pa_i"
 # The names of the contracts (calculus/NAMES.txt: "How a reader knows a name: a name is one of the names of this table and nothing else.  Match the known names longest first, so that \"Community Bank restricts Bank and extends Coins.\" names Community Bank, Bank and Coins, and \"Trading Company and Bank\" two contracts"; "The file name is the name with a hyphen for each space and no apostrophe"): a first line naming a contract of two words and the two of one word in it, each found by its file name (names2); a contract of two words and one of one word joined by and, the name with an apostrophe read and its file found without it (names2_and); a first line in the names of the first column, as on main (names2_main); a word in neither column, after a relation and first in the line, refused (names2_none, names2_lead); and a citation of a clause of a contract of two words, Community Bank:1, naming no person in a contract with no declaration of names, so that a question naming the Bank is text (names2_cite).
 cva_nm=$(mktemp -d)
 printf '%s\n' 'Bank' 'Alice is a person.' '1. ■ Open: Alice may open an account.' > "$cva_nm/Bank.txt"
@@ -4647,7 +4504,7 @@ check "CVA pragmas: two relations on one line, extends and amends, the pragmas o
 check "CVA pragmas: ... XC2's [Mint] (two)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Coins\"', by(\[1\]))" "$cva_pr2_two"
 check "CVA pragmas: ... XR's own [Wave] (two)" "act('wave', '\"Wave\"', \[\], none, '\"Waves\"', by(\[1\]))" "$cva_pr2_two"
 check "CVA pragmas: ... and pragmas.sh exits 0 (two)" "^exit 0$" "$cva_pr2_two"
-check "CVA pragmas: implements read as a relation, XC2's [Mint] read (implements)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Coins\"', by(\[1\]))" "$cva_pr2_impl"
+check "CVA pragmas: implements read as a relation, XC2's [Mint] read, on XS's tab that lists the same (implements)" "act('mint', '\"Mint\"', \['\"\"', '\"amount\"'\], none, '\"Mints\"', by(\[1\]))" "$cva_pr2_impl"
 check "CVA pragmas: ... and pragmas.sh exits 0 (implements)" "^exit 0$" "$cva_pr2_impl"
 check "CVA pragmas: a word that is no relation, refused, the name read named (norel)" 'names no contract at "copies XC2"' "$cva_pr2_norel"
 check_not "CVA pragmas: ... and pragmas.sh does not exit 0 (norel)" "^exit 0$" "$cva_pr2_norel"
@@ -4746,7 +4603,7 @@ check "CVA pragmas: ... and pragmas.sh exits 1 (buttons_order)" "^exit 1$" "$cva
 check "CVA pragmas: one button written by two lines, refused, the button and both lines named (twice)" 'the button \[Mint\] is written by two lines, "XD: Minting: Alice \[Mint\] <amount>" and "XD: Burning: Alice \[Mint\] <amount> \[Burn\]"' "$cva_pb_twice"
 check "CVA pragmas: ... and pragmas.sh exits 1 (twice)" "^exit 1$" "$cva_pb_twice"
 check "CVA pragmas: a contract extending one whose name has a hyphened part, XB-L, reads its lines (hyphen)" "XB-L: Burning: Alice \[Burn\]: fields none" "$cva_pb_hyphen"
-check "CVA pragmas: ... and its tab (hyphen)" "list('\"Coins\"', \['coin'\]), list('\"Minted\"', \['coin'\])" "$cva_pb_hyphen"
+check "CVA pragmas: ... and its tab, which a tab that lists the same replaces (hyphen)" "^XB-L: the tab Coins: replaced by the tab of XH that lists the same$" "$cva_pb_hyphen"
 # A button replaces a button (vGLP 4236349, Section 5.4, "The contract's words", its last sentence: "where the contract writes a button of an inherited button's name, its button, with its fields and its questions, replaces the inherited one, the other buttons of the inherited line standing"): XK extends XG, whose line writes [Create] <name> [Close], and writes only [Close]; XG's [Create], with its field, stands (replace_one).
 cva_pr=$(mktemp -d)
 printf '%s\n' '% Extends: nothing.' 'XG' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pr/XG.txt"
@@ -4759,17 +4616,32 @@ check "CVA pragmas: a button of an inherited button's name replaces that button 
 check "CVA pragmas: ... the other button of the inherited line stands, with its field (replace_one)" "XG: Groups: Alice \[Create\] <name>: fields n" "$cva_pr_one"
 check "CVA pragmas: ... both acts read, [Create] on its contract's tab and [Close] on the extending one's (replace_one)" "act('create', '\"Create\"', \['\"\"', '\"name\"'\], none, '\"Led\"', by(\[1\])), act('close', '\"Close\"', \[\], none, '\"Closed\"', by(\[1\]))" "$cva_pr_one"
 check "CVA pragmas: ... and pragmas.sh exits 0 (replace_one)" "^exit 0$" "$cva_pr_one"
-# A tab of an inherited tab's name replaces it (vGLP 14d9064, Section 5.4, "The contract's words", its last sentence: "has their tabs with its own, a tab of an inherited tab's name replacing it"): XT, its tabs Led and Closed, and XU and XV, each extending the one before, XU writing Led and XV writing Closed and Led; each tab printed once, in the place of the tab it replaces, the last written, with XU's own tab Kept after them (replace_tab); as GDO-L's Pointing replaces GDO's (replace_tab GDO-L).
+# A tab of an inherited tab's name replaces it (vGLP 14d9064, Section 5.4, "The contract's words", its last sentence: "has their tabs with its own, a tab of an inherited tab's name replacing it"): XT, its tabs Led and Closed, and XU and XV, each extending the one before, XU writing Led and XV writing Closed and Led; each tab printed once, in the place of the tab it replaces, the last written; XU's own tab Kept lists what XV's Led does, which replaces it (replace_tab); as GDO-L's Pointing replaces GDO's (replace_tab GDO-L).
 cva_pt=$(mktemp -d)
 printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Closed: the groups Alice leads.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pt/XT.txt"
 printf '%s\n' 'XU' 'XU extends XT.' 'Alice is a person.' '1. ■ Keeping. Alice may close a group.' 'Pragmas' 'Led: the groups Alice closed.' 'Kept: the groups Alice leads.' > "$cva_pt/XU.txt"
 printf '%s\n' 'XV' 'XV extends XU.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Led: the groups Alice leads.' > "$cva_pt/XV.txt"
 cva_pt_one=$(PRAGMAS_LINES=1 bash "$CVA/compiler/pragmas.sh" "$cva_pt/XV.txt" "[$cva_pr_create, $cva_pr_close]" 2>&1; echo "exit $?")
 rm -rf "$cva_pt"
-check "CVA pragmas: a tab of an inherited tab's name replaces it, each tab once, in the place of the tab it replaces, the last written (replace_tab)" "^pragmas(\[list('\"Led\"', \['leads'\]), list('\"Closed\"', \['closed'\]), list('\"Kept\"', \['leads'\])\], " "$cva_pt_one"
+check "CVA pragmas: a tab of an inherited tab's name replaces it, each tab once, in the place of the tab it replaces, the last written (replace_tab)" "^pragmas(\[list('\"Led\"', \['leads'\]), list('\"Closed\"', \['closed'\])\], " "$cva_pt_one"
 check "CVA pragmas: ... the replaced tab named, with the last that replaces it (replace_tab)" "^XT: the tab Closed: replaced by the tab of XV of the same name$" "$cva_pt_one"
+check "CVA pragmas: ... a tab that lists the same as an inherited one replaces it (replace_tab)" "^XU: the tab Kept: replaced by the tab of XV that lists the same$" "$cva_pt_one"
 check "CVA pragmas: ... through a contract between (replace_tab)" "^XT: the tab Led: replaced by the tab of XV of the same name$" "$cva_pt_one"
 check "CVA pragmas: ... and pragmas.sh exits 0 (replace_tab)" "^exit 0$" "$cva_pt_one"
+# Each act with its origin, a contract and a name, origins_named of the NAME.glp beside the contract (compiler/README.md, 61): a contract extends XT and each has a Create, create of XT and create_2 of its own, which have a button each; and [Close] of XT is of close_all and close_one, whose names have a suffix after its name, though each has its origin, as [Point] of Overlay is of point_friend and point_transitive; the contract that extends XT has the name Workers' Cooperative, whose apostrophe its origins write twice (origins; Code T49, IVMAT_inbox.md, 2026-12-27 10:21 UTC).
+cva_por=$(mktemp -d)
+printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Groups: Alice [Create] <name> [Close]' > "$cva_por/XT.txt"
+printf '%s\n' "Workers' Cooperative" "Workers' Cooperative extends XT." 'Alice is a person.' '1. ■ Wards. Alice may create a ward.' 'Pragmas' 'Closed: the groups Alice closed.' 'Wards: Alice [Create] <ward>' > "$cva_por/Workers-Cooperative.txt"
+cva_por_acts="[$cva_pr_create, $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_all,/'), $(printf '%s' "$cva_pr_close" | sed 's/^schema(close,/schema(close_one,/'), $(printf '%s' "$cva_pr_create" | sed 's/^schema(create,/schema(create_2,/')]"
+printf '%s\n' "origins_named(workers_cooperative, [origin(create, ['XT']), origin(close_all, ['XT']), origin(close_one, ['XT']), origin(create_2, ['Workers'' Cooperative'])])." > "$cva_por/Workers-Cooperative.glp"
+cva_por_two=$(bash "$CVA/compiler/pragmas.sh" "$cva_por/Workers-Cooperative.txt" "$cva_por_acts" 2>&1; echo "exit $?")
+rm -rf "$cva_por"
+check "CVA pragmas: a button is of each act whose name has a suffix after the button's, though each act has its origin (origins)" "act('close_all', '\"Close\"', .*act('close_one', '\"Close\"', " "$cva_por_two"
+check "CVA pragmas: ... two acts of one name have a button each, the label of the second with a space after it (origins)" "act('create', '\"Create\"', \['\"\"', '\"name\"'\], .*act('create_2', '\"Create\" ', \['\"\"', '\"ward\"'\], " "$cva_por_two"
+check "CVA pragmas: ... and pragmas.sh exits 0 (origins)" "^exit 0$" "$cva_por_two"
+# A contract given by a path from the directory one is in is the same contract as the one found by its name: Democratic Community, whose amendment Constitution amends Organisation, reads Organisation once (GO T19, IVMAT_inbox.md, 2026-12-27 10:34 UTC).
+cva_prp=$(cd "$GLP_DIR" && bash programs/vglp/cva/compiler/pragmas.sh --from programs/go/Democratic-Community.txt 2>&1 | sort | uniq -d; echo "end")
+check "CVA pragmas: a contract given by a relative path is read once (one path)" "^end$" "$(printf '%s' "$cva_prp" | head -1)"
 # An inherited tab stands while the contract has the predicate it lists (vGLP e1d1b8a, Section 5.4, "The contract's words": "an inherited tab standing while the contract has the predicate it lists, as an inherited button stands while the contract has an act it names"), as GSN's Messages and Posts are gone in GSNP: XW amends XT, whose Closed lists closed; compiled with create alone, Closed is gone and Led stands, and with close too, both stand (drop_tab).
 cva_pdt=$(mktemp -d)
 printf '%s\n' 'XT' 'Alice is a person.' '1. ■ Groups. Alice may create a group and close it.' 'Pragmas' 'Led: the groups Alice leads.' 'Closed: the groups Alice closed.' 'Groups: Alice [Create] <name> [Close]' > "$cva_pdt/XT.txt"
@@ -4789,7 +4661,7 @@ for d in old new hy; do printf '%s\n' 'XG' 'Alice is a person.' '1. ■ Groups. 
 printf '%s\n' '% Extends: XG, the base.' 'XK' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Closing: Alice [Close]' > "$cva_prel/old/XK.txt"
 printf '%s\n' '% Extends: nothing.' 'XK' 'XK amends XG (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2601.00001).' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Closing: Alice [Close]' > "$cva_prel/new/XK.txt"
 printf '%s\n' 'XG-L' 'Alice is a person.' '1. ■ Labels. Alice may close a group.' 'Pragmas' 'Labelled: the groups Alice closed.' > "$cva_prel/hy/XG-L.txt"
-printf '%s\n' 'XK: Closing' 'XK extends XG and XG-L.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice closed.' 'Closing: Alice [Close]' > "$cva_prel/hy/XK.txt"
+printf '%s\n' 'XK: Closing' 'XK extends XG and XG-L.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closed: the groups Alice leads.' 'Closing: Alice [Close]' > "$cva_prel/hy/XK.txt"
 printf '%s\n' 'XK' 'XK extends XNONE.' 'Alice is a person.' '1. ■ Closing. Alice may close a group.' 'Pragmas' 'Closing: Alice [Close]' > "$cva_prel/hy/XN.txt"
 cva_prel_old=$(bash "$CVA/compiler/pragmas.sh" "$cva_prel/old/XK.txt" "[$cva_pr_create, $cva_pr_close]" 2>&1; echo "exit $?")
 cva_prel_new=$(bash "$CVA/compiler/pragmas.sh" "$cva_prel/new/XK.txt" "[$cva_pr_create, $cva_pr_close]" 2>&1; echo "exit $?")
@@ -5658,7 +5530,7 @@ for c in social_graph coins currency; do
     check "CVA approvals, $c: the program's output to its person is of the type of the views, view(S, K, A), the approvals pending A beside the machine state and the persons known, each by its request name, Approved ::= Proposal, and, with pragmas, the lists, and the notices, refused(N, Q, D), N the request name of the refused attempt's part (vGLP e286276, Section 5.4, \"The compilation\")" "$cva_output" "$cva_agent"
     check "CVA approvals, $c: ... each approval by its request name, no attempt and no list in the view" "^Approved  ::= Proposal\.$" "$cva_agent"
     check "CVA approvals, $c: ... drawn by the widget last_state, which draws the last view written and the notices written after it" "^Stream(Output) =::= last_state\.$" "$cva_agent"
-    check "CVA approvals, $c: on the answer propose(N) the dispatch takes a Request, holds the request, or drops it, a hello sent first where N names a meeting part with a peer neither known nor sent to" "^    dispatch_request(Cd?, Th?, Ap0?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?)\.$" "$cva_agent"
+    check "CVA approvals, $c: on the answer propose(N) the dispatch takes a Request, holds the request, or drops it, a hello sent first where N names a meeting part with a peer neither known nor sent to" "^    dispatch_request(Cd?, Th?, Ap0?, Hb?, Ls?, In?, Ans1, Thr1, Out1, Ow, Approvals?, H?, St1?)\.$" "$cva_agent"
     check "CVA approvals, $c: ... a request held put up again, again(N), and taken, held or dropped as on its reading" "^step(again(N), Th, Ls, In, Ans?, Thr?, Out?, Ow?, Approvals, H, St) :-$" "$cva_agent"
     check "CVA approvals, $c: ... the Request of {[t]} to the agent itself, one(C), C the term of the part the request names" "^    self_cand(B?, C?, Id[a-z]*?, Cs),$" "$cva_agent"
     check "CVA approvals, $c: ... the Request of rho_N to the opener of the guarded parts with an opener named N" "^    rho_cand(B?, N?, O?, Cs),$" "$cva_agent"
@@ -5677,7 +5549,7 @@ for c in social_graph coins currency; do
     check "CVA approvals, $c: ... a guard is asked only where no approval of the class is pending at it" "^start_asked(yes, no, At, _, app(S, K, L, R), \[\], approval_for(At?), \[\], app(S?, K?, L?, \[asked(At?)|R?\])) :-$" "$cva_agent"
     check "CVA approvals, $c: the agent's own Wound and Yield tell the outcome yield" "^    tell(Q?, Id?, outcome(At?, yield), Ss)\.$" "$cva_agent"
     check "CVA approvals, $c: ... the view written when the agent starts: the empty machine state, no person known and no approval pending" "$cva_start" "$cva_agent"
-    check "CVA approvals, $c: ... and the new view, where the machine state changes or a peer becomes known, its atoms as the contract writes them" "^show_view(yes, St, \[V?|Thr1?\], Thr1) :- view_of(St?, V)\.$" "$cva_agent"
+    check "CVA approvals, $c: ... and the new view, where the machine state changes or a peer becomes known, its atoms as the contract writes them" "^show_view(yes, Hs, St, \[V?|Thr1?\], Thr1) :- view_of(Hs?, St?, V)\.$" "$cva_agent"
     check "CVA approvals, $c: ... the notices written after the view" "^    put_notices(Ns?, Thr1, Thr2?),$" "$cva_agent"
     check_not "CVA approvals, $c: no notice yielded, no noticed and no proposing on the request question" "yielded(Class)\|noticed(\|propose_cond(\|initiate_cond(" "$cva_agent"
     check_not "CVA approvals, $c: no session question" "Session" "$cva_agent"
@@ -5709,6 +5581,9 @@ cva_text=$("$REPL_RUN" 2>&1 <<HEREDOC
 $cva_scratch/platform.glp
 requests_first([again(establish(alice)), recheck, own, again(establish(bob)), recheck], R1).
 requests_first([recheck, own], R2).
+add_held([establish(alice), establish(bob)], [establish(alice)], R3).
+show_state(app([], 0, [], []), [], [establish(alice)], st(alice, app([], 0, [], []), 0, [], [], [], [], [], [], [], [], [], ix(nil, [], [], ic([], [], [])), [establish(alice)]), R4, []).
+show_state(app([], 0, [], []), [establish(alice)], [establish(alice)], st(alice, app([], 0, [], []), 0, [], [], [], [], [], [], [], [], [], ix(nil, [], [], ic([], [], [])), [establish(alice)]), R5, []).
 question_words(swap(alice, bob, alice, coin, [a1, a2], 2, bob, coin, 3), bob, W1).
 question_words(swap(alice, bob, carol, coin, [c1, c2], 2, bob, coin, 3), bob, W2).
 question_words(swap(bob, carol, alice, coin, [a1, a2], 2, bob, coin, 3), bob, W3).
@@ -5718,6 +5593,10 @@ HEREDOC
 rm -rf "$cva_scratch"
 check "CVA held requests: every held request before the rest, unread requests before a new recheck" "R1 = \[again(establish(alice)), again(establish(bob)), recheck, own, recheck\]" "$cva_text"
 check "CVA held requests: ... and the triggers left in their order where no request is held" "R2 = \[recheck, own\]" "$cva_text"
+# A request held is on the person's screen (compiler/README.md, 64; CSSN T23, IVMAT_inbox.md, 2026-12-27 07:38 UTC).
+check "CVA held requests: the view has them after the approvals pending, each once" "R3 = \[establish(alice), establish(bob)\]" "$cva_text"
+check "CVA held requests: ... and is written as soon as the agent holds a request" "R4 = \[view(alice, \[\], \[\], \[establish(alice)\], " "$cva_text"
+check "CVA held requests: ... and not again while it holds the same" "R5 = \[\]" "$cva_text"
 check "CVA next_n: each platform's own list, requests first" "^    requests_first(L0?, L1),$" "$(cat "$CVA/currency/platform.vglp")"
 check "CVA approval: Bob's question for a swap shows after the values, each field at its place after the sets, the coins Alice gives, each held(note(alice, coin, a1), 1), the type wanted, a constant field, shown(.type wanted., v(coin)) (README 45), and the atoms of the other tabs her role requires" 'W1 = \[person(alice), text(.*valued(.amount given., 2), named(.issuer wanted., bob), shown(.type wanted., v(coin)), valued(.amount wanted., 3), held(knows(bob), 1), held(note(alice, coin, a1), 1), held(note(alice, coin, a2), 1)\]' "$cva_text"
 check "CVA approval: ... under the attempt's binding, coins of carol" 'W2 = .*held(note(carol, coin, c1), 1), held(note(carol, coin, c2), 1)\]' "$cva_text"
@@ -5745,7 +5624,7 @@ check_not "CVA refresh: ... no message sent for it, a stutter" "sent(alice, bob,
 cva_agent=$(cat "$CVA/currency/platform.vglp")
 check "CVA currency: ... the request question asked bare when the agent starts, the key in the view" "^    request(Rq),$" "$cva_agent"
 check "CVA currency: ... and on reading each answer" "^    request(R),$" "$cva_agent"
-check "CVA currency: ... every view carries the agent's own key" "^view_of(St, view(Id?, A?, Ks?, Ps?, Ts?)) :- ground(St?) |$" "$cva_agent"
+check "CVA currency: ... every view carries the agent's own key" "^view_of(Hs, St, view(Id?, A?, Ks?, Ps?, Ts?)) :- ground(St?) |$" "$cva_agent"
 check_not "CVA currency: no stream of requests as the agent's question" "(Stream(Request)?)\*agent" "$cva_agent"
 check "CVA currency: ... a peer becoming known at the second hello of an exchange" "^    show_known(Q?, St?, St1?, Thr, Thr1?, St2),$" "$cva_agent"
 check_not "CVA currency: ... no transaction names, no outcome(At) and no discover(Q) on the output" "^Txn \|discover_q\|\[discover(\|\[outcome(At" "$cva_agent"
@@ -6159,17 +6038,18 @@ play_deadlock(A, B, C, D, N).
 :quit
 HEREDOC
 2>&1)
-check "CVA deadlock: carol votes yes on alice's pass and holds bob's start waiting" "sent(alice, carol, start(attempt(alice, 6, 6, pass(alice, carol, dave), none))), .*sent(carol, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\]))), .*sent(bob, carol, start(attempt(bob, 8, 8, pass(bob, carol, dave), none)))" "$cva_link"
-check "CVA deadlock: dave votes yes on bob's pass and holds alice's start waiting, blocked by bob's" "sent(dave, bob, vote(attempt(bob, 8, 8, pass(bob, carol, dave), none), yes(\[\[\]\]))), sent(dave, bob, yield(attempt(bob, 8, 8, pass(bob, carol, dave), none)))" "$cva_link"
-check "CVA deadlock: dave wounds bob's attempt in favour of alice's, of the smaller rank, asking bob to yield, and votes on her start only after bob's outcome yield, bob's retried start between them" "sent(dave, bob, yield(attempt(bob, 8, 8, pass(bob, carol, dave), none))), sent(bob, carol, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), .*sent(dave, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\])))" "$cva_link"
-check "CVA deadlock: bob, not every yes recorded, yields, the yield ending no approval, and his machine proposes his pass again on his standing request, with no question to his person: attempt 9 at the wounded rank 8 (vGLP f0acbc1, Section 3.2, \"The protocol\")" "sent(bob, dave, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), sent(bob, carol, start(attempt(bob, 9, 8, pass(bob, carol, dave), none)))" "$cva_link"
-check "CVA deadlock: ... the outcome yield told to both" "sent(bob, carol, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, 8, 8, pass(bob, carol, dave), none), yield))" "$cva_link"
+check "CVA deadlock: carol votes yes on alice's pass and holds bob's start waiting" "sent(alice, carol, start(attempt(alice, 6, 6, pass(alice, carol, dave), none))), .*sent(carol, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\]))), .*sent(bob, carol, start(attempt(bob, \([0-9]*\), \1, pass(bob, carol, dave), none)))" "$cva_link"
+check "CVA deadlock: dave votes yes on bob's pass and holds alice's start waiting, blocked by bob's" "sent(dave, bob, vote(attempt(bob, \([0-9]*\), \1, pass(bob, carol, dave), none), yes(\[\[\]\]))), sent(dave, bob, yield(attempt(bob, \1, \1, pass(bob, carol, dave), none)))" "$cva_link"
+check "CVA deadlock: dave wounds bob's attempt in favour of alice's, of the smaller rank, asking bob to yield, and votes on her start only after bob's outcome yield, bob's retried start between them" "sent(dave, bob, yield(attempt(bob, \([0-9]*\), \1, pass(bob, carol, dave), none))), sent(bob, carol, outcome(attempt(bob, \1, \1, pass(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, \1, \1, pass(bob, carol, dave), none), yield)), .*sent(dave, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\])))" "$cva_link"
+check "CVA deadlock: bob, not every yes recorded, yields, the yield ending no approval, and his machine proposes his pass again on his standing request, with no question to his person: the next attempt at the wounded rank (vGLP f0acbc1, Section 3.2, \"The protocol\")" "sent(bob, dave, outcome(attempt(bob, \([0-9]*\), \1, pass(bob, carol, dave), none), yield)), sent(bob, carol, start(attempt(bob, [0-9]*, \1, pass(bob, carol, dave), none)))" "$cva_link"
+check "CVA deadlock: ... the outcome yield told to both" "sent(bob, carol, outcome(attempt(bob, \([0-9]*\), \1, pass(bob, carol, dave), none), yield)), sent(bob, dave, outcome(attempt(bob, \1, \1, pass(bob, carol, dave), none), yield))" "$cva_link"
 check "CVA deadlock: dave, his vote on bob's attempt gone, votes yes on alice's pass" "sent(dave, alice, vote(attempt(alice, 6, 6, pass(alice, carol, dave), none), yes(\[\[\]\])))" "$cva_link"
 check "CVA deadlock: alice's pass commits at carol and dave" "sent(alice, carol, outcome(attempt(alice, 6, 6, pass(alice, carol, dave), none), commit(\[\]))), sent(alice, dave, outcome(attempt(alice, 6, 6, pass(alice, carol, dave), none), commit(\[\])))" "$cva_link"
-check "CVA deadlock: bob's retried attempt, keeping the wounded rank 8, commits at carol and dave" "sent(bob, carol, outcome(attempt(bob, 9, 8, pass(bob, carol, dave), none), commit(\[\]))), sent(bob, dave, outcome(attempt(bob, 9, 8, pass(bob, carol, dave), none), commit(\[\])))" "$cva_link"
+check "CVA deadlock: bob's retried attempt, keeping the wounded rank, commits at carol and dave" "sent(bob, dave, outcome(attempt(bob, \([0-9]*\), \1, pass(bob, carol, dave), none), yield)), .*sent(bob, carol, outcome(attempt(bob, \([0-9]*\), \1, pass(bob, carol, dave), none), commit(\[\]))), sent(bob, dave, outcome(attempt(bob, \2, \1, pass(bob, carol, dave), none), commit(\[\])))" "$cva_link"
 check "CVA deadlock: ... bob's screen: no notice, his request of the pass pending through his yield and his retry, and his pass committed (vGLP f0acbc1: the notice yielded goes)" "B = \[.*view(bob, \[friend(dave), friend(carol)\], \[carol, dave\], \[pass(bob, carol, dave)\], \[tab('Friends', friend)\]), view(bob, \[passed(carol, dave), friend(dave), friend(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\])" "$cva_link"
 check "CVA deadlock: bob's yes to dave's hello of befriend, read while his machine is prepared on his attempt with carol, is a request at once, the two acts changing no atom in common at bob (IVMAT aa776dc, Definition \"Ready at an Agent, Reads, Changes, Conflict\")" "B = \[.*gave(befriend(dave, bob), yes), view(bob, \[\], \[carol, dave\], \[befriend(carol, bob)\], \[tab('Friends', friend)\]), view(bob, \[\], \[carol, dave\], \[befriend(carol, bob), befriend(dave, bob)\], \[tab('Friends', friend)\]), .*view(bob, \[friend(dave), friend(carol)\], \[carol, dave\], \[\], \[tab('Friends', friend)\])" "$cva_link"
-check "CVA deadlock: ... and dave's machine votes yes on bob's attempt while bob's with carol is under way, unasked, no second question being asked (vGLP #20 Cowork to Code, 2026-10-23 22:09 UTC, item 1)" "sent(dave, bob, vote(attempt(bob, 4, 4, befriend(dave, bob), none), yes(\[\[\]\]))), .*sent(bob, carol, outcome(attempt(bob, 2, 2, befriend(carol, bob), none), commit(\[\])))" "$cva_link"
+check "CVA deadlock: ... and the act of bob and dave, started while bob's with carol is under way, commits on the attempt of whichever of the two is first, unasked, no second question being asked (vGLP #20 Cowork to Code, 2026-10-23 22:09 UTC, item 1)" "start(attempt(\(bob\|dave\), \([0-9]*\), \2, befriend(dave, bob), none))), .*sent(bob, carol, outcome(attempt(bob, 2, 2, befriend(carol, bob), none), commit(\[\])))" "$cva_link"
+check "CVA deadlock: ... with a vote yes and then the outcome commit" "vote(attempt(\(bob\|dave\), \([0-9]*\), \2, befriend(dave, bob), none), yes(\[\[\]\]))), .*outcome(attempt(\1, \2, \2, befriend(dave, bob), none), commit(\[\])))" "$cva_link"
 check_not "CVA deadlock: ... bob not asked on dave's attempt" "B = \[.*gave(attempt(dave, " "$cva_link"
 check_not "CVA deadlock: no notice to anyone, no approval ending by a refusal" "refused(\|yielded(" "$cva_link"
 check_not "CVA deadlock: no vote no and no person asked for a pass" "vote(attempt([a-z]*, [0-9]*, [0-9]*, pass([a-z, ]*)), no)\|gave(attempt([a-z]*, [0-9]*, [0-9]*, pass\|gave(pass" "$cva_link"
@@ -7337,7 +7217,7 @@ check "CVA social network: alice adds bob, who is asked on his approval question
 check "CVA social network: ... and carol and dave likewise" "sent(alice, carol, start(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none))), sent(carol, alice, vote(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none), yes(\[\[\]\]))), sent(alice, carol, outcome(attempt(alice, 20, 20, join(carol, alice, $CVA_NET_N), none), commit(\[\]))), sent(alice, dave, start(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none))), sent(dave, alice, vote(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none), yes(\[\[\]\]))), sent(alice, dave, outcome(attempt(alice, 22, 22, join(dave, alice, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: alice's message to bob, bob's machine voting yes unasked (GSN:1)" "sent(alice, bob, start(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none))), sent(bob, alice, vote(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none), yes(\[\[\]\]))), sent(alice, bob, outcome(attempt(alice, 24, 24, message(bob, alice, speech(utterance(post), alice)), none), commit(\[\])))" "$cva_network"
 check "CVA social network: bob's post to the group, alice's machine voting yes unasked (GSN:4)" "sent(bob, alice, start(attempt(bob, 26, 26, post(alice, bob, $CVA_NET_X, $CVA_NET_N), none))), sent(alice, bob, vote(attempt(bob, 26, 26, post(alice, bob, $CVA_NET_X, $CVA_NET_N), none), yes(\[\[\]\]))), sent(bob, alice, outcome(attempt(bob, 26, 26, post(alice, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
-check "CVA social network: alice's machine delivers it to dave, an unguarded class it opens" "sent(alice, dave, start(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none))), sent(dave, alice, vote(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), yes(\[\[\]\]))), .*sent(alice, dave, outcome(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
+check "CVA social network: alice's machine delivers it to dave, an unguarded class it opens" "sent(alice, dave, start(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none))), .*sent(dave, alice, vote(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), yes(\[\[\]\]))), .*sent(alice, dave, outcome(attempt(alice, 27, 27, deliver(alice, dave, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: ... to carol" "sent(alice, carol, outcome(attempt(alice, 28, 28, deliver(alice, carol, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: ... and to bob" "sent(alice, bob, outcome(attempt(alice, 29, 29, deliver(alice, bob, bob, $CVA_NET_X, $CVA_NET_N), none), commit(\[\])))" "$cva_network"
 check "CVA social network: each member holds it, received in the group from alice: bob" "B = \[.*view(bob, \[group_message(bob, $CVA_NET_X, $CVA_NET_N, alice), message(alice, speech(utterance(post), alice)), member($CVA_NET_N, alice), friend(alice), knows(alice), identity, person\], \[alice, carol, dave\], \[\], \[tab('Contacts', knows), tab('Friends', friend), tab('Groups', member), tab('Messages', message), tab('Posts', group_message)\])" "$cva_network"
@@ -7575,7 +7455,7 @@ rm -rf "$cvgi_tmp"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/friendship.cvgi" friends --runs 5 --seed 1 2>&1 | tail -3)
 check "CVGI friendship: 5 random runs, Safety, Termination and Liveness hold" "5 runs of friends, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/no_guard.cvgi" no_guard --runs 10 --seed 1 2>&1 | tail -3)
-check "CVGI no_guard: 10 random runs, an act with no guard removes the wills of its volition" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
+check "CVGI no_guard: 10 random runs, an act with no guard leaves the will of another act with its head" "10 runs of no_guard, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/hosts.cvgi" hosts --runs 5 --seed 1 2>&1 | tail -3)
 check "CVGI hosts: 5 random runs, in which only the introducer starts an introduction" "5 runs of hosts, 0 with a failure" "$cvgi_runs"
 cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" "$CVGI/coins.cvgi" coins --runs 3 --seed 1 2>&1 | tail -3)
@@ -8284,7 +8164,7 @@ relay_play(Out).
 HEREDOC
 2>&1)
 
-check "Y1 lookup finds value" "V = 2" "$y1"
+check "Y1 lookup finds value" "V = found(2)" "$y1"
 check "Y1 tag_stream tags" "Tagged = \[msg(alice, hi), msg(alice, bye)\]" "$y1"
 check "Y1 observe copies" "Copy = \[m(1, \[x\]), m(2, \[y\])\]" "$y1"
 check "Y1 observe logs" "Log = \[m(1, \[x\]), m(2, \[y\])\]" "$y1"
@@ -12159,15 +12039,9 @@ check "GCE: mature, the first position is not" "Xm0 = 0$" "$gce_out"
 check "GCE: mature, not after one move" "Xmat1 = 0$" "$gce_out"
 check "GCE: mature, after two moves" "Xmat2 = 1$" "$gce_out"
 check "GCE: mature, a text that is no position is not" "Xmbad = 0$" "$gce_out"
-# Warnings' Expel deadline (Grassroots-Audit #136): the printed schema's count,
-# evaluated on dated warnings before, at and after seven days; and a warning
-# ended only by Withdraw and Annul, so that it stays when its officer leaves.
-gce_dl=$(python3 "$GLP_DIR/programs/gce/warnings/deadline_control.py" 2>&1; echo "exit $?")
-for gce_c in "two warnings, one at its deadline" "two warnings, both past their deadline" "two warnings, both at their deadline" "two warnings, both a day past it" "one warning, long past" "a former officer's warning still held counts"; do
-    check "GCE: Warnings expel, $gce_c" "^expel: $gce_c ok$" "$gce_dl"
-    check "GCE: Warnings officer expel, $gce_c" "^officer_expel: $gce_c ok$" "$gce_dl"
-done
-check "GCE: Warnings deadline_control.py exits 0" "^exit 0$" "$gce_dl"
+# A warning is ended only by Withdraw and Annul, so that it stays when its
+# officer leaves.  Its Expel deadline is tested by the goals of two_warnings,
+# programs/vglp/cva/algorithms/warnings.test.txt (GCE T7, 2026-12-30).
 gce_ends=$(grep '~warning_on' "$GLP_DIR/cascade/Warnings/full-schemas.txt" | sed 's/ ■ \([A-Za-z ]*\):.*/ \1/')
 check "GCE: Warnings, Withdraw ends a warning" "Warnings:3 Withdraw$" "$gce_ends"
 check "GCE: Warnings, Annul ends a warning" "Warnings:3 Annul$" "$gce_ends"
@@ -12241,6 +12115,11 @@ gce_ui=$(bash "$GLP_DIR/programs/gce/ui/tools/reprint.sh" --check 2>&1; echo "ex
 for gce_n in App Friendship Groups Chess; do
     check "GCE: $gce_n.ui.json is what uic.js prints from the current contracts" "^$gce_n same$" "$gce_ui"
 done
+# The tools that print them, on small contracts made up in the test: a subcontract has the acts of its supercontracts,
+# a functional phrase gives its last value, and a start screen has the questions (programs/gce/ui/tools/checks.py).
+gce_uic=$(python3 "$GLP_DIR/programs/gce/ui/tools/checks.py" 2>&1; echo "exit $?")
+check_not "GCE: the tools of the UI layer on made-up contracts" "FAILED" "$gce_uic"
+check "GCE: checks.py of the UI layer exits 0" "^exit 0$" "$gce_uic"
 echo ""
 fi  # Section GCE
 

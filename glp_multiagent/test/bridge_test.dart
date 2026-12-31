@@ -605,7 +605,7 @@ Question  ::= stream_line_r(Stream(Line)?).
 Ask(Q)    ::= ask(Constant, Q).
 View_hole ::= hole.
 View_skel_line ::= line(String, View_hole).
-Drawn     ::= stream_line_r(_) ; View_skel_line.
+Drawn     ::= stream_line_r(Term) ; View_skel_line.
 
 imported procedure chat#chat(Peer?, Stream(Msg), Stream(Ask(Question))).
 imported procedure chat#dispatch(Stream(Ask(Question))?,
@@ -1442,13 +1442,13 @@ YesNo    ::= yes ; no.
 Card     ::= card(Peer, YesNo?).
 Question ::= card_w(Card).
 Ask(Q)   ::= ask(Constant, Q).
-Drawn    ::= card_w(_) ; YesNo.
+Drawn    ::= card_w(Term) ; YesNo.
 
 imported procedure asker#ask(Peer?, Stream(YesNo), Stream(Ask(Question))).
 imported procedure asker#dispatch(Stream(Ask(Question))?,
     PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Draw(Drawn)))).
 
-exported procedure ask_init(Constant?, PersonIn(Drawn)?, Stream(_)?).
+exported procedure ask_init(Constant?, PersonIn(Drawn)?, Stream(NetMsg(Constant))?).
 ask_init(_, Gs, _) :-
     asker # ask(bob, $answers, Asks),
     asker # dispatch(Asks?, ch(Gs?, Ds), _),

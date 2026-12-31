@@ -36,10 +36,10 @@ Players ::= [] ; [Player | Players].
 procedure players(Agents?, Kind?, Players?, Players).
 players([], _, Ps, Ps?).
 players([A|As], K, Ps, [player(A?, K?)|Qs?]) :- ground(K?) | players(As?, K?, Ps?, Qs).
-procedure scripted_agents(Players?, Integer?, Hands, Sents, Shows, Ports, Abs).
+procedure scripted_agents(Players?, Integer?, Hands, Nets, Shows, Ports, Abs).
 scripted_agents([], _, [], [], [], [], []).
 scripted_agents([player(A, K)|As], Sd, [hand(A?, Rq)|Hs?], Ss?, Sh?, [port(A?, In)|Ps?], [ab(A?, K?, [], [], [], [])|Cs?]) :- ground(A?), ground(K?) |
-    split_random_seed(Sd?, S1, S2), agent_of(A?, K?, S1?, Rq?, In?, Out, Sa), tagged(Out?, A?, T),
+    split_random_seed(Sd?, S1, S2), agent_of(A?, K?, S1?, Rq?, In?, T, Sa),
     scripted_agents(As?, S2?, Hs, T1, Sb, Ps, Cs), merge(T?, T1?, Ss), merge(Sa?, Sb?, Sh).
 %% A run by the script: each act that is committed and each answer on an attempt, of a person or by the consent at an earlier act, in their order, and then the number of the acts and the faults.
 exported procedure script(Agents?, Script?, Integer?).

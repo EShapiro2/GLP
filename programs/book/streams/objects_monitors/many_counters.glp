@@ -46,5 +46,5 @@ counter([show(State?)|S?], State) :-
     counter(S?, State?).
 counter([], _).
 
-procedure wait_write(_?).
+procedure wait_write(Term?).
 wait_write(X) :- known(X?) | write(X?).

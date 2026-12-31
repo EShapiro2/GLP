@@ -1,7 +1,7 @@
 %% Well-moded append procedure
 %% Uses predefined Stream(X) type from prelude
 
-procedure append(Stream(_)?, Stream(_)?, Stream(_)).
+procedure append(Stream(Term)?, Stream(Term)?, Stream(Term)).
 
 append([], Ys, Ys?).
 append([H|Xs], Ys, [H?|Zs?]) :- append(Xs?, Ys?, Zs).

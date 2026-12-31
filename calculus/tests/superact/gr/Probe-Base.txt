@@ -1,0 +1,8 @@
+Probe Base
+Probe Base inherits from Acquaintance.
+Alice and Bob are persons.
+1. ■ Greet: Alice may greet Bob, provided Alice knows Bob. Wave: Alice may wave to Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x has greeted y = greeted(x,y); x has waved to y = waved(x,y).
+After x greets y: x has greeted y.
+After x waves to y: x has waved to y.

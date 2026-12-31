@@ -31,9 +31,11 @@ The warm call sat exactly there --- the mini-app greets on the root channel
 when the conversation opens (`open_out`), and puts the probe on the tail one
 reduction later (`probe_on`), so its friend saw the greeting and never the
 probe.  Reported to IGLP on 2026-09-08 and repaired the same day in
-`glp_runtime/lib/runtime/heap_fcp.dart` (`fireBoundCallbacks`), where the
+`glp_runtime/lib/runtime/heap_fcp.dart` (then `fireBoundCallbacks`), where the
 `global_send` goal watching such a tail was realised as a heap callback and
 never fired when the tail became known by the resolution of a variable chain.
+Since 2026-12-30 the callback is on the writer that the chain ends at (`onBind`), as a
+suspended goal is.
 All six now deliver the later element.
 
 | Probe | The channel | Result |

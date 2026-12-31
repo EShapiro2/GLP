@@ -52,6 +52,19 @@ class GlpPaths {
   /// programs/phones/harness/self.glp).  Derived from the root self.glp, as
   /// [bondsDir] is.
   String get testerDir => '${File(rootSelfGlp).parent.path}/phones/harness';
+
+  /// The directory of a sphere, programs/spheres/NAME, and the program that
+  /// IVMAT's compiler prints of its contracts into it
+  /// (programs/vglp/cva/platform/sphere.sh), which a Sphere App runs in place
+  /// of [coreDir] (main_sphere.dart).
+  String sphereDir(String name) =>
+      '${File(rootSelfGlp).parent.path}/spheres/$name';
+  String sphereProgram(String name) => '${sphereDir(name)}/app';
+
+  /// The same program compiled, which the build of a Sphere App makes with the
+  /// app (phones/tools/build-sphere.sh) and its bundle has in place of the
+  /// source.
+  String sphereCompiled(String name) => '${sphereDir(name)}/app.program';
 }
 
 /// The bundle's manifest, generated with the bundle by tool/sync_glp_assets.sh
@@ -119,6 +132,10 @@ Future<GlpPaths> resolveGlpPaths({bool? sandboxed}) async {
 Future<GlpPaths> _fromBundle() async {
   final docs = await getApplicationDocumentsDirectory();
   final base = '${docs.path}/glp/programs';
+  // The program of a sphere is printed anew for each build: a module that the
+  // last build had and this one has not is not to stay beside it.
+  final spheres = Directory('$base/spheres');
+  if (spheres.existsSync()) await spheres.delete(recursive: true);
   for (final e in (await bundledGlp()).entries) {
     // Byte-for-byte, not as text: a `.glpw` opens with the magic `GLPW` and
     // fixed-width little-endian fields and is not UTF-8, so loadString fails
@@ -131,4 +148,11 @@ Future<GlpPaths> _fromBundle() async {
         .asUint8List(data.offsetInBytes, data.lengthInBytes));
   }
   return GlpPaths('$base/social/graph', '$base/cssn', '$base/self.glp');
+}
+
+/// The text of a sphere's own file, `sphere.txt` in [dir]; empty where there
+/// is none.
+String readSphereFile(String dir) {
+  final f = File('$dir/sphere.txt');
+  return f.existsSync() ? f.readAsStringSync() : '';
 }

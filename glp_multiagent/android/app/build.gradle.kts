@@ -22,7 +22,11 @@ android {
 
     defaultConfig {
         // The Grassroots App's id, the bundle id of its iOS build (ios/Runner.xcodeproj, GLP_BUNDLE_ID).
-        applicationId = "com.eshapiro.grassapp"
+        // A Grassroots Sphere App has an id and a name of its own, so that it stands beside the Grassroots App
+        // (phones/tools/build-sphere.sh): the Gradle properties glpAppId and glpAppName, which
+        // ORG_GRADLE_PROJECT_glpAppId and ORG_GRADLE_PROJECT_glpAppName give.
+        applicationId = (project.findProperty("glpAppId") as String?) ?: "com.eshapiro.grassapp"
+        manifestPlaceholders["glpAppName"] = (project.findProperty("glpAppName") as String?) ?: "GrassApp"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -39,6 +43,10 @@ android {
     // activity, in its own package, is compiled too and not used: the manifest
     // names this app's own, com.eshapiro.grassapp.MainActivity.
     sourceSets["main"].java.srcDir("../../../networking/android/app/src/main/kotlin")
+    // A Sphere App's permissions (src/sphere/AndroidManifest.xml).
+    if (project.hasProperty("glpAppId")) {
+        sourceSets["profile"].manifest.srcFile("src/sphere/AndroidManifest.xml")
+    }
 
     buildTypes {
         release {

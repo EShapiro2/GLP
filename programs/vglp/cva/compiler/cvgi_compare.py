@@ -4,7 +4,7 @@
 PYTHON is what cvgi.py printed for a contract, and GLP what the REPL printed for the goal cvgi(SET, RECIPIENTS) of
 cvgi.glp, SET and RECIPIENTS the two lines that cvgi.py --term prints for the same contract.  The two are the same
 contract if they have the same declarations, the same line for each implication that is mapped, and the same implications,
-each as often: its rule, its head and its body as sets of literals, its guards, and each volition as a pair of sets.  The
+each as often: its rule, its head and its body as sets of literals, its guards, and each volition as its implication and a pair of sets.  The
 order of the implications is not compared.
 """
 import collections, os, re, sys

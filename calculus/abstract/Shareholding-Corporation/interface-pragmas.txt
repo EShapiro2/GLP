@@ -1,0 +1,15 @@
+Shareholding Corporation
+Interface pragmas.
+Look: 📈, money
+Shareholdings: Alice holds Sum Dollar-denominated shares of Orga.
+Officers and organs: Carol [Appoint] <act>
+  Bob: Carol asks you to be an officer of the organisation Orga.
+  Alice [Establish]
+  Bob: Alice asks that your ward Will be an organ of her organisation Orga.
+  Carol [End officer]
+  Carol [Officer expel]
+  Alice [Retire]
+  Bob [Resign] [Officer unfriend]
+Dividend: Alice [Set dividend] <dividend>
+  Erin [Vote on dividend] <dividend>
+  Bob [Claim] <dividend> <shares> [Claim own coins] <dividend> <shares> [Claim coins of the corporation] <dividend> <shares>

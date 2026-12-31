@@ -1,0 +1,221 @@
+// The screens of a Sphere App (lib/sphere_screen.dart), drawn from screens
+// that the app of Digital Children printed in the play figure
+// (programs/cssn/scenes), and the terms that the person's taps send.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/sphere_host.dart';
+import 'package:glp_multiagent/sphere_screen.dart';
+import 'package:glp_multiagent/ui_runtime/term.dart';
+
+import 'fixture_term.dart';
+
+/// The screens of the fixture, by their place in it.
+final List<String> _screens = [
+  for (final l
+      in File('test/fixtures/sphere_childhood.txt').readAsLinesSync())
+    if (!l.startsWith('%') && l.isNotEmpty) l
+];
+
+/// A view of [me], and the acts it sent.
+(SphereView, List<String>) _view(String me, int screen) {
+  final sent = <String>[];
+  final v =
+      SphereView(me: me, send: (act) async => sent.add(formatTerm(act)));
+  v.handle(fixtureTerm("look('🎈', care)"));
+  v.handle(fixtureTerm("asks_to_undertake([text('Digital Children', "
+      "['A child is a ward.', 'Enter.']), text('Digital Groups', ['Post.'])])"));
+  v.handle(fixtureTerm('place(closed)'));
+  v.handle(GStruct('screens', [fixtureTerm(_screens[screen])]));
+  return (v, sent);
+}
+
+/// [screen] with its menus: the keys near, those in the state and the new
+/// phones.
+GTerm _with(int screen, List<String> near, List<String> known,
+    [List<String> newPhones = const []]) {
+  final s = fixtureTerm(_screens[screen]) as GStruct;
+  return GStruct('screens', [
+    GStruct('screen', [
+      ...s.args,
+      GStruct('menus', [
+        for (final m in [near, known, newPhones])
+          GList([for (final k in m) GAtom(k)]),
+      ]),
+    ])
+  ]);
+}
+
+/// The sphere's own file, with the tabs and where the buttons stand.
+final SphereFile _sphere = SphereFile.parse(
+    File('../programs/spheres/childhood/sphere.txt').readAsStringSync());
+
+Future<void> _pump(WidgetTester t, SphereView v) async {
+  // A phone's screen.
+  t.view.physicalSize = const Size(412, 915);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+      MaterialApp(home: SphereSurface(view: v, sphere: _sphere)));
+}
+
+/// Opens the tab [name] and the page of the row [row] of it.
+Future<void> _open(WidgetTester t, String name, String row) async {
+  await t.tap(find.byKey(Key('tab $name')));
+  await t.pumpAndSettle();
+  await t.tap(find.widgetWithText(ListTile, row));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('the text of the contract, and one button to undertake it',
+      (t) async {
+    final (v, sent) = _view('alice', 0);
+    await _pump(t, v);
+    expect(find.text('Enter.'), findsOneWidget);
+    expect(find.text('Post.'), findsNothing);
+    await t.tap(find.byKey(const Key('undertake')));
+    await t.pumpAndSettle();
+    expect(sent, ['undertakes']);
+  });
+
+  testWidgets('a phone that is near, and an act with its person', (t) async {
+    final (v, sent) = _view('alice', 1);
+    v.handle(fixtureTerm('place(open)'));
+    v.handle(_with(1, ['bob'], const []));
+    await _pump(t, v);
+    await t.tap(find.widgetWithText(FilledButton, 'Acquaint'));
+    await t.pumpAndSettle();
+    expect(sent.single, matches(r'^presses\(digital_\w+, \[\], \[bob\]\)$'));
+  });
+
+  testWidgets('the place opens by its button', (t) async {
+    final (v, sent) = _view('alice', 2);
+    await _pump(t, v);
+    await t.tap(find.byKey(const Key('tab Contacts')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('open place')));
+    await t.pumpAndSettle();
+    expect(sent, ['open_place']);
+  });
+
+  testWidgets('a row opens the page of its person, with the acts that name it',
+      (t) async {
+    final (v, sent) = _view('alice', 2);
+    await _pump(t, v);
+    await t.tap(find.byKey(const Key('tab Contacts')));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(ListTile, 'dave'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Befriend'));
+    await t.pumpAndSettle();
+    expect(sent, ['presses(digital_children_1, [dave], [])']);
+  });
+
+  testWidgets('an act with more persons shows them to pick from', (t) async {
+    final (v, sent) = _view('alice', 2);
+    await _pump(t, v);
+    await _open(t, 'Children', 'Carol');
+    await t.tap(find.text('Child acquaint'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(ListTile, 'dave').last);
+    await t.pumpAndSettle();
+    expect(sent, ['presses(digital_children_25, [carol, dave], [])']);
+  });
+
+  testWidgets('an act that only ends something is behind the menu',
+      (t) async {
+    final (v, sent) = _view('alice', 2);
+    await _pump(t, v);
+    await _open(t, 'Friends', 'bob');
+    expect(find.text('Person unfriend'), findsNothing);
+    await t.tap(find.byKey(const Key('ends')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Person unfriend'));
+    await t.pumpAndSettle();
+    expect(sent, ['presses(digital_children_2, [bob], [])']);
+  });
+
+  testWidgets('a message is a text, whatever its characters', (t) async {
+    final (v, sent) = _view('alice', 2);
+    await _pump(t, v);
+    await _open(t, 'Friends', 'bob');
+    await t.enterText(find.byKey(const Key('field Message')), '5');
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Message'));
+    await t.pumpAndSettle();
+    expect(sent, ["presses(digital_children_3, [bob], ['5'])"]);
+  });
+
+  testWidgets('a question has yes and no, and its answer names it',
+      (t) async {
+    final (v, sent) = _view('carol', 4);
+    await _pump(t, v);
+    expect(find.text('Alice asks that you and dave befriend.'), findsOneWidget);
+    await t.tap(find.text('yes'));
+    await t.pumpAndSettle();
+    expect(sent.single, matches(r'^answers\(attempt\(.*\), yes\)$'));
+  });
+
+  testWidgets('the holder of a new phone chooses a person who is near',
+      (t) async {
+    final (v, sent) = _view('b27c08e5' * 8, 0);
+    v.handle(fixtureTerm("me(b, is_operated)"));
+    v.handle(_with(0, ['3f9a61c2' * 8], const []));
+    await _pump(t, v);
+    expect(find.text('b27c 08e5'), findsOneWidget);
+    expect(find.text('child'), findsOneWidget);
+    expect(find.byKey(const Key('undertake')), findsNothing);
+    await t.tap(find.text('3f9a 61c2'));
+    await t.pumpAndSettle();
+    expect(sent, ["chooses('${'3f9a61c2' * 8}')"]);
+    v.handle(GStruct('chose', [GAtom('3f9a61c2' * 8)]));
+    await t.pump();
+    expect(find.byType(ListTile), findsNothing);
+  });
+
+  testWidgets('a child sees friends as tiles, and the posts of a group',
+      (t) async {
+    final (v, _) = _view('carol', 5);
+    expect(v.child, isTrue);
+    await _pump(t, v);
+    expect(find.byKey(const Key('tab Children')), findsNothing);
+    final s = v.screen!;
+    expect([
+      for (final m in messagesOf(s, const GAtom('kids_chat')))
+        '${textOf(m.from)}: ${m.text}'
+    ], ['carol: Welcome everyone!', 'dave: Thanks Carol!', 'eve: Hi all!']);
+    await t.tap(find.byKey(const Key('tab Groups')));
+    await t.pumpAndSettle();
+    expect(find.text('study'), findsOneWidget);
+  });
+
+  // The guidance Child Rights by Design, principle 1 (the check of
+  // 2026-12-31, item 22): letters of twice the size, a screen reader and the
+  // size of what a finger hits, on every screen and tab of the fixture.
+  for (var i = 0; i < _screens.length; i++) {
+    testWidgets('screen $i with large letters and a screen reader', (t) async {
+      final reader = t.ensureSemantics();
+      final (v, _) = _view('alice', i);
+      t.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pump(t, v);
+      Future<void> check() async {
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(textContrastGuideline));
+      }
+
+      await check();
+      for (final tab in _sphere.tabs) {
+        final f = find.byKey(Key('tab ${tab.name}'));
+        if (f.evaluate().isEmpty) continue;
+        await t.tap(f);
+        await t.pumpAndSettle();
+        await check();
+      }
+      reader.dispose();
+    });
+  }
+}

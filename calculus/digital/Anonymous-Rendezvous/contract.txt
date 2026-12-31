@@ -1,0 +1,5 @@
+Anonymous Rendezvous
+Anonymous Rendezvous inherits from Rendezvous.
+A *meeting key* is a key pair its maker uses for anonymous meetings.
+Alice and Bob are persons, Dave a rendezvous server.
+1. ■ Meet. Present: Alice and Bob, each holding a meeting key and knowing the public key of the other's, may each present to Dave the two public keys, signed with their own. Match: Dave then gives each the address of the other.

@@ -1,0 +1,27 @@
+P          commute yes; return yes; recover equivalent
+Q          commute yes; return yes; recover equivalent
+names: 0 names of two kinds neither of which is under the other
+2 contracts, 0 with a fault
+--- sasx/P.txt
+P: Pointers (expanded schemas)
+P:0 - | Alice, Bob and Carol are persons.
+P:0 - | Computable: x is further from z than from y.
+P:0 - | x points beyond y if x points to z and x is further from z than from y.
+P:1 ■ Point: points(Alice,Bob) <- knows(Alice,Bob), ~beyond(Alice,Bob) guarded by Alice.
+P:2 ■ Unpoint: ~points(Alice,Bob) <- beyond(Alice,Carol), knows(Alice,Carol), points(Alice,Bob) guarded by Alice.
+P:3 ■ Settle: settled(Alice,Bob) <- knows(Alice,Bob), ~beyond(Alice,_) guarded by Alice.
+--- sasx/Q.txt
+Q: Clauses (expanded schemas)
+Q:0 - | Alice and Bob are persons.
+Q:0 - | Computable: x is over n years older than y.
+Q:0 - | x is old by y if x is over n years older than y.
+Q:0 - | x is linked to y if y knows x and x is old by y.
+Q:1 ■ Record: recorded(Alice,Bob) <- knows(Alice,Bob), old(Alice,Bob) guarded by Alice.
+--- syntax P
+P:3 Settle: W4, beyond(Alice,_) has an anonymous variable for y, which is in no primitive atom of its clause
+goal: derived([clause(beyond, ['X', 'Y'], [atom(points, ['X', 'Z']), atom(further, ['X', 'Z', 'Y'])])], environment([further], [sas(point, ['Alice', 'Bob'], ['Bob'], [atom(points, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), not(atom(beyond, ['Alice', 'Bob']))], true, ['Alice']), sas(unpoint, ['Alice', 'Bob', 'Carol'], ['Bob', 'Carol'], [not(atom(points, ['Alice', 'Bob']))], [atom(identity, ['Alice']), atom(beyond, ['Alice', 'Carol']), atom(knows, ['Alice', 'Carol']), atom(points, ['Alice', 'Bob'])], true, ['Alice']), sas(settle, ['Alice', 'Bob'], ['Bob'], [atom(settled, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), not(atom(beyond, ['Alice', '_']))], true, ['Alice'])])), []
+--- syntax Q
+the clause of linked: knows(y,x) is not of the agent x
+the clause of linked: old(x,y) is derived
+the clause of old: n is in no primitive atom
+goal: derived([clause(old, ['X', 'Y'], [atom(older, ['X', 'N', 'Y'])])], environment([older], [sas(record, ['Alice', 'Bob'], ['Bob'], [atom(recorded, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(old, ['Alice', 'Bob'])], true, ['Alice'])])), []

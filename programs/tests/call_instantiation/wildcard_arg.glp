@@ -4,7 +4,7 @@
 %% was refused as carrying a parameter-inspecting procedure nothing
 %% instantiates.  go([msg(a, b)], Y) gives Y = [msg(a, b)].
 Msg ::= msg(Constant, Constant).
-procedure(X) tag(Stream(X)?, Stream(_), Stream(X)).
+procedure(X) tag(Stream(X)?, Stream(Term), Stream(X)).
 tag([msg(A, B)|Xs], Ws?, [msg(A?, B?)|Ys?]) :- tag(Xs?, Ws, Ys).
 tag([], [], []).
 procedure go(Stream(Msg)?, Stream(Msg)).

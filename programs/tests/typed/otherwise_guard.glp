@@ -12,7 +12,7 @@ grade(N, c) :- N? >= 70 | true.
 grade(N, d) :- N? >= 60 | true.
 grade(_, f) :- otherwise | true.
 
-exported procedure type_of(_?, Constant).
+exported procedure type_of(Term?, Constant).
 type_of(X, integer) :- integer(X?) | true.
 type_of(X, string) :- string(X?) | true.
 type_of(X, list) :- list(X?) | true.

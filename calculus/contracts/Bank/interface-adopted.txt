@@ -13,7 +13,7 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <dollar>
   BobOfficer: Alice asks for your consent to swap for bob.
   Proposer [Proposal of Bob for Swap] <alice> <sum> <carol> <type> <total> <dave> <other>
   Voter [Vote of Bob for Swap]
-  AliceOfficer [Swap for Alice and Bob] <bobofficer> <dollar>
+  AliceOfficer [Swap for Alice and Bob] <dollar>
   BobOfficer: AliceOfficer asks for your consent to swap for alice and bob.
   AliceOfficer [Deposit for Alice] <dollar>
   Carol: AliceOfficer asks for your consent to deposit for alice.
@@ -23,7 +23,7 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <dollar>
   CarolOfficer: Alice asks for your consent to deposit for carol.
   Proposer [Proposal of Carol for Deposit] <alice> <sum> <dave> <type> <bob> <cond>
   Voter [Vote of Carol for Deposit]
-  AliceOfficer [Deposit for Alice and Carol] <carolofficer> <dollar>
+  AliceOfficer [Deposit for Alice and Carol] <dollar>
   CarolOfficer: AliceOfficer asks for your consent to deposit for alice and carol.
   AliceOfficer [Redeem for Alice] <dollar>
   Proposer [Proposal of Alice for Redeem] <bob> <carol>
@@ -45,19 +45,19 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <dollar>
   CarolOfficer: Alice asks for your consent to deposit own coins for carol.
   Proposer [Proposal of Carol for Deposit own coins] <alice> <sum> <dollar> <bob> <cond>
   Voter [Vote of Carol for Deposit own coins]
-  AliceOfficer [Deposit own coins for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit own coins for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit own coins for alice and carol.
   AliceOfficer [Deposit with the issuer for Alice]
   Carol: AliceOfficer asks for your consent to deposit with the issuer for alice.
   Alice [Deposit with the issuer for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit with the issuer for carol.
-  AliceOfficer [Deposit with the issuer for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit with the issuer for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit with the issuer for alice and carol.
   AliceOfficer [Deposit more for Alice]
   Carol: AliceOfficer asks for your consent to deposit more for alice.
   Alice [Deposit more for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit more for carol.
-  AliceOfficer [Deposit more for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit more for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit more for alice and carol.
   AliceOfficer [Deposit own bonds for Alice]
   Carol: AliceOfficer asks for your consent to deposit own bonds for alice.
@@ -67,19 +67,19 @@ Swap, Redeem, Escrow: AliceOfficer [Swap for Alice] <dollar>
   CarolOfficer: Alice asks for your consent to deposit own bonds for carol.
   Proposer [Proposal of Carol for Deposit own bonds] <alice> <sum> <dollar> <day> <bob> <cond>
   Voter [Vote of Carol for Deposit own bonds]
-  AliceOfficer [Deposit own bonds for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit own bonds for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit own bonds for alice and carol.
   AliceOfficer [Deposit bond with the issuer for Alice]
   Carol: AliceOfficer asks for your consent to deposit bond with the issuer for alice.
   Alice [Deposit bond with the issuer for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit bond with the issuer for carol.
-  AliceOfficer [Deposit bond with the issuer for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit bond with the issuer for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit bond with the issuer for alice and carol.
   AliceOfficer [Deposit bond more for Alice]
   Carol: AliceOfficer asks for your consent to deposit bond more for alice.
   Alice [Deposit bond more for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit bond more for carol.
-  AliceOfficer [Deposit bond more for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit bond more for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit bond more for alice and carol.
 Pay issuer: AliceOfficer [Pay issuer for Alice] <dollar>
   Proposer [Proposal of Alice for Pay issuer] <bob> <sum> <type>
@@ -92,7 +92,7 @@ Pay: AliceOfficer [Pay for Alice] <dollar>
   BobOfficer: Alice asks for your consent to pay for bob.
   Proposer [Proposal of Bob for Pay] <alice> <sum> <carol> <type>
   Voter [Vote of Bob for Pay]
-  AliceOfficer [Pay for Alice and Bob] <bobofficer> <dollar>
+  AliceOfficer [Pay for Alice and Bob] <dollar>
   BobOfficer: AliceOfficer asks for your consent to pay for alice and bob.
 Escrow: CarolOfficer [Release for Carol] <dollar>
   Bob: CarolOfficer asks for your consent to release for carol.
@@ -102,7 +102,7 @@ Escrow: CarolOfficer [Release for Carol] <dollar>
   BobOfficer: Carol asks for your consent to release for bob.
   Proposer [Proposal of Bob for Release] <carol> <sum> <dave> <type> <alice> <cond>
   Voter [Vote of Bob for Release]
-  CarolOfficer [Release for Carol and Bob] <bobofficer> <dollar>
+  CarolOfficer [Release for Carol and Bob] <dollar>
   BobOfficer: CarolOfficer asks for your consent to release for carol and bob.
   CarolOfficer [Return for Carol] <dollar>
   Alice: CarolOfficer asks for your consent to return for carol.
@@ -112,7 +112,7 @@ Escrow: CarolOfficer [Release for Carol] <dollar>
   AliceOfficer: Carol asks for your consent to return for alice.
   Proposer [Proposal of Alice for Return] <carol> <sum> <dave> <type> <bob> <cond>
   Voter [Vote of Alice for Return]
-  CarolOfficer [Return for Carol and Alice] <aliceofficer> <dollar>
+  CarolOfficer [Return for Carol and Alice] <dollar>
   AliceOfficer: CarolOfficer asks for your consent to return for carol and alice.
 Issue denominated bond: AliceOfficer [Issue denominated bond for Alice]
   Proposer [Proposal of Alice for Issue denominated bond] <sum> <dollar> <day>

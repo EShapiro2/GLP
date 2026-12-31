@@ -1,0 +1,43 @@
+Digital Organisation
+Interface pragmas.
+Look: 🏛️, governance
+Organisations: Alice is a participant of Orga.
+Create: Alice [Create] <name>
+Found: Alice [Found] <organisation> <bylaws> <role>
+  Carol [Found by an organisation] <organisation> <act> <role>
+  Alice: Carol asks you to found the organisation Orga for the organisation Gov, as its first officer.
+Acts of the organisation: Bob [Propose] <act> [Vote] <act>
+  Alice [Act] <act>
+  Bob [Organ act] <act>
+Participation: Bob [Join]
+  Alice: Bob asks to become a participant of Orga.
+  Bob [Leave] [Officer leave]
+  Alice [Expel]
+  Carol [Officer expel]
+Guardian decisions: Carol [Make guardian]
+  Bob: Carol asks you to be a guardian of the ward Wendy.
+  Alice [Make ward guardian]
+  Bob: Alice asks that your ward Will be a guardian of her ward Wendy.
+  Carol [End guardian]
+  Bob [Guardian resign] [Guardian unfriend]
+  Alice [Ward retire]
+Officers and organs: Carol [Appoint] <act>
+  Bob: Carol asks you to be an officer of the organisation Orga.
+  Alice [Establish]
+  Bob: Alice asks that your ward Will be an organ of her organisation Orga.
+  Carol [End officer]
+  Bob [Resign] [Officer unfriend]
+Amend: Alice [Amend] <amendment>
+Ward and person: Alice [Ward acquaint]
+  Bob: Alice wishes that you and her ward Wendy know each other.
+  Alice [Ward befriend]
+  Bob: Alice asks that you and her ward Wendy befriend.
+  Alice [Ward unfriend]
+  Bob [Unfriend]
+  Alice [Person unfriend]
+Wards: Alice [Wards acquaint]
+  Bob: Alice wishes that her ward Wendy and your ward Will know each other.
+  Alice [Wards befriend]
+  Bob: Alice asks that Wendy and your ward Will befriend.
+  Alice [Wards of one guardian befriend]
+Retire: Alice [Retire]

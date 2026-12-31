@@ -20,8 +20,9 @@ An atom x:s(t1, ...) is s(x,t1,...), and ~ is the negation.  What this program a
     retract(r,x), abort(r) and commit(r,N,t), the messages (Definition "Attempt, Messages");
   - N, the name of an implication (the same Definition), as the constant TEXT_K: TEXT is the canonical text of its
     contract, as a constant, and K its place among the implications of that text, 0 for the implied undertaking;
-  - vol(set(agents), set(head literals)), the volition of an act: the pair of its participants and its head (Definition
-    "Contracts, Acts, Volitions"), each a set, so that the two orders of two friends are one volition; a negative
+  - vol(C, set(agents), set(head literals)), the volition of an act: its implication, by the name of the first of the
+    set that has its head, its body and its guards, its participants and
+    its head (Definition "Contracts, Acts, Volitions"), the last two each a set, so that the two orders of two friends are one volition; a negative
     literal of the head is not(s);
   - waiting(r',r) and pending(k,r), the two derived predicates by which r is first at x ("Notation", item 8), each declared
     with its clause; a derived predicate of a contract is declared with its clause too ("The mapping", after the four kinds);
@@ -215,6 +216,12 @@ class Mapping:
                                   kinds={'Alice': {'person'}}, agentnames={'Alice'}, own=set(), inits=['Alice'], value=None, count=set(), one=[], fixed={}))
         for d in self.acts:
             d['source'] = (d['H'], d['B'])
+        # a volition has the implication of its act, which it names by the first of the set that has its head, its body and its guards
+        first = {}
+        for c in self.contracts:
+            for d in self.acts:
+                if d['contract'] == c:
+                    d['C'] = first.setdefault(repr((d['H'], d['B'], sorted(d['Q']))), d['N'])
         self.recipients = {}
         for r in recipients:
             a, x = r.rsplit(':', 1)
@@ -358,7 +365,7 @@ class Mapping:
         d['tvars'] = ags + [x for x in order if x not in ags]
         d['T'] = 't(%s)' % ','.join(d['tvars'])
         d['headagents'] = [x for x in vars_of([a for l in H for a in l[2][1:]], consts) if x in d['agentnames'] and x not in d['agents']]
-        d['i'] = 'vol(set(%s),set(%s))' % (','.join(sorted(ags)), ','.join(sorted(atom(self.own(l)) for l in H)))
+        d['i'] = 'vol(%s,set(%s),set(%s))' % (d['C'], ','.join(sorted(ags)), ','.join(sorted(atom(self.own(l)) for l in H)))
         d['ivars'] = set(vars_of(d['i'], consts))
         rec = self.recipients.get(d['N'], set()) | self.recipients.get(const(d['name']), set()) | self.recipients.get(const('%s %s' % (d['label'], d['name'])), set())
         d['voters'] = [x for x in ags if x not in rec]
@@ -449,7 +456,7 @@ class Mapping:
     def same_volition(self, d, e):
         """The pairs of a substitution of variables of d and one of the variables of e, by terms, under which an act of d
         and an act of e have one volition; d and e may be one implication, and the variables of e have an x after them."""
-        if len(e['ags']) != len(d['ags']) or len(e['H']) != len(d['H']):
+        if e['C'] != d['C'] or len(e['ags']) != len(d['ags']) or len(e['H']) != len(d['H']):
             return []
         new = {v: v + 'x' for v in e['tvars'] if v not in e['fixed']}
         dag, eag = {x for x in d['agentnames'] if x not in d['fixed']}, {new[x] for x in e['agentnames'] if x in new}
@@ -885,13 +892,17 @@ class Mapping:
         for c in todo:
             _, first, near, _, entries = g.read_sas(self.w, c)
             up = [p for p in near if p not in g.supers(c, first)]
-            own = {e['name']: e for e in entries if e['kind'] in ('act', 'cite')}
+            own = [e for e in entries if e['kind'] in ('act', 'cite')]
             rows = []
             for k, d in enumerate(of(c), 1):
                 # An act that the contract inherits has no place of the contract in its label, and may have the name of one that it writes.
-                e, froms = own.get(d['name']) if any(x.startswith(c + ':') for x in parts(d)) else None, []
+                # A contract may cite two acts of one name, of two contracts: each is that of the place that its label has.
+                e, froms = None, []
+                if any(x.startswith(c + ':') for x in parts(d)):
+                    named = [x for x in own if x['name'] == d['name']]
+                    e = next((x for x in named if x['kind'] == 'cite' and x['target'] in parts(d)), None) or next((x for x in named if x['kind'] == 'act'), None) or (named or [None])[-1]
                 if e is None:
-                    froms = [(p, j) for p in up for j, x in enumerate(of(p), 1) if x['name'] == d['name'] and parts(x) & parts(d)]
+                    froms = [(p, j) for p in up for j, x in enumerate(of(p), 1) if x['name'] == d['name'] and parts(x) <= parts(d)]
                 elif e['kind'] == 'cite':
                     p = e['target'].rsplit(':', 1)[0]
                     froms = [(p, j) for j, x in enumerate(of(p), 1) if e['target'] in parts(x) and x['name'] == (e.get('tname') or x['name'])]

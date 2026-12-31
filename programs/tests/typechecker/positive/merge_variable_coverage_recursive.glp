@@ -7,7 +7,7 @@
 
 % Uses predefined Stream(X) type from stdlib
 
-procedure merge(Stream(_)?, Stream(_)?, Stream(_)).
+procedure merge(Stream(Term)?, Stream(Term)?, Stream(Term)).
 
 merge([X|Xs], Ys, [X?|Zs?]) :- merge(Ys?, Xs?, Zs).
 merge(Xs, [Y|Ys], [Y?|Zs?]) :- merge(Xs?, Ys?, Zs).

@@ -1,0 +1,2 @@
+App
+App inherits from Digital Encounters, AppStore and Directory.

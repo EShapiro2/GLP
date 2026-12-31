@@ -1,0 +1,2 @@
+Digital Nonprofit
+Digital Nonprofit inherits Nonprofit, and inherits from Digital Corporation.

@@ -2932,6 +2932,15 @@ check "syntax: a primitive body atom is an edge of the graph" "V8 = syntacticall
 check "syntax: a computable one is not" "V9 = not_grassroots([volition(ask, 1, 2), no_initiator(ask, [missing(1, [role(2)])])])" "$out"
 check "syntax: an act whose head atom at Bob does not name Alice is not introductory" "V10 = not_grassroots([no_introductory_act])" "$out"
 
+# compile_contract/4 compiles a contract on the verdict of syntax/3.
+out=$(run "compile_contract(t, [$SYF], [[$SYE, $SYA]], V1)." "compile_contract(t, [$SYF], [], V2)." "compile_contract(t, [$SYE, $SYA, $SYC], [], V3).")
+check "compile_contract/4: Befriend, with Acquaint in its supercontract, has the verdict of syntax/3" "V1 = syntactically_grassroots" "$out"
+check "compile_contract/4: Befriend alone is refused" "V2 = not_grassroots([no_introductory_act])" "$out"
+check "compile_contract/4: a contract that creates a ward has the verdict of syntax/3" "V3 = syntactically_grassroots" "$out"
+check_eq "compile_contract/4 prints a display for each schema of the two, and none of the one refused" "4" "$(printf '%s' "$out" | grep -c 'begin{align')"
+check_eq "compile_contract/4 prints the displays compile_contract/2 prints" \
+         "$(run "compile_contract(t, [$SYE, $SYA])." | sed -e 's/^\(GLP> \)*//' | grep -v '^V = ')" \
+         "$(run "compile_contract(t, [$SYE, $SYA], [], V)." | sed -e 's/^\(GLP> \)*//' | grep -v '^V = ')"
 # W1, W4, W5, W7 and W8 at 48c7f75, and the declarations functional and derived
 SYT="atom(identity, ['Alice'])"
 SYB="atom(identity, ['Alice']), atom(identity, ['Bob']), atom(knows, ['Alice', 'Bob'])"

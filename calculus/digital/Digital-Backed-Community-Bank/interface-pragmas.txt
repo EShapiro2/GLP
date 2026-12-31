@@ -1,0 +1,6 @@
+Digital Backed Community Bank
+Interface pragmas.
+Look: 🪙, money
+Record: Alice [Record] <act>
+  Alice [Record payment] <act>
+Insolvency: Alice [Insolvency]

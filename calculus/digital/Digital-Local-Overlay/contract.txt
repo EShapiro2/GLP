@@ -1,0 +1,2 @@
+Digital Local Overlay
+Digital Local Overlay inherits Local Overlay, and inherits from Digital Overlay and Digital Place.

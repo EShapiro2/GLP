@@ -1,0 +1,11 @@
+Basic Democratic Organ
+Interface pragmas.
+Look: 🗳️, governance
+Create: Alice [Create] <name>
+  Alice [Found] <name>
+Propose: Bob [Propose] <act>
+Vote: Bob [Vote] <act>
+Act: Bob [Act] <act>
+Members: Carol [Admit]
+  Bob: Carol asks you to be a member of the organ Demos.
+  Carol [Remove]

@@ -1,13 +1,13 @@
 % guard_reader.glp - Guards that imply groundness allow guard-only reader occurrences
 
-exported procedure guard_ground(_?).
+exported procedure guard_ground(Term?).
 guard_ground(X) :- ground(X?) | true.
 
-exported procedure guard_int(_?).
+exported procedure guard_int(Term?).
 guard_int(X) :- integer(X?) | true.
 
 exported procedure guard_compare(Number?, Number?).
 guard_compare(X, Y) :- X? < Y? | true.
 
-exported procedure guard_known_valid(_?, _).
+exported procedure guard_known_valid(Term?, Term).
 guard_known_valid(X, X?) :- known(X?) | true.

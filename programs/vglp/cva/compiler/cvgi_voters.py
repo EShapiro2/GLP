@@ -314,6 +314,11 @@ class Check:
             self.derived[p] = {q for x in ps for q in self.derived.get(x, {x})}
         supers = {c[1]: c[2] for c in contracts}
         self.imps = [i for c in contracts for d in c[3] for i in conditions(d, c[1], supers, [k[1] for k in contracts], self)]
+        # a volition has the implication of its act: its head, its body and its guards
+        first = {}
+        named = {d[1]: first.setdefault(repr((d[2], d[3], d[4])), d[1]) for c in contracts for d in c[3]}
+        for i in self.imps:
+            i.C = named[i.N]
         self.voters = {}
 
     def open(self, i, x, a):
@@ -412,7 +417,7 @@ class Check:
                     t2 = unify([('var', x)] + us, [('var', new(y))] + rename(ts, new), th, i.av, {new(z) for z in d.av})
                     if t2 is not None:
                         yield from go(ls[1:], ms[:k] + ms[k + 1:], t2)
-        if len(i.H) == len(d.H) and len(i.ags) == len(d.ags):
+        if i.C == d.C and len(i.H) == len(d.H) and len(i.ags) == len(d.ags):
             for th in go(d.H, i.H, {}):
                 yield th
 

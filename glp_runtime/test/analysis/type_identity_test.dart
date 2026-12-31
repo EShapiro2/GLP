@@ -231,7 +231,7 @@ paint(_, _).
 
     test('a wildcard argument is not a concrete type', () {
       final wildcard = identityIn('''
-procedure paint(_?).
+procedure paint(Term?).
 paint(_).
 ''', 'paint/1');
       final colour = identityIn('''

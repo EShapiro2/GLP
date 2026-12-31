@@ -2,14 +2,16 @@
 """tests.py --- the regression cases of the reviews: each tests/CASE/gr is a small set of contracts, and
 tests/CASE/expect.txt what tools/gcsas.py prints for it and the schemas it writes; a case with two publication
 directories, tests/CASE/old and tests/CASE/new, is one of tools/changes.py, and expect.txt is what it prints; a case
-with a file tests/CASE/interface prints tools/cascade.py's contract text of each contract, as well; a case with a file
+with a file tests/CASE/syntax prints the faults that tools/syntax.py finds in each contract, as well; a case with a
+file tests/CASE/interface prints tools/cascade.py's contract text of each contract, as well; a case with a file
 tests/CASE/relations is one of tools/relations.py, on schemas written by hand in tests/CASE/schemas, or on a
-publication directory tests/CASE/pub, or, with neither, on the schemas gcsas.py prints from tests/CASE/gr.
+publication directory tests/CASE/pub, or, with neither, on the schemas gcsas.py prints from tests/CASE/gr.  A case with a
+file tests/CASE/adopt-sphere.txt is one of tools/adopt.py on an owner's file at a text of a sphere.
 
     python3 tools/tests.py            run every case and compare
     python3 tools/tests.py --write    write expect.txt of every case from this run (read it before you commit it)
 """
-import io, os, shutil, subprocess, sys, tempfile, contextlib
+import io, os, re, shutil, subprocess, sys, tempfile, contextlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import names as NM      # the names of the contracts and their files (tools/names.py, NAMES.txt)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -69,7 +71,26 @@ def run_case(case):
             return changes.changes('old', 'new').rstrip('\n').split('\n')
         finally:
             os.chdir(cwd)
+    ad = os.path.join(d, 'adopt-sphere.txt')
+    if os.path.exists(ad):              # a case of adopt.py: 'LINE: NAME' a line, an owner's file of NAME with the line "% Sphere: LINE.", its text that of the digital sphere if LINE is so and of the abstract one if not
+        import adopt
+        out = []
+        for l in [l.strip() for l in open(ad, encoding='utf-8') if l.strip()]:
+            line, n = l.split(': ')
+            sph = 'digital' if line == 'digital' else 'abstract'
+            with tempfile.TemporaryDirectory() as t:
+                os.makedirs(os.path.join(t, 'programs', 'case'))
+                c, g = adopt.sphere_text(n, sph, adopt.sphere_paths(sph)[n])
+                open(os.path.join(t, 'programs', 'case', NM.file_of(n) + '.txt'), 'w', encoding='utf-8').write(adopt.compose(['% Owner: a case.', '% Sphere: ' + line + '.'], c, g, None))
+                for a in ([n, '--out', t], ['--adopted-check']):
+                    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'adopt.py')] + a, capture_output=True, text=True, env=dict(os.environ, GLP_DIR=t))
+                    out += ['--- adopt.py %s, %s: exit %d' % (l, a[0], r.returncode)] + [x for x in (r.stdout + r.stderr).split('\n') if x.strip()]
+                p = os.path.join(t, 'cascade', NM.file_of(n), 'relations.txt')
+                out += open(p, encoding='utf-8').read().rstrip('\n').split('\n') if os.path.exists(p) else ['nothing printed']
+        return out
     gcsas.ROOT = d
+    f = os.path.join(d, 'notes')       # the contracts of notes of the case, whose acts an officer takes for an organisation (gcsas.NOTES)
+    gcsas.NOTES = ('Notes',) + tuple(open(f).read().split() if os.path.exists(f) else ())
     for x in WRITTEN:     # what an earlier run wrote
         shutil.rmtree(os.path.join(d, x), ignore_errors=True)
     gcsas.NOUNS.clear()
@@ -95,9 +116,24 @@ def run_case(case):
             for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
                 try:
                     out += ['--- term ' + f[:-4]] + toglp.contract_term(NM.name_of(f[:-4]))[0].split('\n')
+                    out += ['origin %s: %s' % (s, ', '.join(cs)) for s, cs in toglp.origins(NM.name_of(f[:-4])) if re.search(r"_\d+'?$", s)]      # the acts of one name
                 except Exception as ex:
                     out += ['--- term ' + f[:-4], 'EXCEPTION %s: %s' % (type(ex).__name__, ex)]
         finally:
+            toglp.ROOT = root
+    if os.path.exists(os.path.join(d, 'syntax')):      # a case of syntax.py: the faults of each contract by the Definition (Syntax)
+        import syntax, toglp
+        cwd, root, toglp.ROOT = os.getcwd(), toglp.ROOT, d
+        os.chdir(d)
+        try:
+            w = gcsas.World(NM.names_in('gr'))
+            for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
+                fs = syntax.check(NM.name_of(f[:-4]), w)
+                out += ['--- syntax ' + f[:-4]] + (fs or ['no fault'])
+                if os.path.exists(os.path.join(d, 'goal')):      # what syntax/3 of programs/gsc reads, with functional and derived (toglp.py)
+                    out.append('goal: %s' % toglp.syntax_goal(NM.name_of(f[:-4])))
+        finally:
+            os.chdir(cwd)
             toglp.ROOT = root
     rev = os.path.join(d, 'rev')
     if os.path.isdir(rev):              # a case with the texts too: tools/expand.py's expanded texts, and its --check

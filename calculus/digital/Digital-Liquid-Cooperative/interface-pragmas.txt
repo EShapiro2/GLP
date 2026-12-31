@@ -1,0 +1,5 @@
+Digital Liquid Cooperative
+Interface pragmas.
+Look: 🗳️, governance
+Delegations: Alice has a delegate as a member of Orga.
+Delegating: Bob [Delegate] [Revoke]

@@ -205,6 +205,10 @@ class AgentRuntime {
   Uint8List? _code;
   rt.ModuleTerm? _appModule;
 
+  /// The compiled program the agent runs, where it was given one or the store
+  /// kept it; null where the agent compiled its program.
+  StoredProgram? _ran;
+
 
   /// The program the agent runs is a new version the store does not keep yet: an update was taken ([_restoreSaved]), and the new version is kept with the first state saved under it ([save]), so that a state the store holds is always of the program it keeps, or of the one [program] compiles to.
   bool _programToKeep = false;
@@ -239,6 +243,13 @@ class AgentRuntime {
   /// A cycle is being taken, or one is scheduled to be.
   bool _pumping = false;
 
+  /// Whether the agent's local state stands, its start's own event the first
+  /// taken ([_begin]).  Until then no event is taken and no save is made: the
+  /// layer delivers the messages it kept as soon as the runtime listens to it,
+  /// while the saved state is still being read, and a message applied before
+  /// the state stands is applied to nothing, and acknowledged.
+  bool _begun = false;
+
   GlpRuntime? _runtime;
   MadContext? _ctx;
   Scheduler? _scheduler;
@@ -268,6 +279,16 @@ class AgentRuntime {
   /// ([_verifyCompiled]).  Null where the agent compiles [program].
   final StoredProgram? compiled;
 
+  /// Whether [compiled] is the host's own program: "The host's own program may
+  /// have no certificate, since it may call an OS-privileged predicate.  That
+  /// program is compiled when the host is built, and is a part of the host, as
+  /// the runtime is.  The loader verifies only that the program's body hashes
+  /// to the compiled identity" (IGLP, Implementation Notes, Boot).  A host sets
+  /// it only for a program of the package it was installed as, never for one
+  /// that came over the network or from a file a person chose: such a program
+  /// runs only under a certificate that verifies.
+  final bool compiledIsHostsOwn;
+
   AgentRuntime({
     required this.agentId,
     required this.program,
@@ -282,6 +303,7 @@ class AgentRuntime {
     this.installedApp,
     this.clockSettable = false,
     this.compiled,
+    this.compiledIsHostsOwn = false,
   })  : directory = directory ?? NetworkDirectory(),
         givenNetwork = network {
     if (network == null) return;
@@ -485,7 +507,7 @@ class AgentRuntime {
       _output('[INIT] Restored the agent\'s saved state');
       await store!.saveIncarnation(_ctx!.incarnation);
       await store.saveRunning(true);
-      await _submit(const _Resume());
+      await _begin(const _Resume());
       // The person's screen is not part of the local state: at a restart the
       // runtime grants refresh, an Input addressed to no construct, in the
       // person's place, once, and the dispatcher has every construct draw
@@ -513,7 +535,7 @@ class AgentRuntime {
       await store.saveIncarnation(_ctx!.incarnation);
       await store.saveRunning(true);
     }
-    await _submit(const _Boot());
+    await _begin(const _Boot());
     _firstStart = true;
     _initialized = true;
     updateStats();
@@ -592,7 +614,7 @@ class AgentRuntime {
   /// compilation.
   void _setUpProgram() {
     final given = compiled;
-    if (given != null) _verifyCompiled(given);
+    if (given != null) _verifyCompiled(given, hostsOwn: compiledIsHostsOwn);
     _setUp(stored: given);
   }
 
@@ -600,20 +622,24 @@ class AgentRuntime {
   /// gave (IGLP, Code Format, "Loader"): the body hashes to the certificate's
   /// compiled identity, and the certificate's signature verifies under the
   /// key it carries ([Artefact.certificateRefusal], as run/2 and run/3 ask
-  /// it).  And the code the agent runs is that module's code linked with the
+  /// it).  A program with no certificate is refused, unless it is the host's
+  /// own ([compiledIsHostsOwn]); its body hashes to its compiled identity all
+  /// the same.  And the code the agent runs is that module's code linked with the
   /// root's, as every program's is ([GlpEngine.combinedProgram]): each
   /// procedure the module compiles is compiled there to the same
   /// instructions, encoded with the procedures they call by name, the two codes
   /// differing only in where the root's procedures and the kernels stand in
   /// the table of symbols.
-  static void _verifyCompiled(StoredProgram given) {
+  static void _verifyCompiled(StoredProgram given, {required bool hostsOwn}) {
     final module = given.module;
     if (module == null) {
       throw ArgumentError('the compiled program given holds no module, so '
           'there is no certificate to verify');
     }
     final artefact = module.artefact as Artefact;
-    final refusal = artefact.certificateRefusal;
+    final refusal = hostsOwn && artefact.certificate.isRefused
+        ? artefact.bodyRefusal
+        : artefact.certificateRefusal;
     if (refusal != null) {
       throw ArgumentError('the compiled program given is not run: $refusal');
     }
@@ -681,6 +707,7 @@ class AgentRuntime {
     // Notes, "The scope a boot source is checked in"): until 2026-10-07 it
     // was, and on this fresh engine that scope holds the chain without the
     // procedures it exposes (programs/tests/post_goal/exposed).
+    _ran = stored;
     if (stored != null) {
       _code = stored.code;
       _image = stored.image;
@@ -1067,11 +1094,13 @@ class AgentRuntime {
   /// IGLP 61f3283, Implementation Notes, "Persistence": "the agent's key
   /// pair, the compiled program it runs").
   Future<void> _keepProgram(AgentStateStore store) async {
-    await store.saveProgram(
-        StoredProgram.compiled(_code!, _appModule,
+    final ran = _ran;
+    await store.saveProgram((ran != null
+            ? ran.ofApp(installedApp)
+            : StoredProgram.compiled(_code!, _appModule,
                 app: installedApp,
-                files: StoredProgram.filesOf(_appModule?.directory))
-            .toBytes());
+                files: StoredProgram.filesOf(_appModule?.directory)))
+        .toBytes());
     _log('INIT: the store keeps the compiled program the agent runs');
   }
 
@@ -1159,6 +1188,17 @@ class AgentRuntime {
     return done.future;
   }
 
+  /// Take the start's own [event], the boot or the restart, ahead of the
+  /// events that came while the agent's local state was made or restored, and
+  /// those after it.
+  Future<void> _begin(_AgentEvent event) {
+    final done = Completer<void>();
+    _events.addFirst((event, done));
+    _begun = true;
+    _startPump();
+    return done.future;
+  }
+
   /// Submit [request] of the host, taken after the cycle in hand and the
   /// requests before it; completes when it is taken.
   Future<void> _submitRequest(_HostRequest request) {
@@ -1242,17 +1282,19 @@ class AgentRuntime {
   static const _goalsToLogFirst = 200000;
 
   /// Take the host's next request, or null where none waits, or where the
-  /// initial start still waits: there is no state to save before it.
+  /// agent's local state does not stand ([_begun]) or its initial start still
+  /// waits: there is no state to save before it.
   (_AgentEvent, Completer<void>)? _takeRequest() {
-    if (_hostRequests.isEmpty) return null;
+    if (_hostRequests.isEmpty || (!_begun && !_disposed)) return null;
     if (!_disposed && _events.any((entry) => entry.$1 is _Boot)) return null;
     return _hostRequests.removeFirst();
   }
 
-  /// Take the next event, or null where none waits, or where the agent is
-  /// suspended and takes none: what arrived waits for [resume].
+  /// Take the next event, or null where none waits, where the agent's local
+  /// state does not stand yet ([_begun]), or where the agent is suspended and
+  /// takes none: what arrived waits for [resume].
   (_AgentEvent, Completer<void>)? _takeEvent() {
-    if (_events.isEmpty || (_suspended && !_disposed)) return null;
+    if (_events.isEmpty || ((!_begun || _suspended) && !_disposed)) return null;
     return _events.removeFirst();
   }
 

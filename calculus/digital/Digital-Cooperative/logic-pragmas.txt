@@ -1,0 +1,3 @@
+Digital Cooperative
+Digital Cooperative inherits from Digital Constitution and Digital Financial Organisation.
+A *cooperative* is a constitutional democratic community whose bylaws name one more role, *board member*.

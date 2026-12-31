@@ -4,7 +4,12 @@
 %% Computes certainty factor of results.
 %% Each clause has associated certainty; result certainty is computed.
 
-procedure reduce(_?, _?, Number).
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal)
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+
+procedure reduce(Constant?, Goal?, Number).
 reduce(_, true, 1).                              %% halt - certainty 1
 reduce(Program, (A, B), C?) :-                   %% fork - min of certainties
     ground(Program?) |
@@ -24,7 +29,9 @@ min(X, Y, Z?) :- ground(X?), ground(Y?), Y? < X? | Z = Y?.
 
 %% clause/4 returns body and certainty factor Cr
 %% Object program: merge, named merge, each clause with its certainty
-procedure clause(_?, _?, _, Number).
+procedure clause(Goal?, Constant?, Goal, Number).
+clause(true, _, true, 1).
+clause((A, B), _, (A?, B?), 1).
 clause(merge([X|Xs], Ys, [X?|Zs?]), merge, merge(Xs?, Ys?, Zs), 0.9).
 clause(merge(Xs, [Y|Ys], [Y?|Zs?]), merge, merge(Xs?, Ys?, Zs), 0.8).
 clause(merge([], [], []), merge, true, 1).

@@ -6,9 +6,9 @@ The coordinator, before anything else and again after every compaction, reads in
 
 At a takeover the coordinator starts at once the threads that the handover names, and only those, and each sets up its sweeps again.
 
-Before anything else, and again afresh after every compaction, every thread reads in full organisation/claude.md of the repository EShapiro2/GLP. Before each act that this file names, it reads the file named there. These are Udi's binding rules. Then it reads its project's entry in organisation/projects.md, the record it names, and its latest handover.
+Before anything else, and again afresh after every compaction, every thread reads in full organisation/claude.md of the repository EShapiro2/GLP. Before each act that this file names, it reads the file named there. These are Udi's binding rules. Then it reads its project's entry in organisation/projects.md, its record as claude.md says, and its latest handover.
 
-A thread that compacts stays. It writes its handover and pushes. Then it reads afresh in full the rules, its project's entry and record, and its handover, before any more work. A thread reads a paper in full before it discusses or revises that paper or a contract that belongs to it; it reads no paper it does not need.
+A thread that compacts stays. It writes its handover and pushes. Then it reads afresh in full the rules, its project's entry and its handover, and its record as claude.md says, before any more work. A thread reads a paper in full before it discusses or revises that paper or a contract that belongs to it; it reads no paper it does not need.
 
 A thread does long checks and searches through its own helpers and keeps only their results, so that its memory fills slowly.
 

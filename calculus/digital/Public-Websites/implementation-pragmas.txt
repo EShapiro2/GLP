@@ -1,0 +1,4 @@
+Public Websites
+Implementation pragmas.
+Mirroring: a computable predicate, public_pages(Alice, Pages): Pages is one text, the public pages of Alice's website, each with its path, in the order of their paths, the homepage first, with the empty path, which Alice's app keeps current.  Its algorithm is public_pages of programs/vglp/cva/algorithms/public_websites.glp.
+Mirroring: two computable predicates, the judgements of Mira, which are its code.  judges_adopt(Mira, Adopt, Alice, Addr): Addr is a name that the web can have, one label of a host name, as alice, in the domain of Mira: 1 to 63 characters, each a small letter, a digit or a hyphen, and neither the first nor the last a hyphen.  judges_drop(Mira, Drop, Alice, Addr): Mira drops nobody.  Carol may give Mira another code.  The two algorithms are in the same file.

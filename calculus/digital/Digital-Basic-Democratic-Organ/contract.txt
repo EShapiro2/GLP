@@ -1,0 +1,2 @@
+Digital Basic Democratic Organ
+Digital Basic Democratic Organ inherits Basic Democratic Organ, and inherits from Digital Guardians.

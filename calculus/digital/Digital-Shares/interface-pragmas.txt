@@ -1,0 +1,13 @@
+Digital Shares
+Interface pragmas.
+Look: 📈, money
+Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>
+  Bob: Alice asks to swap coins, bonds or shares with you.
+Pay: Alice [Pay] <amount>
+  Bob: Alice asks to pay you coins, bonds or shares.
+Escrow: Alice [Deposit] <amount> <condition>
+  Carol: Alice asks to deposit coins, bonds or shares with you.
+  Carol [Release] <amount>
+  Bob: Carol asks to release coins, bonds or shares to you.
+  Carol [Return] <amount>
+  Alice: Carol asks to return coins, bonds or shares to you.

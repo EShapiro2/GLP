@@ -1,0 +1,7 @@
+C
+C extends Denominated Coins.
+Alice and Bob are persons.
+1. ■ Rest: Alice may rest from Bob, provided Alice holds exactly 0 Bob-coins.
+Logic pragmas.
+Vocabulary: x rests from y = rests(x,y).
+After x rests from y: x rests from y.

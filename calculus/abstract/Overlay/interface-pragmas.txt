@@ -1,0 +1,7 @@
+Overlay
+Interface pragmas.
+Look: 👉, network
+Pointing: Alice points to Bob.
+Point friend: Alice [Point friend]
+Point transitive: Alice [Point transitive]
+Unpoint: Alice [Unpoint]

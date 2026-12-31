@@ -1,0 +1,10 @@
+Liquid DAO
+Interface pragmas.
+Look: 💧, governance
+Delegating: Alice has a delegate in Delos.
+Delegations: Alice holds the delegation of Bob to Carol in Delos.
+Delegate: Carol [Delegate]
+  Alice [Delegate own]
+  Carol [Delegate to the steward]
+Revoke: Carol [Revoke]
+  Alice [Revoke own]

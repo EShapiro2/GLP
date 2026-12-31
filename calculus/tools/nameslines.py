@@ -26,8 +26,9 @@ NAMES_SENT = re.compile(r"^%s(?:, %s)*(?:,? (?:and|or) %s)? (?:is|are) " % (NAME
 BASE = {'person': 'party', 'ward': 'party', 'rider': 'person', 'driver': 'person',
         'child': 'ward', 'AI agent': 'ward', 'organisation': 'ward', 'service': 'ward',
         # Community Network's definition opens "A *community network* is created by a backed community" (Udi's text,
-        # 2026-11-20), which names no kind it is under; it extends Organisation, and its Orga is Organisation's.
-        'community network': 'organisation'}
+        # 2026-11-20), which names no kind it is under; it extends Backed Community Bank, and its Orga is the community of
+        # Community Bank.
+        'community network': 'community', 'community': 'organisation'}
 
 IRREGULAR = {'child': 'children', 'person': 'persons', 'party': 'parties'}
 
@@ -107,7 +108,7 @@ def parse(s):
     s = s.rstrip('.')
     seg, _, tail = s.partition('; ')
     seg = AGREE.sub(lambda m: m.group(0).replace(', ', '\x00').replace(' and ', '\x01'), seg)
-    parts = re.split(r"(, (?=[A-Z])| and (?=[A-Z]))", seg)
+    parts = re.split(r"(, and (?=[A-Z])|, (?=[A-Z])| and (?=[A-Z]))", seg)     # 'Alice, Bob and Carol are persons, and Mac a digital agent.'
     items, seps = parts[0::2], [''] + parts[1::2]
     back = lambda x: x.replace('\x00', ', ').replace('\x01', ' and ')
     pairs, extras, pending, poss = [], [], [], None

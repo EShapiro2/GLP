@@ -1,0 +1,91 @@
+{
+ "Gossip": [
+  "Look: 💬, social",
+  "Posts: the posts Alice holds.",
+  "Post: Alice [Post] <post> <budget>",
+  "Tell: Alice [Tell]"
+ ],
+ "Matching": [
+  "Look: 🧩, social",
+  "Meet: Alice [Meet] <person>",
+  "  Carol: Alice asks to meet you."
+ ],
+ "Promoted Gossip": [
+  "Look: 📢, money",
+  "Post: Alice [Post] <post> <budget>",
+  "Tell: Alice [Tell]",
+  "Keep: Alice [Keep]"
+ ],
+ "Anonymous Matching": [
+  "Look: 🎭, social",
+  "Meet: Alice [Post] <budget>",
+  "  Alice [Meet]",
+  "  Carol: Alice asks to meet you.",
+  "  Alice [Present]",
+  "No button: Make key, Learn key."
+ ],
+ "Free Matching": [
+  "Look: 🆓, social"
+ ],
+ "Dating": [
+  "Look: 💘, social"
+ ],
+ "Jobs": [
+  "Look: 💼, social"
+ ],
+ "Help": [
+  "Look: 🙋, care"
+ ],
+ "Lending": [
+  "Look: 🔁, sharing"
+ ],
+ "Partners": [
+  "Look: 👫, social"
+ ],
+ "Lost and Found": [
+  "Look: 🔎, sharing"
+ ],
+ "Carpool": [
+  "Look: 🚗, mobility"
+ ],
+ "Home Exchange": [
+  "Look: 🏡, sharing"
+ ],
+ "Promoted Matching": [
+  "Look: 🏷️, social",
+  "Meet: Alice [Post] <budget>"
+ ],
+ "Promoted Community Market": [
+  "Look: 🛍️, network",
+  "Post: Alice [Post offer] <budget> [Post request] <budget>"
+ ],
+ "Tennis Courts": [
+  "Look: 🎾, sharing",
+  "Book: Alice [Book] <court> <slot>",
+  "  Carol: Alice asks you to partner her booking.",
+  "Cancel: Alice [Cancel]",
+  "Withdraw as partner: Carol [Withdraw as partner]",
+  "Partner: Alice [Partner]",
+  "  Carol: Alice asks you to partner her booking."
+ ],
+ "Rehearsal Rooms": [
+  "Look: 🎸, sharing"
+ ],
+ "Digital Gossip": [
+  "Look: 💬, social",
+  "Posts: the posts Alice holds.",
+  "Post: Alice [Post] <post> <budget>",
+  "Tell: Alice [Tell]"
+ ],
+ "Digital Matching": [
+  "Look: 🧩, social",
+  "Meet: Alice [Meet] <person>",
+  "  Carol: Alice asks to meet you."
+ ],
+ "Digital Promoted Gossip": [
+  "Look: 📢, money",
+  "Post: Alice [Post] <post> <budget>",
+  "Tell: Alice [Tell]",
+  "Keep: Alice [Keep]"
+ ]
+}

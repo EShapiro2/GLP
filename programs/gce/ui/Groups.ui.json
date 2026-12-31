@@ -432,6 +432,21 @@
      "label": "Close a group",
      "under": null,
      "important": false
+    },
+    {
+     "kind": "list",
+     "title": "Names I have used",
+     "items": {
+      "facts": "group_named",
+      "keep": null
+     },
+     "with": [],
+     "opens": null,
+     "starts": null,
+     "empty": "No groups of yours yet.",
+     "look": null,
+     "order": null,
+     "told": false
     }
    ],
    "look": null,

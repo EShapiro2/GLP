@@ -1,0 +1,6 @@
+Digital Chat
+Interface pragmas.
+Look: 💬, social
+Messages: Alice has received Text from Bob on Today.
+Sent: Alice has sent Text to Bob on Today.
+Message: Alice [Message] <text>

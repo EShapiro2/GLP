@@ -10,7 +10,7 @@
 % Paper reference: Section 4.6 Definition 4.9, condition 2 (coinductive)
 
 OkOnly ::= ok.
-OkOrError ::= ok ; error(_).
+OkOrError ::= ok ; error(Term).
 
 FlexibleReq ::= query(OkOrError?).
 FullReq ::= query(OkOnly?) ; update.

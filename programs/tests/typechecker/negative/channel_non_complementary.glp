@@ -3,7 +3,7 @@
 % description: NEGATIVE control for new_channel.glp
 % Variable pair has non-complementary types in interactive type
 
-MyList ::= [] ; [_|MyList].
+MyList ::= [] ; [Term|MyList].
 OtherList ::= [] ; [Integer|OtherList].
 MyChannel ::= ch(MyList?, MyList).
 OtherChannel ::= ch(OtherList?, OtherList).

@@ -29,7 +29,7 @@ GActsOf ::= acts(GOwners).
 GUnder  ::= ask(Constant, GToks) ; at_act(Constant, Constant).
 GUnders ::= [] ; [GUnder | GUnders].
 %% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
-GGiven  ::= serial ; key_pair ; by(Constant, XNames).
+GGiven  ::= serial ; key_pair ; new_phone ; by(Constant, XNames).
 GEntry  ::= has(Constant, Constant, XNames, GUnders) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
           ; kept(GToks) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
 GEntries ::= [] ; [GEntry | GEntries].
@@ -158,6 +158,7 @@ g_after_of([_|Ts], Us?) :- otherwise | g_after_of(Ts?, Us).
 procedure g_gives(GToks?, Constant?, Constant?, GToks?, GEntry).
 g_gives([w(a), w(new), w(serial), p('.')], V, N, _, gives(V?, N?, serial)).
 g_gives([w(a), w(new), w(key), w(pair), p('.')], V, N, _, gives(V?, N?, key_pair)).
+g_gives([w(the), w(key), w(of), w(a), w(new), w(phone), p('.')], V, N, _, gives(V?, N?, new_phone)).
 g_gives([w(by), w(F), p('.')], V, N, _, gives(V?, N?, by(F?, []))).
 g_gives([w(by), w(F), w(from), label(L)|Us], V, N, Ts, E?) :- g_labels([label(L?)|Us?], Ls, Rs), g_gives_1(Rs?, V?, N?, by(F?, Ls?), Ts?, E).
 g_gives(_, _, _, Ts, wrong(Ts?)) :- otherwise | true.
@@ -291,7 +292,11 @@ g_act_of([act(J, N, M, Vs, Fs)|_], K, some(act(J?, N?, M?, Vs?, Fs?))) :- intege
 g_act_of([_|As], K, A?) :- otherwise | g_act_of(As?, K?, A).
 procedure g_refs_1(GOne?, Constant?, GOwners?, GRefs?, GRefs).
 g_refs_1(none, _, _, Rs, Rs?).
-g_refs_1(some(act(_, _, M, _, Fs)), C, Os, R0, Rs?) :- g_ref_add(R0?, ref(C?, M?), R1), g_refs(Fs?, Os?, R1?, Rs).
+g_refs_1(some(act(_, _, M, _, Fs)), C, Os, R0, Rs?) :- ground(C?), ground(Os?), ground(M?), ground(Fs?) | g_acts_of(Os?, C?, As), g_writes(As?, M?, A), g_ref_own(A?, Fs?, ref(C?, M?), R0?, R1), g_refs(Fs?, Os?, R1?, Rs).
+procedure g_ref_own(XB?, GFroms?, GRef?, GRefs?, GRefs).
+g_ref_own(yes, [_|_], _, Rs, Rs?).
+g_ref_own(yes, [], R, Rs, R1?) :- g_ref_add(Rs?, R?, R1).
+g_ref_own(no, _, R, Rs, R1?) :- g_ref_add(Rs?, R?, R1).
 procedure g_ref_add(GRefs?, GRef?, GRefs).
 g_ref_add([], R, [R?]).
 g_ref_add([R|Rs], S, [R?|Rs?]) :- R? =?= S? | true.
@@ -305,7 +310,16 @@ g_hits([], _, _, Hs, Hs?).
 g_hits([from(C, K)|Fs], Os, Rs, H0, Hs?) :- ground(C?), ground(K?), ground(Os?), ground(Rs?) | g_acts_of(Os?, C?, As), g_act_of(As?, K?, A), g_hits_1(A?, C?, Os?, Rs?, H0?, H1), g_hits(Fs?, Os?, Rs?, H1?, Hs).
 procedure g_hits_1(GOne?, Constant?, GOwners?, GReads?, GHits?, GHits).
 g_hits_1(none, _, _, _, Hs, Hs?).
-g_hits_1(some(act(_, _, M, Vs, Fs)), C, Os, Rs, H0, Hs?) :- ground(C?), ground(Rs?) | g_read_of(Rs?, C?, E1), g_named(E1?, M?, Es), g_var_names(Vs?, V1), g_hits_2(Es?, C?, V1?, Fs?, Os?, Rs?, H0?, Hs).
+g_hits_1(some(act(_, _, M, Vs, Fs)), C, Os, Rs, H0, Hs?) :- ground(C?), ground(Rs?), ground(Os?), ground(M?), ground(Fs?) | g_read_of(Rs?, C?, E1), g_named(E1?, M?, E2), g_acts_of(Os?, C?, As), g_writes(As?, M?, A), g_its_line(A?, Fs?, E2?, Es), g_var_names(Vs?, V1), g_hits_2(Es?, C?, V1?, Fs?, Os?, Rs?, H0?, Hs).
+%% A line of C is of the act that C writes, if it writes one of the name, and otherwise of each act of the name that it has from others.
+procedure g_writes(GActs?, Constant?, XB).
+g_writes([], _, no).
+g_writes([act(_, _, N, _, [])|_], M, yes) :- N? =?= M? | true.
+g_writes([_|As], M, A?) :- otherwise | g_writes(As?, M?, A).
+procedure g_its_line(XB?, GFroms?, GEntries?, GEntries).
+g_its_line(yes, [_|_], _, []).
+g_its_line(yes, [], Es, Es?).
+g_its_line(no, _, Es, Es?).
 procedure g_var_names(GVars?, XNames).
 g_var_names([], []).
 g_var_names([v(X, _)|Vs], [X?|Xs?]) :- g_var_names(Vs?, Xs).
@@ -437,7 +451,7 @@ ns_join([X|Xs], Ys, [X?|Zs?]) :- ns_join(Xs?, Ys?, Zs).
 %% takes(M, F, Ts), which exports.sh prints: the procedure F of the module M has arguments of the types Ts.
 %% declares(D): the declaration of a motion phrase that no act has, which compile.sh puts in the set of the contracts.
 %% wrong(C, N, What, Names): the fault What of the act N of the contract C, or of a line of its pragmas.
-GOf     ::= created ; met ; agent ; value.
+GOf     ::= created ; new_phone ; met ; agent ; value.
 GField  ::= field(Constant, Constant, GOf, Constant).
 GFields ::= [] ; [GField | GFields].
 GOut    ::= declares(XDecl) ; button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; give(Constant, Constant, GGiven)
@@ -533,6 +547,17 @@ procedure g_app_gives(GEntries?, XNames).
 g_app_gives([], []).
 g_app_gives([gives(V, _, _)|Es], [V?|Vs?]) :- g_app_gives(Es?, Vs).
 g_app_gives([_|Es], Vs?) :- otherwise | g_app_gives(Es?, Vs).
+%% The key of a new phone is the value of a field, whose menu has the new phones.
+procedure g_no_phones(GEntries?, GEntries).
+g_no_phones([], []).
+g_no_phones([gives(_, _, new_phone)|Es], Fs?) :- g_no_phones(Es?, Fs).
+g_no_phones([E|Es], [E?|Fs?]) :- otherwise | g_no_phones(Es?, Fs).
+%% It is the key of an agent that the act creates.
+procedure g_phones_ok(GEntries?, XNames?, Constant?, Constant?, GOuts?, GOuts).
+g_phones_ok([], _, _, _, Us, Us?).
+g_phones_ok([gives(V, _, new_phone)|Es], Cr, C, N, U0, Us?) :- ground(V?), ground(Cr?), ground(C?), ground(N?) |
+    n_in(V?, Cr?, A), g_wrong_if(A?, C?, N?, 'the key of a new phone is of an agent that the act does not create', [V?], U1?, Us), g_phones_ok(Es?, Cr?, C?, N?, U0?, U1).
+g_phones_ok([_|Es], Cr, C, N, U0, Us?) :- otherwise | g_phones_ok(Es?, Cr?, C?, N?, U0?, Us).
 %% Those that the app gives with no button: what a procedure computes with no field.
 procedure g_alone_gives(GEntries?, XNames).
 g_alone_gives([], []).
@@ -587,7 +612,7 @@ g_several(_, no) :- otherwise | true.
 %% An act has a button, is standing, or adds an atom for the phone to find.
 procedure g_act_1(GHits?, GEntries?, XB?, XNames?, Constant?, Constant?, GImp?, XDecls?, XNames?, XImps?, GOwners?, GOuts?, GOuts).
 g_act_1(Hs, Sd, Fa, Fv, C, N, imp(I, H, B, Q, Ag, Cr, Av, Ty), Ds, Mo, Is, Os, U0, Us?) :- ground(Sd?), ground(C?), ground(N?), ground(I?), ground(Hs?), ground(Fa?), ground(H?), ground(B?), ground(Q?), ground(Ag?), ground(Cr?), ground(Av?), ground(Ty?), ground(Ds?), ground(Mo?) |
-    g_standing(Sd?, St), g_app_gives(Sd?, Ap1), g_alone_gives(Sd?, Ap2), g_say(Sd?, I?, U1?, Us), g_alone_acts(St_1?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), Ap2?, Ds?, Mo?, U2?, U1),
+    g_standing(Sd?, St), g_no_phones(Sd?, Sd1), g_app_gives(Sd1?, Ap1), g_alone_gives(Sd?, Ap2), g_phones_ok(Sd?, Cr?, C?, N?, U1a?, Us), g_say(Sd?, I?, U1?, U1a), g_alone_acts(St_1?, Fa?, Fv?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), Ap2?, Ds?, Mo?, U2?, U1),
     g_some_way(Hs?, St1?, Fa?, C?, N?, U3?, U2), g_yes_two(St2?, St1, _), g_yes_two(St_2?, St2, _),
     g_inits(imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), Ds?, In), g_buttons(Hs?, C?, N?, imp(I?, H?, B?, Q?, Ag?, Cr?, Av?, Ty?), In?, Ap1?, Ds?, Mo?, Is?, Os?, U0?, U3), xb_twice(St?, St_1, St_2).
 procedure n_two(XNames?, XNames, XNames).

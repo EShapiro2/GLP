@@ -5,7 +5,7 @@
 %% dequeue returns immediately; actual value filled in later by enqueue.
 
 %% Type definitions
-QueueReq ::= dequeue(_) ; enqueue(_?).
+QueueReq ::= dequeue(Term) ; enqueue(Term?).
 ReqList ::= [] ; [QueueReq | ReqList].
 
 %% Queue manager - Head and Tail are difference list pointers

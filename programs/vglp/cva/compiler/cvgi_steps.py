@@ -162,6 +162,7 @@ def attempt(t):
     return ('f', 'r', tuple(t[2]))
 
 
+CON = {}            # of each implication, the one by which a volition names it
 ORDER = {}          # of each act of the program, its name in the contract, and its tuple with the place in the term of the program of each variable, and with each constant
 
 
@@ -176,6 +177,7 @@ def orders(path, con):
     """The terms of the acts in the program.  The term of an act has the variables of its tuple, the last one first.  Where some variables
     over agents are possibly one, the program has a term NAME_case_K for each case, in the order of the implications.  The heads of
     the clauses of the program have the names of the variables, and are to agree with this."""
+    CON.update(con.of_volition)
     names = collections.defaultdict(set)
     for f, args in re.findall(r'^[a-z_0-9]+\((\w+)\(([^()]*)\), ', open(path, encoding='utf-8').read(), re.M):
         names[f].add(tuple(args.split(', ')))
@@ -241,13 +243,13 @@ def message(t):
 
 
 def volition(t):
-    _, agents, heads = t[2]
+    first, agents, heads = t[2]                          # the class of the volition is the first act of its implication
     lits = []
     for h in heads:
         p, sign, args = h[2]
         a = ('f', p[1], tuple(ANY if x == ('c', '_') else value(x) for x in args))
         lits.append(a if sign[1] == 'adds' else ('f', 'not', (a,)))
-    return ('f', 'vol', (('f', 'set', tuple(sorted(agents))), ('f', 'set', tuple(sorted(lits)))))
+    return ('f', 'vol', (('c', CON[ORDER[first[1]][0]]), ('f', 'set', tuple(sorted(agents))), ('f', 'set', tuple(sorted(lits)))))
 
 
 def atoms(state):
@@ -390,12 +392,14 @@ class Run:
                     self.fault(a, step, 'the person is not willing to meet')
             return RULES[name], ORDER[acts[0]][0] if acts else None
         if name == 'net':
-            q, wire = x[2][0][2]
-            if wire == ('c', 'hello'):
-                return ('hello', None) if a in self.wants[q[1]] else ('later', None)
-            if wire == ('c', 'started'):
-                return ('started', None) if (a, q[1]) in self.starts else ('later', None)
-            return ('Communicate', None) if (message(wire[2][0]), ('c', a)) in self.w.c.get(q[1], {}).get('send', ()) else ('later', None)
+            to, wire = x[2][0][2]
+            if to[1] != a:
+                self.fault(a, step, 'the message is to another agent')
+            if wire[1] == 'hello':
+                return ('hello', None) if a in self.wants[wire[2][0][1]] else ('later', None)
+            if wire[1] == 'started':
+                return ('started', None) if (a, wire[2][0][1]) in self.starts else ('later', None)
+            return ('Communicate', None) if self.senders(a, wire) else ('later', None)
         if name == 'report':
             self.reports[a] = x[2][0]
             self.finds |= {r[2][0][1] for r in x[2][0]}
@@ -425,9 +429,9 @@ class Run:
             if here.get('undertake') and what != a:
                 self.wants[a].add(what)
         if rule == 'hello':
-            self.greets.add((x[2][0][2][0][1], a))
+            self.greets.add((x[2][0][2][1][2][0][1], a))
         if rule == 'started':
-            del self.starts[a, x[2][0][2][0][1]]
+            del self.starts[a, x[2][0][2][1][2][0][1]]
         hidden = {('maker', (('c', q),)) for (z, q) in self.starts if z == a}
         if hidden:
             hidden.add(('undertake', (('c', 'vgtpc'),)))
@@ -452,7 +456,7 @@ class Run:
                 for l in head:
                     b = ('f', 'undertook' if l[2] == 'undertake' else l[2], tuple(cvgi_run.image(t, env) for t in l[3]))
                     lits.append(('f', 'not', (b,)) if l[1] else b)
-                vol = ('f', 'vol', (('f', 'set', tuple(sorted({env[y] for y in s.con.source[act_name]['agents']}))), ('f', 'set', tuple(sorted(set(lits))))))
+                vol = ('f', 'vol', (('c', CON[act_name]), ('f', 'set', tuple(sorted({env[y] for y in s.con.source[act_name]['agents']}))), ('f', 'set', tuple(sorted(set(lits))))))
             else:
                 vol, act_name = what, None
         found, some = None, False
@@ -497,8 +501,12 @@ class Run:
         """The messages of the step: of Communicate, the message that was read; a message of another rule is tested when it is read, and at the end."""
         if rule != 'Communicate':
             return True
-        q, wire = x[2][0][2]
-        return (True, q[1], 'send', (message(wire[2][0]), ('c', a))) in head
+        wire = x[2][0][2][1]
+        return any((True, q, 'send', (message(wire[2][0]), ('c', a))) in head for q in self.senders(a, wire))
+
+    def senders(self, a, wire):
+        """The agents that have the message to send to a."""
+        return [q for q, c in self.w.c.items() if (message(wire[2][0]), ('c', a)) in c.get('send', ())]
 
     def follow(self, a, want):
         """After a fault, the state of the agent is that of the program."""
