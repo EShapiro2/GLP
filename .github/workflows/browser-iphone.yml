@@ -22,4 +22,4 @@ jobs:
         run: bash browser/iphone/test.sh | tee result.txt
       # The page of the run shows this line.  The green mark of the run says nothing.
       - if: always()
-        run: if grep -qx PASSED result.txt; then echo "::notice title=PASSED::The tests pass."; else echo "::error title=FAILED::The tests do not pass."; fi
+        run: if grep -qx PASSED result.txt; then echo "::notice title=PASSED::The tests pass."; elif grep -qx PROBE result.txt; then echo "::notice title=PROBE::What the engine does with a page is in the log."; else echo "::error title=FAILED::The tests do not pass."; fi

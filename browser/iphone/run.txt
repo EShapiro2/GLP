@@ -4,3 +4,4 @@ Each change of this file starts a run of .github/workflows/browser-iphone.yml.
 3: 2026-12-31, the extension's own file
 4: 2026-12-31, the same, since no Mac was free
 5: 2026-12-31, the extension point written in the plist
+6: 2026-12-31, probe: which way of giving a friend's page shows it

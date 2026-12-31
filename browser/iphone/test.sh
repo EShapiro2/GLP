@@ -7,6 +7,12 @@ cd "$(dirname "$0")"
 out=/tmp/browser-iphone; rm -rf "$out"; mkdir -p "$out"
 fail() { echo FAILED; echo "$1"; tail -40 "$out"/*.log; exit 0; }
 
+# A run whose line in run.txt says "probe" tries only probe/main.swift, on the Mac.
+if tail -1 run.txt | grep -q probe; then
+  swiftc -swift-version 5 -o "$out/probe" probe/main.swift 2> "$out/probe.log" || fail "no build"
+  echo PROBE; ("$out/probe" & p=$!; (sleep 120; kill $p 2>/dev/null) & wait $p) 2>&1; exit 0
+fi
+
 # An authority and a certificate, made afresh and kept nowhere.
 t=$(mktemp -d)
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout "$t/ca.key" -out "$t/ca.pem" -subj "/CN=Grassroots Browser test" \
