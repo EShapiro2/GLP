@@ -77,7 +77,7 @@ Looks    ::= [] ; [Look | Looks].
 Text_of  ::= text(Constant, Names).
 Texts    ::= [] ; [Text_of | Texts].
 %% What the app does: it gives its icon and its colours at its start, shows the text of the contract and those of the contracts that it inherits from and of its supercontracts, and asks its person to undertake it, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= Look ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+Deed_a   ::= Look ; sounds(Agent) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 Deeds_a  ::= [] ; [Deed_a | Deeds_a].
 
 %% --- The state of the app ---------------------------------------------------
@@ -131,10 +131,10 @@ app_shows_first(S0, T, app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), 
 
 %% --- An event ---------------------------------------------------------------
 procedure reads(Event?, Table?, App?, App, Deeds_a, Deeds_a?).
-reads(sees(now(_, S)), _, app(_, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, Ds) :- copy(S?, S1, S2), still_open(Qs?, S2?, Q1).
+reads(sees(now(_, S)), _, app(S0, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), copy(S2?, S3, S4), askeds_twice(Qs?, Qa, Qb), still_open(Qa?, S3?, Q0), askeds_twice(Q0?, Q1, Q2), sounds(Li, Ns), sounds_new(Li?, S0?, S4?, Ds, D2?), sounds_asked(Q2?, Qb?, Ns?, D2, D1?).
 reads(sees(took(_, commits(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1).
 reads(sees(took(_, closes(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1).
-reads(asks(Q), _, app(S, P, A, Qs), app(S2?, P?, A?, Q1?), Ds?, Ds) :- copy(S?, S1, S2), still_open([Q?|Qs?], S1?, Q1).
+reads(asks(Q), _, app(S, P, A, Qs), app(S2?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), askeds_twice(Qs?, Qa, Qb), still_open([Q?|Qa?], S1?, Q0), askeds_twice(Q0?, Q1, Q2), sounds(_, Ns), sounds_asked(Q2?, Qb?, Ns?, Ds, D1?).
 reads(meets(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(Q?, Ne?, Ne1).
 reads(parts(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- without(Q?, Ne?, Ne1).
 reads(key(K), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne?, Ks1?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(K?, Ks?, Ks1).
@@ -146,6 +146,38 @@ reads(taps(answers(Q, B)), _, app(S, P, A, Qs), app(S?, P?, A?, Q1?), [approves(
 reads(taps(names(Q, N)), _, app(S, ph(Ne, Ks, M, K, Nm), A, Qs), app(S?, ph(Ne?, Ks?, M?, K?, Nm1?), A?, Qs?), Ds?, D1) :- ground(Q?), ground(N?), ground(Nm?) | has_name(Nm?, N?, R), names_it(R?, Q?, N?, Nm?, Nm1, Ds, D1?).
 reads(taps(presses(N, Sh, Fs)), T, A, A1?, Ds?, D1) :- btns_of(T?, Bs), presses(Bs?, N?, Sh?, Fs?, A?, A1, Ds, D1?).
 reads(_, _, A, A?, Ds?, Ds) :- otherwise | true.
+%% The phone sounds when an atom of a line "Sounds" comes to be in the state, once for each atom.  sounds(K): K is another agent of the atom, whose page the person may open, or the agent if there is none.  A line has different names for different agents, so an atom that has the agent in the place of another makes no sound.
+procedure sounds_new(Lists_of?, State?, State?, Deeds_a, Deeds_a?).
+sounds_new([], _, _, Ds?, Ds).
+sounds_new([list_of(_, _, P, Ps)|Li], st(W0, S0, P0, A0, C0), st(who(Me, Kd, U), St, Pr, As, C), Ds?, D2) :- ground(P?), ground(Me?), ground(S0?), ground(St?) |
+    rows(P?, S0?, R0), rows(P?, St?, R1), sounds_rows(R1?, R0?, P?, Ps?, Me?, Ds, D1?), sounds_new(Li?, st(W0?, S0?, P0?, A0?, C0?), st(who(Me?, Kd?, U?), St?, Pr?, As?, C?), D1, D2?).
+procedure sounds_rows(Rows?, Rows?, Constant?, Pats?, Agent?, Deeds_a, Deeds_a?).
+sounds_rows(Rs, R0, _, _, _, Ds?, Ds) :- Rs? =?= R0? | true.
+sounds_rows([], [_|_], _, _, _, Ds?, Ds).
+sounds_rows([R|Rs], R0, P, Ps, Me, Ds?, D2) :- otherwise, ground(R?), ground(R0?), ground(P?), ground(Ps?), ground(Me?) |
+    in(R?, R0?, A), fits(Ps?, R?, [b(1, Me?)], F), sounds_row(A?, F?, P?, R?, Me?, Ds, D1?), sounds_more(Rs?, R0?, P?, Ps?, Me?, D1, D2?).
+procedure sounds_more(Rows?, Rows?, Constant?, Pats?, Agent?, Deeds_a, Deeds_a?).
+sounds_more([], _, _, _, _, Ds?, Ds).
+sounds_more([R|Rs], R0, P, Ps, Me, Ds?, D1) :- sounds_rows([R?|Rs?], R0?, P?, Ps?, Me?, Ds, D1?).
+procedure sounds_row(YesNo?, Fit?, Constant?, Values?, Agent?, Deeds_a, Deeds_a?).
+sounds_row(no, fit(_), P, R, Me, Ds?, D1) :- ground(R?), ground(Me?) | in(Me?, R?, A), agent_places(Pl), agents_in([rel(P?, [R?])], Pl?, Me?, As), sounds_of(A?, As?, Me?, Ds, D1?).
+sounds_row(_, _, _, _, _, Ds?, Ds) :- otherwise | true.
+procedure sounds_of(YesNo?, Agents?, Agent?, Deeds_a, Deeds_a?).
+sounds_of(no, [K|_], _, [sounds(K?)|Ds?], Ds).
+sounds_of(no, [], Me, [sounds(Me?)|Ds?], Ds).
+sounds_of(yes, _, _, Ds?, Ds).
+%% The phone sounds at a question on an act that a line "Sounds" names, once the app has read the act in the record of the agent.
+procedure sounds_asked(Askeds?, Askeds?, Names?, Deeds_a, Deeds_a?).
+sounds_asked(_, _, [], Ds?, Ds).
+sounds_asked([], _, [_|_], Ds?, Ds).
+sounds_asked([attempt(e(K, N, A), G)|Qs], Q0, [M|Ms], Ds?, D2) :- ground(K?), ground(N?), ground(A?), ground(G?), ground(Q0?), ground(M?), ground(Ms?) |
+    in(attempt(e(K?, N?, A?), G?), Q0?, B), implication(G?, I), in(I?, [M?|Ms?], C), sounds_if(B?, C?, K?, Ds, D1?), sounds_asked(Qs?, Q0?, [M?|Ms?], D1, D2?).
+sounds_asked([_|Qs], Q0, Ns, Ds?, D1) :- otherwise | sounds_asked(Qs?, Q0?, Ns?, Ds, D1?).
+procedure askeds_twice(Askeds?, Askeds, Askeds).
+askeds_twice(Qs, Qs?, Qs?) :- ground(Qs?) | true.
+procedure sounds_if(YesNo?, YesNo?, Agent?, Deeds_a, Deeds_a?).
+sounds_if(no, yes, K, [sounds(K?)|Ds?], Ds).
+sounds_if(_, _, _, Ds?, Ds) :- otherwise | true.
 %% The minute of the phone is an atom that the phone finds, if an act that the person guards adds the current time.
 procedure finds_minute(Btns?, Integer?, FoundAts?, FoundAts, Deeds_a, Deeds_a?).
 finds_minute([], _, Fo, Fo?, Ds?, Ds).

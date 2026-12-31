@@ -1,0 +1,12 @@
+test_alone(no, Named).
+test_alone(yes, Stays).
+test_before([place(o, 3100, 0, 100)], Before).
+test_before([], New).
+test_followed([], yes, Theirs).
+test_followed([place(c, 0, 0, 100)], no, Mine).
+test_followed([], no, Smallest).
+test_leads(no, no, X1, Y1, Z1).
+test_leads(yes, no, X2, Y2, Z2).
+test_leads(no, yes, X3, Y3, Z3).
+test_leads(yes, yes, X4, Y4, Z4).
+test_named(Vs).

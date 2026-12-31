@@ -28,9 +28,9 @@ GActsOf ::= acts(GOwners).
 %% A line under a button: the question to a guard, or the earlier act at which it consented.
 GUnder  ::= ask(Constant, GToks) ; at_act(Constant, Constant).
 GUnders ::= [] ; [GUnder | GUnders].
-%% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
+%% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  The list Sounds has the atoms at which the phone sounds, and sounds(N): it sounds at the question on an act of N.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
 GGiven  ::= serial ; key_pair ; new_phone ; by(Constant, XNames).
-GEntry  ::= has(Constant, Constant, XNames, GUnders) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
+GEntry  ::= sounds(Constant) ; has(Constant, Constant, XNames, GUnders) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
           ; kept(GToks) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
 GEntries ::= [] ; [GEntry | GEntries].
 GRead   ::= read(Constant, GEntries).
@@ -85,6 +85,7 @@ g_kind(_, [w(X), act(N)|Us], Ts, K?) :- g_btns([act(N?)|Us?], Bs, A), g_kind_1(A
 g_kind(yes, [w(X), p(':')|_], Ts, under(ask(X?, Q?))) :- g_cut(Ts?, ':', _, Q1, _), g_trim(Q1?, Q).
 g_kind(yes, [w(X), w(consented), w(at), act(M)], _, under(at_act(X?, M?))).
 g_kind(no, [w('Look'), p(':')|Us], _, other(look(Us?))).
+g_kind(no, [w('Sounds'), p(':'), act(N), p('.')], _, other(sounds(N?))).
 g_kind(no, [w('No'), w(button), p(':')|_], Ts, no_btns(Ns?)) :- g_cut(Ts?, ':', _, R1, _), g_unstop(R1?, U1), g_commas(U1?, Ns).
 g_kind(yes, _, Ts, other(wrong(Ts?))) :- otherwise | true.
 g_kind(no, _, Ts, K?) :- otherwise | g_cut(Ts?, ':', Hd, R1, _), g_kind_0(Hd?, R1?, K).
@@ -447,14 +448,14 @@ ns_join([X|Xs], Ys, [X?|Zs?]) :- ns_join(Xs?, Ys?, Zs).
 
 %% --- What is printed --------------------------------------------------------
 %% button(C, N, X, Fields, Unders): the button of X for the implication N of the contract C.  A field has its label, its variable, what it is of --- an agent that the act creates, one whose phone the phone of X meets, another agent, or another value --- and the type of the variable, motion for a motion.
-%% consent(N, X, P, Ts): the guard X of N consented to it at an earlier act, by the atom of X with the predicate P and the arguments Ts.  stand(N, M, M1): the acts of N stand from the act of M until that of M1.  find(N): the phone finds an atom that N adds.  give(N, V, G): the app gives V of N.
+%% consent(N, X, P, Ts): the guard X of N consented to it at an earlier act, by the atom of X with the predicate P and the arguments Ts.  stand(N, M, M1): the acts of N stand from the act of M until that of M1.  sounding(N): the phone sounds at the question on an act of N.  find(N): the phone finds an atom that N adds.  give(N, V, G): the app gives V of N.
 %% takes(M, F, Ts), which exports.sh prints: the procedure F of the module M has arguments of the types Ts.
 %% declares(D): the declaration of a motion phrase that no act has, which compile.sh puts in the set of the contracts.
 %% wrong(C, N, What, Names): the fault What of the act N of the contract C, or of a line of its pragmas.
 GOf     ::= created ; new_phone ; met ; agent ; value.
 GField  ::= field(Constant, Constant, GOf, Constant).
 GFields ::= [] ; [GField | GFields].
-GOut    ::= declares(XDecl) ; button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; give(Constant, Constant, GGiven)
+GOut    ::= declares(XDecl) ; button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; sounding(Constant) ; give(Constant, Constant, GGiven)
           ; motion(Constant, GMWords, GFields) ; phrase_of(Constant, XTerms, GMWords) ; list_of(Constant, Constant, Constant, XTerms) ; looks(String, String) ; takes(Constant, Constant, XNames) ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
 GOuts   ::= [] ; [GOut | GOuts].
 %% The words of a motion phrase `z is to F by m', those of F: each word, or the number of the argument that is in its place.
@@ -477,6 +478,7 @@ g_stray([has(N, X, _, Us)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(N?), gr
     g_no_act([N?], Ns?, C?, U1?, Vs), g_twice(Sn?, two(N?, X?), C?, U2?, U1), g_under_acts(Us?, Ms), g_no_act(Ms?, Ns?, C?, U3?, U2), g_stray(Es?, C?, Ns?, [two(N?, X?)|Sn?], U0?, U3).
 g_stray([no_button(N)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(Ns?) | g_no_act([N?], Ns?, C?, U1?, Vs), g_stray(Es?, C?, Ns?, Sn?, U0?, U1).
 g_stray([stands(N, M, M1)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(Ns?) | g_no_act([N?, M?, M1?], Ns?, C?, U1?, Vs), g_stray(Es?, C?, Ns?, Sn?, U0?, U1).
+g_stray([sounds(N)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(Ns?) | g_no_act([N?], Ns?, C?, U1?, Vs), g_stray(Es?, C?, Ns?, Sn?, U0?, U1).
 g_stray([gives(_, N, _)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(Ns?) | g_no_act([N?], Ns?, C?, U1?, Vs), g_stray(Es?, C?, Ns?, Sn?, U0?, U1).
 g_stray([_|Es], C, Ns, Sn, U0, Us?) :- otherwise | g_stray(Es?, C?, Ns?, Sn?, U0?, Us).
 procedure g_no_act(XNames?, XNames?, Constant?, GOuts?, GOuts).
@@ -529,8 +531,7 @@ g_later([said(D, F)|Ss], C, E, Os, A?) :- ground(C?), ground(D?), ground(E?), gr
 procedure g_one_thing(GEntry?, GEntry?, XB).
 g_one_thing(gives(V, _, _), gives(W, _, _), yes) :- V? =?= W? | true.
 g_one_thing(stands(_, _, _), stands(_, _, _), yes).
-g_one_thing(atoms(H, _, _), atoms(K, _, _), yes) :- H? =?= K? | true.
-g_one_thing(atoms(H, _, _), atoms(K, _, _), yes) :- H? =?= K? | true.
+g_one_thing(atoms(H, _, _), atoms(K, _, _), yes) :- H? =?= K?, H? =?\= 'Sounds' | true.
 g_one_thing(_, _, no) :- otherwise | true.
 %% A line "Wrong" for each value for which two lines stay.
 procedure g_two_said(GEntries?, Constant?, Constant?, GOuts?, GOuts).
@@ -541,6 +542,7 @@ g_two_said([_|Es], C, N, U0, Us?) :- otherwise | g_two_said(Es?, C?, N?, U0?, Us
 procedure g_of_act(GEntries?, Constant?, GEntries).
 g_of_act([], _, []).
 g_of_act([stands(N, M, M1)|Es], A, [stands(N?, M?, M1?)|Fs?]) :- N? =?= A? | g_of_act(Es?, A?, Fs).
+g_of_act([sounds(N)|Es], A, [sounds(N?)|Fs?]) :- N? =?= A? | g_of_act(Es?, A?, Fs).
 g_of_act([gives(V, N, G)|Es], A, [gives(V?, N?, G?)|Fs?]) :- N? =?= A? | g_of_act(Es?, A?, Fs).
 g_of_act([_|Es], A, Fs?) :- otherwise | g_of_act(Es?, A?, Fs).
 procedure g_app_gives(GEntries?, XNames).
@@ -570,6 +572,7 @@ g_standing([_|Es], A?) :- otherwise | g_standing(Es?, A).
 procedure g_say(GEntries?, Constant?, GOuts?, GOuts).
 g_say([], _, Us, Us?).
 g_say([stands(_, M, M1)|Es], N, U0, [stand(N?, M?, M1?)|Us?]) :- ground(N?) | g_say(Es?, N?, U0?, Us).
+g_say([sounds(_)|Es], N, U0, [sounding(N?)|Us?]) :- ground(N?) | g_say(Es?, N?, U0?, Us).
 g_say([gives(V, _, G)|Es], N, U0, [give(N?, V?, G?)|Us?]) :- ground(N?) | g_say(Es?, N?, U0?, Us).
 g_say([_|Es], N, U0, Us?) :- otherwise | g_say(Es?, N?, U0?, Us).
 
@@ -1021,7 +1024,7 @@ g_list_out(yes, _, _, Dn, Dn?, Us, Us?).
 g_list_out(no, C, atoms(H, P, Ts), Dn, [atoms(H?, P?, Ts?)|Dn?], Us, [list_of(C?, H?, P?, Ts?)|Us?]) :- ground(H?), ground(P?), ground(Ts?) | true.
 procedure g_list_named(GEntries?, Constant?, XB).
 g_list_named([], _, no).
-g_list_named([atoms(H, _, _)|_], K, yes) :- H? =?= K? | true.
+g_list_named([atoms(H, _, _)|_], K, yes) :- H? =?= K?, H? =?\= 'Sounds' | true.
 g_list_named([_|Es], K, A?) :- otherwise | g_list_named(Es?, K?, A).
 %% The atoms of each list.  The words of its line are those of a phrase, with a name, a constant or `any' in each place.  A word is a name if it is one in an act of the contract or of a contract that it inherits from.
 procedure g_facts(GReads?, GPhrases?, XDecls?, GOwners?, GSaids, GOuts?, GOuts).
@@ -1152,5 +1155,6 @@ g_terms([list_of(C, H, P, As)|Us], [T?|Ts?]) :- term_to_string(list_of(C?, H?, P
 g_terms([looks(S, W)|Us], [T?|Ts?]) :- term_to_string(looks(S?, W?), T), g_terms(Us?, Ts).
 g_terms([found_by(N)|Us], [T?|Ts?]) :- term_to_string(found_by(N?), T), g_terms(Us?, Ts).
 g_terms([stand(N, M, M1)|Us], [T?|Ts?]) :- term_to_string(stand(N?, M?, M1?), T), g_terms(Us?, Ts).
+g_terms([sounding(N)|Us], [T?|Ts?]) :- term_to_string(sounding(N?), T), g_terms(Us?, Ts).
 g_terms([give(N, V, G)|Us], [T?|Ts?]) :- term_to_string(give(N?, V?, G?), T), g_terms(Us?, Ts).
 g_terms([_|Us], Ts?) :- otherwise | g_terms(Us?, Ts).
