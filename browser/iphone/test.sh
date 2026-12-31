@@ -1,0 +1,43 @@
+#!/bin/bash
+# test.sh: the tests of the Browser on a simulator of iOS 26 or later.  They need
+# sudo: the sites of the tests are names of this machine, at the web's own ports.
+# The last lines are PASSED or FAILED, each result, and the pictures.
+set -uo pipefail
+cd "$(dirname "$0")"
+out=/tmp/browser-iphone; rm -rf "$out"; mkdir -p "$out"
+fail() { echo FAILED; echo "$1"; tail -40 "$out"/*.log; exit 0; }
+
+# An authority and a certificate, made afresh and kept nowhere.
+t=$(mktemp -d)
+openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout "$t/ca.key" -out "$t/ca.pem" -subj "/CN=Grassroots Browser test" \
+  -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" 2>/dev/null || fail "no authority"
+openssl req -newkey rsa:2048 -nodes -keyout "$t/s.key" -out "$t/s.csr" -subj "/CN=hers.test" 2>/dev/null
+printf 'subjectAltName=DNS:hers.test,DNS:second.test,DNS:other.test\nextendedKeyUsage=serverAuth\n' > "$t/ext"
+openssl x509 -req -in "$t/s.csr" -CA "$t/ca.pem" -CAkey "$t/ca.key" -CAserial "$t/srl" -CAcreateserial -days 30 -extfile "$t/ext" -out "$t/s.pem" 2>/dev/null || fail "no certificate"
+grep -q hers.test /etc/hosts || echo "127.0.0.1 hers.test second.test other.test" | sudo tee -a /etc/hosts > /dev/null
+sudo python3 web.py "$t/s.pem" "$t/s.key" > "$out/web.log" 2>&1 &
+trap 'sudo pkill -f "web.py $t"; rm -rf "$t"' EXIT
+
+xcodegen generate --quiet || fail "no project"
+id=$(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+d = json.load(sys.stdin)["devices"]
+r = sorted((k for k in d if "iOS-" in k and d[k]), key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
+x = next(x for x in d[r[-1]] if "iPhone" in x["name"])
+print(x["name"], r[-1].split(".")[-1], file=sys.stderr)
+print(x["udid"])' 2> "$out/device.txt")
+xcrun simctl boot "$id" 2>/dev/null &
+xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd build-for-testing > "$out/build.log" 2>&1 ||
+  { grep -E "error:|BUILD FAILED" "$out/build.log" | sort -u | head -30 > "$out/errors.log"; rm "$out/build.log"; fail "no build"; }
+xcrun simctl bootstatus "$id" > /dev/null
+xcrun simctl keychain "$id" add-root-cert "$t/ca.pem" || fail "the simulator does not take the authority"
+curl -s --cacert "$t/ca.pem" https://hers.test/page | grep -q hers.test || fail "no web"
+xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd test-without-building > "$out/test.log" 2>&1
+code=$?
+if [ $code = 0 ] && ! grep -q "^NO" "$out/results.txt"; then echo PASSED; else echo FAILED; fi
+cat "$out/device.txt" "$out/results.txt"
+grep -E "^Test Case.*(passed|failed)|error:" "$out/test.log" | cut -c1-300
+for f in "$out"/*.png; do
+  sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1
+  echo "picture out/$(basename "${f%.png}").jpg $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
+done
