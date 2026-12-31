@@ -1,0 +1,10 @@
+# Prints the live apps of the digital sphere (tools/print_apps.py), and then builds the site again if it printed any.  Started by the sweep, which does not wait for it.
+[Unit]
+Description=the apps of the digital sphere for peoplesweb.org
+
+[Service]
+Type=oneshot
+User=root
+Nice=15
+TimeoutStartSec=12h
+ExecStart=/bin/sh /srv/glp/servers/peoplesweb/deploy/apps.sh

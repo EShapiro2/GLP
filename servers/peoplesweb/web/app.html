@@ -160,7 +160,7 @@ function show(t){
 // '' at the site root, '/gas' under a sub-path; the test site, peoplesweb.org/next,
 // calls the live server's API, at the root, as the build tells it (DATA.api).
 const BASE = window.DATA && DATA.api != null ? DATA.api : location.pathname.replace(/\/[^/]*$/, '');
-const api = p => `${BASE}/api/${C}/${p}`;
+const api = p => `${BASE}/api/${SPEC && SPEC.world || C}/${p}`;
 
 function screen(p){
   const cs = (ST && ST.persons[p]) || {};

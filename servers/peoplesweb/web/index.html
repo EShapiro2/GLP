@@ -320,7 +320,8 @@ const LIVE = '';
 const NM = id => (C[id] && C[id].name) || id;
 const LINES = id => { const w = NM(id).split(' '); return w.length < 2 ? w : [w[0], w.slice(1).join(' ')]; };
 const WID = id => Math.max(...LINES(id).map(w => w.length));
-const appUrl = c => `${LIVE}app.html?c=${c.id.toLowerCase()}`;
+// An abstract contract's app is that of the digital contract that has its text (tools/build.py, appOf).
+const appUrl = c => c.appOf ? `${D.up}digital/app.html?c=${c.appOf.toLowerCase()}` : `${LIVE}app.html?c=${c.id.toLowerCase()}`;
 const icon = (c, cls = '') => `<div class="icon ${cls}" style="background:${grad(c)}">${c.icon}</div>`;
 const openBtn = (c, cls = 'pill') => c.live
   ? `<a class="${cls}" href="${appUrl(c)}" target="_blank" rel="noopener" data-stop="1">Open</a>`
@@ -329,7 +330,7 @@ const openBtn = (c, cls = 'pill') => c.live
 // cascade ran on it, else that it has not.
 const notWhy = c => c.parametric ? 'A parametric contract: a template with no app of its own; the contracts that fill it in have one (GSC, Definition Parametric contract).'
   : c.notCompiled && c.notCompiled.length ? 'The compiler refused it: ' + c.notCompiled.join('; ')
-  : c.record ? 'The compiler printed no platform for it.' : 'Not yet run through the cascade.';
+  : c.record ? 'The compiler printed no platform for it.' : D.here === 'abstract' ? 'The digital sphere has its app, once it is printed.' : 'Not yet run through the cascade.';
 
 // The stages of the cascade a contract may have reached, in order, each
 // deciding of a contract whether it got that far (stripHtml; the globe's key).
@@ -338,7 +339,7 @@ const STAGES = [
   ['Checked', c => /^syntactically_grassroots/.test(c.verdict || '')],
   ['Platform', c => !!(c.layers && c.layers.platform && (c.platform || c.live))],
   ['Compiled', c => !!(c.layers && c.layers.glp && (c.platform || c.live))],
-  ['Running', c => !!c.live]];
+  ['Running', c => !!c.live]].filter(([n]) => D.here === 'abstract' ? !['Platform', 'Compiled'].includes(n) : D.here !== 'digital' || n !== 'Platform');
 
 /* ---------- help ---------- */
 const HELP = {
@@ -1398,15 +1399,15 @@ function hoodHtml(c, schemas){
     </div>
     <div class="card layer">${n(3)}<h3>Grassroots Check${Q('check')}</h3><p class="sum">The checker's verdict on the parametric acts:</p><span class="verdict">${esc(c.verdict || 'not checked')}</span></div>
     <div class="card layer">${n(4)}<h3>The App${Q('app')}</h3>
-      <p class="sum">${c.live ? 'Four people, each with an agent running the platform compiled from the contract, live.' : c.parametric ? esc(notWhy(c)) + ((ks => ks.length ? ' Used by: ' + ks.map(k => `<a data-go="${k.id}">${esc(NM(k.id))}</a>`).join(', ') + '.' : '')(D.contracts.filter(k => k.extends.includes(c.id)))) : 'No app yet. ' + esc(notWhy(c))}</p>
+      <p class="sum">${c.live ? 'Four people, each with an agent running ' + (c.appOf ? `the app of ${esc(c.appOf.replace(/-/g, ' '))}, which has the rules of this contract, live.` : 'the platform compiled from the contract, live.') : c.parametric ? esc(notWhy(c)) + ((ks => ks.length ? ' Used by: ' + ks.map(k => `<a data-go="${k.id}">${esc(NM(k.id))}</a>`).join(', ') + '.' : '')(D.contracts.filter(k => k.extends.includes(c.id)))) : 'No app yet. ' + esc(notWhy(c))}</p>
       ${c.live ? `<div style="margin:10px 0"><a class="btn blue" href="${appUrl(c)}" target="_blank" rel="noopener">Open app</a></div>` : ''}
       ${artHtml(c)}
       ${codeLayer('vmat', 'The transactions', 'Each act as an atomic, volition-guarded transaction among its parties.')}
       ${codeLayer('platform', 'The platform, in vGLP', "What each person's agent runs: the transactions and the protocol that carries them out.")}
-      ${codeLayer('glp', 'The platform, in GLP', 'The same, compiled to the language the agents execute.')}
+      ${codeLayer('glp', D.here === 'digital' ? 'The program, in GLP' : 'The platform, in GLP', D.here === 'digital' ? 'What each agent runs, compiled from the acts above: its tables, and the protocol and the app that every contract has.' : 'The same, compiled to the language the agents execute.')}
     </div>
     </div>
-    <p class="small">The layers come from a run of the cascade on the GLP repository at ${esc(D.glpCommit[0].slice(0, 8))} (${esc(D.glpCommit[1])}); the code may lag the text above.</p>`;
+    <p class="small">${D.here === 'abstract' || D.here === 'digital' ? 'Printed by the compiler from' : 'The layers come from a run of the cascade on'} the GLP repository at ${esc(D.glpCommit[0].slice(0, 8))} (${esc(D.glpCommit[1])}); the code may lag the text above.</p>`;
   const mt = $('#mt'); if (mt) mt.onclick = () => { const d = $('#inh'), o = d.style.display === 'none'; d.style.display = o ? '' : 'none'; mt.textContent = (o ? 'Hide' : 'Show') + ` the ${inh.length} inherited acts`; };
   document.querySelectorAll('details[data-file]').forEach(d => d.addEventListener('toggle', async () => {
     d.querySelector('summary').textContent = (d.open ? 'Hide' : 'Show') + d.querySelector('summary').textContent.slice(4);
@@ -1464,7 +1465,8 @@ async function texShow(box, src, gh){
 function stripHtml(c){
   const steps = STAGES.map(([n, reached]) => [n, reached(c)]);
   const stop = steps.findIndex(s => !s[1]);
-  const why = stop < 0 ? '' : !c.record ? 'Not yet run through the cascade.'
+  const at = stop < 0 ? '' : steps[stop][0];
+  const why = stop < 0 ? '' : D.here === 'abstract' || D.here === 'digital' ? (at === 'Acts' ? 'It has no acts of its own.' : at === 'Checked' ? (c.verdict || 'Not yet checked').replace(/^not/, 'Not') + '.' : notWhy(c)) : !c.record ? 'Not yet run through the cascade.'
     : stop === 0 ? 'The record holds no parametric acts.'
     : stop === 1 ? `The grassroots check: ${c.verdict || 'no verdict'}.`
     : stop === 2 ? notWhy(c)

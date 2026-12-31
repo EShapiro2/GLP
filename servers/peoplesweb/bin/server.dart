@@ -57,6 +57,9 @@ import 'package:glp_runtime/runtime/terms.dart' as rt;
 
 final persons = ['alice', 'bob', 'carol', 'dave'];
 
+/// Whether a world's program is of IVMAT's compiler, with tools/site.glp.txt.
+bool isSite(String text) => text.contains('\nSite_act ::=');
+
 /// How many agents the persons of one world may create; each has an isolate.
 final maxAgents = int.parse(Platform.environment['MAX_AGENTS'] ?? '16');
 
@@ -152,6 +155,7 @@ void personWorker(List<Object?> args) async {
     keyPair: keys[person],
     directory: directory,
     compiled: StoredProgram.fromBytes(File(compiledPath).readAsBytesSync()),
+    compiledIsHostsOwn: site,
   );
   agent.onUserOutput = (t) => out.send({'k': 'out', 'j': toJson(t)});
   agent.onSendMadMessage = (to, payload) async =>
@@ -258,7 +262,7 @@ class World {
     }
     final text = File('$worldsDir/live_$contract/self.glp').readAsStringSync();
     calendar = text.contains('cal(alice, N)');
-    site = text.contains('\nSite_act ::=');
+    site = isSite(text);
     keys = {for (final p in [...persons, if (site) ...spare]) p: generateKeyPair()};
     _root = root;
     _compiled = compiledPath;
@@ -431,7 +435,9 @@ class World {
               case 'look':
                 v['look'] = d;
               case 'starts':
-                unawaited(_starts(d[0] as String, '${d[1]}'));
+                // The key and the name, in either order: app.glp.txt gives the name first (Website T12, 2026-12-31).
+                final k = '${d[0]}', n = '${d[1]}';
+                unawaited(keys.containsKey(k) ? _starts(k, n) : _starts(n, k));
                 _key(who);
               case 'no_value':
                 v['none'] = d;
@@ -559,7 +565,9 @@ String compileWorld(String root, String worldsDir, String c, String dir, String 
   final watch = Stopwatch()..start();
   final program = StoredProgram.compile(world,
       rootSelfGlpPath: '$root/programs/self.glp',
-      host: PersonIdentity.fromSeed(seedFile.readAsBytesSync()));
+      host: PersonIdentity.fromSeed(seedFile.readAsBytesSync()),
+      // A contract of an invitation link asks the networking layer for its address, so its program has no certificate, and is given as the server's own.
+      hostsOwn: isSite(File('$world/self.glp').readAsStringSync()));
   final tmp = File('${out.path}.tmp')..writeAsBytesSync(program.toBytes());
   tmp.renameSync(out.path);
   for (final f in Directory(dir).listSync().whereType<File>()) {
@@ -651,6 +659,8 @@ Future<void> handle(HttpRequest req, String webDir) async {
     }
     if (seg.length >= 3 && seg[0] == 'api') {
       final c = seg[1];
+      // An app that tools/print_apps.py printed since the start is served too.
+      if (!contracts.contains(c) && RegExp(r'^[a-z0-9-]+$').hasMatch(c) && File('$worldsDir/live_$c/self.glp').existsSync()) contracts.add(c);
       if (!contracts.contains(c)) {
         req.response.statusCode = 404;
         await req.response.close();
@@ -692,7 +702,9 @@ Future<void> handle(HttpRequest req, String webDir) async {
               ? ContentType.json
               : path.endsWith('.html')
                   ? ContentType.html
-                  : ContentType('text', 'plain', charset: 'utf-8');
+                  : path.endsWith('.svg')
+                      ? ContentType('image', 'svg+xml')
+                      : ContentType('text', 'plain', charset: 'utf-8');
       await req.response.addStream(f.openRead());
       await req.response.close();
     } else {

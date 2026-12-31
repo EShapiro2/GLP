@@ -18,6 +18,8 @@ GLP=${GLP_ROOT:-/srv/glp}
 WORK=${SUBSITE_WORK:-/var/lib/glp/$low}
 WWW=${SUBSITE_WWW:-/var/www/peoplesweb.org/$low}
 AS=${SUBSITE_AS-sudo -u glp}
+# While the main site is the copy kept before the switch, its Childhood is that of the copy (deploy/publish.sh).
+if [ "$NAME" = Children ] && [ "$(cat "$GLP/servers/peoplesweb/deploy/home")" = before ]; then exit 0; fi
 mkdir -p "$WORK"
 PAPERS_ONLY=$NAME PAPERS_DIR="$WORK/papers" PAPERS_SRC="$WORK/src" \
 	python3 -I "$GLP/servers/peoplesweb/tools/papers_sync.py"
