@@ -81,9 +81,12 @@ class PhoneNetwork {
   static Future<PhoneNetwork> open(
       {required String persona,
       required Future<bool> Function() askNewIdentity,
+      void Function(String step)? step,
       List<Middleware<AppState>> middleware = const []}) async {
     final sodium = await SodiumSumoInit.init();
+    step?.call('sodium ready');
     final identity = await keptIdentity(persona, askNew: askNewIdentity);
+    step?.call('identity read');
     final attestation = RunningAppAttestation(NativePlatformAttestation(
         verifier: const AttestationVerifier(allowAppAttestDevelopment: true)));
     final layer = GrassrootsNetwork(
@@ -103,6 +106,7 @@ class PhoneNetwork {
     );
     final network = GrassrootsGlpNetwork(layer);
     final transports = await layer.initialize();
+    step?.call('layer initialised');
     if (transports) await layer.start();
     return PhoneNetwork._(
       layer,

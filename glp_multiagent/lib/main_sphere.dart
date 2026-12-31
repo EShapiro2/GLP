@@ -116,11 +116,12 @@ class _SphereAppState extends State<SphereApp> {
       _note('build ${await buildCommit()}, ${Platform.operatingSystem} '
           '${Platform.operatingSystemVersion}');
       final glp = await resolveGlpPaths();
+      step('files copied');
       _file = SphereFile.parse(readSphereFile(glp.sphereDir(sphere)));
       _looks = await Looks.read(glp.rootSelfGlp);
       step('files ready');
       final net = await PhoneNetwork.open(
-          persona: _persona, askNewIdentity: _askNewIdentity);
+          persona: _persona, askNewIdentity: _askNewIdentity, step: step);
       _net = net;
       _note('key ${net.key.hex}');
       step('network ready, transports ${net.transports}');
