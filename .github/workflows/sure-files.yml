@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 20
     continue-on-error: true
     steps:
