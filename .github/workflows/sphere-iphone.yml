@@ -1,0 +1,41 @@
+# The Grassroots Sphere App on the simulator of an iPhone, at a push to
+# code/sphere-app whose commit message has "[iphone]" (phones/tools/
+# try-sphere-ios.sh).  No phone can install what it builds: that needs an Apple
+# team's key.  Its pictures and log go into the prerelease sphere-<sphere>.
+#
+# The run ends green also when the app fails, so that GitHub sends no mail
+# (Udi, 2026-12-31 08:16 UTC).  The result is the last line, "RESULT: passed" or
+# "RESULT: failed".
+name: Sphere App on the iPhone
+on:
+  push:
+    branches: [code/sphere-app]
+permissions:
+  contents: write
+jobs:
+  simulator:
+    if: contains(github.event.head_commit.message, '[iphone]')
+    runs-on: macos-26
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      SPHERE: childhood
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: python3 -m pip install --break-system-packages pillow
+      - name: Build and try
+        run: |
+          set +e -o pipefail
+          r=failed
+          bash phones/tools/try-sphere-ios.sh "$SPHERE" trial > >(tee run.txt | tail -400) 2>&1 && grep -q 'All tests passed' trial/log.txt && r=passed
+          mkdir -p trial; cp run.txt trial/
+          zip -qr "trial-iphone-${{ github.run_number }}.zip" trial
+          gh release upload "sphere-$SPHERE" "trial-iphone-${{ github.run_number }}.zip" --clobber
+          grep -E 'sphere:|PICTURE|error:' run.txt | tail -60
+          echo "RESULT: $r"
+          exit 0

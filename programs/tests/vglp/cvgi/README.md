@@ -10,7 +10,7 @@ Each NAME.term is a set of contracts and its recipients, as `cvgi.py --term` pri
 - **coins**: a test contract with a counted predicate, a removal with the anonymous variable, an issuer who may be the payer or the payee, a phrase computed from the coins that an agent holds, and Give, an act with no guard.
 - **hosts**: a test contract in which Alice introduces herself to Bob, and Carol is their host.  The facts of Alice name Bob and Carol, so only Alice may be the first proposer (the Calculus, W7).  Bob and Carol propose after they have heard of an attempt.
 - **tell**, **way**, **minutes** and **trio**, for `cvgi_run.py`: four test contracts for runs with phones that stop.  Each has a TERM only, and the runs are of what `cvgi.glp` prints of it.
-  - *tell.*  Bob tells Alice of a friend, by an act with no guard, and Alice is its recipient.  By the mapping of 96d8479, which `cvgi.py` has, she votes and the act is not mapped, so its runs wait for the mapping of 68a9a10.
+  - *tell.*  Bob tells Alice of a friend, by an act with no guard, and Alice is its recipient.
   - *way.*  Alice, a child, goes home, and Bob, her guardian, sees where she is (Childhood, Way Home, in one contract).  A phone that is off keeps no other act of Alice waiting.
   - *minutes.*  Alice requests each minute of her clock, and lends Bob a thing at a minute, which waits for his yes.  An act with no guard has a value computed from two predicates.
   - *trio.*  Alice and Bob rest, and Carol asks for them in each order.  Each of the two acts Join, with no guard, removes what the other requires, and one of its voters refuses it.  So each run must end (IVMAT 68a9a10, Proposition "Rest").

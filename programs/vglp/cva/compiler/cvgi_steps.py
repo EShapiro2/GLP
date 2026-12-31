@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
 """cvgi_steps.py TERM CONTRACT PROGRAM SHOWS ... --- is each step of a run of a compiled program a step of the printed contract?
 
-The paper: EShapiro2/IVMAT at 96d8479, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
+The paper: EShapiro2/IVMAT at 68a9a10, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
 line.  CONTRACT is the printed contract, which the goal cvgi(SET, RECIPIENTS) of cvgi.glp prints of that set.  PROGRAM is the
 file self.glp that compile.sh makes of it.  Each SHOWS has what the program showed in a run, with the state of the agent goal
 after each input that it read and after each own act that it took: `now(Agent, State)` after `read(Agent, Input)` or
 `took(Agent, Deed)`.  steps.sh makes the three.  The program of the test has nothing of the compiler but these files.
 
 The program takes the run again on the printed contract.  It has the local state of each agent by the predicates of
-Section 3, and for each step it finds an implication of the rule that Section 8 gives for the step:
+Section 3, conflicts by its Definition "Conflict", and for each step it finds an implication of the rule that Section 8 gives for the step:
 
   an input    net, a message of the protocol: Communicate, of a message that was sent and not read yet
               person, undertake: Undertake;  request: Willing;  cancel: Withdraw
               approval yes, of an attempt: Willing, by an implication with the attempt in the record
               each other input alters no atom of the protocol
   an own act  meets: Meet;  proposes: Propose;  attempts: Attempt;  drops: Drop;  votes: Vote;  commits, and an abort of the
-              proposer: Decide;  closes: Close;  wounds: Wound;  retracts, unrefuse, undecline: Retract
+              proposer: Decide, by which it also gives up an act with no guard;  closes: Close;  wounds: Wound;  retracts, unrefuse, undecline: Retract
               removes, of a vote that came late: Decide, with no such attempt in the record
 
 The act of the implication must be ready (R1 to R4 of the Calculus), and the local state of the agent after it must be the
 state that the program shows, atom by atom.  An answer that alters nothing must have no ready implication of Willing that
 alters something.  An agent that a Willing starts has its two atoms once it reads the message `started`.  At the end no message is
-on its way, and no implication without a guard is ready but Propose of an act that the last report of the machine does not show.  The program prints the number of the steps by each rule, the
+on its way, and no implication without a guard is ready but Propose of an act that the last report
+of the machine does not show, or one with no guard and a voter that the machine does not reach, and the giving up of an act with no guard, which an agent may leave.  The program prints the number of the steps by each rule, the
 implications that the runs took, by the contract's name, and each fault; and it fails if there is one.
 """
 import collections, os, re, sys, tempfile
@@ -36,7 +37,7 @@ sys.setrecursionlimit(100000)
 
 RULES = {'meets': 'Meet', 'proposes': 'Propose', 'attempts': 'Attempt', 'drops': 'Drop', 'drops_refused': 'Drop', 'votes_yes': 'Vote', 'votes_no': 'Vote',
          'votes_unwilling': 'Vote', 'commits': 'Decide', 'refusal': 'Decide', 'decline': 'Decide', 'withdrawal': 'Decide', 'wounded': 'Decide', 'closes': 'Close',
-         'closes_abort': 'Close', 'closes_voted': 'Close', 'wounds': 'Wound', 'retracts': 'Retract', 'unrefuse': 'Retract', 'undecline': 'Retract', 'removes': 'Decide'}
+         'closes_abort': 'Close', 'closes_voted': 'Close', 'gives_up': 'Decide', 'wounds': 'Wound', 'retracts': 'Retract', 'unrefuse': 'Retract', 'undecline': 'Retract', 'removes': 'Decide'}
 
 
 # ---- the computable predicates of the contracts of the test, by their sentences, on the local state c of the agent a
@@ -74,6 +75,10 @@ FUNCTIONS = {
 
 class Local(World):
     """A state of the agents, in which a derived atom and one of a functional computable predicate may have a variable with no value."""
+
+    def reads(self, p):
+        """The primitive predicates that a computable or a derived one rests on: the program names those of a computable one."""
+        return super().reads(p) if self.con.decl[p]['kind'] == 'derived' else self.con.reads.get(p, set())
 
     def holds(self, l, env, one=None):
         _, neg, pred, ts = l
@@ -281,10 +286,11 @@ def atoms(state):
     c['count'] = {(count,)} if count != ('c', '0') else set()
     c['prop'] = {p[2][:2] + act(p[2][2]) for p in props}
     c['rec'] = {(message(m),) for m in rec}
-    c['busy'] = {(attempt(busy[2][0]),)} if busy[0] == 'f' else set()
+    c['busy'] = {(attempt(e),) for e in busy}
     c['voted'] = {(attempt(e),) for e in voted}
     c['heard'] = {(attempt(h[2][0]),) + act(h[2][1]) for h in heard}
-    c['refused'] = {act(r[2][0]) + (attempt(r[2][1]), r[2][2]) for r in refused}
+    c['refused'] = {act(r[2][0]) + (attempt(r[2][1]), r[2][2]) for r in refused if r[1] == 'refused'}
+    c['unchanged'] = {(attempt(r[2][0]),) for r in refused if r[1] == 'unchanged'}
     c['declined'] = {(volition(d[2][0]),) + act(d[2][1]) + (attempt(d[2][2]), d[2][3]) for d in declined}
     c['undertake'] = {(('c', 'vgtpc'),)} if undertook == ('c', 'yes') else set()
     return {p: s for p, s in c.items() if s}, kind == ('c', 'is_person')
@@ -306,6 +312,8 @@ class Steps:
     def __init__(self, term_path, path, program):
         self.con = con = contract(term_path, path)
         orders(program, con)
+        # the predicates whose atoms the algorithm of a computable one is given: the program names them for each that is given some
+        con.reads = {p: set(filter(None, qs.split(', '))) for p, qs in re.findall(r'^reads_of\((\w+), \[(.*?)\]\)\.', open(program, encoding='utf-8').read(), re.M)}
         self.index = collections.defaultdict(list)
         for imp in con.imps:
             names = constants(imp['head'] + imp['body'], set()) & set(con.acts)
@@ -397,6 +405,8 @@ class Run:
                     return 'later', None
                 if q not in self.wants[a]:
                     self.fault(a, step, 'the person is not willing to meet')
+            if name == 'gives_up' and not any(m[1] == 'att' and m[2][0] == attempt(x[2][0]) for (m,) in self.w.c[a].get('rec', ())):
+                return 'Drop', ORDER[acts[0]][0]            # its proposal has no attempt
             return RULES[name], ORDER[acts[0]][0] if acts else None
         if name == 'net':
             to, wire = x[2][0][2]
@@ -408,8 +418,8 @@ class Run:
                 return ('started', None) if (a, wire[2][0][1]) in self.starts else ('later', None)
             return ('Communicate', None) if self.senders(a, wire) else ('later', None)
         if name == 'report':
-            self.reports[a] = x[2][0]
-            self.finds |= {r[2][0][1] for r in x[2][0]}
+            self.reports[a] = x[2][0] + [r for r in self.reports.get(a, ()) if r[1] == 'reach']   # no run of steps.sh loses a session
+            self.finds |= {r[2][0][1] for r in x[2][0] if r[1] != 'reach'}
         if name == 'person':
             r = x[2][0]
             if r == ('c', 'undertake'):
@@ -522,14 +532,18 @@ class Run:
         self.w.c[a]['send'] = send
 
     def found(self, head):
-        """Does the last report of the machine of the proposer show each atom of the act that a machine finds?  An act is proposed only then."""
+        """Does the last report of the machine of the proposer show each atom of the act that a machine finds, and, for an act with no guard, does the machine reach each other voter?  An act is proposed only then."""
         a, args = [(l[1], l[3]) for l in head if l[2] == 'prop'][0]
         source = self.s.con.source[args[2][1]]
         env = dict(zip(self.s.con.acts[args[2][1]]['tvars'], args[3][2]))
+        if not source['guards']:
+            there = {r[2][0][1] if r[2][0][0] == 'c' else r[2][0][2][0][1] for r in self.reports.get(a, ()) if r[1] == 'reach'}
+            if 'everyone' not in there and not {env[y][1] for y in self.s.con.acts[args[2][1]]['voters']} - {a} <= there:
+                return False
         for l in source['head']:
             if not l[1] and l[2] in self.finds and env[l[3][0][1]] == ('c', a):
                 ts = [ground(t, env) for t in l[3][1:]]
-                if not any(r[2][0][1] == l[2] and (r[2][1] == ts if r[1] == 'fact' else r[2][1] == ts[:-1] and int(ts[-1][1]) <= int(r[2][2][1])) for r in self.reports.get(a, ())):
+                if not any(r[1] != 'reach' and r[2][0][1] == l[2] and (r[2][1] == ts if r[1] == 'fact' else r[2][1] == ts[:-1] and int(ts[-1][1]) <= int(r[2][2][1])) for r in self.reports.get(a, ())):
                     return False
         return True
 
@@ -549,7 +563,7 @@ class Run:
                 self.s.faults.append('%s: the message of %s to %s was not read: %s' % (self.path, a, m[1][1], show(m[0])))
         seen, con = {}, self.s.con
         for imp in con.imps:
-            if imp['guards'] or imp['rule'] == 'Communicate' or not self.w.possible(imp, seen):
+            if imp['guards'] or imp['rule'] == 'Communicate' or imp['case'] == 'giving up' or not self.w.possible(imp, seen):
                 continue
             for e, head in self.s.envs(imp, self.w, {}):
                 if imp['rule'] == 'Propose' and not self.found(head):
