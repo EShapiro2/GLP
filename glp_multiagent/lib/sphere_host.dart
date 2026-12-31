@@ -22,6 +22,7 @@
 library;
 
 import 'dart:convert' show utf8;
+import 'dart:math' show asin, atan2, cos, min, pi, pow, sin, sqrt;
 
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart';
@@ -86,10 +87,23 @@ SuperAppHost sphereHost({
 
 /// A word of a phrase: text, or a value shown.
 class SphereWord {
-  final String? text;
+  final String? _text;
   final GTerm? value;
-  const SphereWord.text(this.text) : value = null;
-  const SphereWord.value(this.value) : text = null;
+
+  /// The minute since 1970 that the word is.
+  final int? minute;
+  const SphereWord.text(this._text)
+      : value = null,
+        minute = null;
+  const SphereWord.value(this.value)
+      : _text = null,
+        minute = null;
+  const SphereWord.minute(this.minute)
+      : _text = null,
+        value = null;
+
+  /// The word as a text, a minute by the clock of the phone; null for a value.
+  String? get text => minute == null ? _text : minuteOf(minute!);
 }
 
 /// A field of a button: its name, where its value comes from (`met`,
@@ -149,7 +163,7 @@ class SphereButton {
   final List<({String name, GTerm value})> shown;
   final List<SphereField> fields;
 
-  /// The heading of its line in the contract, or empty.
+  /// The heading of its line in the contract, or an empty text.
   final String heading;
   const SphereButton(
       this.contract, this.name, this.title, this.shown, this.fields,
@@ -189,8 +203,12 @@ class SphereScreenTerm {
 
   /// Whether the state says that its agent is a child.
   final bool isChild;
+
+  /// The place where the state says that its agent is, or null.
+  final GStruct? here;
   const SphereScreenTerm({
     this.isChild = false,
+    this.here,
     this.undertaken = false,
     this.buttons = const [],
     this.waiting = const [],
@@ -249,6 +267,15 @@ class SphereScreenTerm {
           r.functor == 'rel' &&
           textOf(r.args.first) == 'child' &&
           _items(r.args.last).isNotEmpty),
+      here: [
+        for (final r in _items(at(1)))
+          if (r case GStruct(functor: 'rel', args: [final p, final rows])
+              when textOf(p) == 'is_at')
+            for (final row in _items(rows))
+              if (_items(row).firstOrNull case final GStruct place
+                  when place.functor == 'place')
+                place
+      ].firstOrNull,
       undertaken: textOf(at(0)) == 'yes',
       buttons: [
         for (final b in _items(at(2)))
@@ -367,9 +394,18 @@ List<GTerm> _items(GTerm t) => switch (t) {
       _ => const [],
     };
 
-/// The minute [m] since 1970 by the clock of the phone, `yyyy-mm-dd hh:mm`.
-String minuteOf(int m) =>
-    DateTime.fromMillisecondsSinceEpoch(m * 60000).toString().substring(0, 16);
+/// The minute [m] since 1970 by the clock of the phone: `hh:mm` if it is of
+/// today, [now], and else `yyyy-mm-dd hh:mm`.
+String minuteOf(int m, [DateTime? now]) {
+  final t = DateTime.fromMillisecondsSinceEpoch(m * 60000).toString();
+  final today = (now ?? DateTime.now()).toString().substring(0, 10);
+  return t.substring(t.startsWith(today) ? 11 : 0, 16);
+}
+
+String _ofDay(int m) {
+  final t = (m + _zone(null)) % (24 * 60);
+  return dayTimeText(t ~/ 60, t % 60);
+}
 
 /// The day [d] since 1970, `yyyy-mm-dd`.
 String dayOf(int d) => DateTime.utc(1970, 1, 1 + d).toString().substring(0, 10);
@@ -380,13 +416,16 @@ List<SphereWord> _words(GTerm t) => [
           SphereWord.text(textOf(c))
         else if (w case GStruct(functor: 'shown', args: [final v]))
           SphereWord.value(v)
-        else if (w case GStruct(functor: 'agents', args: [final vs]))
-          for (final (i, v) in _items(vs).indexed) ...[
-            if (i > 0) const SphereWord.text(', '),
-            SphereWord.value(v),
-          ]
-        else if (w case GStruct(functor: final k, args: [final v]))
-          if (_kindText(k, v) case final t?) SphereWord.text(t),
+        else if (w case GStruct(functor: 'minute', args: [final m]))
+          SphereWord.minute(int.tryParse(textOf(m)) ?? 0)
+        else if (w case GStruct(functor: 'day', args: [final d]))
+          SphereWord.text(dayOf(int.tryParse(textOf(d)) ?? 0))
+        // A time of day is in UTC, as the quiet hours are.
+        else if (w case GStruct(functor: 'of_day', args: [final m]))
+          SphereWord.text(_ofDay(int.tryParse(textOf(m)) ?? 0))
+        // An audience: each agent by its key, or by its hash.
+        else if (w case GStruct(functor: 'agents', args: [_]))
+          SphereWord.value(w),
     ];
 
 /// The value [v] of the kind [kind], as the program names it (app.glp.txt,
@@ -401,11 +440,6 @@ String? _kindText(String kind, GTerm v) {
     'of_day' => _ofDay(n),
     _ => null,
   };
-}
-
-String _ofDay(int m, [Duration? zone]) {
-  final t = (m + _zone(zone)) % (24 * 60);
-  return dayTimeText(t ~/ 60, t % 60);
 }
 
 /// A constant as its text.
@@ -637,7 +671,12 @@ class SphereView extends ChangeNotifier {
   /// What the person reads for a value: "you" for the owner, an agent's name,
   /// the first digits of its key, or 🧭 for a place.
   String show(GTerm v) {
-    if (v case GStruct(functor: 'place', args: [_, _, _, _])) return '🧭';
+    if (v case GStruct(functor: 'place', args: [_, _, _, _])) {
+      return ['🧭', awayOf(v)].nonNulls.join(' ');
+    }
+    if (v case GStruct(functor: 'agents', args: [GList(:final items)])) {
+      return items.map(_byHash).join(', ');
+    }
     if (hoursOf(v) case (final from, final to)) {
       return [
         for (final t in [from, to]) dayTimeText(t ~/ 60, t % 60)
@@ -660,6 +699,43 @@ class SphereView extends ChangeNotifier {
     final n = names[t] ?? screen?.names[t];
     if (n != null && n.isNotEmpty) return n;
     return digits(t);
+  }
+
+  /// Where the phone is, `place(X, Latitude, Longitude, Radius)`, in millionths
+  /// of a degree; or null.
+  GStruct? get here => screen?.here;
+
+  /// How far [place] is from the phone, and in which direction, `1.2 km ↗`; the
+  /// word for "here" for the place where the phone is; or null where one of the
+  /// two has no position.
+  String? awayOf(GStruct place) {
+    final from = here;
+    if (from == null) return null;
+    if (formatTerm(from) == formatTerm(place)) return word('here');
+    (double, double, double)? of(GStruct p) => switch (p.args) {
+          [_, GInt(value: final a), GInt(value: final b), GInt(value: final r)]
+              when r > 0 =>
+            (a / 1e6 * pi / 180, b / 1e6 * pi / 180, r.toDouble()),
+          _ => null,
+        };
+    final a = of(from), b = of(place);
+    if (a == null || b == null) return null;
+    final north = b.$1 - a.$1;
+    var east = b.$2 - a.$2;
+    if (east > pi) east -= 2 * pi;
+    if (east < -pi) east += 2 * pi;
+    final h =
+        pow(sin(north / 2), 2) + cos(a.$1) * cos(b.$1) * pow(sin(east / 2), 2);
+    final metres = 2 * 6371000 * asin(sqrt(min(1, h.toDouble())));
+    // Each place is a circle, so a shorter distance says nothing.
+    if (metres < b.$3) return word('here');
+    final way = atan2(sin(east) * cos(b.$1),
+        cos(a.$1) * sin(b.$1) - sin(a.$1) * cos(b.$1) * cos(east));
+    final arrow = '↑↗→↘↓↙←↖'[(way / (pi / 4)).round() % 8];
+    final far = metres < 1000
+        ? '${(metres / 100).round() * 100} m'
+        : '${(metres / 1000).toStringAsFixed(metres < 10000 ? 1 : 0)} km';
+    return '$far $arrow';
   }
 
   /// The words of the motion [m], with the values of [t], a term of it, in
@@ -857,6 +933,7 @@ class SphereFile {
     'take picture': 'Take a picture',
     'choose picture': 'Choose a picture',
     'no picture': 'The phone gave no picture.',
+    'here': 'here',
     'help waits': 'It waits until the phone of ... is on.',
     'said no': '... said no.',
     'not now': 'It can not be done with ... now.',

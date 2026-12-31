@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/phone_clock.dart' show dayTimeText;
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
@@ -13,16 +14,14 @@ import 'fixture_term.dart';
 
 /// The screens of the fixture, by their place in it.
 final List<String> _screens = [
-  for (final l
-      in File('test/fixtures/sphere_childhood.txt').readAsLinesSync())
+  for (final l in File('test/fixtures/sphere_childhood.txt').readAsLinesSync())
     if (!l.startsWith('%') && l.isNotEmpty) l
 ];
 
 /// A view of [me], and the acts it sent.
 (SphereView, List<String>) _view(String me, int screen) {
   final sent = <String>[];
-  final v =
-      SphereView(me: me, send: (act) async => sent.add(formatTerm(act)));
+  final v = SphereView(me: me, send: (act) async => sent.add(formatTerm(act)));
   v.handle(fixtureTerm("look('🎈', care)"));
   v.handle(fixtureTerm("asks_to_undertake([text('Digital Children', "
       "['A child is a ward.', 'Enter.']), text('Digital Groups', ['Post.'])])"));
@@ -56,8 +55,8 @@ Future<void> _pump(WidgetTester t, SphereView v) async {
   t.view.physicalSize = const Size(412, 915);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  await t.pumpWidget(
-      MaterialApp(home: SphereSurface(view: v, sphere: _sphere)));
+  await t
+      .pumpWidget(MaterialApp(home: SphereSurface(view: v, sphere: _sphere)));
 }
 
 /// Opens the tab [name] and the page of the row [row] of it.
@@ -113,7 +112,8 @@ void main() {
     expect(sent, ['presses(digital_children_1, [dave], [])']);
   });
 
-  testWidgets('the sign at the top right opens the page of the phone\'s own '
+  testWidgets(
+      'the sign at the top right opens the page of the phone\'s own '
       'agent, with its lists and its acts', (t) async {
     final (v, sent) = _view('alice', 1);
     final s = _with(1, const [], const []) as GStruct;
@@ -150,8 +150,7 @@ void main() {
     expect(sent, ['presses(digital_children_25, [carol, dave], [])']);
   });
 
-  testWidgets('an act that only ends something is behind the menu',
-      (t) async {
+  testWidgets('an act that only ends something is behind the menu', (t) async {
     final (v, sent) = _view('alice', 2);
     await _pump(t, v);
     await _open(t, 'Friends', 'bob');
@@ -188,8 +187,7 @@ void main() {
     expect(find.text(words), findsNothing);
   });
 
-  testWidgets('a question has yes and no, and its answer names it',
-      (t) async {
+  testWidgets('a question has yes and no, and its answer names it', (t) async {
     final (v, sent) = _view('carol', 4);
     await _pump(t, v);
     expect(find.text('Alice asks that you and dave befriend.'), findsOneWidget);
@@ -228,19 +226,25 @@ void main() {
     expect([
       for (final m in messagesOf(s, const GAtom('kids_chat')))
         '${textOf(m.from)}: ${m.text}'
-    ], ['carol: Welcome everyone!', 'dave: Thanks Carol!', 'eve: Hi all!']);
+    ], [
+      'carol: Welcome everyone!',
+      'dave: Thanks Carol!',
+      'eve: Hi all!'
+    ]);
     await t.tap(find.byKey(const Key('tab Groups')));
     await t.pumpAndSettle();
     expect(find.text('study'), findsOneWidget);
   });
 
-  testWidgets('an agent is shown by its name, by its card with its digits, or '
+  testWidgets(
+      'an agent is shown by its name, by its card with its digits, or '
       'by its digits', (t) async {
     final (v, _) = _view('alice', 0);
     final (bob, carol, dave) = ('0b' * 32, '0c' * 32, '0d' * 32);
     v.handle(GStruct('place', [const GAtom('open')]));
     v.handle(_with(1, [bob, carol, dave], const []));
-    v.handle(fixtureTerm("names([named('$bob', 'Bob'), by_card('$carol', 'Carol')])"));
+    v.handle(fixtureTerm(
+        "names([named('$bob', 'Bob'), by_card('$carol', 'Carol')])"));
     await _pump(t, v);
     expect(v.show(GAtom(bob)), 'Bob');
     expect(v.show(GAtom(carol)), 'Carol 0c0c 0c0c');
@@ -251,7 +255,8 @@ void main() {
     expect(v.show(GAtom(dave)), 'Dave 0d0d 0d0d');
   });
 
-  testWidgets('the words of the app, and what a child reads before the child '
+  testWidgets(
+      'the words of the app, and what a child reads before the child '
       'enters, are those of the file', (t) async {
     final file = SphereFile.parse('Name: Kindheit\nNew phone: child\n'
         'Before: Schreib: Freunden.\nBefore: Sag nein.\n'
@@ -259,12 +264,10 @@ void main() {
         'Sign Disallow Site: 🌐\nSign Disallow Act: 🎈\n'
         'Word child: Kind\nWord nobody: Niemand ist da.\n'
         'Word no value: Es gibt kein ... jetzt.\nWord yes: ja\n');
-    final v = SphereView(
-        me: '3f9a61c2' * 8, send: (_) async {}, sphere: file);
+    final v = SphereView(me: '3f9a61c2' * 8, send: (_) async {}, sphere: file);
     v.handle(fixtureTerm('me(b, is_operated)'));
     v.handle(_with(0, const [], const []));
-    await t.pumpWidget(
-        MaterialApp(home: SphereSurface(view: v, sphere: file)));
+    await t.pumpWidget(MaterialApp(home: SphereSurface(view: v, sphere: file)));
     await t.pump();
     for (final l in ['Schreib: Freunden.', 'Sag nein.']) {
       expect(find.text(l), findsOneWidget);
@@ -286,8 +289,7 @@ void main() {
     await t.pumpWidget(MaterialApp(
         home: Builder(
             builder: (c) => TextButton(
-                onPressed: () =>
-                    Navigator.push(c, pageOf(alice, file, 'bob')),
+                onPressed: () => Navigator.push(c, pageOf(alice, file, 'bob')),
                 child: const Text('open')))));
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
@@ -299,8 +301,13 @@ void main() {
     // Two buttons of one title each have a sign; one button alone has none.
     SphereButton of(String n) => SphereButton(
         'c', 'c_$n', 'Disallow', [(name: n, value: GAtom(n))], const []);
-    expect([for (final n in ['Act', 'Site', 'Wendy']) file.signOf(of(n))],
-        ['🎈', '🌐', '']);
+    expect([
+      for (final n in ['Act', 'Site', 'Wendy']) file.signOf(of(n))
+    ], [
+      '🎈',
+      '🌐',
+      ''
+    ]);
   });
 
   testWidgets('what sounds names an agent, and its page opens', (t) async {
@@ -352,11 +359,74 @@ void main() {
       fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
           "[listed('Whereabouts', 'Where she is', [[word('It is at '), "
           "shown(place(575195, 0, 0, 0)), word(' since '), "
-          "minute(29978733), word(', of '), day(20818), word(', to '), "
-          "agents(['${v.me}', '${'b' * 64}'])]])])")
+          "minute(29978733), word(', of '), day(20818)]])])")
     ]));
-    final at = DateTime.fromMillisecondsSinceEpoch(29978733 * 60000);
     expect(sentence(v, v.screen!.lists.single.rows.single),
-        'It is at 🧭 since ${at.toString().substring(0, 16)}, of 2026-12-31, to you, bbbb bbbb');
+        'It is at 🧭 since ${minuteOf(29978733)}, of 2026-12-31');
+    final at = DateTime.fromMillisecondsSinceEpoch(29978733 * 60000);
+    expect(minuteOf(29978733, at), at.toString().substring(11, 16));
+    expect(minuteOf(29978733, at.add(const Duration(days: 1))),
+        at.toString().substring(0, 16));
+  });
+
+  test('a time of day is by the clock of the phone, and an audience by names',
+      () {
+    final (v, _) = _view('alice', 2);
+    v.handle(fixtureTerm("names([named('key of carol', 'Carol')])"));
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
+          "[listed('Quiet', 'Quiet', [[word('Quiet from '), of_day(1230), "
+          "word(' with '), agents(['key of carol', "
+          "'${hashOfKey('alice')}'])]])])")
+    ]));
+    final m = (1230 + DateTime.now().timeZoneOffset.inMinutes) % 1440;
+    final row = v.screen!.lists.single.rows.single;
+    expect(sentence(v, row),
+        'Quiet from ${dayTimeText(m ~/ 60, m % 60)} with Carol, you');
+    expect(itemOf(v, row), isNull);
+  });
+
+  test('a place has its distance and its direction from the phone', () {
+    final (v, _) = _view('alice', 2);
+    String at(int north, int east, [int radius = 100]) => v.show(GStruct(
+        'place', [const GAtom('p'), GInt(north), GInt(east), GInt(radius)]));
+    expect(at(0, 0), '🧭', reason: 'the phone has no place yet');
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [rel(is_at, [[place(h, 32000000, 34800000, "
+          "100), 5]])], [], [], [], [], [], [], [], [], [])")
+    ]));
+    expect(at(32000000, 34800000), '🧭 here');
+    expect(at(32000300, 34800000), '🧭 here');
+    expect(at(0, 0, 0), '🧭', reason: 'a place with no position');
+    expect(at(32004500, 34800000), '🧭 500 m ↑');
+    expect(at(32007600, 34809000), '🧭 1.2 km ↗');
+    expect(at(32000000, 34600000), '🧭 19 km ←');
+  });
+
+  testWidgets('the acts of the menu stand under the headings of their lines',
+      (t) async {
+    const b = 'Digital Friends';
+    final (v, _) = _view('alice', 2);
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [rel(friend, [[bob]])], "
+          "[button('$b', 1, 'Unfriend', [named('Bob', bob)], [], 'Friends'), "
+          "button('$b', 2, 'Block', [named('Bob', bob)], [], 'Safety')], "
+          "[], [], [], [], [], [], [], "
+          "[listed('$b', 'Friends', [[shown(bob)]])])")
+    ]));
+    expect(
+        [for (final x in v.screen!.buttons) x.heading], ['Friends', 'Safety']);
+    await _pump(t, v);
+    await t.tap(find.widgetWithText(ListTile, 'bob'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ends')));
+    await t.pumpAndSettle();
+    final shown = [
+      for (final w in t.widgetList<Text>(find.descendant(
+          of: find.byType(BottomSheet), matching: find.byType(Text))))
+        w.data
+    ];
+    expect(
+        shown, containsAllInOrder(['Friends', 'Unfriend', 'Safety', 'Block']));
   });
 }

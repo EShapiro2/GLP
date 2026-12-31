@@ -19,7 +19,8 @@ export ORG_GRADLE_PROJECT_glpAppId=$id ORG_GRADLE_PROJECT_glpAppName=Call
  done) > leaves.txt 2>&1 &
 adb logcat -c
 (adb logcat -v raw 2>/dev/null | grep --line-buffered CALLTRY > said.txt) & said=$!
-flutter drive --profile --driver=tool/call_try/driver.dart --target=integration_test/call_devices_test.dart > test.txt 2>&1 & test=$!
+# Half an hour, since a drive that hangs says nothing.
+timeout -k 30 1800 flutter drive --verbose --profile --driver=tool/call_try/driver.dart --target=integration_test/call_devices_test.dart > test.txt 2>&1 & test=$!
 rings() { adb shell dumpsys audio | grep "USAGE_NOTIFICATION_RINGTONE" | grep -q "state:started"; }
 while kill -0 $test 2>/dev/null; do
   if [ -z "${rang:-}" ] && grep -q "CALLTRY rings" said.txt; then
@@ -33,5 +34,9 @@ wait $test && say yes "the test of the devices" || say NO "the test of the devic
 kill $said 2>/dev/null
 say "${rang:-NO}" "the phone rings, and goes on for five seconds"
 say "${quiet:-NO}" "the ring ends with the question"
-cat leaves.txt said.txt; [ $good = yes ] || tail -60 test.txt
+cat leaves.txt said.txt; if [ $good = no ]; then
+  tail -80 test.txt | cut -c1-300
+  adb shell dumpsys activity activities | grep -E "ResumedActivity|mCurrentFocus"
+  adb logcat -d -t 200 -v time flutter:V AndroidRuntime:E ActivityManager:I '*:S' | cut -c1-300
+fi
 [ $good = yes ] && echo PASSED || echo FAILED
