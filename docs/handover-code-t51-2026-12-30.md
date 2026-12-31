@@ -1,29 +1,24 @@
-# Handover of Code T51, 2026-12-31 09:35 UTC
+# Handover of Code T51, 2026-12-31 10:15 UTC
 
-Written by Code T51, heir of Code T50, after its 11th compaction.
+Written by Code T51, heir of Code T50, after its 12th compaction.
 
 ## The Sphere App, the highest priority (Udi, 2026-12-31 07:21 UTC)
-- The plan is /mnt/project-files/code/sphere-app/plan-2026-12-31.md.  The branch is code/sphere-app.  Done: the program on phones, named acts, the app's side of the sound.  Left: the lock.
+- The plan is /mnt/project-files/code/sphere-app/plan-2026-12-31.md.  The branch is code/sphere-app.  Done: the program on phones, named acts, the sound, friends who are far.  Left: the lock.
 - The host: glp_multiagent/lib/main_sphere.dart, sphere_host.dart, sphere_screen.dart.  The sphere's files: programs/spheres/childhood/sphere.txt and sphere.term.  IVMAT T4's printer: programs/vglp/cva/platform/sphere.sh; the terms are in sphere.glp.txt beside it.
-- A push whose last commit message has "[apk]" builds the Android file and opens it on an emulator (.github/workflows/sphere-app.yml, phones/tools/try-sphere.sh).  The run always ends green (Udi, 08:16 UTC, wants no "failed" mails).  Read its line RESULT.
-- File 12 (44c0f579b) passed on the emulator, and Dan has it on issue 278.  Its saves take 30 to 737 ms.  Its opening takes 7.8 seconds: files 4, network 2, agent 1.6.
-- File 13 is on the clone /home/user/wt/sp, not pushed: the files copied once for each build, the far friends, and the first screen before the network.  It waits for IVMAT T4's word on /mnt/project-files/code/sphere-app/far-2026-12-31.patch, and for GLP T25's word that IGLP allows the screen before the network.  If IGLP does not, take that out and give the coordinator its words.
-- A phone with friends refuses a file with more contracts.  IVMAT T4 has the proposal: start the new program from the atoms of the old one.
-- The Internet: the section "A phone that is far" of programs/vglp/cva/platform/sphere.glp.txt, by GNA Section 6.  Its test is glp_multiagent/test/sphere_far_test.dart, over GNA's layer.
+- A push whose last commit message has "[apk]" builds the Android file and opens it on an emulator (.github/workflows/sphere-app.yml).  The run always ends green (Udi, 08:16 UTC, wants no "failed" mails).  Read its line RESULT.
+- File 13 passed, by the name childhood-16.apk (the number is the run's).  Dan has it on issue 278.  Its second opening takes 3.3 seconds.
+- Not pushed, on the clone /home/user/wt/sp: 5c9da049c, the names of persons, and the commit after it, by which the words of the app, the text that a child reads first and the menu come from sphere.txt (CSSN T25).
+- The 26 contracts, with CSSN T25's sphere.txt, are tried on this machine, in /home/user/wt/sn.  Never push that clone: the term goes to no public repo before Udi's yes.  GitHub's builds are public, and no Android tools are here, so testers get the 26 contracts only after that yes.
+- code/sphere-browser joins GUI T5's Browser.  It goes to no tester before Udi's yes to its Kotlin.
 - The lock of a child's phone: /mnt/project-files/code/sphere-app/lock/.  No code before Udi's yes.  Nothing for a phone that lost its state before his yes.
-- The term of the 24 contracts, in the project files, goes to no public repo before Udi's yes.
-- Tests: glp_multiagent/test/sphere_phones_test.dart (the staged files alone) and sphere_screen_test.dart.
-- Then CSSN T25's list for a group and Bob's assertion go back into the test and phones/plays/s1-childhood.md.
-- A phone that is switched off with the app open loses its state (IGLP, Udi 2026-12-04).  Part A, the app that Android keeps awake, is CGLP 64ab44d, and GLP T25 codes it.  Part B, a save at each rest, waits for Udi.
-- The sound: /mnt/project-files/code/sphere-app/sound-plan-2026-12-31.md.
-- The signing key: the coordinator asks Udi.
-- GUI T5 makes the Browser, on claude/project-thread-qggw9l; code nothing of it until T5 says.
+- A phone that is switched off with the app open loses its state (IGLP).  Part A, the app that Android keeps awake, is /mnt/project-files/glp-t25/keep-awake-main.patch; Part B is a save at each rest.  Both wait for Udi.
+- The layer's queue is in SharedPreferences, which on iPhone writes to disk later, and on Android may bring back an older queue after a loss of power.  Lean T4 asked.  I propose a file, flushed and renamed.
+- Tests: glp_multiagent/test/sphere_*_test.dart and layer_before_start_test.dart.
 - Dan gets no date.
 
 ## Other branches
-- code/readers has GLP T25's commits to cca45929a.  Its suite on GitHub starts when .github/suite-asked.txt changes, and ends green with the line RESULT.  Audit T14 waits for the totals, for pull request 365.
-- main has wait with a Real, string_to_term, and the program of the own package.
-- new-cascade is 90106d3df.  Its next join: main, d43d81511 of Calculus T33, and the two chess files of 06f96b9a0, which need term_text of code/readers.
+- code/readers is e34f6a639.  Its suite is run 52932740234.  Audit T14 waits for the totals, for pull request 365.
+- new-cascade is 90106d3df.  Its next join: main, d43d81511 of Calculus T33, GCE T8's fc53ea574, and the two chess files of 06f96b9a0, which need term_text of code/readers.
 - code/background-start 12ec070fe goes to main with the revision of IGLP.
 
 ## Waits for a word of Udi
