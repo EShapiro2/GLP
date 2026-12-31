@@ -12,9 +12,9 @@ On a web view of the phone that is too old for the rule on forms, a child's page
 
 ## In the App
 
-1. The App compiles `link/kotlin` and `appside/kotlin`, as it compiles `networking/android`.
+1. The App compiles `link/kotlin`, `appside/kotlin` and `appside/flutter`, as it compiles `networking/android`.
 2. Its manifest has the lines of `testapp/src/main/AndroidManifest.xml`: the permission, declared and used, and the query for the Browser.
 3. The two apps are signed with one key.
-4. Its activity makes an `Opener`, gives it the sites at each change (`take`), and passes `onActivityResult` to it.
+4. Its activity makes a `BrowserChannel` in `configureFlutterEngine`, and passes `onActivityResult` to it.  The comment of that class has the calls for Dart.
 
 Not there yet: the App's half in Dart, and an iPhone.
