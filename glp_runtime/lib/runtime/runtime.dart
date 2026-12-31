@@ -289,14 +289,17 @@ class GlpRuntime {
   /// paragraph).  A test and the REPL leave it so; [AgentRuntime], the
   /// machine of an agent on a smartphone, says it may not.
   bool clockSettable = true;
-  int get machineNow => DateTime.now().millisecondsSinceEpoch + _clockAhead;
+  int get machineNow => systemClock() + _clockAhead;
+
+  /// The system clock, Unix milliseconds.  A test gives one of its own.
+  int Function() systemClock = () => DateTime.now().millisecondsSinceEpoch;
 
   /// set_clock(T): the machine's clock reads [t], Unix milliseconds, and runs
   /// on from it.  A goal that waits by wait/1 or wait_until/1 waits for a
   /// time on this clock, so its timer is armed again for what is left of its
   /// wait, and fires at once where its time has come.
   void setClock(int t) {
-    _clockAhead = t - DateTime.now().millisecondsSinceEpoch;
+    _clockAhead = t - systemClock();
     for (final rec in _goals.values) {
       final timer = rec.waitTimer;
       if (timer == null) continue;
