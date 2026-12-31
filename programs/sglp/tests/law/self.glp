@@ -61,9 +61,9 @@ stats([T|Ts], K, Prev, N, Sum, Sq, S?) :-
     add(D?, Sum?, Sq?, Sum1, Sq1),
     stats(Ts?, K?, T?, N1?, Sum1?, Sq1?, S).
 stats(_, K, _, N, Sum, Sq, stats(N?, Mean?, Var?)) :-
-    N? >= K? |
+    N? >= K?, number(Sum?) |
     Mean := Sum? / N?,
-    Var := Sq? / N? - Mean? * Mean?.
+    Var := Sq? / N? - (Sum? / N?) * (Sum? / N?).
 
 %% add(D?, Sum?, Sq?, Sum1, Sq1): Sum1 = Sum + D, Sq1 = Sq + D^2.
 procedure add(Number?, Number?, Number?, Number, Number).

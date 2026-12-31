@@ -46,7 +46,11 @@
 # record's.  The suite's Section SGLP runs it on every record under simulation/.
 # A record whose first day takes too long to run again names in its manifest the
 # hours that the check runs in place of the day, "- check: 4 hours": no
-# simulation runs longer than ten minutes (Udi, 2026-11-04).
+# simulation runs longer than ten minutes (Udi, 2026-11-04).  A record whose
+# platform the compiler of today no longer takes as the cascade printed it
+# names, "- platform: simulation/platforms/<NAME>-<date>", a directory of the
+# repository that holds the same platform with the guards that it lacked
+# (simulation/platforms/README.md), and the check runs that one.
 #
 # Exits 0 when every step ran and, with --check, everything is as recorded; 1
 # otherwise, the differing file or the failed step named; 2 on a bad argument.
@@ -105,6 +109,7 @@ if [ $# -ge 1 ] && [ "$1" = "--check" ]; then
     [ -n "$NAME" ] && [ -n "$CAS" ] && [ -n "$SRCB" ] && [ -n "$N" ] && [ -n "$UNTIL" ] && [ -n "$SEEDS" ] ||
         { echo "record.sh: $M lacks a line of the record"; exit 1; }
     STATUS=0
+    PLAT=$(field "$M" platform); [ -z "$PLAT" ] || CAS="$GLP_DIR/$PLAT"
     cascade_files "$CAS" "$NAME" "$WORK" > /dev/null ||
         { echo "record.sh: the cascade $CAS gives no platform.glp and interface.glp of $NAME"; exit 1; }
     TX=$(bash "$SGLP/transform.sh" --interface "$WORK/interface.glp" --source "$REC/$SRCB" --out "$REC" --check 2>&1)

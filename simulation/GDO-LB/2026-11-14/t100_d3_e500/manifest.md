@@ -5,6 +5,7 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 - name: GDO
 - cascade: cascade/GDO/2026-11-13
 - cascade commit: 5cf2952c
+- platform: simulation/platforms/GDO-2026-11-13
 - source: GDO_sglp.glp
 - source path: /tmp/tmp.sir39VlRfo/GDO_sglp.glp
 - source commit: outside the repository
@@ -17,6 +18,6 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 
 | File | What it holds |
 |---|---|
-| `GDO_sglp.glp` | the owner's sGLP source, as it stood |
+| `GDO_sglp.glp` | the owner's sGLP source, as it stood, with the guards and copies that the compiler asks for since 2026-12-30 (simulation/platforms/README.md) |
 | `profiles.glp`, `population.glp` | printed by programs/sglp/transform.sh --interface from it over the platform's interface |
 | `1.log`, `1.draw` | seed 1: 19797 answers, the clock 345581.9042228305; the population's draw, draw eager 52 lazy 48 |

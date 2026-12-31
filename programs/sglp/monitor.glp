@@ -32,9 +32,10 @@ monitor(In, Seed, Horizon, Log) :-
 %% the clock of the last step; the step taken only when the machine rests.
 procedure monitor_loop(Stream(Request)?, Number?, Number?, MutualRef?).
 monitor_loop([time(Clock?)|In], Clock, Horizon, Log) :-
+    number(Clock?) |
     monitor_loop(In?, Clock?, Horizon?, Log?).
 monitor_loop(In, _, Horizon, Log) :-
-    when_idle |
+    number(Horizon?), when_idle |
     step_clock(Horizon?, Step),
     stepped(Step?, In?, Horizon?, Log?).
 

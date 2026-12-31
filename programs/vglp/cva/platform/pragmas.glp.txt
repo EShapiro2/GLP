@@ -28,9 +28,10 @@ GActsOf ::= acts(GOwners).
 %% A line under a button: the question to a guard, or the earlier act at which it consented.
 GUnder  ::= ask(Constant, GToks) ; at_act(Constant, Constant).
 GUnders ::= [] ; [GUnder | GUnders].
+%% shown_as(N, P): the app shows an agent by the name N of the fact P.  card(P): the card of the agent has the name in the fact P.  In the lists they are 'Shown as', with the name and the agent before the arguments, and 'Card'.
 %% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  The list Sounds has the atoms at which the phone sounds, and sounds(N): it sounds at the question on an act of N.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  web_page(P): the values of the atoms of the predicate P are the sites whose pages the app opens.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
 GGiven  ::= serial ; key_pair ; new_phone ; by(Constant, XNames).
-GEntry  ::= sounds(Constant) ; has(Constant, Constant, XNames, GUnders) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
+GEntry  ::= sounds(Constant) ; shown_as(Constant, GToks) ; card(GToks) ; has(Constant, Constant, XNames, GUnders) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
           ; kept(GToks) ; web_page(Constant) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
 GEntries ::= [] ; [GEntry | GEntries].
 GRead   ::= read(Constant, GEntries).
@@ -86,8 +87,10 @@ g_kind(yes, [w(X), p(':')|_], Ts, under(ask(X?, Q?))) :- g_cut(Ts?, ':', _, Q1, 
 g_kind(yes, [w(X), w(consented), w(at), act(M)], _, under(at_act(X?, M?))).
 g_kind(no, [w('Look'), p(':')|Us], _, other(look(Us?))).
 g_kind(no, [w('Sounds'), p(':'), act(N), p('.')], _, other(sounds(N?))).
+g_kind(no, [w('Shown'), w(as), w(N), p(':')|_], Ts, other(shown_as(N?, P?))) :- g_cut(Ts?, ':', _, R1, _), g_trim(R1?, P).
 g_kind(no, [w('No'), w(button), p(':')|_], Ts, no_btns(Ns?)) :- g_cut(Ts?, ':', _, R1, _), g_unstop(R1?, U1), g_commas(U1?, Ns).
 g_kind(yes, _, Ts, other(wrong(Ts?))) :- otherwise | true.
+g_kind(no, [w('Shown'), w(as)|_], Ts, other(wrong(Ts?))) :- otherwise | true.
 g_kind(no, _, Ts, K?) :- otherwise | g_cut(Ts?, ':', Hd, R1, _), g_kind_0(Hd?, R1?, K).
 %% The names between the commas.
 procedure g_commas(GToks?, XNames).
@@ -129,7 +132,7 @@ g_has([], _, _, Es, Es?).
 g_has([btn(N, Ls)|Bs], X, Us, E0, [has(N?, X?, Ls?, Us?)|Es?]) :- ground(X?), ground(Us?) | g_has(Bs?, X?, Us?, E0?, Es).
 
 %% --- A line of the implementation pragmas -----------------------------------
-%% A line of another form is for the developer, and says nothing here, unless it starts as one of the four forms or names a button after "stands".
+%% A line of another form is for the developer, and says nothing here, unless it starts as one of the five forms or names a button after "stands".
 procedure g_does(GLines?, GEntries).
 g_does([], []).
 g_does([line(_, Ts)|Ls], Es?) :- ground(Ts?) | g_tight(Ts?, Us), g_do(Us?, Ts?, E1?, Es), g_does(Ls?, E1).
@@ -138,6 +141,8 @@ g_do([w('Kept'), w(by), w(the), w(phone), p(':')|Ps], _, Es, [kept(P1?)|Es?]) :-
 g_do([w('Web'), w(page), p(':'), w(P), p('.')], _, Es, [web_page(P?)|Es?]).
 g_do([w('Given'), w(by), w(the), w(developer), p(':')|Ps], _, Es, [developer(P1?)|Es?]) :- g_unstop(Ps?, P1).
 g_do([w('Given'), w(by), w(the), w(app), p(':'), w(V), w(of)|_], Ts, Es, [E?|Es?]) :- ground(Ts?), ground(V?) | g_cut(Ts?, ':', _, T1, _), g_name_of(T1?, V?, N, R), g_tight(R?, R1), g_gives(R1?, V?, N?, Ts?, E).
+%% The words after the comma say who gets the card, and are for the developer.
+g_do([w('Card'), p(':')|Ps], _, Es, [card(P2?)|Es?]) :- g_unstop(Ps?, P1), g_cut(P1?, ',', P2, _, _).
 g_do([w('Kept')|_], Ts, Es, [wrong(Ts?)|Es?]) :- otherwise | true.
 g_do([w('Web'), w(page)|_], Ts, Es, [wrong(Ts?)|Es?]) :- otherwise | true.
 g_do([w('Given')|_], Ts, Es, [wrong(Ts?)|Es?]) :- otherwise | true.
@@ -533,7 +538,7 @@ g_later([said(D, F)|Ss], C, E, Os, A?) :- ground(C?), ground(D?), ground(E?), gr
 procedure g_one_thing(GEntry?, GEntry?, XB).
 g_one_thing(gives(V, _, _), gives(W, _, _), yes) :- V? =?= W? | true.
 g_one_thing(stands(_, _, _), stands(_, _, _), yes).
-g_one_thing(atoms(H, _, _), atoms(K, _, _), yes) :- H? =?= K?, H? =?\= 'Sounds' | true.
+g_one_thing(atoms(H, _, _), atoms(K, _, _), yes) :- H? =?= K?, H? =?\= 'Sounds', H? =?\= 'Shown as', H? =?\= 'Card' | true.
 g_one_thing(_, _, no) :- otherwise | true.
 %% A line "Wrong" for each value for which two lines stay.
 procedure g_two_said(GEntries?, Constant?, Constant?, GOuts?, GOuts).
@@ -1026,7 +1031,7 @@ g_list_out(yes, _, _, Dn, Dn?, Us, Us?).
 g_list_out(no, C, atoms(H, P, Ts), Dn, [atoms(H?, P?, Ts?)|Dn?], Us, [list_of(C?, H?, P?, Ts?)|Us?]) :- ground(H?), ground(P?), ground(Ts?) | true.
 procedure g_list_named(GEntries?, Constant?, XB).
 g_list_named([], _, no).
-g_list_named([atoms(H, _, _)|_], K, yes) :- H? =?= K?, H? =?\= 'Sounds' | true.
+g_list_named([atoms(H, _, _)|_], K, yes) :- H? =?= K?, H? =?\= 'Sounds', H? =?\= 'Shown as', H? =?\= 'Card' | true.
 g_list_named([_|Es], K, A?) :- otherwise | g_list_named(Es?, K?, A).
 %% The atoms of each list.  The words of its line are those of a phrase, with a name, a constant or `any' in each place.  A word is a name if it is one in an act of the contract or of a contract that it inherits from.
 procedure g_facts(GReads?, GPhrases?, XDecls?, GOwners?, GSaids, GOuts?, GOuts).
@@ -1042,13 +1047,40 @@ procedure g_facts_in(GEntries?, Constant?, XNames?, GPhrases?, XDecls?, GSaids?,
 g_facts_in([], _, _, _, _, Ss, Ss?, Us, Us?).
 g_facts_in([shows(H, P)|Es], C, Ns, Ps, Ds, S0, Ss?, U0, Us?) :- ground(C?), ground(Ns?), ground(Ps?), ground(Ds?) |
     g_unstop(P?, P1), g_tight(P1?, P2), g_fact(Ps?, P2?, Ns?, Ps?, Ds?, F), g_fact_said(F?, C?, H?, S1?, Ss, U1?, Us), g_facts_in(Es?, C?, Ns?, Ps?, Ds?, S0?, S1, U0?, U1).
+g_facts_in([shown_as(N, P)|Es], C, Ns, Ps, Ds, S0, Ss?, U0, Us?) :- ground(C?), ground(Ns?), ground(Ps?), ground(Ds?) |
+    g_unstop(P?, P1), g_tight(P1?, P2), g_fact(Ps?, P2?, Ns?, Ps?, Ds?, F), g_fact_shown(F?, N?, Ds?, F1), g_fact_said(F1?, C?, 'Shown as', S1?, Ss, U1?, Us), g_facts_in(Es?, C?, Ns?, Ps?, Ds?, S0?, S1, U0?, U1).
+g_facts_in([card(P)|Es], C, Ns, Ps, Ds, S0, Ss?, U0, Us?) :- ground(C?), ground(Ns?), ground(Ps?), ground(Ds?) |
+    g_tight(P?, P2), g_fact(Ps?, P2?, Ns?, Ps?, Ds?, F), g_fact_card(F?, F1), g_fact_said(F1?, C?, 'Card', S1?, Ss, U1?, Us), g_facts_in(Es?, C?, Ns?, Ps?, Ds?, S0?, S1, U0?, U1).
 g_facts_in([_|Es], C, Ns, Ps, Ds, S0, Ss?, U0, Us?) :- otherwise | g_facts_in(Es?, C?, Ns?, Ps?, Ds?, S0?, Ss, U0?, Us).
-%% no_fact: no phrase has the words.  no_agent(W): the word W, in the place of an agent, is no name.
-GFact   ::= no_fact ; no_agent(Constant) ; fact(Constant, XTerms).
+%% no_fact: no phrase has the words.  no_name(N): the fact has no name N, or that of a card more than the agent and its name.  no_agent(W): the word W, in the place of an agent, is no name.
+GFact   ::= no_fact ; no_agent(Constant) ; no_name(Constant) ; fact(Constant, XTerms).
 procedure g_fact_said(GFact?, Constant?, Constant?, GSaids?, GSaids, GOuts?, GOuts).
 g_fact_said(fact(P, Ts), C, H, Ss, [said(C?, atoms(H?, P?, Ts?))|Ss?], Us, Us?).
 g_fact_said(no_fact, C, H, Ss, Ss?, Us, [wrong(C?, H?, 'the line of the list is no fact of a phrase of the vocabulary', [])|Us?]).
 g_fact_said(no_agent(W), C, H, Ss, Ss?, Us, [wrong(C?, H?, 'the word in the place of an agent is no name of the contract', [W?])|Us?]).
+g_fact_said(no_name(N), C, H, Ss, Ss?, Us, [wrong(C?, H?, 'the fact of the line does not give the name of an agent', [N?])|Us?]).
+%% The name of the line and the agent that the app shows by it, before the arguments of the fact: the first other agent of the fact, or the agent of the phone if there is none.
+procedure g_fact_shown(GFact?, Constant?, XDecls?, GFact).
+g_fact_shown(fact(P, [A|Ts]), N, Ds, F?) :- ground(P?), ground(Ts?), ground(A?), ground(N?) | g_places(Ds?, P?, Pl), g_other_agent(Ts?, Pl?, A?, Q), g_name_among(Ts?, N?, Y), g_shown_if(Y?, N?, Q?, P?, [A?|Ts?], F).
+g_fact_shown(F, _, _, F?) :- otherwise | true.
+procedure g_shown_if(XB?, Constant?, XTerm?, Constant?, XTerms?, GFact).
+g_shown_if(yes, N, Q, P, Ts, fact(P?, [var(N?), Q?|Ts?])).
+g_shown_if(no, N, _, _, _, no_name(N?)).
+procedure g_other_agent(XTerms?, XNames?, XTerm?, XTerm).
+g_other_agent(Ts, [_|Pl], A, Q?) :- g_agent_among(Ts?, Pl?, A?, Q).
+g_other_agent(_, [], A, A?).
+procedure g_agent_among(XTerms?, XNames?, XTerm?, XTerm).
+g_agent_among([var(X)|_], ['Agent'|_], _, var(X?)).
+g_agent_among([_|Ts], [_|Pl], A, Q?) :- otherwise | g_agent_among(Ts?, Pl?, A?, Q).
+g_agent_among(_, _, A, A?) :- otherwise | true.
+procedure g_name_among(XTerms?, Constant?, XB).
+g_name_among([], _, no).
+g_name_among([var(X)|_], N, yes) :- X? =?= N? | true.
+g_name_among([_|Ts], N, Y?) :- otherwise | g_name_among(Ts?, N?, Y).
+procedure g_fact_card(GFact?, GFact).
+g_fact_card(fact(P, [A, var(N)]), fact(P?, [A?, var(N?)])).
+g_fact_card(fact(P, _), no_name(P?)) :- otherwise | true.
+g_fact_card(F, F?) :- otherwise | true.
 procedure g_fact(GPhrases?, GToks?, XNames?, GPhrases?, XDecls?, GFact).
 g_fact([], _, _, _, _, no_fact).
 g_fact([phrase(P, Ws, Xs, As, _)|Qs], Ts, Ns, Ps, Ds, F?) :- ground(Ws?), ground(Ts?), ground(Xs?), ground(P?), ground(Ds?), ground(As?), ground(Ps?) |

@@ -25,6 +25,8 @@ imported procedure profiles#mk_town10(Integer?, List(Person)).
 exported procedure person(Integer?, Profiles?, Person?, MutualRef?, MutualRef?, Integer?, MutualRef?, Stream(Ask)?).
 person(A, agent(trader), H, Mon, Scr, Seed, Log, [ask('Request?', request_r(E?)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -37,6 +39,8 @@ person(A?, agent(trader), H?, Mon?, Scr?, S?, Log?, As?)
 .
 person(A, agent(trader), H, Mon, Scr, Seed, Log, [ask('Approval', approval_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -104,7 +108,7 @@ stream_append(entry(Time?, A?, Type?, approval(X1?, X2?, Y3?)), Log?, _)
 %% The screen of an agent (sGLP's paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").
 Seen(X) ::= seen(List(X)?).
 exported procedure(X) screen(Integer?, Stream(X)?, List(X)?, Stream(Seen(X))?, MutualRef?, MutualRef?).
-screen(A, [E|O], Os, Rs, Mon, Log) :- ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
+screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
 screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).
 screen(_, [], _, [], _, _).
 
@@ -171,6 +175,8 @@ seats(A, [person(K, R, V)|Ps], B, Mon, Log, [K?|Ks?], [seat(K?, Asks, O)|Ss?]) :
 procedure(X) stochastic_agent(Integer?, Integer?, Person?, MutualRef?, MutualRef?, Stream(Ask)?, Stream(X)?).
 stochastic_agent(A, B, H, Mon, Log, Asks, O)
 :-
+integer(A?)
+,
 ground(H?)
 |
 stochastic_person(B?, H?, P, S)
