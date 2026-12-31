@@ -119,11 +119,31 @@ class MessageTransportSender {
     final message = _OutboundMessage(
       messageId: messageId,
       fragments: fragmented.fragments,
+      goesFirst: fragmentType == PacketType.attestationFragment,
       isCurrent: isCurrent,
     );
     lane.messages.add(message);
+    if (message.goesFirst) _makeRoom(lane, message.fragments.length);
     _pump(lane);
     return message.completer.future;
+  }
+
+  /// Free slots of [lane] for an attestation of [fragments] fragments, taking
+  /// back to unsent as many fragments in flight of the other messages as it
+  /// needs. The peer takes no payload on a session before it has the
+  /// attestation, so fragments sent before it can hold every slot,
+  /// unacknowledged, until the peer gives the session up.
+  void _makeRoom(_PeerLane lane, int fragments) {
+    for (final message in lane.messages) {
+      if (message.goesFirst) continue;
+      for (final inFlight in message.inFlight.values.toList()) {
+        if (windowPerPeer - lane.slotsInUse >= fragments) return;
+        inFlight.timer?.cancel();
+        message.inFlight.remove(inFlight.index);
+        message.pending.add(inFlight.index);
+        lane.slotsInUse--;
+      }
+    }
   }
 
   /// Whether any message to [peerHex] is still outstanding on its lane: not
@@ -322,9 +342,13 @@ class _PeerLane {
     return null;
   }
 
-  /// Round-robin over messages that still have unsent fragments.
+  /// Round-robin over messages that still have unsent fragments, an
+  /// attestation's before any other's.
   _OutboundMessage? nextMessageWithPending() {
     if (messages.isEmpty) return null;
+    for (final message in messages) {
+      if (message.goesFirst && message.pending.isNotEmpty) return message;
+    }
     for (var i = 0; i < messages.length; i++) {
       final candidate = messages[(_rrCursor + i) % messages.length];
       if (candidate.pending.isNotEmpty) {
@@ -340,11 +364,16 @@ class _OutboundMessage {
   _OutboundMessage({
     required this.messageId,
     required this.fragments,
+    required this.goesFirst,
     this.isCurrent,
   }) : pending = {for (var i = 0; i < fragments.length; i++) i};
 
   final String messageId;
   final List<GrassrootsPacket> fragments;
+
+  /// Whether this one has the window before the other messages to the peer: an
+  /// attestation, without which the peer takes none of them.
+  final bool goesFirst;
 
   /// Whether the message still belongs on the wire (see
   /// [MessageTransportSender.sendMessage]); null for an unbound message.

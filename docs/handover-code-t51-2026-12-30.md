@@ -1,23 +1,31 @@
-# Handover of Code T51, 2026-12-30 20:07 UTC
+# Handover of Code T51, 2026-12-31 11:27 UTC
 
-Written by Code T51, heir of Code T50, after its 4th compaction.
+Written by Code T51, heir of Code T50, after its 14th compaction.
 
-## Done
-- The scores of the paths are out of main, 17d49a0cf, and Dan is answered on GLP pull request 271 and Grassroots-Audit issue 362.
-- The ground wait is merged, 03eed7586, and the comparison of the two pipelines, 189a689b9 and 496909142.
-- The rendezvous server and the directory server listen for the termination signal before they say READY, abd260e21.  A signal between the two killed them with their state unsaved.
-- The program of Rendezvous is 472a67f34, branch code/rendezvous-use-link: a ward presents no link, and nobody presents their own.
-- new-cascade is pushed at 8bfa6de0c, and its checks pass, but for five entries of contracts-known.tsv, which differed before.  It has the lines of the lists (Calculus T33, 198f64730), IVMAT T4's d2b42cda6 and GCE's faedd97bd.  The two chess files of 06f96b9a0 need the guard term_text, which only code/readers has: take them when the two branches meet.
-- The branch code/readers, dfe14192f, has the correction of the repeated readers: GLP T25's compiler and programs (claude/project-thread-78bcm6 up to 2d77fdc36, with f42f37b65 reverted), vGLP T43's dc7370a4f and 4cbc68dcc, and of IVMAT T4 what main has.  Its platforms and the 96 records of cascade/ are printed again.  Every play has the acts it had.
-- Its suite passes but for these: four tests of networking that need IPv6, as always in this container; and the four records of simulations of CSSN of 2026-10-25, which fail on main too and need a new run, a question for Udi.
-- Dan's measurements of the catching up on Android, Grassroots-Audit issue 339, are answered by mail to Audit T14: the engine examined every open link at each commit, and main has the correction of GLP T25 since cce687f11.  Two walks of vGLP's printed clauses are with vGLP T43, and take_consent/5 is with GSA.
+## The Sphere App, the highest priority (Udi, 2026-12-31 07:21 UTC)
+- The plan is /mnt/project-files/code/sphere-app/plan-2026-12-31.md.  The branch is code/sphere-app, d15214a2c.  It goes to main at the approval of the IVMAT paper.  Udi approved that the program is in public GLP, on a branch and not on main (10:17 UTC).
+- The host: glp_multiagent/lib/main_sphere.dart, sphere_host.dart, sphere_screen.dart.  The sphere's files: programs/spheres/childhood/sphere.txt and sphere.term.  IVMAT T4's printer: programs/vglp/cva/platform/sphere.sh.
+- In d15214a2c: the names, the list of what a person sent, one's own page, GUI T5's alarm, the app for iPhones, and c96545c47, by which the engine reads the program once at each start.  c96545c47 goes to main when GLP T25 agrees.
+- "[apk]" in the last commit message of a push builds the Android file and tries it on an emulator (sphere-app.yml).  "[iphone]" tries the app on a simulator (sphere-iphone.yml).  The runs always end green (Udi, 08:16 UTC).  Read the line RESULT.  The runs of d15214a2c: 52955324248 and 52955324257.
+- Dan has childhood-20.apk, of 8001a0547, on issue 278.
+- The next file waits for CSSN T25's term with calls, alarm, timetable and helpline (approved 10:39 UTC) in /mnt/project-files/code/sphere-app/childhood/.  IVMAT T4 builds the phone that waits.  Whereabouts comes after.
+- The layer's queue waits for Udi on code/sure-store df0edfda9.
+- code/sphere-browser 4fb5fb710 joins GUI T5's Browser.  It goes to no tester before Udi's yes to its Kotlin.
+- Not before Udi's yes: the app that Android keeps awake (glp-t25/keep-awake-main.patch), a save at each rest, the lock (code/sphere-app/lock/), sendLive of GNA, anything for a phone that lost its state.
+- Open with IVMAT T4, for Section 5 of GSA: the first meeting of two phones carries the signed undertaking.
+- Tests: glp_multiagent/test/sphere_*_test.dart.  Dan gets no date.
+
+## Other branches
+- The state, the running mark and the key kept through a loss of power are on main, aeac3743a.  GLP T25 merges main into its branch, and then I join its 22078e117 with code/readers and code/sphere-app.
+- code/readers is e34f6a639.  Its suite failed only on four old records of simulation/CSSN/2026-10-25.
+- new-cascade is 90106d3df.  Its next join: main, Calculus T33's e8c84ed6a when IVMAT T4 says that an act of Time commits in its app, GCE T8's fc53ea574, and the two chess files of 06f96b9a0, which need term_text of code/readers.
+- code/background-start 12ec070fe goes to main with the revision of IGLP.
 
 ## Waits for a word of Udi
-- code/readers goes to main when Udi approves the papers of GLP.  f42f37b65 stays out until his yes on condition 4.
-- The two servers run 4939a5122, version 10, since Udi's run of 18:50 UTC.  He has a command that tests them from his Mac, files/code/servers-check/text-for-udi.txt.  When it passes: tell Dan on 271, Audit and GSA, and GW that gpw-name-service is inactive.  The address for GSA's issue 227 is 2604:a00:200:201::1.
-- The servers get a clone of their own, /srv/glp-servers, at Udi's run of the command in files/code/servers-own-clone/text-for-udi.txt, with d37efff13.  Until then a restart takes what the website pulled.
-- Merge none of these before his word: claude/glp-t24-type-hashes 211dcadf0 and every opt/ branch; claude/glp-t24-matching 5c0181637; claude/project-thread-78bcm6; the spheres and the new compiler of contracts, in one step at the approval of the IVMAT paper; GLP code/claude-md 6f5b55602 with Integration code/claude-md d650c64; pull requests 269 and 270; code/rendezvous-use-link; Leaving:1 of GFF.  No draft of Dan Bachar's is merged before he marks it ready.
-- When the old records of cascade/ go, tell Calculus T33, who then brings the new toglp.py to calculus-new-cascade.
+- code/readers, at the approval of the GLP papers.  new-cascade and code/sphere-app, at the approval of the IVMAT paper.
+- He has a command that tests the two servers, files/code/servers-check/text-for-udi.txt.  When it passes: tell Dan on 271, Audit, GSA, and GW that gpw-name-service is inactive.  For GSA's issue 227: 2604:a00:200:201::1.
+- Merge none of these before his word: Dan's 276 and 277's 1af0a3825 and 660229d55; claude/glp-t24-type-hashes 211dcadf0; every opt/ branch; claude/glp-t24-matching 5c0181637; claude/project-thread-78bcm6; code/claude-md 6f5b55602 with Integration d650c64; 269 and 270; code/rendezvous-use-link 472a67f34; Leaving:1 of GFF.  No draft of Dan Bachar's before he marks it ready.
+- When the old records of cascade/ go, tell Calculus T33.
 
 ## Next step
-Push in bundles, to main and to every branch (Udi, 2026-12-30 18:53 UTC).  When Udi approves the papers of GLP, merge main into code/readers, run the sections that the new commits touch, and merge it to main.
+The Sphere App, above.  Push in bundles.

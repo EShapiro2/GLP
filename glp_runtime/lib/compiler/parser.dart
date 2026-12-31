@@ -45,6 +45,17 @@ class Parser {
 
   Parser(this.tokens, {this.vglp = false});
 
+  /// The one term that the tokens are, from the first to the last; a
+  /// [CompileError] where anything follows it.
+  Term parseWholeTerm() {
+    final term = _parseTerm();
+    if (!_isAtEnd()) {
+      throw CompileError('Expected the end of the text after the term',
+          _peek().line, _peek().column, phase: 'parser');
+    }
+    return term;
+  }
+
   /// Parse tokens into a Module AST (includes declarations)
   Module parseModule() {
     final directives = _parseDirectives();

@@ -148,12 +148,15 @@ class StoredProgram {
   /// accepts").  The certificate is written under [host]'s key.  A program
   /// whose certificate is refused --- it calls an OS-privileged predicate
   /// (IGLP, Code Format, the artefact) --- has none for a loader to verify,
-  /// and is refused here, naming the reason.  [app] is the app whose program
-  /// it is, as the host gives it.
+  /// and is refused here, naming the reason, unless [hostsOwn] says that it is
+  /// the host's own program, which the host may give compiled as it may give
+  /// its source ([AgentRuntime.compiledIsHostsOwn]).  [app] is the app whose
+  /// program it is, as the host gives it.
   factory StoredProgram.compile(String program,
       {required String rootSelfGlpPath,
       required PersonIdentity host,
-      Application? app}) {
+      Application? app,
+      bool hostsOwn = false}) {
     final AgentSigner signer = LayerSigner(
         SimulationNetworkClient.alone(host.keyPair, selfId: 'host'));
     final engine = GlpEngine(rootSelfGlpPath: rootSelfGlpPath, identity: signer);
@@ -168,7 +171,8 @@ class StoredProgram {
           'certificate for a loader to verify');
     }
     final refusal = (module.artefact as Artefact).certificateRefusal;
-    if (refusal != null) {
+    final uncertified = (module.artefact as Artefact).certificate.isRefused;
+    if (refusal != null && !(hostsOwn && uncertified)) {
       throw StateError('$program cannot be given compiled: $refusal');
     }
     return StoredProgram.compiled(
@@ -282,25 +286,37 @@ class StoredProgram {
   /// it is checked (GlpEngine.runCompiled); null where it has none.
   ast.Module? get typeScope => _typeScope;
 
-  /// The program's module value, its tables built again from its scope by
-  /// the construction that built them ([typeIdentityTablesForModule], over
-  /// the language primitives, as [linkedTypeIdentityTables] builds them);
-  /// null where the program has none.
+  /// This program, with [app] the app whose program it is.
+  StoredProgram ofApp(Application? app) => StoredProgram._(code, app, files,
+      _moduleArtefact, _moduleName, _moduleDirectory, _typeScope, _opaque);
+
+  /// Whether the module value of this program and [other]'s have the same
+  /// bytes, and so one compiled identity, which is the hash of a part of them
+  /// ([Artefact.compiledIdentityOf]).  It reads no module.
+  bool hasModuleOf(StoredProgram other) {
+    final mine = _moduleArtefact, its = other._moduleArtefact;
+    return mine != null && its != null && bytesEqual(mine, its);
+  }
+
+  /// The program's module value, its tables built at their first use,
+  /// from its scope, by the construction that built them
+  /// ([typeIdentityTablesForModule], over the language primitives, as
+  /// [linkedTypeIdentityTables] builds them); null where the program has none.
   late final rt.ModuleTerm? module = _module();
 
   rt.ModuleTerm? _module() {
     final artefact = _moduleArtefact;
     if (artefact == null) return null;
     final scope = _typeScope;
-    TypeIdentityTables? tables;
-    if (scope != null) {
-      tables = typeIdentityTablesForModule(scope,
-          ancestorScope: primitiveScope());
-      if (_opaque.isNotEmpty) tables = tables.withOpaque(_opaque);
-    }
     return rt.ModuleTerm(Artefact.fromBytes(artefact),
         name: _moduleName,
-        declaredTypes: tables,
+        declaredTypesOf: scope == null
+            ? null
+            : () {
+                final tables = typeIdentityTablesForModule(scope,
+                    ancestorScope: primitiveScope());
+                return _opaque.isEmpty ? tables : tables.withOpaque(_opaque);
+              },
         directory: _moduleDirectory,
         keptFiles: files);
   }

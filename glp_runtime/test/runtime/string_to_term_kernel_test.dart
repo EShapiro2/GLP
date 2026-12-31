@@ -63,7 +63,12 @@ void main() {
 
     test('aborts on a text that is not one term', () {
       final rt = GlpRuntime();
-      for (final s in ['a), w(b', 'f(', 'a) :- b, w(c']) {
+      for (final s in [
+        'a), w(b', 'f(', 'a) :- b, w(c', 'a.', 'a b', 'a, b',
+        // The text was read inside "w(" and ").", which it may end itself
+        // (audit pull request 368, 2026-12-31).
+        'a). %', 'f(2)). %', 'a)', 'a). w(b',
+      ]) {
         final (r, _) = _run(rt, '_string_to_term', ConstTerm(s));
         expect(r, isNot(BodyKernelResult.success), reason: s);
       }
