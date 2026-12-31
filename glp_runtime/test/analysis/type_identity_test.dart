@@ -282,7 +282,8 @@ paint(_).
       const text = '''
 Colour ::= red ; green ; mixed(Colour, Shade).
 Shade ::= dark ; of(Colour?).
-Ware ::= item(Colour, Integer) ; lot([Ware]).
+Ware ::= item(Colour, Integer) ; lot(Wares).
+Wares ::= [] ; [Ware | Wares].
 exported procedure paint(Colour?).
 paint(_).
 procedure mix(Shade?, Colour).
