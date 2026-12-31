@@ -262,9 +262,15 @@ class MemoryOutboundQueueStore implements OutboundQueueStore {
 /// another agent's queue through it throws [StateError], since a message
 /// replayed under another identity would be a message that agent never sent.
 class FileOutboundQueueStore implements OutboundQueueStore {
-  FileOutboundQueueStore(this.path);
+  FileOutboundQueueStore(this.path, {this.putInPlace});
 
   final String path;
+
+  /// Renames the first file, written and flushed, over the second, and
+  /// returns when the disk keeps it through a loss of power.  Dart has no such
+  /// call, so the host may give one; without it the rename is a plain one,
+  /// which a loss of power may undo.
+  final void Function(String next, String path)? putInPlace;
 
   @override
   Future<List<OutboundQueueEntry>> load(String ownerHex) async =>
@@ -284,6 +290,11 @@ class FileOutboundQueueStore implements OutboundQueueStore {
           String ownerHex, List<DeliveredQueueEntry> entries) async =>
       _write(ownerHex,
           messages: _read(ownerHex)?.messages ?? const [], delivered: entries);
+
+  /// Save the two parts in one write.
+  Future<void> saveBoth(String ownerHex, List<OutboundQueueEntry> messages,
+          List<DeliveredQueueEntry> delivered) async =>
+      _write(ownerHex, messages: messages, delivered: delivered);
 
   /// The file's two parts, after checking it is [ownerHex]'s; null when there
   /// is no file.
@@ -330,7 +341,8 @@ class FileOutboundQueueStore implements OutboundQueueStore {
       }),
       flush: true,
     );
-    tmp.renameSync(path);
+    final put = putInPlace;
+    put == null ? tmp.renameSync(path) : put(tmp.path, path);
   }
 }
 

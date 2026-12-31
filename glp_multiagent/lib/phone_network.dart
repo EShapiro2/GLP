@@ -44,6 +44,7 @@ import 'package:grassroots_networking/grassroots_networking.dart';
 import 'package:grassroots_networking_glue/grassroots_glp_network.dart';
 import 'package:redux/redux.dart';
 import 'app_identity.dart' show RunningAppAttestation;
+import 'phone_queue.dart' show phoneQueue;
 import 'saved_identity.dart' show keptIdentity;
 import 'package:sodium_libs/sodium_libs_sumo.dart';
 
@@ -100,6 +101,7 @@ class PhoneNetwork {
       store: Store<AppState>(appReducer,
           initialState: const AppState(), middleware: middleware),
       sodium: sodium,
+      outboundQueueStore: await phoneQueue(identity.publicKey),
     );
     final network = GrassrootsGlpNetwork(layer);
     final transports = await layer.initialize();
