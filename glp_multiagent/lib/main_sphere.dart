@@ -22,9 +22,11 @@ import 'package:share_plus/share_plus.dart';
 import 'app_identity.dart' show installedApp;
 import 'debuglog/device.dart' show buildCommit;
 import 'glp_sources.dart';
+import 'phone_clock.dart';
 import 'phone_network.dart';
 import 'save_on_back.dart';
 import 'saved_identity.dart';
+import 'sphere_alarms.dart';
 import 'sphere_host.dart';
 import 'sphere_notices.dart';
 import 'sphere_screen.dart';
@@ -201,6 +203,7 @@ class _SphereAppState extends State<SphereApp> {
         await host.start();
         step('agent started');
         final from = await notices.start();
+        SphereAlarms(view, phoneClock(_file.name), _caught);
         if (from != null && from.isNotEmpty) open(from);
       } finally {
         await net.attestation.give(host.agent.runningApp);

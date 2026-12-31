@@ -461,7 +461,8 @@ typedef SphereTab = ({String name, String icon});
 /// `On Groups: Create, Child create`; and the agent, not a person, that a new
 /// phone may be of, `New phone: child`.  Its lines `Before: ...` are what the
 /// holder of such a phone reads before the agent is created, `Menu: ...` names
-/// the buttons that stand behind the menu of a page, and `Word yes: yes` gives
+/// the buttons that stand behind the menu of a page, `Alarm: Alarms` the list
+/// whose times of day the phone sounds at (sphere_alarms.dart), and `Word yes: yes` gives
 /// a word of the app itself in the language of the community.  Where two
 /// buttons have one title, `Sign Disallow Site: 🌐` tells them apart, by a value
 /// that the button shows.  The program reads the contracts there
@@ -478,6 +479,8 @@ class SphereFile {
   /// The lists on the page of the phone's own agent, which the round sign at
   /// the top right opens: the line `Me`.  Its buttons are those of `On me`.
   final List<String> me;
+  /// The list whose times of day the phone sounds at, `Alarm: Alarms`, or null.
+  final String? alarms;
 
   /// The sign of a button whose title another button has too, by the title and
   /// the name of a value that it shows: `Sign Disallow Site: 🌐`.
@@ -487,6 +490,7 @@ class SphereFile {
       this.menu = const {},
       this.me = const [],
       this.words = const {},
+      this.alarms,
       this.signs = const {},
       this.name = '',
       this.icon = '',
@@ -521,7 +525,7 @@ class SphereFile {
     final on = <String, List<String>>{}, words = <String, String>{};
     final signs = <String, String>{};
     final before = <String>[], menu = <String>{}, me = <String>[];
-    String? newPhone;
+    String? newPhone, alarms;
     for (final line in text.split('\n')) {
       final colon = line.indexOf(':');
       if (colon < 0) continue;
@@ -545,6 +549,8 @@ class SphereFile {
         ];
       } else if (key == 'New phone') {
         newPhone = value;
+      } else if (key == 'Alarm') {
+        alarms = value;
       } else if (key == 'Before') {
         before.add(value);
       } else if (key == 'Menu') {
@@ -569,6 +575,7 @@ class SphereFile {
         menu: menu,
         me: me,
         words: words,
+        alarms: alarms,
         signs: signs);
   }
 
