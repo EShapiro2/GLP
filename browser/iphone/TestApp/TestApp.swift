@@ -74,7 +74,7 @@ final class TestScreen: UIViewController {
                     default: nil
                     }
                 }
-                opened = await opener.open(website, path: given["PATH"] ?? "", over: self, name: "The App", icon: icon,
+                opened = await opener.open(website, path: given["PAGE"] ?? "", over: self, name: "The App", icon: icon,
                                            help: nil, ask: given["ASK"], strict: given["STRICT"] != "no")
             } else {
                 opened = await opener.open(given["ADDRESS"] ?? "", over: self, name: "The App", icon: icon,
