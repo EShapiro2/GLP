@@ -113,6 +113,32 @@ void main() {
     expect(sent, ['presses(digital_children_1, [dave], [])']);
   });
 
+  testWidgets('the sign at the top right opens the page of the phone\'s own '
+      'agent, with its lists and its acts', (t) async {
+    final (v, sent) = _view('alice', 1);
+    final s = _with(1, const [], const []) as GStruct;
+    final screen = s.args.single as GStruct;
+    v.handle(GStruct('screens', [
+      GStruct('screen', [
+        for (final (i, a) in screen.args.indexed)
+          i == 2
+              ? GList([
+                  ...(a as GList).items,
+                  fixtureTerm("button(digital_homepages, digital_homepages_1, "
+                      "'Write', [], [fld('name for anyone', value, name)])"),
+                ])
+              : a
+      ])
+    ]));
+    await _pump(t, v);
+    expect(find.text('Write'), findsNothing);
+    await t.tap(find.byKey(const Key('me')));
+    await t.pumpAndSettle();
+    expect(find.text('homepage'), findsOneWidget);
+    expect(find.text('Write'), findsWidgets);
+    expect(sent, isEmpty);
+  });
+
   testWidgets('an act with more persons shows them to pick from', (t) async {
     final (v, sent) = _view('alice', 2);
     await _pump(t, v);
