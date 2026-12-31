@@ -1,0 +1,34 @@
+% Homepages --- the contract, the one copy, its owner's (claude.md, "Sessions").
+% Owner: GW, Grassroots and the Web (Udi, 2026-12-07 12:13 UTC: "i want to start a new project to work on the grassroots web, to own all its contracts, discuss UI, etc.").
+% Paper: GW, Grassroots and the Web, in preparation (repo EShapiro2/GPW-Grassroots-Personal-Websites)
+% Subcontract of: Friendship, GSC's (programs/gsc/Friendship.txt).
+% Defines: homepage, public name and name for friends, in the box after the first line.
+% Last changed: first written 2026-12-31, the text Udi approved (Udi, 2026-12-31 09:34 UTC, in Papers Grassroots: "ok"); Logic pragmas and Implementation pragmas by GW T8, Interface pragmas by GW T8 and CSSN T25.  Clause 3, Udi, 2026-12-31 10:22 UTC, in Papers Grassroots: "yes".
+Homepages
+Homepages is a subcontract of Friendship.
+The *homepage* of a party has a *public name* and a *name for friends*.
+Alice and Bob are parties.
+1. ■ Homepage. Write: Alice, a person, may write her homepage, and may later change it. Anyone may read her public name.
+2. ■ Name for friends. Show name: Alice shows her name for friends to her friend Bob, also after she changes it. Forget name: When their friendship ends, Bob no longer has it.
+3. ○ True homepage. Alice will keep her homepage true.
+Logic pragmas
+Homepages is a subcontract of Friendship.
+The *homepage* of a party has a *public name* and a *name for friends*.
+Alice and Bob are parties, Name and Close names.
+1. ■ Homepage. Write: Alice may write her homepage with Name and Close, provided Alice is a person. Anyone may read her public name.
+2. ■ Name for friends. Show name: Alice shows Bob the name for friends Close, provided Alice and Bob are friends and Alice has the name for friends Close. Forget name: Bob forgets the name for friends Close of Alice, provided Alice does not count Bob as a friend.
+3. ○ True homepage. Alice will keep her homepage true.
+Logic pragmas.
+Vocabulary: x has the public name n = public_name(x,n); x has the name for friends n = friend_name(x,n); x has shown y the name for friends n = friend_shown(x,y,n); y has the name for friends n of x = friend_name_of(y,x,n).
+After x writes x's homepage with n and m: no longer x has the public name any, no longer x has the name for friends any, x has the public name n and x has the name for friends m.
+After x shows y the name for friends n, which requires that x has not shown y the name for friends n: no longer x has shown y the name for friends any, no longer y has the name for friends any of x, x has shown y the name for friends n and y has the name for friends n of x.
+After y forgets the name for friends n of x: no longer x has shown y the name for friends n and no longer y has the name for friends n of x.
+Functional: x has the public name n, x has the name for friends n, y has the name for friends n of x.
+Interface pragmas.
+Look: 🏠, social
+Public name: Alice has the public name Name.
+Name for friends: Alice has the name for friends Name.
+Write: Alice [Write] <name for anyone> <name for friends>
+Shown as Name: Alice has the name for friends Name of Bob.
+Implementation pragmas.
+Card: Alice has the public name Name.

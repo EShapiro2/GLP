@@ -1,0 +1,7 @@
+Homepages
+Homepages is a subcontract of Friendship.
+The *homepage* of a party has a *public name* and a *name for friends*.
+Alice and Bob are parties.
+1. ■ Homepage. Write: Alice, a person, may write her homepage, and may later change it. Anyone may read her public name.
+2. ■ Name for friends. Show name: Alice shows her name for friends to her friend Bob, also after she changes it. Forget name: When their friendship ends, Bob no longer has it.
+3. ○ True homepage. Alice will keep her homepage true.
