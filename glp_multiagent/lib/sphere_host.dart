@@ -98,10 +98,10 @@ typedef SphereField = ({String name, String from, String type});
 
 /// A motion that a field for an act of an organisation offers: the functor of
 /// its term, its words, each a text or the place of an argument, counted from
-/// one, and a field for each argument (IVMAT, Appendix B, "Motions").
+/// one, with its kind ([_kindText]) or empty, and a field for each argument (IVMAT, Appendix B, "Motions").
 typedef SphereMotion = ({
   String name,
-  List<({String? text, int hole})> words,
+  List<({String? text, int hole, String kind})> words,
   List<SphereField> fields
 });
 
@@ -149,11 +149,11 @@ class SphereButton {
   final List<({String name, GTerm value})> shown;
   final List<SphereField> fields;
 
-  /// Whether the act only ends something, where the program says it.
-  final bool? ends;
+  /// The heading of its line in the contract, or empty.
+  final String heading;
   const SphereButton(
       this.contract, this.name, this.title, this.shown, this.fields,
-      [this.ends]);
+      [this.heading = '']);
 }
 
 /// An open question: the term that names it, its words, and the name of the act
@@ -281,7 +281,7 @@ class SphereScreenTerm {
                   for (final f in _items(fs))
                     if (_field(f) case final f?) f,
                 ],
-                more.isEmpty ? null : textOf(more.first) == 'ends'),
+                more.isEmpty ? '' : textOf(more.first)),
       ],
       waiting: _items(at(3)),
       declined: _items(at(4)),
@@ -337,9 +337,15 @@ SphereMotion _motion(String name, List<GTerm> words, List<GTerm> fields) {
   final ws = [
     for (final w in words)
       if (w case GStruct(functor: 'word', args: [final c]))
-        (text: textOf(c), hole: 0)
+        (text: textOf(c), hole: 0, kind: '')
       else if (w case GStruct(functor: 'hole', args: [GInt(value: final n)]))
-        (text: null, hole: n),
+        (text: null, hole: n, kind: '')
+      else if (w
+          case GStruct(
+            functor: 'hole_of',
+            args: [final k, GInt(value: final n)]
+          ))
+        (text: null, hole: n, kind: textOf(k)),
   ];
   bool ofBylaws(int hole) {
     final i = ws.indexWhere((w) => w.hole == hole);
@@ -374,11 +380,33 @@ List<SphereWord> _words(GTerm t) => [
           SphereWord.text(textOf(c))
         else if (w case GStruct(functor: 'shown', args: [final v]))
           SphereWord.value(v)
-        else if (w case GStruct(functor: 'minute', args: [final m]))
-          SphereWord.text(minuteOf(int.tryParse(textOf(m)) ?? 0))
-        else if (w case GStruct(functor: 'day', args: [final d]))
-          SphereWord.text(dayOf(int.tryParse(textOf(d)) ?? 0)),
+        else if (w case GStruct(functor: 'agents', args: [final vs]))
+          for (final (i, v) in _items(vs).indexed) ...[
+            if (i > 0) const SphereWord.text(', '),
+            SphereWord.value(v),
+          ]
+        else if (w case GStruct(functor: final k, args: [final v]))
+          if (_kindText(k, v) case final t?) SphereWord.text(t),
     ];
+
+/// The value [v] of the kind [kind], as the program names it (app.glp.txt,
+/// `Word`): `minute`, a minute since 1970; `day`, a day since 1970; `of_day`, a
+/// minute of the day in UTC.  Null for another kind.
+String? _kindText(String kind, GTerm v) {
+  final n = int.tryParse(textOf(v));
+  return switch (kind) {
+    _ when n == null => null,
+    'minute' => minuteOf(n),
+    'day' => dayOf(n),
+    'of_day' => _ofDay(n),
+    _ => null,
+  };
+}
+
+String _ofDay(int m, [Duration? zone]) {
+  final t = (m + _zone(zone)) % (24 * 60);
+  return dayTimeText(t ~/ 60, t % 60);
+}
 
 /// A constant as its text.
 String textOf(GTerm t) => switch (t) {
@@ -644,6 +672,14 @@ class SphereView extends ChangeNotifier {
             '...'
           else if (m.fields[w.hole - 1].from == 'agent')
             _byHash(t.args[w.hole - 1])
+          else if (w.kind == 'agents')
+            [
+              for (final h in _items(tryParseTerm(textOf(t.args[w.hole - 1])) ??
+                  t.args[w.hole - 1]))
+                _byHash(h)
+            ].join(', ')
+          else if (_kindText(w.kind, t.args[w.hole - 1]) case final x?)
+            x
           else
             show(t.args[w.hole - 1])
       ].join();

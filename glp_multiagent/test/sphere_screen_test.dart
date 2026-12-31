@@ -352,10 +352,11 @@ void main() {
       fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
           "[listed('Whereabouts', 'Where she is', [[word('It is at '), "
           "shown(place(575195, 0, 0, 0)), word(' since '), "
-          "minute(29978733), word(', of '), day(20818)]])])")
+          "minute(29978733), word(', of '), day(20818), word(', to '), "
+          "agents(['${v.me}', '${'b' * 64}'])]])])")
     ]));
     final at = DateTime.fromMillisecondsSinceEpoch(29978733 * 60000);
     expect(sentence(v, v.screen!.lists.single.rows.single),
-        'It is at 🧭 since ${at.toString().substring(0, 16)}, of 2026-12-31');
+        'It is at 🧭 since ${at.toString().substring(0, 16)}, of 2026-12-31, to you, bbbb bbbb');
   });
 }

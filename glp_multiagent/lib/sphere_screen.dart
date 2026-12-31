@@ -25,8 +25,7 @@ import 'phone_clock.dart' show dayTimeOf, dayTimeText;
 import 'sphere_host.dart';
 import 'ui_runtime/term.dart';
 
-/// The acts that only end something, by their titles, where the program does
-/// not say it of a button ([SphereButton.ends]).
+/// The acts that only end something, by their titles.
 const Set<String> _ending = {
   'Unfriend', 'Person unfriend', 'Child unfriend', 'Child end', //
   'Guardian unfriend', 'Resign', 'End guardian', 'Of age', 'Leave', 'Close',
@@ -42,7 +41,7 @@ const Map<String, String> _sameAs = {
   'Leave': 'Child leave',
 };
 
-bool _ends(SphereButton b) => b.ends ?? _ending.contains(b.title);
+bool _ends(SphereButton b) => _ending.contains(b.title);
 
 String _id(GTerm t) => formatTerm(t);
 
