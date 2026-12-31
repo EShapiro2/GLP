@@ -138,3 +138,30 @@ Will Dan keep save-on-change (`6b83b9511`, `87dc12b19`, already pushed), now tha
   - Confirm which run, branch or file is meant before acting on "the PR" or "the branch".
 - **Phones:** phone tests need no permission, including the phone Wi-Fi and Bluetooth toggles a play prescribes; restore them after. Never change the Mac's network or Bluetooth without asking.
 - **After a compaction:** the first line to Dan is "I have emerged from my <n>th compaction". Then write the handover, push it, and reread the rules: the GLP `CLAUDE.md`, `phones/CLAUDE.md`, `networking/CLAUDE.md`.
+
+## 7. State on 2026-12-31 (after the 8th compaction)
+
+This section is newer than sections 1 to 5. The question of section 5 is settled: Dan accepted the IGLP owner's rule, and save-on-change was dropped. Section 6 still holds; commits now end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
+
+**Closed as completed, each with Dan's yes:** udi-shapiro/Grassroots-Audit#287, #338, #341, #342, #362.
+
+**Open pull requests**
+- EShapiro2/GLP#277 (`dan/device-test-fixes`, 660229d55): conflicts with `main`. Three of its commits are on `main` as 306be0a56, afdfe93f0 and 0d9508f30. 1af0a3825 (server's address) and 660229d55 (Befriend card) wait for Udi. 9715fd0df and e5f94d44c (background start) are to be replaced by Udi's branch `code/background-start`.
+- EShapiro2/GLP#276 (introductions across networks): waits for Udi's side.
+- EShapiro2/GLP#266 is a draft and conflicts. PR 1 of EShapiro2/GLP-Networking-API conflicts and waits for the answer on udi-shapiro/Grassroots-Audit#274.
+
+**`code/background-start` on the iPad** (12ec070fe plus logging): it builds, the state was kept 5 of 5, and a message that arrived in the background was taken only once the app was on the screen (1 round). Posted: https://github.com/EShapiro2/GLP/pull/277#issuecomment-8252028691
+
+**With the PHONES session, both with Dan's yes, no result yet**
+1. On the iPad: does a message survive if the app is ended after the message arrived in the background? 5 rounds asked for.
+2. Merge `main` into `dan/device-test-fixes`, test, and push once. Not to merge the pull request.
+
+Check both reports against the logs and the diff before telling Dan. The results of 1 may be posted only with a new yes.
+
+**Open audit issues**
+- udi-shapiro/Grassroots-Audit#305: only GSA Appendix A, "Nearby", still says "over the WAN".
+- udi-shapiro/Grassroots-Audit#339: three causes of growth are with Udi's side; not measured on an iPhone.
+
+**Path scores** (GNA decision 45) are out of `main` and of the paper until discussed with Dan and tested on phones.
+
+**Offered to Dan, not answered:** checking his older open GLP issues (121, 207, 209, 210, 217 to 221, 227, 254, 255) against `main`.
