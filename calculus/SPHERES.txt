@@ -43,6 +43,7 @@ Gigs | abstract | held
 Gossip | abstract | main
 Groups | abstract | main
 Guardians | abstract | held
+Homepages | abstract | held
 Identity | abstract | held
 Joint Accounts | abstract | main
 Labelled Overlay | abstract | main
@@ -131,6 +132,7 @@ Digital Gigs | digital | digital of Gigs
 Digital Gossip | digital | digital of Gossip
 Digital Groups | digital | digital of Groups
 Digital Guardians | digital | digital of Guardians
+Digital Homepages | digital | digital of Homepages
 Digital Identity | digital | held
 Digital Joint Accounts | digital | digital of Joint Accounts
 Digital Labelled Overlay | digital | digital of Labelled Overlay

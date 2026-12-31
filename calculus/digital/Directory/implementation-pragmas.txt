@@ -5,5 +5,6 @@ Listing, Lookup: Alice's app makes invitation links every so often, registers ea
 Lookup: the directory's page is at <address>/directory; a person shown there is shown by name where they gave one and by email address otherwise, and a click on one is a lookup.
 Lookup: the link is given as its web address, which opens the Grassroots App, which redeems it (Rendezvous:3).
 Given by the app: Code of Ask to verify, by new_code.
-Lookup: Dora holds Link expired if her current time is after the expiry that Link names.
+Supply: Alice's app supplies Dora only with links that it made for Dora, and puts none of them on the clipboard.
+Lookup: Dora holds Link expired once the clock of her machine is after the expiry that Link names.
 Kept by the phone: d has received the code c from e.
