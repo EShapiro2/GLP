@@ -7,3 +7,5 @@ test_refused(Refused).
 test_late_no(no, RefusedFirst, AskedFirst).
 test_late_no(yes, RefusedLate, AskedLate).
 test_late_yes(WillingLate).
+test_later_rival(yes, Later).
+test_later_rival(no, Both).
