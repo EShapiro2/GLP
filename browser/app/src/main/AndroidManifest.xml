@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The App opens the Browser, and no app with another key can.  The App declares it too. -->
+    <permission android:name="com.eshapiro.browser.OPEN" android:protectionLevel="signature" />
+
     <application
         android:allowBackup="false"
         android:label="Grassroots Browser"
@@ -10,5 +13,13 @@
         <meta-data
             android:name="android.webkit.WebView.MetricsOptOut"
             android:value="true" />
+
+        <!-- It has no icon among the phone's apps. -->
+        <activity
+            android:name=".BrowserActivity"
+            android:exported="true"
+            android:permission="com.eshapiro.browser.OPEN"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

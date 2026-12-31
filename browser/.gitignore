@@ -3,7 +3,7 @@
 build/
 local.properties
 app/src/debug/res/raw/
-app/src/androidTest/assets/
+webtest/assets/
 out/
 build.log
 result.txt

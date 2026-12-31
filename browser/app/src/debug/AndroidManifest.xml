@@ -3,5 +3,6 @@
     <application android:networkSecurityConfig="@xml/test_network">
         <activity android:name=".TestActivity" android:exported="false" />
         <activity android:name=".ScreenActivity" android:exported="false" />
+        <service android:name=".OtherApp" android:exported="false" android:process=":other" />
     </application>
 </manifest>

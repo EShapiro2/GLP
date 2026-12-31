@@ -6,16 +6,16 @@ import re
 import xml.etree.ElementTree as ET
 
 cases = {}
-for f in glob.glob("app/build/**/TEST-*.xml", recursive=True):
-    kind = "emulator" if "ndroidTest" in f else "machine"
+for f in glob.glob("*app/build/**/TEST-*.xml", recursive=True):
+    kind = "link" if f.startswith("testapp") else "emulator" if "ndroidTest" in f else "machine"
     for case in ET.parse(f).iter("testcase"):
         bad = case.find("failure")
         bad = case.find("error") if bad is None else bad
         cases[kind, case.get("name")] = None if bad is None else (bad.text or bad.get("message") or "")[:3000]
 there = {kind for kind, _ in cases}
-good = there == {"emulator", "machine"} and all(v is None for v in cases.values())
+good = there == {"emulator", "link", "machine"} and all(v is None for v in cases.values())
 print("PASSED" if good else "FAILED")
-for kind in ("machine", "emulator"):
+for kind in ("machine", "emulator", "link"):
     if kind not in there:
         print(f"no test ran: {kind}")
 for (kind, name), bad in sorted(cases.items()):

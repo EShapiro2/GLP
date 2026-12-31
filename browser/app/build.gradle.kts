@@ -19,6 +19,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    sourceSets["main"].java.srcDir("../link/kotlin")
+    sourceSets["androidTest"].java.srcDir("../webtest/kotlin")
+    sourceSets["androidTest"].assets.srcDir("../webtest/assets")
     // The tests are the App: they hold the sites.  The Browser's own build has no list.
     sourceSets["debug"].java.srcDir("../appside/kotlin")
     packaging { resources.excludes += "META-INF/*" }

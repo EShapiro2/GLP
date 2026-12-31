@@ -4,14 +4,14 @@ package com.eshapiro.browser
  * The App's side: the App holds the sites, and answers for each page by them.  The
  * Browser's own build does not have this file.
  */
-class Sites(names: Collection<String>) : Gate {
+class Sites(names: Collection<String>) {
     val names: List<String> = names.mapNotNull(Site::of).toSortedSet().toList()
     private val set = this.names.toHashSet()
 
     operator fun contains(site: String?) = site != null && site in set
 
     /** Whether [address], as the web view writes it, is a page of one of the sites. */
-    override fun allows(address: String) = address.startsWith("https://") && hostOf(address) in this
+    fun allows(address: String) = address.startsWith("https://") && hostOf(address) in this
 
     companion object {
         val none = Sites(emptyList())

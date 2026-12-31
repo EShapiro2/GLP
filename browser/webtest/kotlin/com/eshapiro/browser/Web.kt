@@ -42,7 +42,7 @@ object Web {
         .setHeader("Cache-Control", "no-store")
 
     @Synchronized
-    fun start() {
+    fun start(use: (port: Int) -> Unit = ::useHere) {
         if (started) return
         started = true
         val test = InstrumentationRegistry.getInstrumentation()
@@ -65,10 +65,15 @@ object Web {
         server.protocolNegotiationEnabled = false
         server.useHttps(tls.socketFactory, true)
         server.start()
+        use(server.port)
+    }
+
+    /** Sends to [port] the requests of the web views of the test's own process. */
+    private fun useHere(port: Int) {
         val ready = CountDownLatch(1)
-        test.runOnMainSync {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
             ProxyController.getInstance().setProxyOverride(
-                ProxyConfig.Builder().addProxyRule("127.0.0.1:${server.port}").build(), { it.run() }, { ready.countDown() },
+                ProxyConfig.Builder().addProxyRule("127.0.0.1:$port").build(), { it.run() }, { ready.countDown() },
             )
         }
         check(ready.await(20, TimeUnit.SECONDS)) { "the proxy is not set" }

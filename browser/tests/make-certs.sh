@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
-raw=app/src/debug/res/raw; assets=app/src/androidTest/assets
+raw=app/src/debug/res/raw; assets=webtest/assets
 mkdir -p "$raw" "$assets"
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout "$t/ca.key" -out "$raw/test_ca.pem" -subj "/CN=Grassroots Browser test" \
   -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" 2>/dev/null
