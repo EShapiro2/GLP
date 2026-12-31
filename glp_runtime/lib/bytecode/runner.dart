@@ -1973,8 +1973,10 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
       if (duration == null) return blockedOrFail();
       if (duration <= 0) return GuardResult.success;
       // A wait that has begun keeps the time it ends at, on the machine's
-      // clock; the time given here is used only where it begins.
-      return _waitOnTimer(cx, cx.rt.machineNow + duration.toInt());
+      // clock; the time given here is used only where it begins.  The clock
+      // reads whole milliseconds, so it reads [duration] more than now when
+      // it reads the next whole one: wait(0.5) waits for one.
+      return _waitOnTimer(cx, cx.rt.machineNow + duration.ceil());
 
     case 'wait_until':
       // wait_until(Timestamp) - Suspend until absolute time has passed
