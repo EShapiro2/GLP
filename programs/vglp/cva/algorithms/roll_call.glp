@@ -33,21 +33,6 @@ is_shown([], _, _, _, no).
 is_shown([[Y1, G1, Z1]|_], Y, G, Z, yes) :- Y1? =?= Y?, G1? =?= G?, Z1? =?= Z? | true.
 is_shown([_|Rs], Y, G, Z, B?) :- otherwise | is_shown(Rs?, Y?, G?, Z?, B).
 
-%% "z is addressing in g of y": z has a post in g of y that it is to address, and has itself on the roll, so it addresses the post before its roll grows.  A post that z made before it had itself on the roll waits for the roll.
-exported procedure addressing(Value?, Value?, Agent?, Store?, YesNo).
-addressing(G, Y, Z, St, B?) :- ground(G?), ground(Y?), ground(St?) | atoms # rows(to_address, St?, As), row_of(As?, G?, Y?, A), atoms # rows(roll, St?, Rs), own_row(Rs?, Z?, G?, Y?, R), both(A?, R?, B).
-procedure row_of(Rows?, Value?, Value?, YesNo).
-row_of([], _, _, no).
-row_of([[_, G1, Y1]|_], G, Y, yes) :- G1? =?= G?, Y1? =?= Y? | true.
-row_of([_|Rs], G, Y, B?) :- otherwise | row_of(Rs?, G?, Y?, B).
-procedure own_row(Rows?, Agent?, Value?, Value?, YesNo).
-own_row([], _, _, _, no).
-own_row([[Z1, G1, Y1]|_], Z, G, Y, yes) :- Z1? =?= Z?, G1? =?= G?, Y1? =?= Y? | true.
-own_row([_|Rs], Z, G, Y, B?) :- otherwise | own_row(Rs?, Z?, G?, Y?, B).
-procedure both(YesNo?, YesNo?, YesNo).
-both(yes, yes, yes).
-both(_, _, no) :- otherwise | true.
-
 %% "x has t of y in g posted for z": z is in the audience that x has of t of y in g.
 exported procedure posted_for(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
 posted_for(T, Y, G, Z, _, St, B?) :- atoms # rows(audience, St?, Rs), audience_of(Rs?, T?, Y?, G?, A), named(A?, Z?, B).

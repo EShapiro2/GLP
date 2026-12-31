@@ -250,8 +250,9 @@ void main() {
     await alice.press('Enter', values: [GAtom(wendy.key)]);
     await alice.until('the child', () => alice.has('Children', wendy.key));
 
+    expect(bob.button('Found')!.fields.first.from, 'new_phone');
     await bob.press('Found', values: [
-      const GAtom('The School'),
+      GAtom(school.key),
       officerBylaws('to teach'),
       const GAtom('head'),
     ]);
