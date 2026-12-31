@@ -374,8 +374,12 @@ class SphereView extends ChangeNotifier {
   Future<void> undertake() => _act('undertake', const GAtom('undertakes'));
 
   /// Presses [b] with the values of its fields, in turn.
+  /// Hears of each button that the person presses.
+  void Function(SphereButton b)? onPress;
+
   Future<void> press(SphereButton b, List<GTerm> values) {
     _pressed = b.title;
+    onPress?.call(b);
     return _act(
         keyOf(b),
         GStruct('presses', [
@@ -525,6 +529,7 @@ class SphereFile {
     'mute': 'Mute',
     'loud': 'Loudspeaker',
     'camera': 'Camera',
+    'call': 'Call',
     'picture': 'Picture',
     'take picture': 'Take a picture',
     'choose picture': 'Choose a picture',
