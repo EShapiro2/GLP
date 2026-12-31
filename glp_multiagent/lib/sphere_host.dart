@@ -11,11 +11,10 @@
 ///
 /// The person's acts, each a ground term: the first `sphere(Me, Kind, Known,
 /// Services)`; then `undertakes`, `presses(Name, Shown, Fields)`,
-/// `cancels(Vol)`, `answers(Asked, YesNo)`, `names(Key, Name)`, `open_place`,
-/// `close_place`, and `chooses(Key)`, by which the holder of a new phone
+/// `cancels(Vol)`, `answers(Asked, YesNo)`, `open_place`, `close_place`, and `chooses(Key)`, by which the holder of a new phone
 /// chooses the person who creates its agent.  What the program tells:
 /// `me(Key, Kind)`, `look(Icon, Colours)`, `asks_to_undertake(Texts)`,
-/// `place(open)` or `place(closed)`, `chose(Key)`, `name_taken(Name)`,
+/// `place(open)` or `place(closed)`, `chose(Key)`,
 /// `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
 /// tells them again after a restart, on the runtime's `refresh`
 /// (programs/vglp/cva/platform/sphere.glp.txt).
@@ -264,9 +263,6 @@ class SphereView extends ChangeNotifier {
       case GStruct(functor: 'chose', args: [final k]):
         chosen = textOf(k);
         _answered();
-      case GStruct(functor: 'name_taken', args: [final n]):
-        notice = 'Another has the name ${textOf(n)}.';
-        _answered();
       case GStruct(functor: 'look', args: [final i, final f]):
         icon = textOf(i);
         family = textOf(f);
@@ -344,9 +340,6 @@ class SphereView extends ChangeNotifier {
 
   Future<void> answer(SphereQuestion q, bool yes) => _act(formatTerm(q.asked),
       GStruct('answers', [q.asked, GAtom(yes ? 'yes' : 'no')]));
-
-  Future<void> giveName(String key, String name) =>
-      _act('names $key', GStruct('names', [GAtom(key), GAtom(name)]));
 
   Future<void> place({required bool open}) =>
       _act('place', GAtom(open ? 'open_place' : 'close_place'));

@@ -37,7 +37,9 @@ jobs:
         run: |
           mkdir -p ~/.android
           [ -f ~/.android/debug.keystore ] || keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - run: python3 -m pip install --break-system-packages pillow
+      # For the whole machine: python3 -I reads no packages of a user.
+      - run: sudo python3 -m pip install --break-system-packages pillow
+      - run: python3 -I -c "import PIL"
       - name: Build
         run: bash phones/tools/build-sphere.sh "$SPHERE" "${{ github.run_number }}"
       - name: Release

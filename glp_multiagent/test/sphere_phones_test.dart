@@ -46,9 +46,11 @@ class _Phone {
     final clock = Stopwatch()..start();
     while (!test()) {
       if (errors.isNotEmpty) throw StateError('$name: ${errors.first}');
-      if (clock.elapsed > const Duration(seconds: 60)) {
+      if (clock.elapsed > const Duration(seconds: 30)) {
         throw StateError('$name waits for $what; buttons '
             '${[for (final b in screen.buttons) SphereView.keyOf(b)]}, '
+            'lists ${[for (final l in screen.lists) '${l.name}: ${l.rows.length}']}, '
+            'waiting ${screen.waiting.map(formatTerm)}, '
             'notice ${view.notice}, errors $errors');
       }
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -81,7 +83,8 @@ class _Phone {
 void main() {
   late final String program;
   final dir = Directory.systemTemp.createTempSync('sphere');
-  final air = Air();
+  // A message waits until the two phones have a session, as in GNA's layer.
+  final air = Air(sessionsByRecognition: true);
 
   setUpAll(() async {
     final programs = programsDir();
@@ -102,7 +105,7 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  _Phone phone(String name, AirKeyPair keys) {
+  _Phone phone(String name, AirKeyPair keys, [String kind = isPerson]) {
     final net = AirNetwork(keys, air);
     return _Phone(
         name,
@@ -111,7 +114,7 @@ void main() {
           program: program,
           rootSelfGlpPath: '${programsDir()}/self.glp',
           network: net,
-          kind: isPerson,
+          kind: kind,
           stateStore: FileAgentStateStore('${dir.path}/$name.state'),
           installedApp: airApp,
         ),
@@ -138,9 +141,7 @@ void main() {
       await p.view.place(open: true);
     }
     await alice.until('Bob near', () => alice.screen.near.contains(bob.key));
-    await alice.view.giveName(bob.key, 'Bob');
-    await alice.until('the name', () => alice.view.isNamed(bob.key));
-    expect(alice.view.show(GAtom(bob.key)), 'Bob');
+    expect(alice.view.show(GAtom(bob.key)), SphereView.digits(bob.key));
 
     await alice.press('Acquaint', values: [GAtom(bob.key)]);
     await bob.yes();
@@ -168,7 +169,6 @@ void main() {
     expect(alice.host.agent.firstStart, isFalse);
     await alice.until('the screen again', () => alice.view.screen != null);
     expect([for (final b in alice.screen.buttons) SphereView.keyOf(b)], before);
-    expect(alice.view.show(GAtom(bob.key)), 'Bob');
     expect(alice.view.placeOpen, isTrue);
     await alice
         .press('Message', with_: bob.key, values: [const GAtom('Again.')]);
@@ -178,5 +178,53 @@ void main() {
     expect([...alice.errors, ...bob.errors], isEmpty);
     alice.host.dispose();
     bob.host.dispose();
+  });
+
+  test('a person enters a child, whose phone made its key', () async {
+    AirKeyPair of(dynamic k) => (pub: k.pub, priv: k.priv);
+    final alice = phone('alice2', of(generateKeyPair()));
+    final carolKeys = generateKeyPair();
+    var carol = phone('carol', of(carolKeys), isOperated);
+    await Future.wait([for (final p in [alice, carol]) p.host.start()]);
+    await alice.until('the screen', () => alice.view.screen != null);
+    await alice.view.undertake();
+    await alice.until('undertaken', () => alice.screen.undertaken);
+    await carol.until('the screen', () => carol.view.screen != null);
+    expect(carol.view.isNew, isTrue);
+    expect(carol.view.placeOpen, isTrue);
+
+    await alice.view.place(open: true);
+    await carol.until('Alice near', () => carol.screen.near.contains(alice.key));
+    await carol.view.choose(alice.key);
+    await alice.until(
+        'the new phone', () => alice.screen.newPhones.contains(carol.key));
+    expect(carol.view.chosen, alice.key);
+
+    expect(alice.button('Enter')!.fields.single.from, 'new_phone');
+    await alice.press('Enter', values: [GAtom(carol.key)]);
+    await alice.until('the child', () => alice.has('Children', carol.key));
+    await carol.until('the agent', () => carol.view.child);
+    expect(carol.view.isNew, isFalse);
+
+    await carol.press('Child message',
+        with_: alice.key, values: [const GAtom('I am here.')]);
+    await alice.until('the message',
+        () => messagesOf(alice.screen, GAtom(carol.key)).isNotEmpty);
+
+    // The child's app is closed, and opened again.
+    expect(await carol.host.save(), isTrue);
+    carol.net.leave();
+    carol.host.dispose();
+    carol = phone('carol', of(carolKeys));
+    await carol.host.start();
+    await carol.until('the child again', () => carol.view.child);
+    expect(carol.view.isNew, isFalse);
+    await alice.press('Message',
+        with_: carol.key, values: [const GAtom('Come home.')]);
+    await carol.until('the message',
+        () => messagesOf(carol.screen, GAtom(alice.key)).isNotEmpty);
+    expect([...alice.errors, ...carol.errors], isEmpty);
+    alice.host.dispose();
+    carol.host.dispose();
   });
 }

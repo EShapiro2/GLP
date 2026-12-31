@@ -9,7 +9,9 @@
 /// of the person or the thing that it names, with each button that names it,
 /// each title once; the persons and the things that it names besides are rows
 /// to pick from after the tap.  An act that only ends something stands behind
-/// a menu.  Nobody types a name but that of a new thing.
+/// a menu.  An agent is shown by the name that the screen has of it, and by the
+/// first digits of its key where there is none; no person names another (Udi,
+/// 2026-12-31 07:43 UTC).
 library;
 
 import 'package:flutter/material.dart';
@@ -494,7 +496,7 @@ class _Place extends StatelessWidget {
                 for (final b in buttons)
                   FilledButton(
                       onPressed: free
-                          ? () => _meet(context, view, b, k)
+                          ? () => view.press(b, [GAtom(k)])
                           : null,
                       child: Text(b.title)),
               ]),
@@ -604,17 +606,6 @@ class _Nobody extends StatelessWidget {
         SizedBox(width: 12),
         Expanded(child: Text('Nobody is near yet.')),
       ]));
-}
-
-/// Acts with the person of a phone that is near, whom the person names first.
-Future<void> _meet(BuildContext context, SphereView view, SphereButton b,
-    String key) async {
-  if (!view.isNamed(key)) {
-    final name = await _askText(context, 'name', '', b.title);
-    if (name == null) return;
-    if (name.isNotEmpty) await view.giveName(key, name);
-  }
-  view.press(b, [GAtom(key)]);
 }
 
 /// The buttons of one title at the foot of a page: a field for a text with the
@@ -735,14 +726,6 @@ class _ItemPage extends StatelessWidget {
                 Expanded(child: Text(view.show(item))),
               ]),
               actions: [
-                if (agent)
-                  IconButton(
-                      key: const Key('name'),
-                      tooltip: 'name',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: view.busy != null
-                          ? null
-                          : () => _name(context, key)),
                 if (menu.isNotEmpty)
                   IconButton(
                     key: const Key('ends'),
@@ -802,12 +785,6 @@ class _ItemPage extends StatelessWidget {
     );
     if (t == null || !context.mounted) return;
     await pressOne(context, view, menu[t]!, besides: item);
-  }
-
-  Future<void> _name(BuildContext context, String key) async {
-    final name =
-        await _askText(context, 'name', view.screen?.names[key] ?? '', 'Save');
-    if (name != null && name.isNotEmpty) await view.giveName(key, name);
   }
 }
 
@@ -1091,27 +1068,4 @@ class _FormState extends State<_Form> {
         ),
     ]);
   }
-}
-
-Future<String?> _askText(
-    BuildContext context, String label, String now, String does) async {
-  final c = TextEditingController(text: now);
-  return showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      content: TextField(
-          key: const Key('text'),
-          controller: c,
-          autofocus: true,
-          decoration: InputDecoration(labelText: label)),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('cancel')),
-        FilledButton(
-            onPressed: () => Navigator.pop(context, c.text.trim()),
-            child: Text(does)),
-      ],
-    ),
-  );
 }

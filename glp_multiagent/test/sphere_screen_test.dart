@@ -158,19 +158,6 @@ void main() {
     expect(sent.single, matches(r'^answers\(attempt\(.*\), yes\)$'));
   });
 
-  testWidgets('a person gets a name', (t) async {
-    final (v, sent) = _view('alice', 2);
-    v.handle(_with(2, const [], ['bob', 'carol', 'dave']));
-    await _pump(t, v);
-    await _open(t, 'Friends', 'bob');
-    await t.tap(find.byKey(const Key('name')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('text')), 'Bob Levi');
-    await t.tap(find.text('Save'));
-    await t.pumpAndSettle();
-    expect(sent, ["names(bob, 'Bob Levi')"]);
-  });
-
   testWidgets('the holder of a new phone chooses a person who is near',
       (t) async {
     final (v, sent) = _view('b27c08e5' * 8, 0);
