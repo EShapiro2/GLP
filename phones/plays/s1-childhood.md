@@ -1,10 +1,10 @@
-# s1-childhood: the Childhood app on two phones, and on a third for a child
+# s1-childhood: the Childhood app on two phones, on a third for a child, and on a fourth for a school
 
 Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, made from the contracts of the sphere, and is apart from the Grassroots App, which may stay on the phone.
 
 ## Before
 
-- Two Android phones, A and B; a third, C, for a child, if there is one.
+- Two Android phones, A and B; a third, C, for a child, and a fourth, D, for a school, if there are.
 - On each, open https://github.com/EShapiro2/GLP/releases/tag/sphere-childhood, download the .apk with the largest number, and open it.  Android asks to allow the install from the browser.
 - If a phone has an earlier file, delete the app first, on every phone of the trial: two phones with different contracts do not work together.
 - All phones have the same file.
@@ -42,13 +42,29 @@ Leave the app by the Home button before a phone is switched off.  A phone that i
 14. A: tap "Children", then "Enter", pick C's digits, and tap "Enter".  C is now in A's Children, and C's phone shows A among its Friends.
 15. C: tap A, type a message, tap "Child message".  A reads it on C's page.
 
+## A school
+
+These steps need four phones: A, a parent; B, an officer of the school; C, A's child, after step 14; and D, for the school itself, which has a phone or a computer of its own.  A and B are in each other's Contacts, after step 4.
+
+16. D: open the app, and tap "child", which also starts the phone of a school.  Pass the four lines by the sign ›.  B: tap "Contacts", and "Open place" if it is closed.  D: tap B's digits.
+17. B: tap "Organisations", then "Found".  Write a name in "organisation", what the school is for in "bylaws", and "head" in "role".  Tap "Found".  The school is now among B's Organisations.
+18. B: open the school, tap "Propose", take the line "have the names", write a name for anyone and one for friends, and tap "Propose".  Then tap "Write organisation", take the same act, which now stands first, and tap "Write organisation".  B's phone shows the name of the school.
+19. B: open the school, tap "Organisation acquaint", and pick A.  A: tap "yes".  A's Contacts show the school by its name.
+20. A: open C's page, tap "Child acquaint", and pick B.  C and B: tap "yes".  B's Contacts now show C.
+21. B: open the school, tap "Propose", take the line "admit", pick C, and tap "Propose".
+22. A: open C's page, tap "Enrol", and pick the line with the school on top and B under it.  C and B: tap "yes".  C now takes part in the school.
+
+## Quiet hours
+
+23. C: tap the round sign at the top right, then "Set", and choose from when until when.  B, if B is C's friend, writes to C in these hours: the message waits until they end.
+
 ## Apart
 
 These steps need the Internet, and two phones whose persons are friends, after step 6.
 
-16. A and B: close the app by the Home button.  Take B to another network, as the mobile network with its Wi-Fi off, out of A's Bluetooth, some 50 metres away.
-17. A and B: open the app.  A writes to B, and B reads it.  Write down how long it takes; up to a minute is no fault.
-18. B answers, and A reads it.  Then B turns Wi-Fi on again, and writes once more.
+24. A and B: close the app by the Home button.  Take B to another network, as the mobile network with its Wi-Fi off, out of A's Bluetooth, some 50 metres away.
+25. A and B: open the app.  A writes to B, and B reads it.  Write down how long it takes; up to a minute is no fault.
+26. B answers, and A reads it.  Then B turns Wi-Fi on again, and writes once more.
 
 ## What to send
 

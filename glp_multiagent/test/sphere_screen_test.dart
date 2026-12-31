@@ -174,6 +174,20 @@ void main() {
     expect(sent, ["presses(digital_children_3, [bob], ['5'])"]);
   });
 
+  testWidgets('the person reads of an app with another version of the contract',
+      (t) async {
+    final (v, _) = _view('alice', 1);
+    v.handle(fixtureTerm("names([named(carol, 'Carol')])"));
+    v.handle(fixtureTerm('other_contracts([carol])'));
+    await _pump(t, v);
+    const words = 'The app of Carol has another version of the contract. '
+        'Update both apps.';
+    expect(find.text(words), findsOneWidget);
+    v.handle(fixtureTerm('other_contracts([])'));
+    await t.pump();
+    expect(find.text(words), findsNothing);
+  });
+
   testWidgets('a question has yes and no, and its answer names it',
       (t) async {
     final (v, sent) = _view('carol', 4);
