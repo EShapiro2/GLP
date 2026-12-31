@@ -34,6 +34,7 @@ done | tee -a "$out/log.txt" || failed="$failed $t"
 # The Browser as it opens a page of the web, before the app asks for the leave to
 # show notices, since that question stays on the screen.
 run browser
+xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'process == "BrowserPage"' > "$out/browser-log.txt" 2>&1 || true
 # The app as a person has it, and then with its test.
 xcrun simctl install "$udid" "$app"
 xcrun simctl launch "$udid" "$id"

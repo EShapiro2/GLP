@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/glp_sources.dart';
 import 'package:glp_multiagent/message_picture.dart'
     show messageWith, pictureMost;
+import 'package:glp_multiagent/chess_board.dart';
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart' show messagesOf;
 import 'package:glp_multiagent/superapp_host.dart';
@@ -114,6 +115,32 @@ void main() {
     await bob.until('the message',
         () => messagesOf(bob.screen, GAtom(alice.key)).isNotEmpty);
     expect(messagesOf(bob.screen, GAtom(alice.key)).single.text, 'Hi Bob!');
+
+    // A game: a move that the rules do not have is refused with a word, and a
+    // legal one shows the same position to both.
+    await alice.press('Start',
+        with_: bob.key, values: [const GAtom('First game'), const GInt(5)]);
+    await bob.yes();
+    String? board(SpherePhone p, String title) => [
+          for (final b in p.screen.buttons)
+            if (b.title == title)
+              for (final v in b.shown)
+                if (ChessPosition.of(textOf(v.value)) != null) textOf(v.value)
+        ].firstOrNull;
+    await alice.until('her move', () => board(alice, 'Move') != null);
+    await bob.until('the game', () => board(bob, 'Resign') != null);
+    final first = board(alice, 'Move')!;
+    await alice.press('Move',
+        with_: first, values: [const ChessMove(12, 36).on(first)]);
+    await alice.until('the word', () => alice.view.notice != null);
+    expect(board(alice, 'Move'), first);
+    await alice.press('Move',
+        with_: first, values: [const ChessMove(12, 28).on(first)]);
+    await bob.until('his move', () => board(bob, 'Move') != null);
+    expect(board(bob, 'Move'), isNot(first));
+    expect(ChessPosition.of(board(bob, 'Move')!)!.cells[28], 11);
+    await alice.until('the same', () => board(alice, 'Resign') != first);
+    expect(board(alice, 'Resign'), board(bob, 'Move'));
 
     // Alice's app is closed, and opened again.
     expect(await alice.host.save(), isTrue);
