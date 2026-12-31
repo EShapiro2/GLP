@@ -214,9 +214,12 @@ class _SphereSurfaceState extends State<SphereSurface> {
           if (met.isNotEmpty) _Place(view: view, screen: s, buttons: met),
           if (rows.isNotEmpty) _heading(context, tab.name),
           if (view.child)
-            GridView.count(
-              crossAxisCount: 2,
-              childAspectRatio: 1.15,
+            GridView(
+              // A tile grows with the size of the holder's letters.
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisExtent:
+                      110 + MediaQuery.textScalerOf(context).scale(52)),
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               children: [
@@ -634,37 +637,42 @@ class _BottomState extends State<_Bottom> {
     final b = widget.ways.first;
     final free = widget.view.busy == null;
     final typed = _typed(b);
-    return Padding(
+    final large = MediaQuery.textScalerOf(context).scale(10) > 14;
+    Widget field() => TextField(
+          key: Key('field ${b.title}'),
+          controller: _text,
+          minLines: 1,
+          maxLines: 4,
+          decoration: InputDecoration(
+              hintText: typed?.name,
+              isDense: true,
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+          onChanged: (_) => setState(() {}),
+        );
+    Widget act() => FilledButton(
+        onPressed: free && _text.text.trim().isNotEmpty ? _send : null,
+        child: Text(b.title));
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      child: Row(children: [
-        if (typed != null) ...[
-          Expanded(
-            child: TextField(
-              key: Key('field ${b.title}'),
-              controller: _text,
-              minLines: 1,
-              maxLines: 4,
-              decoration: InputDecoration(
-                  hintText: typed.name,
-                  isDense: true,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12))),
-              onChanged: (_) => setState(() {}),
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-              onPressed: free && _text.text.trim().isNotEmpty ? _send : null,
-              child: Text(b.title)),
-        ] else
-          Expanded(
-              child: OutlinedButton(
-                  onPressed: free
-                      ? () => pressOne(context, widget.view, widget.ways,
-                          besides: widget.besides)
-                      : null,
-                  child: Text(b.title))),
-      ]),
+      child: typed == null
+          ? OutlinedButton(
+              onPressed: free
+                  ? () => pressOne(context, widget.view, widget.ways,
+                      besides: widget.besides)
+                  : null,
+              child: Text(b.title))
+          // With large letters the button stands below the field.
+          : large
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [field(), const SizedBox(height: 8), act()])
+              : Row(children: [
+                  Expanded(child: field()),
+                  const SizedBox(width: 8),
+                  act(),
+                ]),
     );
   }
 
