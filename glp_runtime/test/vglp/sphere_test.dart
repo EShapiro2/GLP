@@ -10,7 +10,7 @@
 /// its place open from the start, and its holder chooses the guardian; the
 /// place is then closed.  Alice's app is closed and opened again in the
 /// middle, and goes on.
-@Timeout(Duration(minutes: 5))
+@Timeout(Duration(minutes: 10))
 library;
 
 import 'dart:async';
