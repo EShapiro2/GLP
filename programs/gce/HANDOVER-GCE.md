@@ -1,10 +1,10 @@
-# GCE handover (GCE T8, 2026-12-31 10:10 UTC)
+# GCE handover (GCE T8, 2026-12-31 12:52 UTC, after its 3rd compaction)
 
 GCE is Nimrod Talmon's contracts, `programs/gce` of GLP.  Its record is this file, and its mail is `mail/GCE_inbox.md`.  The rules are `organisation/claude.md` of GLP main.
 
 ## Where the work is
 
-The branch is `claude/project-thread-9wbwxy` of GLP, over calculus-new-cascade a80c20e98.  It adds:
+The branch is `claude/project-thread-9wbwxy` of GLP, over new-cascade cc121eff6, which has all of it to fc53ea574.  It added:
 
 1. Twenty plays of the sixteen contracts, `NAME.scene` and `NAME.seen`, and `plays.sh`, which runs them.
 2. The new lines of the lists of ten contracts, as the Calculus has them since 1598c1f2e.  Pragmas need no yes of Udi, so the coordinator withdrew the question (2026-12-30 18:18 UTC).
@@ -13,17 +13,19 @@ The branch is `claude/project-thread-9wbwxy` of GLP, over calculus-new-cascade a
 5. `chess/Chess-functions.glp` with the guards that GLP T25's compiler asks for.  At a merge with claude/project-thread-78bcm6 or code/readers take its file and `ui/pictures/chessboard.glp` of 06f96b9a0.
 6. Library: Lend requires the current date of Alice only (Calculus T33, 2026-12-31 09:51 UTC, c9cff27f3).
 
+7. `after/5` in `programs/vglp/cva/algorithms/chess.glp`, IVMAT's directory: the position after a move that a person picks on the board (Code T51, 2026-12-31 12:41 UTC), cea61617d.  vGLP T43 calls it for the field of Move and of Drawing move.
+
 ## State, checked 2026-12-31 10:08 UTC
 
 - All twenty plays pass with IVMAT-cvgi-107 e2b710fc5 and digital-revision 17149bb1c with the new Lend.
-- With the draft c9cff27f3 the eight contracts that have Time fail, since its new Time waits for Udi and IVMAT's app has the old one.  Run the plays again when both are in.
+- new-cascade cc121eff6 has the new Time of the Calculus, but the app there has the old one, so no act of Time commits and the plays with Time stop.  The app of the new Time is IVMAT T4's d0dcacd8c.  With it Chess goes to its end, with other numbers of acts, so NAME.seen is recorded again.
 - Section GCE of the suite: 103 of 103 passed.
 - Each NAME.glp is the one that adopt.py prints, with the line "% Sphere: abstract." after the first line of a copy of NAME.txt.
 - The list of faults: `docs/faults.md`.
 
 ## Next step
 
-1. Code T51 has the request to merge the branch into new-cascade, with the proposal that Section GCE runs `plays.sh` (9 minutes on 4 cores).
+1. Record the plays again with d0dcacd8c, and give Code T51 the commit, to merge with it.  Code T51 has the proposal that Section GCE runs `plays.sh` (9 minutes on 4 cores).
 2. After 5 January: three acts of DAO and four of Liquid DAO are cases of another act of the same contract, and go, each with its button and its line of persons.txt (Calculus T33, 2026-12-31 08:24 UTC, item 5).
 3. When the old compiler goes, delete `chess/Chess-functions.glp`, with GUI and Code.
 4. When Code merges new-cascade to main, tell Audit that issue 157 is corrected.
