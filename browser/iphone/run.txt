@@ -13,3 +13,4 @@ Each change of this file starts a run of .github/workflows/browser-iphone.yml.
 12: 2026-12-31, probe of a friend's page, with its logs: only testAFriendsWebsite
 13: 2026-12-31, probe of a friend's page, on the image macos-15: only testAFriendsWebsite
 14: 2026-12-31, probe of a friend's page, with another look at whether the web is up: only testAFriendsWebsite
+15: 2026-12-31, probe of a friend's page, only its own logs: only testAFriendsWebsite

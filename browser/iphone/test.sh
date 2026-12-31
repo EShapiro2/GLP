@@ -59,8 +59,11 @@ cat "$out/device.txt" "$out/results.txt"
 grep -E "^Test Case.*(passed|failed)|error:" "$out/test.log" | cut -c1-300
 # Where the Browser broke, if it did.
 for f in $(ls ~/Library/Logs/DiagnosticReports/BrowserPage*.ips 2>/dev/null | head -2); do python3 crash.py "$f"; done
-[ -z "$probe" ] || xcrun simctl spawn "$id" log show --last 5m --style compact --info --predicate '(process == "BrowserPage" OR process CONTAINS "WebContent" OR eventMessage CONTAINS "browserhost.browser" OR eventMessage CONTAINS "BrowserPage") AND NOT subsystem CONTAINS "xctest"' 2>&1 |
-  cut -c12-420 | head -1500 | sed 's/^/log: /'
+if [ -n "$probe" ]; then
+  xcrun simctl spawn "$id" log show --last 5m --style compact --info --predicate '(eventMessage CONTAINS "PAGE ") OR (process CONTAINS "WebKit" AND messageType == error)' > "$out/probe.txt" 2>&1
+  grep "PAGE " "$out/probe.txt" | cut -c12-500 | head -200 | sed 's/^/log: /'
+  grep -v "PAGE " "$out/probe.txt" | cut -c12-420 | head -200 | sed 's/^/log: /'
+fi
 for f in "$out"/*.png; do
   sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1
   echo "picture out/$(basename "${f%.png}").jpg $(base64 -i "${f%.png}.jpg" | tr -d '\n')"

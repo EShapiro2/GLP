@@ -506,7 +506,11 @@ class SphereView extends ChangeNotifier {
       case GStruct(functor: 'other_contracts', args: [final ks]):
         others = [for (final k in _items(ks)) textOf(k)];
       case GStruct(functor: 'no_value', args: [_, final x]):
-        notice = word('no value').replaceFirst('...', textOf(x));
+        // `Word no value next: ...` is a sentence of the app for the variable X.
+        final own = 'no value ${textOf(x)}';
+        notice = word(own) == own
+            ? word('no value').replaceFirst('...', textOf(x))
+            : word(own);
         _answered();
       case final GStruct s when s.functor == 'screens' && s.args.length == 1:
         if (s.args.single case final GStruct screen) {
