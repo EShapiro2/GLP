@@ -885,13 +885,17 @@ class Mapping:
         for c in todo:
             _, first, near, _, entries = g.read_sas(self.w, c)
             up = [p for p in near if p not in g.supers(c, first)]
-            own = {e['name']: e for e in entries if e['kind'] in ('act', 'cite')}
+            own = [e for e in entries if e['kind'] in ('act', 'cite')]
             rows = []
             for k, d in enumerate(of(c), 1):
                 # An act that the contract inherits has no place of the contract in its label, and may have the name of one that it writes.
-                e, froms = own.get(d['name']) if any(x.startswith(c + ':') for x in parts(d)) else None, []
+                # A contract may cite two acts of one name, of two contracts: each is that of the place that its label has.
+                e, froms = None, []
+                if any(x.startswith(c + ':') for x in parts(d)):
+                    named = [x for x in own if x['name'] == d['name']]
+                    e = next((x for x in named if x['kind'] == 'cite' and x['target'] in parts(d)), None) or next((x for x in named if x['kind'] == 'act'), None) or (named or [None])[-1]
                 if e is None:
-                    froms = [(p, j) for p in up for j, x in enumerate(of(p), 1) if x['name'] == d['name'] and parts(x) & parts(d)]
+                    froms = [(p, j) for p in up for j, x in enumerate(of(p), 1) if x['name'] == d['name'] and parts(x) <= parts(d)]
                 elif e['kind'] == 'cite':
                     p = e['target'].rsplit(':', 1)[0]
                     froms = [(p, j) for j, x in enumerate(of(p), 1) if e['target'] in parts(x) and x['name'] == (e.get('tname') or x['name'])]

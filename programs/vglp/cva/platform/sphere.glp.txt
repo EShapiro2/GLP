@@ -1,0 +1,142 @@
+
+%% ============================================================================
+%% The program of a sphere on a phone: the phone of phone.glp.txt, joined to the network, the person, the clock and the phones that are near.
+%% ============================================================================
+%% The first act of the person: the key of the agent of the phone, and whether it is the person, or another agent, as a child.
+Sphere_start ::= sphere(Key, Kind).
+%% The acts after it.  chooses(Q): the holder of a new phone chooses the person of the key Q, who then may create the agent of the phone.  refresh: the runtime started the program again, or the screen is empty.
+Sphere_act   ::= Tap ; chooses(Key) ; open_place ; close_place ; refresh.
+Sphere_in    ::= [] ; [Sphere_start | Stream(Sphere_act)].
+%% The program tells the person what the app shows, the key and the kind of the agent, whether the place is open, and whom the holder of a new phone chose.
+Place_is     ::= open ; closed.
+Told         ::= Deed_a ; me(Key, Kind) ; place(Place_is) ; chose(Key).
+%% What the phones send each other: a message of an agent, and the key of a new phone, to the person whom its holder chose.
+Talk         ::= agent(Wire) ; new_phone(Key).
+
+%% Every agent has the same first goal, with the channel of the person and that of the network.  The output leaves by send_to_user and send_to_net.
+exported procedure agent(Channel(Sphere_in, Stream(Constant))?, Channel(Stream(NetMsg(Talk)), Stream(NetMsg(Talk)))?).
+agent(ch(In, []), ch(N, [])) :- self_key(_), sphere_starts(In?, N?).
+procedure sphere_starts(Sphere_in?, Stream(NetMsg(Talk))?).
+sphere_starts([], _).
+sphere_starts([sphere(Me, Kd)|As], N) :- ground(Me?), ground(Kd?) |
+    declare(trust(pan, closed)), declare(trust(lan, closed)), declare(nearby(pan, Pan)), declare(nearby(lan, Lan)),
+    near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X1),
+    now(T), Sd := T? mod 1000003, clock(X2, Rs), first_place(Kd?, As?, A1),
+    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), talks_in(N?, I1, X4), merge(X1?, X2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Xs),
+    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, Ds, _), talks_out(O2?, O3), merge(O1?, O3?, O4), to_peers(O4?, [], Out), send_to_net(Out?),
+    deeds_shown(Ds?, Kd?, L2), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
+%% A new phone has its place open, until its holder chooses a person.
+procedure first_place(Kind?, Stream(Sphere_act)?, Stream(Sphere_act)).
+first_place(is_person, As, As?).
+first_place(K, As, [open_place|As?]) :- K? =?\= is_person | true.
+
+%% --- The phones that are near -----------------------------------------------
+%% The networking layer tells which phones are near by Bluetooth, pan, and which on the local network, lan.  A phone that is near by one of them, or by both, meets the phone of the person.
+Near         ::= near(ProximityUnderlay, Key).
+Nears        ::= [] ; [Near | Nears].
+Near_is      ::= comes(Near) ; goes(Near).
+procedure near_on(ProximityUnderlay?, Stream(Presence)?, Stream(Near_is)).
+near_on(_, [], []).
+near_on(U, [seen(K)|Ps], [comes(near(U?, K?))|Ns?]) :- ground(U?) | near_on(U?, Ps?, Ns).
+near_on(U, [gone(K)|Ps], [goes(near(U?, K?))|Ns?]) :- ground(U?) | near_on(U?, Ps?, Ns).
+procedure near_events(Stream(Near_is)?, Nears?, Stream(Event)).
+near_events([], _, []).
+near_events([comes(near(U, K))|Ns], Nr, Xs?) :- ground(U?), ground(K?), ground(Nr?) | is_near(Nr?, K?, A), near_comes(A?, K?, X1?, Xs), near_goes(Nr?, near(U?, K?), N1), near_events(Ns?, [near(U?, K?)|N1?], X1).
+near_events([goes(near(U, K))|Ns], Nr, Xs?) :- ground(U?), ground(K?), ground(Nr?) | near_goes(Nr?, near(U?, K?), N1), nears_twice(N1?, N2, N3), is_near(Nr?, K?, A), is_near(N2?, K?, B), near_parts(A?, B?, K?, X1?, Xs), near_events(Ns?, N3?, X1).
+procedure nears_twice(Nears?, Nears, Nears).
+nears_twice(N, N?, N?) :- ground(N?) | true.
+procedure is_near(Nears?, Key?, YesNo).
+is_near([], _, no).
+is_near([near(_, K)|_], Q, yes) :- K? =?= Q? | true.
+is_near([_|Ns], Q, A?) :- otherwise | is_near(Ns?, Q?, A).
+procedure near_goes(Nears?, Near?, Nears).
+near_goes([], _, []).
+near_goes([N|Ns], M, Ns?) :- N? =?= M? | true.
+near_goes([N|Ns], M, [N?|Rs?]) :- otherwise | near_goes(Ns?, M?, Rs).
+procedure near_comes(YesNo?, Key?, Stream(Event)?, Stream(Event)).
+near_comes(yes, _, Xs, Xs?).
+near_comes(no, K, Xs, [meets(K?)|Xs?]).
+%% It was near, and is near no more.
+procedure near_parts(YesNo?, YesNo?, Key?, Stream(Event)?, Stream(Event)).
+near_parts(yes, no, K, Xs, [parts(K?)|Xs?]).
+near_parts(_, _, _, Xs, Xs?) :- otherwise | true.
+
+%% --- The clock --------------------------------------------------------------
+%% The app and the machine of the agent read each minute.  A minute in which the phone slept is not told.
+procedure clock(Stream(Event), Shown_s).
+clock(Xs?, Rs?) :- now(T), M := T? // 60000, clock_at(M?, Xs, Rs).
+procedure clock_at(Integer?, Stream(Event), Shown_s).
+clock_at(M, [minute(M?)|Xs?], [R?|Rs?]) :- integer(M?) | as_shown([upto(time, [], M?)], R), U := (M? + 1) * 60000, clock_next(U?, Xs, Rs).
+procedure clock_next(Number?, Stream(Event), Shown_s).
+clock_next(U, Xs?, Rs?) :- wait_until(U?) | clock(Xs, Rs).
+
+%% --- The acts of the person -------------------------------------------------
+%% sphere_acts(As, Me, Kind, Xs, Ls, Os): the events of the app, what the person is told, and the messages.  A phone is chosen for once, so the kind is then that of a person.
+Telling      ::= tell(Told) ; again.
+procedure sphere_acts(Stream(Sphere_act)?, Key?, Kind?, Stream(Event), Stream(Telling), Stream(NetMsg(Talk))).
+sphere_acts([], _, _, [], [], []).
+sphere_acts([refresh|As], Me, Kd, Xs?, [again|Ls?], Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([open_place|As], Me, Kd, Xs?, [tell(place(open))|Ls?], Os?) :- declare(trust(pan, open)), declare(trust(lan, open)), sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([close_place|As], Me, Kd, Xs?, [tell(place(closed))|Ls?], Os?) :- declare(trust(pan, closed)), declare(trust(lan, closed)), sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([chooses(_)|As], Me, is_person, Xs?, Ls?, Os?) :- sphere_acts(As?, Me?, is_person, Xs, Ls, Os).
+sphere_acts([chooses(Q)|As], Me, Kd, Xs?, [tell(chose(Q?))|Ls?], [msg(Q?, new_phone(Me?))|Os?]) :- Kd? =?\= is_person, ground(Q?), ground(Me?) | sphere_acts([close_place|As?], Me?, is_person, Xs, Ls, Os).
+sphere_acts([names(Q, N)|As], Me, Kd, [taps(names(Q?, N?))|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([undertakes|As], Me, Kd, [taps(undertakes)|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([presses(N, Vs, Fs)|As], Me, Kd, [taps(presses(N?, Vs?, Fs?))|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([cancels(I)|As], Me, Kd, [taps(cancels(I?))|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([answers(Q, B)|As], Me, Kd, [taps(answers(Q?, B?))|Xs?], Ls?, Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+
+%% --- The network ------------------------------------------------------------
+%% Each message of an agent goes by Cold-call to the agent that it names.  The networking layer has a session with a phone that is not near, or whose place is closed, only if the program declared its key.
+procedure talks_in(Stream(NetMsg(Talk))?, Nets, Stream(Event)).
+talks_in([], [], []).
+talks_in([msg(Q, agent(W))|Ms], [msg(Q?, W?)|Ns?], Xs?) :- talks_in(Ms?, Ns, Xs).
+talks_in([msg(_, new_phone(K))|Ms], Ns?, [key(K?)|Xs?]) :- talks_in(Ms?, Ns, Xs).
+procedure talks_out(Nets?, Stream(NetMsg(Talk))).
+talks_out([], []).
+talks_out([msg(Q, W)|Ns], [msg(Q?, agent(W?))|Ms?]) :- string(Q?) | talks_out(Ns?, Ms).
+Keys_s       ::= [] ; [Key | Keys_s].
+procedure to_peers(Stream(NetMsg(Talk))?, Keys_s?, Stream(NetMsg(Talk))).
+to_peers([], _, []).
+to_peers([msg(Q, T)|Ms], Ks, [msg(Q?, T?)|Ns?]) :- ground(Q?), ground(Ks?) | peer_there(Ks?, Q?, A), peer_with(A?, Q?, Ks?, K1), to_peers(Ms?, K1?, Ns).
+procedure peer_there(Keys_s?, Key?, YesNo).
+peer_there([], _, no).
+peer_there([K|_], Q, yes) :- K? =?= Q? | true.
+peer_there([_|Ks], Q, A?) :- otherwise | peer_there(Ks?, Q?, A).
+procedure peer_with(YesNo?, Key?, Keys_s?, Keys_s).
+peer_with(yes, _, Ks, Ks?).
+peer_with(no, Q, Ks, [Q?|Ks?]) :- ground(Q?) | declare(peer(Q?)).
+
+%% --- What the person is told ------------------------------------------------
+%% The answers to the questions of the agent are for the agent.  An agent that is not the person undertakes nothing, so its holder is asked for nothing.
+procedure deeds_shown(Deeds_a?, Kind?, Stream(Telling)).
+deeds_shown([], _, []).
+deeds_shown([requests(_)|Ds], Kd, Ls?) :- deeds_shown(Ds?, Kd?, Ls).
+deeds_shown([approves(_, _)|Ds], Kd, Ls?) :- deeds_shown(Ds?, Kd?, Ls).
+deeds_shown([asks_to_undertake(_)|Ds], Kd, Ls?) :- Kd? =?\= is_person | deeds_shown(Ds?, Kd?, Ls).
+deeds_shown([asks_to_undertake(Ts)|Ds], is_person, [tell(asks_to_undertake(Ts?))|Ls?]) :- deeds_shown(Ds?, is_person, Ls).
+deeds_shown([look(S, W)|Ds], Kd, [tell(look(S?, W?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
+deeds_shown([name_taken(N)|Ds], Kd, [tell(name_taken(N?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
+deeds_shown([no_value(N, X)|Ds], Kd, [tell(no_value(N?, X?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
+deeds_shown([starts(K, N)|Ds], Kd, [tell(starts(K?, N?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
+deeds_shown([screens(S)|Ds], Kd, [tell(screens(S?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
+%% last(Me, Look, Place, Chosen, Texts, Screen): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
+Tolds        ::= [] ; [Told | Tolds].
+Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds).
+procedure tells_person(Stream(Telling)?, Last?, Stream(Told)).
+tells_person([], _, []).
+tells_person([again|Ls], L, Us?) :- ground(L?) | told_again(L?, U1?, Us), tells_person(Ls?, L?, U1).
+tells_person([tell(T)|Ls], L, [T?|Us?]) :- ground(T?) | told_last(T?, L?, L1), tells_person(Ls?, L1?, Us).
+procedure told_last(Told?, Last?, Last).
+told_last(look(S, W), last(M, _, P, C, X, Sc), last(M?, [look(S?, W?)], P?, C?, X?, Sc?)).
+told_last(place(P), last(M, K, _, C, X, Sc), last(M?, K?, P?, C?, X?, Sc?)).
+told_last(chose(Q), last(M, K, P, _, X, Sc), last(M?, K?, P?, [chose(Q?)], X?, Sc?)).
+told_last(asks_to_undertake(Ts), last(M, K, P, C, _, Sc), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], Sc?)).
+told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, _), last(M?, K?, P?, C?, [], [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
+told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, _), last(M?, K?, P?, C?, X?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
+told_last(_, L, L?) :- otherwise | true.
+procedure told_again(Last?, Stream(Told)?, Stream(Told)).
+told_again(last(M, K, P, C, X, Sc), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(Sc?, Us?, U4).
+procedure tolds_before(Tolds?, Stream(Told)?, Stream(Told)).
+tolds_before([], Us, Us?).
+tolds_before([T|Ts], Us, [T?|Vs?]) :- tolds_before(Ts?, Us?, Vs).
