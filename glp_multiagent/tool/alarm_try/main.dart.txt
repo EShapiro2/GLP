@@ -1,0 +1,27 @@
+// The app of the test of the phone's clock (run.sh): it sets the alarms of its
+// first start, and says what the phone keeps.
+import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import 'phone_clock.dart';
+
+const _times = String.fromEnvironment('TIMES');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ColoredBox(color: Colors.white));
+  try {
+    final notices = FlutterLocalNotificationsPlugin();
+    await notices.initialize(const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    final clock = phoneClock('Childhood');
+    final times = {for (final t in _times.split(',')) ?dayTimeOf(t)};
+    // One alarm more, taken off again.
+    await clock.keep({...times, 1});
+    await clock.keep(times);
+    final kept = await notices.pendingNotificationRequests();
+    debugPrint('ALARMTRY kept ${[for (final n in kept) n.body]}');
+  } catch (e, s) {
+    debugPrint('ALARMTRY error $e $s');
+  }
+}

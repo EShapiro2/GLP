@@ -48,6 +48,13 @@
     <!-- Notifications (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The alarms that a person sets in the app (lib/sphere_alarms.dart): at
+         their time, and again after the phone started anew. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Foreground service keeping the transport process unfrozen while
          backgrounded / screen-off. Without it, cached-app freezing stops the
          Dart VM: ANNOUNCEs go silent, scan results stop being processed, and
@@ -114,6 +121,19 @@
             android:name="com.example.grassroots_networking.TransportForegroundService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
         <!-- Geofence transitions are delivered to this receiver through the
              PendingIntent the plugin registers with GeofencingClient. Not
              exported: only the platform's own geofencing service targets it. -->

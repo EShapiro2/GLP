@@ -16,6 +16,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'phone_clock.dart' show dayTimeOf, dayTimeText;
 import 'sphere_host.dart';
 import 'ui_runtime/term.dart';
 
@@ -681,6 +682,10 @@ class _BottomState extends State<_Bottom> {
           controller: _text,
           minLines: 1,
           maxLines: 4,
+          readOnly: typed != null && _isTime(typed),
+          onTap: typed != null && _isTime(typed)
+              ? () => _pickTime(context, _text, () => setState(() {}))
+              : null,
           decoration: InputDecoration(
               hintText: typed?.name,
               isDense: true,
@@ -728,10 +733,29 @@ class _BottomState extends State<_Bottom> {
 SphereField? _typed(SphereButton b) => switch (b.fields) {
       [final f]
           when f.from == 'value' &&
-              (f.type == 'message' || f.name == 'name' || f.name == 'text') =>
+              (f.type == 'message' ||
+                  f.name == 'name' ||
+                  f.name == 'text' ||
+                  _isTime(f)) =>
         f,
       _ => null,
     };
+
+/// Whether [f] is a time of day, which the person picks and does not type.
+bool _isTime(SphereField f) =>
+    f.type.replaceAll('_', ' ') == 'time of day';
+
+/// Puts in [text] the time of day that the person picks, as `07:00`.
+Future<void> _pickTime(BuildContext context, TextEditingController text,
+    VoidCallback then) async {
+  final now = dayTimeOf(text.text) ?? 7 * 60;
+  final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: now ~/ 60, minute: now % 60));
+  if (t == null || !context.mounted) return;
+  text.text = dayTimeText(t.hour, t.minute);
+  then();
+}
 
 /// The page of a person or a thing: the messages, and each button that names
 /// it.
@@ -1074,7 +1098,12 @@ class _FormState extends State<_Form> {
                 TextField(
                   key: Key('field ${f.name}'),
                   controller: _texts[i],
-                  autofocus: b.fields.length == 1,
+                  autofocus: b.fields.length == 1 && !_isTime(f),
+                  readOnly: _isTime(f),
+                  onTap: _isTime(f)
+                      ? () => _pickTime(
+                          context, _texts[i], () => setState(() {}))
+                      : null,
                   decoration: InputDecoration(
                       isDense: true,
                       border: OutlineInputBorder(
