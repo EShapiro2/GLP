@@ -23,8 +23,8 @@ double noise(Int16List a, Int16List b) {
   return 10 * log(signal / wrong) / ln10;
 }
 
-List<Uint8List> cut(Int16List samples) {
-  final parts = <Uint8List>[], out = VoiceOut(parts.add);
+List<Uint8List> cut(Int16List samples, {bool Function()? slow}) {
+  final parts = <Uint8List>[], out = VoiceOut(parts.add, slow: slow);
   final bytes = samples.buffer.asUint8List();
   // In pieces of an odd length, as a microphone may give.
   for (var i = 0; i < bytes.length; i += 777) {
@@ -48,6 +48,32 @@ void main() {
     final some = Int16List.fromList(heard.sublist(voicePart));
     expect(noise(Int16List.sublistView(said, voicePart, heard.length), some),
         greaterThan(25));
+  });
+
+  test('over Bluetooth half as many parts, and a voice that changes its way', () {
+    final said = tone(20), slow = cut(said, slow: () => true);
+    expect(slow, hasLength(10));
+    expect(slow.every((p) => p.length == 246), isTrue);
+    var asked = 0;
+    // Eight parts of 30 ms by Bluetooth, and then by an IP network.
+    final both = cut(said, slow: () => asked++ < 4);
+    expect(both, hasLength(4 + 12));
+    for (final parts in [slow, both]) {
+      final into = VoiceIn(), heard = <int>[];
+      for (final p in parts) {
+        into.add(p);
+        if (into.waits >= VoiceIn.held || heard.isNotEmpty) {
+          heard.addAll(into.next());
+          if (p[0] != parts.last[0] || parts == slow) heard.addAll(into.next());
+        }
+      }
+      // The filter and the middles make it four samples late.
+      final some = Int16List.fromList(heard.sublist(voicePart, 7 * voicePart));
+      expect(
+          noise(Int16List.sublistView(said, voicePart - 4, 7 * voicePart - 4),
+              some),
+          greaterThan(20));
+    }
   });
 
   test('parts in another order are played in their own, one lost is softened',

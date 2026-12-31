@@ -65,7 +65,7 @@ class _Link implements LiveLink {
   @override
   set onLiveReceived(void Function(String, Uint8List)? f) => to = f;
   @override
-  bool carriesPictures(String key) => air.wide;
+  bool overIp(String key) => air.wide;
 }
 
 class _Devices implements CallDevices {
