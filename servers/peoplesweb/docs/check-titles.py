@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 SITE = sys.argv[1] if len(sys.argv) > 1 else 'https://peoplesweb.org/next/'
 ARXIV_TITLE = {'TGLP'}
+# By Anonymous on the site, and its PDF names its author: it stays so until Udi answers, after 2027-01-04 (the coordinator, 2026-12-31 11:57 UTC).
+WAITS = {'GAI'}
 
 
 def get(path):
@@ -67,7 +69,7 @@ with ThreadPoolExecutor(8) as ex:
             for a, v in by.get(t, {}).items():
                 hidden = re.search(r'anonymous (author|submission|institution|affiliation)', page, re.I)
                 named = a not in ('', 'Anonymous')
-                if 'arxiv' in v:
+                if 'arxiv' in v or p in WAITS:
                     continue
                 if (named and hidden) or (named and any(plain(n.split()[-1]) not in plain(page) for n in re.split(r', | and ', a))) or (not named and re.search(r'^\W*(ehud|nimrod|idit)\b', page[:600], re.I | re.M)):
                     bad += 1
