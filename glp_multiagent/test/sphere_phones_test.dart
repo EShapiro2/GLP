@@ -4,10 +4,11 @@
 /// buttons that the screens offer.  Each undertakes the contract; they open
 /// their places and meet; they acquaint and befriend; one sends the other a
 /// message, and one with a picture; and an app that is closed and opened again has the same screen and
-/// goes on.
+/// goes on.  A person founds a school, and enrols a child.
 @Timeout(Duration(minutes: 5))
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -110,8 +111,8 @@ void main() {
 
     await alice
         .press('Message', with_: bob.key, values: [const GAtom('Hi Bob!')]);
-    await bob.until(
-        'the message', () => messagesOf(bob.screen, GAtom(alice.key)).isNotEmpty);
+    await bob.until('the message',
+        () => messagesOf(bob.screen, GAtom(alice.key)).isNotEmpty);
     expect(messagesOf(bob.screen, GAtom(alice.key)).single.text, 'Hi Bob!');
 
     // Alice's app is closed, and opened again.
@@ -125,8 +126,7 @@ void main() {
     await alice.until('the screen again', () => alice.view.screen != null);
     expect([for (final b in alice.screen.buttons) SphereView.keyOf(b)], before);
     expect(alice.view.placeOpen, isTrue);
-    await alice
-        .press('Message', with_: bob.key, values: [GAtom(picture)]);
+    await alice.press('Message', with_: bob.key, values: [GAtom(picture)]);
     await bob.until('the second message',
         () => messagesOf(bob.screen, GAtom(alice.key)).length == 2);
     expect(messagesOf(bob.screen, GAtom(alice.key)).last.text, picture);
@@ -149,8 +149,7 @@ void main() {
     await alice.press('Post own', with_: 'Chat', values: [const GAtom('Mine')]);
     await bob.press('Post', with_: 'Chat', values: [const GAtom('Yours')]);
     for (final p in [alice, bob]) {
-      await p.until(
-          'both posts', () => messagesOf(p.screen, chat).length == 2);
+      await p.until('both posts', () => messagesOf(p.screen, chat).length == 2);
       expect([for (final m in messagesOf(p.screen, chat)) m.text],
           unorderedEquals(['Mine', 'Yours']));
     }
@@ -165,7 +164,9 @@ void main() {
     final alice = phone('alice2', of(generateKeyPair()));
     final carolKeys = generateKeyPair();
     var carol = phone('carol', of(carolKeys), isOperated);
-    await Future.wait([for (final p in [alice, carol]) p.host.start()]);
+    await Future.wait([
+      for (final p in [alice, carol]) p.host.start()
+    ]);
     await alice.until('the screen', () => alice.view.screen != null);
     await alice.view.undertake();
     await alice.until('undertaken', () => alice.screen.undertaken);
@@ -174,7 +175,8 @@ void main() {
     expect(carol.view.placeOpen, isTrue);
 
     await alice.view.place(open: true);
-    await carol.until('Alice near', () => carol.screen.near.contains(alice.key));
+    await carol.until(
+        'Alice near', () => carol.screen.near.contains(alice.key));
     await carol.view.choose(alice.key);
     await alice.until(
         'the new phone', () => alice.screen.newPhones.contains(carol.key));
@@ -207,4 +209,117 @@ void main() {
     alice.host.dispose();
     carol.host.dispose();
   });
+
+  // The steps are those of a guardian, a pupil and an officer of a school; the
+  // terms are those of the forms (sphere_form_test.dart).
+  test(
+      'a person founds a school, names it, and enrols a child, and the child '
+      'sets quiet hours', () async {
+    final alice = phone('alice2', _keys()), bob = phone('bob2', _keys());
+    final wendy = phone('wendy2', _keys(), isOperated),
+        school = phone('school', _keys(), isOperated);
+    final all = [alice, bob, wendy, school];
+    for (final p in all) {
+      await p.host.start();
+      await p.until('the screen', () => p.view.screen != null);
+      // Each person says yes to each question.
+      final asked = <String>{};
+      p.view.addListener(() {
+        for (final q in p.screen.questions) {
+          if (asked.add(formatTerm(q.asked))) {
+            Timer.run(() => p.view.answer(q, true));
+          }
+        }
+      });
+    }
+    for (final p in [alice, bob]) {
+      await p.view.undertake();
+      await p.until('undertaken', () => p.screen.undertaken);
+      await p.view.place(open: true);
+    }
+    await alice.until('Bob near', () => alice.screen.near.contains(bob.key));
+    await alice.press('Acquaint', values: [GAtom(bob.key)]);
+    await alice.until('contact', () => alice.has('Contacts', bob.key));
+    for (final (ward, guardian) in [(wendy, alice), (school, bob)]) {
+      await ward.until(
+          'the guardian', () => ward.screen.near.contains(guardian.key));
+      await ward.view.choose(guardian.key);
+      await guardian.until('the key of the ward',
+          () => guardian.screen.newPhones.contains(ward.key));
+    }
+    await alice.press('Enter', values: [GAtom(wendy.key)]);
+    await alice.until('the child', () => alice.has('Children', wendy.key));
+
+    await bob.press('Found', values: [
+      const GAtom('The School'),
+      officerBylaws('to teach'),
+      const GAtom('head'),
+    ]);
+    // The button that shows each of [those].
+    Future<void> among(
+        SpherePhone p, String title, List<SpherePhone> those) async {
+      SphereButton? b() => p.screen.buttons
+          .where((b) =>
+              b.title == title &&
+              those.every((q) => b.shown.any((v) => textOf(v.value) == q.key)))
+          .firstOrNull;
+      await p.until('the button $title', () => b() != null);
+      await p.view.press(b()!, const []);
+    }
+
+    // An officer proposes an act, and then takes it: the form offers the same
+    // motion again.
+    Future<void> motion(String title, String name, List<GTerm> values) async {
+      await bob.until('the motion $name',
+          () => bob.screen.motions.any((m) => m.name == name));
+      final t = motionTerm(
+          bob.screen.motions.firstWhere((m) => m.name == name), values);
+      await bob.press('Propose', with_: school.key, values: [t]);
+      expect(formatTerm(bob.view.standing.first), formatTerm(t));
+      await school.until(
+          'the proposal',
+          () => school.screen.standing
+              .any((s) => formatTerm(s) == formatTerm(t)));
+      if (title.isNotEmpty) {
+        await bob
+            .press(title, with_: school.key, values: [bob.view.standing.first]);
+      }
+    }
+
+    await motion('Write organisation', 'to_have_names',
+        const [GAtom('The School'), GAtom('Our School')]);
+    Future<void> named(SpherePhone p) => p.until('the name of the school',
+        () => p.view.show(GAtom(school.key)).contains('School'));
+    await named(bob);
+    await among(bob, 'Organisation acquaint', [school, alice]);
+    await named(alice);
+
+    await among(alice, 'Child acquaint', [wendy, bob]);
+    await bob.until('Wendy', () => bob.has('Contacts', wendy.key));
+    await motion('', 'to_admit', [GAtom(wendy.key)]);
+    await among(alice, 'Enrol', [wendy, bob, school]);
+    await wendy.until(
+        'the school', () => wendy.has('Takes part in', school.key));
+    await named(wendy);
+
+    final hours = hoursTerm(20 * 60, 7 * 60);
+    await wendy.press('Set', values: [hours]);
+    await wendy.until(
+        'the quiet hours',
+        () => wendy.screen.lists.any((l) =>
+            l.name == 'Quiet hours' &&
+            l.rows.any((r) => r.any((w) =>
+                w.value != null &&
+                wendy.view.show(w.value!) == '20:00 – 07:00'))));
+    for (final p in all) {
+      expect(p.errors, isEmpty);
+      expect(p.view.notice, isNull);
+      p.host.dispose();
+    }
+  });
+}
+
+AirKeyPair _keys() {
+  final k = generateKeyPair();
+  return (pub: k.pub, priv: k.priv);
 }

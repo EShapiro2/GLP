@@ -27,6 +27,7 @@ dependencies:
     path: ../networking/glue
   redux: ^5.0.0
   cryptography: ^2.7.0
+  crypto: ^3.0.0
   sodium_libs: ^3.4.0
   # The layer's core, whose diagnostics a debuggable build reports through its
   # assignable debugPrint, and the native strings the device's model is read

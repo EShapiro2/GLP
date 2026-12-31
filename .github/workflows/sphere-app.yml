@@ -84,6 +84,9 @@ jobs:
           signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           "$signer" verify --print-certs glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk | tee signature.txt
           [ -z "$HAS_KEY" ] || grep -q "CN=Grassroots Sphere Apps" signature.txt
+          # The app opens the Browser alone of its own key.
+          "$signer" verify --print-certs browser/app/build/outputs/apk/release/app-release.apk | grep SHA-256 | head -1 > browser.txt; [ -s browser.txt ]
+          grep -qF "$(grep -o '[0-9a-f]\{64\}' browser.txt)" signature.txt
       - name: The prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -96,11 +99,23 @@ jobs:
         run: |
           f="$SPHERE-${{ github.run_number }}.apk"
           cp glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk "$f"
-          gh release upload "sphere-$SPHERE" "$f" --clobber
+          cp browser/app/build/outputs/apk/release/app-release.apk "browser-${{ github.run_number }}.apk"
+          gh release upload "sphere-$SPHERE" "$f" "browser-${{ github.run_number }}.apk" --clobber
+      # The app with the test of the Browser in the place of its program.
+      - name: The test of the Browser
+        if: steps.build.outputs.built == 'yes'
+        run: |
+          export ORG_GRADLE_PROJECT_glpKeystore="$HOME/.android/debug.keystore" ORG_GRADLE_PROJECT_glpAppId="com.eshapiro.sphere.$SPHERE"
+          cd glp_multiagent
+          flutter build apk --profile --target-platform android-x64 -t integration_test/browser_test.dart --build-number="${{ github.run_number }}"
+          cp build/app/outputs/flutter-apk/app-profile.apk ../browsertest.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: ${{ env.SPHERE }}-*.apk
+          path: |
+            ${{ env.SPHERE }}-*.apk
+            browser-*.apk
+            browsertest.apk
           retention-days: 3
           if-no-files-found: ignore
       - name: The log of a build that failed
@@ -137,7 +152,7 @@ jobs:
           profile: pixel_6
           # The runner gives each line to a shell of its own.
           script: |
-            bash -o pipefail -c 'bash phones/tools/try-sphere.sh "$SPHERE"-*.apk "com.eshapiro.sphere.$SPHERE" trial 2>&1 | tee try.txt' && echo "RESULT: passed" > RESULT || echo "RESULT: failed" > RESULT
+            bash -o pipefail -c 'bash phones/tools/try-sphere.sh "$SPHERE"-*.apk "com.eshapiro.sphere.$SPHERE" trial browser-*.apk browsertest.apk 2>&1 | tee try.txt' && echo "RESULT: passed" > RESULT || echo "RESULT: failed" > RESULT
       - name: The result
         if: always()
         env:
