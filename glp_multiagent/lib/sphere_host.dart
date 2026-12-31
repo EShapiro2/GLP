@@ -28,6 +28,8 @@ import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:glp_runtime/runtime/terms.dart' as rt;
 
 import 'isolate_protocol.dart' show runtimeTermOf, screenTermOf;
+import 'message_picture.dart' as pictures;
+import 'message_picture.dart' show lineOf;
 import 'superapp_host.dart';
 import 'ui_runtime/manifest.dart';
 import 'ui_runtime/term.dart';
@@ -245,9 +247,13 @@ class SphereView extends ChangeNotifier {
 
   /// The sphere's own file, whose words the app shows.
   final SphereFile sphere;
+
+  /// Has the person take or choose a picture for a message.
+  final Future<Uint8List?> Function({required bool camera}) pickPicture;
   SphereView(
       {required this.me,
       required this.send,
+      this.pickPicture = pictures.pickPicture,
       this.sphere = const SphereFile()});
 
   /// A word of the app itself, by its key.
@@ -406,7 +412,7 @@ class SphereView extends ChangeNotifier {
 
   /// The first digits of a key, by which two persons know their phones.
   static String digits(String t) =>
-      isKey(t) ? '${t.substring(0, 4)} ${t.substring(4, 8)}' : t;
+      isKey(t) ? '${t.substring(0, 4)} ${t.substring(4, 8)}' : lineOf(t);
 
   /// Whether the owner of the phone is a child, a ward whom another operates,
   /// by the words of the state.
@@ -516,6 +522,10 @@ class SphereFile {
     'no value': 'There is no value for ... now.',
     'no microphone': 'The phone gave no microphone, so nobody hears you.',
     'no camera': 'The phone gave no camera.',
+    'picture': 'Picture',
+    'take picture': 'Take a picture',
+    'choose picture': 'Choose a picture',
+    'no picture': 'The phone gave no picture.',
   };
 
   bool get hasOwnPage => me.isNotEmpty || on.containsKey('me');
