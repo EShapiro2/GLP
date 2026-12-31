@@ -186,7 +186,10 @@ class _SphereAppState extends State<SphereApp> {
       view.addListener(first);
       void open(String key) =>
           _navigator.currentState?.push(pageOf(view, _file, key));
-      await SphereBrowser(view, _file, () => _navigator.currentContext).start();
+      if (await SphereBrowser(view, _file, () => _navigator.currentContext)
+          .start()) {
+        _note('the Browser is there');
+      }
       final notices = SphereNotices(_file, open);
       view.onSounds = (key) => notices.sound(key).catchError(_caught);
       // The state is saved when the app goes to the background, and at no

@@ -24,12 +24,13 @@ class SphereBrowser {
   final BuildContext? Function() _context;
   SphereBrowser(this._view, this._file, this._context);
 
-  /// Joins the Browser to the view, where the phone has it.
-  Future<void> start() async {
+  /// Joins the Browser to the view, where the phone has it, and gives whether
+  /// it does.
+  Future<bool> start() async {
     try {
-      if (await channel.invokeMethod<bool>('installed') != true) return;
+      if (await channel.invokeMethod<bool>('installed') != true) return false;
     } on MissingPluginException {
-      return;
+      return false;
     }
     channel.setMethodCallHandler((call) async {
       if (call.method != 'ended') return;
@@ -43,6 +44,7 @@ class SphereBrowser {
     await channel.invokeMethod<void>('sites', _view.pages);
     _view.openPage = _open;
     _view.pagesReady();
+    return true;
   }
 
   List<SphereButton> _ways(String? title) => [

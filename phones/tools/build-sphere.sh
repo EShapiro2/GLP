@@ -7,7 +7,7 @@
 # compiles it into app.program beside it (glp_runtime/bin/compile_program.dart),
 # stages it (glp_multiagent/tool/sync_glp_assets.sh --sphere) and builds
 # lib/main_sphere.dart in profile mode, the .apk signed with the debug key of
-# the machine; the simulator takes debug mode alone.  The app has an id and a name of its own, so that it stands beside
+# the machine, and beside it the Browser, a separate app; the simulator takes debug mode alone.  The app has an id and a name of its own, so that it stands beside
 # the Grassroots App.  The last line it prints is the path of the file.
 # GitHub runs it (.github/workflows/sphere-app.yml); it installs nothing.
 set -euo pipefail
@@ -31,7 +31,10 @@ R=android/app/src/profile/res
 I=ios/Runner/Assets.xcassets/AppIcon.appiconset
 K=$(mktemp -d)
 cp "$I"/*.png "$K"
-trap 'rm -rf "$R"; cp "$K"/*.png "$I"; rm -rf "$K"' EXIT
+P=ios/Runner.xcodeproj/project.pbxproj
+cp "$P" "$K/pbxproj"
+# With GLP_KEEP the project keeps the Browser, for the tests that follow.
+trap 'rm -rf "$R"; cp "$K"/*.png "$I"; [ -n "${GLP_KEEP:-}" ] || cp "$K/pbxproj" "$P"; rm -rf "$K"' EXIT
 rm -rf "$R"
 if [ -f "$S/icon.png" ] && [ "$for" != android ]; then
   python3 -I -c '
@@ -54,6 +57,12 @@ fi
 bash tool/sync_glp_assets.sh --sphere "$sphere"
 if [ "$for" != android ]; then
   export FLUTTER_XCODE_GLP_BUNDLE_ID="${GLP_BUNDLE_ID:-com.eshapiro.sphere.$sphere}" FLUTTER_XCODE_GLP_APP_NAME="$name"
+  # The Browser, an extension of the app, with the library of CocoaPods.
+  pods=$(brew --prefix cocoapods 2>/dev/null || true)
+  if ruby -e 'require "xcodeproj"' 2>/dev/null; then ruby=ruby
+  else ruby="$(brew --prefix ruby)/bin/ruby"; export GEM_HOME="$pods/libexec"; fi
+  "$ruby" "$G/browser/iphone/add_to_app.rb" ios/Runner.xcodeproj "$FLUTTER_XCODE_GLP_BUNDLE_ID" "$number"
+  unset GEM_HOME
   mode=--profile out=iphoneos
   [ "$for" = iphone ] || { mode="--simulator --debug"; out=iphonesimulator; }
   if [ -n "${GLP_TEAM:-}" ]; then export FLUTTER_XCODE_DEVELOPMENT_TEAM="$GLP_TEAM"; fi
@@ -65,6 +74,9 @@ fi
 ORG_GRADLE_PROJECT_glpAppId="com.eshapiro.sphere.$sphere" ORG_GRADLE_PROJECT_glpAppName="$name" \
   flutter build apk --profile -t lib/main_sphere.dart --dart-define="GLP_SPHERE=$sphere" --build-number="$number"
 apk="$G/glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk"
+# The Browser, a separate app with the same key (browser/README.md):
+# browser/app/build/outputs/apk/release/app-release.apk.
+android/gradlew -p "$G/browser" --console=plain :app:assembleRelease -PbuildNumber="$number" >&2
 # The permissions, held to src/sphere/AndroidManifest.xml.
 if aapt=$(ls "${ANDROID_HOME:-/none}"/build-tools/*/aapt2 2>/dev/null | tail -1) && [ -n "$aapt" ]; then
   "$aapt" dump permissions "$apk" | tee "$S/app/permissions.txt" >&2
