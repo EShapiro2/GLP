@@ -17,15 +17,6 @@ procedure day_of(Rows?, Bound).
 day_of([[T]|_], bound(D?)) :- integer(T?) | date_of(T?, D).
 day_of(_, unbound) :- otherwise | true.
 
-%% x sees that the first minute is t.
-exported procedure first_minute(Bound).
-first_minute(bound(0)).
-
-%% x sees that the minute after t is u.
-exported procedure next_minute(Value?, Bound).
-next_minute(T, bound(U?)) :- integer(T?) | U := T? + 1.
-next_minute(_, unbound) :- otherwise | true.
-
 %% x sees that n is more than m.
 exported procedure gt(Value?, Value?, YesNo).
 gt(N, M, yes) :- integer(N?), integer(M?), N? > M? | true.

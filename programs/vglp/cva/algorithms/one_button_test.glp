@@ -1,0 +1,4 @@
+%% The algorithm of the test contract one_button (programs/tests/vglp/cvgi): x sees that the minute after t is u.
+exported procedure next_minute(Value?, Bound).
+next_minute(T, bound(U?)) :- integer(T?) | U := T? + 1.
+next_minute(_, unbound) :- otherwise | true.
