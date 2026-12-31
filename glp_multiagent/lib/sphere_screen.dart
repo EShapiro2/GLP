@@ -25,8 +25,8 @@ import 'phone_clock.dart' show dayTimeOf, dayTimeText;
 import 'sphere_host.dart';
 import 'ui_runtime/term.dart';
 
-/// The acts that only end something, by their titles, where the program does
-/// not say it of a button ([SphereButton.ends]).
+/// The acts that only end something, by their titles, for a sphere whose file
+/// has no pages.
 const Set<String> _ending = {
   'Unfriend', 'Person unfriend', 'Child unfriend', 'Child end', //
   'Guardian unfriend', 'Resign', 'End guardian', 'Of age', 'Leave', 'Close',
@@ -42,7 +42,7 @@ const Map<String, String> _sameAs = {
   'Leave': 'Child leave',
 };
 
-bool _ends(SphereButton b) => b.ends ?? _ending.contains(b.title);
+bool _ends(SphereButton b) => _ending.contains(b.title);
 
 String _id(GTerm t) => formatTerm(t);
 
@@ -314,7 +314,11 @@ class _SphereSurfaceState extends State<SphereSurface> {
   Widget _row(BuildContext context, List<SphereWord> words, String icon) {
     final item = itemOf(view, words);
     if (item == null) {
-      return Card(child: ListTile(title: Text(sentence(view, words))));
+      return Card(
+          child: ListTile(
+              title: Text(sentence(view, words,
+                  own: words.any((w) =>
+                      w.value != null && textOf(w.value!) == view.me)))));
     }
     return Card(
       child: ListTile(
@@ -393,11 +397,17 @@ GTerm? itemOf(SphereView view, List<SphereWord> words, [GTerm? besides]) {
   final skip = besides == null ? null : _id(besides);
   final values = [
     for (final w in words)
-      if (w.value case final v? when textOf(v) != view.me && _id(v) != skip) v
+      if (w.value case final v?
+          when textOf(v) != view.me && _id(v) != skip && !_isNoItem(v))
+        v
   ];
   return values.where((v) => !view.isAgent(textOf(v))).firstOrNull ??
       values.firstOrNull;
 }
+
+/// Whether [v] is a value that no row is of: a place, or an audience.
+bool _isNoItem(GTerm v) =>
+    v is GStruct && const {'place', 'agents'}.contains(v.functor);
 
 /// The rows of the list [name].
 List<List<SphereWord>> _rowsOf(SphereScreenTerm s, String name) =>
@@ -441,10 +451,14 @@ List<SphereButton> _buttonsOn(
 }
 
 /// The words of a phrase as the person reads them.
-String sentence(SphereView view, List<SphereWord> words) {
+/// With [own] they are of the owner, whose place is no way from here.
+String sentence(SphereView view, List<SphereWord> words, {bool own = false}) {
   final b = StringBuffer();
   for (final w in words) {
-    b.write(w.text ?? view.show(w.value!));
+    b.write(w.text ??
+        (own && w.value is GStruct && (w.value as GStruct).functor == 'place'
+            ? '🧭'
+            : view.show(w.value!)));
   }
   // The program's phrases are of a person named: "Alice knows Bob".
   final t = b
@@ -1406,8 +1420,20 @@ class _ItemPage extends StatelessWidget {
             ExpansionTile(title: Text(l.key), children: [
               for (final r in l.value) ListTile(title: Text(sentence(view, r))),
             ]),
-          for (final t in menu.keys)
-            ListTile(title: Text(t), onTap: () => Navigator.pop(context, t)),
+          // The acts by the headings of their lines in the contracts.
+          for (final h in {for (final b in menu.values) b.first.heading}) ...[
+            if (h.isNotEmpty)
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Semantics(
+                      header: true,
+                      child: Text(h,
+                          style: Theme.of(context).textTheme.labelLarge))),
+            for (final MapEntry(key: t, value: b) in menu.entries)
+              if (b.first.heading == h)
+                ListTile(
+                    title: Text(t), onTap: () => Navigator.pop(context, t)),
+          ],
           ListTile(
               title: Text(view.word('cancel')),
               textColor: Theme.of(context).colorScheme.primary,
