@@ -13,9 +13,10 @@ on:
     branches: [code/sphere-app]
 permissions:
   contents: write
+# One build at a time; a later push waits, and cuts no build or trial.
 concurrency:
-  group: sphere-app
-  cancel-in-progress: true
+  group: sphere-app-${{ contains(github.event.head_commit.message, '[apk]') }}
+  cancel-in-progress: false
 jobs:
   android:
     if: contains(github.event.head_commit.message, '[apk]')
