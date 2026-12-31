@@ -37,7 +37,9 @@ jobs:
         run: |
           mkdir -p ~/.android
           [ -f ~/.android/debug.keystore ] || keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - run: python3 -m pip install --break-system-packages pillow
+      # For the whole machine: python3 -I reads no packages of a user.
+      - run: sudo python3 -m pip install --break-system-packages pillow
+      - run: python3 -I -c "import PIL"
       - name: Build
         run: bash phones/tools/build-sphere.sh "$SPHERE" "${{ github.run_number }}"
       - name: Release
@@ -48,8 +50,43 @@ jobs:
           cp glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk "$f"
           gh release view "sphere-$SPHERE" > /dev/null 2>&1 || gh release create "sphere-$SPHERE" --prerelease --target "$GITHUB_SHA" --title "Sphere App: $SPHERE (test builds)" --notes "Test builds of the Android app. Install the file with the largest number."
           gh release upload "sphere-$SPHERE" "$f" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: ${{ env.SPHERE }}-*.apk
+          retention-days: 3
       - name: What went wrong
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: echo "::error::The build failed; its log is in this run."
+  # The file opened on an emulator: the first screens, their pictures and the
+  # time to each.
+  try:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SPHERE: childhood
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash phones/tools/try-sphere.sh "$SPHERE"-*.apk "com.eshapiro.sphere.$SPHERE" screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens
+          retention-days: 7
