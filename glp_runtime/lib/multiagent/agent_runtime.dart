@@ -205,6 +205,10 @@ class AgentRuntime {
   Uint8List? _code;
   rt.ModuleTerm? _appModule;
 
+  /// The compiled program the agent runs, where it was given one or the store
+  /// kept it; null where the agent compiled its program.
+  StoredProgram? _ran;
+
 
   /// The program the agent runs is a new version the store does not keep yet: an update was taken ([_restoreSaved]), and the new version is kept with the first state saved under it ([save]), so that a state the store holds is always of the program it keeps, or of the one [program] compiles to.
   bool _programToKeep = false;
@@ -283,6 +287,15 @@ class AgentRuntime {
   /// ([_verifyCompiled]).  Null where the agent compiles [program].
   final StoredProgram? compiled;
 
+  /// Whether [compiled] is the host's own program, compiled when the host was
+  /// built and shipped with it.  Such a program may lack a certificate, which
+  /// is refused to a program that calls an OS-privileged predicate (IGLP,
+  /// Code Format, the artefact): the host may give it as it may give the same
+  /// program's source, which the agent compiles and runs with no certificate.
+  /// A program that came from outside the host is not its own: it runs only
+  /// under a certificate that verifies.
+  final bool compiledIsHostsOwn;
+
   AgentRuntime({
     required this.agentId,
     required this.program,
@@ -297,6 +310,7 @@ class AgentRuntime {
     this.installedApp,
     this.clockSettable = false,
     this.compiled,
+    this.compiledIsHostsOwn = false,
   })  : directory = directory ?? NetworkDirectory(),
         givenNetwork = network {
     if (network == null) return;
@@ -639,7 +653,7 @@ class AgentRuntime {
   /// compilation.
   void _setUpProgram() {
     final given = compiled;
-    if (given != null) _verifyCompiled(given);
+    if (given != null) _verifyCompiled(given, hostsOwn: compiledIsHostsOwn);
     _setUp(stored: given);
   }
 
@@ -647,20 +661,24 @@ class AgentRuntime {
   /// gave (IGLP, Code Format, "Loader"): the body hashes to the certificate's
   /// compiled identity, and the certificate's signature verifies under the
   /// key it carries ([Artefact.certificateRefusal], as run/2 and run/3 ask
-  /// it).  And the code the agent runs is that module's code linked with the
+  /// it).  A program with no certificate is refused, unless it is the host's
+  /// own ([compiledIsHostsOwn]); its body hashes to its compiled identity all
+  /// the same.  And the code the agent runs is that module's code linked with the
   /// root's, as every program's is ([GlpEngine.combinedProgram]): each
   /// procedure the module compiles is compiled there to the same
   /// instructions, encoded with the procedures they call by name, the two codes
   /// differing only in where the root's procedures and the kernels stand in
   /// the table of symbols.
-  static void _verifyCompiled(StoredProgram given) {
+  static void _verifyCompiled(StoredProgram given, {required bool hostsOwn}) {
     final module = given.module;
     if (module == null) {
       throw ArgumentError('the compiled program given holds no module, so '
           'there is no certificate to verify');
     }
     final artefact = module.artefact as Artefact;
-    final refusal = artefact.certificateRefusal;
+    final refusal = hostsOwn && artefact.certificate.isRefused
+        ? artefact.bodyRefusal
+        : artefact.certificateRefusal;
     if (refusal != null) {
       throw ArgumentError('the compiled program given is not run: $refusal');
     }
@@ -728,6 +746,7 @@ class AgentRuntime {
     // Notes, "The scope a boot source is checked in"): until 2026-10-07 it
     // was, and on this fresh engine that scope holds the chain without the
     // procedures it exposes (programs/tests/post_goal/exposed).
+    _ran = stored;
     if (stored != null) {
       _code = stored.code;
       _image = stored.image;
@@ -1114,11 +1133,13 @@ class AgentRuntime {
   /// IGLP 61f3283, Implementation Notes, "Persistence": "the agent's key
   /// pair, the compiled program it runs").
   Future<void> _keepProgram(AgentStateStore store) async {
-    await store.saveProgram(
-        StoredProgram.compiled(_code!, _appModule,
+    final ran = _ran;
+    await store.saveProgram((ran != null
+            ? ran.ofApp(installedApp)
+            : StoredProgram.compiled(_code!, _appModule,
                 app: installedApp,
-                files: StoredProgram.filesOf(_appModule?.directory))
-            .toBytes());
+                files: StoredProgram.filesOf(_appModule?.directory)))
+        .toBytes());
     _log('INIT: the store keeps the compiled program the agent runs');
   }
 
