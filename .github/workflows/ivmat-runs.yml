@@ -1,0 +1,100 @@
+# The tests of the compiler of IVMAT at one commit of GLP, for pull request 365 of Grassroots-Audit.
+# It runs only when this file changes on the branch claude/project-thread-78bcm6, and it is on no other branch.
+# Each job checks out COMMIT, not the commit of this file, prints the full commit, each command, its output and its exit status, and fails if a command fails or prints a line that begins with FAIL.  The same text is a file of the run.
+name: IVMAT runs
+on:
+  push:
+    branches: [claude/project-thread-78bcm6]
+    paths: [.github/workflows/ivmat-runs.yml]
+permissions:
+  contents: read
+env:
+  COMMIT: e2b710fc523fa69eb6940651193234cd5132e4cb
+  S: programs/vglp/cva/platform/steps.sh
+jobs:
+  runs:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 1-dart-test
+            commands: |
+              cd glp_runtime && dart test test/vglp test/module -r expanded --no-color
+          - name: 2-programs-and-apps
+            commands: |
+              sh programs/vglp/cva/platform/test.sh
+              sh programs/vglp/cva/platform/app_test.sh
+              sh programs/vglp/cva/platform/pragmas_test.sh
+              sh programs/vglp/cva/platform/types_test.sh
+          - name: 3-steps-of-the-test-contracts
+            commands: |
+              sh $S
+              sh $S faults
+          - name: 4-steps-of-Digital-Children-random-40
+            commands: |
+              TAKEN=1 SEEDS=4 STEPS=40 sh $S children
+          - name: 4-steps-of-Digital-Children-random-150
+            commands: |
+              TAKEN=1 FROM=11 SEEDS=14 STEPS=150 sh $S children
+          - name: 5-steps-of-Digital-Children-script
+            commands: |
+              TAKEN=1 FROM=1 sh $S children_acts
+              TAKEN=1 FROM=2 sh $S children_acts
+              TAKEN=1 FROM=3 sh $S children_acts
+              TAKEN=1 FROM=4 sh $S children_acts
+              TAKEN=1 FROM=5 sh $S children_acts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.13.7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build the REPL
+        run: |
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+          cd glp_runtime
+          dart pub get
+          dart compile exe bin/glp_repl.dart -o bin/glp_repl_exe
+      - name: Run
+        shell: bash
+        env:
+          COMMANDS: ${{ matrix.commands }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          out="$RUNNER_TEMP/out/${{ matrix.name }}.txt"
+          runs() {
+            status=0
+            echo "$GITHUB_REPOSITORY, commit $(git rev-parse HEAD)"
+            echo "$(uname -sm), $(python3 --version), $(dart --version 2>&1)"
+            while IFS= read -r command; do
+              [ -n "$command" ] || continue
+              echo; echo "== $command"
+              bash -c "$command" < /dev/null > "$RUNNER_TEMP/one" 2>&1; s=$?
+              cat "$RUNNER_TEMP/one"
+              echo "exit $s"
+              if [ $s -ne 0 ] || grep -q '^FAIL' "$RUNNER_TEMP/one"; then status=1; fi
+            done <<< "$COMMANDS"
+            echo; echo "Files of the commit that changed in the run: $(git status --porcelain --untracked-files=no | wc -l)"
+            if [ $status -eq 0 ]; then echo "PASSED"; else echo "FAILED"; fi
+            return $status
+          }
+          set -o pipefail
+          set +e
+          runs | tee "$out"
+          s=$?
+          { echo '```'; head -2 "$out"; grep -E '^(==|exit|ok|FAIL|PASSED|FAILED|[0-9:]+ \+[0-9]+.*(passed|failed))' "$out" | cut -c1-300 | grep -v '^ok .*Wrong' | tail -n 400; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
