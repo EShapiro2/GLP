@@ -68,9 +68,10 @@ run_agent(K, PIn, POut?, N, NOut?) :-
 procedure to_person(Channel(Stream(Input(Drawn)), Stream(Output))?, Stream(Output)?).
 to_person(ch(_, O?), O).
 
-%% The agent's network messages, NetMsg(Content) on the network channel, as the platform's, Net.
+%% The agent's network messages, NetIn(Content) on the network channel's input and NetMsg(Content) on its output, as the platform's, Net.  A link that the agent has not yet is passed over.
 procedure net_in(Stream(NetIn(Content))?, Stream(Net)).
 net_in([msg(Q, C) | Ms], [msg(Q?, C?) | Ns?]) :- net_in(Ms?, Ns).
+net_in([pending_link(_, _) | Ms], Ns?) :- net_in(Ms?, Ns).
 net_in([], []).
 
 procedure net_out(Stream(Net)?, Stream(NetMsg(Content))).

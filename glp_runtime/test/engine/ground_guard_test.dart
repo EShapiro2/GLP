@@ -22,15 +22,15 @@ import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
 import 'package:test/test.dart';
 
 const _source = r'''
-procedure g(MutualRef?, Constant).
+procedure g(MutualRef(Constant)?, Constant).
 g(M, yes) :- ground(M?) | true.
 g(_, no) :- otherwise | true.
 
-procedure gg(MutualRef?, Constant).
+procedure gg(MutualRef(Constant)?, Constant).
 gg(M, yes) :- ground(h(M?)) | true.
 gg(_, no) :- otherwise | true.
 
-procedure e(MutualRef?, Constant).
+procedure e(MutualRef(Constant)?, Constant).
 e(M, yes) :- M? =?= M? | true.
 e(_, no) :- otherwise | true.
 
