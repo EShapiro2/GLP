@@ -3,6 +3,7 @@ package com.eshapiro.browser
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -28,6 +29,7 @@ class ScreenTest {
         Web.start()
         Web.clear()
         Web.pages["hers.test/"] = Web.html("<h1>The red fox</h1><p>The fox hunts at night.</p>" +
+            "<a style='display:block;height:80vh' href='/b'>What does it eat?</a>" +
             "<script>function go(a){location=a}</script>")
     }
 
@@ -109,11 +111,31 @@ class ScreenTest {
         assertEquals(emptyList<String>(), Web.at("videos.test"))
     }
 
+    /** A finger on the middle of the page.  The engine keeps no way back from a page that a script left. */
+    private fun ActivityScenario<ScreenActivity>.tap() {
+        SystemClock.sleep(400)
+        val at = IntArray(2)
+        onActivity { a ->
+            val page = a.screen.page!!
+            page.getLocationOnScreen(at)
+            at[0] += page.width / 2
+            at[1] += page.height / 2
+        }
+        val now = SystemClock.uptimeMillis()
+        for ((k, action) in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).withIndex()) {
+            val e = MotionEvent.obtain(now, now + 60L * k, action, at[0].toFloat(), at[1].toFloat(), 0)
+            test.sendPointerSync(e)
+            e.recycle()
+        }
+    }
+
     @Test fun theWayBackInThePage() = show {
-        go("/b")
-        assertTrue(wait { page?.url == "https://hers.test/b" && "◀" in words() })
+        tap()
+        assertTrue("the second page", wait { page?.url == "https://hers.test/b" })
+        assertTrue("the way back", wait { "◀" in words() })
+        picture("back")
         press("◀")
-        assertTrue(wait { page?.url == "https://hers.test/" && "◀" !in words() })
+        assertTrue("the first page", wait { page?.url == "https://hers.test/" && "◀" !in words() })
         assertEquals(emptyList<End>(), ends())
         onActivity { it.screen.goBack() }
         assertEquals(listOf<End>(End.Back), ends())

@@ -62,7 +62,7 @@ class Screen(context: Context, gate: Gate, private val look: Look, private val e
         // The end of a domain says whose it is.
         ellipsize = TextUtils.TruncateAt.START
     }
-    private val back = button("◀", 24f, PURPLE) { goBack() }
+    private val back = button("◀", 30f, PURPLE) { goBack() }
     private val sheet = LinearLayout(context).apply {
         orientation = VERTICAL
         gravity = Gravity.CENTER
@@ -189,6 +189,7 @@ class Screen(context: Context, gate: Gate, private val look: Look, private val e
 
     private fun wide(words: String, full: Boolean, press: () -> Unit) =
         button(words, 20f, if (full) Color.WHITE else PURPLE, press).apply {
+            if (words == "◀") textSize = 28f
             background = GradientDrawable().apply {
                 cornerRadius = dp(28).toFloat()
                 setColor(if (full) PURPLE else Color.WHITE)

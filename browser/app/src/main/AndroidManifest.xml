@@ -5,7 +5,7 @@
     <application
         android:allowBackup="false"
         android:label="Grassroots Browser"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/Browser"
         android:usesCleartextTraffic="false">
         <meta-data
             android:name="android.webkit.WebView.MetricsOptOut"
