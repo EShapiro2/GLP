@@ -557,18 +557,45 @@ class SphereKind extends StatelessWidget {
       );
 }
 
-/// The screen of a new phone, before a person creates its agent: its key, and
-/// the persons near, of whom its holder chooses one.
-class _NewPhone extends StatelessWidget {
+/// The screen of a new phone, before a person creates its agent: what the
+/// sphere's file says that its holder reads first, on a page of its own; then
+/// its key, and the persons near, of whom its holder chooses one.
+class _NewPhone extends StatefulWidget {
   final SphereView view;
   final SphereFile sphere;
   const _NewPhone({required this.view, required this.sphere});
 
   @override
+  State<_NewPhone> createState() => _NewPhoneState();
+}
+
+class _NewPhoneState extends State<_NewPhone> {
+  late bool _read = widget.sphere.before.isEmpty;
+
+  @override
   Widget build(BuildContext context) {
+    final SphereView view = widget.view;
+    final sphere = widget.sphere;
     final chosen = view.chosen;
     final near = view.screen?.near ?? const <String>[];
     final text = Theme.of(context).textTheme;
+    if (!_read && chosen == null) {
+      return ListView(padding: const EdgeInsets.all(24), children: [
+        for (final l in sphere.before)
+          Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(l, style: text.titleLarge)),
+        const SizedBox(height: 16),
+        Align(
+            alignment: Alignment.centerRight,
+            child: IconButton.filled(
+                key: const Key('next'),
+                tooltip: view.word('next'),
+                iconSize: 40,
+                icon: const Icon(Icons.chevron_right),
+                onPressed: () => setState(() => _read = true))),
+      ]);
+    }
     return ListView(padding: const EdgeInsets.all(16), children: [
       const SizedBox(height: 24),
       Center(child: Text(sphere.icon, style: const TextStyle(fontSize: 72))),
@@ -577,10 +604,6 @@ class _NewPhone extends StatelessWidget {
           child: Text(SphereView.digits(view.me),
               key: const Key('my key'), style: text.headlineMedium)),
       const SizedBox(height: 24),
-      for (final l in sphere.before)
-        Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(l, style: text.titleMedium)),
       if (chosen != null)
         _Asks(children: [
           Row(children: [
@@ -733,14 +756,22 @@ class _ItemPage extends StatelessWidget {
           final id = _id(item);
           final here = <String, List<SphereButton>>{};
           final menu = <String, List<SphereButton>>{};
-          for (final b in s.buttons) {
-            if (!b.shown.any((v) => _id(v.value) == id)) continue;
-            if (sphere.tabOf(b.title) != null) continue;
-            ((_ends(view, b) ? menu : here)[b.title] ??= []).add(b);
+          final all = [
+            for (final b in s.buttons)
+              if (b.shown.any((v) => _id(v.value) == id) &&
+                  sphere.tabOf(b.title) == null)
+                b
+          ];
+          final signs = <String, Set<String>>{};
+          for (final b in all) {
+            (signs[b.title] ??= {}).add(sphere.signOf(b));
           }
-          for (final m in [here, menu]) {
-            m.removeWhere((t, _) =>
-                here.containsKey(_sameAs[t]) || menu.containsKey(_sameAs[t]));
+          for (final b in all) {
+            if (signs.containsKey(_sameAs[b.title])) continue;
+            final label = signs[b.title]!.length > 1
+                ? '${sphere.signOf(b)} ${b.title}'.trim()
+                : b.title;
+            ((_ends(view, b) ? menu : here)[label] ??= []).add(b);
           }
           final foot = [
             for (final e in here.entries)
@@ -750,6 +781,11 @@ class _ItemPage extends StatelessWidget {
           final agent = view.isAgent(key);
           return Scaffold(
             appBar: AppBar(
+              leading: IconButton(
+                  key: const Key('back'),
+                  tooltip: view.word('back'),
+                  icon: const BackButtonIcon(),
+                  onPressed: () => Navigator.maybePop(context)),
               title: Row(children: [
                 if (agent) ...[_Avatar(view, item), const SizedBox(width: 12)],
                 Expanded(child: Text(view.show(item))),
@@ -758,6 +794,7 @@ class _ItemPage extends StatelessWidget {
                 if (menu.isNotEmpty)
                   IconButton(
                     key: const Key('ends'),
+                    tooltip: view.word('menu'),
                     icon: const Icon(Icons.more_horiz),
                     onPressed:
                         view.busy != null ? null : () => _menu(context, menu),

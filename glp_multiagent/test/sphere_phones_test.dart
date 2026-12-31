@@ -124,6 +124,15 @@ void main() {
     await alice.press('Join', with_: bob.key);
     await bob.yes();
     await alice.until('Bob in', () => alice.button('Remove', bob.key) != null);
+    // Where the sphere has Roll Call, a post names those on the roll that its
+    // author has, so each waits until both are there.
+    for (final p in [alice, bob]) {
+      await p.until(
+          'the roll',
+          () => p.screen.lists
+              .where((l) => l.name == 'Roll')
+              .every((l) => l.rows.length == 2));
+    }
     await alice.press('Post own', with_: 'Chat', values: [const GAtom('Mine')]);
     await bob.press('Post', with_: 'Chat', values: [const GAtom('Yours')]);
     await alice.until(
