@@ -577,6 +577,7 @@ class SphereView extends ChangeNotifier {
       case final GStruct s when s.functor == 'screens' && s.args.length == 1:
         if (s.args.single case final GStruct screen) {
           final now = this.screen = SphereScreenTerm.of(screen);
+          now.buttons.removeWhere((b) => !sphere.stands(now, b));
           final waiting = {for (final v in now.waiting) formatTerm(v)};
           _titles.removeWhere((k, _) => !waiting.contains(k));
           final pressed = _pressed;
@@ -661,8 +662,22 @@ class SphereView extends ChangeNotifier {
   Future<void> answer(SphereQuestion q, bool yes) => _act(formatTerm(q.asked),
       GStruct('answers', [q.asked, GAtom(yes ? 'yes' : 'no')]));
 
-  Future<void> place({required bool open}) =>
-      _act('place', GAtom(open ? 'open_place' : 'close_place'));
+  /// Opens or closes the place of the phone, and takes the act of the contract
+  /// that does so where the phone may take it: for the person they are one.
+  Future<void> place({required bool open}) async {
+    if (placeOpen != open) {
+      await _act('place', GAtom(open ? 'open_place' : 'close_place'));
+    }
+    if (placeAct(open: open) case final b?) await press(b, const []);
+  }
+
+  /// The button of the contract that opens the place, or closes it.
+  SphereButton? placeAct({required bool open}) => screen?.buttons
+      .where((b) => b.fields.isEmpty && b.title == placeTitle(open: open))
+      .firstOrNull;
+
+  static String placeTitle({required bool open}) =>
+      open ? 'Open place' : 'Close place';
 
   /// The holder of a new phone chooses the person who creates its agent.
   Future<void> choose(String key) =>
@@ -848,6 +863,8 @@ class SpherePage {
 ///   the list ([SpherePage]).  A thing in the lists of two such lines has the
 ///   page of the first; an agent whom none has, that of the last.  A button
 ///   that no line names is behind the menu.
+/// - `Only on I agreed to an end: Withdraw agreement to end.`: the button stands
+///   only where a row of that list names every agent and thing that it shows.
 ///
 /// The rest is of the app: `Name` and `Icon`; `New phone: child`, the agent,
 /// not a person, that a new phone may be of; `Before: ...`, what the holder of
@@ -866,6 +883,9 @@ class SphereFile {
 
   /// What the lines `On` have after `more:`, by the page.
   final Map<String, List<String>> onMore;
+
+  /// The titles of the buttons that need a row of a list, by the list.
+  final Map<String, List<String>> onlyOn;
   final String? newPhone;
   final List<String> before;
   final Map<String, String> words;
@@ -913,6 +933,7 @@ class SphereFile {
       this.tabs = const [],
       this.on = const {},
       this.onMore = const {},
+      this.onlyOn = const {},
       this.newPhone});
 
   /// The words that are not their own key.
@@ -946,6 +967,14 @@ class SphereFile {
   bool places(String title) =>
       title == help || tabOf(title) != null || pages.any((p) => p.has(title));
 
+  /// Whether [b] may stand on the screen [s], by the lines `Only on`.
+  bool stands(SphereScreenTerm s, SphereButton b) => onlyOn.entries
+      .where((e) => e.value.contains(b.title))
+      .every((e) => s.lists.where((l) => l.name == e.key).any((l) => l.rows.any(
+          (r) => b.shown.every((v) => r.any((w) =>
+              w.value != null &&
+              formatTerm(w.value!) == formatTerm(v.value))))));
+
   /// A word of the app itself, by its key, in the language of the sphere.
   String word(String key) => words[key] ?? _words[key] ?? key;
 
@@ -958,6 +987,7 @@ class SphereFile {
     var name = '', icon = '';
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{}, onMore = <String, List<String>>{};
+    final onlyOn = <String, List<String>>{};
     final words = <String, String>{};
     final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
     final helplines = <String, List<Helpline>>{};
@@ -1007,6 +1037,8 @@ class SphereFile {
         final [here, ...more] = value.split(RegExp(r'\bmore:'));
         pages.add(SpherePage(
             _parts(key.substring(10)), _parts(here), _parts(more.join(','))));
+      } else if (key.startsWith('Only on ')) {
+        onlyOn[key.substring(8)] = parts;
       } else if (key.startsWith('On ')) {
         final [here, ...more] = value.split(RegExp(r'\bmore:'));
         on[key.substring(3)] = _parts(here);
@@ -1019,6 +1051,7 @@ class SphereFile {
         tabs: tabs,
         on: on,
         onMore: onMore,
+        onlyOn: onlyOn,
         newPhone: newPhone,
         before: before,
         pages: pages,

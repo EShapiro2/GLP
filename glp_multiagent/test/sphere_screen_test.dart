@@ -99,6 +99,25 @@ void main() {
     expect(sent, ['open_place']);
   });
 
+  testWidgets('one press opens the place and takes the act of the contract',
+      (t) async {
+    const c = 'Digital Encounters';
+    final (v, sent) = _view('alice', 2);
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [], [button('$c', 1, 'Open place', [], [], ''), "
+          "button('$c', 2, 'Acquaint', [], [fld(bob, met, person)], '')], "
+          "[], [], [], [], [], [], [], "
+          "[listed('$c', 'Contacts', [[shown(bob)]])])")
+    ]));
+    await _pump(t, v);
+    expect(find.text('Open place'), findsOneWidget);
+    await t.tap(find.text('Open place'));
+    await t.pumpAndSettle();
+    expect(sent.first, 'open_place');
+    expect(sent.last, startsWith("presses('1'"));
+    expect(sent, hasLength(2));
+  });
+
   testWidgets('a row opens the page of its person, with the acts that name it',
       (t) async {
     final (v, sent) = _view('alice', 2);
@@ -428,5 +447,21 @@ void main() {
     ];
     expect(
         shown, containsAllInOrder(['Friends', 'Unfriend', 'Safety', 'Block']));
+  });
+
+  test('a guardian may withdraw an agreement only where the guardian agreed',
+      () {
+    const c = 'Digital Guardians', t = 'Withdraw agreement to guardian';
+    final v = SphereView(me: 'alice', send: (_) async {}, sphere: _sphere);
+    String button(int n, String wendy) =>
+        "button('$c', $n, '$t', [named('Bob', bob), named('Wendy', $wendy)], "
+        "[], '')";
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [], [${button(1, 'carol')}, "
+          "${button(2, 'dave')}], [], [], [], [], [], [], [], "
+          "[listed('$c', 'I agreed to a guardian', [[word('Agree to guardian '), "
+          "shown(alice), shown(bob), shown(carol)]])])")
+    ]));
+    expect([for (final b in v.screen!.buttons) b.name], ['1']);
   });
 }
