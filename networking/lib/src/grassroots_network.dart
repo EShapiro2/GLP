@@ -1892,10 +1892,11 @@ class GrassrootsNetwork {
   /// in the store.
   final Completer<void> _localNetworkReadEvent = Completer<void>();
 
-  /// The last fingerprint read that was not null: the local network the agent
-  /// was last attached to, which a read from none (null to a fingerprint) is
-  /// compared with ([_refreshLocalNetwork]).
-  String? _lastAttachedNetworkId;
+  /// The attached prefixes read since the last move or restart, the prefixes
+  /// that came later among them: what a read is compared with to tell a move
+  /// from a prefix that comes or goes ([_refreshLocalNetwork]).  Empty when no
+  /// network was read since.
+  Set<LocalPrefix> _attachedPrefixes = const {};
 
   /// Completes once the first read of the attached local network has landed
   /// in the store, whatever it read, for a test: the event a test waits on
@@ -1923,16 +1924,28 @@ class GrassrootsNetwork {
   /// re-dials the known peers and the declared rendezvous servers from the
   /// new one (GNA ip.tex, "Address-change recovery"), and the LAN presence
   /// and browsing are for the network the agent is on (GNA proximity.tex).
+  ///
+  /// A read is a move when it holds a prefix that was not held since the last
+  /// restart, and does not hold one that was ([_attachedPrefixes]).  A prefix
+  /// that comes beside the ones held, as a router's global IPv6 prefix that
+  /// arrives a few seconds after Wi-Fi, is no move, and neither is one that
+  /// goes: the sockets are bound to every address of the device, so the
+  /// sessions at the addresses that stay stand (issue 212, Dan's run of
+  /// 2026-12-31).  The runtime is told of it, the fingerprint being of the
+  /// prefixes (GNA implementation-notes.tex, "The local network").
+  ///
   /// The first network read, and a loss of every network, which the
-  /// connection type reports, restart nothing here.  A read from none (null
-  /// to a fingerprint) restarts when the network is another than the one the
-  /// agent was last attached to, the last fingerprint read that was not null:
-  /// a move from one network to another whose reads passed through none, the
-  /// connection type the same throughout (Wi-Fi A, a read while only the
-  /// link-local address is up, Wi-Fi B), is a move like any other.  A return
-  /// to the network it left restarts nothing here: the connection type
-  /// reports it, from `none` to its type, and restarts on it, once (review of
-  /// 9c9d40488, M2).
+  /// connection type reports, restart nothing here.  A read of none leaves
+  /// [_attachedPrefixes] as they are: a move from one network to another
+  /// whose reads passed through none, the connection type the same throughout
+  /// (Wi-Fi A, a read while only the link-local address is up, Wi-Fi B), is a
+  /// move like any other.  A return to the network it left restarts nothing
+  /// here: the connection type reports it, from `none` to its type, and
+  /// restarts on it, once (review of 9c9d40488, M2).
+  ///
+  /// With [restarting], the connection type changed and restarts the
+  /// transport itself, so the read restarts nothing, and later reads are
+  /// compared with it.
   ///
   /// A change of the prefixes alone, the fingerprint the same (a link-local
   /// address that comes or goes, which the fingerprint leaves out), is
@@ -1941,9 +1954,11 @@ class GrassrootsNetwork {
   /// the fingerprint changes", and nothing restarts (Dan, 2026-12-20).  Until
   /// 2026-12-20 every change of the prefixes changed the fingerprint, and
   /// both were told and restarted on any change.
-  Future<void> _refreshLocalNetwork() async {
+  Future<void> _refreshLocalNetwork({bool restarting = false}) async {
     final network = await _readLocalNetwork();
     _localNetworkRead = true;
+    final attached = network.attachedPrefixes.toSet();
+    if (restarting) _attachedPrefixes = attached;
     final previous = store.state.localNetwork.network;
     if (network == previous) {
       if (!_localNetworkReadEvent.isCompleted) _localNetworkReadEvent.complete();
@@ -1959,14 +1974,10 @@ class GrassrootsNetwork {
     if (network.networkId == previous.networkId) return;
     wan?.onNetworkChanged?.call(previous.networkId, network.networkId);
 
-    final lastAttached = _lastAttachedNetworkId;
-    if (network.networkId != null) _lastAttachedNetworkId = network.networkId;
-    // A move: from one network to another, or from none to another than the
-    // last one attached.  Until the review's M2 (2026-12-20), only the first:
-    // `previous.networkId != null && network.networkId != null`.
-    final moved = network.networkId != null &&
-        (previous.networkId != null ||
-            (lastAttached != null && lastAttached != network.networkId));
+    if (restarting || attached.isEmpty) return;
+    final held = _attachedPrefixes;
+    final moved = !held.containsAll(attached) && !attached.containsAll(held);
+    _attachedPrefixes = moved ? attached : {...held, ...attached};
     if (moved && _runsIp && _started) {
       debugPrint(
         'Local network changed: ${previous.networkId} -> '
@@ -1979,6 +1990,11 @@ class GrassrootsNetwork {
   /// Read the local network now, as the heartbeat does, for a test.
   @visibleForTesting
   Future<void> debugRefreshLocalNetwork() => _refreshLocalNetwork();
+
+  /// Take a report of the connection type, as the platform's, for a test.
+  @visibleForTesting
+  void debugConnectivityChanged(List<ConnectivityResult> results) =>
+      _onConnectivityChanged(results);
 
   /// Whether the layer holds an IP session, LAN or WAN, with [pubkey], for a
   /// test.
@@ -2077,19 +2093,20 @@ class GrassrootsNetwork {
       NetworkConnectionTypeUpdatedAction(_connectionTypeFromResults(ipResults)),
     );
 
-    // Independent of everything below: the attached local network can change
-    // while the connection type and the public address do not (one Wi-Fi
-    // network swapped for another), so this refresh precedes every filter.
-    unawaited(_refreshLocalNetwork());
+    // The first report is of the initial state, not of a change.
+    final last = _lastConnectivityResults;
+    final changed = last != null && !_connectivityResultsEqual(last, ipResults);
 
-    // Ignore the first notification (initial state, not a change)
-    if (_lastConnectivityResults == null) {
-      _lastConnectivityResults = ipResults;
-      return;
-    }
+    // Read on every report: the attached local network can change while the
+    // connection type and the public address do not (one Wi-Fi network
+    // swapped for another).  Where the type changed and there is a network,
+    // the restart below is the one restart (issue 212: two ran, 18 and 24 ms
+    // apart).
+    unawaited(_refreshLocalNetwork(
+        restarting: changed && !ipResults.contains(ConnectivityResult.none)));
 
-    // Ignore if nothing meaningful changed
-    if (_connectivityResultsEqual(_lastConnectivityResults!, ipResults)) return;
+    if (last == null) _lastConnectivityResults = ipResults;
+    if (!changed) return;
     _lastConnectivityResults = ipResults;
     _clearDiscoveredPublicConnectivity();
 
