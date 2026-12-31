@@ -15,6 +15,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -124,6 +125,12 @@ class _SphereAppState extends State<SphereApp> {
       // The kind is said once: the program keeps it in its state.
       final kind = state.existsSync() ? isPerson : await _askKind();
       _note('kind $kind');
+      // The program of the app's own package, compiled at its build.
+      final built = File(glp.sphereCompiled(sphere));
+      final compiled = built.existsSync()
+          ? StoredProgram.fromBytes(await built.readAsBytes())
+          : null;
+      step(compiled == null ? 'source' : 'compiled program read');
       final host = sphereHost(
         agentId: _persona,
         program: glp.sphereProgram(sphere),
@@ -133,6 +140,7 @@ class _SphereAppState extends State<SphereApp> {
         services: readServices(glp.coreDir),
         stateStore: store,
         installedApp: await installedApp(),
+        compiled: compiled,
       );
       host.onOutput = (line) {
         if (!line.startsWith('[ERROR]')) return;

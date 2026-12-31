@@ -2,6 +2,7 @@
 # build-sphere.sh <sphere> [<build number>]: the Android file of a Grassroots
 # Sphere App, one .apk for every phone.  It prints the program of the sphere
 # into programs/spheres/<sphere>/app (programs/vglp/cva/platform/sphere.sh),
+# compiles it into app.program beside it (glp_runtime/bin/compile_program.dart),
 # stages it (glp_multiagent/tool/sync_glp_assets.sh --sphere) and builds
 # lib/main_sphere.dart in profile mode, signed with the debug key of the
 # machine.  The app has an id and a name of its own, so that it stands beside
@@ -16,6 +17,11 @@ S="$G/programs/spheres/$sphere"
 name=$(sed -n 's/^Name: *//p' "$S/sphere.txt" | head -1)
 rm -rf "$S/app"
 sh "$G/programs/vglp/cva/platform/sphere.sh" "$S/sphere.txt" "$S/app"
+# The program compiled, so that a phone compiles nothing (IGLP, Implementation
+# Notes, "Boot").  Its seed is of this build alone.
+seed=$(mktemp -u)
+(cd "$G/glp_runtime" && dart run bin/compile_program.dart --own "$S/app" "$S/app.program" "$seed")
+rm -f "$seed"
 cd "$G/glp_multiagent"
 # The icon of the sphere, in the place of the app's own in this build alone.
 R=android/app/src/profile/res

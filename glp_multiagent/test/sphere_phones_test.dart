@@ -16,8 +16,10 @@ import 'package:glp_multiagent/sphere_screen.dart' show messagesOf;
 import 'package:glp_multiagent/superapp_host.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
+import 'package:glp_runtime/multiagent/stored_program.dart';
 
 import 'helpers/air.dart';
 import 'programs_dir.dart';
@@ -82,6 +84,7 @@ class _Phone {
 
 void main() {
   late final String program;
+  late final StoredProgram compiled;
   final dir = Directory.systemTemp.createTempSync('sphere');
   // A message waits until the two phones have a session, as in GNA's layer.
   final air = Air(sessionsByRecognition: true);
@@ -97,6 +100,12 @@ void main() {
     if (r.exitCode != 0) {
       throw StateError('sphere.sh: ${r.stdout}\n${r.stderr}');
     }
+    // As the build of the app compiles it.
+    compiled = StoredProgram.fromBytes(StoredProgram.compile(program,
+            rootSelfGlpPath: '$programs/self.glp',
+            host: PersonIdentity.generate(),
+            hostsOwn: true)
+        .toBytes());
   });
   tearDownAll(() {
     if (Directory(program).existsSync()) {
@@ -111,7 +120,8 @@ void main() {
         name,
         sphereHost(
           agentId: name,
-          program: program,
+          program: '$program/none',
+          compiled: compiled,
           rootSelfGlpPath: '${programsDir()}/self.glp',
           network: net,
           kind: kind,

@@ -60,6 +60,11 @@ class GlpPaths {
   String sphereDir(String name) =>
       '${File(rootSelfGlp).parent.path}/spheres/$name';
   String sphereProgram(String name) => '${sphereDir(name)}/app';
+
+  /// The same program compiled, which the build of a Sphere App makes with the
+  /// app (phones/tools/build-sphere.sh) and its bundle has in place of the
+  /// source.
+  String sphereCompiled(String name) => '${sphereDir(name)}/app.program';
 }
 
 /// The bundle's manifest, generated with the bundle by tool/sync_glp_assets.sh
