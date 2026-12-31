@@ -25,6 +25,14 @@ final class Opener: NSObject, EXHostViewControllerDelegate {
         case request(site: String, address: String)
     }
 
+    /// The website of the friend `name`.  `read` fetches from the friend the page under a
+    /// path, HTML, or gives nil for no page.
+    struct Website {
+        let name: String
+        let read: (_ path: String) async -> String?
+    }
+
+    private var website: Website?
     private let ended: (Ended) -> Void
     private var sites = Sites([])
 
@@ -60,6 +68,27 @@ final class Opener: NSObject, EXHostViewControllerDelegate {
             asked = nil
             return false
         }
+        show(identity, over: screen) { $0.open(address, friend: nil, strict: strict, name: name, icon: icon, help: help, ask: ask) }
+        return true
+    }
+
+    /// Opens the page under `path` of `website` over `screen`, and gives whether it did:
+    /// the Browser is there.
+    func open(_ website: Website, path: String, over screen: UIViewController, name: String, icon: Data?,
+              help: String?, ask: String?, strict: Bool = true) async -> Bool {
+        guard asked == nil else { return false }
+        asked = []
+        guard let identity = await browser(), asked != nil else {
+            asked = nil
+            return false
+        }
+        self.website = website
+        let address = Link.website + (path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "")
+        show(identity, over: screen) { $0.open(address, friend: website.name, strict: strict, name: name, icon: icon, help: help, ask: ask) }
+        return true
+    }
+
+    private func show(_ identity: AppExtensionIdentity, over screen: UIViewController, first: @escaping (BrowserSide) -> Void) {
         let host = EXHostViewController()
         host.delegate = self
         host.configuration = .init(appExtension: identity, sceneID: Link.scene)
@@ -67,7 +96,7 @@ final class Opener: NSObject, EXHostViewControllerDelegate {
         // Over the App's screen, and not in its place: an App whose screen is taken away
         // is told that it is out of sight, and stops.
         host.modalPresentationStyle = .overFullScreen
-        first = { $0.open(address, strict: strict, name: name, icon: icon, help: help, ask: ask) }
+        self.first = first
         self.host = host
         screen.present(host, animated: true)
         // A Browser that does not start leaves nobody before an empty screen.
@@ -75,7 +104,6 @@ final class Opener: NSObject, EXHostViewControllerDelegate {
             guard let self, let host, self.host === host, connection == nil else { return }
             end(.back)
         }
-        return true
     }
 
     /// Takes the Browser off the screen.
@@ -84,6 +112,7 @@ final class Opener: NSObject, EXHostViewControllerDelegate {
     private func end(_ how: Ended) {
         guard asked != nil else { return }
         asked = nil
+        website = nil
         first = nil
         let host = host
         self.host = nil
@@ -133,6 +162,13 @@ final class Opener: NSObject, EXHostViewControllerDelegate {
                 guard let opener, opener.sites.allows(address), let site = Sites.hostOf(address) else { return reply(false) }
                 opener.asked?.insert(site)
                 reply(true)
+            }
+        }
+
+        func page(_ path: String, reply: @escaping (String?) -> Void) {
+            now { opener in
+                guard let website = opener?.website else { return reply(nil) }
+                Task { reply(await website.read(path)) }
             }
         }
 

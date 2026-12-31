@@ -1,12 +1,16 @@
 # The Grassroots Browser
 
-An app of its own, in a sandbox of its own, with the phone's web view.  It asks the App for each page before it opens, and holds no list, no key and no state of the App.
+The phone's web view, in a process and a sandbox of its own.  It shows a page of the web, fetched from its site, and a page of a friend's website, which the App fetches from the friend (GSA, Section 2).  It asks the App for each page before it opens, and holds no list, no key and no state of the App.
+
+On Android it is an app of its own.  On an iPhone, from iOS 26, it is an extension of the App: `iphone`, with the same parts in Swift, and its tests (`iphone/test.sh`, `.github/workflows/browser-iphone.yml`).
 
 - `app/src/main`: the Browser.  `PageView.kt` is the web view with its guards; it refuses the cookies of other sites, and erases what the pages stored when it closes.  `Screen.kt` is the Browser's one screen; it ends with what the person pressed, and the App goes on from there.
 - `link`: what passes between the App and the Browser, one file for both.
 - `appside`: the App's half in Kotlin: it holds the sites, opens the Browser, answers it, and closes it (`Opener.kt`).
 - `testapp`: an app that opens the Browser as the App does, for the tests of the link.
 - `app/src/androidTest`: pages that try to leave the allowed sites, in an emulator, against a web inside the test (`.github/workflows/browser.yml`).
+
+A friend's page runs no script and loads nothing from the web, so nobody on the web learns who reads it.  It leads to the web only at a press of the person.
 
 On a web view of the phone that is too old for the rule on forms, a child's page posts no form.
 
@@ -17,4 +21,8 @@ On a web view of the phone that is too old for the rule on forms, a child's page
 3. The two apps are signed with one key.  A phone gets the Browser's release build (`:app:assembleRelease`), never the debug build, which trusts the authority of the tests.
 4. Its activity makes a `BrowserChannel` in `configureFlutterEngine`, and passes `onActivityResult` to it.  The comment of that class has the calls for Dart.
 
-Not there yet: the App's half in Dart, and an iPhone.
+On an iPhone:
+
+1. The App compiles `iphone/Link`, `iphone/AppSide` and `iphone/AppSideFlutter`, with the build setting `EX_ENABLE_EXTENSION_POINT_GENERATION`.
+2. It has a target of the type ExtensionKit extension, for iOS 26, of `iphone/Page` and `iphone/Link`.  Its id begins with the App's id, and `BrowserExtension.swift` has the App's id in `host:`.
+3. Its app delegate makes a `BrowserChannel`.  The calls for Dart are those of Android.

@@ -114,6 +114,8 @@ secure = Web(("127.0.0.1", ports[0]), Site)
 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain(cert, key)
 # The handshake is made on the thread of the request, so that no request waits for another.
+# A connection to other.test is noted also when no request comes on it.
+tls.sni_callback = lambda _, name, __: log.append("CONNECT %s" % name) if name == "other.test" else None
 secure.socket = tls.wrap_socket(secure.socket, server_side=True, do_handshake_on_connect=False)
 threading.Thread(target=Web(("127.0.0.1", ports[1]), Site).serve_forever, daemon=True).start()
 secure.serve_forever()

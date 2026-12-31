@@ -63,10 +63,23 @@ final class TestScreen: UIViewController {
         opener.take(given["SITES"]?.split(separator: ",").map(String.init) ?? [])
         say("opening")
         Task {
-            let opened = await opener.open(
-                given["ADDRESS"] ?? "", over: self, name: "The App",
-                icon: UIImage(systemName: "house.fill")?.withTintColor(.purple).pngData(),
-                help: "🆘", ask: given["ASK"], strict: given["STRICT"] != "no")
+            let icon = UIImage(systemName: "house.fill")?.withTintColor(.purple).pngData()
+            let opened: Bool
+            if let page = given["FRIEND"] {
+                // A friend with one page, whose text is given, and one that is as long as a book.
+                let website = Opener.Website(name: "Ali") { path in
+                    switch path {
+                    case "": page
+                    case "on/a b": "<h1>second</h1><!--\(String(repeating: "x", count: 2_000_000))-->"
+                    default: nil
+                    }
+                }
+                opened = await opener.open(website, path: given["PATH"] ?? "", over: self, name: "The App", icon: icon,
+                                           help: nil, ask: given["ASK"], strict: given["STRICT"] != "no")
+            } else {
+                opened = await opener.open(given["ADDRESS"] ?? "", over: self, name: "The App", icon: icon,
+                                           help: "🆘", ask: given["ASK"], strict: given["STRICT"] != "no")
+            }
             say(opened ? "open" : "not opened")
             if let after = given["REMOVE"].flatMap(Double.init) {
                 try? await Task.sleep(for: .seconds(after))

@@ -27,7 +27,7 @@ final class BrowserChannel {
     }
 
     private func take(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
-        guard ["sites", "open", "installed"].contains(call.method) else { return result(FlutterMethodNotImplemented) }
+        guard ["sites", "open", "friend", "installed"].contains(call.method) else { return result(FlutterMethodNotImplemented) }
         guard #available(iOS 26, *), let opener = opener as? Opener else { return result(call.method == "sites" ? nil : false) }
         switch call.method {
         case "sites":
@@ -37,11 +37,22 @@ final class BrowserChannel {
             Task { result(await opener.installed()) }
         default:
             let given = call.arguments as? [String: Any] ?? [:]
-            guard let address = given["address"] as? String, let screen = screen() else { return result(false) }
+            guard let screen = screen() else { return result(false) }
+            let name = given["name"] as? String ?? "", help = given["help"] as? String, ask = given["ask"] as? String
+            let strict = given["strict"] as? Bool ?? true
             Task {
-                result(await opener.open(
-                    address, over: screen, name: given["name"] as? String ?? "", icon: Self.icon(),
-                    help: given["help"] as? String, ask: given["ask"] as? String, strict: given["strict"] as? Bool ?? true))
+                if let address = given["address"] as? String {
+                    result(await opener.open(address, over: screen, name: name, icon: Self.icon(), help: help, ask: ask, strict: strict))
+                } else if let friend = given["friend"] as? String, let path = given["path"] as? String {
+                    let website = Opener.Website(name: friend) { [channel] path in
+                        await withCheckedContinuation { page in
+                            channel.invokeMethod("page", arguments: ["friend": friend, "path": path]) { page.resume(returning: $0 as? String) }
+                        }
+                    }
+                    result(await opener.open(website, path: path, over: screen, name: name, icon: Self.icon(), help: help, ask: ask, strict: strict))
+                } else {
+                    result(false)
+                }
             }
         }
     }

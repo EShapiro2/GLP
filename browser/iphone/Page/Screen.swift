@@ -40,20 +40,25 @@ final class Screen: ObservableObject, PageEvents {
     /// The address of the page on the screen; before the first page, nil.
     @Published private(set) var shown: String?
     @Published private(set) var goesBack = false
+    private let gate: Gate
     private var first = ""
     private var watch: AnyCancellable?
 
-    init(look: Look, strict: Bool, gate: @escaping Gate, end: @escaping (End) -> Void) {
+    init(look: Look, strict: Bool, gate: Gate, end: @escaping (End) -> Void) {
         self.look = look
         self.end = end
+        self.gate = gate
         let page = PageView(strict: strict, gate: gate, events: self)
         self.page = page
         watch = page.publisher(for: \.canGoBack).receive(on: DispatchQueue.main).sink { [weak self] in self?.goesBack = $0 }
     }
 
-    var site: String { Self.host(shown ?? first) }
+    var site: String { host(shown ?? first) }
 
-    static func host(_ address: String) -> String { URL(string: address)?.host() ?? "" }
+    /// The site of `address`, or the friend whose page it is.
+    func host(_ address: String) -> String {
+        gate.isFriends(address) ? gate.friend! : URL(string: address)?.host() ?? ""
+    }
 
     func open(_ address: String) {
         first = address
@@ -144,7 +149,7 @@ struct ScreenView: View {
         ScrollView {
             VStack(spacing: 16) {
                 Text(notice.sign).font(.system(size: 64))
-                Text(Screen.host(notice.address)).font(.title2).foregroundStyle(Self.ink).multilineTextAlignment(.center)
+                Text(screen.host(notice.address)).font(.title2).foregroundStyle(Self.ink).multilineTextAlignment(.center)
                 if notice.sign == Screen.refusedSign, let ask = screen.look.ask {
                     wide(ask, full: true) { screen.end(.ask(notice.address)) }
                 }

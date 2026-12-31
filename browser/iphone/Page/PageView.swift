@@ -2,7 +2,18 @@ import UIKit
 import WebKit
 
 /// The App, which decides each page.  The Browser knows no reason for its answer.
-typealias Gate = (_ address: String, _ answer: @escaping (Bool) -> Void) -> Void
+struct Gate {
+    /// The name of the friend whose website is shown too, or nil.
+    let friend: String?
+
+    /// Whether the page at an address of the web may open.
+    let allows: (_ address: String, _ answer: @escaping (Bool) -> Void) -> Void
+
+    /// The page under a path of the friend's website, HTML, or nil for no page.
+    let page: (_ path: String, _ answer: @escaping (String?) -> Void) -> Void
+
+    func isFriends(_ address: String) -> Bool { friend != nil && address.hasPrefix(Link.website) }
+}
 
 @MainActor
 protocol PageEvents: AnyObject {
@@ -23,6 +34,10 @@ protocol PageEvents: AnyObject {
 /// redirect, a form, a new window and a frame each open a page.  A part that is no
 /// page, as a picture or a script, loads from any site, which gets and sets no cookie.
 /// What the pages stored is in memory only, and goes with the view.
+///
+/// The App gives the pages of a friend's website.  Such a page runs no script, loads
+/// nothing from the web, and leads to the web only at a press of the person, so nobody
+/// on the web learns who reads it.
 final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
     private let strict: Bool
     private let gate: Gate
@@ -31,7 +46,7 @@ final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
     /// The sites of which the App allowed a page in this view.
     private var allowed: Set<String> = []
 
-    init(strict: Bool, gate: @escaping Gate, events: PageEvents) {
+    init(strict: Bool, gate: Gate, events: PageEvents) {
         self.strict = strict
         self.gate = gate
         self.events = events
@@ -47,6 +62,7 @@ final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
             setup.userContentController.addUserScript(
                 WKUserScript(source: Self.rule, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         }
+        if gate.friend != nil { setup.setURLSchemeHandler(FriendsPages(gate), forURLScheme: "friend") }
         super.init(frame: .zero, configuration: setup)
         navigationDelegate = self
         uiDelegate = self
@@ -72,8 +88,9 @@ final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
     }
 
     private func may(_ address: String, _ answer: @escaping @MainActor (Bool) -> Void) {
+        if gate.isFriends(address) { return answer(true) }
         guard address.hasPrefix("https://") else { return answer(false) }
-        gate(address) { yes in DispatchQueue.main.async { answer(yes) } }
+        gate.allows(address) { yes in DispatchQueue.main.async { answer(yes) } }
     }
 
     // Each page, before it opens: also a redirect, a form and a page in a frame.
@@ -89,6 +106,10 @@ final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
             return may(address) { decisionHandler($0 ? .allow : .cancel) }
         }
         if address == "about:blank" { return decisionHandler(.allow) }
+        // A friend's page opens a page of the web only at a press.
+        if gate.isFriends(self.url?.absoluteString ?? ""), !gate.isFriends(address), action.navigationType != .linkActivated {
+            return decisionHandler(.cancel)
+        }
         may(address) { [weak self] yes in
             guard let self, events != nil else { return decisionHandler(.cancel) }
             guard yes else {
@@ -126,7 +147,7 @@ final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
     // The address of the page that takes the view, whatever led to it.
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         guard let url, url.absoluteString != "about:blank" else { return }
-        if url.scheme == "https", allowed.contains(url.host() ?? "") {
+        if gate.isFriends(url.absoluteString) || (url.scheme == "https" && allowed.contains(url.host() ?? "")) {
             events?.shown(url.absoluteString)
         } else {
             stopLoading()
@@ -174,6 +195,45 @@ final class PageView: WKWebView, WKNavigationDelegate, WKUIDelegate {
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
         for menu in [UIMenu.Identifier.lookup, .share, .learn] { builder.remove(menu: menu) }
+    }
+
+    /// Gives the engine the pages of the friend's website, which the App has fetched.
+    private final class FriendsPages: NSObject, WKURLSchemeHandler {
+        /// What the engine holds a friend's page to: no script, no part from the web, no refresh.
+        private static let rule = [
+            "Content-Type": "text/html; charset=utf-8",
+            "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+            "X-DNS-Prefetch-Control": "off",
+            "Referrer-Policy": "no-referrer",
+            "Cache-Control": "no-store",
+        ]
+        private let gate: Gate
+        private var waiting: Set<ObjectIdentifier> = []
+
+        init(_ gate: Gate) { self.gate = gate }
+
+        func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+            let id = ObjectIdentifier(task)
+            waiting.insert(id)
+            let fail = { [self] in
+                if waiting.remove(id) != nil { task.didFailWithError(URLError(.fileDoesNotExist, userInfo: [NSURLErrorFailingURLErrorKey: task.request.url as Any])) }
+            }
+            // It gives a page to the whole view, and not to a part of a page.
+            guard let url = task.request.url, task.request.mainDocumentURL == url else { return fail() }
+            let path = String(url.path(percentEncoded: false).dropFirst())
+            gate.page(path) { page in
+                DispatchQueue.main.async { [self] in
+                    guard let page else { return fail() }
+                    guard waiting.remove(id) != nil else { return }
+                    task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: Self.rule)!)
+                    task.didReceive(Data(page.utf8))
+                    task.didFinish()
+                }
+            }
+        }
+
+        // The engine takes no answer after this.
+        func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) { waiting.remove(ObjectIdentifier(task)) }
     }
 
     /// Puts the rule in a page, as a Content Security Policy, before the page loads.

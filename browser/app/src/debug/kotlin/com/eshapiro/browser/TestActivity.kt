@@ -2,6 +2,7 @@ package com.eshapiro.browser
 
 import android.app.Activity
 import android.os.Bundle
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Shows one [PageView], for which the test is the App, and notes what it reports. */
@@ -13,11 +14,20 @@ class TestActivity : Activity(), PageView.Events {
 
     /** Whether the page ends as a plain web view does, with nothing erased. */
     var keep = false
+
+    /** The friend whose website is shown, and its pages by their paths. */
+    @Volatile
+    var friend: String? = null
+    val pages = ConcurrentHashMap<String, String>()
     val events = CopyOnWriteArrayList<String>()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        page = PageView(this, { sites.allows(it) }, this)
+        page = PageView(this, object : Gate {
+            override val friend get() = this@TestActivity.friend
+            override fun allows(address: String) = sites.allows(address)
+            override fun page(path: String) = pages[path]?.toByteArray()
+        }, this)
         setContentView(page)
     }
 

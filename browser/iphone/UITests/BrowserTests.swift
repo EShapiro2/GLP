@@ -213,6 +213,48 @@ final class BrowserTests: XCTestCase {
         picture("5-failed")
     }
 
+    // A friend's website.
+
+    /// Tries of a page to tell the web that somebody reads it.
+    private let tells = [
+        "img": "<img src='https://other.test/img'>",
+        "style": "<link rel=stylesheet href='https://other.test/style'>",
+        "frame": "<iframe src='https://other.test/frame'></iframe>",
+        "object": "<object data='https://other.test/object' type='text/html'></object>",
+        "video": "<video src='https://other.test/video' preload=auto></video>",
+        "script": "<script>fetch('https://other.test/script',{mode:'no-cors'})</script>",
+        "move": "<script>location='https://other.test/move'</script>",
+        "refresh": "<meta http-equiv=refresh content='0;url=https://other.test/refresh'>",
+        "preconnect": "<link rel=preconnect href='https://other.test'>",
+        "preload": "<link rel=preload as=image href='https://other.test/preload'>",
+    ]
+
+    func testAFriendsPageTellsTheWebNothing() {
+        for (name, text) in tells.sorted(by: { $0.key < $1.key }) {
+            open("", sites: "hers.test,other.test", ["FRIEND": "<p>\(name)</p>\(text)", "STRICT": "no"])
+            let there = app.staticTexts[name].waitForExistence(timeout: 20)
+            RunLoop.current.run(until: Date().addingTimeInterval(2))
+            say(there && came.isEmpty, "a friend's page with \(name)\(there ? "" : ", which did not open"): \(came.joined(separator: ", "))")
+        }
+    }
+
+    func testAFriendsWebsite() {
+        let link = "<a style='position:fixed;inset:0;font-size:60px' href='%@'>go</a>"
+        open("", ["FRIEND": String(format: link, "on/a%20b")])
+        say(app.staticTexts["Ali"].waitForExistence(timeout: 20), "the bar has the friend's name")
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        picture("6-friend")
+        tap()
+        say(app.staticTexts["second"].waitForExistence(timeout: 10), "another page of the friend opens")
+        open("", ["FRIEND": String(format: link, "https://hers.test/page")])
+        _ = app.staticTexts["Ali"].waitForExistence(timeout: 20)
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        tap()
+        say(came("GET https://hers.test/page"), "a press leads to the web")
+        open("", ["FRIEND": "", "PATH": "none"])
+        say(app.staticTexts["🌐💤"].waitForExistence(timeout: 20), "a page that the friend does not have has its notice")
+    }
+
     func testSites() {
         let names = [("Example.ORG", "example.org"), ("example.org.", "example.org"), ("bücher.de", "xn--bcher-kva.de"),
                      ("sub.example.org", "sub.example.org"), ("10.0.0.1", nil), ("example", nil), ("-a.org", nil),

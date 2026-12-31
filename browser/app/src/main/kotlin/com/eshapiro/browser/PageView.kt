@@ -3,6 +3,7 @@ package com.eshapiro.browser
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.view.textclassifier.TextClassifier
@@ -26,8 +27,14 @@ import java.io.ByteArrayInputStream
 
 /** The App, which decides each page.  The Browser knows no reason for its answer. */
 fun interface Gate {
-    /** Whether the page at [address] may open.  Any thread may ask. */
+    /** Whether the page at [address] of the web may open.  Any thread may ask. */
     fun allows(address: String): Boolean
+
+    /** The name of the friend whose website is shown too, or null. */
+    val friend: String? get() = null
+
+    /** The page under [path] of the friend's website, as HTML in UTF-8, or null for no page. */
+    fun page(path: String): ByteArray? = null
 }
 
 /**
@@ -36,6 +43,10 @@ fun interface Gate {
  * no page, as a picture or a script, loads from any site, which gets and sets no
  * cookie.  What the pages stored is erased when the view closes, and again before
  * the first page of the next view, since the phone may end the Browser at any time.
+ *
+ * The App gives the pages of a friend's website.  Such a page runs no script, loads
+ * nothing from the web, and leads to the web only at a press of the person, so nobody
+ * on the web learns who reads it.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class PageView(context: Context, private val gate: Gate, private val events: Events) : WebView(context) {
@@ -107,6 +118,9 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
 
     private var closed = false
 
+    /** Whether the page on the screen is of the friend's website. */
+    private var friends = false
+
     /** Opens the first page, at [address], when nothing is left of the pages before it. */
     fun open(address: String) = erase { if (!closed) loadUrl(address) }
 
@@ -130,7 +144,9 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
         }
     }
 
-    private fun may(address: String) =
+    private fun isFriends(address: String) = gate.friend != null && address.startsWith(Link.WEBSITE)
+
+    private fun may(address: String) = isFriends(address) ||
         (address.startsWith("https://") || address.startsWith("http://")) && gate.allows(address)
 
     private inner class Client : WebViewClient() {
@@ -138,6 +154,8 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
         // not one of a form that posts.
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
+            // A friend's page opens a page of the web only at a press.
+            if (friends && !isFriends(url) && !request.hasGesture()) return true
             if (may(url)) return false
             if (request.isForMainFrame) {
                 val secure = "https://" + url.removePrefix("http://")
@@ -153,13 +171,22 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             val accept = request.requestHeaders.entries.firstOrNull { it.key.equals("Accept", true) }?.value
             if (!main && accept?.contains("text/html") != true) return null
             val url = request.url.toString()
+            if (main && isFriends(url)) return friendsPage(url)
             val posts = main && strict && !holdsRule && request.method != "GET"
             if ((main || !strict) && !posts && may(url)) return null
             if (main && !posts) post { events.refused(url) }
-            return WebResourceResponse(
-                "text/html", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
-            )
+            return nothing()
         }
+
+        private fun friendsPage(url: String): WebResourceResponse {
+            val path = Uri.decode(url.removePrefix(Link.WEBSITE).substringBefore('#'))
+            val page = gate.page(path) ?: return nothing().also { post { events.failed(url) } }
+            return WebResourceResponse("text/html", "utf-8", 200, "OK", FRIENDS_RULE, ByteArrayInputStream(page))
+        }
+
+        private fun nothing() = WebResourceResponse(
+            "text/html", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
+        )
 
         // The address of the page that takes the view, whatever led to it.
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = check(url)
@@ -167,6 +194,7 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
 
         private fun check(url: String) {
             if (url == "about:blank") return
+            friends = isFriends(url)
             if (may(url)) {
                 events.shown(url)
             } else {
@@ -194,6 +222,14 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
     }
 
     companion object {
+        /** What the engine holds a friend's page to: no script, no part from the web, no refresh. */
+        private val FRIENDS_RULE = mapOf(
+            "Content-Security-Policy" to "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+            "X-DNS-Prefetch-Control" to "off",
+            "Referrer-Policy" to "no-referrer",
+            "Cache-Control" to "no-store",
+        )
+
         /** Puts the rule in a page, as a Content Security Policy, before the page loads. */
         private const val RULE = """(function () {
   var html = 'http://www.w3.org/1999/xhtml', root = document.documentElement;

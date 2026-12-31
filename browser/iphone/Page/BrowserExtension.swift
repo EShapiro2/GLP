@@ -62,11 +62,11 @@ final class Browser: ObservableObject {
             self.connection = connection
         }
 
-        func open(_ address: String, strict: Bool, name: String, icon: Data?, help: String?, ask: String?) {
+        func open(_ address: String, friend: String?, strict: Bool, name: String, icon: Data?, help: String?, ask: String?) {
             DispatchQueue.main.async { [self] in
                 guard screen == nil else { return }
                 let look = Look(name: name, icon: icon.flatMap(UIImage.init(data:)), help: help, ask: ask)
-                screen = Screen(look: look, strict: strict, gate: may, end: tell)
+                screen = Screen(look: look, strict: strict, gate: Gate(friend: friend, allows: may, page: page), end: tell)
                 browser.screen = screen
                 screen?.open(address)
             }
@@ -77,6 +77,12 @@ final class Browser: ObservableObject {
             let app = connection?.remoteObjectProxyWithErrorHandler { _ in answer(false) } as? AppSide
             guard let app else { return answer(false) }
             app.may(address, reply: answer)
+        }
+
+        private func page(_ path: String, answer: @escaping (String?) -> Void) {
+            let app = connection?.remoteObjectProxyWithErrorHandler { _ in answer(nil) } as? AppSide
+            guard let app else { return answer(nil) }
+            app.page(path, reply: answer)
         }
 
         private func tell(_ how: End) {
