@@ -11,22 +11,27 @@ Sphere_in    ::= [] ; [Sphere_start | Stream(Sphere_act)].
 %% The program tells the person what the app shows, the key and the kind of the agent, whether the place is open, and whom the holder of a new phone chose.
 Place_is     ::= open ; closed.
 Told         ::= Deed_a ; me(Key, Kind) ; place(Place_is) ; chose(Key).
-%% What the phones send each other: a message of an agent; the key of a new phone, to the person whom its holder chose; and the key of a person with the place where the person is and whether a contract of the person names it, to the phones that are near, since a message of the network names only its receiver.
-Talk         ::= agent(Wire) ; new_phone(Key) ; is_at(Key, Value, YesNo).
+%% What the phones send each other: a message of an agent; the key of a new phone, to the person whom its holder chose; and the key of a person with the place where the person is and whether a contract of the person names it, to the phones that are near, since a message of the network names only its receiver; and a permission to ask a rendezvous server for the address of the phone.  What a phone sends a rendezvous server, with its answer, and the notice of the server (GNA, Section 6, "Reconnection").
+Talk         ::= agent(Wire) ; new_phone(Key) ; is_at(Key, Value, YesNo) ; permits(SignedTerm)
+               ; reach(Key, SignedTerm, Reached?) ; withdraw(Key, SignedTerm, Withdrawn?) ; punch(Key, String).
+Reached      ::= punch(Key, String) ; rejected.
+Withdrawn    ::= withdrawn ; rejected.
 
 %% Every agent has the same first goal, with the channel of the person and that of the network.  The output leaves by send_to_user and send_to_net.
 exported procedure agent(Channel(Sphere_in, Stream(Constant))?, Channel(Stream(NetMsg(Talk)), Stream(NetMsg(Talk)))?).
 agent(ch(In, []), ch(N, [])) :- self_key(_), sphere_starts(In?, N?).
 procedure sphere_starts(Sphere_in?, Stream(NetMsg(Talk))?).
 sphere_starts([], _).
-sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?) |
+sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?), ground(Ss?) |
     declares_services(Ss?), declares_peers(Ks?, Pr),
     declare(trust(pan, closed)), declare(trust(lan, closed)), declare(nearby(pan, Pan)), declare(nearby(lan, Lan)),
     near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X1), here_events(X1?, Z1),
     now(T), Sd := T? mod 1000003, clock(X2, Rs), here_events(X2?, Z2), first_place(Kd?, As?, A1),
-    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), talks_in(N?, I1, X4), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), places(Y4?, Me?, Kd?, here(none, [], [], 0, Sd?, none, []), Xs, O5),
-    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, _), names_places(D0?, [], Ds, X5), talks_out(O2?, O3), merge(O1?, O3?, O4), to_peers(O4?, Pr?, O6), merge(O5?, O6?, Out), send_to_net(Out?),
-    deeds_shown(Ds?, Kd?, L2), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], [web_pages([])], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
+    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), talks_in(N?, I1, X4, F1), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), places(Y4?, Me?, Kd?, here(none, [], [], 0, Sd?, none, []), Xs, O5),
+    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, _), names_places(D0?, [], Ds, X5), talks_out(O2?, O3), merge(O1?, O3?, O4), merge(O4?, O9?, P1), to_peers(P1?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, Out), send_to_net(Out?),
+    declare(reachable(Rc)), declare(public_address(Pa)), far_reach(Rc?, F2), far_address(Pa?, F3), merge(F1?, F2?, F4), merge(F3?, F5?, F6), merge(F4?, F6?, F7),
+    far(Me?, Ss?, [], [], [], F7?, O9, O8),
+    deeds_shown(Ds?, Kd?, L2, F5), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], [web_pages([])], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
 %% The networking layer has a session with each rendezvous server.
 procedure declares_services(List(Service_of)?).
 declares_services([]).
@@ -251,11 +256,15 @@ sphere_acts([position(A, B)|As], Me, Kd, [position(A?, B?)|Xs?], Ls?, Os?) :- sp
 
 %% --- The network ------------------------------------------------------------
 %% Each message of an agent goes by Cold-call to the agent that it names.  The networking layer has a session with a phone that is not near, or whose place is closed, only if the program declared its key.
-procedure talks_in(Stream(NetMsg(Talk))?, Nets, Stream(Here_ev)).
-talks_in([], [], []).
-talks_in([msg(Q, agent(W))|Ms], [msg(Q?, W?)|Ns?], Xs?) :- talks_in(Ms?, Ns, Xs).
-talks_in([msg(_, new_phone(K))|Ms], Ns?, [key(K?)|Xs?]) :- talks_in(Ms?, Ns, Xs).
-talks_in([msg(_, is_at(Q, P, B))|Ms], Ns?, [is_at(Q?, P?, B?)|Xs?]) :- talks_in(Ms?, Ns, Xs).
+procedure talks_in(Stream(NetMsg(Talk))?, Nets, Stream(Here_ev), Stream(Far_event)).
+talks_in([], [], [], []).
+talks_in([msg(Q, agent(W))|Ms], [msg(Q?, W?)|Ns?], Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(_, new_phone(K))|Ms], Ns?, [key(K?)|Xs?], Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(_, is_at(Q, P, B))|Ms], Ns?, [is_at(Q?, P?, B?)|Xs?], Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(_, permits(P))|Ms], Ns?, Xs?, [permits(P?)|Fs?]) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(_, punch(K, A))|Ms], Ns?, Xs?, [punch(K?, A?)|Fs?]) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(_, reach(_, _, rejected))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
+talks_in([msg(_, withdraw(_, _, rejected))|Ms], Ns?, Xs?, Fs?) :- talks_in(Ms?, Ns, Xs, Fs).
 procedure talks_out(Nets?, Stream(NetMsg(Talk))).
 talks_out([], []).
 talks_out([msg(Q, W)|Ns], [msg(Q?, agent(W?))|Ms?]) :- string(Q?) | talks_out(Ns?, Ms).
@@ -272,22 +281,134 @@ peer_there([], _, no).
 peer_there([K|_], Q, yes) :- K? =?= Q? | true.
 peer_there([_|Ks], Q, A?) :- otherwise | peer_there(Ks?, Q?, A).
 
+%% --- A phone that is far -----------------------------------------------------
+%% GSA, Section 4.2, "Reconnection", and GNA, Section 6, for the phones of a sphere.  The agent permits each agent that its state names to ask a rendezvous server for its address: the term permission(Me, Q, Rv, A, N), signed, N the time.  It withdraws the permission when its state names the agent no more.  When the layer loses an agent, or the phone has a new address, it gives the server each permission of an agent that its state names and that it has no session with, since the server then has its address; the server gives each of the two the address of the other, and each opens a path to it.
+Far_event    ::= names(Keys_s) ; permits(SignedTerm) ; punch(Key, String) ; address(String) ; Reach.
+Permit_g     ::= given(Key, Key, SignedTerm).
+Permits_g    ::= [] ; [Permit_g | Permits_g].
+Permit_h     ::= held(Key, Key, SignedTerm).
+Permits_h    ::= [] ; [Permit_h | Permits_h].
+procedure far_reach(Stream(Reach)?, Stream(Far_event)).
+far_reach([], []).
+far_reach([connected(K)|Rs], [connected(K?)|Fs?]) :- far_reach(Rs?, Fs).
+far_reach([lost(K)|Rs], [lost(K?)|Fs?]) :- far_reach(Rs?, Fs).
+procedure far_address(Stream(PeerAddress)?, Stream(Far_event)).
+far_address([], []).
+far_address([address(A)|Ps], [address(A?)|Fs?]) :- far_address(Ps?, Fs).
+far_address([none|Ps], Fs?) :- far_address(Ps?, Fs).
+
+%% far(Me, Ss, Gs, Hs, Cs, Es, Os, Ws): the permissions given, given(Q, Rv, P), and held, held(K, Rv, P), and the agents that the layer has a session with, Cs; the messages to the agents, Os, and those to the servers, Ws.
+procedure far(Key?, List(Service_of)?, Permits_g?, Permits_h?, Keys_s?, Stream(Far_event)?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))).
+far(_, _, _, _, _, [], [], []).
+far(Me, Ss, Gs, Hs, Cs, [names(As)|Es], Os?, Ws?) :- ground(Me?), ground(Ss?), ground(As?) |
+    far_gone(Gs?, Me?, As?, G1, Ws, W1?), far_given(As?, Me?, Ss?, G1?, G2, Os, O1?), far(Me?, Ss?, G2?, Hs?, Cs?, Es?, O1, W1).
+far(Me, Ss, Gs, Hs, Cs, [permits(P)|Es], Os?, Ws?) :- ground(Me?), ground(P?) |
+    signature(P?, S), far_held(S?, P?, Me?, Hs?, H1), far(Me?, Ss?, Gs?, H1?, Cs?, Es?, Os, Ws).
+far(Me, Ss, Gs, Hs, Cs, [connected(K)|Es], Os?, Ws?) :- far(Me?, Ss?, Gs?, Hs?, [K?|Cs?], Es?, Os, Ws).
+far(Me, Ss, Gs, Hs, Cs, [lost(K)|Es], Os?, Ws?) :- ground(Me?), ground(K?), ground(Hs?), ground(Gs?) |
+    far_less(Cs?, K?, C1), far_ask(Hs?, only(K?), Gs?, Me?, Ws, W1?), far(Me?, Ss?, Gs?, Hs?, C1?, Es?, Os, W1).
+far(Me, Ss, Gs, Hs, Cs, [address(_)|Es], Os?, Ws?) :- ground(Me?), ground(Cs?), ground(Hs?), ground(Gs?) |
+    far_ask(Hs?, but(Cs?), Gs?, Me?, Ws, W1?), far(Me?, Ss?, Gs?, Hs?, Cs?, Es?, Os, W1).
+far(Me, Ss, Gs, Hs, Cs, [punch(K, A)|Es], Os?, Ws?) :- ground(K?), ground(Gs?) |
+    far_gave(Gs?, K?, D), far_opens(D?, K?, A?), far(Me?, Ss?, Gs?, Hs?, Cs?, Es?, Os, Ws).
+
+%% far_gone(Gs, Me, As, G1, Ws, W0): the permissions of the agents that As has no more are withdrawn with their servers.
+procedure far_gone(Permits_g?, Key?, Keys_s?, Permits_g, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+far_gone([], _, _, [], W0?, W0).
+far_gone([given(Q, Rv, P)|Gs], Me, As, G1?, Ws?, W0) :- ground(Me?), ground(As?), ground(Q?) |
+    peer_there(As?, Q?, D), far_keeps(D?, given(Q?, Rv?, P?), Me?, G1, G2?, Ws, W1?), far_gone(Gs?, Me?, As?, G2, W1, W0?).
+procedure far_keeps(YesNo?, Permit_g?, Key?, Permits_g, Permits_g?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+far_keeps(yes, G, _, [G?|Gs?], Gs, W0?, W0).
+far_keeps(no, given(_, Rv, P), Me, Gs?, Gs, [msg(Rv?, withdraw(Me?, W?, R))|W0?], W0) :- ground(Me?) |
+    self_key(Sk), sign(withdraw(Me?, P?), Sk?, W), far_withdrew(R?).
+procedure far_withdrew(Withdrawn?).
+far_withdrew(withdrawn).
+far_withdrew(rejected).
+
+%% far_given(As, Me, Ss, Gs, G1, Os, O0): each other agent of As that has no permission yet is given one for each server.
+procedure far_given(Keys_s?, Key?, List(Service_of)?, Permits_g?, Permits_g, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+far_given([], _, _, Gs, Gs?, O0?, O0).
+far_given([Q|As], Me, Ss, Gs, G2?, Os?, O0) :- Q? =?= Me?, ground(Me?) | far_given(As?, Me?, Ss?, Gs?, G2, Os, O0?).
+far_given([Q|As], Me, Ss, Gs, G2?, Os?, O0) :- Q? =?\= Me?, ground(Q?), ground(Me?), ground(Ss?), ground(Gs?) |
+    far_gave(Gs?, Q?, D), far_gives(D?, Ss?, Q?, Me?, Gs?, G1, Os, O1?), far_given(As?, Me?, Ss?, G1?, G2, O1, O0?).
+procedure far_gave(Permits_g?, Key?, YesNo).
+far_gave([], _, no).
+far_gave([given(K, _, _)|_], Q, yes) :- K? =?= Q? | true.
+far_gave([_|Gs], Q, D?) :- otherwise | far_gave(Gs?, Q?, D).
+procedure far_gives(YesNo?, List(Service_of)?, Key?, Key?, Permits_g?, Permits_g, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+far_gives(yes, _, _, _, Gs, Gs?, O0?, O0).
+far_gives(no, [], _, _, Gs, Gs?, O0?, O0).
+far_gives(no, [directory(_, _)|Ss], Q, Me, Gs, G1?, Os?, O0) :- far_gives(no, Ss?, Q?, Me?, Gs?, G1, Os, O0?).
+far_gives(no, [rendezvous(Rv, A)|Ss], Q, Me, Gs, G1?, Os?, O0) :- ground(Q?), ground(Me?), ground(Rv?) |
+    now(T), self_key(Sk), far_signs(T?, Sk?, Me?, Q?, Rv?, A?, P), far_sends(P?, Q?, Rv?, Gs?, G2, Os, O1?), far_gives(no, Ss?, Q?, Me?, G2?, G1, O1, O0?).
+procedure far_signs(Integer?, Key?, Key?, Key?, Key?, String?, SignedTerm).
+far_signs(T, Sk, Me, Q, Rv, A, P?) :- integer(T?) | sign(permission(Me?, Q?, Rv?, A?, T?), Sk?, P).
+procedure far_sends(SignedTerm?, Key?, Key?, Permits_g?, Permits_g, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+far_sends(P, Q, Rv, Gs, [given(Q?, Rv?, P?)|Gs?], [msg(Q?, permits(P?))|O0?], O0) :- ground(P?), ground(Q?) | true.
+
+%% far_held(S, P, Me, Hs, H1): the permission P that K signed for the person is held in place of an older one of K for the same server.
+procedure far_held(Signature?, SignedTerm?, Key?, Permits_h?, Permits_h).
+far_held(signed(S, _, permission(K, A, Rv, Ad, N)), P, Me, Hs, [held(K?, Rv?, P?)|H1?]) :- S? =?= K?, A? =?= Me?, string(K?), string(Rv?), string(Ad?), integer(N?) | far_other(Hs?, K?, Rv?, H1).
+far_held(_, _, _, Hs, Hs?) :- otherwise | true.
+procedure far_other(Permits_h?, Key?, Key?, Permits_h).
+far_other([], _, _, []).
+far_other([held(K, Rv, _)|Hs], Q, Sv, Hs?) :- K? =?= Q?, Rv? =?= Sv? | true.
+far_other([H|Hs], Q, Sv, [H?|H1?]) :- otherwise | far_other(Hs?, Q?, Sv?, H1).
+procedure far_less(Keys_s?, Key?, Keys_s).
+far_less([], _, []).
+far_less([K|Ks], Q, Rs?) :- K? =?= Q?, ground(Q?) | far_less(Ks?, Q?, Rs).
+far_less([K|Ks], Q, [K?|Rs?]) :- otherwise | far_less(Ks?, Q?, Rs).
+
+%% far_ask(Hs, W, Gs, Me, Ws, W0): each permission held of the agent W names, or of an agent that W does not name, goes to its server, in a term that the person signs, if the person gave that agent one too.
+Far_whom     ::= only(Key) ; but(Keys_s).
+procedure far_ask(Permits_h?, Far_whom?, Permits_g?, Key?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+far_ask([], _, _, _, W0?, W0).
+far_ask([held(K, Rv, P)|Hs], Wh, Gs, Me, Ws?, W0) :- ground(Wh?), ground(K?), ground(Me?), ground(Gs?) |
+    far_whom(Wh?, K?, D), far_gave(Gs?, K?, E), far_both(D?, E?, F), far_asks(F?, K?, Rv?, P?, Me?, Ws, W1?), far_ask(Hs?, Wh?, Gs?, Me?, W1, W0?).
+procedure far_both(YesNo?, YesNo?, YesNo).
+far_both(yes, E, E?).
+far_both(no, _, no).
+procedure far_whom(Far_whom?, Key?, YesNo).
+far_whom(only(K), Q, yes) :- K? =?= Q? | true.
+far_whom(only(K), Q, no) :- K? =?\= Q? | true.
+far_whom(but(Ks), Q, D?) :- peer_there(Ks?, Q?, E), far_not(E?, D).
+procedure far_not(YesNo?, YesNo).
+far_not(yes, no).
+far_not(no, yes).
+procedure far_asks(YesNo?, Key?, Key?, SignedTerm?, Key?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+far_asks(no, _, _, _, _, W0?, W0).
+far_asks(yes, K, Rv, P, Me, [msg(Rv?, reach(Me?, W?, R))|W0?], W0) :- ground(Me?) | self_key(Sk), sign(reach(Me?, P?), Sk?, W), far_reached(R?, K?).
+procedure far_reached(Reached?, Key?).
+far_reached(rejected, _).
+far_reached(punch(K, A), Q) :- K? =?= Q?, ground(K?) | far_opens(yes, K?, A?).
+far_reached(punch(K, _), Q) :- K? =?\= Q? | true.
+procedure far_opens(YesNo?, Key?, String?).
+far_opens(no, _, _).
+far_opens(yes, K, A) :- ground(K?), ground(A?) | declare(address(K?, A?)), punch_udp(A?).
+
 %% --- What the person is told ------------------------------------------------
 %% The answers to the questions of the agent are for the agent.  An agent that is not the person undertakes nothing, so its holder is asked for nothing.
-procedure deeds_shown(Deeds_a?, Kind?, Stream(Telling)).
-deeds_shown([], _, []).
-deeds_shown([requests(_)|Ds], Kd, Ls?) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([approves(_, _)|Ds], Kd, Ls?) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([asks_to_undertake(_)|Ds], Kd, Ls?) :- Kd? =?\= is_person | deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([asks_to_undertake(Ts)|Ds], is_person, [tell(asks_to_undertake(Ts?))|Ls?]) :- deeds_shown(Ds?, is_person, Ls).
-deeds_shown([look(S, W)|Ds], Kd, [tell(look(S?, W?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([web_pages(Vs)|Ds], Kd, [tell(web_pages(Vs?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([sounds(K)|Ds], Kd, [tell(sounds(K?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([name_taken(N)|Ds], Kd, [tell(name_taken(N?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([no_value(N, X)|Ds], Kd, [tell(no_value(N?, X?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([starts(K, N)|Ds], Kd, [tell(starts(K?, N?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
-deeds_shown([screens(S)|Ds], Kd, [tell(screens(S?))|Ls?]) :- deeds_shown(Ds?, Kd?, Ls).
-%% last(Me, Look, Place, Chosen, Texts, Pages, Screen): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
+procedure deeds_shown(Deeds_a?, Kind?, Stream(Telling), Stream(Far_event)).
+deeds_shown([], _, [], []).
+deeds_shown([requests(_)|Ds], Kd, Ls?, Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([approves(_, _)|Ds], Kd, Ls?, Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([asks_to_undertake(_)|Ds], Kd, Ls?, Fs?) :- Kd? =?\= is_person | deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([asks_to_undertake(Ts)|Ds], is_person, [tell(asks_to_undertake(Ts?))|Ls?], Fs?) :- deeds_shown(Ds?, is_person, Ls, Fs).
+deeds_shown([look(S, W)|Ds], Kd, [tell(look(S?, W?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([web_pages(Vs)|Ds], Kd, [tell(web_pages(Vs?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([sounds(K)|Ds], Kd, [tell(sounds(K?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([name_taken(N)|Ds], Kd, [tell(name_taken(N?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([no_value(N, X)|Ds], Kd, [tell(no_value(N?, X?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([starts(K, N)|Ds], Kd, [tell(starts(K?, N?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([screens(S)|Ds], Kd, [tell(screens(S?))|Ls?], [names(As?)|Fs?]) :- ground(S?) | named_in(S?, As), deeds_shown(Ds?, Kd?, Ls, Fs).
+%% The agents that the state of the agent names.
+procedure named_in(Screen?, Keys_s).
+named_in(screen(_, _, _, _, _, _, _, _, _, _, _, menus(_, As, _)), Ks?) :- keys_of(As?, Ks).
+procedure keys_of(Agents?, Keys_s).
+keys_of([], []).
+keys_of([A|As], [A?|Ks?]) :- string(A?) | keys_of(As?, Ks).
+keys_of([_|As], Ks?) :- otherwise | keys_of(As?, Ks).
+%% last(Me, Look, Place, Chosen, Texts, Screen): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
 Tolds        ::= [] ; [Told | Tolds].
 Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds, Tolds).
 procedure tells_person(Stream(Telling)?, Last?, Stream(Told)).

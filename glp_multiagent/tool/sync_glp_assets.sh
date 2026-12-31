@@ -148,7 +148,11 @@ fi
 # The staged tree laid out flat, with its manifest (above): written before the
 # artefacts are asserted, so that a missing one leaves the rest of the bundle.
 mkdir -p "$OUT/bundle"
-: > "$OUT/manifest.txt"
+# The first line names the content of the bundle, a digest of its files and
+# their paths: a phone that has copied it once copies it no more
+# (lib/glp_sources.dart).
+sum256() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -d ' ' -f 1; }
+printf '# %s\n' "$(cd "$OUT" && find programs servers -type f | sort | while read -r p; do printf '%s\n' "$p"; cat "$p"; done | sum256)" > "$OUT/manifest.txt"
 n=0
 while read -r p; do
   n=$((n + 1))
@@ -157,8 +161,8 @@ while read -r p; do
   printf '%s\t%s\n' "$name" "$p" >> "$OUT/manifest.txt"
 done < <(cd "$OUT" && find programs servers -type f | sort)
 
-for a in $([ -n "$SPHERE" ] || echo pingapp currency denominated dated gsg gsn); do
-  test -s "$DST/social/graph/core/$a.glpw" \
+for a in pingapp currency denominated dated gsg gsn; do
+  [ -n "$SPHERE" ] || test -s "$DST/social/graph/core/$a.glpw" \
     || { echo "sync_glp_assets: $a.glpw was not written" >&2; exit 1; }
 done
 

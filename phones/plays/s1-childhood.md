@@ -6,6 +6,7 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 
 - Two Android phones, A and B; a third, C, for a child, if there is one.
 - On each, open https://github.com/EShapiro2/GLP/releases/tag/sphere-childhood, download the .apk with the largest number, and open it.  Android asks to allow the install from the browser.
+- If a phone has an earlier file, delete the app first, on every phone of the trial.
 - All phones have the same file, and use it within a day or two of its build: a phone's clock in the app starts at the build.
 - Bluetooth on.  Wi-Fi may be on or off; say which.  Keep the phones within a few metres, and the app on the screen.
 - At its first opening the app asks for nearby devices (Bluetooth) and notifications, and up to Android 11 for the location, which Bluetooth needs there.  Allow each.
@@ -31,6 +32,14 @@ Leave the app by the Home button before a phone is switched off.  A phone that i
 10. A: tap "Contacts", and "Open place" if it is closed.  C: tap A's digits.
 11. A: tap "Children", then "Enter", pick C's digits, and tap "Enter".  C is now in A's Children, and C's phone shows A among its Friends.
 12. C: tap A, type a message, tap "Child message".  A reads it on C's page.
+
+## Apart
+
+These steps need the Internet, and two phones whose persons are friends, after step 6.
+
+13. A and B: close the app by the Home button.  Take B to another network, as the mobile network with its Wi-Fi off, out of A's Bluetooth, some 50 metres away.
+14. A and B: open the app.  A writes to B, and B reads it.  Write down how long it takes; up to a minute is no fault.
+15. B answers, and A reads it.  Then B turns Wi-Fi on again, and writes once more.
 
 ## What to send
 

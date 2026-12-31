@@ -916,11 +916,10 @@ class AgentRuntime {
   /// the kept version, and its goals' procedures are compared
   /// ([_compareVersions]); where each is defined in the new version with the
   /// same type identity, the state is restored again under the new version,
-  /// each goal's program counter the entry of its procedure there, the state
-  /// saved, and then the new version kept; otherwise the agent runs the kept
-  /// version, and [updateRefusal] says why.  The program is kept after the
-  /// state, so that a termination between the two saves leaves a state the
-  /// next restart restores under the code [program] compiles to.  Throws
+  /// each goal's program counter the entry of its procedure there, and the
+  /// next save keeps the state and the new version in one step
+  /// ([AgentStateStore.saveWithProgram]); otherwise the agent runs the kept
+  /// version, and [updateRefusal] says why.  Throws
   /// where the state is another agent's, of another key, or saved under code
   /// that is neither [program]'s compilation nor the program the store keeps.
   Future<void> _restoreSaved(AgentStateStore store, Uint8List saved) async {
@@ -996,9 +995,9 @@ class AgentRuntime {
     _updated = true;
     _log('INIT: the state is restored under the new version');
     _output('[INIT] The agent\'s program is updated');
-    // The new version is kept only once a state restored under it is saved
-    // ([save]): until then the store holds a state saved under the version it
-    // keeps, which a restart restores under it again and compares again.
+    // The new version is kept with the first state saved under it
+    // ([_saveNow]): until then the store holds a state saved under the version
+    // it keeps, which a restart restores under it again and compares again.
     _programToKeep = true;
   }
 
@@ -1094,14 +1093,19 @@ class AgentRuntime {
   /// IGLP 61f3283, Implementation Notes, "Persistence": "the agent's key
   /// pair, the compiled program it runs").
   Future<void> _keepProgram(AgentStateStore store) async {
+    await store.saveProgram(_programBytes());
+    _log('INIT: the store keeps the compiled program the agent runs');
+  }
+
+  /// The bytes of the compiled program the agent runs ([StoredProgram]).
+  Uint8List _programBytes() {
     final ran = _ran;
-    await store.saveProgram((ran != null
+    return (ran != null
             ? ran.ofApp(installedApp)
             : StoredProgram.compiled(_code!, _appModule,
                 app: installedApp,
                 files: StoredProgram.filesOf(_appModule?.directory)))
-        .toBytes());
-    _log('INIT: the store keeps the compiled program the agent runs');
+        .toBytes();
   }
 
   /// Go on from the saved state [bytes] under the program [_setUp] set up:
@@ -1368,7 +1372,7 @@ class AgentRuntime {
     }
   }
 
-  /// Save the agent's local state in its store: the host's one call, made at a graceful exit of the application --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP f0baae5, Implementation Notes, "Persistence", When: "The host saves the state at a graceful exit of the application (Definition Graceful Exit, Crash), and at no other time.  A phone ends an application in the background with no notice, so on a phone the host saves the state when the application goes to the background").  Taken as a cycle of the agent's, after the cycle in hand and ahead of the events that wait, so that the state saved is one between cycles, every Send of the last cycle handed over; what those events deliver that is not delivered again is bound first ([_bindWaiting]).  True where the state is kept.  False where the save fails --- the running mark stays set, so the next start follows a crash, and the failure is reported on [onLog], as `[ERROR]` (Failure: "If a save fails, the running mark stays set, so the next start follows a crash; the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it ([_keepProgram]).
+  /// Save the agent's local state in its store: the host's one call, made at a graceful exit of the application --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP f0baae5, Implementation Notes, "Persistence", When: "The host saves the state at a graceful exit of the application (Definition Graceful Exit, Crash), and at no other time.  A phone ends an application in the background with no notice, so on a phone the host saves the state when the application goes to the background").  Taken as a cycle of the agent's, after the cycle in hand and ahead of the events that wait, so that the state saved is one between cycles, every Send of the last cycle handed over; what those events deliver that is not delivered again is bound first ([_bindWaiting]).  True where the state is kept.  False where the save fails --- the running mark stays set, so the next start follows a crash, and the failure is reported on [onLog], as `[ERROR]` (Failure: "If a save fails, the running mark stays set, so the next start follows a crash; the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it, in one step ([AgentStateStore.saveWithProgram]).
   ///
   /// The save suspends the agent until [resume]: it takes no event, and a
   /// save asked for again while it is suspended is taken, the state saved
@@ -1441,22 +1445,20 @@ class AgentRuntime {
     if (store == null || _disposed) return false;
     final bytes = _snapshot();
     try {
-      await store.save(bytes);
+      // The first state of a new version is kept with the version, in one
+      // step, so the store has the program of its state at every moment.
+      if (_programToKeep) {
+        await store.saveWithProgram(bytes, _programBytes());
+        _programToKeep = false;
+      } else {
+        await store.save(bytes);
+      }
     } catch (e) {
       _log('[ERROR] the agent\'s state was not saved: $e; the running mark '
           'stays set, so the next start follows a crash');
       return false;
     }
     _log('SAVED: the agent\'s state (${bytes.length} bytes)');
-    if (_programToKeep) {
-      try {
-        await _keepProgram(store);
-        _programToKeep = false;
-      } catch (e) {
-        _log('[ERROR] the program the agent runs was not kept: $e; it is kept '
-            'with the next save');
-      }
-    }
     return true;
   }
 

@@ -116,14 +116,14 @@ class _SphereAppState extends State<SphereApp> {
       _note('build ${await buildCommit()}, ${Platform.operatingSystem} '
           '${Platform.operatingSystemVersion}');
       final glp = await resolveGlpPaths();
+      step('files copied');
       _file = SphereFile.parse(readSphereFile(glp.sphereDir(sphere)));
       _looks = await Looks.read(glp.rootSelfGlp);
       step('files ready');
-      final net = await PhoneNetwork.open(
-          persona: _persona, askNewIdentity: _askNewIdentity);
+      final net = await PhoneNetwork.make(
+          persona: _persona, askNewIdentity: _askNewIdentity, step: step);
       _net = net;
       _note('key ${net.key.hex}');
-      step('network ready, transports ${net.transports}');
       final support = await getApplicationSupportDirectory();
       final state =
           File('${agentsDirectory(support).path}/$_persona-$sphere.state');
@@ -202,6 +202,17 @@ class _SphereAppState extends State<SphereApp> {
       } finally {
         await net.attestation.give(host.agent.runningApp);
       }
+      // The network starts behind the first screen.  What the person did
+      // before is in the layer's queue.
+      try {
+        await net.start();
+        step(net.transports
+            ? 'network ready'
+            : 'error: the network has no transport');
+      } catch (e, stack) {
+        _caught(e, stack);
+      }
+      await notices.askLeave();
     } catch (e, stack) {
       _caught(e, stack);
     }

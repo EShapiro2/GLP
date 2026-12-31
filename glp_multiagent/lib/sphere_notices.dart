@@ -18,8 +18,7 @@ class SphereNotices {
 
   SphereNotices(this._name, this._open);
 
-  /// Asks for the leave to show notices; the key of the notice by which the
-  /// app was opened, or null.
+  /// The key of the notice by which the app was opened, or null.
   Future<String?> start() async {
     await _plugin.initialize(
         const InitializationSettings(
@@ -30,14 +29,18 @@ class SphereNotices {
       final key = r.payload;
       if (key != null && key.isNotEmpty) _open(key);
     });
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
     final launch = await _plugin.getNotificationAppLaunchDetails();
     return launch?.didNotificationLaunchApp ?? false
         ? launch!.notificationResponse?.payload
         : null;
+  }
+
+  /// Asks, on Android, for the leave to show notices.
+  Future<void> askLeave() async {
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
   }
 
   /// One notice for each agent, the newest in place of the older ones.

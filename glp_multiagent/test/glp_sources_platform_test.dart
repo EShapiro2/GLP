@@ -54,6 +54,31 @@ void main() {
     if (docs.existsSync()) docs.deleteSync(recursive: true);
   });
 
+  test('a sandboxed build copies its bundle once, and again when the bundle '
+      'has other files or a copy did not end', () async {
+    final glp = await resolveGlpPaths(sandboxed: true);
+    final root = File(glp.rootSelfGlp), copied = File('${docs.path}/glp/copied');
+    final text = root.readAsStringSync(), digest = copied.readAsStringSync();
+    expect(digest, matches(RegExp(r'^# [0-9a-f]{64}$')));
+
+    // Copied already: the file stays as it is.
+    root.writeAsStringSync('%');
+    await resolveGlpPaths(sandboxed: true);
+    expect(root.readAsStringSync(), '%');
+
+    // The copy of another bundle.
+    copied.writeAsStringSync('# ${'0' * 64}');
+    await resolveGlpPaths(sandboxed: true);
+    expect(root.readAsStringSync(), text);
+    expect(copied.readAsStringSync(), digest);
+
+    // A copy that did not end.
+    root.writeAsStringSync('%');
+    copied.deleteSync();
+    await resolveGlpPaths(sandboxed: true);
+    expect(root.readAsStringSync(), text);
+  });
+
   test('a sandboxed build reads its bundle, never a desktop path', () async {
     final glp = await resolveGlpPaths(sandboxed: true);
 
