@@ -1,0 +1,104 @@
+
+%% ============================================================================
+%% The conflicts of two acts (IVMAT, Section 3, Definition "Conflict").
+%% ============================================================================
+%% The tables of the contracts give the changes and the conditions of an act at each agent of it, and the primitive predicates on which a computable or a derived one rests, reads_of/2.
+Preds  ::= [] ; [Constant | Preds].
+%% An atom that an act changes, requires or forbids, as patterns, one of a counted predicate with no number; or each atom of a predicate, from which the act derives.
+Touch   ::= atom(Constant, Pats) ; each(Constant).
+Touches ::= [] ; [Touch | Touches].
+
+%% conflicts(G, H, X, B): B is yes if the acts G and H conflict at X, an agent of both.  They conflict if they have the same volition, if one changes an atom that the other changes, requires or forbids at X, or if one changes an atom of a predicate from which the other derives at X.
+%% First by the atoms, each by its predicate and then by its arguments, and last by the volitions.
+procedure conflicts(Act?, Act?, Agent?, YesNo).
+conflicts(G, H, X, B?) :- ground(G?), ground(H?), ground(X?) | touched(G?, X?, C1, T1), touched(H?, X?, C2, T2), meets_any(C1?, T2?, B1), conflicts_1(B1?, C2?, T1?, G?, H?, B).
+procedure conflicts_1(YesNo?, Touches?, Touches?, Act?, Act?, YesNo).
+conflicts_1(yes, _, _, _, _, yes).
+conflicts_1(no, Cs, Ts, G, H, B?) :- meets_any(Cs?, Ts?, B1), conflicts_2(B1?, G?, H?, B).
+procedure conflicts_2(YesNo?, Act?, Act?, YesNo).
+conflicts_2(yes, _, _, yes).
+conflicts_2(no, G, H, B?) :- vol_of(G?, I), vol_of(H?, J), one_volition(I?, J?, B).
+procedure one_volition(Vol?, Vol?, YesNo).
+one_volition(I, J, yes) :- I? =?= J? | true.
+one_volition(_, _, no) :- otherwise | true.
+
+%% What the act changes at the agent; and what it changes, requires, forbids or derives from there.
+procedure touched(Act?, Agent?, Touches, Touches).
+touched(G, X, Cs?, Ts?) :- ground(G?), ground(X?) | changes(G?, X?, C0), changed(C0?, C1), conds(G?, X?, Ls), tested(Ls?, C2?, Ts), touches_two(C1?, Cs, C2).
+procedure touches_two(Touches?, Touches, Touches).
+touches_two(T, T?, T?) :- ground(T?) | true.
+procedure changed(Chgs?, Touches).
+changed([], []).
+changed([del(P, Ps)|Cs], [atom(P?, Ps?)|Ts?]) :- changed(Cs?, Ts).
+changed([take(P, Ps, _)|Cs], [atom(P?, Ps?)|Ts?]) :- changed(Cs?, Ts).
+changed([add(P, Vs)|Cs], [atom(P?, Ps?)|Ts?]) :- as_pats(Vs?, Ps), changed(Cs?, Ts).
+changed([put(P, Vs, _)|Cs], [atom(P?, Ps?)|Ts?]) :- as_pats(Vs?, Ps), changed(Cs?, Ts).
+procedure as_pats(Values?, Pats).
+as_pats([], []).
+as_pats([V|Vs], [v(V?)|Ps?]) :- as_pats(Vs?, Ps).
+%% No act changes person.
+procedure tested(Lits?, Touches?, Touches).
+tested([], Ts, Ts?).
+tested([has(P, Ps)|Ls], T0, [atom(P?, Ps?)|Ts?]) :- tested(Ls?, T0?, Ts).
+tested([lacks(P, Ps)|Ls], T0, [atom(P?, Ps?)|Ts?]) :- tested(Ls?, T0?, Ts).
+tested([self(P, A)|Ls], T0, [atom(P?, [A?])|Ts?]) :- tested(Ls?, T0?, Ts).
+tested([notself(P, A)|Ls], T0, [atom(P?, [A?])|Ts?]) :- tested(Ls?, T0?, Ts).
+tested([num(P, Ps, _)|Ls], T0, [atom(P?, Ps?)|Ts?]) :- tested(Ls?, T0?, Ts).
+tested([notnum(P, Ps, _)|Ls], T0, [atom(P?, Ps?)|Ts?]) :- tested(Ls?, T0?, Ts).
+tested([computed(P, _)|Ls], T0, Ts?) :- rests(P?, T1?, Ts), tested(Ls?, T0?, T1).
+tested([notcomputed(P, _)|Ls], T0, Ts?) :- rests(P?, T1?, Ts), tested(Ls?, T0?, T1).
+tested([value(P, _, _)|Ls], T0, Ts?) :- rests(P?, T1?, Ts), tested(Ls?, T0?, T1).
+tested([notvalue(P, _, _)|Ls], T0, Ts?) :- rests(P?, T1?, Ts), tested(Ls?, T0?, T1).
+tested([derived(P, _)|Ls], T0, Ts?) :- rests(P?, T1?, Ts), tested(Ls?, T0?, T1).
+tested([notderived(P, _)|Ls], T0, Ts?) :- rests(P?, T1?, Ts), tested(Ls?, T0?, T1).
+tested([_|Ls], T0, Ts?) :- otherwise | tested(Ls?, T0?, Ts).
+procedure rests(Constant?, Touches?, Touches).
+rests(P, T0, Ts?) :- reads_of(P?, Qs), each_of(Qs?, T0?, Ts).
+procedure each_of(Preds?, Touches?, Touches).
+each_of([], Ts, Ts?).
+each_of([Q|Qs], T0, [each(Q?)|Ts?]) :- each_of(Qs?, T0?, Ts).
+
+%% Whether an atom of the first list may be one of the second.
+procedure meets_any(Touches?, Touches?, YesNo).
+meets_any([], _, no).
+meets_any([atom(P, Ps)|Cs], Ts, B?) :- ground(Ts?) | meets(Ts?, P?, Ps?, A), meets_rest(A?, Cs?, Ts?, B).
+meets_any([each(_)|Cs], Ts, B?) :- meets_any(Cs?, Ts?, B).
+procedure meets_rest(YesNo?, Touches?, Touches?, YesNo).
+meets_rest(yes, _, _, yes).
+meets_rest(no, Cs, Ts, B?) :- meets_any(Cs?, Ts?, B).
+procedure meets(Touches?, Constant?, Pats?, YesNo).
+meets([], _, _, no).
+meets([each(Q)|_], P, _, yes) :- P? =?= Q? | true.
+meets([atom(Q, Qs)|Ts], P, Ps, B?) :- P? =?= Q?, ground(Ps?) | one_atom(Ps?, Qs?, A), meets_1(A?, Ts?, P?, Ps?, B).
+meets([_|Ts], P, Ps, B?) :- otherwise | meets(Ts?, P?, Ps?, B).
+procedure meets_1(YesNo?, Touches?, Constant?, Pats?, YesNo).
+meets_1(yes, _, _, _, yes).
+meets_1(no, Ts, P, Ps, B?) :- meets(Ts?, P?, Ps?, B).
+%% Whether some values are both patterns: a variable may have each value, and the hash of an agent that has a value is a value.
+procedure one_atom(Pats?, Pats?, YesNo).
+one_atom([], [], yes).
+one_atom([P|Ps], [Q|Qs], B?) :- one_value(P?, Q?, A), one_atom_1(A?, Ps?, Qs?, B).
+one_atom(_, _, no) :- otherwise | true.
+procedure one_atom_1(YesNo?, Pats?, Pats?, YesNo).
+one_atom_1(yes, Ps, Qs, B?) :- one_atom(Ps?, Qs?, B).
+one_atom_1(no, _, _, no).
+procedure one_value(Pat?, Pat?, YesNo).
+one_value(v(U), v(V), yes) :- U? =?= V? | true.
+one_value(t(F, Ps), t(G, Qs), B?) :- F? =?= G? | one_atom(Ps?, Qs?, B).
+one_value(t(F, Ps), v(V), B?) :- parts_of(V?, G, Us), one_term(F?, G?, Ps?, Us?, B).
+one_value(v(V), t(F, Ps), B?) :- parts_of(V?, G, Us), one_term(F?, G?, Ps?, Us?, B).
+one_value(h(P), v(V), B?) :- pat_value(P?, [], A), hash_bound(A?, H), one_hash(H?, V?, B).
+one_value(v(V), h(P), B?) :- pat_value(P?, [], A), hash_bound(A?, H), one_hash(H?, V?, B).
+one_value(h(P), h(Q), B?) :- one_value(P?, Q?, B).
+one_value(any, _, yes).
+one_value(x(_), _, yes).
+one_value(_, any, yes).
+one_value(_, x(_), yes).
+one_value(_, _, no) :- otherwise | true.
+procedure one_hash(Bound?, Value?, YesNo).
+one_hash(unbound, _, yes).
+one_hash(bound(H), V, yes) :- H? =?= V? | true.
+one_hash(_, _, no) :- otherwise | true.
+procedure one_term(Constant?, Constant?, Pats?, Values?, YesNo).
+one_term(F, G, Ps, Us, B?) :- F? =?= G? | as_pats(Us?, Qs), one_atom(Ps?, Qs?, B).
+one_term(_, _, _, _, no) :- otherwise | true.

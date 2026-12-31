@@ -1,0 +1,11 @@
+%% --- Goals on the conflicts of two acts, for test.sh, with the acts of bonds.term ---
+exported procedure test_conflict(Act?, Act?, Agent?, YesNo).
+test_conflict(G, H, X, B?) :- conflicts(G?, H?, X?, B).
+%% The conflict must not depend on the order of the two acts.
+exported procedure test_both(Act?, Act?, Agent?, YesNo).
+test_both(G, H, X, C?) :- ground(G?), ground(H?), ground(X?) | conflicts(G?, H?, X?, A), conflicts(H?, G?, X?, B), test_same(A?, B?, C).
+procedure test_same(YesNo?, YesNo?, YesNo).
+test_same(A, B, A?) :- A? =?= B? | true.
+%% Whether some values are both patterns.
+exported procedure test_patterns(Pats?, Pats?, YesNo).
+test_patterns(Ps, Qs, B?) :- one_atom(Ps?, Qs?, B).
