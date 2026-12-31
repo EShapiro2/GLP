@@ -1,0 +1,4 @@
+Organisation Homepages
+Organisation Homepages inherits from Organisation and Homepages.
+Alice is a person, Orga an organisation.
+1. ■ Write organisation: Orga may write its homepage, and may later change it, as an act of Orga (Organisation:2). Anyone may read its public name.

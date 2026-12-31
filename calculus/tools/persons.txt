@@ -555,6 +555,7 @@ Digital Nonprofit:1 Pay issuer for Orga: by a fact: Alice
 Digital Nonprofit:1 Pay accepted coins for Orga: by a fact: Alice
 Digital Nonprofit:1 Pay own accepted coins for Orga: by a fact: Alice
 Digital Nonprofit:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Digital Organisation Homepages:1 Write organisation: by a fact: Alice
 Digital Organisation:1 Create: Alice
 Digital Organisation:1 Found: Alice
 Digital Organisation:1 Found by an organisation: Alice; by a fact: Carol
@@ -844,6 +845,7 @@ Nonprofit:1 Pay issuer for Orga: by a fact: Alice
 Nonprofit:1 Pay accepted coins for Orga: by a fact: Alice
 Nonprofit:1 Pay own accepted coins for Orga: by a fact: Alice
 Nonprofit:1 Pay accepted coins to the issuer for Orga: by a fact: Alice
+Organisation Homepages:1 Write organisation: by a fact: Alice
 Organisation:1 Create: Alice
 Organisation:1 Found: Alice
 Organisation:1 Found by an organisation: Alice; by a fact: Carol
