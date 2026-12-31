@@ -255,7 +255,7 @@ void main() {
       'enters, are those of the file', (t) async {
     final file = SphereFile.parse('Name: Kindheit\nNew phone: child\n'
         'Before: Schreib: Freunden.\nBefore: Sag nein.\n'
-        'Menu: Message, Disallow\nWord menu: mehr\nWord next: weiter\n'
+        'On one of Friends: Befriend, more: Message, Disallow.\nWord menu: mehr\nWord next: weiter\n'
         'Sign Disallow Site: 🌐\nSign Disallow Act: 🎈\n'
         'Word child: Kind\nWord nobody: Niemand ist da.\n'
         'Word no value: Es gibt kein ... jetzt.\nWord yes: ja\n');
@@ -280,7 +280,7 @@ void main() {
     // A word that the file does not give is in English.
     expect([file.word('yes'), file.word('no')], ['ja', 'no']);
 
-    // A button of the line Menu stands behind the menu of the page.
+    // A button after "more" stands behind the menu of the page.
     final alice = SphereView(me: 'alice', send: (_) async {}, sphere: file)
       ..handle(GStruct('screens', [fixtureTerm(_screens[2])]));
     await t.pumpWidget(MaterialApp(

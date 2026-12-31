@@ -17,7 +17,7 @@ import 'fixture_term.dart';
 
 final _alice = 'a' * 64, _bob = 'b' * 64, _eve = 'e' * 64;
 
-final _sphere = SphereFile.parse('Name: Childhood\nTabs: Friends 🤝\n'
+final _sphere = SphereFile.parse('Name: Childhood\nPages: Friends 🤝\n'
     'Ring: Call, Guardian call\nIn call: In a call\nOn In a call: End call\n');
 
 String _attempt(String from, String act) =>
