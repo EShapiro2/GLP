@@ -130,6 +130,13 @@ class MadContext {
   /// Registry for pending global_send goals (watches readers, sends when known)
   final GlobalSendRegistry globalSendRegistry;
 
+  /// Whether a Send of the agent to itself is made here: "If p = q the
+  /// transaction is unary, and both changes are made to one state" (IGLP,
+  /// Definition "madGLP Send Transaction").  Set where the messages go to a
+  /// networking layer, which has sessions with other devices only and would
+  /// keep such a message in its queue; the simulation's router delivers it.
+  bool appliesOwn = false;
+
   /// Optional callback for message delivery (set by coordinator)
   MessageDeliveryCallback? onMessageReady;
 
@@ -343,10 +350,22 @@ class MadContext {
   final Set<Future<void>> _unanswered = {};
 
   /// Hand every sendable message of M_p to the layer by [onMessageReady], the Send transactions (Definition madGLP Send); the number handed over.  The runtime waits for the layer's answer to each ([answered]): "the layer refuses to send a message it cannot save, and the runtime waits for its answer and, on a refusal, keeps the message and sends it again later" (IGLP b014a9e, Implementation Notes, "Networking Seam", The contract).  A refused message is put back in M_p undelivered, and the next flush hands it over again, after the messages it took this time.
+  ///
+  /// Where [appliesOwn] is set, a message of the agent to itself is applied
+  /// here and not handed over, and first, since it may add messages to others.
+  /// It may put goals in the queue, which the cycle then reduces
+  /// ([Scheduler.drainAndSend]).
   int flushMessages() {
     if (onMessageReady == null) return 0;
 
     int count = 0;
+    while (appliesOwn) {
+      final msg = mp.poll(agentId);
+      if (msg == null) break;
+      _trace('[MAD $agentId] flushMessages: applying ${msg.type} to itself');
+      count++;
+      handleIncomingPayload(payload: msg.payload, fromAgent: agentId);
+    }
     final refused = <OutboundMessage>[];
     final destinations = List<String>.from(mp.destinations);
     _trace('[MAD $agentId] flushMessages: mp.totalLength=${mp.totalLength}, destinations=$destinations');
