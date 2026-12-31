@@ -15,22 +15,22 @@ BY_DIR = {
            'authors': 'Ehud Shapiro', 'arxiv': '2603.13671'},
     'SGC': {'title': 'Sovereign Grassroots Currencies: A CBDC Architecture for Credit and Monetary Policy',
             'authors': 'Ehud Shapiro', 'arxiv': '2609.27727'},
-    'GCC': {'title': 'Grassroots Community Currencies', 'authors': 'Ehud Shapiro', 'pdf': 'GCC'},
+    'GCC': {'title': 'Grassroots Community Currencies', 'authors': 'Anonymous', 'pdf': 'GCC'},
     'GAI': {'title': 'Corralling AI Risks with Grassroots Contracts', 'authors': 'Ehud Shapiro',
             'pdf': 'GAI', 'state': 'uploaded to arXiv, number pending'},
-    'CSSN': {'title': 'Child-Safe Social Networking: From Grassroots Contract to App', 'authors': 'Ehud Shapiro', 'pdf': 'CSSN'},
+    'CSSN': {'title': 'Child-Safe Social Networking: From Grassroots Contract to App', 'authors': 'Anonymous', 'pdf': 'CSSN'},
     'SRC': {'title': 'Trust, Distrust and Committed Dynamics for Sybil-Resilient Communities in Social Graphs',
             'authors': '', 'pdf': 'SRC'},
-    'GRH': {'title': 'Grassroots Ride-Hailing', 'authors': '', 'pdf': 'GRH'},
-    'GFF': {'title': 'Grassroots Feeds and Followers', 'authors': '', 'pdf': 'GFF'},
-    'GSA': {'title': 'The Grassroots Super-App and App Store', 'authors': 'Ohad Eitan, Idit Keidar and Ehud Shapiro',
+    'GRH': {'title': 'Grassroots Ride-Hailing', 'authors': 'Anonymous', 'pdf': 'GRH'},
+    'GFF': {'title': 'Grassroots Feeds and Followers', 'authors': 'Anonymous', 'pdf': 'GFF'},
+    'GSA': {'title': 'The Grassroots Super-App and App Store', 'authors': 'Anonymous',
             'pdf': 'GSA', 'state': 'uploaded to arXiv, number not yet announced'},
     'GNA': {'title': 'GLP Networking API and Services', 'authors': 'Dan Bachar and Ehud Shapiro', 'pdf': 'GNA'},
     # GO's contracts (programs/go) cite it, in preparation; title and authors
     # as its main file has them, Bib-Grassroots having no entry (Code #27,
     # 2026-11-11, from GO 84c9335).
     'GO': {'title': 'Grassroots Organisations: Building Digital Banks, Networks, Corporations and Cooperatives',
-           'authors': 'Ehud Shapiro', 'pdf': 'GO'},
+           'authors': 'Anonymous', 'pdf': 'GO'},
     # GM's contracts (programs/gm), in preparation, no PDF served yet;
     # its main file is anonymous (\documentclass[...,anonymous,...]; Udi, 2026-11-25).
     'GM': {'title': 'Anonymous Grassroots Matching: Dating, Exchanging, Booking', 'authors': 'Anonymous'},
