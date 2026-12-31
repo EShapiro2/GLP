@@ -483,8 +483,21 @@ by_app(of(_), _, _, no).
 
 %% --- The screen -------------------------------------------------------------
 procedure screen_of(App?, Table?, Screen).
-screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), ph(Ne, Ks, _, _, Nm), _, Qs), table(Rs, Mn, Ph, Li), screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, As?, Ls?, menus(Ne?, Ag?, Ks?))) :- ground(Me?), ground(Kd?), ground(St?), ground(Mn?), ground(Ph?) |
-    agent_places(Pl), agents_in(St?, Pl?, Me?, Ag), offered(Rs?, Me?, Kd?, St?, Bs), all_rows(St?, Rs1), rows_twice([[Me?]|Rs1?], Kn, Kn1), open_words(Qs?, Me?, Kn?, Mn?, Os), with_person(Kd?, St?, St1), says_with(Me?, Kn1?, Mn?, Ph?, Li?, St1?, As, Ls).
+screen_of(app(st(who(Me, Kd, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), ph(Ne, Ks, _, _, Nm), _, Qs), table(Rs, Mn, Ph, Li), screen(U?, St?, Bs?, Ws?, Dw?, Rw?, Os?, Mn?, Nm?, As?, Ls?, menus(Ne?, Ag?, Ks?))) :- ground(Me?), ground(Kd?), ground(St?), ground(Mn?), ground(Ph?), ground(Ws?) |
+    decs_willed(De?, Ws?, Dw), refs_willed(Rf?, Ws?, Rw), agent_places(Pl), agents_in(St?, Pl?, Me?, Ag), offered(Rs?, Me?, Kd?, St?, Bs), all_rows(St?, Rs1), rows_twice([[Me?]|Rs1?], Kn, Kn1), open_words(Qs?, Me?, Kn?, Mn?, Os), with_person(Kd?, St?, St1), says_with(Me?, Kn1?, Mn?, Ph?, Li?, St1?, As, Ls).
+%% The declines and the refusals of the acts of a volition that the agent is willing.  A refusal stays with the agent after another agent proposed the act and it is committed, and is not shown then.
+procedure decs_willed(Decs?, Vols?, Decs).
+decs_willed([], _, []).
+decs_willed([declined(I, G, E, X)|Ds], Ws, Ts?) :- ground(I?), ground(Ws?) | in(I?, Ws?, B), dec_if(B?, declined(I?, G?, E?, X?), D1?, Ts), decs_willed(Ds?, Ws?, D1).
+procedure dec_if(YesNo?, Dec?, Decs?, Decs).
+dec_if(yes, D, Ds, [D?|Ds?]).
+dec_if(no, _, Ds, Ds?).
+procedure refs_willed(Refs?, Vols?, Refs).
+refs_willed([], _, []).
+refs_willed([refused(G, E, X)|Rs], Ws, Ts?) :- ground(Ws?) | act_vol(G?, G1, I), in(I?, Ws?, B), ref_if(B?, refused(G1?, E?, X?), R1?, Ts), refs_willed(Rs?, Ws?, R1).
+procedure ref_if(YesNo?, Ref?, Refs?, Refs).
+ref_if(yes, R, Rs, [R?|Rs?]).
+ref_if(no, _, Rs, Rs?).
 procedure rows_twice(Rows?, Rows, Rows).
 rows_twice(Rs, Rs?, Rs?) :- ground(Rs?) | true.
 %% The other agents in the atoms of the state, each once.
@@ -539,7 +552,7 @@ rows_that_fit([R|Rs], Ps, Me, Ss?) :- ground(R?), ground(Ps?), ground(Me?) | fit
 procedure row_if(Fit?, Values?, Rows?, Rows).
 row_if(no_fit, _, Rs, Rs?).
 row_if(fit(_), R, Rs, [R?|Rs?]).
-%% The buttons: one for all the ways of an act with the same values of its needed variables, and one for two with one title and the same fields that request the same volitions: the first of them.
+%% The buttons: one for all the ways of an act with the same values of its needed variables, and one for two of one implication with one title and the same fields that request the same volitions: the first of them.
 procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered(Rs, Me, Kd, St, Bs?) :- offered_1(Rs?, Me?, Kd?, St?, [], Bs).
 procedure offered_1(Btns?, Agent?, Kind?, Store?, Is_theres?, Buttons).

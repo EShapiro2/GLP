@@ -162,6 +162,7 @@ def attempt(t):
     return ('f', 'r', tuple(t[2]))
 
 
+CON = {}            # of each implication, the one by which a volition names it
 ORDER = {}          # of each act of the program, its name in the contract, and its tuple with the place in the term of the program of each variable, and with each constant
 
 
@@ -176,6 +177,7 @@ def orders(path, con):
     """The terms of the acts in the program.  The term of an act has the variables of its tuple, the last one first.  Where some variables
     over agents are possibly one, the program has a term NAME_case_K for each case, in the order of the implications.  The heads of
     the clauses of the program have the names of the variables, and are to agree with this."""
+    CON.update(con.of_volition)
     names = collections.defaultdict(set)
     for f, args in re.findall(r'^[a-z_0-9]+\((\w+)\(([^()]*)\), ', open(path, encoding='utf-8').read(), re.M):
         names[f].add(tuple(args.split(', ')))
@@ -241,13 +243,13 @@ def message(t):
 
 
 def volition(t):
-    _, agents, heads = t[2]
+    first, agents, heads = t[2]                          # the class of the volition is the first act of its implication
     lits = []
     for h in heads:
         p, sign, args = h[2]
         a = ('f', p[1], tuple(ANY if x == ('c', '_') else value(x) for x in args))
         lits.append(a if sign[1] == 'adds' else ('f', 'not', (a,)))
-    return ('f', 'vol', (('f', 'set', tuple(sorted(agents))), ('f', 'set', tuple(sorted(lits)))))
+    return ('f', 'vol', (('c', CON[ORDER[first[1]][0]]), ('f', 'set', tuple(sorted(agents))), ('f', 'set', tuple(sorted(lits)))))
 
 
 def atoms(state):
@@ -454,7 +456,7 @@ class Run:
                 for l in head:
                     b = ('f', 'undertook' if l[2] == 'undertake' else l[2], tuple(cvgi_run.image(t, env) for t in l[3]))
                     lits.append(('f', 'not', (b,)) if l[1] else b)
-                vol = ('f', 'vol', (('f', 'set', tuple(sorted({env[y] for y in s.con.source[act_name]['agents']}))), ('f', 'set', tuple(sorted(set(lits))))))
+                vol = ('f', 'vol', (('c', CON[act_name]), ('f', 'set', tuple(sorted({env[y] for y in s.con.source[act_name]['agents']}))), ('f', 'set', tuple(sorted(set(lits))))))
             else:
                 vol, act_name = what, None
         found, some = None, False

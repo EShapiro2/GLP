@@ -55,7 +55,7 @@ SCENARIOS = {
         ('undertake_digital_identity', ('alice',)), ('undertake_digital_ward', ('alice',)), ('create', ('wendy', 'alice')),
         ('undertake', ('wendy', 'alice', 'digital_acquaintance')), ('undertake', ('wendy', 'alice', 'digital_friendship')),
         ('undertake', ('wendy', 'alice', 'digital_ward'))]),
-    # the test contract no_guard: End, an act with no guard, has the volition of Clear, which Alice guards
+    # the test contract no_guard: End, an act with no guard, has the head of Clear, which Alice guards, and another volition
     'no_guard': dict(persons=['alice', 'bob'], others=[], meets=[('alice', 'bob')], acts=[
         ('undertake_p', ('alice',)), ('undertake_p', ('bob',)), ('meet', ('alice', 'bob')), ('meet', ('bob', 'alice')),
         ('clear', ('alice', 'bob')), ('clear', ('bob', 'alice'))]),
@@ -223,6 +223,14 @@ class Contract:
             s['agents'] = sorted({l[3][0][1] for l in every} | set(s['guards']))
             inbody = {v for l in s['body'] for v in self.names(l)}
             s['created'] = [x for x in s['agents'] if s['guards'] and x not in s['guards'] and x not in inbody]
+        # a volition names its implication by the first of the set with its head, its body and its guards; the undertakings of an agent that it creates are of its contract
+        self.of_volition, texts = {}, {}
+        for c in self.supers:
+            # its implications in turn, by the numbers in their names, where they have numbers; that of the undertaking, 0, is the last
+            for name in sorted((n for n in self.source if self.contract_of[n] == c), key=lambda n: int((re.search(r'_(\d+)$', n) or [0, 0])[1]) or len(self.source) + 1):
+                s = self.source[name]
+                text = repr(([l for l in s['head'] if not (l[2] == 'undertake' and l[3][0][1] in s['created'])], s['body'], sorted(s['guards'])))
+                self.of_volition[name] = texts.setdefault(text, name)
 
     def named(self, act):
         """The name N of the implication that a scenario names by its act, or by its act and its contract."""
@@ -384,8 +392,8 @@ class World:
                 # the variables of the head are given by the will of the first guard
                 starts = []
                 for (q, vol) in self.W:
-                    if q == env0[guards[0]][1] and vol[0] == frozenset(agents) and len(vol[1]) == len(imp['head']):
-                        for perm in itertools.permutations(sorted(vol[1])):
+                    if q == env0[guards[0]][1] and vol[0] == imp['name'] and vol[1] == frozenset(agents) and len(vol[2]) == len(imp['head']):
+                        for perm in itertools.permutations(sorted(vol[2])):
                             envs = [env0]
                             for l, (neg, a, pred, args) in zip(imp['head'], perm):
                                 envs = [e2 for e in envs if l[1] == neg and l[2] == pred and e[l[3][0][1]][1] == a for e2 in matches(l[3][1:], args, e)]
@@ -401,7 +409,7 @@ class World:
                     head = self.ready(imp, e, text)
                     if head is None:
                         continue
-                    v = (frozenset(agents), frozenset(head))
+                    v = (imp['name'], frozenset(agents), frozenset(head))
                     if guards and (v != vol or any((e[g][1], v) not in self.W for g in guards)):
                         continue
                     yield head, agents, v, e
@@ -431,7 +439,7 @@ class Sigma:
         head = frozenset((l[1], env[l[3][0][1]][1], l[2], tuple(image(a, env) for a in l[3][1:])) for l in s['head'])
         head = frozenset(l for l in head if l[0] or not (self.con.reflexive(l[2]) and l[3] == (('c', l[1]),)))        # the head of an act
         parts = frozenset(env[x][1] for x in s['agents'])
-        return head, parts, (parts, head), env, s
+        return head, parts, (self.con.of_volition[name], parts, head), env, s
 
     def value(self):
         w = self.w
@@ -457,11 +465,11 @@ class Sigma:
             vols = set()
             for (i,) in w.c[x].get('willing', ()):
                 lits = set()
-                for l in i[2][1][2]:
+                for l in i[2][2][2]:
                     neg = l[1] == 'not'
                     m = l[2][0] if neg else l
                     lits.add((neg, m[2][0][1], 'undertake' if m[1] == 'undertook' else m[1], m[2][1:]))
-                vols.add((frozenset(a[1] for a in i[2][0][2]), frozenset(lits)))
+                vols.add((i[2][0][1], frozenset(a[1] for a in i[2][1][2]), frozenset(lits)))
             for (r,) in w.c[x].get('busy', ()):
                 for (m,) in w.c[x].get('rec', ()):
                     if m[1] == 'att' and m[2][0] == r:
@@ -555,11 +563,11 @@ def candidates(con, world, sc):
         if not imp['guards']:
             continue
         if imp['rule'] == 'Undertake':
-            out += [(p, (frozenset([p]), frozenset([(False, p, 'undertake', (ground(imp['head'][0][3][1], {}),))])), 'Undertake') for p in sc['persons']]
+            out += [(p, (imp['name'], frozenset([p]), frozenset([(False, p, 'undertake', (ground(imp['head'][0][3][1], {}),))])), 'Undertake') for p in sc['persons']]
         elif imp['rule'] == 'Meet':
             for a, b in sc['meets']:
                 for x, y in ((a, b), (b, a)):
-                    v = (frozenset([x, y]), frozenset([(False, x, 'met', (('c', y),))]))
+                    v = (imp['name'], frozenset([x, y]), frozenset([(False, x, 'met', (('c', y),))]))
                     out += [(x, v, 'Meet'), (y, v, 'Meet')]
         else:
             lit = [l for l in imp['head'] if l[2] == 'willing'][0]
@@ -570,7 +578,7 @@ def candidates(con, world, sc):
                 atoms = {(l[1], ('f', l[2] if l[2] != 'undertake' else 'undertook', tuple(image(a, env) for a in l[3]))) for l in s['head']
                          if l[1] or not (con.reflexive(l[2]) and len(l[3]) == 2 and env[l[3][0][1]] == image(l[3][1], env))}
                 lits = ('f', 'set', tuple(sorted(('f', 'not', (g,)) if neg else g for neg, g in atoms)))
-                i = ('f', 'vol', (parts, lits))
+                i = ('f', 'vol', (('c', con.of_volition[name]), parts, lits))
                 for y in s['guards']:
                     for e in matches(lit[3], (env[y], i), {}):
                         others = [x for x in imp['agents'] if x not in e]
@@ -581,7 +589,7 @@ def candidates(con, world, sc):
                                 head = frozenset((l[1], e2[l[3][0][1]][1], l[2], tuple(image(a, e2) for a in l[3][1:])) for l in imp['head'])
                             except KeyError:
                                 continue
-                            out.append((env[y][1], (frozenset(e2[x][1] for x in imp['agents']), head), imp['rule']))
+                            out.append((env[y][1], (imp['name'], frozenset(e2[x][1] for x in imp['agents']), head), imp['rule']))
     return sorted(set(out), key=repr)
 
 

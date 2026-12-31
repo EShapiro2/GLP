@@ -31,7 +31,7 @@ Chgs   ::= [] ; [Chg | Chgs].
 %% The guards of an act, its voters and its recipients.
 Agents ::= [] ; [Agent | Agents].
 Sides  ::= sides(Agents, Agents, Agents).
-%% A volition: the agents of an act and the literals of its head, each in order, with the class of the acts whose heads have the same predicates and signs.  A literal has its agent before its arguments, and the constant '_' for the anonymous variable.
+%% A volition: the agents of an act and the literals of its head, each in order, with the class of the acts of its implication whose heads have the same predicates and signs.  A literal has its agent before its arguments, and the constant '_' for the anonymous variable.
 Sign   ::= adds ; removes.
 Head   ::= l(Constant, Sign, Values).
 Heads  ::= [] ; [Head | Heads].

@@ -204,7 +204,7 @@ vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
 - **`cvgi_steps.py`** is the test of the steps of a compiled program, by `../platform/steps.sh`.
 - **`cvgi_run.py FILE SCENARIO`** takes random runs of the printed contract, and tests Safety, Termination and Liveness of Section 4 with the function σ.  The scenarios are `friends` and `three`, of Digital Friendship; `ward`, of Digital Ward; `guardians`, of Digital Guardians; `undertake`, of Digital Ward with Digital Friendship; and `no_guard` and `coins`, of the test contracts of those names in `programs/tests/vglp/cvgi`.  A run that never takes an act is no failure, so read the counts of the acts.
 
-A volition is printed as `vol(set(agents), set(literals))`.  An implication is not mapped if the reader of the contracts finds in it a construct that is not in the logic.
+A volition is printed as `vol(C, set(agents), set(literals))`, with C the name of the implication of the act; if two contracts of the set have the same implication, C is the first of its names (IVMAT bf70e92, Section 2, "Acts, Volitions").  An implication is not mapped if the reader of the contracts finds in it a construct that is not in the logic.
 
 The tests are in `programs/tests/vglp/cvgi`, and Section VG of the suite runs them.
 
