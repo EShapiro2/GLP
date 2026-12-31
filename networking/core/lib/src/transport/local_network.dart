@@ -135,6 +135,11 @@ class LocalNetwork {
 
   static const LocalNetwork none = LocalNetwork();
 
+  /// The prefixes the fingerprint is of: those other than loopback and
+  /// link-local ones.
+  Iterable<LocalPrefix> get attachedPrefixes =>
+      prefixes.where((p) => !isLoopbackOrLinkLocalPrefix(p));
+
   /// Whether [address] lies within one of the agent's own local prefixes.
   bool containsAddress(InternetAddress address) =>
       prefixes.any((prefix) => prefix.contains(address));

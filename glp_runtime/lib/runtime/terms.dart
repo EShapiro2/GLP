@@ -199,7 +199,17 @@ class ModuleTerm implements Term {
   /// `p/n` as the compiled module carries it. What `find_type/2` reads. Set by
   /// the compiler at load; null for a module that arrived as a value, whose
   /// artefact carries its interface and not its scope.
-  final Object? declaredTypes;  // TypeIdentityTables (untyped, same reason)
+  /// Untyped (TypeIdentityTables) for the same reason as [artefact].
+  late final Object? declaredTypes = _tables ?? _tablesOf?.call();
+  final Object? _tables;
+
+  /// What builds [declaredTypes] at their first use: a compiled program read
+  /// from its bytes has the scope they are built from, and an agent whose
+  /// goals call no find_type/2 needs no table.
+  final Object? Function()? _tablesOf;
+
+  /// Whether this module has a table, built or not.
+  bool get hasDeclaredTypes => _tables != null || _tablesOf != null;
 
   /// The exported table `run/3` compares against, derived on first use from
   /// the artefact's interface text and cached here (a shipped table can
@@ -223,7 +233,13 @@ class ModuleTerm implements Term {
   final Map<String, Uint8List>? keptFiles;
 
   ModuleTerm(this.artefact,
-      {this.name = '', this.declaredTypes, this.directory, this.keptFiles});
+      {this.name = '',
+      Object? declaredTypes,
+      Object? Function()? declaredTypesOf,
+      this.directory,
+      this.keptFiles})
+      : _tables = declaredTypes,
+        _tablesOf = declaredTypesOf;
 
   @override
   String toString() => 'Module($name)';
