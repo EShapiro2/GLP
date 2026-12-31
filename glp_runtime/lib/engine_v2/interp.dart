@@ -74,55 +74,102 @@ Uint8List codeArtefactFromProgram(BytecodeProgram prog,
 class ByteRunner with OpExecutors implements GoalRunner {
   final CodeImage image;
 
-  /// Byte offsets of every clause-control opcode (`clause_try`/`clause_next`/
-  /// `no_more_clauses`) in the code section, ascending: where the next clause
-  /// boundary is found.  Built once by a length-aware decode pass over the
-  /// whole code section.
-  late final List<int> _controlOffsets = _scanControlOffsets();
-
   ByteRunner(this.image);
 
-  List<int> _scanControlOffsets() {
+  /// Byte offsets of the clause-control opcodes (`clause_try`/`clause_next`/
+  /// `no_more_clauses`) of the procedures read so far ([_readProcedureAt]), and
+  /// of the end of each, ascending: where the next clause boundary is found.
+  final List<int> _controlOffsets = [];
+
+  /// The entry offsets of the compiled procedures, ascending, with the symbol
+  /// at each.
+  late final List<ImageSymbol> _byOffset = [
+    for (final s in image.symbols)
+      if (s.compiled && s.codeLength > 0) s
+  ]..sort((a, b) => a.codeOffset.compareTo(b.codeOffset));
+
+  /// The entry offsets of the procedures read.
+  final Set<int> _read = {};
+
+  /// Read the procedure of the `clause_try` at [pc], once, at the first
+  /// execution of a clause of it: its clause boundaries and its clause keys
+  /// ([_clauseKeys]).  Until 2026-12-31 the runner read the whole code at its
+  /// first goal, and an agent whose program has 4 MB of code waited for that at
+  /// each restart.
+  void _readProcedureAt(int pc) {
+    var lo = 0, hi = _byOffset.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (_byOffset[mid].codeOffset > pc) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    if (lo == 0) return;
+    final sym = _byOffset[lo - 1];
+    if (!_read.add(sym.codeOffset)) return;
     final offs = <int>[];
-    final r = WireReader(image.code);
-    while (!r.atEnd) {
-      final off = r.offset;
-      final opcode = image.code[off];
-      // Decode-to-advance; the returned Op is discarded, we only need the
-      // reader to step past this instruction's operands. Use the real symbol
-      // resolver: the `guard` decode derives a bare name by stripping `/arity`,
-      // which needs a valid `name/arity` signature (a placeholder would throw).
-      decodeInstruction(r,
-          procNameOf: (i) => image.symbolAt(i).signature,
-          ctargetLabelOf: (i) => '#$i');
+    final code = image.code;
+    final end = sym.codeOffset + sym.codeLength;
+    for (var off = sym.codeOffset; off < end;) {
+      final opcode = code[off];
       if (opcode == Opcode.clauseTry ||
           opcode == Opcode.clauseNext ||
           opcode == Opcode.noMoreClauses) {
         offs.add(off);
       }
+      // Decode-to-advance; the returned Op is discarded, we only need the
+      // reader to step past this instruction's operands. Use the real symbol
+      // resolver: the `guard` decode derives a bare name by stripping `/arity`,
+      // which needs a valid `name/arity` signature (a placeholder would throw).
+      final r = WireReader(Uint8List.sublistView(code, off));
+      decodeInstruction(r,
+          procNameOf: (i) => image.symbolAt(i).signature,
+          ctargetLabelOf: (i) => '#$i');
+      off += r.offset;
     }
-    return offs;
+    offs.add(end);
+    // The end of the procedure before it may be there, the same offset as its
+    // entry.
+    _controlOffsets.insertAll(_firstControlAfter(sym.codeOffset), offs);
+    if (sym.arity > 0) _indexClauses(sym);
   }
 
-  /// First clause-control opcode strictly after [fromStart], or the code end if
-  /// none: the next clause boundary in the code section, found by binary
+  /// The place in [_controlOffsets] of the first offset after [at].
+  int _firstControlAfter(int at) {
+    final offs = _controlOffsets;
+    var lo = 0, hi = offs.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (offs[mid] > at) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    return lo;
+  }
+
+  /// First clause-control opcode strictly after [fromStart] in its procedure, or
+  /// the end of the procedure if none: the next clause boundary, found by binary
   /// search in [_controlOffsets], which is ascending.  Until 2026-10-02 the
   /// list was walked from its start at every clause that failed or suspended,
   /// so a clause try cost in the number of clauses linked before it: the
   /// linked sGLP program has 429 boundaries, `:=/2` starts at the 315th and
   /// has some forty clauses, and the walk was half the run's time.
   int nextClauseByte(int fromStart) {
-    final offs = _controlOffsets;
-    var lo = 0, hi = offs.length;
-    while (lo < hi) {
-      final mid = (lo + hi) >> 1;
-      if (offs[mid] > fromStart) {
-        hi = mid;
-      } else {
-        lo = mid + 1;
-      }
-    }
-    return lo < offs.length ? offs[lo] : image.code.length;
+    _readProcedureAt(fromStart < 0 ? 0 : fromStart);
+    return _nextClauseByte(fromStart);
+  }
+
+  /// [nextClauseByte] in the procedure of a clause that is being tried, which
+  /// was read at its `clause_try`.
+  int _nextClauseByte(int fromStart) {
+    final next = _firstControlAfter(fromStart);
+    return next < _controlOffsets.length
+        ? _controlOffsets[next]
+        : image.code.length;
   }
 
   /// Byte-loop routing for `StepOutcome.nextClause`: leave the clause (clear its
@@ -139,7 +186,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
   int _applyNextClauseByte(RunnerContext cx, int opStart) {
     if (cx.U.touched) cx.U.addAll(cx.Si);
     cx.clearClause();
-    return nextClauseByte(opStart);
+    return _nextClauseByte(opStart);
   }
 
   /// The signature of the first compiled symbol at each entry offset, made
@@ -156,10 +203,10 @@ class ByteRunner with OpExecutors implements GoalRunner {
   @override
   String? procNameForPc(int pc) => _procNameByPc[pc];
 
-  /// For each clause of an indexed procedure, by the byte offset of its
-  /// `clause_try`: the argument and the functor and arity of the
-  /// `head_structure` its head matches that argument against
-  /// ([_buildClauseIndex]).  A goal whose argument there is bound to anything
+  /// For each clause of an indexed procedure that was read
+  /// ([_readProcedureAt]), by the byte offset of its `clause_try`: the argument
+  /// and the functor and arity of the `head_structure` its head matches that
+  /// argument against ([_indexClauses]).  A goal whose argument there is bound to anything
   /// but such a structure fails the clause at that instruction, whatever the
   /// rest of the head, and a failed clause leaves nothing behind, so the clause
   /// is passed over without being tried (GLP-Spec appendix-term-matching.tex,
@@ -168,7 +215,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
   /// Until 2026-10-02 every clause was tried: a goal of `:=/2`, whose some
   /// forty clauses each match its second argument against an operator, tried
   /// them all.
-  late final List<_ClauseKey?> _clauseKeys = _buildClauseIndex();
+  late final List<_ClauseKey?> _clauseKeys =
+      List<_ClauseKey?>.filled(image.code.length, null);
 
   /// The procedures indexed: those of at least [_indexMinClauses] clauses
   /// with some argument matched against a structure by at least
@@ -176,70 +224,66 @@ class ByteRunner with OpExecutors implements GoalRunner {
   static const int _indexMinClauses = 6;
   static const int _indexMinKeys = 4;
 
-  List<_ClauseKey?> _buildClauseIndex() {
+  /// The clause keys of the procedure [sym].
+  void _indexClauses(ImageSymbol sym) {
     final code = image.code;
-    final keys = List<_ClauseKey?>.filled(code.length, null);
-    for (final sym in image.symbols) {
-      if (!sym.compiled || sym.arity == 0) continue;
-      final end = sym.codeOffset + sym.codeLength;
-      // Each clause's clause_try offset and, per argument, the functor and
-      // arity of the first head instruction for it, where that is a
-      // head_structure.
-      final clauses = <(int, Map<int, (String, int)>)>[];
-      Map<int, (String, int)>? current;
-      final firstSeen = <int>{};
-      var inHead = false;
-      var off = sym.codeOffset;
-      while (off < end) {
-        final opcode = code[off];
-        final rr = WireReader(Uint8List.sublistView(code, off));
-        final op = decodeInstruction(rr,
-            procNameOf: (i) => image.symbolAt(i).signature,
-            ctargetLabelOf: (i) => '#$i');
-        if (opcode == Opcode.clauseTry) {
-          current = <int, (String, int)>{};
-          clauses.add((off, current));
-          firstSeen.clear();
-          inHead = true;
-        } else if (inHead && current != null) {
-          final isHead = opcode >= Opcode.headConstant &&
-              opcode <= Opcode.pop;
-          if (!isHead) {
-            inHead = false;
-          } else {
-            int? slot;
-            if (op is HeadStructure) slot = op.argSlot;
-            if (op is HeadConstant) slot = op.argSlot;
-            if (op is HeadNil) slot = op.argSlot;
-            if (op is HeadList) slot = op.argSlot;
-            if (op is GetVariable) slot = op.argSlot;
-            if (op is GetValue) slot = op.argSlot;
-            if (slot != null && slot < sym.arity && firstSeen.add(slot)) {
-              if (op is HeadStructure) current[slot] = (op.functor, op.arity);
-            }
+    final end = sym.codeOffset + sym.codeLength;
+    // Each clause's clause_try offset and, per argument, the functor and
+    // arity of the first head instruction for it, where that is a
+    // head_structure.
+    final clauses = <(int, Map<int, (String, int)>)>[];
+    Map<int, (String, int)>? current;
+    final firstSeen = <int>{};
+    var inHead = false;
+    var off = sym.codeOffset;
+    while (off < end) {
+      final opcode = code[off];
+      final rr = WireReader(Uint8List.sublistView(code, off));
+      final op = decodeInstruction(rr,
+          procNameOf: (i) => image.symbolAt(i).signature,
+          ctargetLabelOf: (i) => '#$i');
+      if (opcode == Opcode.clauseTry) {
+        current = <int, (String, int)>{};
+        clauses.add((off, current));
+        firstSeen.clear();
+        inHead = true;
+      } else if (inHead && current != null) {
+        final isHead = opcode >= Opcode.headConstant &&
+            opcode <= Opcode.pop;
+        if (!isHead) {
+          inHead = false;
+        } else {
+          int? slot;
+          if (op is HeadStructure) slot = op.argSlot;
+          if (op is HeadConstant) slot = op.argSlot;
+          if (op is HeadNil) slot = op.argSlot;
+          if (op is HeadList) slot = op.argSlot;
+          if (op is GetVariable) slot = op.argSlot;
+          if (op is GetValue) slot = op.argSlot;
+          if (slot != null && slot < sym.arity && firstSeen.add(slot)) {
+            if (op is HeadStructure) current[slot] = (op.functor, op.arity);
           }
         }
-        off += rr.offset;
       }
-      if (clauses.length < _indexMinClauses) continue;
-      var best = -1, bestCount = 0;
-      for (var k = 0; k < sym.arity; k++) {
-        var n = 0;
-        for (final (_, m) in clauses) {
-          if (m.containsKey(k)) n++;
-        }
-        if (n > bestCount) {
-          best = k;
-          bestCount = n;
-        }
+      off += rr.offset;
+    }
+    if (clauses.length < _indexMinClauses) return;
+    var best = -1, bestCount = 0;
+    for (var k = 0; k < sym.arity; k++) {
+      var n = 0;
+      for (final (_, m) in clauses) {
+        if (m.containsKey(k)) n++;
       }
-      if (bestCount < _indexMinKeys) continue;
-      for (final (at, m) in clauses) {
-        final key = m[best];
-        if (key != null) keys[at] = _ClauseKey(best, key.$1, key.$2);
+      if (n > bestCount) {
+        best = k;
+        bestCount = n;
       }
     }
-    return keys;
+    if (bestCount < _indexMinKeys) return;
+    for (final (at, m) in clauses) {
+      final key = m[best];
+      if (key != null) _clauseKeys[at] = _ClauseKey(best, key.$1, key.$2);
+    }
   }
 
   /// Whether the goal's argument [key.slot] --- [value], as dereferenced ---
@@ -278,6 +322,8 @@ class ByteRunner with OpExecutors implements GoalRunner {
     final code = image.code;
     final r = WireReader(Uint8List.sublistView(code, pc));
     final opcode = r.u8();
+    // A goal executes a clause first at its clause_try.
+    if (opcode == Opcode.clauseTry) _readProcedureAt(pc);
 
     bool pol() {
       final p = r.u8();
@@ -413,7 +459,7 @@ class ByteRunner with OpExecutors implements GoalRunner {
               indexedValue = _indexedArg(cx, key.slot);
             }
             if (_clauseFails(key, indexedValue)) {
-              pc = nextClauseByte(opStart);
+              pc = _nextClauseByte(opStart);
               continue;
             }
           }

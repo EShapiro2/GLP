@@ -290,6 +290,24 @@ class StoredProgram {
   StoredProgram ofApp(Application? app) => StoredProgram._(code, app, files,
       _moduleArtefact, _moduleName, _moduleDirectory, _typeScope, _opaque);
 
+  /// Whether the module value of this program and [other]'s have the same
+  /// bytes, and so one compiled identity, which is the hash of a part of them
+  /// ([Artefact.compiledIdentityOf]).  It reads no module.
+  bool hasModuleOf(StoredProgram other) {
+    final mine = _moduleArtefact, its = other._moduleArtefact;
+    return mine != null && its != null && bytesEqual(mine, its);
+  }
+
+  /// Whether this program and [other] have the same bytes of code, and the
+  /// module values the same ([hasModuleOf]), so that one passed the loader's
+  /// checks if the other did.
+  bool hasProgramOf(StoredProgram other) =>
+      hasCodeOf(other) && hasModuleOf(other);
+
+  /// Whether this program and [other] have the same bytes of code, and so one
+  /// [identity].
+  bool hasCodeOf(StoredProgram other) => bytesEqual(code, other.code);
+
   /// The program's module value, its tables built at their first use,
   /// from its scope, by the construction that built them
   /// ([typeIdentityTablesForModule], over the language primitives, as

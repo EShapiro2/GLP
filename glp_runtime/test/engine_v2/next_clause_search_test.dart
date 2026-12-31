@@ -12,6 +12,11 @@
 /// The boundary is now found by binary search and the name by a table.  These
 /// tests hold both to the walk's answer at every byte offset of a linked
 /// program that carries the whole root scope.
+///
+/// Since 2026-12-31 the runner reads the boundaries of a procedure at the first
+/// clause of it that is tried, and not those of the whole code at its first
+/// goal.  So the offsets are asked of three runners in three orders, and the
+/// procedures are read in each.
 library;
 
 import 'dart:io';
@@ -78,8 +83,18 @@ void main() {
       return image.code.length;
     }
 
-    for (var off = -1; off <= image.code.length; off++) {
-      expect(runner.nextClauseByte(off), walk(off), reason: 'offset $off');
+    final n = image.code.length;
+    final up = [for (var off = -1; off <= n; off++) off];
+    // Each offset once, far from the one before it: 7919 is a prime.
+    final far = [
+      for (var i = 0; i < up.length; i++) up[i * 7919 % up.length]
+    ];
+    expect(up.length % 7919, isNot(0));
+    for (final offs in [up, up.reversed, far]) {
+      final runner = ByteRunner(image);
+      for (final off in offs) {
+        expect(runner.nextClauseByte(off), walk(off), reason: 'offset $off');
+      }
     }
   });
 

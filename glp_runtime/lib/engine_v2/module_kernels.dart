@@ -232,7 +232,7 @@ BodyKernelResult findTypeKernel(GlpRuntime rt, List<Object?> args) {
     return kernelAbort('[ABORT] _find_type/2: the calling goal\'s module carries no '
         'declared table, so $key is not declared in the caller\'s scope');
   }
-  final identity = tables.declared[key];
+  final identity = tables.identityOf(key);
   if (identity == null) {
     if (tables.parametric.contains(key)) {
       print('[ABORT] _find_type/2: $key is a parameterised declaration and '

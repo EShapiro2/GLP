@@ -294,7 +294,13 @@ class GlpEngine {
   ///
   /// [rootSelfGlpPath] is the absolute path to programs/self.glp.
   /// Loading root self.glp is not optional — it's part of engine initialization.
-  GlpEngine({required String rootSelfGlpPath, AgentSigner? identity}) {
+  /// It is compiled here, or at its first use where [rootAtFirstUse]: an agent
+  /// that runs a compiled program, whose code has the root's, posts no goal at
+  /// a restart ([runCompiled]).
+  GlpEngine(
+      {required String rootSelfGlpPath,
+      AgentSigner? identity,
+      bool rootAtFirstUse = false}) {
     _rootSelfGlpPath = rootSelfGlpPath;
     _runtime.identity = identity ??
         LayerSigner(SimulationNetworkClient.alone(
@@ -308,7 +314,15 @@ class GlpEngine {
     // the partial evaluator's and the type checker's, which every engine of
     // the process then shared.
     registerModuleKernels(_runtime);
-    _loadRootSelf();
+    TypeIdentityTables? rootTables;
+    _runtime.rootDeclaredTypes = () {
+      _rootCode;
+      final linked = _rootLinked;
+      return linked == null
+          ? null
+          : rootTables ??= linkedTypeIdentityTables([linked.$1], linked.$2);
+    };
+    if (!rootAtFirstUse) _rootCode;
   }
 
   /// The scope a module directly under the root is checked in, `Π ⊔ d_1`
@@ -350,10 +364,16 @@ class GlpEngine {
   /// call of it that no loaded program's entry point answers resolves here
   /// ([_goalLabel]).  It is no load: every program carries the root
   /// procedures it reaches in its own compiled module.
-  late final BytecodeProgram _rootCode;
+  late final BytecodeProgram _rootCode = _loadRootSelf();
 
-  /// Link, check and compile the root self.glp (private — called by
-  /// constructor).
+  /// The root and its linked program, from which its declared table is made,
+  /// keyed as its code carries each procedure, `:p/n` ([_findTypeRef]): the
+  /// table of the scope of a goal posted with no program loaded
+  /// (module_kernels.dart, _callerTables), built on first use, as a module's is
+  /// at its load.  Null before [_rootCode] is made, and with no root.
+  (DiscoveredModule, LinkResult)? _rootLinked;
+
+  /// Link, check and compile the root self.glp, for [_rootCode].
   ///
   /// A failure here is fatal and is raised as one, naming the root's file and
   /// line: the root self.glp is checked in step 2 like any module (TGLP
@@ -364,24 +384,15 @@ class GlpEngine {
   /// failure to compile it was swallowed.  The `__root__` runner registered
   /// here until 2026-10-04 goes: an activated module carries the root
   /// procedures it reaches in its own artefact.
-  void _loadRootSelf() {
+  BytecodeProgram _loadRootSelf() {
     final root = rootModuleOf(_rootSelfGlpPath);
-    if (root == null) {
-      _rootCode = BytecodeProgram(const []);
-      return;
-    }
+    if (root == null) return BytecodeProgram(const []);
     try {
       final linked = checkedRootProgram(root);
-      _rootCode = _compiler.compileProgram(linked.program,
+      _rootLinked = (root, linked);
+      return _compiler.compileProgram(linked.program,
           procDeclarations: linked.procDeclarations,
           typeEnv: linked.checkedEnv);
-      // The root's declared table, keyed as its code carries each procedure,
-      // `:p/n` ([_findTypeRef]): the table of the scope of a goal posted with
-      // no program loaded (module_kernels.dart, _callerTables).  Built on
-      // first use, as a module's is at its load.
-      TypeIdentityTables? rootTables;
-      _runtime.rootDeclaredTypes =
-          () => rootTables ??= linkedTypeIdentityTables([root], linked);
     } catch (e) {
       throw StateError(
           'root self.glp does not check and compile: $_rootSelfGlpPath\n  $e\n'
