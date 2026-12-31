@@ -2113,7 +2113,7 @@ BodyKernelResult termToStringKernel(GlpRuntime rt, List<Object?> args) {
 
 /// The ground term the reader reads from the string [s], a [ConstTerm] or its
 /// value, and null where [s] is no string or is not the text of one ground term,
-/// as a text with a variable.  The guard term_text and the kernel
+/// as a text with a variable, or one with more after the term.  The guard term_text and the kernel
 /// '_string_to_term' both read by it (GLP-Spec appendix-guards.tex, "Text").
 Term? termOfText(Object? s) {
   final v = s is ConstTerm ? s.value : s;
@@ -2122,20 +2122,7 @@ Term? termOfText(Object? s) {
   if (v is! String && v != nil) return null;
   final text = v == nil ? '[]' : v as String;
   try {
-    final m = Parser(Lexer('w($text).').tokenize()).parseModule();
-    if (m.procedures.length != 1 || m.procedures.single.clauses.length != 1) {
-      return null;
-    }
-    final c = m.procedures.single.clauses.single;
-    if (c.head.functor != 'w' ||
-        c.head.args.length != 1 ||
-        (c.guards ?? const []).isNotEmpty ||
-        (c.body ?? const []).isNotEmpty ||
-        c.volitionGuard != null ||
-        c.elseBranch != null) {
-      return null;
-    }
-    return _groundTermOf(c.head.args.single);
+    return _groundTermOf(Parser(Lexer(text).tokenize()).parseWholeTerm());
   } on Object {
     return null; // the text is not one term
   }

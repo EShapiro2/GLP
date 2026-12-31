@@ -72,8 +72,31 @@ void main() {
 
     test('no term for a text that is not one term', () {
       final rt = GlpRuntime();
-      for (final s in ['', 'pos([1,', 'a), w(b', 'f(', 'a) :- b, w(c']) {
+      for (final s in [
+        '', 'pos([1,', 'a), w(b', 'f(', 'a) :- b, w(c', 'a.', 'a b', 'a, b',
+        // The text was read inside "w(" and ").", which it may end itself
+        // (audit pull request 368, 2026-12-31).
+        'a). %', 'f(2)). %', 'a)', 'a). w(b', '% a', "'a", 'a :- b',
+      ]) {
         _expectNoTerm(rt, s);
+      }
+    });
+
+    test('a constant alone is read back as it was', () {
+      final rt = GlpRuntime();
+      for (final v in <Object>[
+        42, -7, 2.5, -2.5, 1e21, 1e-7, 'a', 'G', '+', '|', 'procedure',
+        "it's", 'a). %', 'Flood on Main Street', '',
+      ]) {
+        final t = _read(rt, _text(rt, ConstTerm(v)));
+        expect((t as ConstTerm).value, v);
+      }
+    });
+
+    test('a comment or a space around the term is no part of it', () {
+      final rt = GlpRuntime();
+      for (final s in ['f(2)', ' f(2) ', 'f(2) % two', '% two\nf(2)']) {
+        expect(_text(rt, _read(rt, s)), 'f(2)', reason: s);
       }
     });
 
