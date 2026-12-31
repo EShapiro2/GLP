@@ -2,26 +2,25 @@
 %% carol made the channel, so she anchors every link it is sent on and exchanged each name with the agent she sent it to: no link is held (IGLP madglp-spec.tex, Held Links), and each greeting flows through carol's local pair (IGLP, Lemma "Both Ends Exported").  What happens: alice sees hello_from(bob), bob sees hello_from(alice), and the boot settles with three agents.  Until 2026-10-21 nothing passed: the runtime sent the greeting hello(Me?) with Me's value on a link of its own, which carol forwarded and its holder held (the global_send callback, glp_runtime/lib/multiagent/mad_context.dart).  See ../linkprobes.md.
 
 
-exported procedure carol_init(Keys?, Stream(NetMsg(NetContent))?).
-carol_init(keys(_, [Alice, Bob]), _) :-
-    send_to_net([msg(Alice?, stream(SA?))]),
-    send_to_net([msg(Bob?, stream(SB?))]),
+exported procedure carol_init(Keys?, Stream(NetIn(NetContent))?, Stream(NetMsg(NetContent))).
+carol_init(keys(_, [Alice, Bob]), _, Out?) :-
+    Out = [msg(Alice?, stream(SA?)), msg(Bob?, stream(SB?))],
     new_channel(ForAlice, ForBob),
     put(SA, ForAlice?),
     put(SB, ForBob?).
-carol_init(_, _) :- otherwise | true.
+carol_init(_, _, []) :- otherwise | true.
 
 %% put(S, C): the channel's end on the stream the friend already holds.
 procedure put(OuterStream, GreetChannel?).
 put([chan(C?)], C).
 
-exported procedure alice_init(Keys?, Stream(NetMsg(NetContent))?).
-alice_init(keys(Me, _), [msg(_, stream(S)) | _]) :- await(Me?, S?).
-alice_init(_, _) :- otherwise | true.
+exported procedure alice_init(Keys?, Stream(NetIn(NetContent))?, Stream(NetMsg(NetContent))).
+alice_init(keys(Me, _), [msg(_, stream(S)) | _], []) :- await(Me?, S?).
+alice_init(_, _, []) :- otherwise | true.
 
-exported procedure bob_init(Keys?, Stream(NetMsg(NetContent))?).
-bob_init(keys(Me, _), [msg(_, stream(S)) | _]) :- await(Me?, S?).
-bob_init(_, _) :- otherwise | true.
+exported procedure bob_init(Keys?, Stream(NetIn(NetContent))?, Stream(NetMsg(NetContent))).
+bob_init(keys(Me, _), [msg(_, stream(S)) | _], []) :- await(Me?, S?).
+bob_init(_, _, []) :- otherwise | true.
 
 procedure await(Constant?, OuterStream?).
 await(Me, [chan(C) | _]) :- ground(Me?) | greet(Me?, C?).

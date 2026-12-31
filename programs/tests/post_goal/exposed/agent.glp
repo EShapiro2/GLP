@@ -7,7 +7,7 @@
 
 Doubled ::= doubled(Integer).
 
-exported procedure agent(Channel(Stream(Integer), Stream(Doubled))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Integer), Stream(Doubled))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(Ns, Out?), ch(_, [])) :- doubles(Ns?, Out).
 
 procedure doubles(Stream(Integer)?, Stream(Doubled)).

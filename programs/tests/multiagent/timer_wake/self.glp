@@ -2,7 +2,7 @@
 %% agent alone arms a timer at its start and tells its person when it fires.
 %% See ../timer_wake_boot.glp for what it exercises.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- now(T), arm(T?).
 
 %% arm(T): the timer set for T + 500 ms, and armed(T) told to the person.

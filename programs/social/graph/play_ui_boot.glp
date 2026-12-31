@@ -33,7 +33,7 @@
 %% From core/, its self.glp forwarding to core/agent.glp (TGLP, Section
 %% "Module System": a qualifier names a child directory of the caller's,
 %% entered through its self.glp)
-imported procedure core#scripted_os(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
+imported procedure core#scripted_os(Key?, List(Key)?, NetInStream?, NetOutStream, UserInStream?, AgentToUserStream).
 %% The notices core # scripted_home/5 gives an actor's script, declared here
 %% as core/self.glp declares them (Notice), structurally: types are not
 %% exported (TGLP, "Cross-module type checking").
@@ -113,28 +113,28 @@ ui_drain(_, _, [], []).
 %% Bob's smartphone: his agent under the operating system, knowing the two,
 %% A playing Alice's part and C Charlie's, his person live through the
 %% mediator.
-exported procedure scenario(Key?, List(Key)?, UserCmdStream?, NetInStream?).
-scenario(B, [A, C], UserIn, NetIn) :-
+exported procedure scenario(Key?, List(Key)?, UserCmdStream?, NetInStream?, NetOutStream).
+scenario(B, [A, C], UserIn, NetIn, NetOut?) :-
     ground(B?), ground(A?), ground(C?) |
-    core # scripted_os(B?, [A?, C?], NetIn?, BAgentIn?, BA2U),
+    core # scripted_os(B?, [A?, C?], NetIn?, NetOut, BAgentIn?, BA2U),
     ui # ui_mediator(B?, ch(BA2U?, BAgentIn),
                 ch(UserIn?, BUserOut), [], 1),
     send_to_user(BUserOut?).
 %% A list of peers other than two starts nothing.
-scenario(_, _, _, _) :- otherwise | true.
+scenario(_, _, _, _, []) :- otherwise | true.
 
 %% An actor's smartphone: its agent under the operating system, knowing Bob,
 %% B, its person scripted by its part on the super-app's person interface.
-exported procedure actor(Constant?, Key?, List(Key)?, NetInStream?).
-actor(alice, A, [B], NetIn) :-
+exported procedure actor(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+actor(alice, A, [B], NetIn, NetOut?) :-
     ground(A?), ground(B?) |
-    core # scripted_os(A?, [B?], NetIn?, In?, Out),
+    core # scripted_os(A?, [B?], NetIn?, NetOut, In?, Out),
     core # scripted_home(A?, Out?, Notices, Cmds?, In),
     ui_alice(A?, B?, Notices?, Cmds).
-actor(charlie, C, [B], NetIn) :-
+actor(charlie, C, [B], NetIn, NetOut?) :-
     ground(C?), ground(B?) |
-    core # scripted_os(C?, [B?], NetIn?, In?, Out),
+    core # scripted_os(C?, [B?], NetIn?, NetOut, In?, Out),
     core # scripted_home(C?, Out?, Notices, Cmds?, In),
     ui_charlie(C?, B?, Notices?, Cmds).
 %% Another part, or a list of peers other than Bob alone, starts nothing.
-actor(_, _, _, _) :- otherwise | true.
+actor(_, _, _, _, []) :- otherwise | true.

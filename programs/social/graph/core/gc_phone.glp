@@ -1,9 +1,9 @@
 %% gc_phone.glp --- one smartphone of programs/apps/gc_boot.glp and of gc_village_boot.glp: the super-app's agent on the isolate's network under the person's own key, the mini-app read from its certified artefact beside this program and installed, and the person's acts by their part in the boot's script, toward the peers whose keys the person told the agent.  The boot defines no agent/2: graph/core's agent/2 (self.glp) answers the initial goal and starts gc_phone/4, the entry the person goal's first act names (IGLP 0e1c9e0, Implementation Notes, "Boot"); so the phone is a module of the program the boot loads, moved here from the boot file on 2026-11-03 (GLP's ruling, Code_inbox 2026-11-03 14:58 UTC).  The script, the mini-app and its contract are the app's owner's (programs/apps/gc).
 
 %% One smartphone: the super-app's agent on the isolate's network, the mini-app read from its artefact beside the program and installed, and the person's acts by role, toward the peer Q the person named.
-exported procedure gc_phone(Constant?, Key?, List(Key)?, NetInStream?).
-gc_phone(alice, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
-    scripted_os(Me?, [Q?], NetIn?, In?, Out),
+exported procedure gc_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+gc_phone(alice, Me, [Q], NetIn, NetOut?) :- ground(Me?), ground(Q?) |
+    scripted_os(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("gc.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -11,8 +11,8 @@ gc_phone(alice, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
     alice_gc(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
     miniapp_person_run(Cc?, Me?, alice, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gc_phone(bob, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
-    scripted_os(Me?, [Q?], NetIn?, In?, Out),
+gc_phone(bob, Me, [Q], NetIn, NetOut?) :- ground(Me?), ground(Q?) |
+    scripted_os(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("gc.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -21,20 +21,20 @@ gc_phone(bob, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
     miniapp_person_run(Cc?, Me?, bob, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% The six villagers of the village market (programs/apps/gc_village_boot.glp), under the roles of play_village (programs/apps/gc/person.glp, market_alice to market_frank), each with the keys of those they transact with in the order the play gives them: the earlier of each two connects and invites the later, who consents in advance, and the request to connect is answered by the scripted home (core/self.glp, scripted_home/5).
-gc_phone(market_alice, Me, [Bob, Charlie, Eve, Frank], NetIn) :- ground(Bob?), ground(Charlie?), ground(Eve?), ground(Frank?) |
-    villager_gc(Me?, market_alice, [Bob?, Charlie?, Eve?, Frank?], [Bob?, Charlie?, Eve?, Frank?], [], NetIn?).
-gc_phone(market_bob, Me, [Alice, Diana], NetIn) :- ground(Alice?), ground(Diana?) |
-    villager_gc(Me?, market_bob, [Alice?, Diana?], [Diana?], [Alice?], NetIn?).
-gc_phone(market_charlie, Me, [Alice, Eve], NetIn) :- ground(Alice?), ground(Eve?) |
-    villager_gc(Me?, market_charlie, [Alice?, Eve?], [Eve?], [Alice?], NetIn?).
-gc_phone(market_diana, Me, [Bob, Frank], NetIn) :- ground(Bob?), ground(Frank?) |
-    villager_gc(Me?, market_diana, [Bob?, Frank?], [Frank?], [Bob?], NetIn?).
-gc_phone(market_eve, Me, [Alice, Charlie, Frank], NetIn) :- ground(Alice?), ground(Charlie?), ground(Frank?) |
-    villager_gc(Me?, market_eve, [Alice?, Charlie?, Frank?], [Frank?], [Alice?, Charlie?], NetIn?).
-gc_phone(market_frank, Me, [Diana, Eve, Alice], NetIn) :- ground(Diana?), ground(Eve?), ground(Alice?) |
-    villager_gc(Me?, market_frank, [Diana?, Eve?, Alice?], [], [Diana?, Eve?, Alice?], NetIn?).
+gc_phone(market_alice, Me, [Bob, Charlie, Eve, Frank], NetIn, NetOut?) :- ground(Bob?), ground(Charlie?), ground(Eve?), ground(Frank?) |
+    villager_gc(Me?, market_alice, [Bob?, Charlie?, Eve?, Frank?], [Bob?, Charlie?, Eve?, Frank?], [], NetIn?, NetOut).
+gc_phone(market_bob, Me, [Alice, Diana], NetIn, NetOut?) :- ground(Alice?), ground(Diana?) |
+    villager_gc(Me?, market_bob, [Alice?, Diana?], [Diana?], [Alice?], NetIn?, NetOut).
+gc_phone(market_charlie, Me, [Alice, Eve], NetIn, NetOut?) :- ground(Alice?), ground(Eve?) |
+    villager_gc(Me?, market_charlie, [Alice?, Eve?], [Eve?], [Alice?], NetIn?, NetOut).
+gc_phone(market_diana, Me, [Bob, Frank], NetIn, NetOut?) :- ground(Bob?), ground(Frank?) |
+    villager_gc(Me?, market_diana, [Bob?, Frank?], [Frank?], [Bob?], NetIn?, NetOut).
+gc_phone(market_eve, Me, [Alice, Charlie, Frank], NetIn, NetOut?) :- ground(Alice?), ground(Charlie?), ground(Frank?) |
+    villager_gc(Me?, market_eve, [Alice?, Charlie?, Frank?], [Frank?], [Alice?, Charlie?], NetIn?, NetOut).
+gc_phone(market_frank, Me, [Diana, Eve, Alice], NetIn, NetOut?) :- ground(Diana?), ground(Eve?), ground(Alice?) |
+    villager_gc(Me?, market_frank, [Diana?, Eve?, Alice?], [], [Diana?, Eve?, Alice?], NetIn?, NetOut).
 %% A person who knows other peers than the plays give has no smartphone here.
-gc_phone(_, _, _, _) :- otherwise | true.
+gc_phone(_, _, _, _, []) :- otherwise | true.
 
 %% alice's acts on her super-app: trust the compiler's key, install the mini-app with her end of its person channel, connect to the peer Q, bob, and once connected invite Q to the mini-app.
 procedure alice_gc(Key?, Key?, Content?, String?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).
@@ -100,10 +100,10 @@ person_at([D0, _], [D, S], M, Id, Role, Ps, PEnd, Screen?) :-
 person_at(_, _, _, _, _, _, PEnd, []) :- otherwise | hold_person(PEnd?).
 
 %% villager_gc(Me, Role, Ps, Calls, Accepts, NetIn): one villager's smartphone, as a person's above: the super-app's agent on the isolate's network under the villager's own key, its home answering the requests to connect (scripted_home/5), the mini-app installed from its artefact, and the villager's acts toward the peers Ps they know, Calls those they connect to and invite and Accepts those whose invitation they consent to in advance; the mini-app's scripted person runs under the role with the peers' keys, by which the script names them.
-procedure villager_gc(Key?, Constant?, List(Key)?, List(Key)?, List(Key)?, NetInStream?).
-villager_gc(Me, Role, Ps, Calls, Accepts, NetIn) :-
+procedure villager_gc(Key?, Constant?, List(Key)?, List(Key)?, List(Key)?, NetInStream?, NetOutStream).
+villager_gc(Me, Role, Ps, Calls, Accepts, NetIn, NetOut?) :-
     ground(Ps?), ground(Me?) |
-    scripted_os(Me?, Ps?, NetIn?, In?, Out),
+    scripted_os(Me?, Ps?, NetIn?, NetOut, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gc.glpw", C),
     duplicate(C?, Ca, Cb, Cc),

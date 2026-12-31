@@ -7,7 +7,7 @@
 
 Echoed ::= heard(Constant).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Echoed))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Echoed))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(Acts, Out?), ch(_, [])) :- echo(Acts?, Out).
 
 procedure echo(Stream(Constant)?, Stream(Echoed)).

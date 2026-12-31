@@ -3181,6 +3181,7 @@ List<Procedure> _renamedProcedures(
               g, mod.moduleName, localSigs, modAncestorProcs, remote,
               keepLocalBare: keepBare);
           _crossModuleBinding(g, r, mod, byName, owners);
+          enforceNetworkOutput(mod.ast, r);
           return r;
         }).toList();
 

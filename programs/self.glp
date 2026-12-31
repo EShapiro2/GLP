@@ -96,6 +96,15 @@ GlobalName ::= '_r'(Key, Integer, Integer) ; '_w'(Key, Integer, Integer).
 % b063ec9).
 NetMsg(X) ::= msg(Key, X).
 
+% What arrives on an agent's network input stream, the first stream of the
+% second channel of agent/2: a message of another agent, or the runtime's
+% report of a held link (IGLP, "Held Links": "the type of the network input
+% stream has the alternative pending_link(GlobalName, Key)").  A program
+% declares Channel(Stream(NetIn(X)), Stream(NetMsg(X))) there, and sends a
+% message only by its output stream (TGLP, "Type-Compatible Attestation
+% Between Agents").
+NetIn(X) ::= msg(Key, X) ; pending_link(GlobalName, Key).
+
 % The answer authorise_link/2 gives to a held link (GLP-Spec appendix-guards,
 % "Held links").
 Answer ::= authorise ; refuse.

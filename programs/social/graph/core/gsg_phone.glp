@@ -2,9 +2,9 @@
 
 
 %% One smartphone: the super-app's agent on the isolate's network under the person's own name, the mini-app read from its artefact beside the program and installed, and the person's acts by role, over the one peer the person knows.  The mini-app's scripted person is activated under the role, which chooses its script, with the key the person knows, by which the script names its peer (programs/self.glp, the template miniapp_person/5: "a role choosing the script among the mini-app's own plays").
-exported procedure gsg_phone(Constant?, Key?, List(Key)?, NetInStream?).
-gsg_phone(alice, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
-    scripted_os(Me?, [Q?], NetIn?, In?, Out),
+exported procedure gsg_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+gsg_phone(alice, Me, [Q], NetIn, NetOut?) :- ground(Me?), ground(Q?) |
+    scripted_os(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("gsg.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -12,8 +12,8 @@ gsg_phone(alice, Me, [Q], NetIn) :- ground(Me?), ground(Q?) |
     alice_gsg(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
     miniapp_person_run(Cc?, Me?, alice, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gsg_phone(bob, Me, [P], NetIn) :- ground(Me?), ground(P?) |
-    scripted_os(Me?, [P?], NetIn?, In?, Out),
+gsg_phone(bob, Me, [P], NetIn, NetOut?) :- ground(Me?), ground(P?) |
+    scripted_os(Me?, [P?], NetIn?, NetOut, In?, Out),
     load_file("gsg.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -22,7 +22,7 @@ gsg_phone(bob, Me, [P], NetIn) :- ground(Me?), ground(P?) |
     miniapp_person_run(Cc?, Me?, bob, [P?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% A person who knows nobody, or more than the one the play gives, has no smartphone here.
-gsg_phone(_, _, _, _) :- otherwise | true.
+gsg_phone(_, _, _, _, []) :- otherwise | true.
 
 %% alice's acts on her super-app: trust the compiler's key, install the mini-app with her end of its person channel, connect to the one she knows, and once connected invite them to the mini-app.
 procedure alice_gsg(Key?, Key?, Content?, String?, String?, PersonChannel(Opaque)?, AgentToUserStream?, UserInStream).

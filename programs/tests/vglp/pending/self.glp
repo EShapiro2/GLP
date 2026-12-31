@@ -57,7 +57,7 @@ imported procedure pending#dispatch(Stream(Ask(Question))?,
 %% ---------------------------------------------------------------------------
 
 %% The card whose Peer the person's word names.
-exported procedure late_init(Constant?, Saids?, Stream(NetMsg(Constant))?).
+exported procedure late_init(Constant?, Saids?, Stream(NetIn(Constant))?).
 late_init(_, Us, _) :-
     split_words(Us?, Gs, Ws),
     pending # late(PCh?, Asks),
@@ -66,7 +66,7 @@ late_init(_, Us, _) :-
     send_to_user(Ds?).
 
 %% The list of three cards.
-exported procedure deal_init(Constant?, Saids?, Stream(NetMsg(Constant))?).
+exported procedure deal_init(Constant?, Saids?, Stream(NetIn(Constant))?).
 deal_init(_, Us, _) :-
     split_words(Us?, Gs, Ws),
     pending # deal(PCh?, Asks),
@@ -75,7 +75,7 @@ deal_init(_, Us, _) :-
     send_to_user(Ds?).
 
 %% The list of notes beside a question.
-exported procedure board_init(Constant?, Saids?, Stream(NetMsg(Constant))?).
+exported procedure board_init(Constant?, Saids?, Stream(NetIn(Constant))?).
 board_init(_, Us, _) :-
     split_words(Us?, Gs, Ws),
     pending # board(PCh?, Asks),
@@ -241,10 +241,10 @@ Said     ::= Input(Drawn) ; peer(Constant) ; word(Constant).
 Saids    ::= [Said | Saids].
 Selected ::= [Constant | Saids].
 
-exported procedure agent(Channel(Selected, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Selected, Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch([E | Gs], []), ch(N, [])) :- start(E?, Gs?, N?).
 
-procedure start(Constant?, Saids?, Stream(NetMsg(Constant))?).
+procedure start(Constant?, Saids?, Stream(NetIn(Constant))?).
 start(late_init, Gs, N) :- late_init(bob, Gs?, N?).
 start(deal_init, Gs, N) :- deal_init(bob, Gs?, N?).
 start(board_init, Gs, N) :- board_init(bob, Gs?, N?).

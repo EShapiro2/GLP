@@ -5,13 +5,13 @@
 imported procedure miniapp#miniapp(Key?, PersonChannel(Drawn)?, SgChannel(Net)?).
 
 %% The agent: its key, which self_key/1 assigns, and the agent run with it.
-exported procedure gkk_agent(MaIns?, MaOuts, Stream(NetMsg(MaConv))?, Stream(NetMsg(MaConv))).
+exported procedure gkk_agent(MaIns?, MaOuts, Stream(NetIn(MaConv))?, Stream(NetMsg(MaConv))).
 gkk_agent(PIn, POut?, NIn, NOut?) :-
     self_key(K),
     run_agent(K?, PIn?, POut, NIn?, NOut).
 
 %% The person's input split into the agents the person names and the grants on the mini-app's questions; a conversation for each agent the person names, which the agent cold-calls with it, and, once that agent's key comes back, the conversation opened and the person told the key, called(Q, Kq); a conversation for each cold call that reaches it; and the mini-app over the person channel and the conversations, what it draws for the person merged with what the agent tells the person.
-procedure run_agent(Key?, MaIns?, MaOuts, Stream(NetMsg(MaConv))?, Stream(NetMsg(MaConv))).
+procedure run_agent(Key?, MaIns?, MaOuts, Stream(NetIn(MaConv))?, Stream(NetMsg(MaConv))).
 run_agent(K, PIn, POut?, NIn, NOut?) :-
     ground(K?) |
     split_in(PIn?, Calls, Grants),
@@ -50,7 +50,7 @@ procedure lift(PersonOut(Drawn)?, MaOuts).
 lift([D | Ds], [D? | Os?]) :- lift(Ds?, Os).
 
 %% Each cold call that reaches the agent: its key assigned to the caller's writer, and the conversation with the caller.
-procedure answer_in(Stream(NetMsg(MaConv))?, Key?, Stream(SgToApp(Net))).
+procedure answer_in(Stream(NetIn(MaConv))?, Key?, Stream(SgToApp(Net))).
 answer_in([msg(_, conv(P, Me?, Ch)) | Ms], K, [conversation(P?, Ch?) | Cs?]) :-
     ground(K?) | give(K?, Me), answer_in(Ms?, K?, Cs).
 answer_in([], _, []).

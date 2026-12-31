@@ -5,11 +5,11 @@
 %% AGENT1: Receiver - processes incoming list
 %% =============================================================================
 
-exported procedure agent1_init(Keys?, Stream(NetMsg(Msg))?).
-agent1_init(_, [msg(_, data(List))|_]) :-
+exported procedure agent1_init(Keys?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+agent1_init(_, [msg(_, data(List))|_], []) :-
     ground(List?) |
     consume_list(List?).
-agent1_init(_, _) :- otherwise | true.
+agent1_init(_, _, []) :- otherwise | true.
 
 procedure consume_list(List(String)?).
 consume_list([_|Xs]) :- consume_list(Xs?).
@@ -19,7 +19,7 @@ consume_list([]).
 %% AGENT2: Sender - sends [a,b] to agent1
 %% =============================================================================
 
-exported procedure agent2_init(Keys?, Stream(NetMsg(Msg))?).
-agent2_init(keys(_, [Agent1]), _) :-
-    send_to_net([msg(Agent1?, data([a,b]))]).
-agent2_init(_, _) :- otherwise | true.
+exported procedure agent2_init(Keys?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+agent2_init(keys(_, [Agent1]), _, Out?) :-
+    Out = [msg(Agent1?, data([a,b]))].
+agent2_init(_, _, []) :- otherwise | true.

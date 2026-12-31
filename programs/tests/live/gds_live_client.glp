@@ -68,7 +68,7 @@ GdsOut ::= list_reply(Integer, GdsListReply)
 %% =============================================================================
 
 exported procedure agent(Channel(Stream(GdsAct), Stream(GdsOut))?,
-                         Channel(Stream(NetMsg(GdsMsg)), Stream(NetMsg(GdsMsg)))?).
+                         Channel(Stream(NetIn(GdsMsg)), Stream(NetMsg(GdsMsg)))?).
 agent(ch(In, []), ch(_, [])) :- self_key(Me), acts(Me?, In?).
 
 procedure acts(Key?, Stream(GdsAct)?).

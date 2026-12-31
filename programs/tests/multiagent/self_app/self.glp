@@ -6,7 +6,7 @@ SaMsg ::= poke.
 %% What alice tells her person: the app she runs and the app installed.
 SaReport ::= running(App) ; installed(App).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(SaMsg)), Stream(NetMsg(SaMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(SaMsg)), Stream(NetMsg(SaMsg)))?).
 agent(ch(In, []), ch(_, [])) :- start(In?).
 
 procedure start(Stream(Constant)?).

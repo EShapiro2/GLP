@@ -46,15 +46,15 @@ imported procedure platform#agent(Peer?, Stream(Net)?, Stream(Net), Stream(Outpu
 imported procedure platform#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 
 %% The agent's initial goal: the person channel, whose input starts with the entry, and the network channel.
-exported procedure agent(Channel(EnPIns, PersonOut(Drawn))?, Channel(Stream(NetMsg(Content)), Stream(NetMsg(Content)))?).
+exported procedure agent(Channel(EnPIns, PersonOut(Drawn))?, Channel(Stream(NetIn(Content)), Stream(NetMsg(Content)))?).
 agent(ch(In, POut?), ch(N, NOut?)) :- start(In?, POut, N?, NOut).
 
-procedure start(EnPIns?, PersonOut(Drawn), Stream(NetMsg(Content))?, Stream(NetMsg(Content))).
+procedure start(EnPIns?, PersonOut(Drawn), Stream(NetIn(Content))?, Stream(NetMsg(Content))).
 start([encounters(K) | PIn], POut?, N, NOut?) :-
     run_agent(K?, PIn?, POut, N?, NOut).
 
 %% The platform's agent with the agent's key and no environment atoms at its start, its network the agent's, and its dispatcher over the person channel, the agent's thread of outputs its construct 0.
-procedure run_agent(Key?, PersonIn(Drawn)?, PersonOut(Drawn), Stream(NetMsg(Content))?, Stream(NetMsg(Content))).
+procedure run_agent(Key?, PersonIn(Drawn)?, PersonOut(Drawn), Stream(NetIn(Content))?, Stream(NetMsg(Content))).
 run_agent(K, PIn, POut?, N, NOut?) :-
     ground(K?) |
     net_in(N?, NIn),
@@ -69,7 +69,7 @@ procedure to_person(Channel(Stream(Input(Drawn)), Stream(Output))?, Stream(Outpu
 to_person(ch(_, O?), O).
 
 %% The agent's network messages, NetMsg(Content) on the network channel, as the platform's, Net.
-procedure net_in(Stream(NetMsg(Content))?, Stream(Net)).
+procedure net_in(Stream(NetIn(Content))?, Stream(Net)).
 net_in([msg(Q, C) | Ms], [msg(Q?, C?) | Ns?]) :- net_in(Ms?, Ns).
 net_in([], []).
 

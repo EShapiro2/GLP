@@ -13,7 +13,7 @@
 import 'type_ast.dart';
 import 'param_expansion.dart';
 import 'program_dfa.dart';
-import 'subtyping.dart' show withParametersNotBelowOpaque;
+import 'subtyping.dart' show isSubtype, withParametersNotBelowOpaque;
 import 'mode.dart';
 import 'type_environment_builder.dart';
 import 'well_typed_clause.dart' as wtc;
@@ -1046,6 +1046,96 @@ List<TypeError> wildcardsInTypes(ast.Module module, CheckedUnit unit) {
   ];
 }
 
+/// The faults of the network channel of an exported `agent/2` of [module], its
+/// second argument, a channel ch(In, Out?).
+///
+/// 1. "The type of the output stream is a subtype of the type of the input
+///    stream" (TGLP modules.tex, "Type-Compatible Attestation Between
+///    Agents"): what an agent sends, an agent of the same program reads.
+/// 2. "The type of the network input stream has the alternative
+///    pending_link(GlobalName, Key)" (IGLP, Section "Held Links"), at each
+///    element: by it the runtime reports a held link.
+///
+/// A parameterised declaration is read at its abstract instance.  An `agent/2`
+/// whose second argument is no channel is no agent's program: the runtime's
+/// initial goal is not well-typed by it.
+List<TypeError> networkChannelErrors(
+    ast.Module module, TypeEnvironment typeEnv) {
+  const key = 'agent/2';
+  final written = module.procDeclarations
+      .where((d) => d.exported && !d.imported && d.key == key)
+      .firstOrNull;
+  if (written == null ||
+      !typeEnv.types.containsKey('GlobalName') ||
+      !typeEnv.types.containsKey('Key')) {
+    return const [];
+  }
+  var env = typeEnv;
+  var decl = typeEnv.procedures[key];
+  final template = typeEnv.paramProcDecls[key];
+  if (template != null) {
+    final ai = buildAbstractInstance(
+        template, template.typeParams, typeEnv.typeTemplates,
+        knownMonoTypes: typeEnv.types.keys.toSet());
+    env = TypeEnvironment({...typeEnv.types, ...ai.typeDefs},
+        {...typeEnv.procedures, ai.decl.key: ai.decl},
+        paramProcDecls: typeEnv.paramProcDecls,
+        typeTemplates: typeEnv.typeTemplates);
+    decl = ai.decl;
+  }
+  if (decl == null) return const [];
+
+  final dfa = buildProgramDFA(env);
+  DFAState? below(DFAState from, String symbol, int arity, int argIndex) =>
+      dfa.automata[from.name]
+          ?.transitionIgnoringMode(from, symbol, arity, argIndex);
+  final channel = dfa.states[wtc.baseTypeName(decl.argTypes[1])];
+  if (channel == null) return const [];
+  final inTo = below(channel, 'ch', 2, 1), outTo = below(channel, 'ch', 2, 2);
+  if (inTo == null || outTo == null) return const [];
+  final input = dfa.states[inTo.baseName], output = dfa.states[outTo.baseName];
+  if (input == null || output == null) return const [];
+
+  TypeError fault(String what) =>
+      TypeError(what, written.line, written.column, key);
+  final errors = <TypeError>[];
+  if (!isSubtype(output, input, dfa)) {
+    errors.add(fault(
+        'The network channel of agent/2 has the output stream '
+        '${output.baseName}, which is no subtype of its input stream '
+        '${input.baseName}: an agent reads on the input stream what the '
+        'agents of its program write on their output streams (TGLP, '
+        '"Type-Compatible Attestation Between Agents")'));
+  }
+  final reported = [dfa.getState('GlobalName'), dfa.getState('Key')];
+  bool reads(DFAState element) {
+    for (var i = 0; i < 2; i++) {
+      final to = below(element, 'pending_link', 2, i + 1);
+      if (to == null || to.isDual || !isSubtype(reported[i], to, dfa)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  final seen = <DFAState>{};
+  for (DFAState? at = input; at != null && seen.add(at);) {
+    final element = below(at, '[|]', 2, 1);
+    if (element == null) break;
+    if (!element.isWildcard && !reads(element)) {
+      errors.add(fault(
+          'The input stream ${input.baseName} of the network channel of '
+          'agent/2 has no alternative pending_link(GlobalName, Key) in '
+          '${element.baseName}: by it the runtime reports a held link (IGLP, '
+          '"Held Links").  The root type NetIn(X) has it: Stream(NetIn(X)) in '
+          'place of Stream(NetMsg(X))'));
+      break;
+    }
+    at = below(at, '[|]', 2, 2);
+  }
+  return errors;
+}
+
 TypeCheckResult _checkModuleImpl(ast.Module module, {required CheckedUnit unit, List<ast.Procedure>? transformedProcedures, TypeEnvironment? ancestorScope, wtc.InstantiationCollector? collector, Set<String>? certifiedKeys, bool rejectUninstantiatedInspecting = true}) {
   final typeEnv = buildModuleTypeEnvironment(module, ancestorScope: ancestorScope);
 
@@ -1059,6 +1149,7 @@ TypeCheckResult _checkModuleImpl(ast.Module module, {required CheckedUnit unit, 
     ...wildcardsInTypes(module, unit),
     ...declaredWithoutClauses(module, clauses),
     ...definedWithoutOwnDeclaration(module, typeEnv),
+    if (unit == CheckedUnit.module) ...networkChannelErrors(module, typeEnv),
   ];
 
   // Defining clauses for "name/arity" among this module's own clauses.

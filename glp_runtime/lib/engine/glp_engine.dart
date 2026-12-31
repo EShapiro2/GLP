@@ -925,7 +925,7 @@ class GlpEngine {
   /// result's error.
   Future<ExecutionResult> runGoal(String goalText) async {
     try {
-      final posted = _post(_goalText(goalText));
+      final posted = _post(_withNetworkOutput(_goalText(goalText)));
 
       // One drain, to quiescence or the cycle limit, over the whole run.  Its
       // status is the run's: failed if a goal of the run failed (Fail advances
@@ -964,6 +964,44 @@ class GlpEngine {
         error: e.toString(),
       );
     }
+  }
+
+  /// [typed], a goal typed at the prompt, with the goal by which the runtime
+  /// sends its network output.
+  ///
+  /// The initial goal is of one rule with a clause: it "has no goal of
+  /// send_to_net or global_send" (TGLP modules.tex, "Type-Compatible
+  /// Attestation Between Agents"), and one that has is refused, throwing
+  /// [GoalRefused].  In madGLP mode the runtime posts `send_to_net(Out?)` with
+  /// a goal `agent(_, ch(_, Out))`, as a boot does, where the goal has no
+  /// reader of Out.
+  String _withNetworkOutput(String typed) {
+    final List<Goal> goals;
+    try {
+      final parsed =
+          Parser(Lexer("'_glp_query_' :- $typed.").tokenize()).parseModule();
+      goals = parsed.procedures.first.clauses.first.body ?? const [];
+    } on Object {
+      return typed; // [_post] reports what does not parse.
+    }
+    final entries = _entryPoints();
+    for (final g in goals) {
+      final sig = '${g.functor}/${g.arity}';
+      if (networkOutputPredicates.contains(sig) && !entries.contains(sig)) {
+        throw GoalRefused(networkOutputRefusal(sig));
+      }
+    }
+    if (madContext == null) return typed;
+    final sends = [
+      for (final g in goals)
+        if (g.functor == 'agent' && g.arity == 2)
+          if (g.args[1]
+              case StructTerm(functor: 'ch', args: [_, final VarTerm out]))
+            if (!out.isReader &&
+                !RegExp('\\b${out.name}\\?').hasMatch(typed))
+              'send_to_net(${out.name}?)',
+    ];
+    return [typed, ...sends].join(', ');
   }
 
   /// Post a goal to the engine: check it, put it on the machine's queue, and

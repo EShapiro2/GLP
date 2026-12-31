@@ -64,11 +64,11 @@ MaPending ::= pending(Key, Key, RootChannel(Net)).
 MaOut     ::= Draw(Drawn) ; called(Key, Key).
 MaOuts    ::= [MaOut | MaOuts].
 
-imported procedure maglp#gkk_agent(MaIns?, MaOuts, Stream(NetMsg(MaConv))?, Stream(NetMsg(MaConv))).
+imported procedure maglp#gkk_agent(MaIns?, MaOuts, Stream(NetIn(MaConv))?, Stream(NetMsg(MaConv))).
 
-exported procedure agent(Channel(MaPIns, MaOuts)?, Channel(Stream(NetMsg(MaConv)), Stream(NetMsg(MaConv)))?).
+exported procedure agent(Channel(MaPIns, MaOuts)?, Channel(Stream(NetIn(MaConv)), Stream(NetMsg(MaConv)))?).
 agent(ch(In, POut?), ch(N, NOut?)) :- start(In?, POut, N?, NOut).
 
 %% The entry the person's first act names.
-procedure start(MaPIns?, MaOuts, Stream(NetMsg(MaConv))?, Stream(NetMsg(MaConv))).
+procedure start(MaPIns?, MaOuts, Stream(NetIn(MaConv))?, Stream(NetMsg(MaConv))).
 start([gkk_agent | PIn], POut?, N, NOut?) :- maglp # gkk_agent(PIn?, POut, N?, NOut).

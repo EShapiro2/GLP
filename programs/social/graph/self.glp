@@ -505,12 +505,12 @@ Told ::= told(Key, List(Key)) ; actor(Constant, Key, List(Key)).
 %% agent/2 starts the scenario, play_ui_boot.glp's scenario/4, or an actor's smartphone, actor/4, on the network
 %% input.
 ScenarioIn ::= [Told | UserCmdStream].
-imported procedure play_ui_boot#scenario(Key?, List(Key)?, UserCmdStream?, NetInStream?).
-imported procedure play_ui_boot#actor(Constant?, Key?, List(Key)?, NetInStream?).
+imported procedure play_ui_boot#scenario(Key?, List(Key)?, UserCmdStream?, NetInStream?, NetOutStream).
+imported procedure play_ui_boot#actor(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
 exported procedure agent(Channel(ScenarioIn, Stream(Constant))?, Channel(NetInStream, NetOutStream)?).
-agent(ch(In, []), ch(N, [])) :- self_key(_), scenario_start(In?, N?).
+agent(ch(In, []), ch(N, NetOut?)) :- self_key(_), scenario_start(In?, N?, NetOut).
 
 %% The scenario, by the keys the person tells the agent.
-procedure scenario_start(ScenarioIn?, NetInStream?).
-scenario_start([told(P, Qs) | Cs], N) :- play_ui_boot # scenario(P?, Qs?, Cs?, N?).
-scenario_start([actor(R, P, Qs) | _], N) :- play_ui_boot # actor(R?, P?, Qs?, N?).
+procedure scenario_start(ScenarioIn?, NetInStream?, NetOutStream).
+scenario_start([told(P, Qs) | Cs], N, NetOut?) :- play_ui_boot # scenario(P?, Qs?, Cs?, N?, NetOut).
+scenario_start([actor(R, P, Qs) | _], N, NetOut?) :- play_ui_boot # actor(R?, P?, Qs?, N?, NetOut).

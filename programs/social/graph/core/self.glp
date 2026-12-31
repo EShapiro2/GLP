@@ -89,9 +89,9 @@ imported procedure home#home(Key?, AgentToUserStream?, Stream(UserInMsg), Stream
 imported procedure home#dispatch(Stream(Ask(Question))?, PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 imported procedure agent#agent(Key?, UserInStream?, NetInStream?, OutputsList?).
 imported procedure place#os_phone(Key?, List(Key)?, List(RvServer)?, Directory?, UserInStream?, NetInStream?, AgentToUserStream, NetOutStream).
-exported procedure superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, NetInStream?).
-superapp(Id, Known, Services, Grants, NetIn) :-
-    shown_superapp(Id?, Known?, Services?, Grants?, [], [], NetIn?).
+exported procedure superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, NetInStream?, NetOutStream).
+superapp(Id, Known, Services, Grants, NetIn, NetOut?) :-
+    shown_superapp(Id?, Known?, Services?, Grants?, [], [], NetIn?, NetOut).
 
 %% shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn):
 %% the super-app, the person's end of each mini-app she installs shown to
@@ -105,13 +105,12 @@ superapp(Id, Known, Services, Grants, NetIn) :-
 %% mini-app's types is known here, its draws and
 %% grants held at Opaque (GSG paper, Section 3, "What the super-app grants a
 %% mini-app").
-procedure shown_superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, Stream(AppEvent)?, Stream(AppAct)?, NetInStream?).
-shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn) :-
+procedure shown_superapp(Key?, List(Key)?, List(Service)?, PersonIn(Drawn)?, Stream(AppEvent)?, Stream(AppAct)?, NetInStream?, NetOutStream).
+shown_superapp(Id, Known, Services, Grants, AppGrants, AppActs, NetIn, NetOut?) :-
     ground(Id?), ground(Known?), ground(Services?) |
     servers_of(Services?, Servers),
     directory_of(Services?, Dir),
     place # os_phone(Id?, Known?, Servers?, Dir?, Cmds1?, NetIn?, Outs, NetOut),
-    send_to_net(NetOut?),
     split_out(Outs?, Shown, Seen),
     home # home(Id?, Seen?, Cmds, Opened, Asks),
     app_acts(Id?, AppActs?, Acts),
@@ -192,13 +191,12 @@ hold_app_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_app_grants(ch(Ds?, Gs), B?, P
 %% invitation(Link).  It is the play of GRV:2 and GRV:3 over the WAN
 %% (networking/glue/test/rendezvous_server_test.dart): one phone invites by
 %% link, the person reading the link off the notice, and another opens it.
-procedure link_phone(Key?, List(Key)?, List(Service)?, Grants?, NetInStream?).
-link_phone(Id, Known, Services, Grants, NetIn) :-
+procedure link_phone(Key?, List(Key)?, List(Service)?, Grants?, NetInStream?, NetOutStream).
+link_phone(Id, Known, Services, Grants, NetIn, NetOut?) :-
     ground(Id?), ground(Known?), ground(Services?) |
     servers_of(Services?, Servers),
     directory_of(Services?, Dir),
     place # os_phone(Id?, Known?, Servers?, Dir?, In?, NetIn?, Out, NetOut),
-    send_to_net(NetOut?),
     picking_home(Id?, none, Out?, Notices, Script?, In),
     send_to_user(Notices?),
     link_acts(Id?, Grants?, Script).
@@ -691,9 +689,9 @@ imported procedure superapp_plays#play_invite_timed(Key?, Key?, Integer).
 exported procedure play_invite_timed(Key?, Key?, Integer).
 play_invite_timed(P, Q, Ms?) :- superapp_plays # play_invite_timed(P?, Q?, Ms).
 
-imported procedure superapp_plays#sg_init(Key?, Constant?, List(Key)?, NetInStream?).
-exported procedure sg_init(Key?, Constant?, List(Key)?, NetInStream?).
-sg_init(Id, Role, Peers, NetIn) :- superapp_plays # sg_init(Id?, Role?, Peers?, NetIn?).
+imported procedure superapp_plays#sg_init(Key?, Constant?, List(Key)?, NetInStream?, NetOutStream).
+exported procedure sg_init(Key?, Constant?, List(Key)?, NetInStream?, NetOutStream).
+sg_init(Id, Role, Peers, NetIn, NetOut?) :- superapp_plays # sg_init(Id?, Role?, Peers?, NetIn?, NetOut).
 
 imported procedure superapp_plays#play_load(String?, Constant, String).
 exported procedure play_load(String?, Constant, String).
@@ -807,52 +805,52 @@ AppAct  ::= activate(Constant).
 %% The smartphones of the apps' boots (programs/apps/<app>_boot.glp) and of
 %% the currencies' plays' boots (programs/currencies/<program>_<play>_boot.glp),
 %% each a module of this directory, <app>_phone.glp or <program>_phone.glp.
-imported procedure gsg_phone#gsg_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure gsn_phone#gsn_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure gkk_phone#gkk_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure gsnp_phone#gsnp_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure gai_phone#gai_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure gc_phone#gc_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure gb_phone#gb_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure dgc_phone#dgc_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure coins_phone#coins_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure dated_phone#dated_phone(Constant?, Key?, List(Key)?, NetInStream?).
-imported procedure sovereign_phone#sovereign_phone(Constant?, Key?, List(Key)?, NetInStream?).
+imported procedure gsg_phone#gsg_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure gsn_phone#gsn_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure gkk_phone#gkk_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure gsnp_phone#gsnp_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure gai_phone#gai_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure gc_phone#gc_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure gb_phone#gb_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure dgc_phone#dgc_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure coins_phone#coins_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure dated_phone#dated_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+imported procedure sovereign_phone#sovereign_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
 
 exported procedure agent(Channel(CoreIn, Stream(Constant))?, Channel(NetInStream, NetOutStream)?).
-agent(ch(In, []), ch(N, [])) :- self_key(_), core_start(In?, N?).
+agent(ch(In, []), ch(N, NetOut?)) :- self_key(_), core_start(In?, N?, NetOut).
 
 %% The entry the person's first act names, on the network input.
-procedure core_start(CoreIn?, NetInStream?).
-core_start([superapp(P, Qs, Ss) | Gs], N) :-
-    split_grants(Gs?, Grants, AppGrants, AppActs), shown_superapp(P?, Qs?, Ss?, Grants?, AppGrants?, AppActs?, N?).
-core_start([link_phone(P, Qs, Ss) | Gs], N) :-
-    link_phone(P?, Qs?, Ss?, Gs?, N?).
-core_start([sg_init(P, M, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), sg_init(P?, M?, Qs?, N?).
-core_start([gsg_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), gsg_phone # gsg_phone(R?, P?, Qs?, N?).
-core_start([gsn_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), gsn_phone # gsn_phone(R?, P?, Qs?, N?).
-core_start([gkk_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), gkk_phone # gkk_phone(R?, P?, Qs?, N?).
-core_start([gsnp_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), gsnp_phone # gsnp_phone(R?, P?, Qs?, N?).
-core_start([gai_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), gai_phone # gai_phone(R?, P?, Qs?, N?).
-core_start([gc_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), gc_phone # gc_phone(R?, P?, Qs?, N?).
-core_start([gb_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), gb_phone # gb_phone(R?, P?, Qs?, N?).
-core_start([dgc_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), dgc_phone # dgc_phone(R?, P?, Qs?, N?).
-core_start([coins_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), coins_phone # coins_phone(R?, P?, Qs?, N?).
-core_start([dated_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), dated_phone # dated_phone(R?, P?, Qs?, N?).
-core_start([sovereign_phone(R, P, Qs) | _], N) :-
-    ground(Qs?) | known_peers(Qs?), sovereign_phone # sovereign_phone(R?, P?, Qs?, N?).
-core_start([], _).
+procedure core_start(CoreIn?, NetInStream?, NetOutStream).
+core_start([superapp(P, Qs, Ss) | Gs], N, NetOut?) :-
+    split_grants(Gs?, Grants, AppGrants, AppActs), shown_superapp(P?, Qs?, Ss?, Grants?, AppGrants?, AppActs?, N?, NetOut).
+core_start([link_phone(P, Qs, Ss) | Gs], N, NetOut?) :-
+    link_phone(P?, Qs?, Ss?, Gs?, N?, NetOut).
+core_start([sg_init(P, M, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), sg_init(P?, M?, Qs?, N?, NetOut).
+core_start([gsg_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), gsg_phone # gsg_phone(R?, P?, Qs?, N?, NetOut).
+core_start([gsn_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), gsn_phone # gsn_phone(R?, P?, Qs?, N?, NetOut).
+core_start([gkk_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), gkk_phone # gkk_phone(R?, P?, Qs?, N?, NetOut).
+core_start([gsnp_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), gsnp_phone # gsnp_phone(R?, P?, Qs?, N?, NetOut).
+core_start([gai_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), gai_phone # gai_phone(R?, P?, Qs?, N?, NetOut).
+core_start([gc_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), gc_phone # gc_phone(R?, P?, Qs?, N?, NetOut).
+core_start([gb_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), gb_phone # gb_phone(R?, P?, Qs?, N?, NetOut).
+core_start([dgc_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), dgc_phone # dgc_phone(R?, P?, Qs?, N?, NetOut).
+core_start([coins_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), coins_phone # coins_phone(R?, P?, Qs?, N?, NetOut).
+core_start([dated_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), dated_phone # dated_phone(R?, P?, Qs?, N?, NetOut).
+core_start([sovereign_phone(R, P, Qs) | _], N, NetOut?) :-
+    ground(Qs?) | known_peers(Qs?), sovereign_phone # sovereign_phone(R?, P?, Qs?, N?, NetOut).
+core_start([], _, []).
 
 %% known_peers(Qs): each person the person knows, named by the first act,
 %% declared to the layer as a known peer, declare(peer(Q)), so that the layer
@@ -906,11 +904,10 @@ hold_grants(ch([_ | Ds], Gs?), B, Ps?) :- hold_grants(ch(Ds?, Gs), B?, Ps).
 %% channel to a person one knows"), as a person picks only one whom Nearby
 %% shows ("Nearby").  superapp_plays.glp and the phones of the boots reach it
 %% by scope.
-exported procedure scripted_os(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
-scripted_os(Me, Ks, NetIn, Cmds, Out?) :-
+exported procedure scripted_os(Key?, List(Key)?, NetInStream?, NetOutStream, UserInStream?, AgentToUserStream).
+scripted_os(Me, Ks, NetIn, NetOut?, Cmds, Out?) :-
     ground(Me?) |
     place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out0, NetOut),
-    send_to_net(NetOut?),
     split_known(Out0?, Out, Knowns),
     os_tag_acts(Cmds?, T1),
     os_tag_known(Knowns?, T2),
