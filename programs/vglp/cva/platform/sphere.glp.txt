@@ -294,7 +294,7 @@ tells_person([], _, []).
 tells_person([again|Ls], L, Us?) :- ground(L?) | told_again(L?, U1?, Us), tells_person(Ls?, L?, U1).
 tells_person([tell(T)|Ls], L, [T?|Us?]) :- ground(T?) | told_last(T?, L?, L1), tells_person(Ls?, L1?, Us).
 procedure told_last(Told?, Last?, Last).
-told_last(look(S, W), last(M, _, P, C, X, W, Sc), last(M?, [look(S?, W?)], P?, C?, X?, W?, Sc?)).
+told_last(look(S, V), last(M, _, P, C, X, W, Sc), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?)).
 told_last(place(P), last(M, K, _, C, X, W, Sc), last(M?, K?, P?, C?, X?, W?, Sc?)).
 told_last(chose(Q), last(M, K, P, _, X, W, Sc), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?)).
 told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?)).
