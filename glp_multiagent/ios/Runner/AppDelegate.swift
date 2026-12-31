@@ -31,6 +31,11 @@ import UIKit
   /// (lib/app_identity.dart; GLP paper cce13ce, "Networking seam").
   private var appIdentity: FlutterMethodChannel?
 
+  /// The channel saying whether the app is in the background, which an app
+  /// that iOS started there asks once its agent has started
+  /// (lib/background_save.dart).
+  private var appState: FlutterMethodChannel?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -62,6 +67,18 @@ import UIKit
         result(AppDelegate.identity)
       }
       appIdentity = channel
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppState") {
+      let channel = FlutterMethodChannel(
+        name: "grassroots/app_state", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "inBackground" else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        result(UIApplication.shared.applicationState == .background)
+      }
+      appState = channel
     }
   }
 

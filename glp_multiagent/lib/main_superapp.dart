@@ -29,6 +29,7 @@
 /// script, and it takes no such act.
 library;
 
+import 'app_background.dart';
 import 'app_cards.dart';
 import 'app_identity.dart' show installedApp;
 import 'package:flutter/material.dart';
@@ -113,7 +114,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
   /// the state "saving it when the application goes to the background, which
   /// the platform announces before it may kill the application, and at no
   /// other time"): `AppLifecycleState.paused`.
-  AppLifecycleListener? _background;
+  AppBackground? _background;
 
   /// The person's screen, which a debuggable build reads as text.
   final GlobalKey _surface = GlobalKey();
@@ -254,27 +255,15 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
             : 'Ready, with neither Bluetooth nor the local network');
       });
       // The agent's state is saved when the app goes to the background, and
-      // at no other time: a phone ends an application in the background with
-      // no notice, so the save there makes the end a graceful exit (IGLP
-      // eb40e65, Implementation Notes, "Persistence", When; [SuperAppHost.save]).
-      // A crash erases the local state: the agent restarts afresh, under the
-      // same key pair, in the next incarnation (Persistence, Restart).
-      _background = AppLifecycleListener(onStateChange: (state) {
-        if (state == AppLifecycleState.paused) {
-          host.save().catchError((Object e, StackTrace stack) {
-            _caught(e, stack);
-            return false;
-          });
-        } else if (state == AppLifecycleState.resumed) {
-          // The suspension ends: the agent takes events again, and the
-          // running mark is set (IGLP db0a117, Persistence, When).
-          host.resume().catchError((Object e, StackTrace stack) {
-            _caught(e, stack);
-          });
-        }
-      });
+      // at no other time, and in the background the agent takes no event, so
+      // an end there is a graceful exit (IGLP 585c476, Implementation Notes,
+      // "Persistence", When; [SuperAppHost.save], [AppBackground]).  A crash
+      // erases the local state: the agent restarts afresh, under the same key
+      // pair, in the next incarnation (Persistence, Restart).
+      final background = _background = AppBackground(
+          save: host.save, resume: host.resume, onFault: _caught);
       try {
-        await host.start();
+        await background.starting(host.start);
       } finally {
         // The layer attests the version of the app whose program the agent
         // runs, which the runtime decided at its start (IGLP, Implementation

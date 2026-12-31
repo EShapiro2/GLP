@@ -246,6 +246,14 @@ class AgentRuntime {
   /// the state stands is applied to nothing, and acknowledged.
   bool _begun = false;
 
+  /// Whether the application is in the background, where a phone started it
+  /// ([initialize]), from that start until [resume].
+  bool _inBackground = false;
+
+  /// The start of the agent, where the application is in the background and
+  /// the start waits until it comes to the screen ([_startWhenShown]).
+  Future<void> Function()? _waitingStart;
+
   GlpRuntime? _runtime;
   MadContext? _ctx;
   Scheduler? _scheduler;
@@ -438,7 +446,17 @@ class AgentRuntime {
   // =========================================================================
 
   /// Start the agent (IGLP eb40e65, Implementation Notes, "Persistence", Restart and Failure).  Where its [stateStore] holds a saved state and the running mark is clear, the start follows a graceful exit, and the agent goes on from that state (Definition "Restart": "the local state s_p of p at restart is its local state at the exit"), the restart's cycle handing to the layer the messages that state holds undelivered ([_Resume]).  Where the mark is set, the start follows a crash, and where the saved state cannot be read or restored it is lost and the agent starts as after a crash: the saved state is discarded, the incarnation the store keeps is incremented and written to the store at once, and the agent is booted afresh in it, under the key pair the store keeps ([_restartAfterCrash]; Definition "Restart after a Crash").  Otherwise, at a first start, the agent is booted in incarnation 1.  The boot is the agent's first event cycle.
-  Future<void> initialize() async {
+  ///
+  /// [inBackground] says that a phone started the application in the
+  /// background.  Then "the agent takes no event while the application is in
+  /// the background, also when the phone starts it there", and the running mark
+  /// is set "before the agent takes an event" (IGLP 585c476, Implementation
+  /// Notes, "Persistence", When).  So this
+  /// reads the state, under which [runningApp] stands and the layer has the
+  /// agent's declarations, and changes nothing in the store.  The agent starts
+  /// at [resume], and an end before that leaves the store as it was.
+  Future<void> initialize({bool inBackground = false}) async {
+    _inBackground = inBackground;
     _log('INIT: Starting');
     // The agent's key pair, for the simulation's layer: provided, or the one
     // its store keeps, or made now, at the agent's spawn, before anything is
@@ -467,51 +485,73 @@ class AgentRuntime {
     final crashed = store != null && await store.loadRunning();
     _setUpProgram();
     if (crashed) {
-      await _restartAfterCrash(store, saved);
-    } else if (saved != null && !await _restoreOrLose(store!, saved)) {
+      return _startWhenShown(() => _startAfresh(crashed: true, saved: saved));
+    }
+    if (saved == null) return _startWhenShown(_startAfresh);
+    if (!await _restoreOrLose(store!, saved)) {
       // The state is lost: "the runtime reports it and starts the agent as
       // after a crash" (IGLP 3923073, Persistence, Failure).
-      await _restartAfterCrash(store, null);
-    } else if (saved != null) {
-      _log('INIT: restored the state saved at termination '
-          '(${saved.length} bytes), GQ=${_runtime!.gq.length}');
-      // The layer starts empty at every launch, and at a restart the runtime
-      // makes every declaration the store holds to it again before any goal
-      // of the agent is reduced; the program does not declare again (IGLP
-      // 0c77e47, Implementation Notes, "Persistence").  Until 2026-11-08 the
-      // store kept the places and nearby declarations alone and told the new
-      // layer none, so a restarted agent's layer knew no peer, trust level
-      // or place.
-      // The agents the program was told are nearby or connected are taken
-      // off first, their presences and sessions having ended with the
-      // application (audit issue 339).
-      _ctx!.takeOffPresent();
-      final redeclared = _ctx!.declareStandingToLayer();
-      _log('INIT: ${redeclared.length} standing declarations made to the '
-          'layer again');
-      _output('[INIT] Restored the agent\'s saved state');
-      await store!.saveIncarnation(_ctx!.incarnation);
-      await store.saveRunning(true);
-      await _begin(const _Resume());
-      // The person's screen is not part of the local state: at a restart the
-      // runtime grants refresh, an Input addressed to no construct, in the
-      // person's place, once, and the dispatcher has every construct draw
-      // again what it last drew, so the screen is drawn from the restored
-      // state (IGLP 7a25ff8, madglp-spec.tex, the paragraph after Definition
-      // "Restart"; vGLP d433f71, Section 6.3: "Input(T) ::= input(Integer,
-      // Path, T) ; refresh", "a gesture grants refresh, as does the runtime
-      // when it restarts the agent from its saved state").  The runtime keeps
-      // no draw.  It grants it where it holds the person writer, the person
-      // being the person; a person scripted in GLP holds it in the runtime's
-      // place.
-      if (person == null && _userInput != null) {
-        _log('USER_INPUT: refresh, granted at the restart');
-        await _submit(_Input(refreshGrant));
-      }
-      _initialized = true;
-      updateStats();
-      return;
+      return _startWhenShown(() => _startAfresh(crashed: true));
     }
+    _log('INIT: restored the state saved at termination '
+        '(${saved.length} bytes), GQ=${_runtime!.gq.length}');
+    // The layer starts empty at every launch, and at a restart the runtime
+    // makes every declaration the store holds to it again before any goal
+    // of the agent is reduced; the program does not declare again (IGLP
+    // 0c77e47, Implementation Notes, "Persistence").  Until 2026-11-08 the
+    // store kept the places and nearby declarations alone and told the new
+    // layer none, so a restarted agent's layer knew no peer, trust level
+    // or place.
+    // The agents the program was told are nearby or connected are taken
+    // off first, their presences and sessions having ended with the
+    // application (audit issue 339).
+    _ctx!.takeOffPresent();
+    final redeclared = _ctx!.declareStandingToLayer();
+    _log('INIT: ${redeclared.length} standing declarations made to the '
+        'layer again');
+    _output('[INIT] Restored the agent\'s saved state');
+    return _startWhenShown(_goOnFromSaved);
+  }
+
+  /// Make the agent's [start] now, or, where the application is in the
+  /// background, at [resume].
+  Future<void> _startWhenShown(Future<void> Function() start) async {
+    if (!_inBackground) return start();
+    _waitingStart = start;
+    _log('INIT: the application is in the background, and the agent starts '
+        'when it comes to the screen');
+  }
+
+  /// The restart after a graceful exit, the state it saved restored.
+  Future<void> _goOnFromSaved() async {
+    final store = stateStore!;
+    await store.saveIncarnation(_ctx!.incarnation);
+    await store.saveRunning(true);
+    await _begin(const _Resume());
+    // The person's screen is not part of the local state: at a restart the
+    // runtime grants refresh, an Input addressed to no construct, in the
+    // person's place, once, and the dispatcher has every construct draw
+    // again what it last drew, so the screen is drawn from the restored
+    // state (IGLP 7a25ff8, madglp-spec.tex, the paragraph after Definition
+    // "Restart"; vGLP d433f71, Section 6.3: "Input(T) ::= input(Integer,
+    // Path, T) ; refresh", "a gesture grants refresh, as does the runtime
+    // when it restarts the agent from its saved state").  The runtime keeps
+    // no draw.  It grants it where it holds the person writer, the person
+    // being the person; a person scripted in GLP holds it in the runtime's
+    // place.
+    if (person == null && _userInput != null) {
+      _log('USER_INPUT: refresh, granted at the restart');
+      await _submit(_Input(refreshGrant));
+    }
+    _initialized = true;
+    updateStats();
+  }
+
+  /// The first start, or, where the application [crashed], the restart after
+  /// the crash, [saved] being the state the store holds.
+  Future<void> _startAfresh({bool crashed = false, Uint8List? saved}) async {
+    final store = stateStore;
+    if (crashed) await _restartAfterCrash(store!, saved);
     // The store keeps the compiled program the agent runs (IGLP 61f3283,
     // "Persistence"), the version a later restart refusing an update
     // restarts it under.
@@ -1350,9 +1390,13 @@ class AgentRuntime {
   ///
   /// The save suspends the agent until [resume]: it takes no event, and a
   /// save asked for again while it is suspended is taken, the state saved
-  /// the same.
+  /// the same.  Where the application started in the background and has not
+  /// come to the screen, the agent has taken no event, and the state in the
+  /// store, where there is one, is its state: nothing is saved, and this is
+  /// true where the store holds it with the running mark clear.
   Future<bool> save() {
     if (stateStore == null || _disposed) return Future.value(false);
+    if (_inBackground) return _keptAtLastExit();
     final event = _Save();
     unawaited(_submitRequest(event).then((_) {
       if (!event.kept.isCompleted) event.kept.complete(false);
@@ -1361,6 +1405,9 @@ class AgentRuntime {
     }));
     return event.kept.future;
   }
+
+  Future<bool> _keptAtLastExit() async =>
+      !await stateStore!.loadRunning() && await stateStore!.load() != null;
 
   /// The application resumed from its suspension: the host calls it when
   /// its platform announces the resumption, the phone app at
@@ -1372,8 +1419,30 @@ class AgentRuntime {
   /// ends, and a save asked for after it suspends the agent again: the host's
   /// requests are taken in the order it made them (audit issue 339).  Does
   /// nothing where the agent is then not suspended, or is disposed.
-  Future<void> resume() =>
-      _disposed ? Future.value() : _submitRequest(const _Resumption());
+  ///
+  /// Where the application started in the background ([initialize]), it has
+  /// come to the screen, and the agent starts: this completes when it has
+  /// started, or at once where the start is not that far, and then goes on by
+  /// itself.  A start that fails, as where the running mark cannot be set, is
+  /// reported and waits for the next resumption.
+  Future<void> resume() async {
+    if (_disposed) return;
+    if (!_inBackground) return _submitRequest(const _Resumption());
+    _inBackground = false;
+    final start = _waitingStart;
+    if (start == null) return;
+    _waitingStart = null;
+    try {
+      await start();
+    } catch (e) {
+      _output('[ERROR] The agent does not start: $e');
+      if (!_begun) {
+        _waitingStart = start;
+        _inBackground = true;
+      }
+      rethrow;
+    }
+  }
 
   /// The resumption [resume] asked for, in its cycle: the goals that events
   /// bound at the save woke are reduced first ([_bindWaiting]), by a cycle
