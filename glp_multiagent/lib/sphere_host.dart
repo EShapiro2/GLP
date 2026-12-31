@@ -865,6 +865,8 @@ class SpherePage {
 ///   that no line names is behind the menu.
 /// - `Only on I agreed to an end: Withdraw agreement to end.`: the button stands
 ///   only where a row of that list names every agent and thing that it shows.
+/// - `New motion: Propose.`: the acts with which a person makes a motion.  Each
+///   other button that asks for a motion stands only while the state has one.
 /// - `Not yet: Call.`: the app has no button of these titles, since it does not
 ///   do yet what the act is for.
 ///
@@ -874,7 +876,9 @@ class SpherePage {
 /// whose times of day the phone sounds at (sphere_alarms.dart); `Ring: Call`,
 /// the acts at whose question the phone rings, and `In call: In a call`, the
 /// list that names whom its person is in a call with (sphere_call.dart); `Word
-/// yes: yes`, a word of the app in the language of the community; and `Sign
+/// yes: yes`, a word of the app in the language of the community, or the words
+/// on the button of an act, `Word Befriend: Become friends`, or on the one that
+/// shows a value or has a field, `Word Start game: Play chess`; and `Sign
 /// Disallow Site: 🌐`, which tells two buttons of one title apart, by a value
 /// that the button shows.  The program reads the contracts there
 /// (programs/vglp/cva/platform/sphere.sh).
@@ -891,6 +895,9 @@ class SphereFile {
 
   /// The titles of the acts that the app does not offer yet.
   final List<String> notYet;
+
+  /// The titles of the acts that make a motion.
+  final List<String> newMotion;
   final String? newPhone;
   final List<String> before;
   final Map<String, String> words;
@@ -940,6 +947,7 @@ class SphereFile {
       this.onMore = const {},
       this.onlyOn = const {},
       this.notYet = const [],
+      this.newMotion = const [],
       this.newPhone});
 
   /// The words that are not their own key.
@@ -977,6 +985,10 @@ class SphereFile {
   /// `Not yet`.
   bool stands(SphereScreenTerm s, SphereButton b) =>
       !notYet.contains(b.title) &&
+      (newMotion.isEmpty ||
+          newMotion.contains(b.title) ||
+          s.standing.isNotEmpty ||
+          b.fields.every((f) => f.type != 'motion')) &&
       onlyOn.entries.where((e) => e.value.contains(b.title)).every((e) => s
           .lists
           .where((l) => l.name == e.key)
@@ -986,6 +998,17 @@ class SphereFile {
 
   /// A word of the app itself, by its key, in the language of the sphere.
   String word(String key) => words[key] ?? _words[key] ?? key;
+
+  /// What the person reads on [b].
+  String labelOf(SphereButton b) =>
+      [
+        for (final n in [
+          ...b.shown.map((v) => v.name),
+          ...b.fields.map((f) => f.name)
+        ])
+          words['${b.title} $n']
+      ].nonNulls.firstOrNull ??
+      word(b.title);
 
   /// The sign of [b], or none.
   String signOf(SphereButton b) =>
@@ -997,7 +1020,7 @@ class SphereFile {
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{}, onMore = <String, List<String>>{};
     final onlyOn = <String, List<String>>{};
-    var notYet = <String>[];
+    var notYet = <String>[], newMotion = <String>[];
     final words = <String, String>{};
     final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
     final helplines = <String, List<Helpline>>{};
@@ -1049,6 +1072,8 @@ class SphereFile {
             _parts(key.substring(10)), _parts(here), _parts(more.join(','))));
       } else if (key == 'Not yet') {
         notYet = parts;
+      } else if (key == 'New motion') {
+        newMotion = parts;
       } else if (key.startsWith('Only on ')) {
         onlyOn[key.substring(8)] = parts;
       } else if (key.startsWith('On ')) {
@@ -1065,6 +1090,7 @@ class SphereFile {
         onMore: onMore,
         onlyOn: onlyOn,
         notYet: notYet,
+        newMotion: newMotion,
         newPhone: newPhone,
         before: before,
         pages: pages,
