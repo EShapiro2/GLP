@@ -1,0 +1,396 @@
+/// The program of a sphere on a phone (programs/vglp/cva/platform/sphere.sh and
+/// sphere.glp.txt), run by four agents over a network: the figure of the CSSN
+/// paper, Section 4, with Alice, Bob, and the phones of their children Carol
+/// and Dave.  Each agent has a runtime and a heap of its own, and the network
+/// carries bytes between keys, so every message is coded as on a phone.  Two
+/// phones discover each other while both have their places open, as GNA's
+/// "Trust levels" has it.
+///
+/// The persons press the buttons that the screens offer.  A child's phone has
+/// its place open from the start, and its holder chooses the guardian; the
+/// place is then closed.  Alice's app is closed and opened again in the
+/// middle, and goes on.
+@Timeout(Duration(minutes: 5))
+library;
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:glp_runtime/multiagent/agent_runtime.dart';
+import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/glp_network.dart';
+import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
+import 'package:glp_runtime/multiagent/simulation_network.dart'
+    show generateKeyPair;
+import 'package:glp_runtime/runtime/terms.dart';
+import 'package:test/test.dart';
+
+typedef _KeyPair = ({PubKey pub, Uint8List priv});
+
+/// The phones that are in reach of each other: the bytes that they send, and
+/// who meets whom.  A message to a phone that is off waits for it.
+class _Room {
+  final Map<String, _Net> at = {};
+  final Set<String> met = {};
+  final List<(String, void Function())> waiting = [];
+  int carried = 0, bytes = 0;
+
+  String carry(PubKey from, PubKey to, Uint8List payload) {
+    final n = carried++;
+    bytes += payload.length;
+    final copy = Uint8List.fromList(payload);
+    void deliver() {
+      final net = at[to.hex];
+      if (net?.onMessageReceived == null) {
+        waiting.add((to.hex, deliver));
+      } else {
+        net!.onMessageReceived!(from, copy, 'm$n', 's$n', Underlay.lan);
+      }
+    }
+
+    Timer.run(deliver);
+    return 's$n';
+  }
+
+  void joined(_Net n) {
+    final due = [for (final w in waiting) if (w.$1 == n.pub.hex) w.$2];
+    waiting.removeWhere((w) => w.$1 == n.pub.hex);
+    due.forEach(Timer.run);
+  }
+
+  /// Two phones whose places are open meet; when one closes, they part.
+  void changed() {
+    final all = at.values.toList();
+    for (final a in all) {
+      for (final b in all) {
+        if (identical(a, b)) continue;
+        for (final u in ProximityUnderlay.values) {
+          final p = '${u.name} ${a.pub.hex} ${b.pub.hex}';
+          final near = a.open.contains(u) && b.open.contains(u);
+          if (near && met.add(p)) {
+            Timer.run(() => a.onPeerDiscovered?.call(b.pub, u));
+          } else if (!near && met.remove(p)) {
+            Timer.run(() => a.onPeerLost?.call(b.pub, u));
+          }
+        }
+      }
+    }
+  }
+}
+
+class _Net extends GlpNetwork {
+  final _KeyPair keys;
+  final _Room room;
+  final Set<ProximityUnderlay> open = {};
+  final Set<String> known = {};
+
+  /// The agents that a message went to with no peer declared and none near.
+  final List<String> strangers = [];
+  _Net(this.keys, this.room) {
+    room.at[pub.hex] = this;
+  }
+  PubKey get pub => keys.pub;
+
+  @override
+  PubKey getIdentity() => pub;
+  @override
+  Future<String> send(PubKey pk, Uint8List payload) {
+    if (!known.contains(pk.hex)) strangers.add(pk.hex);
+    return Future.value(room.carry(pub, pk, payload));
+  }
+
+  @override
+  void acknowledge(String messageId) {}
+  @override
+  void putKnownPeer(PubKey pk) => known.add(pk.hex);
+  @override
+  void removeKnownPeer(PubKey pk) => known.remove(pk.hex);
+  @override
+  bool isPeerReachable(PubKey pk) => room.at.containsKey(pk.hex);
+  @override
+  List<Underlay> peerUnderlays(PubKey pk) => const [Underlay.lan];
+  @override
+  Uint8List sign(Uint8List message) =>
+      PersonIdentity(keys.pub, keys.priv).sign(message);
+  @override
+  bool verify(PubKey signer, Uint8List message, Uint8List signature) =>
+      PersonIdentity.verify(signer, message, signature);
+  @override
+  List<DiscoveredPeer> getPeers() => const [];
+  @override
+  void setTrustLevel(ProximityUnderlay underlay, TrustLevel level) {
+    level == TrustLevel.open ? open.add(underlay) : open.remove(underlay);
+    room.changed();
+  }
+
+  @override
+  String? getPublicAddress() => null;
+  @override
+  String? networkIdentity() => null;
+  @override
+  void putPeerAddress(PubKey pk, String address) {}
+  @override
+  String? observedPeerAddress(PubKey pk) => null;
+  @override
+  void punchUdp(String address) {}
+  @override
+  void putRendezvousServer(PubKey pk, String address) {}
+  @override
+  void removeRendezvousServer(PubKey pk) {}
+  @override
+  Future<PlaceCentre?> declarePlace(
+          String place, PlaceCentre? centre, double radiusMetres) =>
+      Future.value(centre);
+  @override
+  Future<void> removePlace(String place) => Future.value();
+}
+
+// --- Terms --------------------------------------------------------------------
+
+Term _list(List<Term> ts) =>
+    ts.reversed.fold(ConstTerm(nil), (t, h) => StructTerm('.', [h, t]));
+Term _s(String s) => ConstTerm(s);
+List<Term> _items(Term t) => [
+      for (var l = t; l is StructTerm && l.functor == '.'; l = l.args[1])
+        l.args[0]
+    ];
+List<Term> _args(Term t) => t is StructTerm ? t.args : const [];
+
+/// A value as text; two terms that are equal have one text.
+String _text(Term t) => switch (t) {
+      ConstTerm(:final value) => '$value',
+      StructTerm(functor: '.') => '[${_items(t).map(_text).join(', ')}]',
+      StructTerm(:final functor, :final args) =>
+        '$functor(${args.map(_text).join(', ')})',
+      _ => '$t',
+    };
+
+/// A phone, and the person who holds it, who says yes to every question.
+class _Phone {
+  final String name, kind;
+  final _Net net;
+  final String program;
+  final AgentStateStore store = MemoryAgentStateStore();
+  late AgentRuntime agent;
+  final Map<String, Term> told = {};
+  final List<String> errors = [], notices = [];
+  final Set<String> _answered = {};
+  final List<(String, bool Function(), Completer<void>)> _waits = [];
+  Future<void> _acts = Future.value();
+
+  /// How long each act took, until the program was at rest.
+  final List<int> times = [];
+
+  _Phone(this.name, this.kind, this.net, this.program);
+  String get key => net.pub.hex;
+
+  Future<void> start() async {
+    told.clear();
+    agent = AgentRuntime(
+      agentId: name,
+      program: program,
+      rootSelfGlpPath: File('../programs/self.glp').absolute.path,
+      keyPair: net.keys,
+      network: net,
+      stateStore: store,
+    );
+    agent.onUserOutput = _tells;
+    agent.onOutput = (l) {
+      if (l.startsWith('[ERROR]') || l.contains('ABORT')) errors.add(l);
+    };
+    final c = Stopwatch()..start();
+    await agent.initialize();
+    print('$name: started in ${c.elapsedMilliseconds} ms');
+    net.room.joined(net);
+    if (agent.firstStart) {
+      await act(StructTerm('sphere',
+          [_s(key), _s(kind), ConstTerm(nil), ConstTerm(nil)]));
+    }
+  }
+
+  /// The app is closed: its state is kept, and nothing is delivered to it.
+  Future<void> close() async {
+    await _acts;
+    expect(await agent.save(), isTrue);
+    net.onMessageReceived = null;
+    agent.dispose();
+  }
+
+  Future<void> act(Term t) => _acts = _acts.then((_) async {
+        final c = Stopwatch()..start();
+        await agent.injectUserInput(t);
+        times.add(c.elapsedMilliseconds);
+      });
+
+  void _tells(Term t) {
+    final f = t is StructTerm ? t.functor : _text(t);
+    told[f] = t;
+    if (f == 'name_taken' || f == 'no_value') notices.add(_text(t));
+    if (f == 'screens') {
+      for (final q in _items(_screen(6))) {
+        final asked = _args(q)[0];
+        if (_answered.add(_text(asked))) {
+          unawaited(act(StructTerm('answers', [asked, _s('yes')])));
+        }
+      }
+    }
+    _waits.removeWhere((w) {
+      if (!w.$2()) return false;
+      w.$3.complete();
+      return true;
+    });
+  }
+
+  Term _screen(int i) => switch (told['screens']) {
+        final Term t => _args(_args(t)[0])[i],
+        _ => ConstTerm(nil),
+      };
+  bool get undertaken => _text(_screen(0)) == 'yes';
+  List<String> menu(int i) => _args(_screen(11)).isEmpty
+      ? const []
+      : _items(_args(_screen(11))[i]).map(_text).toList();
+  List<Term> get buttons => _items(_screen(2));
+
+  /// The rows of the list [n].
+  List<String> list(String n) => [
+        for (final l in _items(_screen(10)))
+          if (_text(_args(l)[1]) == n) ..._items(_args(l)[2]).map(_text)
+      ];
+
+  Future<void> until(String what, bool Function() test) {
+    if (test()) return Future.value();
+    final c = Completer<void>();
+    _waits.add((what, test, c));
+    return c.future.timeout(const Duration(seconds: 20),
+        onTimeout: () => throw StateError('$name waits for $what; $errors; '
+            'told ${told.keys}; buttons ${buttons.map(_text).toList()}; '
+            'menus ${_text(_screen(11))}; waiting ${_text(_screen(3))}; '
+            'lists ${_text(_screen(10))}'));
+  }
+
+  /// The button with the title [n] that shows the agents [with_], in turn.
+  Term? button(String n, List<_Phone> with_) => buttons
+      .where((b) =>
+          _text(_args(b)[2]) == n &&
+          _items(_args(b)[3]).map((v) => _text(_args(v)[1])).join(' ') ==
+              with_.map((p) => p.key).join(' '))
+      .firstOrNull;
+  Future<void> press(String n,
+      {List<_Phone> with_ = const [], List<Term> values = const []}) async {
+    await until(
+        '$n with ${[for (final p in with_) p.name]}', () => button(n, with_) != null);
+    final b = button(n, with_)!;
+    await act(StructTerm('presses', [
+      _args(b)[1],
+      _list([for (final v in _items(_args(b)[3])) _args(v)[1]]),
+      _list(values)
+    ]));
+  }
+
+  bool knows(String l, _Phone p) => list(l).any((r) => r.contains(p.key));
+}
+
+void main() {
+  final out = '../programs/vglp/cva/tmp.sphere_test_$pid';
+  setUpAll(() async {
+    final r = await Process.run('sh', [
+      '../programs/vglp/cva/platform/sphere.sh',
+      '../programs/spheres/childhood/sphere.txt',
+      out,
+    ]);
+    if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
+  });
+  tearDownAll(() {
+    if (Directory(out).existsSync()) Directory(out).deleteSync(recursive: true);
+  });
+
+  test('the figure of CSSN on four phones, two of them of children', () async {
+    final room = _Room();
+    _Phone phone(String n, String kind) {
+      final k = generateKeyPair();
+      return _Phone(n, kind, _Net((pub: k.pub, priv: k.priv), room), out);
+    }
+
+    final alice = phone('alice', 'is_person'), bob = phone('bob', 'is_person');
+    final carol = phone('carol', 'is_operated'),
+        dave = phone('dave', 'is_operated');
+    final all = [alice, bob, carol, dave];
+    for (final p in all) {
+      await p.start();
+    }
+
+    // The persons undertake the contract; a child's phone asks for nothing.
+    for (final p in [alice, bob]) {
+      await p.until('the texts', () => p.told.containsKey('asks_to_undertake'));
+      expect(p.undertaken, isFalse);
+      await p.act(_s('undertakes'));
+      await p.until('undertaken', () => p.undertaken);
+      expect(p.net.open, isEmpty);
+      await p.act(_s('open_place'));
+    }
+    for (final p in [carol, dave]) {
+      expect(p.told.containsKey('asks_to_undertake'), isFalse);
+      expect(p.net.open, isNotEmpty);
+    }
+
+    // Alice names Bob, and nobody else has that name in her app.
+    await alice.until('three near', () => alice.menu(0).length == 3);
+    await alice
+        .act(StructTerm('names', [_s(bob.key), _s('Bob')]));
+    await alice
+        .act(StructTerm('names', [_s(carol.key), _s('Bob')]));
+    expect(alice.notices, ['name_taken(Bob)']);
+    await alice
+        .act(StructTerm('names', [_s(carol.key), _s('Carol')]));
+
+    await alice.press('Acquaint', values: [_s(bob.key)]);
+    await bob.until('a contact', () => bob.knows('Contacts', alice));
+    await alice.until('a contact', () => alice.knows('Contacts', bob));
+
+    // The holder of a child's phone chooses the guardian, once.
+    expect(alice.menu(2), isEmpty);
+    await carol.act(StructTerm('chooses', [_s(alice.key)]));
+    await carol.act(StructTerm('chooses', [_s(bob.key)]));
+    await dave.act(StructTerm('chooses', [_s(bob.key)]));
+    await alice.until('the new phone', () => alice.menu(2).contains(carol.key));
+    expect(alice.menu(2), [carol.key]);
+    await bob.until('the new phone', () => bob.menu(2).contains(dave.key));
+    expect(bob.menu(2), [dave.key]);
+    expect(carol.net.open, isEmpty);
+    await alice.press('Enter', values: [_s(carol.key)]);
+    await bob.press('Enter', values: [_s(dave.key)]);
+    await alice.until('the menu empty', () => alice.menu(2).isEmpty);
+
+    await alice.press('Befriend', with_: [bob]);
+    await alice.until('a friend', () => alice.knows('Friends', bob));
+
+    // Alice's app is closed, and opened again.
+    await alice.close();
+    await alice.start();
+    expect(alice.agent.firstStart, isFalse);
+    await alice.until('the screen again', () => alice.told.containsKey('screens'));
+    expect(_text(alice.told['me']!), 'me(${alice.key}, is_person)');
+    expect(alice.knows('Friends', bob), isTrue);
+
+    await alice.press('Child acquaint', with_: [carol, bob]);
+    await bob.press('Child acquaint', with_: [dave, alice]);
+    await alice.press('Children acquaint', with_: [carol, dave, bob]);
+    await alice.press('Children befriend', with_: [carol, dave, bob]);
+    await carol.until('a friend', () => carol.knows('Friends', dave));
+    await dave.until('a friend', () => dave.knows('Friends', carol));
+
+    for (final p in all) {
+      expect(p.errors, isEmpty, reason: p.name);
+      expect(p.net.strangers, isEmpty,
+          reason: '${p.name} declares each agent before it sends to it');
+      final t = [...p.times]..sort();
+      print('${p.name}: ${t.length} acts, median ${t[t.length ~/ 2]} ms, '
+          'most ${t.last} ms');
+    }
+    print('${room.carried} messages, ${room.bytes} bytes');
+    for (final p in all) {
+      p.agent.dispose();
+    }
+  });
+}
