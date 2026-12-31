@@ -73,8 +73,8 @@ Places_of ::= places(Constant, Places_in).
 Places_in ::= [] ; [Integer | Places_in].
 %% What the person does: a button is pressed with the values that it shows and those of its fields, where an agent that the act creates has a name.
 Tap      ::= names(Agent, Constant) ; undertakes ; presses(Constant, Values, Values) ; cancels(Vol) ; answers(Asked, YesNo).
-%% What the app reads: what the agent goal shows, an approval question, what the phone finds, a new key, the minute, an agent that the phone does not reach and for which its agent holds a permission, and a tap.
-Event    ::= sees(Show) ; asks(Asked) ; meets(Agent) ; parts(Agent) ; finds(Constant, Values) ; key(Agent) ; minute(Integer) ; unreached(Agent) ; taps(Tap).
+%% What the app reads: what the agent goal shows, an approval question, what the phone finds, a new key, the minute, an agent that the phone does not reach and for which its agent holds a permission, that the program was started again, and a tap.
+Event    ::= sees(Show) ; asks(Asked) ; meets(Agent) ; parts(Agent) ; finds(Constant, Values) ; key(Agent) ; minute(Integer) ; unreached(Agent) ; renews ; taps(Tap).
 Events   ::= [] ; [Event | Events].
 %% The icon of the app and its family of colours: one, or none if its contract has no line "Look".
 Look     ::= look(Constant, Constant).
@@ -118,15 +118,30 @@ Acts_sent ::= [] ; [Act_sent | Acts_sent].
 Sents    ::= sents(Asks_sent, Acts_sent, Asks_held).
 App      ::= app(State, Phone, Auto, Askeds, Sents).
 
-%% The table of the buttons, the menu of the motions, the phrases and the lists, for the agent.  The app makes them once, at its start.
+%% The table of the buttons, the menu of the motions, the phrases and the lists, for the agent.  The app makes them at its start, and again when the program was started again, since the program may be a new version.
 Table    ::= table(Btns, Motions, Phrases_of, Lists_of).
 %% What a screen is made of.  The app shows a screen only if this is not as in the last one.
 Key_s    ::= key_s(YesNo, Store, Vols, Decs, Refs, Phone, Auto, Askeds, Acts_sent).
 %% app_goal(Events, Table, Key, App, Deeds): the app reads an event, gives the answers that it leads to, and shows a screen if no other event is there yet.  Key is that of the last screen.
 procedure app_goal(Events?, Table?, Key_s?, App?, Deeds_a).
 app_goal([], _, _, _, []).
+app_goal([renews|Xs], T, K, A, Ds?) :- app_renews(A?, Xs?, T?, K?, Ds).
 app_goal([X, Y|Xs], T, K, A, Ds?) :- ground(T?) | reads(X?, T?, A?, A1, E1, []), automatic(A1?, T?, A1a, E2, []), sent_on(E1?, A1a?, A1b, Ds, D1?), sent_on(E2?, A1b?, A2, D1, D2?), app_goal([Y?|Xs?], T?, K?, A2?, D2).
 app_goal([X|Xs], T, K, A, Ds?) :- ground(T?) | reads(X?, T?, A?, A1, E1, []), automatic(A1?, T?, A1a, E2, []), sent_on(E1?, A1a?, A1b, Ds, D1?), sent_on(E2?, A1b?, A2, D1, D2?), app_shows(A2?, T?, K?, A3, K1, D2, D3?), app_goal(Xs?, T?, K1?, A3?, D3).
+%% The program was started again: the person is told the look and the texts of the program, which may be a new version.
+procedure app_renews(App?, Events?, Table?, Key_s?, Deeds_a).
+app_renews(app(st(who(Me, Kd, U), S, Pr, As, C), P, A, Qs, Sn), Xs, T, K, Ds?) :- ground(Me?), ground(U?) |
+    looks(Lk), texts_again(U?, D1?, D2), app_looks(Lk?, D2?, Ds), table_of(Me?, T1), app_renewed(Xs?, T?, T1?, K?, app(st(who(Me?, Kd?, U?), S?, Pr?, As?, C?), P?, A?, Qs?, Sn?), D1).
+%% app_renewed(Events, T, T1, Key, App, Deeds): the app goes on with the table T1 of the program, and shows a screen if T was another.
+procedure app_renewed(Events?, Table?, Table?, Key_s?, App?, Deeds_a).
+app_renewed(Xs, T, T1, K, A, Ds?) :- T? =?= T1? | app_goal(Xs?, T?, K?, A?, Ds).
+app_renewed(Xs, _, T1, _, A, [screens(S?)|Ds?]) :- otherwise, ground(T1?), ground(A?) | screen_of(A?, T1?, S), app_starts_1(A?, T1?, Xs?, Ds).
+%% The person who has not undertaken the contract is asked with the texts of the program.
+procedure texts_again(YesNo?, Deeds_a?, Deeds_a).
+texts_again(yes, Ds, Ds?).
+texts_again(no, Ds, [asks_to_undertake(Tx?)|Ds?]) :- texts(Tx).
+procedure table_of(Agent?, Table).
+table_of(Me, table(Bs?, Mn?, Ph?, Li?)) :- ground(Me?) | buttons(Me?, Bs), motion_menu(Me?, Mn), phrases(Ph), lists(Li).
 %% What the app does, before the rest.  It keeps each volition that it requests for an act of a list `H: [N].', until the act is taken, or the agent ceases to be willing it.
 procedure sent_on(Deeds_a?, App?, App, Deeds_a, Deeds_a?).
 sent_on([], app(S, P, A, Qs, sents([], Ac, Hd)), app(S?, P?, A?, Qs?, sents([], Ac?, Hd?)), Ds?, Ds).
@@ -168,7 +183,7 @@ procedure key_of(App?, Key_s).
 key_of(app(st(who(_, _, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _), P, A, Qs, sents(_, Ac, _)), key_s(U?, St?, Ws?, De?, Rf?, P?, A?, Qs?, Ac?)).
 %% The app of an agent at its start.
 procedure app_of(Agent?, Kind?, Events?, Deeds_a).
-app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), texts(Tx), app_looks(Lk?, [asks_to_undertake(Tx?), screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), buttons(Me?, Bs), motion_menu(Me?, Mn), phrases(Ph), lists(Li), app_starts(table(Bs?, Mn?, Ph?, Li?), S0?, Xs?, S, D1).
+app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), texts(Tx), app_looks(Lk?, [asks_to_undertake(Tx?), screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), table_of(Me?, T), app_starts(T?, S0?, Xs?, S, D1).
 procedure app_looks(Looks?, Deeds_a?, Deeds_a).
 app_looks([], Ds, Ds?).
 app_looks([L|Ls], Ds, [L?|Es?]) :- app_looks(Ls?, Ds?, Es).

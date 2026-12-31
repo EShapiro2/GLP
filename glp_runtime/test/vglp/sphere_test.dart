@@ -761,6 +761,67 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  test('an updated app has the buttons and the texts of its new version',
+      () async {
+    final set = Directory('../programs/vglp/cva/tmp.sphere_new_$pid')
+      ..createSync();
+    addTearDown(() => set.deleteSync(recursive: true));
+    final term =
+        File('../programs/tests/vglp/cvgi/reach.term').readAsStringSync();
+    // The second version comes to the place of the first, as on a phone, since
+    // the place is in the names of the procedures.
+    Future<String> version(String n, String text) async {
+      Directory('${set.path}/$n').createSync();
+      File('${set.path}/$n/sphere.term').writeAsStringSync(text);
+      File('${set.path}/$n/sphere.txt').writeAsStringSync('Reach\n');
+      final r = await Process.run('sh', [
+        '../programs/vglp/cva/platform/sphere.sh',
+        '${set.path}/$n/sphere.txt',
+        '${set.path}/$n/reach',
+      ]);
+      if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
+      return '${set.path}/$n/reach';
+    }
+
+    final first = await version('one', term);
+    final second = await version(
+        'two',
+        term
+            .replaceAll('Acquaint', 'Meet')
+            .replaceAll('a contract of the tests', 'a contract of two tests'));
+    final room = _Room();
+    _Phone phone(String n) {
+      final k = generateKeyPair();
+      return _Phone(
+          n, 'is_person', _Net((pub: k.pub, priv: k.priv), room), first);
+    }
+
+    final alice = phone('alice'), bob = phone('bob');
+    String texts() => _text(bob.told['asks_to_undertake']!);
+    for (final p in [alice, bob]) {
+      await p.start();
+      await p.until('the texts', () => p.told.containsKey('asks_to_undertake'));
+    }
+    expect(texts(), contains('a contract of the tests'));
+    await alice.act(_s('undertakes'));
+    await alice.until('Acquaint', () => alice.button('Acquaint', []) != null);
+    await alice.close();
+    await bob.close();
+    Directory(first).deleteSync(recursive: true);
+    Directory(second).renameSync(first);
+    for (final p in [alice, bob]) {
+      await p.start();
+      expect(p.agent.updated, isTrue, reason: '${p.agent.updateRefusal}');
+    }
+    await alice.until('Meet', () => alice.button('Meet', []) != null);
+    expect(alice.button('Acquaint', []), isNull);
+    await bob.until('new texts', () => texts().contains('two tests'));
+    for (final p in [alice, bob]) {
+      expect(p.errors, isEmpty);
+      await p.close();
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   test('a phone that is off holds up no act that waits for another', () async {
     final set = Directory('../programs/vglp/cva/tmp.sphere_off_$pid')
       ..createSync();

@@ -128,6 +128,7 @@ places([taps(T)|Xs], Me, Kd, H, [taps(T?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?
 places([key(K)|Xs], Me, Kd, H, [key(K?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 places([finds(P, Vs)|Xs], Me, Kd, H, [finds(P?, Vs?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 places([unreached(K)|Xs], Me, Kd, H, [unreached(K?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
+places([renews|Xs], Me, Kd, H, [renews|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 places([sees(S)|Xs], Me, Kd, H, [sees(S?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 places([asks(Q)|Xs], Me, Kd, H, [asks(Q?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 %% The first place is made at the first minute.
@@ -245,7 +246,7 @@ clock_next(U, Xs?, Rs?) :- wait_until(U?) | clock(Xs, Rs).
 Telling      ::= tell(Told) ; again.
 procedure sphere_acts(Stream(Sphere_act)?, Key?, Kind?, Stream(Here_ev), Stream(Telling), Stream(NetMsg(Talk))).
 sphere_acts([], _, _, [], [], []).
-sphere_acts([refresh|As], Me, Kd, Xs?, [again|Ls?], Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
+sphere_acts([refresh|As], Me, Kd, [renews|Xs?], [again|Ls?], Os?) :- sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
 sphere_acts([open_place|As], Me, Kd, Xs?, [tell(place(open))|Ls?], Os?) :- declare(trust(pan, open)), declare(trust(lan, open)), sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
 sphere_acts([close_place|As], Me, Kd, Xs?, [tell(place(closed))|Ls?], Os?) :- declare(trust(pan, closed)), declare(trust(lan, closed)), sphere_acts(As?, Me?, Kd?, Xs, Ls, Os).
 sphere_acts([chooses(_)|As], Me, is_person, Xs?, Ls?, Os?) :- sphere_acts(As?, Me?, is_person, Xs, Ls, Os).
