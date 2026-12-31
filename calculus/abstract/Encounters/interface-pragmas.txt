@@ -1,0 +1,5 @@
+Encounters
+Interface pragmas.
+Look: 📶, network
+Encountered: Alice has met Bob at an open place.
+Open place: Alice [Open place] [Close place]

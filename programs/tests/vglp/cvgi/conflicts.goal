@@ -1,0 +1,23 @@
+test_both(digital_bonds_5_case_1(5, coin, carol, bob, alice), digital_bonds_5_case_1(3, coin, carol, dave, alice), alice, Sum).
+test_both(digital_bonds_5_case_1(5, coin, carol, bob, alice), digital_bonds_5_case_1(3, bond(7), carol, dave, alice), alice, Type).
+test_both(digital_bonds_5_case_1(5, coin, carol, bob, alice), digital_bonds_5_case_1(3, coin, eve, dave, alice), alice, Issuer).
+test_both(digital_bonds_5_case_1(5, coin, carol, bob, alice), digital_bonds_5_case_1(3, coin, carol, bob, dave), bob, Payee).
+test_both(digital_bonds_5_case_1(5, coin, carol, bob, alice), digital_bonds_1(bob, alice), alice, Friend).
+test_both(digital_bonds_5_case_1(5, coin, carol, bob, alice), digital_bonds_1(dave, alice), alice, Stranger).
+test_both(digital_bonds_2(alice, carol, bob), digital_bonds_2(alice, carol, bob), alice, Same).
+test_both(digital_bonds_2(alice, carol, bob), digital_bonds_2(alice, dave, bob), alice, Other).
+test_both(digital_bonds_14(7, 8, bob), digital_bonds_16_case_1(carol, 6, bob, alice), bob, Clock).
+test_both(digital_bonds_14(7, 8, alice), digital_bonds_5_case_1(5, coin, carol, bob, alice), alice, Pays).
+test_both(digital_bonds_13(7, alice), digital_bonds_14(7, 8, alice), alice, Clocks).
+test_patterns([v(alice)], [v(alice)], One).
+test_patterns([v(alice)], [v(bob)], Two).
+test_patterns([any, v(bob)], [v(alice), any], Wild).
+test_patterns([any], [any, any], Long).
+test_patterns([t(bond, [any])], [v(bond(3))], Bond).
+test_patterns([v(coin)], [t(bond, [any])], Coin).
+test_patterns([t(bond, [v(3)])], [t(bond, [v(4)])], Days).
+test_patterns([t(bond, [any])], [t(parts, [any])], Kinds).
+test_patterns([h(v(alice))], [h(v(bob))], Hash).
+test_patterns([h(any)], [v(coin)], Hashany).
+test_patterns([h(v(alice))], [v(coin)], Hashother).
+test_patterns([h(v(alice))], [h(any)], Hashone).

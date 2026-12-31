@@ -1,0 +1,3 @@
+Lending
+Implementation pragmas.
+Given by the app: Post of Post, by new_lending_post from <rendezvous server> <loan, gift or wish> <the thing>.

@@ -1,0 +1,14 @@
+Groups
+Interface pragmas.
+Look: 💬, social
+Groups: Alice is a member of the group Grupo of Bob.
+Messages: Alice has the message Text from Bob.
+Posts: Alice has the post Text of Bob in Grupo.
+Message: Alice [Message] <text>
+Group: Alice [Create] <name> [Close]
+Joining and Leaving: Alice [Join]
+  Bob: Alice asks you to join her group.
+  Alice [Remove]
+  Bob [Leave]
+Group messaging: Bob [Post] <text>
+  Alice [Post own] <text>

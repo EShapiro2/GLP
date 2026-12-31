@@ -1,0 +1,7 @@
+Digital Relay
+Interface pragmas.
+Look: 📨, network
+Relays: Alice relays for Bob.
+Messages: Alice has the message Text from Bob through Carol.
+Relaying: Carol [Offer] [Withdraw]
+Relayed messages: Alice [Send] <text>

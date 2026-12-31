@@ -1,0 +1,2 @@
+Digital Workers' Cooperative
+Digital Workers' Cooperative inherits Workers' Cooperative, and inherits from Digital Cooperative.

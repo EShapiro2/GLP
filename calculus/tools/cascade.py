@@ -113,6 +113,7 @@ def contract_txt(n):
     kinds = gcsas.kinds_from(w, n)
     one = w.lexicon(n).one
     title = gcsas.get('gr', n)[0]
+    roles_of = {m.group(1): m.group(2) for m in re.finditer(r"\bsas\(('[^']*'|\w+), \[(.*?)\],", toglp.contract_term(n)[0])}      # the agents each schema of the term names
     out, prag, used = [title], ['Pragmas'], {}
     for k, e in enumerate(acts, 1):
         nm = toglp.ident(e['name'])
@@ -128,6 +129,7 @@ def contract_txt(n):
         named = [g for g in e['guards'] if '(' not in g]
         roles = sum(1 for g in e['guards'] if '(' in g)
         deciders = ['Decider' + ('' if j == 0 else 'ABCDEFG'[j]) for j in range(roles)]
+        deciders = [d for d in deciders if "'%s'" % d in roles_of.get(nm if not i else '%s_%d' % (nm, i + 1), "'%s'" % d)]      # a guard who is on the list is the decider, and there is no further one (toglp.term)
         rg = [gcsas.parse_atom(g)[1] for g in e['guards'] if '(' in g]
         listed = ['Codecider' + ('' if j == 0 else 'ABCDEFG'[j]) for j in range(roles) if rg[j] not in one]     # a role any one of whom decides has no other to ask (toglp.ONE)
         who = named + deciders

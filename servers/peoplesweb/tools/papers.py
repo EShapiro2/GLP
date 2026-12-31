@@ -37,6 +37,9 @@ BY_DIR = {
     # The one paper of the Villagers site, peoplesweb.org/villagers
     # (deploy/villagers.sh; Udi, 2026-11-25); title and author as its main file has them.
     'Villagers': {'title': 'Villagers: A Grassroots Contract for Village Digital Life', 'authors': 'Anonymous', 'pdf': 'Villagers'},
+    # LWG, Nimrod Talmon's project and paper, in preparation, no PDF served
+    # yet (Udi, 2026-11-19: Nimrod owns a paper as Udi does).
+    'LWG': {'title': 'From Laws and Whitepapers to GrassApps', 'authors': 'Nimrod Talmon'},
     # The one paper of the Children site, peoplesweb.org/children (deploy/subsite.sh
     # Children; Udi, 2026-11-29), written by the CSSN Cowork session; its title is
     # its main file's, which tools/papers_sync.py records, this one standing until then.

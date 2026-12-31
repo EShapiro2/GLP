@@ -1,0 +1,3 @@
+scene([actor(alice,is_person,[clock(1),undertakes_it,buttons_of('Acquaint',1),press('Acquaint',[],[bob]),press('Befriend',[bob],[]),new_key(wendy),press('Create',[],['Wendy']),press('Ward acquaint',[bob,wendy],[]),press('Ward befriend',[wendy,bob],[]),press('Make guardian',[bob,wendy],[]),press('Open server',[wendy],[]),press('Resign',[wendy],[])]),actor(bob,is_person,[yes_to_all,clock(1),undertakes_it]),actor(wendy,is_operated,[clock(1)])]).
+signs_a_link.
+uses_a_link.

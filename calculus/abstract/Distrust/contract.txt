@@ -1,0 +1,5 @@
+Distrust
+Distrust is a subcontract of Friendship.
+Alice and Carol are persons.
+1. ■ Distrust: Alice, who knows Carol, may declare distrust of Carol; if they are friends, this ends their friendship.
+2. ■ Cease: Alice, who has declared distrust of Carol, may withdraw the declaration.

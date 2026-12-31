@@ -1,12 +1,11 @@
 % Promoted Matching: the contract, the one copy, its owner's.
 % Owner: GM (Udi, 2026-11-20, "yes" to the text and "yes" to writing it, in the thread Grassroots Matching).
 % Paper: GM, Anonymous Grassroots Matching, in preparation (EShapiro2/GM-Grassroots-Matching), which prints it in its box.
-% Last changed: 2026-11-20, first written, the text as Udi approved it; no Logic pragmas yet, the Calculus's to write; no Interface pragmas yet.
+% Last changed: 2026-12-30, GM T5: the app makes the meeting key and the post, by the Interface pragmas and the Implementation pragmas (the IVMAT paper, branch revision at c424c48, Appendix B, "Buttons"); before, 2026-12-29, GM T4: the Interface pragmas and the Logic pragmas are those of the spheres, GLP branch spheres at 5480223f0, in which each fact begins with its agent (the Calculus, Section 2; Calculus T32, 2026-12-29 17:29 UTC); before, the same day, GM T4: the clause Organisation ward acquaint is deleted, since Guardians:4 has its effect (Udi, 2026-12-29 12:14 UTC, "yes to all", reported by Maths #50; Calculus record item 343); before, 2026-11-20, first written, the text as Udi approved it; the Logic pragmas are the Calculus's; no Interface pragmas yet.
 Promoted Matching
 Promoted Matching inherits from Anonymous Matching and Promoted Gossip.
-1. ■ Organisation and ward. Organisation ward acquaint: Orga, an organisation, and Wendy, a ward, may jointly come to know each other.
 Logic pragmas
-Promoted Matching unites an augmentation of Anonymous Matching and Promoted Gossip, and extends the union.
-1. ■ Organisation and ward. Organisation ward acquaint: Orga and Wendy may jointly come to know each other, provided Orga is an organisation, Orga has Alice as an officer, Wendy is a ward and Wendy has Bob as a guardian.
-Logic pragmas.
-After x and y come to know each other: x and y know each other.
+Promoted Matching inherits from Anonymous Matching and Promoted Gossip.
+Interface pragmas
+Look: 🏷️, social
+Meet: Alice [Post] <budget>

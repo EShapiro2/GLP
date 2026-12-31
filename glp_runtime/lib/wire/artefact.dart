@@ -288,12 +288,16 @@ class Artefact {
   String? get certificateRefusal {
     final cert = certificate;
     if (cert.isRefused) return _noCertificate;
-    if (!bytesEqual(compiledIdentityOfBody(bodyBytes()), cert.hBin)) {
-      return _bodyMismatch;
-    }
-    if (!cert.verifies()) return _signatureFails;
-    return null;
+    return bodyRefusal ?? (cert.verifies() ? null : _signatureFails);
   }
+
+  /// Why the body this artefact holds is not the one its compiled identity
+  /// names, or null where it is: what holds of a module refused a certificate
+  /// too, whose identities stand under no signature.
+  String? get bodyRefusal =>
+      bytesEqual(compiledIdentityOfBody(bodyBytes()), certificate.hBin)
+          ? null
+          : _bodyMismatch;
 
   /// Why a module is no certified compiled program: [certificateRefusal]'s
   /// reasons and [certify]'s.

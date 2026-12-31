@@ -1,0 +1,152 @@
+# The Android file of the Grassroots Sphere App, built at a push to
+# code/sphere-app whose commit message has "[apk]", and put in the prerelease
+# sphere-<sphere>, from which a phone installs it.
+#
+# A trial, on this branch alone: the run ends green also when the build or the
+# trial fails, so that GitHub sends no mail (Udi, 2026-12-31 08:16 UTC).  The
+# green mark is no pass.  The result is the line "RESULT: passed" or
+# "RESULT: failed" in the log, and the file RESULT of trial-<number>.zip in the
+# prerelease, with the logs and the pictures.
+name: Sphere App
+on:
+  push:
+    branches: [code/sphere-app]
+permissions:
+  contents: write
+# One build at a time; a later push waits, and cuts no build or trial.
+concurrency:
+  group: sphere-app-${{ contains(github.event.head_commit.message, '[apk]') }}
+  cancel-in-progress: false
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, '[apk]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    outputs:
+      built: ${{ steps.build.outputs.built }}
+    env:
+      SPHERE: childhood
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      # One key for all the builds: Android installs an update only if it is
+      # signed as the app that is there.  It is the secret of
+      # phones/tools/signing-key.sh; until that is there, a debug key in the
+      # cache, for test files alone.
+      - name: The key
+        env:
+          KEYSTORE: ${{ secrets.SPHERE_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          echo "HAS_KEY=" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE" ]; then
+            (umask 077; printf %s "$KEYSTORE" | base64 -d > ~/.android/debug.keystore)
+            keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null
+            echo "HAS_KEY=yes" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/cache@v4
+        if: env.HAS_KEY == ''
+        with:
+          path: ~/.android/debug.keystore
+          key: sphere-debug-key-1
+      - name: The debug key, at the first build
+        if: env.HAS_KEY == ''
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      # For the whole machine: python3 -I reads no packages of a user.
+      - run: sudo python3 -m pip install --break-system-packages pillow
+      - run: python3 -I -c "import PIL"
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          export ORG_GRADLE_PROJECT_glpKeystore="$HOME/.android/debug.keystore"
+          mkdir trial
+          if bash phones/tools/build-sphere.sh "$SPHERE" "${{ github.run_number }}" 2>&1 | tee trial/build.txt; then
+            echo "built=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "RESULT: failed, the build" | tee trial/RESULT
+          fi
+      # Whose key signed the file.  Where the secret is there, a file of another
+      # key goes to no release.
+      - name: The signature
+        if: steps.build.outputs.built == 'yes'
+        run: |
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$signer" verify --print-certs glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk | tee signature.txt
+          [ -z "$HAS_KEY" ] || grep -q "CN=Grassroots Sphere Apps" signature.txt
+      - name: The prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "sphere-$SPHERE" > /dev/null 2>&1 || gh release create "sphere-$SPHERE" --prerelease --target "$GITHUB_SHA" --title "Sphere App: $SPHERE (test builds)" --notes "Test builds of the Android app. Install the file with the largest number."
+      - name: Release
+        if: steps.build.outputs.built == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f="$SPHERE-${{ github.run_number }}.apk"
+          cp glp_multiagent/build/app/outputs/flutter-apk/app-profile.apk "$f"
+          gh release upload "sphere-$SPHERE" "$f" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: ${{ env.SPHERE }}-*.apk
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: The log of a build that failed
+        if: steps.build.outputs.built != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qr "trial-${{ github.run_number }}.zip" trial
+          gh release upload "sphere-$SPHERE" "trial-${{ github.run_number }}.zip" --clobber
+  # The file opened on an emulator: the first screens, their pictures and the
+  # time to each.
+  try:
+    needs: android
+    if: needs.android.outputs.built == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    env:
+      SPHERE: childhood
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          # The runner gives each line to a shell of its own.
+          script: |
+            bash -o pipefail -c 'bash phones/tools/try-sphere.sh "$SPHERE"-*.apk "com.eshapiro.sphere.$SPHERE" trial 2>&1 | tee try.txt' && echo "RESULT: passed" > RESULT || echo "RESULT: failed" > RESULT
+      - name: The result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p trial
+          [ -f RESULT ] || echo "RESULT: failed, the emulator did not start" > RESULT
+          mv RESULT trial/
+          [ ! -f try.txt ] || { cat try.txt; mv try.txt trial/; }
+          cat trial/RESULT
+          zip -qr "trial-${{ github.run_number }}.zip" trial
+          gh release upload "sphere-$SPHERE" "trial-${{ github.run_number }}.zip" --clobber

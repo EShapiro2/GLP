@@ -1,0 +1,3 @@
+Jobs
+Implementation pragmas.
+Given by the app: Post of Post, by new_job_post from <rendezvous server> <vacancy or candidacy> <the work> <the person>.

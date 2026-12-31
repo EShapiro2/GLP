@@ -20,6 +20,8 @@ imported procedure profiles#look_count(Count?, Person?, Integer?, MutualRef?).
 exported procedure person(Integer?, Profiles?, Person?, MutualRef?, MutualRef?, Integer?, MutualRef?, Stream(Ask)?).
 person(A, agent(looker), H, Mon, Scr, Seed, Log, [ask('Count', count_w(E)) | As])
 :-
+integer(A?)
+,
 ground(H?)
 |
 split_random_seed(Seed?, K, S)
@@ -59,7 +61,7 @@ stream_append(entry(Time?, A?, Type?, count(Y1?)), Log?, _)
 %% The screen of an agent (sGLP's paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").
 Seen(X) ::= seen(List(X)?).
 exported procedure(X) screen(Integer?, Stream(X)?, List(X)?, Stream(Seen(X))?, MutualRef?, MutualRef?).
-screen(A, [E|O], Os, Rs, Mon, Log) :- ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
+screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
 screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).
 screen(_, [], _, [], _, _).
 

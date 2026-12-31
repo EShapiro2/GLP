@@ -37,6 +37,7 @@ import 'dart:typed_data';
 
 import 'glp_network.dart' show PubKey;
 import 'identity.dart';
+import 'sure_files.dart';
 
 /// An agent's Ed25519 key pair: its public key, and the 64-byte private key
 /// of `ed25519_edwards`, the 32-byte seed followed by the public key.
@@ -67,6 +68,15 @@ abstract class AgentStateStore {
   /// state is kept; completes with an error where it is not, and then the
   /// state saved before it stands.
   Future<void> save(Uint8List state);
+
+  /// Save [state] and [program], the program that it is the state of, in
+  /// place of the two saved before them, in one step: an end of the
+  /// application at any point leaves the store with the two earlier ones or
+  /// with the two new ones.  So the store never has a state of a program that
+  /// it does not have.  Completes once the two are kept; completes with an
+  /// error where they are not, and then the two saved before them stand, or
+  /// the next use of the store puts the new ones in their place.
+  Future<void> saveWithProgram(Uint8List state, Uint8List program);
 
   /// Discard the state saved, as the runtime does at a restart after a crash
   /// (IGLP 3923073, Persistence, Restart: "The runtime then discards the
@@ -117,7 +127,15 @@ abstract class AgentStateStore {
 /// the pair is made again, the program's, `<path>.program`, and the
 /// incarnation's, `<path>.incarnation`, holding it in decimal.  A save writes
 /// a file beside it and renames it over the file, so an end of the
-/// application during the save leaves the file saved before it.
+/// application during the save leaves the file saved before it.  A save, the
+/// running mark too, is done only when the disk keeps it through a loss of
+/// power (sure_files.dart).
+///
+/// A save of the state with its program ([saveWithProgram]) writes the new
+/// state, `<path>.next`, and then the new program, `<path>.program.new`; that
+/// file is there only when both are whole.  Then it renames the two over the
+/// earlier ones.  A store that finds `<path>.program.new` finishes the renames
+/// before anything else ([_finish]).
 class FileAgentStateStore implements AgentStateStore {
   final String path;
 
@@ -130,10 +148,43 @@ class FileAgentStateStore implements AgentStateStore {
   /// The incarnation: the file `<path>.incarnation`, a decimal number.
   File get _incarnationFile => File('$path.incarnation');
 
+  /// The new program of a save of the two files, whole, with the new state in
+  /// `<path>.next` or already in its place.
+  File get _newProgramFile => File('$path.program.new');
+
+  /// Whether no save of the two files is left half done by this store.
+  bool _finished = false;
+
+  /// Put the two files of a save that did not end in their places.
+  Future<void> _finish() async {
+    if (_finished) return;
+    final program = _newProgramFile;
+    if (await program.exists()) {
+      final state = File('$path.next');
+      if (await state.exists()) await putInPlace(state.path, path);
+      await putInPlace(program.path, _programFile.path);
+    }
+    _finished = true;
+  }
+
+  @override
+  Future<void> saveWithProgram(Uint8List state, Uint8List program) async {
+    await _finish();
+    final nextState = File('$path.next');
+    await nextState.parent.create(recursive: true);
+    await nextState.writeAsBytes(state, flush: true);
+    final nextProgram = File('${_programFile.path}.next');
+    await nextProgram.writeAsBytes(program, flush: true);
+    _finished = false;
+    await putInPlace(nextProgram.path, _newProgramFile.path);
+    await _finish();
+  }
+
   @override
   Future<void> discard() async {
+    await _finish();
     final f = File(path);
-    if (await f.exists()) await f.delete();
+    if (await f.exists()) await deleteSurely(f.path);
   }
 
   /// The running mark: the file `<path>.running`, which exists while the
@@ -148,9 +199,11 @@ class FileAgentStateStore implements AgentStateStore {
     final f = _runningFile;
     if (running) {
       await f.parent.create(recursive: true);
-      await f.writeAsString('running', flush: true);
+      final next = File('${f.path}.next');
+      await next.writeAsString('running', flush: true);
+      await putInPlace(next.path, f.path);
     } else if (await f.exists()) {
-      await f.delete();
+      await deleteSurely(f.path);
     }
   }
 
@@ -173,11 +226,12 @@ class FileAgentStateStore implements AgentStateStore {
     await f.parent.create(recursive: true);
     final next = File('${f.path}.next');
     await next.writeAsString('$incarnation', flush: true);
-    await next.rename(f.path);
+    await putInPlace(next.path, f.path);
   }
 
   @override
   Future<Uint8List?> loadProgram() async {
+    await _finish();
     final f = _programFile;
     if (!await f.exists()) return null;
     return f.readAsBytes();
@@ -185,15 +239,17 @@ class FileAgentStateStore implements AgentStateStore {
 
   @override
   Future<void> saveProgram(Uint8List program) async {
+    await _finish();
     final f = _programFile;
     await f.parent.create(recursive: true);
     final next = File('${f.path}.next');
     await next.writeAsBytes(program, flush: true);
-    await next.rename(f.path);
+    await putInPlace(next.path, f.path);
   }
 
   @override
   Future<Uint8List?> load() async {
+    await _finish();
     final f = File(path);
     if (!await f.exists()) return null;
     return f.readAsBytes();
@@ -201,12 +257,13 @@ class FileAgentStateStore implements AgentStateStore {
 
   @override
   Future<void> save(Uint8List state) async {
+    await _finish();
     final next = File('$path.next');
     // The directory the application names may not exist before the agent's
     // first save, as on a phone at its first launch.
     await next.parent.create(recursive: true);
     await next.writeAsBytes(state, flush: true);
-    await next.rename(path);
+    await putInPlace(next.path, path);
   }
 
   @override
@@ -227,7 +284,7 @@ class FileAgentStateStore implements AgentStateStore {
     final next = File('${_keyFile.path}.next');
     await next.writeAsBytes(Uint8List.sublistView(keyPair.priv, 0, 32),
         flush: true);
-    await next.rename(_keyFile.path);
+    await putInPlace(next.path, _keyFile.path);
   }
 }
 
@@ -303,5 +360,11 @@ class MemoryAgentStateStore implements AgentStateStore {
     }
     _state = Uint8List.fromList(state);
     saves++;
+  }
+
+  @override
+  Future<void> saveWithProgram(Uint8List state, Uint8List program) async {
+    await save(state);
+    await saveProgram(program);
   }
 }

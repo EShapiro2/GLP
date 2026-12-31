@@ -1,0 +1,14 @@
+%% Place.glp --- printed by adopt.py from Place.txt: the contract's full schemas, the Calculus's term.glp.txt,
+%% complete in itself.  Not to be edited: edit Place.txt and run adopt.py Place.
+% contract_named(place, C): the contract, Place.
+procedure contract_named(Constant?, SDeclared).
+contract_named(place, [sas(appear, ['Alice'], ['There', 'Now'], [atom(is_at, ['Alice', const('There'), const('Now')])], [atom(identity, ['Alice']), atom(time, ['Alice', const('Now')]), not(atom(is_at, ['Alice', '_', '_']))], true, ['Alice']),
+ sas(go, ['Alice'], ['There', 'Now', 'Here'], [not(atom(is_at, ['Alice', '_', '_'])), atom(is_at, ['Alice', const('There'), const('Now')])], [atom(identity, ['Alice']), atom(time, ['Alice', const('Now')]), atom(is_at, ['Alice', const('Here'), '_'])], true, ['Alice'])]).
+
+% origins_named(place, Os): the schemas of the term, each with the
+% contract its act has its origin in, and then each contract that cites the act.
+Contracts ::= [] ; [Constant | Contracts].
+Origin ::= origin(Constant, Contracts).
+Origins ::= [] ; [Origin | Origins].
+procedure origins_named(Constant?, Origins).
+origins_named(place, [origin(appear, ['Place']), origin(go, ['Place'])]).

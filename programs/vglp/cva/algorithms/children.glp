@@ -1,0 +1,14 @@
+%% The algorithms of the two computable phrases of Children (CSSN; Childhood, "Children", clause 6; IVMAT, Appendix B, "Computable phrases", kind 2).  The form is in ../compiler/README.md.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+%% "z sees that every guardian of z other than x agreed that y becomes a guardian of z".
+exported procedure all_agreed_guardian(Value?, Value?, Agent?, Store?, YesNo).
+all_agreed_guardian(X, Y, _, St, B?) :- ground(St?) |
+    atoms # rows(has_guardian, St?, Gs), atoms # firsts(Gs?, [], Ys), atoms # rows(agreed_guardian, St?, As), atoms # firsts(As?, [Y?], Xs), atoms # each_among(Ys?, [X?|Xs?], B).
+
+%% "z sees that every guardian of z other than x and y agreed that y's guardianship of z ends".
+exported procedure all_agreed_end(Value?, Value?, Agent?, Store?, YesNo).
+all_agreed_end(X, Y, _, St, B?) :- ground(St?), ground(Y?) |
+    atoms # rows(has_guardian, St?, Gs), atoms # firsts(Gs?, [], Ys), atoms # rows(agreed_end, St?, As), atoms # firsts(As?, [Y?], Xs), atoms # each_among(Ys?, [X?, Y?|Xs?], B).

@@ -1,0 +1,197 @@
+/// The Childhood Sphere App on two phones in the [Air]: the program that
+/// programs/vglp/cva/platform/sphere.sh prints of the sphere's contracts, run
+/// by the app's own host (lib/sphere_host.dart), its two persons pressing the
+/// buttons that the screens offer.  Each undertakes the contract; they open
+/// their places and meet; they acquaint and befriend; one sends the other a
+/// message; and an app that is closed and opened again has the same screen and
+/// goes on.
+@Timeout(Duration(minutes: 5))
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/glp_sources.dart';
+import 'package:glp_multiagent/sphere_host.dart';
+import 'package:glp_multiagent/sphere_screen.dart' show messagesOf;
+import 'package:glp_multiagent/superapp_host.dart';
+import 'package:glp_multiagent/ui_runtime/term.dart';
+import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
+import 'package:glp_runtime/multiagent/simulation_network.dart'
+    show generateKeyPair;
+import 'package:glp_runtime/multiagent/stored_program.dart';
+
+import 'helpers/air.dart';
+import 'helpers/sphere_phone.dart';
+
+void main() {
+  late final Directory sphere;
+  late final GlpPaths glp;
+  late final StoredProgram compiled;
+  final dir = Directory.systemTemp.createTempSync('sphere');
+  // A message waits until the two phones have a session, as in GNA's layer.
+  final air = Air(sessionsByRecognition: true);
+
+  setUpAll(() async {
+    final built = await buildSphere(dir);
+    final name = built.name;
+    sphere = built.sphere;
+    glp = built.glp;
+    compiled = built.compiled;
+    expect(Directory(glp.sphereProgram(name)).existsSync(), isFalse);
+    expect(readSphereFile(glp.sphereDir(name)), contains('Childhood'));
+  });
+  tearDownAll(() {
+    sphere.deleteSync(recursive: true);
+    dir.deleteSync(recursive: true);
+  });
+
+  SpherePhone phone(String name, AirKeyPair keys, [String kind = isPerson]) {
+    final net = AirNetwork(keys, air);
+    return SpherePhone(
+        name,
+        sphereHost(
+          agentId: name,
+          program: glp.sphereProgram('test_$pid'),
+          compiled: compiled,
+          rootSelfGlpPath: glp.rootSelfGlp,
+          network: net,
+          kind: kind,
+          stateStore: FileAgentStateStore('${dir.path}/$name.state'),
+          installedApp: airApp,
+        ),
+        net);
+  }
+
+  test('two persons meet, befriend and write, and an app opened again goes on',
+      () async {
+    final aliceKeys = generateKeyPair(), bobKeys = generateKeyPair();
+    AirKeyPair of(dynamic k) => (pub: k.pub, priv: k.priv);
+    var alice = phone('alice', of(aliceKeys));
+    final bob = phone('bob', of(bobKeys));
+    final both = [alice, bob];
+    await Future.wait([for (final p in both) p.host.start()]);
+    for (final p in both) {
+      await p.until('the text', () => p.view.texts.isNotEmpty);
+      await p.until('the screen', () => p.view.screen != null);
+      expect(p.screen.undertaken, isFalse);
+      await p.view.undertake();
+    }
+    for (final p in both) {
+      await p.until('undertaken', () => p.screen.undertaken);
+      expect(p.view.placeOpen, isFalse);
+      await p.view.place(open: true);
+    }
+    await alice.until('Bob near', () => alice.screen.near.contains(bob.key));
+    expect(alice.view.show(GAtom(bob.key)), SphereView.digits(bob.key));
+
+    await alice.press('Acquaint', values: [GAtom(bob.key)]);
+    await bob.yes();
+    await alice.until('contact', () => alice.has('Contacts', bob.key));
+    await bob.until('contact', () => bob.has('Contacts', alice.key));
+
+    await alice.press('Befriend', with_: bob.key);
+    await bob.yes();
+    await alice.until('friend', () => alice.has('Friends', bob.key));
+    await bob.until('friend', () => bob.has('Friends', alice.key));
+
+    await alice
+        .press('Message', with_: bob.key, values: [const GAtom('Hi Bob!')]);
+    await bob.until(
+        'the message', () => messagesOf(bob.screen, GAtom(alice.key)).isNotEmpty);
+    expect(messagesOf(bob.screen, GAtom(alice.key)).single.text, 'Hi Bob!');
+
+    // Alice's app is closed, and opened again.
+    expect(await alice.host.save(), isTrue);
+    final before = [for (final b in alice.screen.buttons) SphereView.keyOf(b)];
+    (alice.net as AirNetwork).leave();
+    alice.host.dispose();
+    alice = phone('alice', of(aliceKeys));
+    await alice.host.start();
+    expect(alice.host.agent.firstStart, isFalse);
+    await alice.until('the screen again', () => alice.view.screen != null);
+    expect([for (final b in alice.screen.buttons) SphereView.keyOf(b)], before);
+    expect(alice.view.placeOpen, isTrue);
+    await alice
+        .press('Message', with_: bob.key, values: [const GAtom('Again.')]);
+    await bob.until('the second message',
+        () => messagesOf(bob.screen, GAtom(alice.key)).length == 2);
+
+    // A group of the two, and a post of each, which both read.
+    const chat = GAtom('Chat');
+    await alice.press('Create', values: [chat]);
+    await alice.press('Join', with_: bob.key);
+    await bob.yes();
+    await alice.until('Bob in', () => alice.button('Remove', bob.key) != null);
+    // Where the sphere has Roll Call, a post names those on the roll that its
+    // author has, so each waits until both are there.
+    for (final p in [alice, bob]) {
+      await p.until(
+          'the roll',
+          () => p.screen.lists
+              .where((l) => l.name == 'Roll')
+              .every((l) => l.rows.length == 2));
+    }
+    await alice.press('Post own', with_: 'Chat', values: [const GAtom('Mine')]);
+    await bob.press('Post', with_: 'Chat', values: [const GAtom('Yours')]);
+    for (final p in [alice, bob]) {
+      await p.until(
+          'both posts', () => messagesOf(p.screen, chat).length == 2);
+      expect([for (final m in messagesOf(p.screen, chat)) m.text],
+          unorderedEquals(['Mine', 'Yours']));
+    }
+
+    expect([...alice.errors, ...bob.errors], isEmpty);
+    alice.host.dispose();
+    bob.host.dispose();
+  });
+
+  test('a person enters a child, whose phone made its key', () async {
+    AirKeyPair of(dynamic k) => (pub: k.pub, priv: k.priv);
+    final alice = phone('alice2', of(generateKeyPair()));
+    final carolKeys = generateKeyPair();
+    var carol = phone('carol', of(carolKeys), isOperated);
+    await Future.wait([for (final p in [alice, carol]) p.host.start()]);
+    await alice.until('the screen', () => alice.view.screen != null);
+    await alice.view.undertake();
+    await alice.until('undertaken', () => alice.screen.undertaken);
+    await carol.until('the screen', () => carol.view.screen != null);
+    expect(carol.view.isNew, isTrue);
+    expect(carol.view.placeOpen, isTrue);
+
+    await alice.view.place(open: true);
+    await carol.until('Alice near', () => carol.screen.near.contains(alice.key));
+    await carol.view.choose(alice.key);
+    await alice.until(
+        'the new phone', () => alice.screen.newPhones.contains(carol.key));
+    expect(carol.view.chosen, alice.key);
+
+    expect(alice.button('Enter')!.fields.single.from, 'new_phone');
+    await alice.press('Enter', values: [GAtom(carol.key)]);
+    await alice.until('the child', () => alice.has('Children', carol.key));
+    await carol.until('the agent', () => carol.view.child);
+    expect(carol.view.isNew, isFalse);
+
+    await carol.press('Child message',
+        with_: alice.key, values: [const GAtom('I am here.')]);
+    await alice.until('the message',
+        () => messagesOf(alice.screen, GAtom(carol.key)).isNotEmpty);
+
+    // The child's app is closed, and opened again.
+    expect(await carol.host.save(), isTrue);
+    (carol.net as AirNetwork).leave();
+    carol.host.dispose();
+    carol = phone('carol', of(carolKeys));
+    await carol.host.start();
+    await carol.until('the child again', () => carol.view.child);
+    expect(carol.view.isNew, isFalse);
+    await alice.press('Message',
+        with_: carol.key, values: [const GAtom('Come home.')]);
+    await carol.until('the message',
+        () => messagesOf(carol.screen, GAtom(alice.key)).isNotEmpty);
+    expect([...alice.errors, ...carol.errors], isEmpty);
+    alice.host.dispose();
+    carol.host.dispose();
+  });
+}

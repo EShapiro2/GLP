@@ -1,0 +1,7 @@
+Funded DAO
+Interface pragmas.
+Look: 💰, governance
+Treasury: Alice keeps Sum Bob-coins for Delos.
+Grants: Alice has granted Prop of Delos.
+Fund: Carol [Fund] <sum>
+Grant: Alice [Grant] <sum>

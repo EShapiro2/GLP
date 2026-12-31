@@ -750,7 +750,7 @@ read_faults([read(I, _, Cxs)|Rd], Ls, S, L?) :- integer(I?), ground(Ls?), ground
     lapp(L1?, L2?, L).
 procedure cx_faults(CExprs?, Integer?, Locs?, Constant?, Strings).
 cx_faults([], _, _, _, []).
-cx_faults([cx(N, E)|Cxs], I, Ls, S, L?) :- ground(N?), ground(E?), ground(Ls?), ground(S?) |
+cx_faults([cx(N, E)|Cxs], I, Ls, S, L?) :- ground(N?), ground(E?), ground(Ls?), ground(S?), ground(I?) |
     counts_free([E?], Fv),
     foreign_local(Fv?, Ls?, I?, F),
     cx_fault(F?, N?, I?, S?, L1),
@@ -1426,7 +1426,7 @@ reqs_at(Rs, B, P, Rf, R?) :- ground(B?), integer(P?) |
 procedure drop_own_reflexive(GAs?, Integer?, Preds?, GAs).
 drop_own_reflexive([], _, _, []).
 drop_own_reflexive([ga(N, [person(Q)])|As], P, Rf, R?) :-
-    ground(Rf?), integer(P?), integer(Q?), Q? =:= P? |
+    ground(Rf?), integer(P?), integer(Q?), Q? =:= P?, ground(N?) |
     mem(N?, Rf?, Own),
     drop_own_reflexive(As?, P?, Rf?, R1),
     keep_ga(Own?, ga(N?, [person(Q?)]), R1?, R).
@@ -1545,14 +1545,14 @@ max1(I, M, N?) :- I? >= M? | N := I? + 1.
 max1(I, M, M?) :- I? < M? | true.
 procedure svs(Args?, Integer?, Integer?, Binding?, Bindings).
 svs([], _, _, B, [B?]).
-svs([Y|Ys], NU, NP, B, R?) :- ground(Y?), ground(Ys?), ground(B?) |
+svs([Y|Ys], NU, NP, B, R?) :- ground(Y?), ground(Ys?), ground(B?), ground(NU?), ground(NP?) |
     svs_old(0, NU?, NP?, Y?, Ys?, B?, R1),
     svs_new(0, NU?, NP?, Y?, Ys?, B?, R2),
     app(R1?, R2?, R).
 %% An utterance already used, U < NU, with the signer it has.
 procedure svs_old(Integer?, Integer?, Integer?, Arg?, Args?, Binding?, Bindings).
 svs_old(U, NU, _, _, _, _, []) :- U? >= NU? | true.
-svs_old(U, NU, NP, Y, Ys, B, R?) :- U? < NU?, ground(Y?), ground(Ys?), ground(B?) |
+svs_old(U, NU, NP, Y, Ys, B, R?) :- U? < NU?, ground(Y?), ground(Ys?), ground(B?), ground(NP?) |
     signer_of(U?, B?, S),
     svs(Ys?, NU?, NP?, [bnd(Y?, sp(utt(U?), S?))|B?], R1),
     U1 := U? + 1,
@@ -1561,7 +1561,7 @@ svs_old(U, NU, NP, Y, Ys, B, R?) :- U? < NU?, ground(Y?), ground(Ys?), ground(B?
 %% A new utterance NU, signed by person S, 0 =< S =< NP.
 procedure svs_new(Integer?, Integer?, Integer?, Arg?, Args?, Binding?, Bindings).
 svs_new(S, _, NP, _, _, _, []) :- S? > NP? | true.
-svs_new(S, NU, NP, Y, Ys, B, R?) :- S? =< NP?, ground(Y?), ground(Ys?), ground(B?) |
+svs_new(S, NU, NP, Y, Ys, B, R?) :- S? =< NP?, ground(Y?), ground(Ys?), ground(B?), ground(NU?) |
     NU1 := NU? + 1,
     svs(Ys?, NU1?, NP?, [bnd(Y?, sp(utt(NU?), S?))|B?], R1),
     S1 := S? + 1,
@@ -1614,7 +1614,7 @@ person_index(found(cdot(_, _)), -1).
 person_index(found(item(_)), -1).
 procedure deltas_for(Ints?, RoleSpecs?, Binding?, Deltas).
 deltas_for([], _, _, []).
-deltas_for([P|Ps], Rs, B, [delta(P?, D?, A?)|Xs?]) :- ground(Rs?), ground(B?) |
+deltas_for([P|Ps], Rs, B, [delta(P?, D?, A?)|Xs?]) :- ground(Rs?), ground(B?), ground(P?) |
     specs_at(Rs?, 1, B?, P?, RsP),
     joins(RsP?, B?, D, A),
     deltas_for(Ps?, Rs?, B?, Xs).
@@ -1636,7 +1636,7 @@ which(W, _, M, M?) :- W? =?= del | true.
 which(_, _, _, []) :- otherwise | true.
 procedure specs_at(RoleSpecs?, Integer?, Binding?, Integer?, RoleSpecs).
 specs_at([], _, _, _, []).
-specs_at([R|Rs], I, B, P, Out?) :- integer(I?), ground(B?) |
+specs_at([R|Rs], I, B, P, Out?) :- integer(I?), ground(B?), ground(P?) |
     role_person(I?, B?, Q),
     I1 := I? + 1,
     specs_at(Rs?, I1?, B?, P?, Rest),
@@ -1674,7 +1674,7 @@ pairs_ok1(no, _, _, _, _, _, no).
 pairs_ok1(yes, I, K, Rs, B, Ps, R?) :- pairs_ok(I?, K?, Rs?, B?, Ps?, R).
 procedure pair_row(Integer?, Integer?, Integer?, RoleSpecs?, Binding?, Sames?, YesNo).
 pair_row(_, J, K, _, _, _, yes) :- J? > K? | true.
-pair_row(I, J, K, Rs, B, Ps, R?) :- J? =< K?, ground(Rs?), ground(B?), ground(Ps?) |
+pair_row(I, J, K, Rs, B, Ps, R?) :- J? =< K?, ground(Rs?), ground(B?), ground(Ps?), ground(I?) |
     role_person(I?, B?, P),
     role_person(J?, B?, Q),
     nth_spec(Rs?, I?, RI),
@@ -1963,10 +1963,10 @@ img_args([A|As], B, [X?|Xs?]) :- otherwise, ground(B?), ground(A?) |
     img_args(As?, B?, Xs).
 %% The community name a name term denotes at a binding; a name variable, which the compiler refuses with seated roles (cvac.glp, role_lines), stands for itself.
 procedure nt_val(NameTerm?, Binding?, Val).
-nt_val(own(I), B, cn(V?)) :- lookup(role(I?), B?, F), val_or_free(F?, role(I?), V).
-nt_val(own_var(X), B, cn(V?)) :- lookup(pvar(X?), B?, F), val_or_free(F?, pvar(X?), V).
+nt_val(own(I), B, cn(V?)) :- ground(I?) | lookup(role(I?), B?, F), val_or_free(F?, role(I?), V).
+nt_val(own_var(X), B, cn(V?)) :- ground(X?) | lookup(pvar(X?), B?, F), val_or_free(F?, pvar(X?), V).
 nt_val(nvar(Z), _, free_var(nterm(nvar(Z?)))).
-nt_val(ext(N, Y), B, cdot(C?, V?)) :- ground(B?) |
+nt_val(ext(N, Y), B, cdot(C?, V?)) :- ground(B?), ground(Y?) |
     nt_val(N?, B?, C),
     lookup(svar(Y?), B?, F),
     val_or_free(F?, svar(Y?), V).

@@ -1,0 +1,2 @@
+Digital Constitution
+Digital Constitution inherits Constitution, and inherits from Digital Organisation.

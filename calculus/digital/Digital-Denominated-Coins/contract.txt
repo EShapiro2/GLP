@@ -1,0 +1,2 @@
+Digital Denominated Coins
+Digital Denominated Coins inherits Denominated Coins, and inherits from Digital Coins.

@@ -5,7 +5,7 @@
 #   bash programs/cssn/compile.sh <dir>      print into <dir>/platform.vglp
 #   bash programs/cssn/compile.sh --check    print into a scratch directory and compare
 #
-# The steps are cascade.sh's 1, 2 and 4: the contract, its full schemas, contract_named(children, C), from Children.glp, read by programs/vglp/cva/compiler/term.sh, and the contract as GSC's reader reads it, programs/gsc's as_read/2; the checker's verdict on it, programs/gsc's check/2; and the compiler, programs/vglp/cva/compiler's compile/5, on the contract as read, its verdict, its introduction predicate, introduction_named(children, I) where Children.glp names one and no_introduction otherwise, and its pragmas, the words its app shows, read from Children.txt and from the NAME.txt of the contracts it extends by programs/vglp/cva/compiler/pragmas.sh on the contract as read (vGLP, Section 5.4, "The contract's words"), as programs/apps/compile.sh reads each app's.  What the compiler prints between its lines "%% compile begin" and "%% compile end" is the platform.
+# The steps are cascade.sh's 1, 2 and 4: the contract, its full schemas, contract_named(children, C), from Children.glp, read by programs/vglp/cva/compiler/term.sh, and the contract as GSC's reader reads it, programs/gsc's as_read/2; the checker's verdict on it, programs/gsc's syntax/3, with no supercontract named, since Enter has the consent of the guardian alone, which the Calculus's Definition Syntax allows and check/2 refuses; and the compiler, programs/vglp/cva/compiler's compile/5, on the contract as read, its verdict, its introduction predicate, introduction_named(children, I) where Children.glp names one and no_introduction otherwise, and its pragmas, the words its app shows, read from Children.txt and from the NAME.txt of the contracts it extends by programs/vglp/cva/compiler/pragmas.sh on the contract as read (vGLP, Section 5.4, "The contract's words"), as programs/apps/compile.sh reads each app's.  What the compiler prints between its lines "%% compile begin" and "%% compile end" is the platform.
 #
 # Prints the verdict, the introduction predicate and, where it compiled, the file.  Exits 0 if the contract was compiled and, with --check, the file in place is what the compiler prints; 1 otherwise, the compiler's lines saying why; 2 on a bad argument.
 
@@ -65,7 +65,7 @@ if ! PR=$(printf '%s\n' "$RD" > "$WORK/pr.rd" && bash "$GLP_DIR/programs/vglp/cv
 fi
 
 # Its verdict.  The REPL stops a goal at 10000 reductions unless told otherwise; the checker takes more.
-printf '%s\n:limit 10000000\ncheck(%s, V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$CT" > "$WORK/v.in"
+printf '%s\n:limit 10000000\nsyntax(%s, [], V).\n:quit\n' "$GLP_DIR/programs/gsc/" "$CT" > "$WORK/v.in"
 repl "$WORK/v.in" "$WORK/v.out"
 VT=$(grep -E '^V = ' "$WORK/v.out" | head -1 | sed -e 's/^V = //')
 if [ -z "$VT" ]; then

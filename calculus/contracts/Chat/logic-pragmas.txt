@@ -1,0 +1,6 @@
+Chat
+Chat strengthens Groups, and restricts it.
+Alice and Bob are persons, Text a message and Today a date.
+1. ■ Message: Groups:1, only if the current date is Today, and then Alice has sent Text to Bob on Today and Bob has received Text from Alice on Today.
+Logic pragmas.
+Vocabulary: x has sent t to y on e = sent_message(x,y,t,e); y has received t from x on e = received_message(y,x,t,e); the current date is e, for x = today(x,e).

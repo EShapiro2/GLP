@@ -1,0 +1,6 @@
+job_payment(job("a fence", 20800, 100, 20, 5, 120), R1). %% bound(100)
+job_deposit(job("a fence", 20800, 100, 20, 5, 120), R2). %% bound(20)
+job_deadline(job("a fence", 20800, 100, 20, 5, 120), R3). %% bound(20800)
+job_cancel_customer(job("a fence", 20800, 100, 20, 5, 120), R4). %% bound(120)
+job_cancel_provider(job("a fence", 20800, 100, 20, 5, 120), R5). %% bound(0)
+job_deadline(job("a fence", -1, 0, 0, 0, 0), R6). %% unbound

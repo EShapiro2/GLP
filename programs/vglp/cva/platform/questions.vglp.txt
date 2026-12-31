@@ -1,0 +1,12 @@
+%% ============================================================================
+%% The three questions of the agent goal (Section 8), each a goal of a volitional procedure whose clause writes the answer on the input of the agent goal.
+%% ============================================================================
+%% The person of the agent answers a request question: they undertake the contract, meet an agent, or request or cancel the volition of an act.
+exported procedure (Answer)*request(Agent?, Inputs).
+(A)*request(_, [person(R?)]) :- as_request(A?, R).
+%% The person answers an approval question on an attempt, or on the agent that sent hello.
+exported procedure (YesNo)*approve(Agent?, About?, Inputs).
+(B)*approve(_, Q, [approval(Q?, B?)]).
+%% The person leaves the answer of this question to the machine.
+exported procedure (Shown)*machine(Agent?, Inputs).
+(S)*machine(_, [report(R?)]) :- as_report(S?, R).

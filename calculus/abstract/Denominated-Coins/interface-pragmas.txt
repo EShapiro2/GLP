@@ -1,0 +1,4 @@
+Denominated Coins
+Interface pragmas.
+Look: 💵, money
+Issue: Alice [First issue] <amount> <denomination> [Issue] <amount> <type>

@@ -1,0 +1,6 @@
+CLB: A Club Fund
+Alice is a party, Sum a number.
+1. ■ Pay: Alice may put Sum in the fund.
+Logic pragmas.
+Vocabulary: x has n in the fund = fund(x,n).
+After x puts n in the fund: x has n in the fund.

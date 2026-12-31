@@ -1,0 +1,11 @@
+test_goes([attempt], [], Third).
+test_goes([attempt], [wendy], Guardian).
+test_goes([commit], [], Taken).
+test_goes([attempt, attempt, commit, commit], [wendy], Once).
+test_answers(Answers).
+test_comes([], wendy, 6, New, NewTo).
+test_comes([], wendy, 5, Same, SameTo).
+test_comes([], mallory, 6, False, FalseTo).
+test_comes([attempt], wendy, 6, Asked, AskedTo).
+test_comes([attempt, commit], wendy, 6, Shown, ShownTo).
+test_no_term(NoTerm).

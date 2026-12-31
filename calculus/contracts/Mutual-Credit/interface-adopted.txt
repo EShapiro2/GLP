@@ -1,5 +1,5 @@
 Interface pragmas
-Leave: Bob [Leave owed nothing] <dollar> [Officer leave owed nothing] <dollar>
+Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]
 Redeem member's coin: Bob [Redeem member's coin]
 Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Bob: Alice asks for your consent to swap.
@@ -7,7 +7,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Bob: AliceOfficer asks for your consent to swap for alice.
   Alice [Swap for Bob] <bobofficer> <dave> <sum> <other> <total>
   BobOfficer: Alice asks for your consent to swap for bob.
-  AliceOfficer [Swap for Alice and Bob] <bobofficer> <dollar>
+  AliceOfficer [Swap for Alice and Bob] <dollar>
   BobOfficer: AliceOfficer asks for your consent to swap for alice and bob.
   Alice [Pay] <sum>
   Bob: Alice asks for your consent to pay.
@@ -17,7 +17,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Bob: AliceOfficer asks for your consent to pay for alice.
   Alice [Pay for Bob] <bobofficer> <sum>
   BobOfficer: Alice asks for your consent to pay for bob.
-  AliceOfficer [Pay for Alice and Bob] <bobofficer> <dollar>
+  AliceOfficer [Pay for Alice and Bob] <dollar>
   BobOfficer: AliceOfficer asks for your consent to pay for alice and bob.
   Alice [Deposit] <sum> <cond>
   Carol: Alice asks for your consent to deposit.
@@ -25,7 +25,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Carol: AliceOfficer asks for your consent to deposit for alice.
   Alice [Deposit for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit for carol.
-  AliceOfficer [Deposit for Alice and Carol] <carolofficer> <dollar>
+  AliceOfficer [Deposit for Alice and Carol] <dollar>
   CarolOfficer: AliceOfficer asks for your consent to deposit for alice and carol.
   Alice [Redeem] <carol>
   AliceOfficer [Redeem for Alice] <dollar>
@@ -41,7 +41,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Carol: AliceOfficer asks for your consent to deposit own coins for alice.
   Alice [Deposit own coins for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit own coins for carol.
-  AliceOfficer [Deposit own coins for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit own coins for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit own coins for alice and carol.
   Alice [Deposit with the issuer] <sum> <cond>
   Carol: Alice asks for your consent to deposit with the issuer.
@@ -49,7 +49,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Carol: AliceOfficer asks for your consent to deposit with the issuer for alice.
   Alice [Deposit with the issuer for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit with the issuer for carol.
-  AliceOfficer [Deposit with the issuer for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit with the issuer for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit with the issuer for alice and carol.
   Alice [Deposit more] <sum> <cond>
   Carol: Alice asks for your consent to deposit more.
@@ -57,7 +57,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Carol: AliceOfficer asks for your consent to deposit more for alice.
   Alice [Deposit more for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit more for carol.
-  AliceOfficer [Deposit more for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit more for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit more for alice and carol.
   Alice [Deposit own bonds] <sum> <cond>
   Carol: Alice asks for your consent to deposit own bonds.
@@ -65,7 +65,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Carol: AliceOfficer asks for your consent to deposit own bonds for alice.
   Alice [Deposit own bonds for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit own bonds for carol.
-  AliceOfficer [Deposit own bonds for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit own bonds for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit own bonds for alice and carol.
   Alice [Deposit bond with the issuer] <sum> <cond>
   Carol: Alice asks for your consent to deposit bond with the issuer.
@@ -73,7 +73,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Carol: AliceOfficer asks for your consent to deposit bond with the issuer for alice.
   Alice [Deposit bond with the issuer for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit bond with the issuer for carol.
-  AliceOfficer [Deposit bond with the issuer for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit bond with the issuer for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit bond with the issuer for alice and carol.
   Alice [Deposit bond more] <sum> <cond>
   Carol: Alice asks for your consent to deposit bond more.
@@ -81,7 +81,7 @@ Credit limit: Alice [Swap] <dave> <sum> <other> <total>
   Carol: AliceOfficer asks for your consent to deposit bond more for alice.
   Alice [Deposit bond more for Carol] <carolofficer> <sum> <cond>
   CarolOfficer: Alice asks for your consent to deposit bond more for carol.
-  AliceOfficer [Deposit bond more for Alice and Carol] <carolofficer>
+  AliceOfficer [Deposit bond more for Alice and Carol]
   CarolOfficer: AliceOfficer asks for your consent to deposit bond more for alice and carol.
   Alice [Pay accepted coins]
   AliceOfficer [Pay accepted coins for Alice]

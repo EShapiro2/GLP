@@ -39,192 +39,6 @@ identity
 \}
 \end{align*}
 \iffalse
-acquaint
-\fi
-\begin{align*}
-&
-c'_
-{
-\Alice
-}
- := 
-c_
-{
-\Alice
-}
- \cup 
-\{
-\mathit{\detokenize{
-knows
-}}
-(
-\Bob
-)
-\}
-, \qquad 
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \cup 
-\{
-\mathit{\detokenize{
-knows
-}}
-(
-\Alice
-)
-\}
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
- \in c_
-{
-\Alice
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
- \in c_
-{
-\Bob
-}
-,\\
-&
-\text{guarded by } \{
-\Alice
-,
-\Bob
-\}
-\end{align*}
-\iffalse
-introduce
-\fi
-\begin{align*}
-&
-c'_
-{
-\Alice
-}
- := 
-c_
-{
-\Alice
-}
- \cup 
-\{
-\mathit{\detokenize{
-knows
-}}
-(
-\mathit{Carol}
-)
-\}
-, \qquad 
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
-, \qquad 
-c'_
-{
-\mathit{Carol}
-}
- := 
-c_
-{
-\mathit{Carol}
-}
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
-,
-\mathit{\detokenize{
-knows
-}}
-(
-\Bob
-)
- \in c_
-{
-\Alice
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
-,
-\mathit{\detokenize{
-knows
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-knows
-}}
-(
-\mathit{Carol}
-)
- \in c_
-{
-\Bob
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
- \in c_
-{
-\mathit{Carol}
-}
-,\\
-&
-\text{guarded by } \{
-\Alice
-,
-\Bob
-\}
-\end{align*}
-\iffalse
 befriend
 \fi
 \begin{align*}
@@ -1260,6 +1074,13 @@ c_
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Bob
+)
  \in c_
 {
 \Alice
@@ -1275,6 +1096,13 @@ member
 (
 Grupo
 ,
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
 \Alice
 )
 ,
@@ -1468,6 +1296,13 @@ listed
 ,
 Grupo
 )
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Bob
+)
  \in c_
 {
 \Alice
@@ -1476,6 +1311,13 @@ Grupo
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
  \in c_
 {
 \Bob
@@ -1614,6 +1456,192 @@ Grupo
 \text{guarded by } \emptyset
 \end{align*}
 \iffalse
+acquaint
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+knows
+}}
+(
+\Alice
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{guarded by } \{
+\Alice
+,
+\Bob
+\}
+\end{align*}
+\iffalse
+introduce
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+knows
+}}
+(
+\mathit{Carol}
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+, \qquad 
+c'_
+{
+\mathit{Carol}
+}
+ := 
+c_
+{
+\mathit{Carol}
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\mathit{Carol}
+)
+ \in c_
+{
+\Bob
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\mathit{Carol}
+}
+,\\
+&
+\text{guarded by } \{
+\Alice
+,
+\Bob
+\}
+\end{align*}
+\iffalse
 enter
 \fi
 \begin{align*}
@@ -1638,7 +1666,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Bob
@@ -1671,14 +1699,14 @@ c_
  \cup 
 \{
 \mathit{\detokenize{
-creator
+guardian
 }}
 (
 \Alice
 )
 ,
 \mathit{\detokenize{
-parent
+creator
 }}
 (
 \Alice
@@ -1725,13 +1753,11 @@ identity
 ,\\
 &
 \text{guarded by } \{
-\Alice
-,
 \Bob
 \}
 \end{align*}
 \iffalse
-make_parent
+of_age
 \fi
 \begin{align*}
 &
@@ -1740,21 +1766,859 @@ c'_
 \Alice
 }
  := 
-c_
+(
+(c_
 {
 \Alice
 }
- \cup 
+ \setminus 
 \{
 \mathit{\detokenize{
-parent
+has_guardian
 }}
 (
 \Bob
 )
-,
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
 \mathit{\detokenize{
-knows
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
 }}
 (
 \Bob
@@ -1764,9 +2628,2625 @@ knows
 friend
 }}
 (
-\Bob
+\Alice
 )
 \}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Alice
+}
+ := 
+(
+(c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Alice
+}
+) \cup 
+\{
+\mathit{\detokenize{
+retired
+}}
+\}
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Alice
+}
+ \text{ holds every atom of } c_
+{
+\Alice
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+leader
+}}
+(
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Alice
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
 ,\\
 &
 c'_
@@ -1778,17 +5258,595 @@ c_
 {
 \Bob
 }
- \cup 
+ \setminus 
 \{
 \mathit{\detokenize{
-has_parent
+guardian
 }}
 (
 \Alice
 )
-,
+\}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
 \mathit{\detokenize{
-knows
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
 }}
 (
 \Alice
@@ -1805,10 +5863,4602 @@ friend
 \Bob
  \notin 
 \mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+{
+\Bob
+}
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{where } K_
+{
+\Bob
+}
+ \text{ holds every atom of } c_
+{
+\Bob
+}
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+\Bob
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+c'_
+q
+ := 
+c_
+q
+ \setminus K_
+q
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+c_
+q
+ \setminus K_
+q
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+c_
+q
+ \setminus K_
+q
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \notin 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+c'_
+q
+ := 
+(c_
+q
+ \setminus 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+) \setminus K_
+q
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{where } K_
+q
+ \text{ holds every atom of } c_
+q
+ \text{ that matches } 
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\ast
+)
+ \text{ or } 
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\Alice
+)
+ \qquad (
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q
+ \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+,\ 
+q \neq 
+\Alice
+,\ 
+q \neq 
+\Bob
+)
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+ \in c_
+q
+ \qquad (
+q \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+ \in c_
+q
+ \qquad (
+q \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+friend
+}}
+(
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+q
+ \qquad (
+q \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+member
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+q
+ \qquad (
+q \in 
+\mathrm{ext}_c(
+\Alice
+[
+\mathit{\detokenize{
+listed
+}}
+(
+\ast
+,
+\ast
+)
+]
+)
+)
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+retired
+}}
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{provided } 
+\forall 
+\mathit{Carol}
+\,(
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Alice
+,
+\mathit{Carol}
+)
+\rightarrow
+\mathit{\detokenize{
+identity
+}}
+(
+\mathit{Carol}
+)
+\land
+\mathit{\detokenize{
+guardian
+}}
+(
+\mathit{Carol}
+,
+\Alice
+)
+)
+,\\
+&
+\text{provided } 
+\forall 
+\mathit{Dave}
+\,(
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+,
+\mathit{Dave}
+)
+\rightarrow
+\mathit{\detokenize{
+identity
+}}
+(
+\mathit{Dave}
+)
+\land
+\mathit{\detokenize{
+friend
+}}
+(
+\mathit{Dave}
+,
+\Alice
+)
+)
+,\\
+&
+\text{provided } 
+\forall 
+\mathit{p}_{
+5
+}
+\,(
+\mathit{\detokenize{
+member
+}}
+(
+\Alice
+,
+\ast
+,
+\mathit{p}_{
+5
+}
+)
+\rightarrow
+\mathit{\detokenize{
+identity
+}}
+(
+\mathit{p}_{
+5
+}
+)
+)
+,\\
+&
+\text{provided } 
+\forall 
+\mathit{p}_{
+6
+}
+\,(
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\mathit{p}_{
+6
+}
+,
+\ast
+)
+\rightarrow
+\mathit{\detokenize{
+identity
+}}
+(
+\mathit{p}_{
+6
+}
+)
+)
+,\\
+&
+\text{making } 
+\forall 
+\mathit{Carol}
+\,(
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Alice
+,
+\mathit{Carol}
+)
+\rightarrow
+\neg 
+\mathit{\detokenize{
+guardian
+}}
+(
+\mathit{Carol}
+,
+\Alice
+)
+)
+,\\
+&
+\text{making } 
+\forall 
+\mathit{Dave}
+\,(
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+,
+\mathit{Dave}
+)
+\rightarrow
+\neg 
+\mathit{\detokenize{
+friend
+}}
+(
+\mathit{Dave}
+,
+\Alice
+)
+)
+,\\
+&
+\text{making } 
+\forall 
+\mathit{p}_{
+5
+}
+\,(
+\mathit{\detokenize{
+member
+}}
+(
+\Alice
+,
+\ast
+,
+\mathit{p}_{
+5
+}
+)
+\rightarrow
+\neg 
+\mathit{\detokenize{
+listed
+}}
+(
+\mathit{p}_{
+5
+}
+,
+\Alice
+,
+\ast
+)
+)
+,\\
+&
+\text{making } 
+\forall 
+\mathit{p}_{
+6
+}
+\,(
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+\mathit{p}_{
+6
+}
+,
+\ast
+)
+\rightarrow
+\neg 
+\mathit{\detokenize{
+member
+}}
+(
+\mathit{p}_{
+6
+}
+,
+\ast
+,
+\Alice
+)
+)
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+undertake
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+undertake
+}}
+(
+Con
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+make_guardian
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+guardian
+}}
+(
+\Bob
+)
+\}
+,\\
+&
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Alice
+)
+\}
+ \qquad (
+\Bob
+ \notin 
+\mathrm{ext}_c(
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -1830,21 +10480,7 @@ c_
  \cup 
 \{
 \mathit{\detokenize{
-has_parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-knows
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
+has_guardian
 }}
 (
 \Alice
@@ -1857,7 +10493,7 @@ friend
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -1890,7 +10526,7 @@ q
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -1920,6 +10556,13 @@ friend
 }}
 (
 \mathit{Carol}
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Bob
 )
  \in c_
 {
@@ -1935,10 +10578,17 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
 )
  \in c_
 {
@@ -1950,15 +10600,15 @@ identity
 }}
 ,
 \mathit{\detokenize{
-person
-}}
-,
-\mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
 )
+,
+\mathit{\detokenize{
+person
+}}
  \in c_
 {
 \mathit{Carol}
@@ -1973,7 +10623,7 @@ person
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -1986,7 +10636,7 @@ q \in
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -1998,7 +10648,7 @@ has_parent
 &
 \text{provided } 
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2014,7 +10664,7 @@ retired
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Alice
@@ -2052,7 +10702,7 @@ c_
  \setminus 
 \{
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2071,12 +10721,22 @@ c_
  \setminus 
 \{
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Alice
 )
 \}
+, \qquad 
+c'_
+{
+\mathit{Carol}
+}
+ := 
+c_
+{
+\mathit{Carol}
+}
 ,\\
 &
 \text{provided } 
@@ -2085,11 +10745,18 @@ identity
 }}
 ,
 \mathit{\detokenize{
+knows
+}}
+(
+\mathit{Carol}
+)
+,
+\mathit{\detokenize{
 person
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2104,7 +10771,14 @@ identity
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
+}}
+(
+\mathit{Carol}
+)
+,
+\mathit{\detokenize{
+has_guardian
 }}
 (
 \Alice
@@ -2113,14 +10787,35 @@ has_parent
 {
 \Bob
 }
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\mathit{Carol}
+}
 ,\\
 &
 \text{guarded by } \{
 \Alice
+,
+\mathit{Carol}
 \}
 \end{align*}
 \iffalse
-end_parent
+end_guardian
 \fi
 \begin{align*}
 &
@@ -2136,7 +10831,7 @@ c_
  \setminus 
 \{
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2149,7 +10844,7 @@ parent
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2171,7 +10866,7 @@ c_
  \setminus 
 \{
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2184,7 +10879,7 @@ parent
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2206,7 +10901,7 @@ c_
  \setminus 
 \{
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Alice
@@ -2219,7 +10914,7 @@ has_parent
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2241,7 +10936,7 @@ c_
  \setminus 
 \{
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Alice
@@ -2254,7 +10949,7 @@ has_parent
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2280,7 +10975,7 @@ c_
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2306,7 +11001,7 @@ c_
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2328,7 +11023,7 @@ q
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2353,7 +11048,7 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2368,14 +11063,14 @@ identity
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
 )
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Alice
@@ -2390,15 +11085,22 @@ identity
 }}
 ,
 \mathit{\detokenize{
-person
+knows
 }}
+(
+\Alice
+)
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
 )
+,
+\mathit{\detokenize{
+person
+}}
  \in c_
 {
 \mathit{Carol}
@@ -2413,7 +11115,7 @@ person
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2426,7 +11128,7 @@ q \in
 \Bob
 [
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \ast
@@ -2441,7 +11143,7 @@ has_parent
 \mathit{Dave}
 \,(
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Bob
@@ -2468,7 +11170,7 @@ person
 )
 \land
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \mathit{Dave}
@@ -2485,7 +11187,7 @@ parent
 \}
 \end{align*}
 \iffalse
-parent_unfriend
+guardian_unfriend
 \fi
 \begin{align*}
 &
@@ -2508,7 +11210,7 @@ friend
 )
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2538,7 +11240,7 @@ friend
 )
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Alice
@@ -2547,6 +11249,16 @@ has_parent
 ) \setminus K_
 {
 \Bob
+}
+, \qquad 
+c'_
+{
+\mathit{Carol}
+}
+ := 
+c_
+{
+\mathit{Carol}
 }
 ,\\
 &
@@ -2612,6 +11324,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+knows
+}}
+(
+\mathit{Carol}
+)
+,
+\mathit{\detokenize{
 person
 }}
 ,
@@ -2623,7 +11342,7 @@ friend
 )
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -2638,6 +11357,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+has_guardian
+}}
+(
+\mathit{Carol}
+)
+,
+\mathit{\detokenize{
 friend
 }}
 (
@@ -2645,7 +11371,7 @@ friend
 )
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Alice
@@ -2654,10 +11380,212 @@ has_parent
 {
 \Bob
 }
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\mathit{Carol}
+}
 ,\\
 &
 \text{guarded by } \{
 \Alice
+,
+\mathit{Carol}
+\}
+\end{align*}
+\iffalse
+allow
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+allowed
+}}
+(
+Act
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+child
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\{
+\mathit{\detokenize{
+retired
+}}
+,
+\mathit{\detokenize{
+allowed
+}}
+(
+Act
+)
+\}
+ \cap c_
+{
+\Alice
+}
+ = \emptyset
+,\\
+&
+\text{guarded by } \{
+\Bob
+\}
+\end{align*}
+\iffalse
+disallow
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \setminus 
+\{
+\mathit{\detokenize{
+allowed
+}}
+(
+Act
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+allowed
+}}
+(
+Act
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{guarded by } \{
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -2724,7 +11652,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -2751,6 +11679,10 @@ identity
 }}
 ,
 \mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
 knows
 }}
 (
@@ -2758,15 +11690,11 @@ knows
 )
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Alice
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \mathit{Carol}
@@ -2845,7 +11773,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -2909,33 +11837,12 @@ person
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 retired
 }}
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Bob
-)
-\}
- \cap c_
-{
-\Alice
-}
- = \emptyset
- \text{ and } 
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
  \notin c_
 {
-\Bob
+\Alice
 }
 ,\\
 &
@@ -2948,7 +11855,7 @@ friend
 \}
 \end{align*}
 \iffalse
-child_end
+judged_end
 \fi
 \begin{align*}
 &
@@ -3065,10 +11972,24 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
-G1
+Alice
+)
+,
+\mathit{\detokenize{
+allowed
+}}
+(
+WardEnd
+)
+,
+\mathit{\detokenize{
+judges_end
+}}
+(
+\Bob
 )
 ,
 \mathit{\detokenize{
@@ -3099,21 +12020,37 @@ friend
 ,\\
 &
 \text{provided } 
+\{
 \mathit{\detokenize{
-has_parent
+retired
+}}
+,
+\mathit{\detokenize{
+has_guardian
 }}
 (
 \Bob
 )
- \notin c_
+\}
+ \cap c_
 {
 \Alice
 }
+ = \emptyset
+ \text{ and } 
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+ \notin c_
+{
+\Bob
+}
 ,\\
 &
-\text{guarded by } \{
-\Alice
-\}
+\text{guarded by } \emptyset
 \end{align*}
 \iffalse
 unfriend
@@ -3261,7 +12198,7 @@ friend
 &
 \text{provided } 
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -3400,7 +12337,7 @@ identity
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -3435,6 +12372,20 @@ friend
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
 ,
 \mathit{\detokenize{
 person
@@ -3447,7 +12398,18 @@ person
 &
 \text{provided } 
 \mathit{\detokenize{
-parent
+has_guardian
+}}
+(
+\Bob
+)
+ \notin c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+guardian
 }}
 (
 \Alice
@@ -3536,7 +12498,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -3555,7 +12517,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Dave}
@@ -3570,6 +12532,10 @@ identity
 }}
 ,
 \mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
 knows
 }}
 (
@@ -3584,15 +12550,11 @@ knows
 )
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Alice
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \mathit{Carol}
@@ -3603,6 +12565,10 @@ identity
 }}
 ,
 \mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
 knows
 }}
 (
@@ -3617,15 +12583,11 @@ knows
 )
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \mathit{Dave}
@@ -3716,7 +12678,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -3742,7 +12704,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Dave}
@@ -3764,6 +12726,13 @@ identity
 }}
 ,
 \mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
 knows
 }}
 (
@@ -3803,7136 +12772,6 @@ person
 {
 \mathit{Dave}
 }
-,\\
-&
-\text{provided } 
-\{
-\mathit{\detokenize{
-retired
-}}
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Bob
-)
-\}
- \cap c_
-{
-\Alice
-}
- = \emptyset
- \text{ and } 
-\{
-\mathit{\detokenize{
-retired
-}}
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \cap c_
-{
-\Bob
-}
- = \emptyset
-,\\
-&
-\text{guarded by } \{
-\Alice
-,
-\Bob
-,
-\mathit{Carol}
-,
-\mathit{Dave}
-\}
-\end{align*}
-\iffalse
-children_of_one_parent_befriend
-\fi
-\begin{align*}
-&
-c'_
-{
-\Alice
-}
- := 
-c_
-{
-\Alice
-}
- \cup 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Bob
-)
-\}
-, \qquad 
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \cup 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-, \qquad 
-c'_
-{
-\mathit{Carol}
-}
- := 
-c_
-{
-\mathit{Carol}
-}
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-\mathit{Carol}
-)
-,
-\mathit{\detokenize{
-knows
-}}
-(
-\Bob
-)
- \in c_
-{
-\Alice
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-\mathit{Carol}
-)
-,
-\mathit{\detokenize{
-knows
-}}
-(
-\Alice
-)
- \in c_
-{
-\Bob
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
- \in c_
-{
-\mathit{Carol}
-}
-,\\
-&
-\text{provided } 
-\{
-\mathit{\detokenize{
-retired
-}}
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Bob
-)
-\}
- \cap c_
-{
-\Alice
-}
- = \emptyset
- \text{ and } 
-\{
-\mathit{\detokenize{
-retired
-}}
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \cap c_
-{
-\Bob
-}
- = \emptyset
-,\\
-&
-\text{guarded by } \{
-\Alice
-,
-\Bob
-,
-\mathit{Carol}
-\}
-\end{align*}
-\iffalse
-retire
-\fi
-\begin{align*}
-&
-c'_
-{
-\Alice
-}
- := 
-(
-c_
-{
-\Alice
-}
- \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-c_
-{
-\Alice
-}
- \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-c_
-{
-\Alice
-}
- \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-c_
-{
-\Alice
-}
- \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-retired
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Alice
-}
- \text{ holds every atom of } c_
-{
-\Alice
-}
- \text{ that matches } 
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
- \text{ or } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-(c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-(c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-(c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-(c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-(c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-(c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-{
-\Bob
-}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{where } K_
-{
-\Bob
-}
- \text{ holds every atom of } c_
-{
-\Bob
-}
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus K_
-q
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-(c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-q
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-(c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-q
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-(c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-q
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus K_
-q
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-(c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-q
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-(c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-q
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-c'_
-q
- := 
-(c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
-\}
-) \setminus K_
-q
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{where } K_
-q
- \text{ holds every atom of } c_
-q
- \text{ that matches } 
-\mathit{\detokenize{
-listed
-}}
-(
-\Alice
-,
-\ast
-)
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
-)
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-\Bob
-)
- \in c_
-{
-\Alice
-}
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
-,
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
- \in c_
-{
-\Bob
-}
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-person
-}}
-,
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
- \in c_
-q
- \qquad (
-q \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
- \in c_
-q
- \qquad (
-q \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-)
- \in c_
-q
- \qquad (
-q \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-friend
-}}
-(
-\ast
-)
-]
-)
-)
-,\\
-&
-\text{provided } 
-\mathit{\detokenize{
-identity
-}}
- \in c_
-q
- \qquad (
-q \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-member
-}}
-(
-\ast
-,
-\ast
-)
-]
-)
-)
 ,\\
 &
 \text{provided } 
@@ -10943,238 +12782,181 @@ retired
 {
 \Alice
 }
-,\\
-&
-\text{provided } 
-\forall 
-\mathit{Carol}
-\,(
+ \text{ and } 
 \mathit{\detokenize{
-has_parent
+retired
 }}
-(
-\Alice
-,
-\mathit{Carol}
-)
-\rightarrow
-\mathit{\detokenize{
-identity
-}}
-(
-\mathit{Carol}
-)
-\land
-\mathit{\detokenize{
-person
-}}
-(
-\mathit{Carol}
-)
-\land
-\mathit{\detokenize{
-parent
-}}
-(
-\mathit{Carol}
-,
-\Alice
-)
-)
-,\\
-&
-\text{provided } 
-\forall 
-\mathit{Dave}
-\,(
-\mathit{\detokenize{
-has_parent
-}}
-(
-\Alice
-,
-\mathit{Dave}
-)
-\rightarrow
-\mathit{\detokenize{
-identity
-}}
-(
-\mathit{Dave}
-)
-\land
-\mathit{\detokenize{
-parent
-}}
-(
-\mathit{Dave}
-,
-\Alice
-)
-)
-,\\
-&
-\text{provided } 
-\forall 
-\mathit{p}_{
-5
+ \notin c_
+{
+\Bob
 }
-\,(
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-,
-\mathit{p}_{
-5
-}
-)
-\rightarrow
-\mathit{\detokenize{
-identity
-}}
-(
-\mathit{p}_{
-5
-}
-)
-\land
-\mathit{\detokenize{
-friend
-}}
-(
-\mathit{p}_{
-5
-}
-,
-\Alice
-)
-)
-,\\
-&
-\text{provided } 
-\forall 
-\mathit{p}_{
-6
-}
-\,(
-\mathit{\detokenize{
-member
-}}
-(
-\Alice
-,
-\ast
-,
-\mathit{p}_{
-6
-}
-)
-\rightarrow
-\mathit{\detokenize{
-identity
-}}
-(
-\mathit{p}_{
-6
-}
-)
-)
-,\\
-&
-\text{making } 
-\forall 
-\mathit{Dave}
-\,(
-\mathit{\detokenize{
-has_parent
-}}
-(
-\Alice
-,
-\mathit{Dave}
-)
-\rightarrow
-\neg 
-\mathit{\detokenize{
-parent
-}}
-(
-\mathit{Dave}
-,
-\Alice
-)
-)
-,\\
-&
-\text{making } 
-\forall 
-\mathit{p}_{
-5
-}
-\,(
-\mathit{\detokenize{
-friend
-}}
-(
-\Alice
-,
-\mathit{p}_{
-5
-}
-)
-\rightarrow
-\neg 
-\mathit{\detokenize{
-friend
-}}
-(
-\mathit{p}_{
-5
-}
-,
-\Alice
-)
-)
-,\\
-&
-\text{making } 
-\forall 
-\mathit{p}_{
-6
-}
-\,(
-\mathit{\detokenize{
-member
-}}
-(
-\Alice
-,
-\ast
-,
-\mathit{p}_{
-6
-}
-)
-\rightarrow
-\neg 
-\mathit{\detokenize{
-listed
-}}
-(
-\mathit{p}_{
-6
-}
-,
-\Alice
-,
-\ast
-)
-)
 ,\\
 &
 \text{guarded by } \{
+\Alice
+,
+\Bob
+,
+\mathit{Carol}
+,
+\mathit{Dave}
+\}
+\end{align*}
+\iffalse
+children_of_one_guardian_befriend
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+friend
+}}
+(
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+\}
+, \qquad 
+c'_
+{
+\mathit{Carol}
+}
+ := 
+c_
+{
+\mathit{Carol}
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+child
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\mathit{Carol}
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Bob
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+child
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\mathit{Carol}
+)
+,
+\mathit{\detokenize{
+knows
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+person
+}}
+ \in c_
+{
+\mathit{Carol}
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+retired
+}}
+ \notin c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+retired
+}}
+ \notin c_
+{
+\Bob
+}
+,\\
+&
+\text{guarded by } \{
+\Alice
+,
 \Bob
 ,
 \mathit{Carol}
@@ -11233,7 +13015,6 @@ friend
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11248,19 +13029,7 @@ friend
 (
 \Alice
 )
-,
-\mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-G1
-)
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
@@ -11328,7 +13097,6 @@ identity
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11345,19 +13113,7 @@ Grupo
 ,
 \Alice
 )
-,
-\mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-G1
-)
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
@@ -11422,7 +13178,6 @@ Grupo
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11439,19 +13194,7 @@ Grupo
 ,
 \Alice
 )
-,
-\mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-G1
-)
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -11555,7 +13298,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \Bob
@@ -11568,6 +13311,13 @@ has_parent
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
 ,
 \mathit{\detokenize{
 person
@@ -11811,7 +13561,6 @@ q \neq
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -11821,24 +13570,12 @@ child
 }}
 ,
 \mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-G1
-)
-,
-\mathit{\detokenize{
 leader
 }}
 (
 Grupo
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -11890,7 +13627,7 @@ retired
 \}
 \end{align*}
 \iffalse
-parent_close
+guardian_close
 \fi
 \begin{align*}
 &
@@ -12186,7 +13923,7 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Alice
@@ -12307,7 +14044,7 @@ friend
 )
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -12316,13 +14053,6 @@ has_parent
 \mathit{\detokenize{
 child
 }}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-G1
-)
  \in c_
 {
 \Alice
@@ -12366,7 +14096,11 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+person
+}}
+,
+\mathit{\detokenize{
+guardian
 }}
 (
 \Alice
@@ -12378,10 +14112,6 @@ friend
 (
 \Bob
 )
-,
-\mathit{\detokenize{
-person
-}}
  \in c_
 {
 \mathit{Carol}
@@ -12389,6 +14119,11 @@ person
 ,\\
 &
 \text{provided } 
+\{
+\mathit{\detokenize{
+person
+}}
+,
 \mathit{\detokenize{
 member
 }}
@@ -12397,10 +14132,12 @@ Grupo
 ,
 \Bob
 )
- \notin c_
+\}
+ \cap c_
 {
 \Alice
 }
+ = \emptyset
 ,\\
 &
 \text{guarded by } \{
@@ -12409,6 +14146,143 @@ Grupo
 \Bob
 ,
 \mathit{Carol}
+\}
+\end{align*}
+\iffalse
+guardian_join
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+member
+}}
+(
+Grupo
+,
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+listed
+}}
+(
+\Alice
+,
+Grupo
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+child
+}}
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+leader
+}}
+(
+Grupo
+)
+,
+\mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Alice
+)
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\{
+\mathit{\detokenize{
+person
+}}
+,
+\mathit{\detokenize{
+member
+}}
+(
+Grupo
+,
+\Bob
+)
+\}
+ \cap c_
+{
+\Alice
+}
+ = \emptyset
+,\\
+&
+\text{guarded by } \{
+\Alice
+,
+\Bob
 \}
 \end{align*}
 \iffalse
@@ -12496,7 +14370,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Dave}
@@ -12522,7 +14396,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -12544,7 +14418,7 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -12577,7 +14451,7 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Alice
@@ -12625,7 +14499,7 @@ Grupo
 \}
 \end{align*}
 \iffalse
-children_of_one_parent_join
+children_of_one_guardian_join
 \fi
 \begin{align*}
 &
@@ -12699,7 +14573,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -12725,7 +14599,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -12747,14 +14621,14 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
 )
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Alice
@@ -12856,7 +14730,7 @@ identity
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -12897,7 +14771,14 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+knows
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+guardian
 }}
 (
 \Alice
@@ -13008,7 +14889,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Dave}
@@ -13034,7 +14915,7 @@ child
 }}
 ,
 \mathit{\detokenize{
-has_parent
+has_guardian
 }}
 (
 \mathit{Carol}
@@ -13056,7 +14937,7 @@ identity
 }}
 ,
 \mathit{\detokenize{
-parent
+guardian
 }}
 (
 \Bob
@@ -13080,6 +14961,13 @@ person
 \mathit{\detokenize{
 identity
 }}
+,
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
 ,
 \mathit{\detokenize{
 person
@@ -13172,7 +15060,6 @@ Grupo
 ,\\
 &
 \text{provided } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -13182,17 +15069,6 @@ child
 }}
 ,
 \mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-G1
-)
-,
-\mathit{\detokenize{
 member
 }}
 (
@@ -13200,8 +15076,7 @@ Grupo
 ,
 \Bob
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Alice
 }
@@ -13304,7 +15179,6 @@ Grupo
 \Alice
 }
  \text{ and } 
-\{
 \mathit{\detokenize{
 identity
 }}
@@ -13321,17 +15195,6 @@ child
 }}
 ,
 \mathit{\detokenize{
-child
-}}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-G1
-)
-,
-\mathit{\detokenize{
 listed
 }}
 (
@@ -13339,8 +15202,7 @@ listed
 ,
 Grupo
 )
-\}
- \subseteq c_
+ \in c_
 {
 \Bob
 }
@@ -13361,7 +15223,7 @@ retired
 \}
 \end{align*}
 \iffalse
-of_age
+child_end
 \fi
 \begin{align*}
 &
@@ -13370,7 +15232,6 @@ c'_
 \Alice
 }
  := 
-(
 (c_
 {
 \Alice
@@ -13378,38 +15239,39 @@ c'_
  \setminus 
 \{
 \mathit{\detokenize{
-child
+friend
 }}
+(
+\Bob
+)
 \}
 ) \setminus K_
 {
 \Alice
 }
-) \cup 
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+(c_
+{
+\Bob
+}
+ \setminus 
 \{
 \mathit{\detokenize{
-of_age
-}}
-,
-\mathit{\detokenize{
-person
-}}
-\}
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
+friend
 }}
 (
-\ast
+\Alice
 )
-]
-)
-)
+\}
+) \setminus K_
+{
+\Bob
+}
 ,\\
 &
 \text{where } K_
@@ -13422,209 +15284,49 @@ has_parent
 }
  \text{ that matches } 
 \mathit{\detokenize{
-has_parent
+member
 }}
 (
 \ast
-)
- \qquad (
-\Alice
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Alice
-}
- := 
-(
-(c_
-{
-\Alice
-}
- \setminus 
-\{
-\mathit{\detokenize{
-child
-}}
 ,
+\Bob
+)
+ \text{ or } 
 \mathit{\detokenize{
-parent
+listed
 }}
 (
-\Alice
-)
-\}
-) \setminus K_
-{
-\Alice
-}
-) \cup 
-\{
-\mathit{\detokenize{
-of_age
-}}
+\Bob
 ,
-\mathit{\detokenize{
-person
-}}
-\}
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
 \ast
-)
-]
-)
 )
 ,\\
 &
 \text{where } K_
 {
-\Alice
+\Bob
 }
  \text{ holds every atom of } c_
 {
-\Alice
+\Bob
 }
  \text{ that matches } 
 \mathit{\detokenize{
-has_parent
+member
 }}
 (
 \ast
+,
+\Alice
 )
- \qquad (
-\Alice
- \in 
-\mathrm{ext}_c(
-\Alice
-[
+ \text{ or } 
 \mathit{\detokenize{
-has_parent
+listed
 }}
 (
+\Alice
+,
 \ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \qquad (
-\Bob
- \notin 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-{
-\Bob
-}
- := 
-c_
-{
-\Bob
-}
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
- \qquad (
-\Bob
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-)
-,\\
-&
-c'_
-q
- := 
-c_
-q
- \setminus 
-\{
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
-\}
- \qquad (
-q
- \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-,\ 
-q \neq 
-\Alice
-,\ 
-q \neq 
-\Bob
 )
 ,\\
 &
@@ -13632,17 +15334,17 @@ q \neq
 \mathit{\detokenize{
 identity
 }}
-,
-\mathit{\detokenize{
-has_parent
-}}
-(
-Bob
-)
 ,
 \mathit{\detokenize{
 child
 }}
+,
+\mathit{\detokenize{
+friend
+}}
+(
+\Bob
+)
  \in c_
 {
 \Alice
@@ -13653,59 +15355,249 @@ identity
 }}
 ,
 \mathit{\detokenize{
-creator
+friend
 }}
 (
 \Alice
 )
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\{
+\mathit{\detokenize{
+retired
+}}
 ,
 \mathit{\detokenize{
-person
+has_guardian
+}}
+(
+\Bob
+)
+\}
+ \cap c_
+{
+\Alice
+}
+ = \emptyset
+ \text{ and } 
+\mathit{\detokenize{
+guardian
+}}
+(
+\Alice
+)
+ \notin c_
+{
+\Bob
+}
+,\\
+&
+\text{guarded by } \{
+\Alice
+\}
+\end{align*}
+\iffalse
+introduce_friend
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+made_known
+}}
+(
+Dave
+,
+\Bob
+)
+\}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+child
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+friend
+}}
+(
+Dave
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
 }}
  \in c_
 {
 \Bob
 }
- \text{ and } 
-\mathit{\detokenize{
-identity
-}}
-,
-\mathit{\detokenize{
-parent
-}}
-(
-\Alice
-)
- \in c_
-q
- \qquad (
-q \in 
-\mathrm{ext}_c(
-\Alice
-[
-\mathit{\detokenize{
-has_parent
-}}
-(
-\ast
-)
-]
-)
-)
 ,\\
 &
 \text{provided } 
 \mathit{\detokenize{
-of_age
+made_known
 }}
+(
+Dave
+,
+\Bob
+)
  \notin c_
 {
 \Alice
 }
 ,\\
 &
-\text{guarded by } \{
+\text{guarded by } \emptyset
+\end{align*}
+\iffalse
+introduce_leader
+\fi
+\begin{align*}
+&
+c'_
+{
+\Alice
+}
+ := 
+c_
+{
+\Alice
+}
+ \cup 
+\{
+\mathit{\detokenize{
+made_known
+}}
+(
+Dave
+,
 \Bob
+)
 \}
+, \qquad 
+c'_
+{
+\Bob
+}
+ := 
+c_
+{
+\Bob
+}
+ \cup 
+\{
+\mathit{\detokenize{
+knows
+}}
+(
+Dave
+)
+\}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+identity
+}}
+,
+\mathit{\detokenize{
+child
+}}
+,
+\mathit{\detokenize{
+has_guardian
+}}
+(
+\Bob
+)
+,
+\mathit{\detokenize{
+member
+}}
+(
+Grupo
+,
+Dave
+)
+ \in c_
+{
+\Alice
+}
+ \text{ and } 
+\mathit{\detokenize{
+identity
+}}
+ \in c_
+{
+\Bob
+}
+,\\
+&
+\text{provided } 
+\mathit{\detokenize{
+made_known
+}}
+(
+Dave
+,
+\Bob
+)
+ \notin c_
+{
+\Alice
+}
+,\\
+&
+\text{guarded by } \emptyset
 \end{align*}

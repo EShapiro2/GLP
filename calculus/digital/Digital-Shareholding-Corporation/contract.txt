@@ -1,0 +1,2 @@
+Digital Shareholding Corporation
+Digital Shareholding Corporation inherits Shareholding Corporation, and inherits from Digital Corporation and Digital Shares.

@@ -1,0 +1,2 @@
+Digital Warded Signing
+Digital Warded Signing inherits Warded Signing, and inherits from Digital Guardians and Digital Signing.

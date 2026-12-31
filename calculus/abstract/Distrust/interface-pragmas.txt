@@ -1,0 +1,6 @@
+Distrust
+Interface pragmas.
+Look: 👎, social
+Distrusted: Alice has declared distrust of Carol.
+Distrust: Alice [Distrust] [Distrust friend]
+Cease: Alice [Cease]

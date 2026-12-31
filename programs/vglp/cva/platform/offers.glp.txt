@@ -1,0 +1,98 @@
+
+%% ============================================================================
+%% What the persons of a test may request, as a table (a test of the program of an agent).
+%% ============================================================================
+%% offers(Set, Recipients) prints, for each act with a guard and each guard of it that the act does not create, the shape of the act with the guard as its agent, what each other variable of the act is, and the literals that give values; and the constants of the contracts.
+%% --- The slots --------------------------------------------------------------
+%% A variable is an agent that the act creates, another agent, the value of a functional computable atom, a number of a counted atom, or a value.
+procedure slots(XNames?, Integer?, XNames?, XNames?, XNames?, XNames?, XTerms).
+slots([], _, _, _, _, _, []).
+slots([X|Xs], K, Cr, Av, Fd, Nb, [fn(F?, [con(K?)])|Ss?]) :- ground(X?), integer(K?), ground(Cr?), ground(Av?), ground(Fd?), ground(Nb?) |
+    n_in(X?, Cr?, A), n_in(X?, Av?, B), n_in(X?, Fd?, C), n_in(X?, Nb?, D), slot_name(A?, B?, C?, D?, F), K1 := K? + 1, slots(Xs?, K1?, Cr?, Av?, Fd?, Nb?, Ss).
+procedure slot_name(XB?, XB?, XB?, XB?, Constant).
+slot_name(yes, _, _, _, new).
+slot_name(no, yes, _, _, other).
+slot_name(no, no, yes, _, found).
+slot_name(no, no, no, yes, number).
+slot_name(no, no, no, no, value).
+%% The variables that are the number of a counted atom.
+procedure numbers_in(XLits?, XDecls?, XNames?, XNames).
+numbers_in([], _, Xs, Xs?).
+numbers_in([L|Ls], Ds, X0, Xs?) :- ground(L?), ground(Ds?) | l_pred(L?, P), kind_of(P?, Ds?, K), l_args(L?, Ts), last_apart(Ts?, _, T), number_1(K?, T?, X0?, X1), numbers_in(Ls?, Ds?, X1?, Xs).
+procedure number_1(XKind?, XTerm?, XNames?, XNames).
+number_1(counted, T, Xs, Ys?) :- t_vars(T?, Xs?, Ys).
+number_1(_, _, Xs, Xs?) :- otherwise | true.
+%% The literals of functional computable atoms, and the variables that they give.
+procedure with_values(XLits?, XDecls?, XLits, XNames).
+with_values([], _, [], []).
+with_values([pos(at(X, P, Ts))|Ls], Ds, Ms?, Xs?) :- ground(P?), ground(Ds?), ground(Ts?) |
+    kind_of(P?, Ds?, K), last_apart(Ts?, _, T), with_values(Ls?, Ds?, M1, X1), with_value_1(K?, pos(at(X?, P?, Ts?)), T?, M1?, X1?, Ms, Xs).
+with_values([_|Ls], Ds, Ms?, Xs?) :- otherwise | with_values(Ls?, Ds?, Ms, Xs).
+procedure with_value_1(XKind?, XLit?, XTerm?, XLits?, XNames?, XLits, XNames).
+with_value_1(with_value, L, T, Ls, Xs, [L?|Ls?], Ys?) :- t_vars(T?, Xs?, Ys).
+with_value_1(_, _, _, Ls, Xs, Ls?, Xs?) :- otherwise | true.
+%% --- The offers -------------------------------------------------------------
+procedure offers_of(PActs?, XSups?, XDecls?, XTerms).
+offers_of([], _, _, []).
+offers_of([pact(F, Xs, act(N, G, H, B, Q, _, Cr, Av, Vs, _, _, _, _, _, _, _, _))|As], Us, Ds, Os?) :- ground(Us?), ground(Ds?), ground(Cr?), ground(N?), ground(G?), ground(Q?) |
+    n_minus(Q?, Cr?, Ys), is_implied(N?, G?, Im), offers_by(Ys?, Im?, F?, Xs?, G?, H?, B?, Q?, Cr?, Av?, Vs?, Us?, Ds?, O1?, Os), offers_of(As?, Us?, Ds?, O1).
+%% Whether the act is the implied undertaking of a contract.
+procedure is_implied(Constant?, Constant?, XB).
+is_implied(N, G, B?) :- string(G?) | string_concat([G?, '_0'], M), n_equal(N?, M?, B).
+is_implied(_, _, no) :- otherwise | true.
+procedure n_equal(Constant?, Constant?, XB).
+n_equal(X, Y, yes) :- X? =?= Y? | true.
+n_equal(_, _, no) :- otherwise | true.
+procedure offers_by(XNames?, XB?, Constant?, XTerms?, Constant?, XLits?, XLits?, XNames?, XNames?, XNames?, XNames?, XSups?, XDecls?, XTerms?, XTerms).
+offers_by([], _, _, _, _, _, _, _, _, _, _, _, _, Os, Os?).
+offers_by([Y|Ys], Im, F, Xs, G, H, B, Q, Cr, Av, Vs, Us, Ds, O0, [fn(offer, [con(Im?), fn(list, Ss?), fn(S?, Ts?), fn(list, Ls?)])|Os?]) :-
+    ground(Y?), ground(Im?), ground(F?), ground(Xs?), ground(G?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Av?), ground(Vs?), ground(Us?), ground(Ds?) |
+    conditions(Y?, G?, H?, B?, Q?, Cr?, Us?, C), n_minus(Vs?, [Y?], N0), names_two(N0?, N1, N2), names_two(N2?, N3b, N4), names_two(N3b?, N3, N3a), with_values(B?, Ds?, Wl, Fd), numbers_in(B?, Ds?, [], X0), numbers_in(H?, Ds?, X0?, Nb), slots(N1?, 1, Cr?, Av?, Fd?, Nb?, Ss),
+    l_apart(C?, Ds?, C1), ls_joined(C1?, Wl?, C2), lits(C2?, N3?, Ds?, L0), n_both(Av?, Vs?, Dv), pairs_apart(Dv?, N3a?, L0a), ts_app(L0?, L0a?, L1), shape_name(F?, S), patterns(Xs?, N4?, T1), s_terms(T1?, [b(var(Y?), var('M_'))], Ts), s_terms(L1?, [b(var(Y?), var('M_'))], Ls),
+    offers_by(Ys?, Im?, F?, Xs?, G?, H?, B?, Q?, Cr?, Av?, Vs?, Us?, Ds?, O0?, Os).
+%% The literals of the conditions that give values by the local state.
+procedure l_apart(XLits?, XDecls?, XLits).
+l_apart([], _, []).
+l_apart([pos(at(X, P, Ts))|Ls], Ds, Ms?) :- P? =?\= person, ground(Ds?), ground(P?) | kind_of(P?, Ds?, K), l_apart(Ls?, Ds?, M1), l_apart_1(K?, pos(at(X?, P?, Ts?)), M1?, Ms).
+l_apart([_|Ls], Ds, Ms?) :- otherwise | l_apart(Ls?, Ds?, Ms).
+procedure l_apart_1(XKind?, XLit?, XLits?, XLits).
+l_apart_1(computed, _, Ls, Ls?).
+l_apart_1(with_value, _, Ls, Ls?).
+l_apart_1(is_derived, _, Ls, Ls?).
+l_apart_1(_, L, Ls, [L?|Ls?]) :- otherwise | true.
+procedure ls_joined(XLits?, XLits?, XLits).
+ls_joined([], Ms, Ms?).
+ls_joined([L|Ls], Ms, [L?|Ns?]) :- ls_joined(Ls?, Ms?, Ns).
+%% --- The constants ----------------------------------------------------------
+procedure consts_acts(PActs?, XNames?, XNames).
+consts_acts([], Cs, Cs?).
+consts_acts([pact(_, _, act(_, _, H, B, _, _, _, _, _, _, _, _, _, _, _, _, _))|As], C0, Cs?) :- consts_lits(H?, C0?, C1), consts_lits(B?, C1?, C2), consts_acts(As?, C2?, Cs).
+procedure consts_lits(XLits?, XNames?, XNames).
+consts_lits([], Cs, Cs?).
+consts_lits([L|Ls], C0, Cs?) :- l_args(L?, Ts), consts_terms(Ts?, C0?, C1), consts_lits(Ls?, C1?, Cs).
+procedure consts_terms(XTerms?, XNames?, XNames).
+consts_terms([], Cs, Cs?).
+consts_terms([con(C)|Ts], C0, Cs?) :- ground(C?), ground(C0?) | n_in(C?, C0?, A), consts_1(A?, C?, C0?, C1), consts_terms(Ts?, C1?, Cs).
+consts_terms([fn(_, Us)|Ts], C0, Cs?) :- consts_terms(Us?, C0?, C1), consts_terms(Ts?, C1?, Cs).
+consts_terms([_|Ts], C0, Cs?) :- otherwise | consts_terms(Ts?, C0?, Cs).
+procedure consts_1(XB?, Constant?, XNames?, XNames).
+consts_1(yes, _, Cs, Cs?).
+consts_1(no, C, Cs, [C?|Cs?]).
+procedure cons_of(XNames?, XTerms).
+cons_of([], []).
+cons_of([C|Cs], [con(C?)|Ts?]) :- cons_of(Cs?, Ts).
+
+%% The name of an act, for the count of the acts.
+procedure act_names(PActs?, PItems).
+act_names([], []).
+act_names([pact(F, Xs, _)|As], [clause(named_act, [in(fn(F0?, Xs?)), out(con(F1?))], [], [])|Is?]) :- string_two(F?, F0, F1), act_names(As?, Is).
+
+exported procedure offers(XSet?, XRecs?, XSays?).
+offers(set(Ds, Cs), Rc, _) :- ground(Ds?), ground(Cs?) | own_decls(Ds?, D0), alone(D0?, D1), sups(Cs?, Us), offers_1(D1?, Cs?, Us?, Rc?, Is), p_items(Is?, Ss), send_to_user(Ss?).
+procedure offers_1(XDecls?, XContracts?, XSups?, XRecs?, PItems).
+offers_1(Ds, Cs, Us, Rc, Is?) :- ground(Ds?), ground(Us?) | acts_of(Cs?, Us?, Rc?, Ds?, As, _), offers_2(As?, Us?, Ds?, Is).
+procedure offers_2(XActs?, XSups?, XDecls?, PItems).
+offers_2(As, Us, Ds, Is?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), named_acts(Bs?, Ps), offers_3(Ps?, Us?, Ds?, Is).
+procedure offers_3(PActs?, XSups?, XDecls?, PItems).
+offers_3(As, Us, Ds, [heading('What a person of a test may request.'), declared(constants, [out(var('Values'))]), clause(constants, [out(fn(list, Ts?))], [], []), declared(offers, [in(var('Agent')), out(var('Offers'))]), clause(offers, [in(var('M_')), out(fn(list, Os?))], [], []), declared(named_act, [in(var('Act')), out(var('Constant'))])|Ns?]) :- ground(As?) |
+    act_names(As?, Ns), consts_acts(As?, [], Cs), cons_of(Cs?, Ts), offers_of(As?, Us?, Ds?, Os).

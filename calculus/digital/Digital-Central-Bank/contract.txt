@@ -1,0 +1,2 @@
+Digital Central Bank
+Digital Central Bank inherits Central Bank, and inherits from Digital Bank.

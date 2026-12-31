@@ -1,0 +1,6 @@
+Digital Signing
+Interface pragmas.
+Look: ✍️, identity
+Items: Alice holds the item Item with the signatures Chain.
+Sign: Alice [Sign] <text>
+Forward: Alice [Forward]

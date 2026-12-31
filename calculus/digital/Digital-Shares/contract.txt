@@ -1,0 +1,2 @@
+Digital Shares
+Digital Shares inherits Shares, and inherits from Digital Financial Organisation.

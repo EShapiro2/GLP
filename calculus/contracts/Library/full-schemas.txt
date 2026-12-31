@@ -9,7 +9,7 @@ Knowledge:2 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), p
 Knowledge:3 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
 Library:1 ◆ Shelve: shelved(Alice,Tome), shelf(Alice,Tome) <- ~shelved(Alice,Tome) guarded by Alice.
 Library:1 ◆ | Tome is a thing of Alice's own.
-Library:2 ■ Lend: ~shelf(Alice,Tome), borrowed(Bob,Tome,Alice,Day) <- knows(Alice,Bob), knows(Bob,Alice), today(Alice,Today), gt(Day,Today), shelf(Alice,Tome) guarded by Alice, Bob.
+Library:2 ■ Lend: ~shelf(Alice,Tome), borrowed(Bob,Tome,Alice,Day) <- knows(Alice,Bob), knows(Bob,Alice), today(Alice,Today), today(Bob,Today), gt(Day,Today), shelf(Alice,Tome) guarded by Alice, Bob.
 Library:3 ■ Return: ~borrowed(Bob,Tome,Alice,Day), shelf(Alice,Tome) <- borrowed(Bob,Tome,Alice,Day) guarded by Bob.
 Library:4 ○ | On time.
 Library:4 ○ | Bob will return a borrowed thing by the agreed day.

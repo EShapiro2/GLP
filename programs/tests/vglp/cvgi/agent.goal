@@ -1,0 +1,9 @@
+test_put_up(no, Before).
+test_put_up(yes, After).
+test_greetings(no, First).
+test_greetings(yes, Second).
+test_times(Times).
+test_refused(Refused).
+test_late_no(no, RefusedFirst, AskedFirst).
+test_late_no(yes, RefusedLate, AskedLate).
+test_late_yes(WillingLate).

@@ -3,25 +3,34 @@
 % Paper: GRH, Grassroots Ride-Hailing, in preparation
 % Restricts: GDO, Grassroots Directed Overlay, GRH's (programs/lbm), in the terms of the Calculus: each of its clauses is a clause of GDO with a condition added; Alice's app proposes the act whenever the condition holds, which is the realisation's.
 % Defines: a person's location, d and e.
-% Last changed: 2026-11-15, by GRH #3: adopted from the Calculus (branch Calculus of GLP, calculus/GDO-LB; calculus/MIGRATION.md, Udi confirming it, 2026-11-15), the definitions on their line before the names, d and e parameters of GDO-LB, the clauses titled as GDO's, and the Logic pragmas after them.  2026-11-06, written by GRH #1 Cowork from the Location-Based, Bounded Out-Degree Instance that GDO's box held, renamed GDO-LB, Location-Based GDO, since it restricts GDO (Udi, 2026-11-06), and, Udi's text with "only if" for "taken iff", so that it restricts GDO (Udi, to GRH #1).
+% Last changed: 2026-12-30, by GRH T5: Udi approved "and Place" in the first line, the two sentences on the location, and clause 4 (Papers Grassroots, 2026-12-30 06:39 UTC, "yes", to the item at GRH 0d6b1d2).  2026-12-30, by GRH T5: the Logic pragmas are those of GLP branch spheres at 9c1489d8c, with "x points to more than d persons" in place of the bound (Calculus T32, 2026-12-30 03:55 UTC).  2026-12-29, by GRH T5: the Logic pragmas are those of GLP branch spheres at 5480223f0, calculus/abstract/Local-Overlay, in which each phrase begins with its agent (Calculus T32, 2026-12-29 17:34 UTC).  Before it: 2026-11-15, by GRH #3: adopted from the Calculus (branch Calculus of GLP, calculus/GDO-LB; calculus/MIGRATION.md, Udi confirming it, 2026-11-15), the definitions on their line before the names, d and e parameters of GDO-LB, the clauses titled as GDO's, and the Logic pragmas after them.  2026-11-06, written by GRH #1 Cowork from the Location-Based, Bounded Out-Degree Instance that GDO's box held, renamed GDO-LB, Location-Based GDO, since it restricts GDO (Udi, 2026-11-06), and, Udi's text with "only if" for "taken iff", so that it restricts GDO (Udi, to GRH #1).
 % Schemas: GDO-LB.glp beside this file, the full schemas, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 % Pragmas: the Interface pragmas are GDO's, GDO-LB having GDO's acts; it writes GDO's tab.
 Local Overlay
-Local Overlay inherits from Overlay.
-A person has a *location*. d > 0, an integer, and e > 0 are numbers.
+Local Overlay inherits from Overlay and Place.
+The *location* of a person is the place where the person is. For Alice, the location of another person is the last that the person sent her. d > 0, an integer, and e > 0 are numbers.
 Alice, Bob and Carol are persons.
 1. ■ Point friend: Overlay:1, only if either Alice points to fewer than d persons and Bob is closest to Alice among all of Alice's unpointed friends, or Bob is closer to Alice by more than e than some person pointed to by Alice.
 2. ■ Point transitive: Overlay:2, only if Carol is closer to Alice by more than e than some person pointed to by Alice.
 3. ■ Unpoint: Overlay:3, only if Alice points to more than d persons, with Bob furthest from Alice among them.
+4. ■ Share location. Share: Alice may share her location with Bob, whom she knows. Send location: While she shares it, she may send it to Bob. Stop sharing: Alice may stop sharing it.
 Logic pragmas
-Local Overlay weakens Overlay.
-A person has a *location*. d > 0, an integer, and e > 0 are numbers.
-Alice, Bob and Carol are persons.
+Local Overlay inherits from Overlay and Place.
+The *location* of a person is the place where the person is. For Alice, the location of another person is the last that the person sent her. d > 0, an integer, and e > 0 are numbers.
+Alice, Bob and Carol are persons, Here a place.
 1. ■ Point friend: Overlay:1, only if either Alice points to fewer than d persons and Bob is closest to Alice among all of Alice's unpointed friends, or Bob is closer to Alice by more than e than some person pointed to by Alice.
-2. ■ Point transitive: Overlay:2, only if Carol is closer to Alice by more than e than some person pointed to by Alice.
-3. ■ Unpoint: Overlay:3, only if the bound is d, Alice points to more than d persons and Bob is furthest from Alice among the persons Alice points to.
+2. ■ Point transitive: Overlay:2, only if Alice sees that Carol is closer to Alice by more than e than some person pointed to by Alice.
+3. ■ Unpoint: Overlay:3, only if Alice points to more than d persons and Alice sees that Bob is furthest from Alice among the persons Alice points to.
+4. ■ Share location. Share: Alice may share her location with Bob, provided Alice knows Bob. Send location: Alice may send Bob her location Here, provided Alice shares her location with Bob and Alice is at the place Here since any. Stop sharing: Alice may stop sharing her location with Bob.
 Logic pragmas.
-Vocabulary: the bound is n, for x = bound(x,n); either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x = may_point_friend(x,y); y is closer to x by more than e than some person pointed to by x = closer(x,y); y is furthest from x among the persons x points to = furthest(x,y).
-Environment: the bound is n, for x; either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x; y is closer to x by more than e than some person pointed to by x; y is furthest from x among the persons x points to.
+Vocabulary: x points to more than d persons = over_bound(x); either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x = may_point_friend(x,y); x sees that y is closer to x by more than e than some person pointed to by x = closer(x,y); x sees that y is furthest from x among the persons x points to = furthest(x,y); x shares x's location with y = shares_location(x,y); y has x at the place p = located(y,x,p).
+After x shares x's location with y, which requires that x does not share x's location with y: x shares x's location with y.
+After x sends y x's location p, which requires that y does not have x at the place p: no longer y has x at the place any and y has x at the place p.
+After x stops sharing x's location with y: no longer x shares x's location with y.
+Computable: x points to more than d persons; either x points to fewer than d persons and y is closest to x among all of x's unpointed friends, or y is closer to x by more than e than some person pointed to by x; x sees that y is closer to x by more than e than some person pointed to by x; x sees that y is furthest from x among the persons x points to.
 Interface pragmas
+Look: 🧭, network
 Pointing: the persons Alice points to.
+Share location: Alice [Share] [Stop sharing]
+Implementation pragmas
+Send location: Alice stands on [Share] until [Stop sharing].

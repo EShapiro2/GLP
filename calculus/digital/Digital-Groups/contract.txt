@@ -1,0 +1,2 @@
+Digital Groups
+Digital Groups inherits Groups, and inherits from Digital Friendship.

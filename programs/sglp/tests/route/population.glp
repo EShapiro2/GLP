@@ -35,7 +35,7 @@ asks([]).
 %% screen(A?, O?, Mon?, Log?): each element of the program's output O to the
 %% person of agent A logged as output, at the monitor's time.
 procedure(X) screen(Integer?, Stream(X)?, MutualRef?, MutualRef?).
-screen(A, [E|O], Mon, Log) :- ground(E?) |
+screen(A, [E|O], Mon, Log) :- integer(A?), ground(E?) |
     stream_append(time(Time), Mon?, _),
     stream_append(entry(Time?, A?, output, E?), Log?, _),
     screen(A?, O?, Mon?, Log?).

@@ -45,6 +45,17 @@ class Parser {
 
   Parser(this.tokens, {this.vglp = false});
 
+  /// The one term that the tokens are, from the first to the last; a
+  /// [CompileError] where anything follows it.
+  Term parseWholeTerm() {
+    final term = _parseTerm();
+    if (!_isAtEnd()) {
+      throw CompileError('Expected the end of the text after the term',
+          _peek().line, _peek().column, phase: 'parser');
+    }
+    return term;
+  }
+
   /// Parse tokens into a Module AST (includes declarations)
   Module parseModule() {
     final directives = _parseDirectives();
@@ -271,7 +282,7 @@ class Parser {
   /// contiguous with no earlier group of its signature.
   void _addProcedure(_ModuleItems items, Procedure proc) {
     final sig = '${proc.name}/${proc.arity}';
-    var declaredVolitional = false;
+    ProcDecl? declaredVolitional;
 
     // Check if this matches pending declaration
     final pending = items.pendingProcDecl;
@@ -280,7 +291,7 @@ class Parser {
       if (sig == pendingSig) {
         // This clause matches the pending declaration - good
         items.pendingProcDecl = null;
-        declaredVolitional = items.pendingVolitional;
+        if (items.pendingVolitional) declaredVolitional = pending;
       } else if (builtinProcedures.contains(pendingSig)) {
         // Pending was a builtin (no clauses needed) - clear it
         items.pendingProcDecl = null;
@@ -313,15 +324,37 @@ class Parser {
     items.procedures.add(proc);
   }
 
-  /// The clauses of [proc] against its declaration, [volitional] where it is
+  /// The clauses of [proc] against its declaration, [declaration] where it is
   /// `procedure (T)*p(T1, ..., Tn).` (vGLP, Definition "Guarded Clause,
   /// Volitional Procedure, ..."): "a clause of it has the form
   /// `(A)*p(S1, ..., Sn) :- G | B`", so there every clause is written so; and
   /// a clause written so is of a procedure declared so, which "is declared
   /// `procedure (T)*p(T1, ..., Tn).`", T the type of A, so elsewhere none is.
-  void _checkInteractiveTerms(Procedure proc, bool volitional) {
+  ///
+  /// Where T is in reader mode it is an interactive type, and A is "possibly a
+  /// variable but not the anonymous variable": `_`, `_?`, `_Name` and `_Name?`
+  /// are refused, an anonymous variable being any variable whose name begins
+  /// with `_` (GLP-Spec, Remark "Anonymous Variables").  Where T is in writer
+  /// mode it may be an answer type, and A any term of type T (IVMAT, Section
+  /// 7, Definition "Volitional Procedure, Clause of a Volitional Procedure"):
+  /// whether it is one is told by the definition of T, which the compilation
+  /// reads (canonical.dart, `_checkNoAnonymousTerm`).
+  void _checkInteractiveTerms(Procedure proc, ProcDecl? declaration) {
+    final volitional = declaration != null;
     final n = proc.arity - 1;
     for (final c in proc.clauses) {
+      final term = c.interactiveTerm;
+      if (declaration != null &&
+          declaration.isInputArg(n) &&
+          (term is UnderscoreTerm ||
+              (term is VarTerm && term.name.startsWith('_')))) {
+        throw CompileError(
+          'The interactive term "$term" is the anonymous variable: "the '
+          'interactive term A is a term of type T, possibly a variable but not '
+          'the anonymous variable" (vGLP, Definition "Guarded Clause, '
+          'Volitional Procedure, ..."; GLP-Spec, Remark "Anonymous Variables")',
+          term!.line, term.column, phase: 'parser');
+      }
       if (volitional && c.interactiveTerm == null) {
         throw CompileError(
           'A clause of the volitional procedure ${proc.name}/$n is written '
@@ -557,10 +590,8 @@ class Parser {
   /// Parse the interactive term `(A)*` of a clause of a volitional procedure
   /// if one precedes the head, in a .vglp source; null where the clause is
   /// ordinary (vGLP, Definition "Guarded Clause, Volitional Procedure, ...").
-  /// "The interactive term A is a term of type T, possibly a variable but not
-  /// the anonymous variable": `_`, `_?`, `_Name` and `_Name?` are refused, an
-  /// anonymous variable being any variable whose name begins with `_`
-  /// (GLP-Spec, Remark "Anonymous Variables").
+  /// A clause of its own declaration is checked for an anonymous variable in
+  /// its place ([_checkInteractiveTerms]).
   Term? _parseInteractiveTermOpt() {
     if (!vglp || !_check(TokenType.LPAREN)) return null;
     final open = _advance();
@@ -576,15 +607,6 @@ class Parser {
     _consume(TokenType.STAR,
         'Expected "*" after the interactive term: a clause of a volitional '
         'procedure is written "(A)*p(S1, ..., Sn) :- G | B"');
-    if (term is UnderscoreTerm ||
-        (term is VarTerm && term.name.startsWith('_'))) {
-      throw CompileError(
-        'The interactive term "$term" is the anonymous variable: "the '
-        'interactive term A is a term of type T, possibly a variable but not '
-        'the anonymous variable" (vGLP, Definition "Guarded Clause, '
-        'Volitional Procedure, ..."; GLP-Spec, Remark "Anonymous Variables")',
-        term.line, term.column, phase: 'parser');
-    }
     if (!_check(TokenType.ATOM) && !_check(TokenType.PROCEDURE)) {
       throw CompileError(
         'Expected the volitional procedure\'s name after "(A)*"',

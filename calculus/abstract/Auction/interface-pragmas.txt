@@ -1,0 +1,11 @@
+Auction
+Interface pragmas.
+Look: 🔨, network
+Rides: Alice rides with Bob on Trip since Then.
+Call: Alice [Call] <ride>
+Bid: Bob [Bid] <bid>
+Award: Alice [Award] [Close]
+Arrive: Alice [Arrive]
+  Bob [Driver arrive]
+Cancel: Alice [Cancel]
+Withdraw: Alice [Withdraw]

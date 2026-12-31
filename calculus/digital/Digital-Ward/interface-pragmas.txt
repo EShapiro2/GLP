@@ -1,0 +1,7 @@
+Digital Ward
+Interface pragmas.
+Look: 🧸, care
+Wards: Alice is a guardian of Wendy.
+Create: Alice [Create] <name>
+Retire: Alice [Retire]
+Undertake: Alice [Undertake] <contract>
