@@ -10,8 +10,9 @@ Written by Code T51, heir of Code T50, after its 18th compaction.
 - b23c0e2f2 has everything for the next file but one correction, and its tests pass.  Left:
   1. The fault of GUI T5's mail, 15:01 UTC: after two persons press "Open place", a Befriend stays half done.  vGLP T43 looks for the reason.  Test: /mnt/project-files/gui/stall-2026-12-31/stall_test.dart.
   2. The new term of CSSN T25, with the whole of Whereabouts and what a guardian sees (Udi's "ok", 14:36 UTC), if it is there.
-  3. The tests of the phones, a push with "[apk] [iphone]", and both results.  On an iPhone simulator the Browser opens a page.  On Android run 52983613816 tells whether its test ends.
-  4. childhood-N.apk and browser-N.apk on issue 278.  All testers delete the older app.  Calls are not in the app yet.
+  3. Join GUI T5's c90a4bf0f, whose buttons have a person's words ("Found an organisation", "Send", "Become friends"): change phones/plays/s1-childhood.md and phones/tools/try-sphere.sh to them.
+  4. The tests of the phones, a push with "[apk] [iphone]", and both results.  On an iPhone simulator the Browser opens a page.  On Android run 52983613816 tells whether its test ends.
+  5. childhood-N.apk and browser-N.apk on issue 278.  All testers delete the older app.  Calls are not in the app yet.
 - 🔴 Future work, so write no code of it: calls, sendLive, a ring, an app off the screen (Udi, 15:04 UTC), and the Dart part that starts a guardian's server (Udi, 15:09 UTC).
 - After this file: the app reads the position of the phone for Whereabouts, while it is open.
 - The pages of a sphere become Interface pragmas (Udi's yes).  Until then sphere.txt has the lines, and GUI T5 and I own it.  From CSSN T25 take only sphere.term and the algorithms.
@@ -32,4 +33,4 @@ Written by Code T51, heir of Code T50, after its 18th compaction.
 - Merge none of these before his word: Dan's 276 and 277's 1af0a3825 and 660229d55; claude/glp-t24-type-hashes 211dcadf0; every opt/ branch; claude/glp-t24-matching 5c0181637; claude/project-thread-78bcm6; code/claude-md 6f5b55602 with Integration d650c64; 269 and 270; code/rendezvous-use-link 472a67f34; Leaving:1 of GFF.  No draft of Dan Bachar's before he marks it ready.
 
 ## Next step
-Wait for the coordinator's word.  Then do 1 to 4 above.  The hourly task that reads the mail is off; turn it on again.
+Wait for the coordinator's word.  Then do 1 to 5 above.  The hourly task that reads the mail is off; turn it on again.
