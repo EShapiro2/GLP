@@ -191,6 +191,20 @@ void main() {
     expect(find.text('study'), findsOneWidget);
   });
 
+  testWidgets('what sounds names an agent, and its page opens', (t) async {
+    final (v, _) = _view('alice', 2);
+    final sounded = <String>[];
+    v.onSounds = sounded.add;
+    v.handle(fixtureTerm('sounds(bob)'));
+    expect(sounded, ['bob']);
+    await _pump(t, v);
+    t
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(pageOf(v, _sphere, sounded.single));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('field Message')), findsOneWidget);
+  });
+
   // The guidance Child Rights by Design, principle 1 (the check of
   // 2026-12-31, item 22): letters of twice the size, a screen reader and the
   // size of what a finger hits, on every screen and tab of the fixture.
