@@ -2,5 +2,5 @@ Time
 Time is a subcontract of Identity.
 A *time* is a number of minutes, counted from one first minute, the same for all. The *current date* of a party is the date of the party's current time.
 Alice is a party.
-1. ■ The current time: Alice may set her current time, and then change it only to a later one.
-2. ○ A true time. Alice will keep her current time true.
+1. ■ The current time: Alice takes her current time from her clock.
+2. ○ A true time. Alice will keep her clock true.

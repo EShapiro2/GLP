@@ -2,7 +2,7 @@ Time
 Time is a subcontract of Identity.
 A *time* is a number of minutes, counted from one first minute, the same for all. The *current date* of a party is the date of the party's current time.
 Alice is a party, Now and Next times.
-1. ■ The current time. First time: Alice may start at the time Now. Next time: Alice may pass from the time Now to the time Next, provided Alice sees that Next is more than Now.
+1. ■ The current time. First time: Alice may start at the time Now. Next time: Alice may pass from the time Now to the time Next.
 Logic pragmas.
 Vocabulary: x has the current time t = time(x,t); x sees that the current date is e = today(x,e); x sees that n is more than m = gt(x,n,m); x sees that n is at most m = le(x,n,m); x sees that m plus k is n = sum(x,m,k,n); x sees that m times k is n = product(x,m,k,n).
 Computable: x sees that the current date is e; x sees that n is more than m; x sees that n is at most m; x sees that m plus k is n; x sees that m times k is n.

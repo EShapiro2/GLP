@@ -3,19 +3,21 @@
 % Paper: GW, Grassroots and the Web, in preparation (repo EShapiro2/GPW-Grassroots-Personal-Websites)
 % Subcontract of: Friendship, GSC's (programs/gsc/Friendship.txt).
 % Defines: homepage, public name and name for friends, in the box after the first line.
-% Last changed: first written 2026-12-31, the text Udi approved (Udi, 2026-12-31 09:34 UTC, in Papers Grassroots: "ok"); Logic pragmas and Implementation pragmas by GW T8, Interface pragmas by GW T8 and CSSN T25.
+% Last changed: first written 2026-12-31, the text Udi approved (Udi, 2026-12-31 09:34 UTC, in Papers Grassroots: "ok"); Logic pragmas and Implementation pragmas by GW T8, Interface pragmas by GW T8 and CSSN T25.  Clause 3, Udi, 2026-12-31 10:22 UTC, in Papers Grassroots: "yes".
 Homepages
 Homepages is a subcontract of Friendship.
 The *homepage* of a party has a *public name* and a *name for friends*.
 Alice and Bob are parties.
 1. ■ Homepage. Write: Alice, a person, may write her homepage, and may later change it. Anyone may read her public name.
 2. ■ Name for friends. Show name: Alice shows her name for friends to her friend Bob, also after she changes it. Forget name: When their friendship ends, Bob no longer has it.
+3. ○ True homepage. Alice will keep her homepage true.
 Logic pragmas
 Homepages is a subcontract of Friendship.
 The *homepage* of a party has a *public name* and a *name for friends*.
 Alice and Bob are parties, Name and Close names.
 1. ■ Homepage. Write: Alice may write her homepage with Name and Close, provided Alice is a person. Anyone may read her public name.
 2. ■ Name for friends. Show name: Alice shows Bob the name for friends Close, provided Alice and Bob are friends and Alice has the name for friends Close. Forget name: Bob forgets the name for friends Close of Alice, provided Alice does not count Bob as a friend.
+3. ○ True homepage. Alice will keep her homepage true.
 Logic pragmas.
 Vocabulary: x has the public name n = public_name(x,n); x has the name for friends n = friend_name(x,n); x has shown y the name for friends n = friend_shown(x,y,n); y has the name for friends n of x = friend_name_of(y,x,n).
 After x writes x's homepage with n and m: no longer x has the public name any, no longer x has the name for friends any, x has the public name n and x has the name for friends m.
