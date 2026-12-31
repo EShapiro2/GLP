@@ -43,6 +43,11 @@ android {
     // activity, in its own package, is compiled too and not used: the manifest
     // names this app's own, com.eshapiro.grassapp.MainActivity.
     sourceSets["main"].java.srcDir("../../../networking/android/app/src/main/kotlin")
+    // The App's half of the link with the Browser (browser/README.md).
+    for (d in listOf("link", "appside")) {
+        sourceSets["main"].java.srcDir("../../../browser/$d/kotlin")
+    }
+    sourceSets["main"].java.srcDir("../../../browser/appside/flutter")
     // A Sphere App's permissions (src/sphere/AndroidManifest.xml).
     if (project.hasProperty("glpAppId")) {
         sourceSets["profile"].manifest.srcFile("src/sphere/AndroidManifest.xml")

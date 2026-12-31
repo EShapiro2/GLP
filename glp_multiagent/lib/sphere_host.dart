@@ -15,7 +15,7 @@
 /// chooses the person who creates its agent.  What the program tells:
 /// `me(Key, Kind)`, `look(Icon, Colours)`, `asks_to_undertake(Texts)`,
 /// `place(open)` or `place(closed)`, `chose(Key)`,
-/// `names(Names)`, each `named(Key, Name)` or `by_card(Key, Name)`,
+/// `web_pages(Sites)`, `names(Names)`, each `named(Key, Name)` or `by_card(Key, Name)`,
 /// `other_contracts(Keys)`, `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
 /// tells them again after a restart, on the runtime's `refresh`
 /// (programs/vglp/cva/platform/sphere.glp.txt).
@@ -439,6 +439,18 @@ class SphereView extends ChangeNotifier {
   Iterable<String> get othersWords => others.map((k) =>
       word('another version').replaceFirst('...', show(GAtom(k))));
 
+  /// The sites whose pages the person may open now, which the program tells,
+  /// and what opens the first page of one: null where the phone has no Browser.
+  List<String> pages = const [];
+  void Function(List<String> sites)? onPages;
+  Future<void> Function(String site)? openPage;
+
+  /// Whether a press on [v] opens a page.
+  bool isPage(GTerm v) => openPage != null && pages.contains(textOf(v));
+
+  /// Tells the screen that [openPage] changed.
+  void pagesReady() => notifyListeners();
+
   /// What the program says it cannot do, until the next act.
   String? notice;
 
@@ -470,6 +482,9 @@ class SphereView extends ChangeNotifier {
               else if (functor == 'by_card')
                 textOf(k): '${textOf(v)} ${digits(textOf(k))}',
         };
+      case GStruct(functor: 'web_pages', args: [final ss]):
+        pages = [for (final p in _items(ss)) textOf(p)];
+        onPages?.call(pages);
       case GStruct(functor: 'look', args: [final i, final f]):
         icon = textOf(i);
         family = textOf(f);
@@ -716,6 +731,11 @@ class SphereFile {
   final List<String> rings;
   final String? inCall;
 
+  /// The titles of the buttons that the Browser leads to: `Help: Report`, that
+  /// of its sign for help, and `Ask: Allow`, that by which the person asks for
+  /// a page that is not of the sites.
+  final String? help, ask;
+
   /// The sign of a button whose title another button has too, by the title and
   /// the name of a value that it shows: `Sign Disallow Site: 🌐`.
   final Map<String, String> signs;
@@ -731,6 +751,8 @@ class SphereFile {
       this.alarms,
       this.rings = const [],
       this.inCall,
+      this.help,
+      this.ask,
       this.signs = const {},
       this.choices = const {},
       this.name = '',
@@ -775,7 +797,7 @@ class SphereFile {
     final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
     final before = <String>[], menu = <String>{}, me = <String>[];
     var rings = <String>[];
-    String? newPhone, alarms, inCall;
+    String? newPhone, alarms, inCall, help, ask;
     for (final line in text.split('\n')) {
       final colon = line.indexOf(':');
       if (colon < 0) continue;
@@ -801,6 +823,10 @@ class SphereFile {
         rings = parts;
       } else if (key == 'In call') {
         inCall = value;
+      } else if (key == 'Help') {
+        help = value;
+      } else if (key == 'Ask') {
+        ask = value;
       } else if (key == 'Before') {
         before.add(value);
       } else if (key == 'Menu') {
@@ -825,6 +851,8 @@ class SphereFile {
         menu: menu,
         me: me,
         words: words,
+        help: help,
+        ask: ask,
         alarms: alarms,
         rings: rings,
         inCall: inCall,

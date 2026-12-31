@@ -28,6 +28,7 @@ import 'phone_network.dart';
 import 'save_on_back.dart';
 import 'saved_identity.dart';
 import 'sphere_alarms.dart';
+import 'sphere_browser.dart';
 import 'sphere_call.dart';
 import 'sphere_host.dart';
 import 'sphere_notices.dart';
@@ -185,6 +186,7 @@ class _SphereAppState extends State<SphereApp> {
       view.addListener(first);
       void open(String key) =>
           _navigator.currentState?.push(pageOf(view, _file, key));
+      await SphereBrowser(view, _file, () => _navigator.currentContext).start();
       final notices = SphereNotices(_file, open);
       view.onSounds = (key) => notices.sound(key).catchError(_caught);
       // The state is saved when the app goes to the background, and at no

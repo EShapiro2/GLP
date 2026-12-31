@@ -1,5 +1,7 @@
 package com.eshapiro.grassapp
 
+import android.content.Intent
+import com.eshapiro.browser.BrowserChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -29,6 +31,9 @@ class MainActivity : FlutterActivity() {
      * signature.
      */
     private var platformAttestation: PlatformAttestationPlugin? = null
+
+    /** The App's half of the link with the Browser (browser/README.md). */
+    private var browser: BrowserChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -86,6 +91,8 @@ class MainActivity : FlutterActivity() {
             ))
         }
 
+        browser = BrowserChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+
         placeGeofence = PlaceGeofencePlugin.attach(
             this,
             flutterEngine.dartExecutor.binaryMessenger,
@@ -95,6 +102,11 @@ class MainActivity : FlutterActivity() {
             this,
             flutterEngine.dartExecutor.binaryMessenger,
         )
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (browser?.onActivityResult(requestCode, resultCode, data) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     // Where the person has not allowed location all the time, crossings are

@@ -1,0 +1,4 @@
+Each change of this file starts a run of .github/workflows/browser-iphone.yml.
+1: 2026-12-31, the Browser and its link on a simulator
+2: 2026-12-31, why the simulator does not take the app; a friend's website
+3: 2026-12-31, the extension's own file

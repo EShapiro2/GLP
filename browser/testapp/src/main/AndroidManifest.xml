@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The test's web is a server in the test. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- What the App's manifest needs for the Browser. -->
+    <permission android:name="com.eshapiro.browser.OPEN" android:protectionLevel="signature" />
+    <uses-permission android:name="com.eshapiro.browser.OPEN" />
+    <queries>
+        <package android:name="com.eshapiro.browser" />
+    </queries>
+
+    <application android:label="Childhood" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".AppActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity="" />
+    </application>
+</manifest>

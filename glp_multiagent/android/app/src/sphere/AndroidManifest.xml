@@ -20,6 +20,13 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The Browser, an app of its own, which an app signed with its key alone
+         may open (browser/README.md). -->
+    <permission android:name="com.eshapiro.browser.OPEN" android:protectionLevel="signature" />
+    <uses-permission android:name="com.eshapiro.browser.OPEN" />
+    <queries>
+        <package android:name="com.eshapiro.browser" />
+    </queries>
     <!-- The alarms that a person sets in the app (lib/sphere_alarms.dart): at
          their time, and again after the phone started anew. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />

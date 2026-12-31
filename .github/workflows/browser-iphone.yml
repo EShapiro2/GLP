@@ -1,0 +1,22 @@
+# The tests of the Browser for the iPhone (browser/iphone), on a simulator.  A run
+# starts only when browser/iphone/run.txt changes.  It never ends as failed: the result is in its log.
+name: Browser on the iPhone
+on:
+  push:
+    branches: [claude/project-thread-qggw9l]
+    paths: ['browser/iphone/run.txt']
+permissions:
+  contents: read
+concurrency:
+  group: browser-iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-26
+    continue-on-error: true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: command -v xcodegen || brew install xcodegen
+      - name: Build and run
+        run: bash browser/iphone/test.sh
