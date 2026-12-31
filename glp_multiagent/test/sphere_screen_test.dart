@@ -344,4 +344,18 @@ void main() {
       reader.dispose();
     });
   }
+
+  test('a line has its time and its day by the clock, and a sign for a place',
+      () {
+    final (v, _) = _view('alice', 2);
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
+          "[listed('Whereabouts', 'Where she is', [[word('It is at '), "
+          "shown(place(575195, 0, 0, 0)), word(' since '), "
+          "minute(29978733), word(', of '), day(20818)]])])")
+    ]));
+    final at = DateTime.fromMillisecondsSinceEpoch(29978733 * 60000);
+    expect(sentence(v, v.screen!.lists.single.rows.single),
+        'It is at 🧭 since ${at.toString().substring(0, 16)}, of 2026-12-31');
+  });
 }

@@ -364,6 +364,9 @@ List<GTerm> _items(GTerm t) => switch (t) {
 String minuteOf(int m) =>
     DateTime.fromMillisecondsSinceEpoch(m * 60000).toString().substring(0, 16);
 
+/// The day [d] since 1970, `yyyy-mm-dd`.
+String dayOf(int d) => DateTime.utc(1970, 1, 1 + d).toString().substring(0, 10);
+
 List<SphereWord> _words(GTerm t) => [
       for (final w in _items(t))
         if (w case GStruct(functor: 'word', args: [final c]))
@@ -371,7 +374,9 @@ List<SphereWord> _words(GTerm t) => [
         else if (w case GStruct(functor: 'shown', args: [final v]))
           SphereWord.value(v)
         else if (w case GStruct(functor: 'minute', args: [final m]))
-          SphereWord.text(minuteOf(int.tryParse(textOf(m)) ?? 0)),
+          SphereWord.text(minuteOf(int.tryParse(textOf(m)) ?? 0))
+        else if (w case GStruct(functor: 'day', args: [final d]))
+          SphereWord.text(dayOf(int.tryParse(textOf(d)) ?? 0)),
     ];
 
 /// A constant as its text.
@@ -597,8 +602,9 @@ class SphereView extends ChangeNotifier {
       _act('chooses', GStruct('chooses', [GAtom(key)]));
 
   /// What the person reads for a value: "you" for the owner, an agent's name,
-  /// or the first digits of its key.
+  /// the first digits of its key, or 🧭 for a place.
   String show(GTerm v) {
+    if (v case GStruct(functor: 'place', args: [_, _, _, _])) return '🧭';
     if (hoursOf(v) case (final from, final to)) {
       return [
         for (final t in [from, to]) dayTimeText(t ~/ 60, t % 60)

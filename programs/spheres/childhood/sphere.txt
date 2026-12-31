@@ -36,7 +36,7 @@ In call: In a call
 Help: Report
 Ask: Allow
 Choice freedom: Acquaintances 👋, Friendships 🤝, Groups 💬
-Choice role: Teacher 📚, Safeguarder 🦺, Head 🏫
+Choice role: Teacher 📚, Safeguarder 🦺, Moderator 🧹, Head 🏫
 Before: 🧒 Write to friends and play. Learn with your class.
 Before: 👪 Your grown-up must agree to new friends, groups and sites, and sees who they are.
 Before: 🆘 Does someone scare or hurt you? Tap 🆘 to tell a grown-up.
