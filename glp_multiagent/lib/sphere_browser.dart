@@ -55,7 +55,7 @@ class SphereBrowser {
         'name': _file.name,
         'help': _ways(_file.help).isEmpty ? null : '🆘',
         'ask': _ways(_file.ask).isEmpty ? null : _file.ask,
-        'strict': _view.child,
+        'strict': true,
       });
 
   Future<void> _press(String? title, [String? text]) async {

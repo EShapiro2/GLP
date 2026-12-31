@@ -36,7 +36,9 @@ const Map<String, String> _sameAs = {
   'Leave': 'Child leave',
 };
 
-bool _ends(SphereButton b) => b.ends ?? _ending.contains(b.title);
+bool _ends(SphereView view, SphereButton b) => view.sphere.menu.isNotEmpty
+    ? view.sphere.menu.contains(b.title)
+    : b.ends ?? _ending.contains(b.title);
 
 String _id(GTerm t) => formatTerm(t);
 
@@ -375,7 +377,7 @@ class _Undertake extends StatelessWidget {
             child: FilledButton(
                 key: const Key('undertake'),
                 onPressed: view.busy != null ? null : view.undertake,
-                child: const Text('Undertake')),
+                child: Text(view.word('Undertake'))),
           ),
         ),
       ]);
@@ -397,7 +399,7 @@ class _Question extends StatelessWidget {
                 onPressed: view.busy != null
                     ? null
                     : () => view.answer(question, true),
-                child: const Text('yes')),
+                child: Text(view.word('yes'))),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -405,7 +407,7 @@ class _Question extends StatelessWidget {
                 onPressed: view.busy != null
                     ? null
                     : () => view.answer(question, false),
-                child: const Text('no')),
+                child: Text(view.word('no'))),
           ),
         ]),
       ]);
@@ -449,7 +451,7 @@ class _Waiting extends StatelessWidget {
         const SizedBox(height: 10),
         OutlinedButton(
             onPressed: view.busy != null ? null : () => view.cancel(vol),
-            child: const Text('cancel')),
+            child: Text(view.word('cancel'))),
       ]);
 }
 
@@ -486,13 +488,13 @@ class _Place extends StatelessWidget {
             child: FilledButton(
                 key: const Key('open place'),
                 onPressed: free && !open ? () => view.place(open: true) : null,
-                child: const Text('Open place'))),
+                child: Text(view.word('Open place')))),
         const SizedBox(width: 8),
         Expanded(
             child: OutlinedButton(
                 key: const Key('close place'),
                 onPressed: free && open ? () => view.place(open: false) : null,
-                child: const Text('Close place'))),
+                child: Text(view.word('Close place')))),
       ]),
       if (open)
         for (final k in screen.near)
@@ -516,11 +518,11 @@ class _Place extends StatelessWidget {
             ),
           ),
       if (open) ...[
-        if (screen.near.isEmpty) const _Nobody(),
+        if (screen.near.isEmpty) _Nobody(view),
         // By these digits the person beside knows this phone among others.
         Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('you: ${SphereView.digits(view.me)}',
+            child: Text('${view.word('you')}: ${SphereView.digits(view.me)}',
                 key: const Key('my key'))),
       ],
     ]);
@@ -546,12 +548,12 @@ class SphereKind extends StatelessWidget {
                 FilledButton(
                     key: const Key('person'),
                     onPressed: () => onKind(isPerson),
-                    child: const Text('person')),
+                    child: Text(sphere.word('person'))),
                 const SizedBox(height: 16),
                 OutlinedButton(
                     key: const Key('new phone'),
                     onPressed: () => onKind(isOperated),
-                    child: Text(sphere.newPhone!)),
+                    child: Text(sphere.word(sphere.newPhone!))),
               ]),
         ),
       );
@@ -572,11 +574,15 @@ class _NewPhone extends StatelessWidget {
     return ListView(padding: const EdgeInsets.all(16), children: [
       const SizedBox(height: 24),
       Center(child: Text(sphere.icon, style: const TextStyle(fontSize: 72))),
-      Center(child: Text(sphere.newPhone ?? '', style: text.titleLarge)),
+      Center(child: Text(sphere.word(sphere.newPhone ?? ''), style: text.titleLarge)),
       Center(
           child: Text(SphereView.digits(view.me),
               key: const Key('my key'), style: text.headlineMedium)),
       const SizedBox(height: 24),
+      for (final l in sphere.before)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(l, style: text.titleMedium)),
       if (chosen != null)
         _Asks(children: [
           Row(children: [
@@ -589,7 +595,7 @@ class _NewPhone extends StatelessWidget {
           ]),
         ])
       else if (near.isEmpty)
-        const _Nobody()
+        _Nobody(view)
       else
         for (final k in near)
           Card(
@@ -607,17 +613,18 @@ class _NewPhone extends StatelessWidget {
 
 /// No phone is near yet.
 class _Nobody extends StatelessWidget {
-  const _Nobody();
+  final SphereView view;
+  const _Nobody(this.view);
   @override
-  Widget build(BuildContext context) => const Padding(
-      padding: EdgeInsets.all(12),
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.all(12),
       child: Row(children: [
-        SizedBox(
+        const SizedBox(
             width: 16,
             height: 16,
             child: CircularProgressIndicator(strokeWidth: 2)),
-        SizedBox(width: 12),
-        Expanded(child: Text('Nobody is near yet.')),
+        const SizedBox(width: 12),
+        Expanded(child: Text(view.word('nobody'))),
       ]));
 }
 
@@ -731,7 +738,7 @@ class _ItemPage extends StatelessWidget {
           for (final b in s.buttons) {
             if (!b.shown.any((v) => _id(v.value) == id)) continue;
             if (sphere.tabOf(b.title) != null) continue;
-            ((_ends(b) ? menu : here)[b.title] ??= []).add(b);
+            ((_ends(view, b) ? menu : here)[b.title] ??= []).add(b);
           }
           for (final m in [here, menu]) {
             m.removeWhere((t, _) =>
@@ -801,7 +808,7 @@ class _ItemPage extends StatelessWidget {
           for (final t in menu.keys)
             ListTile(title: Text(t), onTap: () => Navigator.pop(context, t)),
           ListTile(
-              title: const Text('cancel'),
+              title: Text(view.word('cancel')),
               textColor: Theme.of(context).colorScheme.primary,
               onTap: () => Navigator.pop(context)),
         ]),
@@ -911,7 +918,7 @@ Future<SphereButton?> _pick(BuildContext context, SphereView view,
                 onTap: () => Navigator.pop(context, w),
               ),
           ListTile(
-              title: const Text('cancel'),
+              title: Text(view.word('cancel')),
               textColor: Theme.of(context).colorScheme.primary,
               onTap: () => Navigator.pop(context)),
         ]),
@@ -1033,7 +1040,7 @@ class _FormState extends State<_Form> {
                   onPressed: widget.view.busy != null
                       ? null
                       : () => widget.view.place(open: true),
-                  child: const Text('Open place')),
+                  child: Text(widget.view.word('Open place'))),
             for (final (i, f) in b.fields.indexed) ...[
               _heading(context, f.from == 'met' ? f.type : f.name),
               if (_picked(f))
@@ -1071,7 +1078,7 @@ class _FormState extends State<_Form> {
               const SizedBox(width: 8),
               OutlinedButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('cancel')),
+                  child: Text(widget.view.word('cancel'))),
             ]),
           ],
         ),
@@ -1087,7 +1094,7 @@ class _FormState extends State<_Form> {
           _ => s?.known
         } ??
         const <String>[];
-    if (agents.isEmpty && f.from != 'agent') return const _Nobody();
+    if (agents.isEmpty && f.from != 'agent') return _Nobody(view);
     return Column(children: [
       for (final k in agents)
         ListTile(

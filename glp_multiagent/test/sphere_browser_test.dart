@@ -93,6 +93,7 @@ void main() {
     expect(calls.last.arguments['address'], 'https://kids.org/');
     expect(calls.last.arguments['help'], '🆘');
     expect(calls.last.arguments['ask'], 'Allow');
+    expect(calls.last.arguments['strict'], isTrue);
     v.handle(GStruct('web_pages', [const GList([])]));
     expect(calls.last.method, 'sites');
     expect(calls.last.arguments, isEmpty);
