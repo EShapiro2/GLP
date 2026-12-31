@@ -11,6 +11,10 @@ spheres.py prints each Digital X.  To the tree of the sphere (spheres.py --tree)
     syntax.py      each contract is syntactically grassroots
     expand.py      the full contracts
 
+Where the first line of MASTER.txt has "X is written for Digital X", over calculus/digital, REPO writes X for Digital X:
+the tree has Digital X for each X of REPO, printed as spheres.py prints it, so that a contract of REPO may inherit from a
+contract of the digital sphere only, as Rendezvous; and what is written into REPO has X again (Maths #54, 2026-12-31).
+
 It writes for each contract its schemas.txt, full-schemas.txt and full-contract.txt, and the commits into MASTER.txt.
 With --check it writes nothing, and prints each file that differs.  It exits 1 on any fault.
 """
@@ -18,6 +22,7 @@ import os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ABSTRACT = [open(os.path.join(ROOT, 'abstract', d, 'contract.txt'), encoding='utf-8').read().split('\n')[0] for d in sorted(os.listdir(os.path.join(ROOT, 'abstract')))]
 PRINTED = {'schemas.txt': 'sas', 'full-schemas.txt': 'sasx', 'full-contract.txt': 'exp'}
 
 
@@ -26,20 +31,32 @@ def read(*path):
     return open(p, encoding='utf-8').read() if os.path.exists(p) else None
 
 
-def digital(x, paper, src):
-    """The files of Digital X, from those of X in SRC; under 'whole', its contract in full."""
+WRITTEN = 'X is written for Digital X'
+
+
+def digital(x, paper, src, own=()):
+    """The files of Digital X, from those of X in SRC; under 'whole', its contract in full.  OWN are the contracts of
+    SRC's repository that have a Digital one too."""
     import spheres as S
-    S.name(x)
-    dname = {n: 'Digital ' + n for n in [x] + [S.NM.name_of(d) for d in os.listdir(S.ABS)]}
+    for n in [x] + list(own):
+        S.name(n)
+    dname = {n: 'Digital ' + n for n in [x] + list(own) + [S.NM.name_of(d) for d in os.listdir(S.ABS)]}
+    dname.update({n: n for d in os.listdir(S.DIG) for n in [S.NM.name_of(d)] if own and not n.startswith('Digital ')})      # of the digital sphere only
     for n in dname.values():
         S.name(n)
     text = {f: read(src, f) for f in S.FILES + (S.IFP,)}
     par = S.parents(text['contract.txt'])
-    out = {f: S.digital_text(x, f, text[f], par, dname) for f in S.FILES}
+    first = '\n'.join(text['contract.txt'].split('\n')[:2]) + '\n'
+    out = {f: S.digital_text(x, f, text[f] or first, par, dname) for f in S.FILES}
     out['whole'] = out['contract.txt']
     first = out['whole'].split('\n')[1].replace(' inherits %s,' % x, ' inherits %s (%s),' % (x, paper), 1)
     out['contract.txt'] = '%s\n%s\n' % (dname[x], first)
-    out[S.IFP] = 'Digital ' + text[S.IFP]
+    if text[S.IFP]:
+        out[S.IFP] = 'Digital ' + text[S.IFP]
+    if own:      # the first line of the Logic pragmas in the form of a contract's: inherits from, or is a subcontract of
+        g = out['logic-pragmas.txt'].split('\n')
+        g[1] = re.sub(r' inherits %s, (and )?' % re.escape(x), ' ', g[1])
+        out['logic-pragmas.txt'] = '\n'.join(g)
     return out
 
 
@@ -67,8 +84,16 @@ def main(argv):
         d = 'Digital-' + os.path.basename(d)
         whole[d] = fs.pop('whole')
         out.update({os.path.join(d, f): t for f, t in fs.items()})
-    get = lambda d, f: out.get(os.path.join(d, f)) or read(src, d, f)
-    dirs = sorted({d for d in os.listdir(src) if read(src, d, 'contract.txt')} | set(whole))
+    mine = sorted(d for d in os.listdir(src) if read(src, d, 'contract.txt')) if WRITTEN in master[0] else []
+    names_ = [read(src, d, 'contract.txt').split('\n')[0] for d in mine]
+    texts = {}
+    for n, d in zip(names_, mine):
+        fs = digital(n, 'this repository', os.path.join(src, d), names_)
+        whole['Digital-' + d] = fs.pop('whole')
+        texts.update({os.path.join('Digital-' + d, f): t for f, t in fs.items()})
+    plain = lambda t: re.sub(r'\bDigital (?=(?:%s)\b)' % '|'.join(sorted(map(re.escape, names_ + ABSTRACT), key=len, reverse=True)), '', t)
+    get = lambda d, f: out.get(os.path.join(d, f)) or texts.get(os.path.join(d, f)) or read(src, d, f)
+    dirs = sorted(({d for d in os.listdir(src) if read(src, d, 'contract.txt')} - set(mine)) | set(whole))
     titles = [get(d, 'contract.txt').split('\n')[0] for d in dirs]
     with tempfile.TemporaryDirectory() as work:
         tree = os.path.join(work, re.search(r'calculus/(\w+)', master[0]).group(1))
@@ -93,7 +118,9 @@ def main(argv):
         with ThreadPoolExecutor() as pool:      # each reads what gcsas.py wrote
             faults += sum(pool.map(lambda j: run(tree, *j), jobs))
         if not faults:
-            out.update({os.path.join(d, f): read(tree, sub, d + '.txt') for d in dirs for f, sub in PRINTED.items()})
+            for d in dirs:
+                m = d[len('Digital-'):] if d[len('Digital-'):] in mine else None
+                out.update({os.path.join(m or d, f): plain(t) if m else t for f, sub in PRINTED.items() for t in [read(tree, sub, d + '.txt')]})
     for f, text in sorted(out.items()):
         if read(src, f) != text:
             if check:
