@@ -576,7 +576,7 @@ tables_3(As, Us, Ds, Sy, Ks, Is?) :- ground(As?), ground(Us?), ground(Ds?), grou
 procedure answers_items(PVols?, PActs?, XDecls?, XSays?, PKinds?, PItems).
 answers_items(Vs, As, Ds, says(Ms, Fp, _), kinds(Ka, Kf), [heading('The types of the answers.'), type('Ans', [var('Constant')|Fa?]), type('Ans_motion', [var('Constant')|Fm1?]), type('Wish', Wt?), type('Shown', [fn(shown, Sh?)])|Is?]) :- ground(Ds?), ground(Ms?), ground(Ka?), ground(Kf?) |
     guarded(Vs?, Gd), vols_four(Gd?, G1, G2, G3, G4), motion_forms(Ms?, Ds?, Fm), clause_forms(Ds?, Fm?, Fc), forms(As?, Fc?, F0), forms_kinds(F0?, Ms?, Kf?, Fo), kforms_four(Fo?, Fo1, Fo2, Fo3, Fo4), ans_types(Fo1?, no, Fa), ans_types(Fo2?, yes, Fm1), wish_types(G1?, Ka?, Wt),
-    names_two(Fp?, F1, F2), shown_types(F1?, Ds?, Sh, St), items_app(St?, [heading('The answer for the volition of an act, and the volition.'), declared(form_kinds, [in(var('Constant')), out(var('Constant')), out(var('Constants'))])|I00?], Is), kind_items(Fo3?, [declared(ans_made, [in(var('Constant')), in(var('Tags')), out(var('May_tag'))])|I0?], I00),
+    n_add(time, Fp?, Fp1), names_two(Fp1?, F1, F2), shown_types(F1?, Ds?, Sh, St), items_app(St?, [heading('The answer for the volition of an act, and the volition.'), declared(form_kinds, [in(var('Constant')), out(var('Constant')), out(var('Constants'))])|I00?], Is), kind_items(Fo3?, [declared(ans_made, [in(var('Constant')), in(var('Tags')), out(var('May_tag'))])|I0?], I00),
     ans_items(Fo4?, [declared(wish_made, [in(var('Constant')), in(var('Tags')), out(var('May_wish'))])|I1?], I0),
     wish_items(G2?, Ka?, [declared(wish_parts, [in(var('Wish')), out(var('Constant')), out(var('Constant')), out(var('Values'))])|I2?], I1), wish_part_items(G3?, [declared(wish_pats, [in(var('Constant')), out(var('Pats')), out(var('Constants'))])|I25?], I2), wish_pat_items(G4?, Ka?, [heading('The report of the machine, by the answer to its question, and the answer by the report.')|I3?], I25), report_items(F2?, Ds?, I3).
 %% The terms, each with whether it is a motion, and the kinds of its arguments.  An argument of a term that is no motion is a constant, or of a type of ../algorithms/self.glp.
@@ -686,7 +686,7 @@ constants_two(C, C?, C?) :- constant(C?) | true.
 procedure wish_part_items(PVols?, PItems?, PItems).
 wish_part_items([], I0, [clause(wish_parts, [in(any), out(con(none)), out(con(none)), out(fn(list, []))], [other], [])|I0?]).
 wish_part_items([V|Vs], I0, [clause(wish_parts, [in(fn(G?, V1?)), out(con(F1?)), out(con(C?)), out(fn(list, V2?))], [], [])|Is?]) :- wish_vars(V?, F, C, Ns), constants_two(F?, F1, F2), wish_name(F2?, G), numbered(Ns?, 'A_', 1, Us), terms_two(Us?, V1, V2), wish_part_items(Vs?, I0?, Is).
-%% The report shows for each predicate that the machine finds an atom, or for the current time each minute up to one.
+%% The report shows for each predicate that the machine finds an atom, or for the current time each minute up to one.  It has the minute of the clock also if no contract has the current time, since the machine finds an atom, as a link that has expired, at a minute.
 procedure shown_types(XNames?, XDecls?, XTerms, PItems).
 shown_types([], _, [], []).
 shown_types([P|Ps], Ds, [var(T?)|Ts?], [type(T1?, [con(not_shown), A?])|Is?]) :- constant(P?), ground(Ds?) | name_with('Shown_', P?, T0), constants_two(T0?, T, T1), args_of(Ds?, P?, As), shown_alt(P?, As?, A), shown_types(Ps?, Ds?, Ts, Is).

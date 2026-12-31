@@ -191,6 +191,61 @@ void main() {
     expect(find.text('study'), findsOneWidget);
   });
 
+  testWidgets('an agent is shown by its name, by its card with its digits, or '
+      'by its digits', (t) async {
+    final (v, _) = _view('alice', 0);
+    final (bob, carol, dave) = ('0b' * 32, '0c' * 32, '0d' * 32);
+    v.handle(GStruct('place', [const GAtom('open')]));
+    v.handle(_with(1, [bob, carol, dave], const []));
+    v.handle(fixtureTerm("names([named('$bob', 'Bob'), by_card('$carol', 'Carol')])"));
+    await _pump(t, v);
+    expect(v.show(GAtom(bob)), 'Bob');
+    expect(v.show(GAtom(carol)), 'Carol 0c0c 0c0c');
+    expect(v.show(GAtom(dave)), '0d0d 0d0d');
+    // Each term has all the names.
+    v.handle(fixtureTerm("names([by_card('$dave', 'Dave')])"));
+    expect(v.show(GAtom(bob)), '0b0b 0b0b');
+    expect(v.show(GAtom(dave)), 'Dave 0d0d 0d0d');
+  });
+
+  testWidgets('the words of the app, and what a child reads before the child '
+      'enters, are those of the file', (t) async {
+    final file = SphereFile.parse('Name: Kindheit\nNew phone: child\n'
+        'Before: Schreib: Freunden.\nBefore: Sag nein.\nMenu: Message\n'
+        'Word child: Kind\nWord nobody: Niemand ist da.\n'
+        'Word no value: Es gibt kein ... jetzt.\nWord yes: ja\n');
+    final v = SphereView(
+        me: '3f9a61c2' * 8, send: (_) async {}, sphere: file);
+    v.handle(fixtureTerm('me(b, is_operated)'));
+    v.handle(_with(0, const [], const []));
+    await t.pumpWidget(
+        MaterialApp(home: SphereSurface(view: v, sphere: file)));
+    await t.pump();
+    for (final l in ['Kind', 'Schreib: Freunden.', 'Sag nein.', 'Niemand ist da.']) {
+      expect(find.text(l), findsOneWidget);
+    }
+    v.handle(fixtureTerm('no_value(act, place)'));
+    expect(v.notice, 'Es gibt kein place jetzt.');
+    // A word that the file does not give is in English.
+    expect([file.word('yes'), file.word('no')], ['ja', 'no']);
+
+    // A button of the line Menu stands behind the menu of the page.
+    final alice = SphereView(me: 'alice', send: (_) async {}, sphere: file)
+      ..handle(GStruct('screens', [fixtureTerm(_screens[2])]));
+    await t.pumpWidget(MaterialApp(
+        home: Builder(
+            builder: (c) => TextButton(
+                onPressed: () =>
+                    Navigator.push(c, pageOf(alice, file, 'bob')),
+                child: const Text('open')))));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('field Message')), findsNothing);
+    await t.tap(find.byKey(const Key('ends')));
+    await t.pumpAndSettle();
+    expect(find.text('Message'), findsOneWidget);
+  });
+
   testWidgets('what sounds names an agent, and its page opens', (t) async {
     final (v, _) = _view('alice', 2);
     final sounded = <String>[];

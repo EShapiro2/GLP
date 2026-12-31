@@ -29,10 +29,10 @@ GActsOf ::= acts(GOwners).
 GUnder  ::= ask(Constant, GToks) ; at_act(Constant, Constant).
 GUnders ::= [] ; [GUnder | GUnders].
 %% shown_as(N, P): the app shows an agent by the name N of the fact P.  card(P): the card of the agent has the name in the fact P.  In the lists they are 'Shown as', with the name and the agent before the arguments, and 'Card'.
-%% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  The list Sounds has the atoms at which the phone sounds, and sounds(N): it sounds at the question on an act of N.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
+%% has(N, X, Labels, Unders): the button N of the agent X.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  The list Sounds has the atoms at which the phone sounds, and sounds(N): it sounds at the question on an act of N.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  web_page(P): the values of the atoms of the predicate P are the sites whose pages the app opens.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
 GGiven  ::= serial ; key_pair ; new_phone ; by(Constant, XNames).
 GEntry  ::= sounds(Constant) ; shown_as(Constant, GToks) ; card(GToks) ; has(Constant, Constant, XNames, GUnders) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
-          ; kept(GToks) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
+          ; kept(GToks) ; web_page(Constant) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
 GEntries ::= [] ; [GEntry | GEntries].
 GRead   ::= read(Constant, GEntries).
 GReads  ::= [] ; [GRead | GReads].
@@ -138,11 +138,13 @@ g_does([], []).
 g_does([line(_, Ts)|Ls], Es?) :- ground(Ts?) | g_tight(Ts?, Us), g_do(Us?, Ts?, E1?, Es), g_does(Ls?, E1).
 procedure g_do(GToks?, GToks?, GEntries?, GEntries).
 g_do([w('Kept'), w(by), w(the), w(phone), p(':')|Ps], _, Es, [kept(P1?)|Es?]) :- g_unstop(Ps?, P1).
+g_do([w('Web'), w(page), p(':'), w(P), p('.')], _, Es, [web_page(P?)|Es?]).
 g_do([w('Given'), w(by), w(the), w(developer), p(':')|Ps], _, Es, [developer(P1?)|Es?]) :- g_unstop(Ps?, P1).
 g_do([w('Given'), w(by), w(the), w(app), p(':'), w(V), w(of)|_], Ts, Es, [E?|Es?]) :- ground(Ts?), ground(V?) | g_cut(Ts?, ':', _, T1, _), g_name_of(T1?, V?, N, R), g_tight(R?, R1), g_gives(R1?, V?, N?, Ts?, E).
 %% The words after the comma say who gets the card, and are for the developer.
 g_do([w('Card'), p(':')|Ps], _, Es, [card(P2?)|Es?]) :- g_unstop(Ps?, P1), g_cut(P1?, ',', P2, _, _).
 g_do([w('Kept')|_], Ts, Es, [wrong(Ts?)|Es?]) :- otherwise | true.
+g_do([w('Web'), w(page)|_], Ts, Es, [wrong(Ts?)|Es?]) :- otherwise | true.
 g_do([w('Given')|_], Ts, Es, [wrong(Ts?)|Es?]) :- otherwise | true.
 g_do(_, Ts, Es, Fs?) :- otherwise, ground(Ts?) | g_cut(Ts?, ':', Hd, Rs, _), g_text(Hd?, N), g_tight(Rs?, Us), g_do_1(Us?, N?, Ts?, Es?, Fs).
 procedure g_do_1(GToks?, Constant?, GToks?, GEntries?, GEntries).
@@ -453,14 +455,14 @@ ns_join([X|Xs], Ys, [X?|Zs?]) :- ns_join(Xs?, Ys?, Zs).
 
 %% --- What is printed --------------------------------------------------------
 %% button(C, N, X, Fields, Unders): the button of X for the implication N of the contract C.  A field has its label, its variable, what it is of --- an agent that the act creates, one whose phone the phone of X meets, another agent, or another value --- and the type of the variable, motion for a motion.
-%% consent(N, X, P, Ts): the guard X of N consented to it at an earlier act, by the atom of X with the predicate P and the arguments Ts.  stand(N, M, M1): the acts of N stand from the act of M until that of M1.  sounding(N): the phone sounds at the question on an act of N.  find(N): the phone finds an atom that N adds.  give(N, V, G): the app gives V of N.
+%% consent(N, X, P, Ts): the guard X of N consented to it at an earlier act, by the atom of X with the predicate P and the arguments Ts.  stand(N, M, M1): the acts of N stand from the act of M until that of M1.  sounding(N): the phone sounds at the question on an act of N.  web_page(P): the app opens the pages of the sites that are the values of P.  find(N): the phone finds an atom that N adds.  give(N, V, G): the app gives V of N.
 %% takes(M, F, Ts), which exports.sh prints: the procedure F of the module M has arguments of the types Ts.
 %% declares(D): the declaration of a motion phrase that no act has, which compile.sh puts in the set of the contracts.
 %% wrong(C, N, What, Names): the fault What of the act N of the contract C, or of a line of its pragmas.
 GOf     ::= created ; new_phone ; met ; agent ; value.
 GField  ::= field(Constant, Constant, GOf, Constant).
 GFields ::= [] ; [GField | GFields].
-GOut    ::= declares(XDecl) ; button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; sounding(Constant) ; give(Constant, Constant, GGiven)
+GOut    ::= declares(XDecl) ; button(Constant, Constant, Constant, GFields, GUnders) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; sounding(Constant) ; web_page(Constant) ; give(Constant, Constant, GGiven)
           ; motion(Constant, GMWords, GFields) ; phrase_of(Constant, XTerms, GMWords) ; list_of(Constant, Constant, Constant, XTerms) ; looks(String, String) ; takes(Constant, Constant, XNames) ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
 GOuts   ::= [] ; [GOut | GOuts].
 %% The words of a motion phrase `z is to F by m', those of F: each word, or the number of the argument that is in its place.
@@ -1139,14 +1141,23 @@ procedure g_wide_with(XTerm?, GWide?, GWide).
 g_wide_with(_, too_few, too_few).
 g_wide_with(F, wide(Fs), wide([F?|Fs?])).
 
-%% The predicates of the phrases that the phone keeps.
+%% The predicates of the phrases that the phone keeps, and those of its web pages.
 procedure g_kept(GReads?, GPhrases?, XNames?, XNames, GOuts?, GOuts).
 g_kept([], _, Fs, Fs?, Us, Us?).
 g_kept([read(C, Es)|Rs], Ps, F0, Fs?, U0, Us?) :- ground(Ps?) | g_kept_in(Es?, C?, Ps?, F0?, F1, U1?, Us), g_kept(Rs?, Ps?, F1?, Fs, U0?, U1).
 procedure g_kept_in(GEntries?, Constant?, GPhrases?, XNames?, XNames, GOuts?, GOuts).
 g_kept_in([], _, _, Fs, Fs?, Us, Us?).
 g_kept_in([kept(P)|Es], C, Ps, F0, Fs?, U0, Us?) :- ground(P?), ground(C?), ground(Ps?) | g_pred(Ps?, P?, Q), g_kept_1(Q?, P?, C?, F0?, F1, U1?, Us), g_kept_in(Es?, C?, Ps?, F1?, Fs, U0?, U1).
+g_kept_in([web_page(P)|Es], C, Ps, F0, Fs?, U0, Us?) :- ground(P?), ground(C?), ground(Ps?) | g_phrase_of(Ps?, P?, A), g_web_page(A?, P?, C?, U1?, Us), g_kept_in(Es?, C?, Ps?, F0?, Fs, U0?, U1).
 g_kept_in([_|Es], C, Ps, F0, Fs?, U0, Us?) :- otherwise | g_kept_in(Es?, C?, Ps?, F0?, Fs, U0?, Us).
+%% The predicate of a line "Web page: site." has one value, as in site(x, s).
+procedure g_phrase_of(GPhrases?, Constant?, XB).
+g_phrase_of([], _, no).
+g_phrase_of([phrase(P, _, _, [_, _], _)|_], Q, yes) :- P? =?= Q? | true.
+g_phrase_of([_|Ps], Q, B?) :- otherwise | g_phrase_of(Ps?, Q?, B).
+procedure g_web_page(XB?, Constant?, Constant?, GOuts?, GOuts).
+g_web_page(yes, P, _, Us, [web_page(P?)|Us?]).
+g_web_page(no, P, C, Us, [wrong(C?, P?, 'the word of the web page is no predicate of the vocabulary with one value', [])|Us?]).
 procedure g_kept_1(Constant?, GToks?, Constant?, XNames?, XNames, GOuts?, GOuts).
 g_kept_1(none, P, C, Fs, Fs?, Us, [wrong(C?, S?, 'the phrase that the phone keeps is no phrase of the vocabulary', [])|Us?]) :- g_spaced(P?, P1), g_text(P1?, S).
 g_kept_1(Q, _, _, F0, Fs?, Us, Us?) :- Q? =?\= none | n_add(Q?, F0?, Fs).
@@ -1187,6 +1198,7 @@ g_terms([list_of(C, H, P, As)|Us], [T?|Ts?]) :- term_to_string(list_of(C?, H?, P
 g_terms([looks(S, W)|Us], [T?|Ts?]) :- term_to_string(looks(S?, W?), T), g_terms(Us?, Ts).
 g_terms([found_by(N)|Us], [T?|Ts?]) :- term_to_string(found_by(N?), T), g_terms(Us?, Ts).
 g_terms([stand(N, M, M1)|Us], [T?|Ts?]) :- term_to_string(stand(N?, M?, M1?), T), g_terms(Us?, Ts).
+g_terms([web_page(P)|Us], [T?|Ts?]) :- term_to_string(web_page(P?), T), g_terms(Us?, Ts).
 g_terms([sounding(N)|Us], [T?|Ts?]) :- term_to_string(sounding(N?), T), g_terms(Us?, Ts).
 g_terms([give(N, V, G)|Us], [T?|Ts?]) :- term_to_string(give(N?, V?, G?), T), g_terms(Us?, Ts).
 g_terms([_|Us], Ts?) :- otherwise | g_terms(Us?, Ts).

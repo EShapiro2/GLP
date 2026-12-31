@@ -164,7 +164,7 @@ class _SphereAppState extends State<SphereApp> {
         _note(line);
         if (mounted) setState(() => _status = line);
       };
-      final view = sphereView(host);
+      final view = sphereView(host, _file);
       void first() {
         if (view.screen == null) return;
         step('first screen');
@@ -175,7 +175,7 @@ class _SphereAppState extends State<SphereApp> {
       view.addListener(first);
       void open(String key) =>
           _navigator.currentState?.push(pageOf(view, _file, key));
-      final notices = SphereNotices(_name, open);
+      final notices = SphereNotices(_file, open);
       view.onSounds = (key) => notices.sound(key).catchError(_caught);
       // The state is saved when the app goes to the background, and at no
       // other time, as the Grassroots App's is (main_superapp.dart).

@@ -1059,6 +1059,27 @@ nth(J, [O|_], O?) :- J? =< 1 | true.
 nth(J, [_, O|Os], P?) :- J? > 1 | J1 := J? - 1, nth(J1?, [O?|Os?], P).
 nth(_, [O], O?) :- otherwise | true.
 
+%% --- What the machine finds of its state --------------------------------------
+%% The report of the machine has the minute of its clock, upto(time, [], M).  To it go the atoms that are due at that minute and that the agent does not have, as a link that has expired: each finder due(P, M) of the table dues/1 finds those of the predicate P, by the algorithm of the module M.
+Due    ::= due(Constant, Constant).
+Dues   ::= [] ; [Due | Dues].
+procedure with_dues(Report?, Dues?, Agent?, Store?, Report).
+with_dues(Rp, [], _, _, Rp?).
+with_dues(Rp, [D|Ds], Me, St, Rq?) :- ground(Rp?) | minute_of(Rp?, M), dues_at(M?, [D?|Ds?], Me?, St?, Rp?, Rq).
+%% The minute of a report, or none.
+Minute_is ::= no_minute ; at_minute(Integer).
+procedure minute_of(Report?, Minute_is).
+minute_of([], no_minute).
+minute_of([upto(P, _, M)|_], at_minute(M?)) :- P? =?= time | true.
+minute_of([_|Rp], M?) :- otherwise | minute_of(Rp?, M).
+procedure dues_at(Minute_is?, Dues?, Agent?, Store?, Report?, Report).
+dues_at(no_minute, _, _, _, Rp, Rp?).
+dues_at(at_minute(_), [], _, _, Rp, Rp?).
+dues_at(at_minute(N), [due(P, M)|Ds], Me, St, Rp, Rq?) :- integer(N?), ground(P?), ground(Me?), ground(St?) | due_rows(P?, M?, Me?, St?, N?, Rs), facts_with(Rs?, P?, Rp?, R1), dues_at(at_minute(N?), Ds?, Me?, St?, R1?, Rq).
+procedure facts_with(Rows?, Constant?, Report?, Report).
+facts_with([], _, Rp, Rp?).
+facts_with([V|Vs], P, Rp, [fact(P?, V?)|Rq?]) :- ground(P?) | facts_with(Vs?, P?, Rp?, Rq).
+
 %% --- Inputs -----------------------------------------------------------------
 %% read(Input, State, State1, Out, Out1): the dispatch of an input that the agent goal read.
 procedure read(Input?, State?, State, Nets, Nets?).
@@ -1071,7 +1092,7 @@ read(person(cancel(I)), st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A
 read(approval(attempt(E, G, R), B), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), S1?, O?, O) :- ground(E?) |
     without(E?, As?, As1), approved(B?, E?, G?, R?, st(W?, St?, P?, asks(Sn?, Rv?, As1?, No?, Rq?, Si?), C?), S1).
 read(approval(greeting(Q), yes), st(who(Me, Kd, U), St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(who(Me?, Kd?, U?), St?, P?, asks(Sn1?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- ground(Me?) | greets(Me?, Q?, Sn?, Sn1, O, O1?).
-read(report(Rp), st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(_, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, Go?), Kc?)), O?, O).
+read(report(Rp), st(who(Me, Kd, U1), St, P, A, sched(N, Ws, L, U, Sd, mach(_, Ad, Go), Kc)), st(who(Me?, Kd?, U1?), St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rq?, Ad?, Go?), Kc?)), O?, O) :- ground(Me?), ground(St?) | dues(Du), with_dues(Rp?, Du?, Me?, St?, Rq).
 read(net(msg(_, hello(Q))), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv1?, As?, No?, Rq?, Si?), C?), O?, O) :- with(Q?, Rv?, Rv1).
 read(net(msg(_, started(Q))), st(who(Me, Kd, no), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(who(Me?, Kd?, yes), St?, pr(Ws?, M?, Sd?, [Q?|K?], N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- Kd? =?\= is_person | true.
 read(net(msg(_, protocol(att(E, G, R)))), st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),

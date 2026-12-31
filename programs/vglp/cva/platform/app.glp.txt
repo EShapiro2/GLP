@@ -80,7 +80,7 @@ Looks    ::= [] ; [Look | Looks].
 Text_of  ::= text(Constant, Names).
 Texts    ::= [] ; [Text_of | Texts].
 %% What the app does: it gives its icon and its colours at its start, shows the text of the contract and those of the contracts that it inherits from and of its supercontracts, and asks its person to undertake it, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= Look ; names(Known_ass) ; card(Constant) ; sounds(Agent) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+Deed_a   ::= Look ; names(Known_ass) ; card(Constant) ; sounds(Agent) ; web_pages(Values) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 %% names(Ks): the names by which the app shows agents, each agent once: named(K, N) by a line "Shown as", and by_card(K, N) by the card of the agent, which only the program of a phone has.  card(N): the name of the card of the agent.
 Known_as  ::= named(Agent, Value) ; by_card(Agent, Constant).
 Known_ass ::= [] ; [Known_as | Known_ass].
@@ -137,7 +137,7 @@ app_shows_first(S0, T, app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), 
 
 %% --- An event ---------------------------------------------------------------
 procedure reads(Event?, Table?, App?, App, Deeds_a, Deeds_a?).
-reads(sees(now(_, S)), _, app(S0, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), copy(S2?, S3, S4), askeds_twice(Qs?, Qa, Qb), still_open(Qa?, S3?, Q0), askeds_twice(Q0?, Q1, Q2), copy(S4?, S5, S6), copy(S0?, S7, S8), names_new(S7?, S5?, Ds, D3?), sounds(Li, Ns), sounds_new(Li?, S8?, S6?, D3, D2?), sounds_asked(Q2?, Qb?, Ns?, D2, D1?).
+reads(sees(now(_, S)), _, app(S0, P, A, Qs), app(S1?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), copy(S2?, S3, S4), copy(S4?, S5, S6), copy(S6?, S9, S10), copy(S0?, S7, S8), copy(S8?, S11, S12), askeds_twice(Qs?, Qa, Qb), still_open(Qa?, S3?, Q0), askeds_twice(Q0?, Q1, Q2), names_new(S7?, S5?, Ds, D4?), sounds(Li, Ns), sounds_new(Li?, S11?, S9?, D4, D3?), web_page_names(Wp), web_pages_new(Wp?, S12?, S10?, D3, D2?), sounds_asked(Q2?, Qb?, Ns?, D2, D1?).
 reads(sees(took(_, commits(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1).
 reads(sees(took(_, closes(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1).
 reads(asks(Q), _, app(S, P, A, Qs), app(S2?, P?, A?, Q1?), Ds?, D1) :- copy(S?, S1, S2), askeds_twice(Qs?, Qa, Qb), still_open([Q?|Qa?], S1?, Q0), askeds_twice(Q0?, Q1, Q2), sounds(_, Ns), sounds_asked(Q2?, Qb?, Ns?, Ds, D1?).
@@ -152,6 +152,23 @@ reads(taps(answers(Q, B)), _, app(S, P, A, Qs), app(S?, P?, A?, Q1?), [approves(
 reads(taps(names(Q, N)), _, app(S, ph(Ne, Ks, M, K, Nm), A, Qs), app(S?, ph(Ne?, Ks?, M?, K?, Nm1?), A?, Qs?), Ds?, D1) :- ground(Q?), ground(N?), ground(Nm?) | has_name(Nm?, N?, R), names_it(R?, Q?, N?, Nm?, Nm1, Ds, D1?).
 reads(taps(presses(N, Sh, Fs)), T, A, A1?, Ds?, D1) :- btns_of(T?, Bs), presses(Bs?, N?, Sh?, Fs?, A?, A1, Ds, D1?).
 reads(_, _, A, A?, Ds?, Ds) :- otherwise | true.
+%% The sites that the predicates of the lines "Web page" have as values, all of them, each time that they change.
+procedure web_pages_new(Names?, State?, State?, Deeds_a, Deeds_a?).
+web_pages_new([], _, _, Ds?, Ds).
+web_pages_new([P|Ps], st(_, S0, _, _, _), st(_, S1, _, _, _), Ds?, D1) :- ground(P?), ground(Ps?) | sites_of([P?|Ps?], S0?, [], V0), sites_of([P?|Ps?], S1?, [], V1), web_pages_if(V0?, V1?, Ds, D1?).
+procedure sites_of(Names?, Store?, Values?, Values).
+sites_of([], _, Vs, Vs?).
+sites_of([P|Ps], St, V0, Vs?) :- ground(St?) | rows(P?, St?, Rs), sites_in(Rs?, V0?, V1), sites_of(Ps?, St?, V1?, Vs).
+procedure sites_in(Rows?, Values?, Values).
+sites_in([], Vs, Vs?).
+sites_in([[V]|Rs], V0, Vs?) :- ground(V?), ground(V0?) | in(V?, V0?, B), site_with(B?, V?, V0?, V1), sites_in(Rs?, V1?, Vs).
+sites_in([_|Rs], V0, Vs?) :- otherwise | sites_in(Rs?, V0?, Vs).
+procedure site_with(YesNo?, Value?, Values?, Values).
+site_with(yes, _, Vs, Vs?).
+site_with(no, V, Vs, [V?|Vs?]).
+procedure web_pages_if(Values?, Values?, Deeds_a, Deeds_a?).
+web_pages_if(V0, V1, Ds?, Ds) :- V0? =?= V1? | true.
+web_pages_if(_, V1, [web_pages(V1?)|Ds?], Ds) :- otherwise | true.
 %% The phone sounds when an atom of a line "Sounds" comes to be in the state, once for each atom.  sounds(K): K is another agent of the atom, whose page the person may open, or the agent if there is none.  A line has different names for different agents, so an atom that has the agent in the place of another makes no sound.
 procedure sounds_new(Lists_of?, State?, State?, Deeds_a, Deeds_a?).
 sounds_new([], _, _, Ds?, Ds).

@@ -9,14 +9,16 @@ library;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import 'sphere_host.dart' show SphereFile;
+
 class SphereNotices {
   final _plugin = FlutterLocalNotificationsPlugin();
-  final String _name;
+  final SphereFile _sphere;
 
   /// Opens the page of an agent, by its key.
   final void Function(String key) _open;
 
-  SphereNotices(this._name, this._open);
+  SphereNotices(this._sphere, this._open);
 
   /// The key of the notice by which the app was opened, or null.
   Future<String?> start() async {
@@ -46,8 +48,8 @@ class SphereNotices {
   /// One notice for each agent, the newest in place of the older ones.
   Future<void> sound(String key) => _plugin.show(
       key.hashCode & 0x7fffffff,
-      _name,
-      'Something new',
+      _sphere.name,
+      _sphere.word('new'),
       const NotificationDetails(
           android: AndroidNotificationDetails('sounds', 'Messages',
               importance: Importance.high,
