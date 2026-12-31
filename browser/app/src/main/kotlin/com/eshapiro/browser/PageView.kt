@@ -51,9 +51,9 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
     private var script: ScriptHandler? = null
 
     /**
-     * Whether a frame and a form of a page are held to the page's own site.  The
-     * engine reports a redirect inside a frame, and one of a posted form, to no app,
-     * so the App cannot be asked.  The App of a child sets it.
+     * Whether a frame shows no page of the web, and a form goes to the page's own
+     * site.  The engine reports a redirect inside a frame, and one of a posted form,
+     * to no app, so the App cannot be asked.  The App of a child sets it.
      */
     @Volatile
     var strict = true
@@ -67,7 +67,7 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             }
         }
 
-    /** Whether the engine holds a rule.  If not, a strict page shows no frame. */
+    /** Whether the engine takes [RULE].  If not, the other guards hold a strict page. */
     private val holdsRule = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
     init {
@@ -119,7 +119,7 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             val accept = request.requestHeaders.entries.firstOrNull { it.key.equals("Accept", true) }?.value
             if (!main && accept?.contains("text/html") != true) return null
             val url = request.url.toString()
-            if ((main || holdsRule || !strict) && may(url)) return null
+            if ((main || !strict) && may(url)) return null
             if (main) post { events.refused(url) }
             return WebResourceResponse(
                 "text/html", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
@@ -165,7 +165,7 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
   if (!root) return;
   var head = document.createElementNS(html, 'head'), meta = document.createElementNS(html, 'meta');
   meta.setAttribute('http-equiv', 'Content-Security-Policy');
-  meta.setAttribute('content', "frame-src 'self' data: blob:; object-src 'self' data: blob:; form-action 'self'");
+  meta.setAttribute('content', "frame-src data: blob:; object-src data: blob:; form-action 'self'");
   head.appendChild(meta);
   root.insertBefore(head, root.firstChild);
   root.removeChild(head);

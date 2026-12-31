@@ -202,14 +202,14 @@ class LeaveTest {
         }
     }
 
-    @Test fun aFrameOfThePagesSiteOpensAndPartsLoadFromAnySite() {
+    @Test fun aFrameIsEmptyAndPartsLoadFromAnySite() {
         val dot = android.util.Base64.decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", 0)
         Web.pages["other.test/dot.gif"] = MockResponse().setHeader("Content-Type", "image/gif").setBody(Buffer().write(dot))
         Web.pages["other.test/part.js"] = MockResponse().setHeader("Content-Type", "text/javascript").setBody("window.part=1")
         show("<iframe src='/f'></iframe><img src='https://other.test/dot.gif'><script src='https://other.test/part.js'></script>") {
-            assertTrue(wait(5_000) { "GET hers.test/f" in Web.requests })
             assertTrue("the picture", wait(5_000) { js("document.images[0].naturalWidth") == "1" })
             assertEquals("the script", "1", js("window.part"))
+            assertTrue("the frame", "GET hers.test/f" !in Web.requests)
         }
     }
 

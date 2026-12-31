@@ -1,0 +1,2 @@
+Each change of this file starts a run of .github/workflows/browser.yml.
+1: 2026-12-31, the first run in an emulator

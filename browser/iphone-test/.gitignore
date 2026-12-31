@@ -1,3 +1,4 @@
 BrowserTest.xcodeproj/
 out/
 out-build.log
+results.txt

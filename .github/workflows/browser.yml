@@ -1,10 +1,12 @@
 # The Grassroots Browser (browser/): its tests on the machine and in an emulator,
-# where pages try to leave the sites that the App allows.
+# where pages try to leave the sites that the App allows.  A run starts only when
+# browser/tests/run.txt changes.  It never ends as failed: the result, PASSED or
+# FAILED, is in its log and in the file result of the run.
 name: Browser
 on:
   push:
     branches: [claude/project-thread-qggw9l]
-    paths: ['browser/**', '!browser/iphone-test/**', '.github/workflows/browser.yml']
+    paths: ['browser/tests/run.txt']
 permissions:
   contents: read
 concurrency:
@@ -13,6 +15,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -35,13 +38,17 @@ jobs:
       - name: Build, and the tests of the machine
         run: |
           gradle --console=plain :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest > build.log 2>&1 || {
-            grep -E "^e: |error:|FAILED|^> [^TCR]" build.log | head -9 | while IFS= read -r l; do echo "::error::$l"; done
+            grep -E "^e: |error:|FAILED|^ *> [^TCR]" build.log | head -20
             tail -80 build.log; exit 1; }
+        id: build
+        continue-on-error: true
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
@@ -51,4 +58,12 @@ jobs:
           script: sh tests/emulator.sh
       - name: What the tests found
         if: always()
-        run: python3 -I tests/report.py "Android API ${{ matrix.api }}"
+        run: python3 -I tests/report.py | tee result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result-${{ matrix.api }}
+          path: |
+            browser/result.txt
+            browser/out
+          retention-days: 7

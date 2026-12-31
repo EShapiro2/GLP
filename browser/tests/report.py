@@ -1,31 +1,29 @@
 #!/usr/bin/env python3
-"""report.py TITLE: prints what the tests found, each line as a note of the run."""
+"""report.py: prints what the tests found.  The first line is PASSED or FAILED."""
 import glob
 import re
-import sys
 import xml.etree.ElementTree as ET
 
-title = sys.argv[1]
-
-
-def note(kind, text):
-    print(f"::{kind} title={title}::" + text[:3500].replace("%", "%25").replace("\n", "%0A"))
-
-
-for f in glob.glob("out/webview.txt"):
-    note("notice", open(f).read())
-files = glob.glob("app/build/**/TEST-*.xml", recursive=True)
-if not files:
-    note("error", "no results")
-lines = []
-for f in files:
+cases = {}
+for f in glob.glob("app/build/**/TEST-*.xml", recursive=True):
+    kind = "emulator" if "ndroidTest" in f else "machine"
     for case in ET.parse(f).iter("testcase"):
         bad = case.find("failure")
         bad = case.find("error") if bad is None else bad
-        lines.append(("FAILED " if bad is not None else "passed ") + case.get("name") + " " + case.get("time", ""))
-        if bad is not None:
-            note("error", case.get("name") + "\n" + (bad.text or "")[:3000])
-note("notice", "\n".join(lines))
+        cases[kind, case.get("name")] = None if bad is None else (bad.text or bad.get("message") or "")[:3000]
+there = {kind for kind, _ in cases}
+good = there == {"emulator", "machine"} and all(v is None for v in cases.values())
+print("PASSED" if good else "FAILED")
+for kind in ("machine", "emulator"):
+    if kind not in there:
+        print(f"no test ran: {kind}")
+for (kind, name), bad in sorted(cases.items()):
+    print("passed" if bad is None else "failed", kind, name)
+    if bad:
+        print(bad)
+for f in glob.glob("out/webview.txt"):
+    print(open(f).read())
 for f in glob.glob("out/tries.txt"):
-    tries = [re.sub(r"^.*?LeaveTest: ", "", x) for x in open(f).read().splitlines() if "LeaveTest: " in x]
-    note("notice", "\n".join(tries))
+    for line in open(f):
+        if "LeaveTest: " in line:
+            print(re.sub(r"^.*?LeaveTest: ", "try ", line.rstrip()))
