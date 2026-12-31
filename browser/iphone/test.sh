@@ -13,11 +13,13 @@ rm -f ~/Library/Logs/DiagnosticReports/BrowserPage*
 
 # An authority and a certificate, made afresh and kept nowhere.
 t=$(mktemp -d)
-openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout "$t/ca.key" -out "$t/ca.pem" -subj "/CN=Grassroots Browser test" \
-  -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" 2>/dev/null || fail "no authority"
+# The configuration is of this test: that of the machine may add an extension twice,
+# and then no phone trusts the authority.
+printf '[req]\ndistinguished_name=dn\nx509_extensions=ca\nprompt=no\n[dn]\nCN=Grassroots Browser test\n[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\nsubjectKeyIdentifier=hash\n' > "$t/ca.cnf"
+openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 30 -config "$t/ca.cnf" -keyout "$t/ca.key" -out "$t/ca.pem" 2>/dev/null || fail "no authority"
 openssl req -newkey rsa:2048 -nodes -keyout "$t/s.key" -out "$t/s.csr" -subj "/CN=hers.test" 2>/dev/null
 printf 'subjectAltName=DNS:hers.test,DNS:second.test,DNS:other.test\nextendedKeyUsage=serverAuth\n' > "$t/ext"
-openssl x509 -req -in "$t/s.csr" -CA "$t/ca.pem" -CAkey "$t/ca.key" -CAserial "$t/srl" -CAcreateserial -days 30 -extfile "$t/ext" -out "$t/s.pem" 2>/dev/null || fail "no certificate"
+openssl x509 -req -sha256 -in "$t/s.csr" -CA "$t/ca.pem" -CAkey "$t/ca.key" -CAserial "$t/srl" -CAcreateserial -days 30 -extfile "$t/ext" -out "$t/s.pem" 2>/dev/null || fail "no certificate"
 grep -q hers.test /etc/hosts || echo "127.0.0.1 hers.test second.test other.test" | sudo tee -a /etc/hosts > /dev/null
 sudo python3 web.py "$t/s.pem" "$t/s.key" > "$out/web.log" 2>&1 &
 trap 'sudo pkill -f "web.py $t"; rm -rf "$t"' EXIT
@@ -47,14 +49,16 @@ xcrun simctl install "$id" "$app" > "$out/install.log" 2>&1 || {
    plutil -p out/dd/Build/Products/Debug-iphonesimulator/BrowserTest.app/Extensions/*.appex/Info.plist
    for i in $(find out/dd/Build/Intermediates.noindex -path "*BrowserPage*" -name "Page*constvalues*"); do cat "$i"; done) >> "$out/install.log" 2>&1
   rm -f "$out/build.log"; echo FAILED; sed 's/^/install: /' "$out/install.log"; exit 0; }
-# On the image macos-15 a curl that checks the authority failed, so this asks only
-# whether the web is up.  Whether the phone trusts it, the tests show.
+# Whether the web is up, and whether this machine finds its certificate good.
 for i in $(seq 20); do curl -skv https://hers.test/page > "$out/web-try.log" 2>&1 && break; sleep 1; done
 grep -q "HTTP/1.*200" "$out/web-try.log" || fail "no web"
+openssl verify -CAfile "$t/ca.pem" "$t/s.pem" > "$out/trust.log" 2>&1
+curl -sv --cacert "$t/ca.pem" https://hers.test/page 2>&1 | grep -i "ssl\|certificate" >> "$out/trust.log"
+openssl version >> "$out/trust.log"; openssl x509 -in "$t/ca.pem" -noout -text | grep -A1 "X509v3" >> "$out/trust.log"
 xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd ${one:+-only-testing:BrowserUITests/BrowserTests/$one} test-without-building > "$out/test.log" 2>&1
 code=$?
 if [ $code = 0 ] && ! grep -q "^NO" "$out/results.txt"; then echo PASSED; else echo FAILED; fi
-cat "$out/device.txt" "$out/results.txt"
+cut -c1-300 "$out/device.txt" "$out/results.txt"; [ $code = 0 ] || sed "s/^/trust: /" "$out/trust.log" | cut -c1-200
 grep -E "^Test Case.*(passed|failed)|error:" "$out/test.log" | cut -c1-300
 # Where the Browser broke, if it did.
 for f in $(ls ~/Library/Logs/DiagnosticReports/BrowserPage*.ips 2>/dev/null | head -2); do python3 crash.py "$f"; done
