@@ -61,12 +61,12 @@ Atts   ::= [] ; [Att | Atts].
 Msg    ::= att(Att, Act, Integer) ; yes(Att, Act, Agent) ; no(Att, Act, Agent) ; unwilling(Att, Agent)
          ; wound(Att, Agent) ; retract(Att, Agent) ; abort(Att) ; commit(Att, Act).
 Msgs   ::= [] ; [Msg | Msgs].
-Wire   ::= hello ; started ; protocol(Msg).
+Wire   ::= hello(Agent) ; started(Agent) ; protocol(Msg).
 Net    ::= msg(Agent, Wire).
 Nets   ::= [] ; [Net | Nets].
-%% The answers of a person to the request question and to the approval question, whose argument is an attempt or an agent that sent hello.
+%% The answers of a person to the request question and to the approval question, whose argument is an attempt, with the number that it was sent with, or an agent that sent hello.
 Request ::= undertake ; meet(Agent) ; request(Vol) ; cancel(Vol).
-About   ::= attempt(Att, Act) ; greeting(Agent).
+About   ::= attempt(Att, Act, Integer) ; greeting(Agent).
 %% A report of the machine: the atoms that it shows, upto(P, Vs, N) for the atoms P(Vs, M) with M at most N.
 Finding    ::= fact(Constant, Values) ; upto(Constant, Values, Integer).
 Report  ::= [] ; [Finding | Report].
@@ -1065,40 +1065,48 @@ procedure read(Input?, State?, State, Nets, Nets?).
 read(own, S, S?, O?, O).
 read(person(undertake), st(who(Me, is_person, no), St, P, A, C), st(who(Me?, is_person, yes), St?, P?, A?, C?), O?, O).
 read(person(meet(Q)), st(who(Me, is_person, yes), St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(who(Me?, is_person, yes), St?, P?, asks(Sn1?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :-
-    Q? =?\= Me? | greets(Q?, Sn?, Sn1, O, O1?).
+    Q? =?\= Me? | greets(Me?, Q?, Sn?, Sn1, O, O1?).
 read(person(request(I)), S, S1?, O?, O1) :- ground(I?), ground(S?) | wills(S?, I?, W), wills_1(W?, I?, S?, S1, O, O1?).
 read(person(cancel(I)), st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws1?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- without(I?, Ws?, Ws1).
-read(approval(attempt(E, G), B), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), S1?, O?, O) :- ground(E?) |
-    without(E?, As?, As1), approved(B?, E?, G?, st(W?, St?, P?, asks(Sn?, Rv?, As1?, No?, Rq?, Si?), C?), S1).
-read(approval(greeting(Q), yes), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn1?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- greets(Q?, Sn?, Sn1, O, O1?).
+read(approval(attempt(E, G, R), B), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), S1?, O?, O) :- ground(E?) |
+    without(E?, As?, As1), approved(B?, E?, G?, R?, st(W?, St?, P?, asks(Sn?, Rv?, As1?, No?, Rq?, Si?), C?), S1).
+read(approval(greeting(Q), yes), st(who(Me, Kd, U), St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(who(Me?, Kd?, U?), St?, P?, asks(Sn1?, Rv?, As?, No?, Rq?, Si?), C?), O?, O1) :- ground(Me?) | greets(Me?, Q?, Sn?, Sn1, O, O1?).
 read(report(Rp), st(W, St, P, A, sched(N, Ws, L, U, Sd, mach(_, Ad, Go), Kc)), st(W?, St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, mach(Rp?, Ad?, Go?), Kc?)), O?, O).
-read(net(msg(Q, hello)), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv1?, As?, No?, Rq?, Si?), C?), O?, O) :- with(Q?, Rv?, Rv1).
-read(net(msg(Q, started)), st(who(Me, Kd, no), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(who(Me?, Kd?, yes), St?, pr(Ws?, M?, Sd?, [Q?|K?], N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- Kd? =?\= is_person | true.
+read(net(msg(_, hello(Q))), st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv1?, As?, No?, Rq?, Si?), C?), O?, O) :- with(Q?, Rv?, Rv1).
+read(net(msg(_, started(Q))), st(who(Me, Kd, no), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(who(Me?, Kd?, yes), St?, pr(Ws?, M?, Sd?, [Q?|K?], N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), O?, O) :- Kd? =?\= is_person | true.
 read(net(msg(_, protocol(att(E, G, R)))), st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
      st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, [att(E?, G?, R?)|Rc?], By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, Rq?, Si?), C?), O?, O) :- ground(E?), ground(G?), ground(R?), ground(Rq?), ground(Me?) |
     was_refused(Rq?, E?, G?, R?, B), refused_too(B?, Me?, E?, G?, No?, No1).
 read(net(msg(_, protocol(L))), st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), st(W?, St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, [L?|Rc?], By?, V?, H?, R?, D?), A?, C?), O?, O).
 read(_, S, S?, O?, O) :- otherwise | true.
-%% The agent sends q hello, unless it sent q one.
-procedure greets(Agent?, Agents?, Agents, Nets, Nets?).
-greets(Q, Sn, Sn1?, O?, O1) :- ground(Q?), ground(Sn?) | in(Q?, Sn?, B), greets_1(B?, Q?, Sn?, Sn1, O, O1?).
-procedure greets_1(YesNo?, Agent?, Agents?, Agents, Nets, Nets?).
-greets_1(yes, _, Sn, Sn?, O?, O).
-greets_1(no, Q, Sn, [Q?|Sn?], [msg(Q?, hello)|O?], O) :- ground(Q?) | true.
-%% An approval of an attempt: Willing by the implication with the attempt, or a refusal, if the attempt is in the record.
-procedure approved(YesNo?, Att?, Act?, State?, State).
-approved(B, E, G, S, S1?) :- ground(S?), ground(E?) | record(S?, Rc), sent_number(Rc?, E?, R), approved_1(R?, B?, E?, G?, S?, S1).
-procedure approved_1(Number_of?, YesNo?, Att?, Act?, State?, State).
-approved_1(not_there, _, _, _, S, S?).
-approved_1(sent_with(R), no, E, G, st(who(Me, Kd, U), St, P, A, C), S1?) :- ground(G?), ground(Me?) |
+%% The agent sends q hello, unless it sent q one.  The network names only the receiver of a message (the GLP paper, Cold-call), so a hello has its sender, and so has started.
+procedure greets(Agent?, Agent?, Agents?, Agents, Nets, Nets?).
+greets(Me, Q, Sn, Sn1?, O?, O1) :- ground(Q?), ground(Sn?) | in(Q?, Sn?, B), greets_1(B?, Me?, Q?, Sn?, Sn1, O, O1?).
+procedure greets_1(YesNo?, Agent?, Agent?, Agents?, Agents, Nets, Nets?).
+greets_1(yes, _, _, Sn, Sn?, O?, O).
+greets_1(no, Me, Q, Sn, [Q?|Sn?], [msg(Q?, hello(Me?))|O?], O) :- ground(Q?) | true.
+%% The answer to an approval question on an attempt.  Yes: Willing by the implication with the attempt, if the attempt is in the record.  No: a refusal, also if the agent goal reads the answer after the attempt is closed, since the person then refused the other attempts of the request.
+procedure approved(YesNo?, Att?, Act?, Integer?, State?, State).
+approved(yes, E, G, _, S, S1?) :- ground(S?) | record(S?, Rc), sent_number(Rc?, E?, N), is_yes(N?, B), approved_1(B?, G?, S?, S1).
+approved(no, E, G, R, st(who(Me, Kd, U), St, P, A, C), S1?) :- ground(G?), ground(Me?) |
     consent_of(G?, Me?, Cn), refuses(Cn?, E?, G?, R?, st(who(Me?, Kd?, U?), St?, P?, A?, C?), S1).
-approved_1(sent_with(_), yes, _, G, S, S1?) :- ground(S?) | vol_of(G?, I), may_will(S?, I1?, B), copy_vol(I?, I1, I2), willing_now(B?, I2?, S?, S1).
-%% With the attempt the person refuses each attempt of its request.  An attempt of an act that the person consented to at an earlier act is refused only by its own answer, which refuses no other.
+procedure is_yes(Number_of?, YesNo).
+is_yes(not_there, no).
+is_yes(sent_with(_), yes).
+procedure approved_1(YesNo?, Act?, State?, State).
+approved_1(no, _, S, S?).
+approved_1(yes, G, S, S1?) :- ground(S?) | vol_of(G?, I), may_will(S?, I1?, B), copy_vol(I?, I1, I2), willing_now(B?, I2?, S?, S1).
+%% With the attempt the person refuses each attempt of its request.  An attempt of an act that the person consented to at an earlier act is refused only by its own answer, which refuses no other, while it is in the record.
 procedure refuses(Consent?, Att?, Act?, Integer?, State?, State).
-refuses(by(_, _), E, _, _, st(W, St, P, asks(Sn, Rv, As, No, Rq, Si), C), st(W?, St?, P?, asks(Sn?, Rv?, As?, [E?|No?], Rq?, Si?), C?)).
+refuses(by(_, _), E, _, _, st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
+        st(W?, St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, Rq?, Si?), C?)) :- ground(Rc?), ground(E?) |
+    sent_number(Rc?, E?, R), refused_there(R?, E?, No?, No1).
 refuses(asks, e(P, _, _), G, R, st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, Rf, D), asks(Sn, Rv, As, No, Rq, Si), C),
         st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, Sd?, K?, N?, Pr?, Rc?, By?, V?, H?, Rf?, D?), asks(Sn?, Rv?, As?, No1?, Rq1?, Si?), C?)) :- ground(Rc?), ground(Me?) |
     vol_of(G?, I), request_twice(req(P?, I?, R?), Q1, Q2), with(Q1?, Rq?, Rq1), refused_all(Rc?, Me?, Q2?, No?, No1).
+procedure refused_there(Number_of?, Att?, Atts?, Atts).
+refused_there(not_there, _, No, No?).
+refused_there(sent_with(_), E, No, [E?|No?]).
 procedure request_twice(Req?, Req, Req).
 request_twice(Q, Q?, Q?) :- ground(Q?) | true.
 %% The attempts in the record of a request that the person refused.
@@ -1199,8 +1207,8 @@ wills_1(ready, I, S, S1?, O?, O) :- willing_now(yes, I?, S?, S1).
 wills_1(creates(Zs), I, S, S2?, O?, O1) :- ground(Zs?) | willing_now(yes, I?, S?, S1), starts(Zs?, S1?, S2, O, O1?).
 procedure starts(Agents?, State?, State, Nets, Nets?).
 starts([], S, S?, O?, O).
-starts([Z|Zs], st(W, St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), S1?, [msg(Z?, started)|O?], O1) :- ground(Z?) |
-    starts(Zs?, st(W?, St?, pr(Ws?, M?, [Z?|Sd?], K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), S1, O, O1?).
+starts([Z|Zs], st(who(Me, Kd, U), St, pr(Ws, M, Sd, K, N, Pr, Rc, By, V, H, R, D), A, C), S1?, [msg(Z?, started(Me?))|O?], O1) :- ground(Z?), ground(Me?) |
+    starts(Zs?, st(who(Me?, Kd?, U?), St?, pr(Ws?, M?, [Z?|Sd?], K?, N?, Pr?, Rc?, By?, V?, H?, R?, D?), A?, C?), S1, O, O1?).
 
 %% --- Questions --------------------------------------------------------------
 %% What the agent goal asks its person before it reads an input: to approve each attempt of an act that the agent guards and is not willing, once, when its Willing with the attempt is ready.  If the person consented to the act at an earlier act, the agent goal writes the answer in place of the person, once the agent is free: yes if the agent has the atom of the earlier act, and no otherwise.
@@ -1216,8 +1224,8 @@ to_ask_1(no, _, _, _, _, _, _, _, As, As?, [], []).
 to_ask_1(yes, Rc, Me, Ws, No, By, St, Dc, As, As1?, Qs?, An?) :- unasked(Rc?, Me?, Ws?, No?, By?, St?, Dc?, As?, As1, Qs, An).
 procedure unasked(Msgs?, Agent?, Vols?, Atts?, Busy?, Store?, Decs?, Atts?, Atts, Abouts, Inputs).
 unasked([], _, _, _, _, _, _, As, As?, [], []).
-unasked([att(E, G, _)|Ms], Me, Ws, No, By, St, Dc, As, Bs?, Qs?, An?) :- ground(E?), ground(G?), ground(Me?), ground(Ws?), ground(No?), ground(As?), ground(By?), ground(St?), ground(Dc?) |
-    willing_for(Me?, G?, Ws?, A), in(E?, No?, B), in(E?, As?, C), unasked_1(A?, B?, C?, E?, G?, Me?, Dc?, Cn), unasked_2(Cn?, By?, E?, G?, St?, As?, A1, Q1?, Qs, B1?, An), unasked(Ms?, Me?, Ws?, No?, By?, St?, Dc?, A1?, Bs, Q1, B1).
+unasked([att(E, G, R)|Ms], Me, Ws, No, By, St, Dc, As, Bs?, Qs?, An?) :- ground(E?), ground(G?), ground(Me?), ground(Ws?), ground(No?), ground(As?), ground(By?), ground(St?), ground(Dc?) |
+    willing_for(Me?, G?, Ws?, A), in(E?, No?, B), in(E?, As?, C), unasked_1(A?, B?, C?, E?, G?, Me?, Dc?, Cn), unasked_2(Cn?, By?, E?, G?, R?, St?, As?, A1, Q1?, Qs, B1?, An), unasked(Ms?, Me?, Ws?, No?, By?, St?, Dc?, A1?, Bs, Q1, B1).
 unasked([_|Ms], Me, Ws, No, By, St, Dc, As, Bs?, Qs?, An?) :- otherwise | unasked(Ms?, Me?, Ws?, No?, By?, St?, Dc?, As?, Bs, Qs, An).
 %% The Willing of the volition by its implication with the attempt is ready: the attempt is of another agent, and the agent is present and has no decline with the volition.
 To_ask  ::= no_ask ; ask(Consent).
@@ -1227,13 +1235,13 @@ unasked_1(_, _, _, _, _, _, _, no_ask) :- otherwise | true.
 procedure ask_if(YesNo?, Consent?, To_ask).
 ask_if(no, C, ask(C?)).
 ask_if(yes, _, no_ask).
-procedure unasked_2(To_ask?, Busy?, Att?, Act?, Store?, Atts?, Atts, Abouts?, Abouts, Inputs?, Inputs).
-unasked_2(ask(asks), _, E, G, _, As, [E?|As?], Qs, [attempt(E?, G?)|Qs?], An, An?) :- ground(E?) | true.
-unasked_2(ask(by(P, Vs)), free, E, G, St, As, [E?|As?], Qs, Qs?, An, [approval(attempt(E?, G?), B?)|An?]) :- ground(E?) | rows(P?, St?, Rs), in(Vs?, Rs?, B).
-unasked_2(_, _, _, _, _, As, As?, Qs, Qs?, An, An?) :- otherwise | true.
+procedure unasked_2(To_ask?, Busy?, Att?, Act?, Integer?, Store?, Atts?, Atts, Abouts?, Abouts, Inputs?, Inputs).
+unasked_2(ask(asks), _, E, G, R, _, As, [E?|As?], Qs, [attempt(E?, G?, R?)|Qs?], An, An?) :- ground(E?) | true.
+unasked_2(ask(by(P, Vs)), free, E, G, R, St, As, [E?|As?], Qs, Qs?, An, [approval(attempt(E?, G?, R?), B?)|An?]) :- ground(E?) | rows(P?, St?, Rs), in(Vs?, Rs?, B).
+unasked_2(_, _, _, _, _, _, As, As?, Qs, Qs?, An, An?) :- otherwise | true.
 %% The hellos to ask about: that which was read, and at the undertaking each that came before it.
 procedure greetings(Input?, State?, State?, Abouts).
-greetings(net(msg(Q, hello)), _, st(who(_, is_person, yes), _, _, asks(Sn, _, _, _, _, _), _), Qs?) :- ground(Q?) | in(Q?, Sn?, B), greeting_1(B?, Q?, Qs).
+greetings(net(msg(_, hello(Q))), _, st(who(_, is_person, yes), _, _, asks(Sn, _, _, _, _, _), _), Qs?) :- ground(Q?) | in(Q?, Sn?, B), greeting_1(B?, Q?, Qs).
 greetings(person(undertake), st(who(_, _, no), _, _, _, _), st(who(_, is_person, yes), _, _, asks([], Rv, _, _, _, _), _), Qs?) :- each_greeting(Rv?, Qs).
 greetings(_, _, _, []) :- otherwise | true.
 procedure greeting_1(YesNo?, Agent?, Abouts).
