@@ -1,7 +1,7 @@
 # Typed GLP Manual
 
-**Version**: 2.26
-**Date**: 2026-12-30
+**Version**: 2.27
+**Date**: 2026-12-31
 **Status**: ACTIVE
 
 This manual captures essential programming principles and advice for writing correct Typed GLP programs. It covers the SRSW (Single-Reader Single-Writer) constraint, type declarations, moding, modules, parameterized types, and common pitfalls.
@@ -1193,6 +1193,7 @@ Consequences:
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 2.27 | 2026-12-31 | §3.3 and §3.4: under a guard that implies `X?` ground, `X?` may occur several times and the writer `X` occurs once (Udi, 2026-12-31 07:43 UTC) |
 | 2.26 | 2026-12-30 | §3: a reader of a constant type occurs once unless a guard implies it ground, by TGLP (`076f1e7`; Udi, 2026-10-15), and the compiler refuses it otherwise; until then the section allowed it |
 | 2.25 | 2026-12-29 | §18.1 and §18.3: no program has `_` or `_?` in its types, by TGLP, and the type checker refuses it; meta-interpreters are no exception; the examples have `Term` |
 | 2.24 | 2026-10-12 | §3.4 states the Remark "Guards and SRSW" as GLP-Spec (`831f315`, Udi's sentence restored, 2026-10-12) and TGLP both state it, pointing to both: under a groundness-implying guard on `X?`, both `X` and `X?` may occur multiple times in the clause, in the head as in the body; the sentence that `X` still occurs once is gone (GLP, 2026-10-12 07:30 UTC). |

@@ -2363,10 +2363,9 @@ SRSW_FILES=(
     # Nor does =?\=, Ground "no" (GLP-Spec appendix-guards.tex, bbff21d): A13's
     # neq_pair, which read each argument twice after it, until 2026-10-02.
     "$GLP_DIR/programs/tests/srsw/neq_not_ground.glp"
-    # And without a groundness-implying guard a writer occurs once: "if the
-    # success of a guard implies that X? is bound to a ground term, then both X
-    # and X? may occur multiple times in the clause" (glp.tex Remark "Guards
-    # and SRSW", 831f315) --- here under known/1, and with no guard.
+    # And a writer occurs at most once, whatever the guards (glp.tex,
+    # Definition "SRSW of a Guarded Clause"): under known/1 and with no guard,
+    # and under integer/1 and ground/1.
     "$GLP_DIR/programs/tests/srsw/writer_twice_no_ground.glp"
     "$GLP_DIR/programs/tests/srsw/ground_writer_once.glp"
 )
