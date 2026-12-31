@@ -353,10 +353,12 @@ village :- village # market.
 %% =============================================================================
 
 %% What reaches the agent on its network channel, and what it sends there: a
-%% message to or from an agent, msg(Q, T) (programs/self.glp, NetMsg), whose
-%% content is what one coins agent sends another.  The live-person harness
+%% message to or from an agent, msg(Q, T), or, on its input, a link that the
+%% agent has not yet, pending_link(N, Q) (programs/self.glp, NetIn, NetMsg),
+%% whose content is what one coins agent sends another.  The live-person harness
 %% runs its peers in its own heap and uses no network.
-CoinsNet ::= Stream(NetMsg(PeerMsg)).
+CoinsNet    ::= Stream(NetIn(PeerMsg)).
+CoinsNetOut ::= Stream(NetMsg(PeerMsg)).
 
 %% The keys of the peers the live person knows: the one peer the harness
 %% scripts, Bob.
@@ -386,7 +388,7 @@ CoinsAct    ::= coins_ui(Key, CoinsPeers).
 CoinsIn     ::= [] ; [CoinsAct | CoinsGrants].
 CoinsGrants ::= [] ; [Input(currency#Drawn) | CoinsGrants].
 
-exported procedure agent(Channel(CoinsIn, Stream(Constant))?, Channel(CoinsNet, CoinsNet)?).
+exported procedure agent(Channel(CoinsIn, Stream(Constant))?, Channel(CoinsNet, CoinsNetOut)?).
 agent(ch(In, []), ch(N, [])) :- self_key(_), coins_start(In?, N?).
 
 %% The entry the person's first act names, on the network input.

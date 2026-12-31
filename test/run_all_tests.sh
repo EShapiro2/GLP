@@ -8814,7 +8814,7 @@ HEREDOC
 2>&1)
 # The calls are named by their procedures' renamed names, each module's path
 # from the root (TGLP modules.tex, Compilation, third step).
-check "SK6 a mini-app calling send_to_net/1 is refused a certificate naming the call" "CERTIFICATE REFUSED.*tests/cert_refused/app:leak/1 calls send_to_net/1" "$sk6"
+check "SK6 a mini-app calling punch_udp/1 is refused a certificate naming the call" "CERTIFICATE REFUSED.*tests/cert_refused/app:leak/1 calls punch_udp/1" "$sk6"
 check "SK6 a wrapper reaching send_to_user/1 does not pass" "app:wrapper/1 calls send_to_user/1" "$sk6"
 check "SK6 the refused module has no compiler's key" "_decompose_module/4: module cert_refused carries no certificate" "$sk6"
 

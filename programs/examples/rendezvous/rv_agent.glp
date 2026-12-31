@@ -186,9 +186,27 @@ RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
 Held ::= yes ; no.
 
 %% A message as it arrives on the agent's network input: msg(Q, M), Q the
-%% agent's own key, to which the sender addressed it, and M the message
-RvNetMsg ::= msg(Key, SignalMsg).
-RvNetIn ::= [] ; [RvNetMsg | RvNetIn].
+%% agent's own key, to which the sender addressed it, and M the message;
+%% or pending_link(N, Q), a link that the agent has not yet
+ListReply ::= verify ; listed ; rejected.
+UnlistReply ::= unlisted ; rejected.
+SupplyAsk ::= more(Integer).
+LinkList ::= [] ; [SignedTerm | LinkList].
+
+%% The type of the network channel of the two servers, the rendezvous server
+%% and the directory, and of each agent that sends them requests: one type for
+%% all (TGLP, "Type-Compatible Attestation Between Agents").
+ServerMsg ::= reach(Key, SignedTerm, SignalReply?)
+            ; withdraw(Key, SignedTerm, SignalReply?)
+            ; register(Key, SignedTerm, SignalReply?)
+            ; redeem(Key, SignedTerm, SignalReply?)
+            ; punch(Key, String)
+            ; list(Key, SignedTerm, Stream(SupplyAsk)?, ListReply?)
+            ; supply(Key, LinkList)
+            ; unlist(Key, SignedTerm, UnlistReply?).
+
+RvNetMsg ::= NetIn(ServerMsg).
+RvNetIn ::= Stream(NetIn(ServerMsg)).
 SignalIn ::= [] ; [SignalMsg | SignalIn].
 
 %% =============================================================================
@@ -215,7 +233,7 @@ rv_server(Id, NetIn, NetOut?) :-
 %% person, whose output it closes; self_key/1 gives it its own key, and
 %% agent/2 starts the server's agent, rv_server/3, on the network input, its
 %% cold calls on the network output.
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(RvNetIn, RvNetOut)?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(RvNetIn, Stream(NetMsg(ServerMsg)))?).
 agent(ch(_, []), ch(N, Out?)) :- self_key(K), rv_server(K?, N?, Out).
 
 procedure rv_unwrap(RvNetIn?, SignalIn).

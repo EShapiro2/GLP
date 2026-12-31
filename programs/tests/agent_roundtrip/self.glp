@@ -99,7 +99,8 @@ ActorOut ::= [] ; [UserMsg|ActorOut].    %% the actor writes
 NetOutMsg    ::= msg(Key, NetColdCall).
 NetOutStream ::= [] ; [NetOutMsg|NetOutStream].
 NetInMsg     ::= msg(Key, NetColdCall)
-               ; msg(Key, Key, FriendContent).
+               ; msg(Key, Key, FriendContent)
+               ; pending_link(GlobalName, Key).
 NetInStream  ::= [] ; [NetInMsg|NetInStream].
 
 %% The ground Dart-facing protocol between the mediator and whoever plays the

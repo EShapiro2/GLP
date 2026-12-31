@@ -62,12 +62,13 @@ play_same(A?, B?) :- plays # play_same(A, B).
 %% mini-app's conversations are the root channels the super-app hands it
 %% (miniapp/3 above); the agent alone has none, and its network input is not
 %% read.
-DatedNet    ::= Stream(NetMsg(PeerMsg)).
+DatedNet    ::= Stream(NetIn(PeerMsg)).
+DatedNetOut ::= Stream(NetMsg(PeerMsg)).
 DatedAct    ::= bonds(Key).
 DatedIn     ::= [] ; [DatedAct | DatedGrants].
 DatedGrants ::= [] ; [Input(Drawn) | DatedGrants].
 
-exported procedure agent(Channel(DatedIn, PersonOut(Drawn))?, Channel(DatedNet, DatedNet)?).
+exported procedure agent(Channel(DatedIn, PersonOut(Drawn))?, Channel(DatedNet, DatedNetOut)?).
 agent(ch(In, Out?), ch(_, [])) :- self_key(_), dated_start(In?, Out).
 
 %% The entry the person's first act names, its draws onto the person channel,

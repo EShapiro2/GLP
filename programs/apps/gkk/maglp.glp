@@ -53,6 +53,7 @@ lift([D | Ds], [D? | Os?]) :- lift(Ds?, Os).
 procedure answer_in(Stream(NetIn(MaConv))?, Key?, Stream(SgToApp(Net))).
 answer_in([msg(_, conv(P, Me?, Ch)) | Ms], K, [conversation(P?, Ch?) | Cs?]) :-
     ground(K?) | give(K?, Me), answer_in(Ms?, K?, Cs).
+answer_in([pending_link(_, _) | Ms], K, Cs?) :- answer_in(Ms?, K?, Cs).
 answer_in([], _, []).
 
 procedure give(Key?, Key).

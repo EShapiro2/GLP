@@ -4,10 +4,10 @@
 %% forwarded to agents.glp.  agent/4 and ui_mediator/5 come from the parent
 %% directory's -expose, not from copies.
 
-imported procedure agents#agent_init(Key?, Stream(UserCmd)?, NetInStream?).
+imported procedure agents#agent_init(Key?, Stream(UserCmd)?, NetInStream?, NetOutStream).
 
-exported procedure agent_init(Key?, Stream(UserCmd)?, NetInStream?).
-agent_init(Id, UserIn, NetIn) :- agents # agent_init(Id?, UserIn?, NetIn?).
+exported procedure agent_init(Key?, Stream(UserCmd)?, NetInStream?, NetOutStream).
+agent_init(Id, UserIn, NetIn, NetOut?) :- agents # agent_init(Id?, UserIn?, NetIn?, NetOut).
 
 %% The agent's initial goal, every agent's, agent(ch(_?,_),ch(_?,_)) (GLP-Spec
 %% maglp.tex, Definition "Multiagent GLP"; IGLP, Implementation Notes, "Boot":
@@ -16,5 +16,5 @@ agent_init(Id, UserIn, NetIn) :- agents # agent_init(Id?, UserIn?, NetIn?).
 %% acts after it are the agent's input.
 Named ::= [Key | Stream(UserCmd)].
 
-exported procedure agent(Channel(Named, Stream(Constant))?, Channel(NetInStream, Stream(NetMsg(NetColdCall)))?).
-agent(ch([Id | In], []), ch(N, [])) :- agent_init(Id?, In?, N?).
+exported procedure agent(Channel(Named, Stream(Constant))?, Channel(NetInStream, NetOutStream)?).
+agent(ch([Id | In], []), ch(N, Out?)) :- agent_init(Id?, In?, N?, Out).

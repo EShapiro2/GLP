@@ -307,7 +307,7 @@ void main() {
     // GLP #3 Cowork, 2026-10-02 08:40 UTC, H: the REPL's :mad mode made no
     // Sends, so a goal there waiting on when_idle waited for as long as a
     // message sat in the outbox, which was for good.  Fixture:
-    // programs/tests/mad_repl_when_idle.glp, whose ping/1 cold-calls b and
+    // programs/tests/mad_repl_when_idle.glp, whose agent/2 cold-calls b and
     // leaves idle/1 waiting on when_idle.
     final fixture =
         File('../programs/tests/mad_repl_when_idle.glp').absolute.path;
@@ -330,9 +330,9 @@ void main() {
         'passes after them', () async {
       final sent = <String>[];
       final engine = madEngine(sent.add);
-      final r = await engine.runGoal('ping(X)');
+      final r = await engine.runGoal('agent(ch([], X), ch([], Out))');
       expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
-      expect(_v(r.bindings['X']), 'idle');
+      expect('${r.bindings['X']}', '.(Const(idle),Const([]))');
       expect(sent, ['b']);
       expect(engine.madContext!.mp.isEmpty, isTrue);
     });
@@ -340,7 +340,7 @@ void main() {
     test('with no channel to send on, the message stays and the goal waits',
         () async {
       final engine = madEngine(null);
-      final r = await engine.runGoal('ping(X)');
+      final r = await engine.runGoal('agent(ch([], X), ch([], Out))');
       expect(r.status, ExecutionStatus.suspended);
       expect(r.bindings['X'], isNull);
       expect(engine.madContext!.mp.hasSendable, isTrue);
@@ -352,7 +352,7 @@ void main() {
         () async {
       final repl = await Process.start(
           Platform.resolvedExecutable, ['bin/glp_repl.dart']);
-      repl.stdin.write(':mad a\n$fixture\nping(X).\n:quit\n');
+      repl.stdin.write(':mad a\n$fixture\nagent(ch([], X), ch([], Out)).\n:quit\n');
       await repl.stdin.close();
       final err = repl.stderr.transform(utf8.decoder).join();
       final out = await repl.stdout.transform(utf8.decoder).join();
@@ -360,7 +360,7 @@ void main() {
       final dropped =
           out.indexOf('[MAD a] message to b dropped: no router in the REPL');
       expect(dropped, isNonNegative, reason: '$out\n${await err}');
-      expect(out.indexOf('X = idle'), greaterThan(dropped), reason: out);
+      expect(out.indexOf('X = [idle]'), greaterThan(dropped), reason: out);
       expect(out, contains('→ succeeds'));
     }, timeout: Timeout.none);
   });
