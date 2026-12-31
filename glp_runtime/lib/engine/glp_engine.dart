@@ -467,7 +467,7 @@ class GlpEngine {
     // it here, naming the cause and the remedy, rather than let it fall through
     // to the direct compile path below, whose code generator refuses an
     // unresolved M#p without either. Composing several modules is by directory
-    // program; composing several apps is by module values posted with run/2.
+    // program; composing several apps is by module values posted with run/3.
     //
     // The test covers source text as well as a real file: the multi-isolate
     // loader (multiagent/isolate_manager.dart) hands a boot source to
@@ -1453,7 +1453,7 @@ class GlpEngine {
     // points — the linked program's bare (unprefixed) procedures (modules.tex
     // sec:static-linking; the DCE seed): a directory program's root-self.glp
     // exported procedures (the aliases), a single-module program's every
-    // procedure. `run/2` admits a posted goal only against this set.
+    // procedure. `run/3` admits a posted goal only against this set.
     //
     // Each export carries its declaration text, and the table carries the type
     // definitions those declarations reach, so the loader derives the exported

@@ -693,7 +693,7 @@ class AgentRuntime {
   /// The loader's first step on the module of a compiled program the host
   /// gave (IGLP, Code Format, "Loader"): the body hashes to the certificate's
   /// compiled identity, and the certificate's signature verifies under the
-  /// key it carries ([Artefact.certificateRefusal], as run/2 and run/3 ask
+  /// key it carries ([Artefact.certificateRefusal], as run/3 asks
   /// it).  A program with no certificate is refused, unless it is the host's
   /// own ([compiledIsHostsOwn]); its body hashes to its compiled identity all
   /// the same.  And the code the agent runs is that module's code linked with the

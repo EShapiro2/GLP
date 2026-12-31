@@ -1,0 +1,7 @@
+%% Refused: the type identity comes from another clause.
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go(Z?) :- self_module(M), find_type(hello/1, T), starts(T?, M?, Z).
+procedure starts(Constant?, Module?, Stream(Constant)).
+starts(T, M, Z?) :- run(hello(Z), T?, M?).

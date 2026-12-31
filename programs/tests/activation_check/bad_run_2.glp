@@ -1,0 +1,5 @@
+%% Refused: run/2 is not in the language.
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go(Z?) :- self_module(M), run(hello(Z), M?).

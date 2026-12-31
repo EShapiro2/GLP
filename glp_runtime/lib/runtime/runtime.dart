@@ -69,7 +69,7 @@ class GlpRuntime {
 
   /// The runtime-registered runners, by program key: the Scheduler falls back
   /// to this map for a goal whose program key its own map does not hold, which
-  /// is how `run/2` routes a launched goal to its module's ByteRunner.
+  /// is how `run/3` routes a launched goal to its module's ByteRunner.
   final Map<Object?, GoalRunner> runners = {};
 
   /// The state held for each goal in the queue or suspended, by its id: its
@@ -93,7 +93,7 @@ class GlpRuntime {
   GoalRecord? goalRecordOf(GoalId g) => _goals[g];
 
   /// The goal-id counter.  Every goal takes its id from it --- a spawned goal,
-  /// a goal run/2 or run/3 activates, a REPL goal, the goal an agent's host
+  /// a goal run/3 activates, a REPL goal, the goal an agent's host
   /// posts at boot --- so no two goals share one.
   int nextGoalId = 1;
 

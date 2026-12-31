@@ -1,0 +1,7 @@
+%% Refused: the goal is not well-typed by the declaration of its predicate.
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go([]) :- self_module(M), find_type(hello/1, T), run(hello(Z), T?, M?), number_of(Z?).
+procedure number_of(Integer?).
+number_of(_).

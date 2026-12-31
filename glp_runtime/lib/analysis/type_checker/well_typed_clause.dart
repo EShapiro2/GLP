@@ -250,6 +250,27 @@ class GuardMeetError extends ClauseError {
   String toString() => message;
 }
 
+/// Error: a goal of `run/3` whose clause does not have the `find_type` goal
+/// that the goal it activates is checked by ([_activationErrors]).
+///
+/// TGLP modules.tex, "Dynamic Activation": "A goal run(Goal, Type?, Module) is
+/// well-typed only if its clause has a goal find_type(P/N, Type) or
+/// find_type(P/N, Hs, Type), P/N being the predicate of Goal, and Goal is
+/// well-typed by the declaration of P/N in scope, or by its opaque instance at
+/// Hs."
+class ActivationError extends ClauseError {
+  final int atomIndex;
+  final String reason;
+
+  ActivationError(this.atomIndex, this.reason);
+
+  @override
+  String get message => 'Body atom $atomIndex (run/3) is not well-typed: $reason';
+
+  @override
+  String toString() => message;
+}
+
 /// Error: undefined procedure
 class UndefinedProcedureError extends ClauseError {
   final String procedureName;
@@ -461,37 +482,9 @@ ClauseCheckResult checkClause(
     // occurrences typed by it and merged with the run/3 goal's own, each
     // marked [_activatedMark] so that the pair checks below take the one step
     // back at it ([_stepBack]).
-    final activation = activations[i];
     var activated = const <String>{};
-    if (activation != null) {
-      final goalResult = _checkActivatedGoal(activation, dfa);
-      if (!goalResult.isWellTyped) {
-        errors.add(BodyAtomError(
-            'run/3 activating ${activation.goal.functor}/'
-            '${activation.goal.arity} at the opaque instance of '
-            '${activation.template?.key} at ${activation.label}',
-            i,
-            goalResult.errors));
-      }
-      // The goal's occurrences are typed by D⟨h_1, ..., h_k⟩, in place of the
-      // `_?` the run/3 goal's first argument gives them (Definition "Type
-      // Assignment"): the goal run/3 activates is read by D⟨h_1, ..., h_k⟩.
-      activated = _activatedKeys(activation, goalResult);
-      atomResult = WellTypedResult(
-        isWellTyped: atomResult.isWellTyped,
-        variableTypes: {
-          for (final e in atomResult.variableTypes.entries)
-            if (!activated.contains(e.key)) e.key: e.value,
-          ...goalResult.variableTypes,
-        },
-        errors: atomResult.errors,
-        repeats: {
-          for (final e in atomResult.repeats.entries)
-            if (!activated.contains(e.key)) e.key: e.value,
-          ...goalResult.repeats,
-        },
-      );
-    }
+    (atomResult, activated) =
+        _readActivation(atom, i, activations[i], atomResult, dfa, env, errors);
 
     // Merge variable types with consistency checking: every occurrence, the
     // first of a key in this atom and its repeats ([WellTypedResult.repeats]).
@@ -735,8 +728,8 @@ class _OpaqueActivation {
 /// is then authored for D⟨h_1, ..., h_k⟩, h_i being what Hs holds at i, and
 /// is read by it, each parameter X_i an opaque type labelled by h_i as the
 /// clause writes it --- two such being one exactly when the clause writes
-/// them alike.  A run/3 goal under any other type identity is read as before,
-/// its goal at `_?`.
+/// them alike.  Any other goal of the root's `run/3` is refused
+/// ([_activationRefusal]).
 Map<int, _OpaqueActivation> _opaqueActivations(
     TypedClause clause, ProgramDFA dfa, TypeEnvironment env) {
   final atoms = clause.bodyAtoms;
@@ -857,6 +850,85 @@ Map<int, _OpaqueActivation> _opaqueActivations(
         inst.decl, into);
   }
   return out;
+}
+
+/// Why body atom [atom] is not well-typed as a goal of the root's `run/3`,
+/// [activation] being the goal it activates as [_opaqueActivations] reads it,
+/// or null: "A goal run(Goal, Type?, Module) is well-typed only if its clause
+/// has a goal find_type(P/N, Type) or find_type(P/N, Hs, Type), P/N being the
+/// predicate of Goal, and Goal is well-typed by the declaration of P/N in
+/// scope, or by its opaque instance at Hs" (TGLP modules.tex, "Dynamic
+/// Activation").  Null where [atom] is no such goal, a program's own `run/3`
+/// included: only the root's declaration has the wildcard.
+///
+/// A module writes the goal `run`, and a linked program names it `:run`
+/// ([rootRenamed]).  A linked program keeps only the procedures its goals
+/// reach, so there a declaration that only `find_type` names may be missing;
+/// the clause was checked by it in its module.
+String? _activationRefusal(
+    ast.Goal atom, _OpaqueActivation? activation, TypeEnvironment env) {
+  if (!namesRoot(atom.functor, 'run') || atom.arity != 3) return null;
+  final declared = env.getProcedure(atom.functor, 3)?.argTypes.first;
+  if (declared is! PrimitiveModeAlt) return null;
+  if (activation == null) {
+    return 'its clause has no goal find_type(P/N, Type) or '
+        'find_type(P/N, Hs, Type) with P/N the predicate of the goal that it '
+        'activates and Type its second argument';
+  }
+  if (activation.decl == null && atom.functor == 'run') {
+    return '${activation.goal.functor}/${activation.goal.arity}, the predicate '
+        'of the goal that it activates, is not declared in scope';
+  }
+  return null;
+}
+
+/// The reading [atomResult] of body atom [atom], the [i]-th, with that of the
+/// goal it activates where it is a `run/3` goal, [activation], and the keys of
+/// the occurrences in that goal; the errors are added to [errors].
+///
+/// The goal is checked by its declaration or by the template's opaque instance
+/// at h_1, ..., h_k, and its occurrences typed by it, in place of the `_?` the
+/// run/3 goal's first argument gives them (Definition "Type Assignment").  The
+/// caller marks their locations [_activatedMark], so that the pair checks take
+/// the one step back at them ([_stepBack]).
+(WellTypedResult, Set<String>) _readActivation(
+    ast.Goal atom,
+    int i,
+    _OpaqueActivation? activation,
+    WellTypedResult atomResult,
+    ProgramDFA dfa,
+    TypeEnvironment env,
+    List<ClauseError> errors) {
+  final refused = _activationRefusal(atom, activation, env);
+  if (refused != null) errors.add(ActivationError(i, refused));
+  if (activation == null) return (atomResult, const {});
+  final goalResult = _checkActivatedGoal(activation, dfa);
+  if (!goalResult.isWellTyped) {
+    errors.add(BodyAtomError(
+        'run/3 activating ${activation.goal.functor}/'
+        '${activation.goal.arity} at the opaque instance of '
+        '${activation.template?.key} at ${activation.label}',
+        i,
+        goalResult.errors));
+  }
+  final activated = _activatedKeys(activation, goalResult);
+  return (
+    WellTypedResult(
+      isWellTyped: atomResult.isWellTyped,
+      variableTypes: {
+        for (final e in atomResult.variableTypes.entries)
+          if (!activated.contains(e.key)) e.key: e.value,
+        ...goalResult.variableTypes,
+      },
+      errors: atomResult.errors,
+      repeats: {
+        for (final e in atomResult.repeats.entries)
+          if (!activated.contains(e.key)) e.key: e.value,
+        ...goalResult.repeats,
+      },
+    ),
+    activated
+  );
 }
 
 /// The labels h_1, ..., h_k of the [k] opaque types a `find_type(P/N, Hs,
@@ -1625,10 +1697,17 @@ ClauseCheckResult checkGoal(
       isParametric: isParametric);
   final plans = reading.plans;
 
+  // The goals `run/3` activates, as for a clause ([checkClause]).
+  final activations = _opaqueActivations(
+      TypedClause(
+          head: ast.Goal("'_goal_'", const [], 0, 0), bodyAtoms: goalAtoms),
+      dfa,
+      env);
+
   // Condition 2: each unit goal's produced moded term is well-typed by D.
   for (int i = 0; i < goalAtoms.length; i++) {
     final atom = goalAtoms[i];
-    final (atomResult, modedAtomTerm) = _checkBodyAtomWithTerm(atom, i, dfa, env,
+    var (atomResult, modedAtomTerm) = _checkBodyAtomWithTerm(atom, i, dfa, env,
         callerVarTypes: allVariableTypes, collector: collector,
         activeInstantiations: activeInstantiations,
         callee: callee,
@@ -1645,12 +1724,18 @@ ClauseCheckResult checkGoal(
       errors.add(BodyAtomError(atom.functor, i, atomResult.errors));
     }
 
+    final Set<String> activated;
+    (atomResult, activated) =
+        _readActivation(atom, i, activations[i], atomResult, dfa, env, errors);
+
     for (final entry in atomResult.variableTypes.entries) {
+      final at = 'body atom $i'
+          '${activated.contains(entry.key) ? _activatedMark : ''}';
       allVariableTypes.putIfAbsent(entry.key, () => entry.value);
-      variableLocations.putIfAbsent(entry.key, () => 'body atom $i');
+      variableLocations.putIfAbsent(entry.key, () => at);
       bodyOccurrences
           .putIfAbsent(entry.key, () => [])
-          .add((entry.value, 'body atom $i'));
+          .add((entry.value, at));
     }
   }
 

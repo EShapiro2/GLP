@@ -1,0 +1,5 @@
+%% Refused: the predicate is not declared in scope.
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go([]) :- self_module(M), find_type(nosuch/1, T), run(nosuch(_), T?, M?).

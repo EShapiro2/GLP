@@ -1,0 +1,5 @@
+%% Refused: the clause has no find_type goal.
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go(Z?) :- self_module(M), run(hello(Z), "0000", M?).

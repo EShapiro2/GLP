@@ -1072,7 +1072,7 @@ class Parser {
   /// The refusal of a cross-module call whose module is a variable, `M # G` or
   /// `M? # G`.  The qualifier of a cross-module call is a child directory or
   /// module file of the caller's directory (TGLP modules.tex, "Cross-module
-  /// type checking"), and a module value is run with run/2 or run/3 (GLP-Spec
+  /// type checking"), and a module value is run with run/3 (GLP-Spec
   /// appendix-guards.tex, "Dynamic activation"); the dynamic dispatch that took
   /// a variable cannot be typed and is gone (TGLP modules.tex, Implementation).
   CompileError _variableModuleError(Token varToken) {
@@ -1081,7 +1081,7 @@ class Parser {
       'A cross-module call names its module: "${varToken.lexeme}$mark # ..." '
       'has a variable there. The module of M # G is a child directory or '
       'module file of the caller\'s directory; a module value is run with '
-      'run/2 or run/3.',
+      'run/3.',
       varToken.line,
       varToken.column,
       phase: 'parser',

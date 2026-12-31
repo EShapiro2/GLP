@@ -173,7 +173,6 @@ const Set<String> builtinProcedures = {
   // Modules as values
   '_self_module/1',
   '_decompose_module/4',
-  '_run/2',
   '_run/3',
   '_find_type/2',
   '_find_type/3',
@@ -196,7 +195,6 @@ const Set<String> catalogueAnyTerm = {
   'term_to_string/2',
   'sign/3',
   'signature/2',
-  'run/2',
   'run/3',
   'find_type/2',
   'find_type/3',

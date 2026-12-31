@@ -76,7 +76,7 @@ void main() {
   late Artefact artefact;
 
   // A genuinely runnable module value: the project of [_projectSource] put
-  // through the real loader, so its artefact carries the exports `run/2`
+  // through the real loader, so its artefact carries the exports `run/3`
   // checks. The `artefact` above is built straight from the root self.glp's
   // compiled ops with no exports at all (`Artefact.fromCompiled` defaults
   // `exports` to const []), and the root self.glp declares no `exported
@@ -102,15 +102,15 @@ void main() {
 
   tearDownAll(() => projectDir.deleteSync(recursive: true));
 
-  /// A signature `run/2` will accept, with its entry byte offset — chosen from
+  /// A signature `run/3` will accept, with its entry byte offset — chosen from
   /// the artefact rather than hard-coded.
   ///
-  /// `run/2` requires both conditions, so the helper must apply both: the
+  /// `run/3` requires both conditions, so the helper must apply both: the
   /// signature is an export alias of the module, and it has a compiled entry.
   /// Compiled-ness alone is not enough — an internal procedure is compiled but
   /// is not runnable from outside (module_kernels.dart, export check), and the
   /// compiled symbol of an exported procedure carries its qualified name
-  /// (`<the module's path from the root>:go/2`) while the alias `run/2`
+  /// (`<the module's path from the root>:go/2`) while the alias `run/3`
   /// matches is unqualified (`go/2`).
   (String, int) firstRunnableEntry(Artefact a) {
     final image = CodeImage.fromArtefactBytes(a.toBytes());
@@ -119,6 +119,17 @@ void main() {
       if (off != null) return (sig, off);
     }
     fail('no exported entry point with code found in artefact');
+  }
+
+  /// The type identity that the exports of [module] record for [sig].
+  Term identityOf(ModuleTerm module, String sig) {
+    final a = module.artefact as Artefact;
+    final identity = interfaceTypeIdentityTables(
+      typeDefsText: a.typeDefsText,
+      exportDeclarationTexts: a.exports.map((e) => e.declarationText),
+    ).exported[sig];
+    expect(identity, isNotNull, reason: 'the exports record $sig');
+    return ConstTerm(identity!);
   }
 
   ({Term goal, int arity}) bootGoalFor(GlpRuntime rt, String sig) {
@@ -170,7 +181,7 @@ void main() {
     });
   });
 
-  group('run/2 — consumer (the start primitive)', () {
+  group('run/3 — consumer (the start primitive)', () {
     test('launches a fresh goal on the module value, PC into its code', () {
       final rt = GlpRuntime();
       registerModuleKernels(rt); // normally done by the GlpEngine constructor
@@ -181,10 +192,11 @@ void main() {
       final boot = bootGoalFor(rt, sig);
 
       final before = rt.gq.length;
-      final kernel = rt.bodyKernels.lookup('_run', 2);
-      expect(kernel, isNotNull, reason: '_run/2 should be registered');
+      final kernel = rt.bodyKernels.lookup('_run', 3);
+      expect(kernel, isNotNull, reason: '_run/3 should be registered');
 
-      final result = kernel!(rt, [boot.goal, module]);
+      final result =
+          kernel!(rt, [boot.goal, identityOf(module, sig), module]);
       expect(result, equals(BodyKernelResult.success));
       expect(rt.gq.length, equals(before + 1),
           reason: 'run enqueues exactly one new goal');
@@ -215,7 +227,9 @@ void main() {
       final artefact = projectModule.artefact as Artefact;
       final (sig, _) = firstRunnableEntry(artefact);
       final boot = bootGoalFor(rt, sig);
-      expect(rt.bodyKernels.lookup('_run', 2)!(rt, [boot.goal, module]),
+      expect(
+          rt.bodyKernels.lookup('_run', 3)!(
+              rt, [boot.goal, identityOf(module, sig), module]),
           equals(BodyKernelResult.success));
 
       String hex(Uint8List b) =>
@@ -234,7 +248,9 @@ void main() {
       final (sig, _) = firstRunnableEntry(projectModule.artefact as Artefact);
       final boot = bootGoalFor(rt, sig);
 
-      expect(rt.bodyKernels.lookup('_run', 2)!(rt, [boot.goal, module]),
+      expect(
+          rt.bodyKernels.lookup('_run', 3)!(
+              rt, [boot.goal, identityOf(module, sig), module]),
           equals(BodyKernelResult.success));
 
       // Stand in the launched goal and ask for its module.
@@ -248,11 +264,12 @@ void main() {
           reason: 'self_module is the inverse of run');
     });
 
-    test('aborts when the second argument is not a module value', () {
+    test('aborts when the third argument is not a module value', () {
       final rt = GlpRuntime();
       registerModuleKernels(rt);
-      final kernel = rt.bodyKernels.lookup('_run', 2)!;
-      expect(kernel(rt, [ConstTerm('boot'), ConstTerm('not_a_module')]),
+      final kernel = rt.bodyKernels.lookup('_run', 3)!;
+      expect(kernel(
+              rt, [ConstTerm('boot'), ConstTerm('t'), ConstTerm('not_a_module')]),
           equals(BodyKernelResult.abort));
     });
 
@@ -261,29 +278,47 @@ void main() {
       registerModuleKernels(rt);
       // A certified module, so that the certificate check passes and the
       // entry point is what is asked (the `artefact` fixture carries no
-      // certificate, and run/2 refuses it for that first).
+      // certificate, and run/3 refuses it for that first).
       final module = projectModule;
-      final kernel = rt.bodyKernels.lookup('_run', 2)!;
+      final kernel = rt.bodyKernels.lookup('_run', 3)!;
       final before = rt.gq.length;
-      expect(kernel(rt, [ConstTerm('no_such_procedure_xyz'), module]),
+      expect(kernel(
+              rt, [ConstTerm('no_such_procedure_xyz'), ConstTerm('t'), module]),
           equals(BodyKernelResult.abort));
       expect(rt.gq.length, equals(before),
           reason: 'a failed resolution enqueues nothing');
     });
 
+    test('aborts under another type identity than the exports record', () {
+      final rt = GlpRuntime();
+      registerModuleKernels(rt);
+      final (sig, _) =
+          firstRunnableEntry(projectModule.artefact as Artefact);
+      final boot = bootGoalFor(rt, sig);
+      final before = rt.gq.length;
+      expect(
+          rt.bodyKernels.lookup('_run', 3)!(
+              rt, [boot.goal, ConstTerm('0000'), projectModule]),
+          equals(BodyKernelResult.abort));
+      expect(rt.gq.length, before);
+      expect(rt.bodyKernels.lookup('_run', 2), isNull,
+          reason: 'run/2 is not in the language');
+    });
+
     test('a ground argument of the posted goal is put in a variable bound to '
         'it', () {
       // Runtime specification v2.16.3 §1.1: a goal's argument registers hold
-      // variables.  Until 2026-10-13 run/2 and run/3 put a ground argument
+      // variables.  Until 2026-10-13 run/3 put a ground argument
       // there as it was, and run(entry([], Out), T, M) failed the runner's
       // assertion at the goal's first reduction.
       final rt = GlpRuntime();
       registerModuleKernels(rt);
       final (y, _) = rt.heap.allocateVariable();
-      final kernel = rt.bodyKernels.lookup('_run', 2)!;
+      final kernel = rt.bodyKernels.lookup('_run', 3)!;
       expect(
           kernel(rt, [
             StructTerm('go', [ConstTerm(41), VarRef(y)]),
+            identityOf(projectModule, 'go/2'),
             projectModule
           ]),
           equals(BodyKernelResult.success));
@@ -364,7 +399,9 @@ void main() {
         final (sig, entry) = firstRunnableEntry(art);
         final boot = bootGoalFor(rt, sig);
 
-        expect(rt.bodyKernels.lookup('_run', 2)!(rt, [boot.goal, moduleValue]),
+        expect(
+            rt.bodyKernels.lookup('_run', 3)!(
+                rt, [boot.goal, identityOf(moduleValue, sig), moduleValue]),
             equals(BodyKernelResult.success));
         final launched = rt.gq.items.last;
         expect(launched.pc, equals(entry));
@@ -380,10 +417,9 @@ void main() {
   // certificate; verifies the certificate's signature under the key the
   // certificate carries" (IGLP code-format-fragment.tex, Loader, step 1), and
   // the machine "activates no program whose certificate does not verify" (GSG
-  // s6-security.tex, G1).  run/2 and run/3 are the activation, an adopter's of
+  // s6-security.tex, G1).  run/3 is the activation, an adopter's of
   // a module it received included (GLP #3 Cowork, 2026-10-02 15:46 UTC, B6).
-  group('run/2 and run/3 activate no module whose certificate does not verify',
-      () {
+  group('run/3 activates no module whose certificate does not verify', () {
     /// [module]'s artefact with its body as it is and [certificate] after it,
     /// read back as a module value does when it arrives (payload_codec.dart).
     ModuleTerm withCertificate(ModuleTerm module, Certificate certificate) {
@@ -401,53 +437,36 @@ void main() {
     Certificate certificateOf(ModuleTerm module) =>
         (module.artefact as Artefact).certificate;
 
-    /// Run [module]'s first runnable entry by `_run/2`, or, where [typed], by
-    /// `_run/3` under the type identity the module's exports record for it, so
-    /// that the type check passes; what the kernel answers and how many goals
-    /// it enqueued.
-    (BodyKernelResult, int) activate(ModuleTerm module, {bool typed = false}) {
+    /// Run [module]'s first runnable entry by `_run/3` under the type identity
+    /// the module's exports record for it, so that the type check passes; the
+    /// kernel's result, and how many goals it enqueued.
+    (BodyKernelResult, int) activate(ModuleTerm module) {
       final rt = GlpRuntime();
       registerModuleKernels(rt);
-      final art = module.artefact as Artefact;
-      final (sig, _) = firstRunnableEntry(art);
+      final (sig, _) = firstRunnableEntry(module.artefact as Artefact);
       final boot = bootGoalFor(rt, sig);
       final before = rt.gq.length;
-      final BodyKernelResult result;
-      if (typed) {
-        final identity = interfaceTypeIdentityTables(
-          typeDefsText: art.typeDefsText,
-          exportDeclarationTexts: art.exports.map((e) => e.declarationText),
-        ).exported[sig];
-        expect(identity, isNotNull, reason: 'the exports record $sig');
-        result = rt.bodyKernels.lookup('_run', 3)!(
-            rt, [boot.goal, ConstTerm(identity!), module]);
-      } else {
-        result = rt.bodyKernels.lookup('_run', 2)!(rt, [boot.goal, module]);
-      }
+      final result = rt.bodyKernels.lookup('_run', 3)!(
+          rt, [boot.goal, identityOf(module, sig), module]);
       return (result, rt.gq.length - before);
     }
 
     test('a module compiled and signed at load runs (control)', () {
       expect(certificateOf(projectModule).verifies(), isTrue);
       expect(activate(projectModule), (BodyKernelResult.success, 1));
-      expect(activate(projectModule, typed: true),
-          (BodyKernelResult.success, 1));
     });
 
     test('the same code read back with its certificate as it is runs', () {
       final module =
           withCertificate(projectModule, certificateOf(projectModule));
       expect(activate(module), (BodyKernelResult.success, 1));
-      expect(activate(module, typed: true), (BodyKernelResult.success, 1));
     });
 
-    test('a module refused a certificate is not activated, by run/2 or run/3',
-        () {
+    test('a module refused a certificate is not activated', () {
       final c = certificateOf(projectModule);
       final module = withCertificate(
           projectModule, Certificate.refused(hSrc: c.hSrc, hBin: c.hBin));
       expect(activate(module), (BodyKernelResult.abort, 0));
-      expect(activate(module, typed: true), (BodyKernelResult.abort, 0));
     });
 
     test('a forged signature is not activated', () {
@@ -458,7 +477,6 @@ void main() {
           Certificate(
               agent: c.agent, hSrc: c.hSrc, hBin: c.hBin, signature: forged));
       expect(activate(module), (BodyKernelResult.abort, 0));
-      expect(activate(module, typed: true), (BodyKernelResult.abort, 0));
     });
 
     test('a certificate over another compiled identity is not activated, '
@@ -473,7 +491,6 @@ void main() {
       expect(signed.verifies(), isTrue);
       final module = withCertificate(projectModule, signed);
       expect(activate(module), (BodyKernelResult.abort, 0));
-      expect(activate(module, typed: true), (BodyKernelResult.abort, 0));
     });
   });
 }
