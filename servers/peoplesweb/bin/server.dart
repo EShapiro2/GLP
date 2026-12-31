@@ -57,6 +57,9 @@ import 'package:glp_runtime/runtime/terms.dart' as rt;
 
 final persons = ['alice', 'bob', 'carol', 'dave'];
 
+/// How many agents the persons of one world may create; each has an isolate.
+final maxAgents = int.parse(Platform.environment['MAX_AGENTS'] ?? '16');
+
 // ---------------------------------------------------------------------------
 // The worker: one world, in its own isolate.
 // ---------------------------------------------------------------------------
@@ -137,7 +140,7 @@ typedef Keys = Map<String, ({PubKey pub, Uint8List priv})>;
 void personWorker(List<Object?> args) async {
   final root = args[0] as String, worldsDir = args[1] as String, contract = args[2] as String;
   final person = args[3] as String, keys = args[4] as Keys, out = args[5] as SendPort;
-  final compiledPath = args[6] as String;
+  final compiledPath = args[6] as String, site = args[7] as bool;
   final inbox = ReceivePort();
   out.send({'k': 'port', 'who': person, 'port': inbox.sendPort});
   final directory = NetworkDirectory();
@@ -164,7 +167,9 @@ void personWorker(List<Object?> args) async {
     try {
       await agent.initialize();
       // The host's first act says which agent this is: this person alone.
-      await agent.injectUserInput(rt.StructTerm('me', [rt.ConstTerm(person)]));
+      await agent.injectUserInput(site
+          ? rt.StructTerm('me', [rt.ConstTerm(person), rt.ConstTerm(persons.contains(person) ? 'is_person' : 'is_other')])
+          : rt.StructTerm('me', [rt.ConstTerm(person)]));
       out.send({'k': 'started', 'who': person});
     } catch (e) {
       out.send({'k': 'status', 's': 'failed: $person: $e'});
@@ -181,8 +186,12 @@ void personWorker(List<Object?> args) async {
                 fromJson(m['value']),
               ]),
             ])));
+      case 'site':
+        run(() => agent.injectUserInput(rt.StructTerm(m['f'] as String, [fromJson(m['value'])])));
       case 'cal':
-        run(() => agent.injectUserInput(rt.StructTerm('cal', [rt.ConstTerm(m['day'] as int)])));
+        run(() => agent.injectUserInput(site
+            ? rt.StructTerm('minute', [rt.ConstTerm((m['day'] as int) * 1440)])
+            : rt.StructTerm('cal', [rt.ConstTerm(m['day'] as int)])));
       case 'mad':
         run(() => agent.onMadMessageReceived(m['from'] as String, m['payload'] as Uint8List));
     }
@@ -214,6 +223,16 @@ class World {
   int inflight = 0;
   final up = <String>{};
   bool calendar = false;
+  // The world runs a program of IVMAT's compiler with tools/site.glp.txt: a person taps, and its app shows screens.
+  bool site = false;
+  final Map<String, Map<String, Object?>> views = {for (final p in persons) p: {}};
+  // The agents of such a world: the persons, and those that the persons created, each with the name that its creator gave it.
+  // A person who creates an agent gives it a key that the phone has: each person has two, and gets another for each that is taken.
+  final agents = [...persons];
+  final Map<String, String> names = {};
+  final spare = [for (var i = 1; i <= maxAgents; i++) 'agent-$i'];
+  late final Keys keys;
+  late final String _root, _compiled;
   // When the run in progress began: the persons were all idle until then, or
   // just started; null while all are idle.
   DateTime? runSince;
@@ -237,13 +256,43 @@ class World {
       _spawned(await Isolate.spawn(worker, [root, worldsDir, contract, rp.sendPort, compiledPath]));
       return;
     }
-    calendar = File('$worldsDir/live_$contract/self.glp').readAsStringSync().contains('cal(alice, N)');
-    final Keys keys = {for (final p in persons) p: generateKeyPair()};
+    final text = File('$worldsDir/live_$contract/self.glp').readAsStringSync();
+    calendar = text.contains('cal(alice, N)');
+    site = text.contains('\nSite_act ::=');
+    keys = {for (final p in [...persons, if (site) ...spare]) p: generateKeyPair()};
+    _root = root;
+    _compiled = compiledPath;
     for (final p in persons) {
       if (stopped) return;
       if (inflight++ == 0) runSince = DateTime.now(); // its start
-      _spawned(await Isolate.spawn(personWorker, [root, worldsDir, contract, p, keys, rp.sendPort, compiledPath]));
+      _spawned(await Isolate.spawn(personWorker, [root, worldsDir, contract, p, keys, rp.sendPort, compiledPath, site]));
     }
+  }
+
+  // The phones of a world of the site's form are near one another.
+  void _near(String a) {
+    for (final b in agents.where((b) => b != a)) {
+      _event(b, {'k': 'site', 'f': 'meets', 'value': a});
+    }
+  }
+
+  void _key(String p) {
+    if (spare.isNotEmpty) _event(p, {'k': 'site', 'f': 'key', 'value': spare.removeAt(0)});
+  }
+
+  // An agent that a person created starts on a phone of its own.
+  Future<void> _starts(String k, String name) async {
+    if (agents.contains(k) || !keys.containsKey(k)) return;
+    names[k] = name;
+    views[k] = {};
+    for (final b in agents) {
+      _event(k, {'k': 'site', 'f': 'meets', 'value': b});
+    }
+    agents.add(k);
+    _near(k);
+    if (inflight++ == 0) runSince = DateTime.now();
+    status = 'working';
+    _spawned(await Isolate.spawn(personWorker, [_root, worldsDir, contract, k, keys, _rp!.sendPort, _compiled, site]));
   }
 
   // An isolate that comes up after the world was stopped ends at once.
@@ -298,7 +347,7 @@ class World {
     if (!madWorlds) {
       _to('host', {'k': 'act', 'person': body['person'], 'id': body['id'], 'path': body['path'], 'value': body['value']});
     } else if (persons.contains(body['person'])) {
-      _event(body['person'] as String, {'k': 'act', 'id': body['id'], 'path': body['path'], 'value': body['value']});
+      _event(body['person'] as String, site ? {'k': 'site', 'f': 'tap', 'value': body['value']} : {'k': 'act', 'id': body['id'], 'path': body['path'], 'value': body['value']});
     }
   }
 
@@ -314,7 +363,7 @@ class World {
 
   void _setDay(int d) {
     day = d;
-    for (final p in persons) {
+    for (final p in site ? agents : persons) {
       _event(p, {'k': 'cal', 'day': d});
     }
   }
@@ -345,7 +394,7 @@ class World {
       case 'mad':
         // A message between two persons, carried as the network carries it.
         final to = m['to'] as String;
-        if (persons.contains(to)) {
+        if (agents.contains(to)) {
           _event(to, {'k': 'mad', 'from': m['from'], 'payload': m['payload']});
         }
         return;
@@ -354,7 +403,14 @@ class World {
         if (inflight == 0) runSince = null;
         if (status.startsWith('failed')) return;
         if (inflight == 0) {
-          if (status == 'starting' && up.length == persons.length && calendar && day == null) {
+          if (site && status == 'starting' && up.length == persons.length) {
+            status = 'working';
+            for (final p in persons) {
+              _near(p);
+              _key(p);
+              _key(p);
+            }
+          } else if (status == 'starting' && up.length == persons.length && calendar && day == null) {
             _setDay(1);
           } else {
             status = 'ready';
@@ -365,6 +421,22 @@ class World {
         if (j is Map && j['f'] == 'd') {
           final a = j['a'] as List;
           final who = a[0] as String, draw = a[1];
+          if (site && draw is Map) {
+            final d = draw['a'] as List, v = views[who]!;
+            switch (draw['f']) {
+              case 'screens':
+                v['screen'] = d[0];
+              case 'asks_to_undertake':
+                v['texts'] = d[0];
+              case 'look':
+                v['look'] = d;
+              case 'starts':
+                unawaited(_starts(d[0] as String, '${d[1]}'));
+                _key(who);
+              case 'no_value':
+                v['none'] = d;
+            }
+          }
           if (draw is Map && draw['f'] == 'draw') {
             final d = draw['a'] as List;
             draws[who]![d[0] as int] = d[2];
@@ -372,7 +444,7 @@ class World {
             draws[who]!.remove((draw['a'] as List)[0] as int);
           }
         } else if (j is Map && j['f'] == 'net') {
-          net.add((j['a'] as List)[0]);
+          net.add(site ? j['a'] : (j['a'] as List)[0]);
           if (net.length > 300) net.removeAt(0);
         }
     }
@@ -384,7 +456,8 @@ class World {
         'status': status,
         'since': DateTime.now().difference(started).inSeconds,
         if (day != null) 'day': day,
-        'persons': {for (final p in persons) p: draws[p]!.map((k, v) => MapEntry('$k', v))},
+        'persons': site ? views : {for (final p in persons) p: draws[p]!.map((k, v) => MapEntry('$k', v))},
+        if (site) ...{'site': true, 'agents': agents, 'names': names},
         'net': net.length > 60 ? net.sublist(net.length - 60) : net,
       };
 }

@@ -1,0 +1,32 @@
+%% --- The site ---------------------------------------------------------------
+%% One agent of a world of the site (servers/peoplesweb, bin/server.dart), which runs the phone of phone.glp.txt for each of its four persons and for each agent that they create.
+%% The first act of the server says who the agent is, and its kind: a person, or an agent that a person created.  The others say what the phone does: a tap, a phone that is near, the minute, and a new key.
+Site_act ::= me(Agent, Kind) ; tap(Tap) ; meets(Agent) ; minute(Integer) ; key(Agent).
+Site_in  ::= [] ; [Site_act | Site_in].
+%% The page shows what the app does, and each message that the agent sends.
+Site_out ::= d(Agent, Deed_a) ; net(Agent, Net).
+exported procedure agent(Channel(Site_in, Stream(Site_out))?, Channel(Stream(NetMsg(Wire)), Stream(NetMsg(Wire)))?).
+agent(ch(In, S?), ch(N, O?)) :- site(In?, N?, S, O).
+procedure site(Site_in?, Stream(NetMsg(Wire))?, Stream(Site_out), Stream(NetMsg(Wire))).
+site([], _, [], []).
+site([me(P, Kd)|In], N, S?, O?) :- ground(P?) | site_events(In?, Xs), site_net(N?, N1), phone(P?, Kd?, 0, Xs?, [], N1?, O1, Ds, Sh), site_drops(Sh?), site_shows(Ds?, P?, S1), site_sends(O1?, P?, O, S2), merge(S1?, S2?, S).
+site([_|In], N, S?, O?) :- otherwise | site(In?, N?, S, O).
+procedure site_events(Site_in?, Events).
+site_events([], []).
+site_events([tap(T)|In], [taps(T?)|Xs?]) :- site_events(In?, Xs).
+site_events([meets(K)|In], [meets(K?)|Xs?]) :- site_events(In?, Xs).
+site_events([minute(M)|In], [minute(M?)|Xs?]) :- site_events(In?, Xs).
+site_events([key(K)|In], [key(K?)|Xs?]) :- site_events(In?, Xs).
+site_events([me(_, _)|In], Xs?) :- site_events(In?, Xs).
+procedure site_net(Stream(NetMsg(Wire))?, Nets).
+site_net([], []).
+site_net([msg(Q, W)|Ms], [msg(Q?, W?)|Ns?]) :- site_net(Ms?, Ns).
+procedure site_drops(Shows?).
+site_drops([]).
+site_drops([_|Xs]) :- site_drops(Xs?).
+procedure site_shows(Deeds_a?, Agent?, Stream(Site_out)).
+site_shows([], _, []).
+site_shows([D|Ds], P, [d(P?, D?)|S?]) :- ground(P?) | site_shows(Ds?, P?, S).
+procedure site_sends(Nets?, Agent?, Stream(NetMsg(Wire)), Stream(Site_out)).
+site_sends([], _, [], []).
+site_sends([msg(Q, W)|Ms], P, [msg(Q?, W?)|O?], [net(P?, msg(Q?, W?))|S?]) :- string(Q?), ground(W?), ground(P?) | site_sends(Ms?, P?, O, S).

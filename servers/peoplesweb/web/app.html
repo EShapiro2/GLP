@@ -64,6 +64,10 @@ main{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:repeat(4,
 .yes{background:var(--blue);color:#fff}.no{background:rgba(118,118,128,.14);color:#d70015}
 .pend{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:8px 10px;margin:4px 0 8px;font-size:12.5px;color:#3a3a3c}
 .pend .spin{width:13px;height:13px}
+.pend .x{margin-left:auto;border:none;background:none;color:var(--blue);font-weight:600}
+.ctext{margin:8px 12px 0;background:#fff;border-radius:12px;padding:4px 14px;font-size:13px;max-height:380px;overflow:auto}
+.ctext p{margin:9px 0}.seg select{width:100%;border:none;background:none;font:inherit;padding:5px 6px}
+.big{width:100%;border:none;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;padding:11px}
 .note{background:#fde8e6;color:#8c1d10;border-radius:12px;padding:8px 10px;margin:4px 0 8px;font-size:12.5px}
 .seg{margin:2px 12px 0;background:rgba(118,118,128,.12);border-radius:9px;padding:2px;display:flex;flex-wrap:wrap;gap:2px}
 .seg button{flex:1;border:none;background:none;border-radius:7px;padding:5px 6px;font-size:12px;font-weight:500;color:#3a3a3c;white-space:nowrap}
@@ -117,6 +121,7 @@ details.raw pre{font:11px var(--mono);white-space:pre-wrap;color:var(--mute);mar
 <main id="phones"></main>
 <section id="net"><details><summary>What passed between the agents on the network</summary><div id="netlog"></div></details></section>
 <script src="data.js"></script>
+<script src="sphere-app.js"></script>
 <script>
 const C = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
 let PERSONS = ['alice','bob','carol','dave'];
@@ -338,6 +343,8 @@ function header(){
     $('#banner').innerHTML = `<div class="in">Could not start: ${esc(ST.status.slice(8))}</div>`;
   } else if (stopped){
     $('#banner').innerHTML = `<div class="in"><span>The server stopped this app: its agents worked for ${esc(ST.status.slice(9))} seconds and did not finish. Press <b>Start over</b> to begin again.</span></div>`;
+  } else if (ST.site){
+    $('#banner').innerHTML = ready && !PERSONS.some(p => ST.persons[p].screen && ST.persons[p].screen.a[0] === 'yes') ? '<div class="in"><span>👋 Nobody has undertaken the contract yet. Read it on a phone, and tap <b>Undertake</b>. The four phones are near one another.</span></div>' : '';
   } else if (ready && !PHONES().some(p => screen(p).identity)){
     $('#banner').innerHTML = `<div class="in"><span>👋 Everyone starts with no identity. Tap <b>Establish</b> on a phone, then meet each other. Each tap is a real act of the compiled platform, so give it a moment.</span></div>`;
   } else $('#banner').innerHTML = '';
@@ -348,10 +355,11 @@ function render(){
   header();
   const focus = document.activeElement && document.activeElement.id;
   $('#phones').innerHTML = '';
-  PHONES().forEach(p => $('#phones').appendChild(phone(p)));
+  if (ST.site) sphereNames();
+  PHONES().forEach(p => $('#phones').appendChild(ST.site ? spherePhone(p) : phone(p)));
   $('#who').innerHTML = PERSONS.map(p => `<button class="${p===SEL?'on':''}" data-who="${p}">${p}</button>`).join('');
   $('#who').querySelectorAll('button').forEach(b => b.onclick = () => { SEL = b.dataset.who; render(); });
-  $('#netlog').textContent = (ST.net || []).map(show).join('\n') || '—';
+  $('#netlog').textContent = (ST.net || []).map(ST.site ? sphereNet : show).join('\n') || '—';
   if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
 }
 function phone(p){
