@@ -370,20 +370,19 @@ class _Phone {
 }
 
 void main() {
-  final out = '../programs/vglp/cva/tmp.sphere_test_$pid';
-  setUpAll(() async {
+  test('the figure of CSSN on four phones, two of them of children', () async {
+    final out = '../programs/vglp/cva/tmp.sphere_test_$pid';
+    addTearDown(() {
+      if (Directory(out).existsSync()) {
+        Directory(out).deleteSync(recursive: true);
+      }
+    });
     final r = await Process.run('sh', [
       '../programs/vglp/cva/platform/sphere.sh',
       '../programs/spheres/childhood/sphere.txt',
       out,
     ]);
     if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
-  });
-  tearDownAll(() {
-    if (Directory(out).existsSync()) Directory(out).deleteSync(recursive: true);
-  });
-
-  test('the figure of CSSN on four phones, two of them of children', () async {
     final room = _Room();
     _Phone phone(String n, String kind) {
       final k = generateKeyPair();
@@ -642,22 +641,18 @@ void main() {
     }
   });
 
-  test('a phone that is off stops no act that its owner takes no part in',
-      () async {
+  test('a phone that is off holds up no act that waits for another', () async {
     final set = Directory('../programs/vglp/cva/tmp.sphere_off_$pid')
       ..createSync();
     addTearDown(() => set.deleteSync(recursive: true));
-    File('../programs/tests/vglp/cvgi/coins.term')
+    File('../programs/tests/vglp/cvgi/promises.term')
         .copySync('${set.path}/sphere.term');
     final program = '${set.path}/out';
-    final r = await Process.run(
-        'sh',
-        [
-          '../programs/vglp/cva/platform/sphere.sh',
-          '${set.path}/sphere.txt',
-          program,
-        ],
-        environment: {'ANY': '1'});
+    final r = await Process.run('sh', [
+      '../programs/vglp/cva/platform/sphere.sh',
+      '${set.path}/sphere.txt',
+      program,
+    ]);
     if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
     final room = _Room();
     _Phone phone(String n) {
@@ -675,8 +670,77 @@ void main() {
     }
     final [alice, bob, carol] = all;
     await alice.until('two near', () => alice.menu(0).length == 2);
-    print(alice.buttons.map(_text).toList());
+    for (final p in [bob, carol]) {
+      await alice.press('Acquaint', values: [_s(p.key)]);
+      await alice.until('a contact', () => alice.knows('Contacts', p));
+      await p.until('a contact', () => p.knows('Contacts', alice));
+    }
+
+    // Alice promises, and the machine keeps the promise with Bob's phone.
+    await alice.press('Promise', with_: [bob]);
+    await bob.until('help', () => bob.knows('Helped', alice));
+    await alice.until('no promise', () => !alice.knows('Promised', bob));
+
+    // Bob's phone is off, and Alice's knows it.  The machine sends nothing to
+    // it, and Alice may take her promise back and promise again.
+    Future<void> rests() async {
+      for (final p in all) {
+        await p._acts;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+
+    await rests();
+    await bob.close();
+    await rests();
+    final went = room.waiting.length;
+    await alice.press('Promise', with_: [bob]);
+    await alice.until('a promise', () => alice.knows('Promised', bob));
+    await rests();
+    expect(room.waiting.length, went, reason: 'nothing waits for Bob');
+    await alice.press('Take back', with_: [bob]);
+    await alice.until('no promise', () => !alice.knows('Promised', bob));
+    await alice.press('Promise', with_: [carol]);
+    await carol.until('help', () => carol.knows('Helped', alice));
+
+    // Bob's phone is on again, and gets the help of a promise made before.
+    await alice.press('Promise', with_: [bob]);
+    await alice.until('a promise', () => alice.knows('Promised', bob));
+    await bob.start();
+    await alice.until('no promise', () => !alice.knows('Promised', bob));
+
+    // Bob's phone stops, and Alice's does not know it yet.  The machine asks
+    // Bob's phone, so Alice's act on the same promise waits, and her act with
+    // Carol does not.
+    await rests();
+    room.unseen = true;
+    await bob.close();
+    final asked = room.waiting.length;
+    await alice.press('Promise', with_: [bob]);
+    await rests();
+    expect(room.waiting.length, greaterThan(asked));
+    await alice.press('Take back', with_: [bob]);
+    await rests();
+    expect(alice.knows('Promised', bob), isTrue);
+    await alice.press('Promise', with_: [carol]);
+    await alice.until('no promise', () => !alice.knows('Promised', carol));
+    expect(alice.knows('Promised', bob), isTrue);
+
+    // Then Alice's phone finds that it does not reach Bob's.  The machine
+    // gives its act up, and Alice's act goes on.
+    room.notice();
+    await alice.until('no promise', () => !alice.knows('Promised', bob));
+    await bob.start();
+    await rests();
+    expect(alice.knows('Promised', bob), isFalse);
+
+    // The two phones are as before.
+    await alice.press('Promise', with_: [bob]);
+    await alice.until('a promise', () => alice.knows('Promised', bob));
+    await alice.until('no promise', () => !alice.knows('Promised', bob));
     for (final p in all) {
+      expect(p.errors, isEmpty, reason: p.name);
+      expect(p.net.strangers, isEmpty, reason: p.name);
       p.agent.dispose();
     }
   });

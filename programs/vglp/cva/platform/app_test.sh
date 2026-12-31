@@ -10,6 +10,9 @@ D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); C="${SCENES:-
 W=$(mktemp -d "$D/../tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 # The step with which each person of a scene waits at its end, by the last line waits(PERSON, STEP) of the person, unless the line ends(PERSON) is after it.  A scene that a limit of time stops has no line of its end.
 waiting() { sed 's/^GLP> //' "$1" | awk -F'[(,)]' '/^waits\(/ { l[$2] = $0 } /^ends\(/ { delete l[$2] } /^→/ { n++; for (q in l) print "scene " n ": " l[q]; split("", l) } END { for (q in l) print "scene " n + 1 ": " l[q] }'; }
+# The lines of each scene of a file in the order of the alphabet: two persons act at the same time, so which of two lines is first is no matter, and each person's steps are in turn by the scene.
+# Two implications that are one, of two contracts, have acts with one volition, and the agent proposes the one act once the other is refused.  NAME.same, if there is one, is a script of sed that gives the two one name.
+in_order() { sed 's/^→/~→/' "$1" | if [ -f "$2" ]; then sed -f "$2"; else cat; fi | awk '{ print n + 0 "\t" $0 } /^~→/ { n++ }' | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2; }
 scenes() {
   if ! APP=1 DAY=4 sh "$D/compile.sh" "$C/$1.term" "$W/$1" "$D/network.test.txt" "$D/app.test.txt" "$D/minutes.test.txt" $([ -f "$C/$1.scene.txt" ] && echo "$C/$1.scene.txt") > "$W/$1.log" 2>&1; then echo "FAIL $1: no program"; tail -5 "$W/$1.log"; return; fi
   if [ -f "$W/$1/rendezvous.glp" ]; then
@@ -18,7 +21,8 @@ scenes() {
   if [ -n "$NO_SERVER" ]; then sed 's/^service(yes)\./service(no)./' "$W/$1/developer.glp" > "$W/$1.d"; mv "$W/$1.d" "$W/$1/developer.glp"; fi
   { echo ":limit 2000000000"; echo "../${W#"$R/"}/$1/"; cat "$C/$1.scene"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$1.out" 2>&1
   sed 's/^GLP> //' "$W/$1.out" | grep '^look\|^shown\|^shows_text\|^committed\|^declined\|^no_value\|^name_taken\|^sounds\|^web_pages\|^noted\|^→' | sed -E 's/[0-9a-f]{64}/KEY/g; s/^([a-z]*)\([^,]*, ([a-z_0-9]*)\(.*KEY.*/\1 \2(KEY)/' > "$W/$1.seen"
-  if diff "$C/$1.seen" "$W/$1.seen" > "$W/$1.diff"; then echo "ok $1: $(grep -c '^→' "$W/$1.seen") scenes"; else echo "FAIL $1"; waiting "$W/$1.out"; head -20 "$W/$1.diff"; tail -3 "$W/$1.out"; fi
+  in_order "$C/$1.seen" "$C/$1.same" > "$W/$1.a"; in_order "$W/$1.seen" "$C/$1.same" > "$W/$1.b"
+  if diff "$W/$1.a" "$W/$1.b" > "$W/$1.diff"; then echo "ok $1: $(grep -c '^→' "$W/$1.seen") scenes"; else echo "FAIL $1"; waiting "$W/$1.out"; head -20 "$W/$1.diff"; tail -3 "$W/$1.out"; fi
 }
 # A scene that stops: the last step of one_button.scene waits for an atom that never comes, and the test is to name the step.
 stops() {
