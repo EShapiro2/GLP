@@ -31,9 +31,8 @@ import UIKit
   /// (lib/app_identity.dart; GLP paper cce13ce, "Networking seam").
   private var appIdentity: FlutterMethodChannel?
 
-  /// The channel saying whether the app is in the background, which an app
-  /// that iOS started there asks once its agent has started
-  /// (lib/background_save.dart).
+  /// The channel saying whether the app is in the background, which the app
+  /// asks before it starts its agent (lib/app_background.dart).
   private var appState: FlutterMethodChannel?
 
   override func application(
