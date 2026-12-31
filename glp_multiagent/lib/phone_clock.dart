@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_alarmkit/flutter_alarmkit.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest.dart' as zones;
+import 'package:timezone/data/latest_all.dart' as zones;
 import 'package:timezone/timezone.dart' as tz;
 
 /// A time of day, in minutes from midnight.
@@ -25,6 +25,21 @@ DayTime? dayTimeOf(String text) {
 /// The text of a time of day, one for each: `07:00`.
 String dayTimeText(int hour, int minute) =>
     '${'$hour'.padLeft(2, '0')}:${'$minute'.padLeft(2, '0')}';
+
+/// The time zone that the phone calls [name], as `Asia/Jerusalem`, `Etc/UTC` or
+/// `Asia/Calcutta`; or, for a name that is not known here, one whose time is the
+/// phone's now and half a year from now.
+tz.Location zoneOf(String name) {
+  zones.initializeTimeZones();
+  final all = tz.timeZoneDatabase.locations;
+  if (all[name] case final known?) return known;
+  final now = DateTime.now(), later = now.add(const Duration(days: 182));
+  bool same(tz.Location l, DateTime at) =>
+      tz.TZDateTime.from(at, l).timeZoneOffset == at.timeZoneOffset;
+  return all.values.firstWhere((l) => same(l, now) && same(l, later),
+      orElse: () => all.values.firstWhere((l) => same(l, now),
+          orElse: () => tz.UTC));
+}
 
 /// The phone's clock.
 abstract class PhoneClock {
@@ -53,9 +68,8 @@ class _Clock implements PhoneClock {
   Future<void> keep(Set<DayTime> times) async {
     if (Platform.isIOS && await _keepOnIPhone(times)) return;
     if (!Platform.isAndroid && !Platform.isIOS) return;
-    zones.initializeTimeZones();
-    final here = tz.getLocation(
-        (await FlutterTimezone.getLocalTimezone()).identifier);
+    final here =
+        zoneOf((await FlutterTimezone.getLocalTimezone()).identifier);
     for (final n in await _notices.pendingNotificationRequests()) {
       final t = n.id - _first;
       if (t >= 0 && t < 24 * 60 && !times.contains(t)) {
