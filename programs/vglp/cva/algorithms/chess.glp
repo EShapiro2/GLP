@@ -6,6 +6,8 @@
 %%   x sees that b may be claimed drawn                       draw(B?, A)          by the player to move
 %%   x sees that b ends the game drawn                        autodraw(B?, A)
 %%   x sees that both have moved before b                     mature(B?, A)        more than one move was made on b
+%%   the position after a move that a person picks on b       after(B?, F?, T?, K?, C)  C is unbound if B is no position or the move from F to T, with the promotion K, is not legal
+%% Picked: position, by after.
 %% A position is a constant, the text term_to_string prints of the term below, and string_to_term reads it (Udi, 2026-11-25, approving string_to_term).  A value that is the text of no position has no side to move, and each other answer on it is no.
 %%
 %% A square is an integer 0..63, its file the square mod 8 (a = 0) and its rank the square // 8 (rank 1 = 0):
@@ -60,6 +62,17 @@ mature_n(N, no) :- N? =< 1 | true.
 exported procedure follows(Value?, Value?, YesNo).
 follows(C, B, A?) :- string(C?), string(B?) | follows_s(C?, B?, V), yes_no(V?, A).
 follows(_, _, no) :- otherwise | true.
+
+%% The position after the move from the square F to the square T of the position B, with K the kind that a pawn is promoted to, 2 to 5, or 0.  No phrase of the contract is computed by it: a person picks a move on the board, and the field <next> has its value.
+exported procedure after(Value?, Integer?, Integer?, Integer?, Bound).
+after(B, F, T, K, C?) :- string(B?) | string_to_term(B?, Tb), term_pos(Tb?, R), after_r(mv(F?, T?, K?), R?, C).
+after(_, _, _, _, unbound) :- otherwise | true.
+procedure after_r(Move?, PosRead?, Bound).
+after_r(M, read(P), C?) :- ground(M?), ground(P?) | legal_pos(M?, P?, A), after_l(A?, M?, P?, C).
+after_r(_, none, unbound).
+procedure after_l(Integer?, Move?, Position?, Bound).
+after_l(1, M, P, bound(S?)) :- after_pos(M?, P?, Q), term_to_string(Q?, S).
+after_l(0, _, _, unbound).
 
 %% The procedures below answer 1 or 0.
 procedure yes_no(Integer?, YesNo).
