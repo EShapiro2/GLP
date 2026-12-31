@@ -1,0 +1,171 @@
+package com.eshapiro.browser
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
+import android.view.View
+import android.view.textclassifier.TextClassifier
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.ScriptHandler
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import java.io.ByteArrayInputStream
+
+/** The App, which decides each page.  The Browser knows no reason for its answer. */
+fun interface Gate {
+    /** Whether the page at [address] may open.  Any thread may ask. */
+    fun allows(address: String): Boolean
+}
+
+/**
+ * The phone's web view, which asks [gate] for each page before it opens: a link,
+ * a redirect, a form, a new window and a frame each open a page.  A part that is
+ * no page, as a picture or a script, loads from any site.
+ */
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
+class PageView(context: Context, private val gate: Gate, private val events: Events) : WebView(context) {
+    interface Events {
+        /** The page at [address] is on the screen. */
+        fun shown(address: String)
+
+        /** The page at [address] was not allowed, and is not opened. */
+        fun refused(address: String)
+
+        /** The page at [address] did not load, or the engine ended. */
+        fun failed(address: String?)
+
+        /** The page at [address] was not allowed, and took the view: close it. */
+        fun lost(address: String)
+    }
+
+    private var script: ScriptHandler? = null
+
+    @Volatile
+    private var rule: String? = null
+
+    /** Whether the engine holds a rule.  If not, a page with a rule shows no frame. */
+    private val holdsRule = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+
+    init {
+        settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            javaScriptCanOpenWindowsAutomatically = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            builtInZoomControls = true
+            displayZoomControls = false
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            // The menu on selected text leads to no other app.
+            disabledActionModeMenuItems = WebSettings.MENU_ITEM_SHARE or
+                WebSettings.MENU_ITEM_WEB_SEARCH or WebSettings.MENU_ITEM_PROCESS_TEXT
+        }
+        if (Build.VERSION.SDK_INT >= 26) {
+            textClassifier = TextClassifier.NO_OP
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+        webViewClient = Client()
+        webChromeClient = Chrome()
+        // With no download listener, a file that is no page is not loaded.
+    }
+
+    /**
+     * Each page that loads after this has the Content Security Policy [rule], or none.
+     * The App gives it.  The engine holds it also for a redirect inside a frame, which
+     * the engine reports to no app.
+     */
+    fun hold(rule: String?) {
+        this.rule = rule
+        if (!holdsRule) return
+        script?.remove()
+        script = rule?.let { WebViewCompat.addDocumentStartJavaScript(this, scriptOf(it), setOf("*")) }
+    }
+
+    private fun may(address: String) =
+        (address.startsWith("https://") || address.startsWith("http://")) && gate.allows(address)
+
+    private inner class Client : WebViewClient() {
+        // Each link, script and redirect that opens a page in the whole view, but
+        // not one of a form that posts.
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val url = request.url.toString()
+            if (may(url)) return false
+            if (request.isForMainFrame) {
+                val secure = "https://" + url.removePrefix("http://")
+                if (url.startsWith("http://") && may(secure)) loadUrl(secure) else events.refused(url)
+            }
+            return true
+        }
+
+        // Each request, on a thread of the engine, but not a redirect.  One for a page
+        // asks for text/html.  The answer 204 leaves the page that is there.
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val main = request.isForMainFrame
+            val accept = request.requestHeaders.entries.firstOrNull { it.key.equals("Accept", true) }?.value
+            if (!main && accept?.contains("text/html") != true) return null
+            val url = request.url.toString()
+            if ((main || holdsRule || rule == null) && may(url)) return null
+            if (main) post { events.refused(url) }
+            return WebResourceResponse(
+                "text/html", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
+            )
+        }
+
+        // The address of the page that takes the view, whatever led to it.
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = check(url)
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = check(url)
+
+        private fun check(url: String) {
+            if (url == "about:blank") return
+            if (may(url)) {
+                events.shown(url)
+            } else {
+                stopLoading()
+                events.lost(url)
+            }
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) events.failed(request.url.toString())
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            events.failed(url)
+            return true
+        }
+    }
+
+    private class Chrome : WebChromeClient() {
+        override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+        override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) =
+            callback.invoke(origin, false, false)
+        // With no onCreateWindow, a new window opens in this view, by the same guards.
+        // With no onShowFileChooser, a page gets no file of the phone.
+    }
+
+    companion object {
+        /** Puts [rule] in the page before the page loads. */
+        private fun scriptOf(rule: String) = """(function () {
+  var html = 'http://www.w3.org/1999/xhtml', root = document.documentElement;
+  if (!root) return;
+  var head = document.createElementNS(html, 'head'), meta = document.createElementNS(html, 'meta');
+  meta.setAttribute('http-equiv', 'Content-Security-Policy');
+  meta.setAttribute('content', ${org.json.JSONObject.quote(rule)});
+  head.appendChild(meta);
+  root.insertBefore(head, root.firstChild);
+  root.removeChild(head);
+})();"""
+    }
+}

@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+app/src/debug/res/raw/
+app/src/androidTest/assets/
+out/
+build.log
