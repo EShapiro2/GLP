@@ -88,7 +88,8 @@ May_place    ::= none ; at(Value).
 May_pos      ::= none ; pos(Integer, Integer).
 %% told(V, B): the person there is at V, and B is whether a contract of that person names it.
 May_told     ::= none ; told(Value, YesNo).
-Near_at      ::= near_at(Agent, May_told).
+%% early(K, V, B): the phone of K told its place, and is not near.  The two phones find each other at two times, so this may come before the phone finds K near; then it counts from there on.  A message that comes after the two parted counts for nothing.
+Near_at      ::= near_at(Agent, May_told) ; early(Agent, Value, YesNo).
 Near_ats     ::= [] ; [Near_at | Near_ats].
 Here         ::= here(May_place, Values, Near_ats, Integer, Integer, May_pos, Values).
 procedure here_events(Stream(Event)?, Stream(Here_ev)).
@@ -117,9 +118,9 @@ places_row([_|Us], V0, Vs?) :- otherwise | places_row(Us?, V0?, Vs).
 procedure places(Stream(Here_ev)?, Key?, Kind?, Here?, Stream(Event), Stream(NetMsg(Talk))).
 places([], _, _, _, [], []).
 places([minute(M)|Xs], Me, Kd, here(P, Ks, Ns, _, N, Q, Nd), [minute(M?)|Ys?], Os?) :- integer(M?) | place_made(here(P?, Ks?, Ns?, M?, N?, Q?, Nd?), H, Ys, Ys1?), places(Xs?, Me?, Kd?, H?, Ys1, Os).
-places([meets(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), [meets(K?)|Ys?], Os?) :- ground(K?), ground(P?), ground(Kd?), ground(Me?), ground(Nd?) | near_first(Ns?, K?, N1), tells_place(Me?, Kd?, P?, Nd?, [near_at(K?, none)], Os, Os1?), places(Xs?, Me?, Kd?, here(P?, Ks?, N1?, M?, N?, Q?, Nd?), Ys, Os1).
+places([meets(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), [meets(K?)|Ys?], Os?) :- ground(K?), ground(P?), ground(Kd?), ground(Me?), ground(Nd?) | near_first(Ns?, K?, N1), tells_place(Me?, Kd?, P?, Nd?, [near_at(K?, none)], Os, Os1?), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os1).
 places([parts(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), [parts(K?)|Ys?], Os?) :- ground(K?) | near_less(Ns?, K?, N1), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os).
-places([is_at(K, V, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), Ys?, Os?) :- ground(K?) | near_less(Ns?, K?, N1), settles(here(P?, Ks?, [near_at(K?, told(V?, B?))|N1?], M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os).
+places([is_at(K, V, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), Ys?, Os?) :- ground(K?) | near_told(Ns?, K?, V?, B?, N1), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os).
 places([position(A, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, _, Nd), Ys?, Os?) :- settles(here(P?, Ks?, Ns?, M?, N?, pos(A?, B?), Nd?), Me?, Kd?, Xs?, Ys, Os).
 places([named(Nd)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, N0), Ys?, Os?) :- ground(Nd?), ground(P?), ground(Ns?), ground(Me?), ground(Kd?) |
     is_named(P?, N0?, A), is_named(P?, Nd?, B), tells_anew(A?, B?, Me?, Kd?, P?, Nd?, Ns?, Os, Os1?), settles(here(P?, Ks?, Ns?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os1).
@@ -162,6 +163,7 @@ May_near     ::= none ; near(Agent, Value, YesNo).
 procedure followed(Near_ats?, Values?, May_near?, May_near).
 followed([], _, F, F?).
 followed([near_at(_, none)|Ns], Nd, F, G?) :- followed(Ns?, Nd?, F?, G).
+followed([early(_, _, _)|Ns], Nd, F, G?) :- followed(Ns?, Nd?, F?, G).
 followed([near_at(K, told(V, B))|Ns], Nd, F, G?) :- ground(V?), ground(Nd?) | in(V?, Nd?, A), either(A?, B?, C), first_of(near(K?, V?, C?), F?, F1), followed(Ns?, Nd?, F1?, G).
 procedure either(YesNo?, YesNo?, YesNo).
 either(yes, _, yes).
@@ -216,11 +218,19 @@ at_most(S, T, no) :- S? > T? | true.
 procedure near_first(Near_ats?, Agent?, Near_ats).
 near_first([], K, [near_at(K?, none)]).
 near_first([near_at(J, P)|Ns], K, [near_at(J?, P?)|Ns?]) :- J? =?= K? | true.
+near_first([early(J, V, B)|Ns], K, [near_at(J?, told(V?, B?))|Ns?]) :- J? =?= K? | true.
 near_first([N|Ns], K, [N?|Rs?]) :- otherwise | near_first(Ns?, K?, Rs).
 procedure near_less(Near_ats?, Agent?, Near_ats).
 near_less([], _, []).
 near_less([near_at(J, _)|Ns], K, Ns?) :- J? =?= K? | true.
+near_less([early(J, _, _)|Ns], K, Ns?) :- J? =?= K? | true.
 near_less([N|Ns], K, [N?|Rs?]) :- otherwise | near_less(Ns?, K?, Rs).
+%% near_told(Ns, K, V, B, N1): the phone of K told that it is at V.
+procedure near_told(Near_ats?, Agent?, Value?, YesNo?, Near_ats).
+near_told([], K, V, B, [early(K?, V?, B?)]).
+near_told([near_at(J, _)|Ns], K, V, B, [near_at(J?, told(V?, B?))|Ns?]) :- J? =?= K? | true.
+near_told([early(J, _, _)|Ns], K, V, B, [early(J?, V?, B?)|Ns?]) :- J? =?= K? | true.
+near_told([N|Ns], K, V, B, [N?|Rs?]) :- otherwise | near_told(Ns?, K?, V?, B?, Rs).
 %% A person's phone tells its place, and whether a contract of the person names it, to each phone that is near, over the session that the networking layer has with a phone whose place is open.
 procedure tells_place(Key?, Kind?, May_place?, Values?, Near_ats?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
 tells_place(Me, is_person, at(V), Nd, Ns, Os?, Os1) :- ground(V?) | in(V?, Nd?, B), tells_each(Ns?, Me?, V?, B?, Os, Os1?).
@@ -228,6 +238,7 @@ tells_place(_, _, _, _, _, Os?, Os) :- otherwise | true.
 procedure tells_each(Near_ats?, Key?, Value?, YesNo?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
 tells_each([], _, _, _, Os?, Os).
 tells_each([near_at(K, _)|Ns], Me, V, B, [msg(K?, is_at(Me?, V?, B?))|Os?], Os1) :- ground(Me?), ground(V?), ground(B?), string(K?) | tells_each(Ns?, Me?, V?, B?, Os, Os1?).
+tells_each([early(_, _, _)|Ns], Me, V, B, Os?, Os1) :- tells_each(Ns?, Me?, V?, B?, Os, Os1?).
 procedure tells_anew(YesNo?, YesNo?, Key?, Kind?, May_place?, Values?, Near_ats?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
 tells_anew(A, B, _, _, _, _, _, Os?, Os) :- A? =?= B? | true.
 tells_anew(_, _, Me, Kd, P, Nd, Ns, Os?, Os1) :- otherwise | tells_place(Me?, Kd?, P?, Nd?, Ns?, Os, Os1?).

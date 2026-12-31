@@ -371,9 +371,6 @@ still_open_1([], _, []).
 still_open_1([attempt(E, G)|Qs], Rc, Rs?) :- ground(Rc?), ground(E?), ground(G?) | sent_number(Rc?, E?, R), is_there(R?, A), still_open_1(Qs?, Rc?, R1), kept_q(A?, attempt(E?, G?), R1?, Rs).
 still_open_1([of(E)|Qs], Rc, [Q?|Rs?]) :- ground(Rc?) | in_the_record(Rc?, E?, Q), still_open_1(Qs?, Rc?, Rs).
 still_open_1([Q|Qs], Rc, [Q?|Rs?]) :- otherwise | still_open_1(Qs?, Rc?, Rs).
-procedure is_there(Number_of?, YesNo).
-is_there(not_there, no).
-is_there(sent_with(_), yes).
 procedure kept_q(YesNo?, Asked?, Askeds?, Askeds).
 kept_q(yes, Q, Qs, [Q?|Qs?]).
 kept_q(no, _, Qs, Qs?).
