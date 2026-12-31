@@ -1,0 +1,3 @@
+%% A module whose put/1 appends an element to a stream of the type Real.
+exported procedure put(MutualRef(Real)?).
+put(R) :- is_mutual_ref(R?) | stream_append(0.5, R?, R1), close_mutual_reference(R1?).

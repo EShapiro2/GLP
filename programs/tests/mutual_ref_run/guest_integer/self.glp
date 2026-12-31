@@ -1,0 +1,3 @@
+%% A module whose put/1 appends an element to a stream of the type Integer.
+exported procedure put(MutualRef(Integer)?).
+put(R) :- is_mutual_ref(R?) | stream_append(7, R?, R1), close_mutual_reference(R1?).

@@ -693,7 +693,7 @@ class MadContext {
   /// "Localize", cases ia and ib); [localize] has removed the entry, or the
   /// record and the goal.  "If q ≠ p, the link is then closed at q. Agent q
   /// removes from its outgoing messages the request for _r(p,i), if it is
-  /// there, and adds (gone(_w(p,i)), p) and (gone(_r(p,i)), p), at which p
+  /// held, and adds (gone(_w(p,i)), p) and (gone(_r(p,i)), p), at which p
   /// removes its entry and its goal", each addressed to the incarnation in the
   /// name.  A report of the end is then of nothing: "If the end was joined
   /// after its report, there is nothing to release or drop, and the answer has
@@ -713,7 +713,8 @@ class MadContext {
       return;
     }
     final reader = name.isReader ? name : name.paired;
-    mp.removeOfLink(reader);
+    final request = mp.findHeld(reader);
+    if (request != null) mp.remove(request);
     for (final end in [reader.paired, reader]) {
       _releaseHeld(end);
       _sendGone(end, name.agent, name.incarnation);
