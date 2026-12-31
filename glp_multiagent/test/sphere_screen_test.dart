@@ -448,4 +448,20 @@ void main() {
     expect(
         shown, containsAllInOrder(['Friends', 'Unfriend', 'Safety', 'Block']));
   });
+
+  test('a guardian may withdraw an agreement only where the guardian agreed',
+      () {
+    const c = 'Digital Guardians', t = 'Withdraw agreement to guardian';
+    final v = SphereView(me: 'alice', send: (_) async {}, sphere: _sphere);
+    String button(int n, String wendy) =>
+        "button('$c', $n, '$t', [named('Bob', bob), named('Wendy', $wendy)], "
+        "[], '')";
+    v.handle(GStruct('screens', [
+      fixtureTerm("screen(yes, [], [${button(1, 'carol')}, "
+          "${button(2, 'dave')}], [], [], [], [], [], [], [], "
+          "[listed('$c', 'I agreed to a guardian', [[word('Agree to guardian '), "
+          "shown(alice), shown(bob), shown(carol)]])])")
+    ]));
+    expect([for (final b in v.screen!.buttons) b.name], ['1']);
+  });
 }
