@@ -119,6 +119,14 @@ class Air {
   void _left(AirNetwork n) {
     for (final o in _at.values) {
       o._disconnect(n.keyPair.pub);
+      // A phone that it was near loses it, and finds it again if it comes
+      // back.
+      final pair = ([n.keyPair.pub.hex, o.keyPair.pub.hex]..sort()).join(' ');
+      for (final u in ProximityUnderlay.values) {
+        if (_met.remove('${u.name} $pair')) {
+          o.onPeerLost?.call(n.keyPair.pub, u);
+        }
+      }
     }
   }
   int _next = 0;

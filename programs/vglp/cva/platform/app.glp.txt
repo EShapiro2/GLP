@@ -138,7 +138,7 @@ reads(asks(Q), _, app(S, P, A, Qs), app(S2?, P?, A?, Q1?), Ds?, Ds) :- copy(S?, 
 reads(meets(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(Q?, Ne?, Ne1).
 reads(parts(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- without(Q?, Ne?, Ne1).
 reads(key(K), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs), app(S?, ph(Ne?, Ks1?, M?, N?, Nm?), A?, Qs?), Ds?, Ds) :- with(K?, Ks?, Ks1).
-reads(minute(M), _, app(S, ph(Ne, Ks, _, N, Nm), A, Qs), app(S?, ph(Ne?, Ks?, M?, N?, Nm?), A?, Qs?), Ds?, Ds).
+reads(minute(M), T, app(S, ph(Ne, Ks, _, N, Nm), auto(Rq, Wa, Fo, Sd, So), Qs), app(S1?, ph(Ne?, Ks?, M?, N?, Nm?), auto(Rq?, Wa?, Fo2?, Sd?, So?), Qs?), Ds?, D2) :- integer(M?) | btns_of(T?, Bs), copy(S?, S1, S2), finds_minute(Bs?, M?, Fo?, Fo1, Ds, D1?), place_now(Fo1?, S2?, M?, Fo2, D1, D2?).
 reads(finds(P, Vs), _, app(S, Ph, auto(Rq, Wa, Fo, Sd, So), Qs), app(S?, Ph?, auto(Rq?, Wa?, Fo1?, Sd?, So?), Qs?), Ds?, D1) :- finds_new(Fo?, P?, Vs?, Fo1, Ds, D1?).
 reads(taps(undertakes), _, A, A?, [requests(undertake)|Ds?], Ds).
 reads(taps(cancels(I)), _, A, A?, [requests(cancel(I?))|Ds?], Ds).
@@ -146,6 +146,23 @@ reads(taps(answers(Q, B)), _, app(S, P, A, Qs), app(S?, P?, A?, Q1?), [approves(
 reads(taps(names(Q, N)), _, app(S, ph(Ne, Ks, M, K, Nm), A, Qs), app(S?, ph(Ne?, Ks?, M?, K?, Nm1?), A?, Qs?), Ds?, D1) :- ground(Q?), ground(N?), ground(Nm?) | has_name(Nm?, N?, R), names_it(R?, Q?, N?, Nm?, Nm1, Ds, D1?).
 reads(taps(presses(N, Sh, Fs)), T, A, A1?, Ds?, D1) :- btns_of(T?, Bs), presses(Bs?, N?, Sh?, Fs?, A?, A1, Ds, D1?).
 reads(_, _, A, A?, Ds?, Ds) :- otherwise | true.
+%% The minute of the phone is an atom that the phone finds, if an act that the person guards adds the current time.
+procedure finds_minute(Btns?, Integer?, FoundAts?, FoundAts, Deeds_a, Deeds_a?).
+finds_minute([], _, Fo, Fo?, Ds?, Ds).
+finds_minute([btn(_, _, _, _, _, finds(P), _)|_], M, Fo, Fo1?, Ds?, D1) :- P? =?= time, integer(M?) | finds_new(Fo?, time, [M?], Fo1, Ds, D1?).
+finds_minute([_|Bs], M, Fo, Fo1?, Ds?, D1) :- otherwise | finds_minute(Bs?, M?, Fo?, Fo1, Ds, D1?).
+%% The agent is at a place since the minute at which its act says so.  Until that act is taken, the phone finds the atom with the present minute, since the act has the current time.
+procedure place_now(FoundAts?, State?, Integer?, FoundAts, Deeds_a, Deeds_a?).
+place_now([], _, _, [], Ds?, Ds).
+place_now([found_at(P, [V, T], Is)|Fs], st(_, St, _, _, _), M, Fo?, Ds?, D1) :- P? =?= is_at, ground(V?), integer(M?), ground(T?), ground(Is?), ground(Fs?) | rows(is_at, St?, Rs), is_there_now(Rs?, V?, B), place_now_1(B?, [found_at(is_at, [V?, T?], Is?)|Fs?], V?, M?, Fo, Ds, D1?).
+place_now([F|Fs], S, M, [F?|Gs?], Ds?, D1) :- otherwise | place_now(Fs?, S?, M?, Gs, Ds, D1?).
+procedure place_now_1(YesNo?, FoundAts?, Value?, Integer?, FoundAts, Deeds_a, Deeds_a?).
+place_now_1(yes, Fo, _, _, Fo?, Ds?, Ds).
+place_now_1(no, Fo, V, M, Fo1?, Ds?, D1) :- finds_new(Fo?, is_at, [V?, M?], Fo1, Ds, D1?).
+procedure is_there_now(Rows?, Value?, YesNo).
+is_there_now([], _, no).
+is_there_now([[V|_]|_], P, yes) :- V? =?= P? | true.
+is_there_now([_|Rs], P, B?) :- otherwise | is_there_now(Rs?, P?, B).
 %% The person names an agent, or names it anew.  Two agents have different names.
 procedure has_name(Nameds?, Constant?, Agents).
 has_name([], _, []).
@@ -364,14 +381,21 @@ wanted_each([want(Q, I, N)|Ws], Mt, A, A2?, Ds?, D2) :- ground(Q?), ground(Mt?) 
 procedure wanted_one(YesNo?, Agent?, Vol?, Constant?, Auto?, Auto, Deeds_a, Deeds_a?).
 wanted_one(yes, Q, I, N, A, A1?, [requests(request(I?))|Ds?], Ds) :- ground(I?) | stood_with(N?, [Q?], I?, A?, A1).
 wanted_one(no, Q, I, N, auto(Rq, Wa, Fo, Sd, So), auto(Rq?, [want(Q?, I?, N?)|Wa?], Fo?, Sd?, So?), Ds?, Ds).
-%% The app requests the act that adds what the phone found, once, when each condition of the act holds.
+%% The app requests the act that adds what the phone found, once, when each condition of the act holds.  If the state changes before the act is taken, and another act adds the atom now, that act is requested in its place.
 procedure found_now(State?, Table?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
 found_now(_, _, _, auto(Rq, Wa, [], Sd, So), auto(Rq?, Wa?, [], Sd?, So?), Ds?, Ds).
 found_now(S, T, P, auto(Rq, Wa, Fo, Sd, So), auto(Rq?, Wa?, Fo1?, Sd?, So?), Ds?, D1) :- otherwise | btns_of(T?, Bs), found_each(Fo?, Bs?, S?, P?, Fo1, Ds, D1?).
 procedure found_each(FoundAts?, Btns?, State?, Phone?, FoundAts, Deeds_a, Deeds_a?).
 found_each([], _, _, _, [], Ds?, Ds).
-found_each([found_at(P, Vs, [])|Fs], Bs, S, Ph, [found_at(P?, Vs?, Is?)|Gs?], Ds?, D2) :- ground(P?), ground(Vs?), ground(Bs?), ground(S?), ground(Ph?) | found_wish(Bs?, P?, Vs?, S?, Ph?, I0), requests_all(I0?, [], Is, Ds, D1?), found_each(Fs?, Bs?, S?, Ph?, Gs, D1, D2?).
-found_each([F|Fs], Bs, S, Ph, [F?|Gs?], Ds?, D1) :- otherwise | found_each(Fs?, Bs?, S?, Ph?, Gs, Ds, D1?).
+found_each([found_at(P, Vs, Is)|Fs], Bs, st(W, St, Pr, As, C), Ph, [found_at(P?, Vs?, Js?)|Gs?], Ds?, D2) :- ground(P?), ground(Vs?), ground(Bs?), ground(W?), ground(St?), ground(Pr?), ground(As?), ground(C?), ground(Ph?) | rows(P?, St?, Rs), in(Vs?, Rs?, A), found_one(A?, P?, Vs?, Is?, Bs?, st(W?, St?, Pr?, As?, C?), Ph?, Js, Ds, D1?), found_each(Fs?, Bs?, st(W?, St?, Pr?, As?, C?), Ph?, Gs, D1, D2?).
+procedure found_one(YesNo?, Constant?, Values?, Vols?, Btns?, State?, Phone?, Vols, Deeds_a, Deeds_a?).
+found_one(yes, _, _, Is, _, _, _, Is?, Ds?, Ds).
+found_one(no, P, Vs, Is, Bs, S, Ph, Js?, Ds?, D1) :- found_wish(Bs?, P?, Vs?, S?, Ph?, I0), found_first(I0?, Is?, Js, Ds, D1?).
+procedure found_first(Vols?, Vols?, Vols, Deeds_a, Deeds_a?).
+found_first([], Is, Is?, Ds?, Ds).
+found_first([I], Is, Is?, Ds?, Ds) :- Is? =?= [I?] | true.
+found_first([I], Is, Js?, Ds?, D2) :- otherwise | cancels_all(Is?, Ds, D1?), requests_all([I?], [], Js, D1, D2?).
+found_first([_, _|_], Is, Is?, Ds?, Ds).
 %% A request for each volition, and the volitions with those before.
 procedure requests_all(Vols?, Vols?, Vols, Deeds_a, Deeds_a?).
 requests_all([], Js, Js?, Ds?, Ds).

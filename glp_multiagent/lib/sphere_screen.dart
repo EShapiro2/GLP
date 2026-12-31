@@ -705,6 +705,12 @@ SphereField? _typed(SphereButton b) => switch (b.fields) {
 
 /// The page of a person or a thing: the messages, and each button that names
 /// it.
+/// The page of the agent of [key], as a tap on a notice opens it.
+Route<void> pageOf(SphereView view, SphereFile sphere, String key) =>
+    MaterialPageRoute<void>(
+        builder: (_) =>
+            _ItemPage(view: view, sphere: sphere, item: GAtom(key)));
+
 class _ItemPage extends StatelessWidget {
   final SphereView view;
   final SphereFile sphere;

@@ -50,6 +50,8 @@ tap Contacts 60; sees "Open place" 30; picture 3-contacts
 tap "Open place" 5; sleep 5; picture 4-place
 tap "Test log" 10; sleep 2; picture 5-log
 adb shell input keyevent KEYCODE_BACK; sees "Test log" 10
+# Five saves, one at each Home.
+for i in 1 2 3 4; do adb shell input keyevent KEYCODE_HOME; sleep 4; open; sees "Test log" 30; done
 adb shell input keyevent KEYCODE_HOME; sleep 8
 adb shell am kill "$id"; sleep 1; open
 echo "ended in the background, after its save:"; sees Contacts 120; picture 6-again

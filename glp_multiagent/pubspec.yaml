@@ -37,6 +37,9 @@ dependencies:
   qr: ^4.0.1
   mobile_scanner: ^7.5.0
   share_plus: ^13.3.1
+  # The sound and the notice of a Sphere App (lib/sphere_notices.dart), as
+  # the layer's own test app has it.
+  flutter_local_notifications: ^19.5.0
 
 dev_dependencies:
   flutter_test:

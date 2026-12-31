@@ -26,6 +26,7 @@ import 'phone_network.dart';
 import 'save_on_back.dart';
 import 'saved_identity.dart';
 import 'sphere_host.dart';
+import 'sphere_notices.dart';
 import 'sphere_screen.dart';
 import 'superapp_host.dart';
 import 'ui_runtime/look.dart';
@@ -172,6 +173,10 @@ class _SphereAppState extends State<SphereApp> {
       }
 
       view.addListener(first);
+      void open(String key) =>
+          _navigator.currentState?.push(pageOf(view, _file, key));
+      final notices = SphereNotices(_name, open);
+      view.onSounds = (key) => notices.sound(key).catchError(_caught);
       // The state is saved when the app goes to the background, and at no
       // other time, as the Grassroots App's is (main_superapp.dart).
       _background = AppLifecycleListener(onStateChange: (now) {
@@ -192,6 +197,8 @@ class _SphereAppState extends State<SphereApp> {
       try {
         await host.start();
         step('agent started');
+        final from = await notices.start();
+        if (from != null && from.isNotEmpty) open(from);
       } finally {
         await net.attestation.give(host.agent.runningApp);
       }
