@@ -31,11 +31,11 @@ GUnders ::= [] ; [GUnder | GUnders].
 %% shown_as(N, P): the app shows an agent by the name N of the fact P.  card(P): the card of the agent has the name in the fact P.  In the lists they are 'Shown as', with the name and the agent before the arguments, and 'Card'.
 %% has(N, X, Labels, Unders, H): the button N of the agent X, under the heading H, which is '' if there is none.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  The list Sounds has the atoms at which the phone sounds, and sounds(N): it sounds at the question on an act of N.  sent(H, N): the list H of the acts of N that the person requested and that were taken.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  web_page(P): the values of the atoms of the predicate P are the sites whose pages the app opens.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
 GGiven  ::= serial ; key_pair ; new_phone ; by(Constant, XNames).
-%% What a line of the pages says.  pages(Ps): the pages with their icons, in turn.  on(H, Xs): the page of the list H has the lists and the buttons Xs.  one(Hs, Xs, Ys): so has the page of each item of the lists Hs, and Ys in a menu.
+%% What a line of the pages says.  pages(Ps): the pages with their icons, in turn.  on(H, Xs, Ys): the page of the list H has the lists and the buttons Xs, and Ys in a menu.  one(Hs, Xs, Ys): so has the page of each item of the lists Hs.
 %% before(T): the text for the person who opens the phone of another agent.  help(N) and links(N): the button for help on each page, and that of a link to a site that a ward may not open.  rings(N): the phone rings at the question on an act of N.
 GPg     ::= page(Constant, Constant).
 GPgs    ::= [] ; [GPg | GPgs].
-GPage   ::= pages(GPgs) ; on(Constant, XNames) ; one(XNames, XNames, XNames) ; before(Constant) ; help(Constant) ; links(Constant) ; rings(Constant).
+GPage   ::= pages(GPgs) ; on(Constant, XNames, XNames) ; one(XNames, XNames, XNames) ; before(Constant) ; help(Constant) ; links(Constant) ; rings(Constant).
 GPages  ::= [] ; [GPage | GPages].
 GEntry  ::= paged(GPage) ; sounds(Constant) ; sent(Constant, Constant) ; shown_as(Constant, GToks) ; card(GToks) ; has(Constant, Constant, XNames, GUnders, Constant) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
           ; kept(GToks) ; web_page(Constant) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
@@ -141,11 +141,7 @@ g_toks_end([], T, [T?]).
 g_toks_end([U|Ts], T, [U?|Us?]) :- g_toks_end(Ts?, T?, Us).
 procedure g_kind_on(XB?, GToks?, GKind).
 g_kind_on(yes, Ts, K?) :- g_kind_headed(Ts?, K).
-g_kind_on(no, Ts, K?) :- ground(Ts?) | g_cut(Ts?, ':', Hd, _, _), g_words_from(Hd?, 1, H1), g_text(H1?, H), g_after(Ts?, R), g_unstop(R?, U), g_more(U?, Xs, Ys), g_kind_on_1(Ys?, H?, Xs?, Ts?, K).
-%% Only the page of an item has a menu.
-procedure g_kind_on_1(XNames?, Constant?, XNames?, GToks?, GKind).
-g_kind_on_1([], H, Xs, _, other(paged(on(H?, Xs?)))).
-g_kind_on_1([_|_], _, _, Ts, other(wrong(Ts?))).
+g_kind_on(no, Ts, other(paged(on(H?, Xs?, Ys?)))) :- ground(Ts?) | g_cut(Ts?, ':', Hd, _, _), g_words_from(Hd?, 1, H1), g_text(H1?, H), g_after(Ts?, R), g_unstop(R?, U), g_more(U?, Xs, Ys).
 procedure g_kind_one(XB?, GToks?, GKind).
 g_kind_one(yes, Ts, K?) :- g_kind_headed(Ts?, K).
 g_kind_one(no, Ts, other(paged(one(Hs?, Xs?, Ys?)))) :- ground(Ts?) | g_cut(Ts?, ':', Hd, _, _), g_words_from(Hd?, 3, H1), g_commas(H1?, Hs), g_after(Ts?, R), g_unstop(R?, U), g_more(U?, Xs, Ys).
@@ -963,7 +959,7 @@ g_paged_later([paged_by(D, Q)|Qs], paged_by(C, P), Os, A?) :- ground(C?), ground
 %% Two lines are for one thing.
 procedure g_one_page(GPage?, GPage?, XB).
 g_one_page(pages(_), pages(_), yes).
-g_one_page(on(H, _), on(K, _), yes) :- H? =?= K? | true.
+g_one_page(on(H, _, _), on(K, _, _), yes) :- H? =?= K? | true.
 g_one_page(one(H, _, _), one(K, _, _), yes) :- H? =?= K? | true.
 g_one_page(before(_), before(_), yes).
 g_one_page(help(_), help(_), yes).
@@ -984,7 +980,7 @@ g_paged_apart_1(yes, paged_by(_, Q), _, P, Bs, Bs?, Us?, Us) :- otherwise, Q? =?
 g_paged_apart_1(_, paged_by(_, Q), C, _, Bs, Bs?, [wrong(C?, S?, 'two different lines for one thing of the pages', [])|Us?], Us) :- otherwise | g_page_line(Q?, S).
 procedure g_page_line(GPage?, Constant).
 g_page_line(pages(_), 'Pages').
-g_page_line(on(H, _), S?) :- string(H?) | string_concat(['On ', H?], S).
+g_page_line(on(H, _, _), S?) :- string(H?) | string_concat(['On ', H?], S).
 g_page_line(one(Hs, _, _), S?) :- g_and(Hs?, Ss), string_concat(['On one of '|Ss?], S).
 g_page_line(before(_), 'Before').
 g_page_line(help(_), 'Help').
@@ -1032,7 +1028,7 @@ g_title([_|As], N, T?) :- otherwise | g_title(As?, N?, T).
 procedure g_paged_names(GPages?, XNames?, XNames).
 g_paged_names([], Ns, Ns?).
 g_paged_names([pages(Gs)|Ps], N0, Ns?) :- g_pg_names(Gs?, Hs), g_names_add(Hs?, N0?, N1), g_paged_names(Ps?, N1?, Ns).
-g_paged_names([on(H, Xs)|Ps], N0, Ns?) :- g_names_add([H?|Xs?], N0?, N1), g_paged_names(Ps?, N1?, Ns).
+g_paged_names([on(H, Xs, Ys)|Ps], N0, Ns?) :- g_names_add([H?|Xs?], N0?, N1), g_names_add(Ys?, N1?, N2), g_paged_names(Ps?, N2?, Ns).
 g_paged_names([one(Hs, Xs, Ys)|Ps], N0, Ns?) :- g_names_add(Hs?, N0?, N1), g_names_add(Xs?, N1?, N2), g_names_add(Ys?, N2?, N3), g_paged_names(Ps?, N3?, Ns).
 g_paged_names([help(N)|Ps], N0, Ns?) :- n_add(N?, N0?, N1), g_paged_names(Ps?, N1?, Ns).
 g_paged_names([_|Ps], N0, Ns?) :- otherwise | g_paged_names(Ps?, N0?, Ns).

@@ -1,8 +1,8 @@
 %% What the pragmas say.
 paged(pages([page('Contacts', '👋'), page('Me', '👤')]))
-paged(on('Contacts', ['Encountered', 'Acquaint']))
+paged(on('Contacts', ['Encountered', 'Acquaint'], []))
 paged(one(['Contacts', 'Encountered'], ['Introduce'], ['Acquaint']))
-paged(on('Me', ['Open place', 'Close place']))
+paged(on('Me', ['Open place'], ['Close place']))
 paged(before('👋 Say where you are. Meet a friend.'))
 paged(help('Introduce'))
 paged(links('Acquaint'))

@@ -305,7 +305,7 @@ b_pages([paged(P)|Us], [T?|Ts?]) :- b_page(P?, T), b_pages(Us?, Ts).
 b_pages([_|Us], Ts?) :- otherwise | b_pages(Us?, Ts).
 procedure b_page(GPage?, XTerm).
 b_page(pages(Ps), fn(pages, [fn(list, Ts?)])) :- b_pgs(Ps?, Ts).
-b_page(on(H, Xs), fn(on, [con(H?), fn(list, Ts?)])) :- b_cons(Xs?, Ts).
+b_page(on(H, Xs, Ys), fn(on, [con(H?), fn(list, Xs1?), fn(list, Ys1?)])) :- b_cons(Xs?, Xs1), b_cons(Ys?, Ys1).
 b_page(one(Hs, Xs, Ys), fn(one, [fn(list, Hs1?), fn(list, Xs1?), fn(list, Ys1?)])) :- b_cons(Hs?, Hs1), b_cons(Xs?, Xs1), b_cons(Ys?, Ys1).
 b_page(before(T), fn(before, [con(T?)])).
 b_page(help(N), fn(help, [con(N?)])).

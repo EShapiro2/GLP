@@ -80,11 +80,11 @@ Events   ::= [] ; [Event | Events].
 %% The icon of the app and its family of colours: one, or none if its contract has no line "Look".
 Look     ::= look(Constant, Constant).
 Looks    ::= [] ; [Look | Looks].
-%% The lines of the pages, by the interface pragmas of the contract (IVMAT, Appendix B, "Pages" and "New phones"): pages(Ps), the lists that have a page, each with its icon; on(H, Xs), what the page of the list H has too; one(Hs, Xs, Ys), what the page of an item of the lists Hs has, and Ys in its menu;
+%% The lines of the pages, by the interface pragmas of the contract (IVMAT, Appendix B, "Pages" and "New phones"): pages(Ps), the lists that have a page, each with its icon; on(H, Xs, Ys), what the page of the list H has too, and Ys in its menu; one(Hs, Xs, Ys), the same of the page of an item of the lists Hs;
 %% before(T), the text for the holder of the phone of another agent; help(N), the button for help on each page; links(N), the button for a site that a ward may not open.  Me is the page of the person.
 Page_of    ::= page(Constant, Constant).
 Pages_of   ::= [] ; [Page_of | Pages_of].
-Page_line  ::= pages(Pages_of) ; on(Constant, Names) ; one(Names, Names, Names) ; before(Constant) ; help(Constant) ; links(Constant) ; rings(Constant).
+Page_line  ::= pages(Pages_of) ; on(Constant, Names, Names) ; one(Names, Names, Names) ; before(Constant) ; help(Constant) ; links(Constant) ; rings(Constant).
 Page_lines ::= [] ; [Page_line | Page_lines].
 %% The text of a contract: its name and its lines.
 Text_of  ::= text(Constant, Names).
