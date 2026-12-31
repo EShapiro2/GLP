@@ -3,7 +3,7 @@ committed(alice, due_test_1(5, cup, alice))
 committed(alice, due_test_1(5, pan, alice))
 committed(alice, due_test_1(9, pot, alice))
 noted('no loan is over at the minute 5')
-committed(alice, due_test_2(cup, alice))
 committed(alice, due_test_2(pan, alice))
+committed(alice, due_test_2(cup, alice))
 committed(alice, due_test_2(pot, alice))
 → suspended

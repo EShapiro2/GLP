@@ -10,6 +10,8 @@ button(digital_denominated_currencies, digital_denominated_currencies_8, 'Carol'
 button(digital_denominated_currencies, digital_denominated_currencies_9, 'Alice', [field(amount, 'Sum', value, number)], [])
 button(digital_denominated_currencies, digital_denominated_currencies_10, 'Alice', [], [])
 button(digital_denominated_currencies, digital_denominated_currencies_11, 'Alice', [], [])
+found_by(digital_denominated_currencies_13)
+found_by(digital_denominated_currencies_14)
 button(digital_denominated_currencies, digital_denominated_currencies_15, 'Alice', [field('maturity wanted', 'Day', value, 'maturity date')], [])
 button(digital_denominated_currencies, digital_denominated_currencies_16, 'Alice', [], [])
 button(digital_denominated_currencies, digital_denominated_currencies_17, 'Alice', [field('maturity wanted', 'Term', value, 'maturity date')], [])
