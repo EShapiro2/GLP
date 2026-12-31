@@ -178,6 +178,31 @@ read_each([X | Xs]) :- ground(X?) | send_to_user([read(X?)]), read_each(Xs?).
 read_each([]).
 ''';
 
+/// A store during whose reading, once the agent is set up and before its local
+/// state stands, [duringStart] happens: at a restart from the saved state as
+/// the compiled program is read, and after a crash as the incarnation is.
+class _SlowStore extends MemoryAgentStateStore {
+  Future<void> Function()? duringStart;
+
+  Future<void> _happens() async {
+    final happens = duringStart;
+    duringStart = null;
+    await happens?.call();
+  }
+
+  @override
+  Future<Uint8List?> loadProgram() async {
+    await _happens();
+    return super.loadProgram();
+  }
+
+  @override
+  Future<int?> loadIncarnation() async {
+    await _happens();
+    return super.loadIncarnation();
+  }
+}
+
 /// A message the layer holds: its sender, its recipient, its payload and the
 /// id the layer gave it.
 typedef _Held = ({String from, String to, Uint8List payload, String id});
@@ -822,6 +847,76 @@ void main() {
         ['< addr(none)', '< net(none)', '< addr(none)', '< net(none)'],
         reason: 'at the restart each standing stream is given the new '
             'layer\'s present value');
+  });
+
+  // A layer delivers again, as soon as the runtime listens to it, each message
+  // kept from before the application ended (GNA, Section 2.9).
+  for (final crashed in [false, true]) {
+    test('a message delivered while the agent starts is applied once its '
+        'local state stands, and only then acknowledged, '
+        '${crashed ? 'after a crash' : 'after a graceful exit'}', () async {
+      final kpS = generateKeyPair();
+      final kpT = generateKeyPair();
+      final store = _SlowStore();
+      final s = host('s', sender, MemoryAgentStateStore(), kpS);
+      final t1 = host('t', teller, store, kpT);
+      await s.initialize();
+      await t1.initialize();
+      if (!crashed) expect(await t1.save(), isTrue);
+      t1.dispose();
+      await s.injectUserInput(ConstTerm('kept'));
+      out['t']!.clear();
+
+      final t2 = host('t', teller, store, kpT);
+      late Future<void> applied;
+      store.duringStart = () async {
+        applied = deliverTo('t', t2);
+        await Future<void>.delayed(Duration.zero);
+        expect(delivered['t'], isEmpty,
+            reason: 'the agent has no state to apply the message to');
+      };
+      await t2.initialize();
+      await applied;
+      expect(out['t']!.where((l) => l.startsWith('< message(')),
+          ['< message(kept)']);
+      expect(delivered['t'], hasLength(1));
+    });
+  }
+
+  test('a save asked for while the agent restores its state is made once the '
+      'state stands, and loses nothing of it', () async {
+    final kpS = generateKeyPair();
+    final kpT = generateKeyPair();
+    final store = _SlowStore();
+    final s = host('s', sender, MemoryAgentStateStore(), kpS);
+    final t1 = host('t', teller, store, kpT);
+    await s.initialize();
+    await t1.initialize();
+    expect(await t1.save(), isTrue);
+    t1.dispose();
+
+    final t2 = host('t', teller, store, kpT);
+    late Future<bool> saved;
+    store.duringStart = () async {
+      saved = t2.save();
+      await Future<void>.delayed(Duration.zero);
+    };
+    unawaited(t2.initialize());
+    // The save suspends the agent, and the start ends once it resumes.
+    while (store.duringStart != null) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    await Future<void>.delayed(Duration.zero);
+    expect(await saved, isTrue);
+    t2.dispose();
+
+    final t3 = host('t', teller, store, kpT);
+    await t3.initialize();
+    expect(t3.restartedAfterCrash, isFalse);
+    await s.injectUserInput(ConstTerm('later'));
+    await deliverTo('t', t3);
+    expect(out['t']!.where((l) => l.startsWith('< message(')),
+        ['< message(later)']);
   });
 
   test('a saved state is refused under another key', () async {

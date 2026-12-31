@@ -192,10 +192,10 @@ twice(N) :- integer(N?) | true.
       // "Ground: yes": "if the success of a guard implies that X? is bound to
       // a ground term, then both X and X? may occur multiple times in the
       // clause" (GLP-Spec glp.tex, Remark "Guards and SRSW", 831f315).  So a
-      // writer twice in the head is refused under is_mutual_ref and loads under
-      // ground/1.  A writer in the head and again in the body is refused under
-      // both: a repeated writer occurs only in the head (TGLP well-typing.tex,
-      // Definition "Well-Typed Clause", condition 4).
+      // writer in the head and again at a produced position of the body, or
+      // twice in the head, is refused under is_mutual_ref and loads under
+      // ground/1.  From 2026-10-02 (b4cd4191, 905a9ed8, on GLP-Spec bbff21d,
+      // undone by 831f315) it was refused under both.
       expect(refusal('''
 procedure sink_w(MutualRef).
 sink_w(X?) :- allocate_mutual_reference(X, S), drain(S?).
@@ -210,7 +210,7 @@ procedure sink_w(Term).
 sink_w(X?) :- X = done.
 procedure two(Term?).
 two(R) :- ground(R?) | sink_w(R).
-'''), contains('The writer R occurs more than once, and it occurs outside the head'));
+'''), isEmpty);
       expect(refusal('''
 procedure two(MutualRef?, MutualRef?).
 two(R, R) :- is_mutual_ref(R?) | true.

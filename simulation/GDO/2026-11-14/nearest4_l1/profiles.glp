@@ -210,6 +210,34 @@ gd_next_village(I, I1?)
 |
 ':='(I1, '+'(I?, 1))
 .
+procedure gd_copies_int2(Integer?, Integer, Integer).
+gd_copies_int2(V, V?, V?)
+:-
+ground(V?)
+|
+true
+.
+procedure gd_copies_key2(Key?, Key, Key).
+gd_copies_key2(V, V?, V?)
+:-
+ground(V?)
+|
+true
+.
+procedure gd_copies_key3(Key?, Key, Key, Key).
+gd_copies_key3(V, V?, V?, V?)
+:-
+ground(V?)
+|
+true
+.
+procedure gd_copies_word3(Constant?, Constant, Constant, Constant).
+gd_copies_word3(V, V?, V?, V?)
+:-
+ground(V?)
+|
+true
+.
 procedure gd_persons(List(Key)?, List(GdLoc)?, GdCfg?, Integer?, List(Person)).
 gd_persons([], _, _, _, [])
 .
@@ -225,11 +253,15 @@ gd_cfg_metric(C?, Met)
 ,
 gd_loc_of(Me?, Locs?, X, Y, _)
 ,
-gd_sorted(Met?, X?, Y?, Locs?, Me?, 0, 0, 0, Sorted)
+gd_sorted(Met?, X_1?, Y_1?, Locs?, Me?, 0, 0, 0, Sorted)
 ,
-gd_person1(Sorted?, Me?, X?, Y?, Locs?, C?, S?, P, S1)
+gd_person1(Sorted?, Me?, X_2?, Y_2?, Locs?, C?, S?, P, S1)
 ,
 gd_persons(Ks?, Locs?, C?, S1?, Ps)
+,
+gd_copies_int2(X?, X_1, X_2)
+,
+gd_copies_int2(Y?, Y_1, Y_2)
 .
 procedure gd_person1(List(GdDk)?, Key?, Integer?, Integer?, List(GdLoc)?, GdCfg?, Integer?, Person, Integer).
 gd_person1(Sorted, Me, X, Y, Locs, C, S, P?, S1?)
@@ -270,7 +302,7 @@ gd_some(R, [], S, [], S?)
 |
 true
 .
-gd_some(R, [X | Xs], S, [A? | As?], S2?)
+gd_some(R, [X | Xs], S, [A_1? | As?], S2?)
 :-
 '>'(R?, 0)
 ,
@@ -282,7 +314,9 @@ gd_pick([X? | Xs?], S?, A, S1)
 ,
 ':='(R1, '-'(R?, 1))
 ,
-gd_some1(R1?, [X? | Xs?], A?, S1?, As, S2)
+gd_some1(R1?, [X? | Xs?], A_2?, S1?, As, S2)
+,
+gd_copies_key2(A?, A_1, A_2)
 .
 procedure gd_some1(Integer?, List(Key)?, Key?, Integer?, List(Key), Integer).
 gd_some1(R, Xs, A, S, As?, S1?)
@@ -317,6 +351,14 @@ gd_dist(l1, X, Y, X1, Y1, Dst?)
 .
 gd_dist(l2, X, Y, X1, Y1, Dst?)
 :-
+ground(X?)
+,
+ground(Y?)
+,
+ground(X1?)
+,
+ground(Y1?)
+|
 ':='(Dst, sqrt('+'('*'('-'(X?, X1?), '-'(X?, X1?)), '*'('-'(Y?, Y1?), '-'(Y?, Y1?)))))
 .
 procedure gd_sorted(Constant?, Integer?, Integer?, List(GdLoc)?, Key?, Integer?, Integer?, Integer?, List(GdDk)).
@@ -347,6 +389,10 @@ ground(Y?)
 ground(Me?)
 ,
 ground(Step?)
+,
+ground(MS?)
+,
+ground(T?)
 |
 ':='(St1, '*'(Step?, W?))
 ,
@@ -364,6 +410,10 @@ gd_pos_at(X0, Y0, _, 0, _, X0?, Y0?)
 gd_pos_at(X0, Y0, MS, Step, T, X?, Y?)
 :-
 '>'(Step?, 0)
+,
+ground(X0?)
+,
+ground(Y0?)
 |
 ':='(S0, '+'('+'('*'(X0?, 10007), Y0?), '+'(MS?, 1)))
 ,
@@ -371,11 +421,15 @@ gd_config(C)
 ,
 gd_cfg_geo(C?, Geo)
 ,
-gd_side(Geo?, B)
+gd_side(Geo_1?, B)
 ,
-gd_target(Geo?, B?, S0?, TX, TY, S1)
+gd_target(Geo_2?, B_1?, S0?, TX, TY, S1)
 ,
-gd_walk(T?, Step?, S1?, B?, Geo?, X0?, Y0?, TX?, TY?, X, Y)
+gd_walk(T?, Step?, S1?, B_2?, Geo_3?, X0?, Y0?, TX?, TY?, X, Y)
+,
+gd_copies_word3(Geo?, Geo_1, Geo_2, Geo_3)
+,
+gd_copies_int2(B?, B_1, B_2)
 .
 procedure gd_side(Constant?, Integer).
 gd_side(manhattan, 21000)
@@ -387,27 +441,35 @@ otherwise
 true
 .
 procedure gd_target(Constant?, Integer?, Integer?, Integer, Integer, Integer).
-gd_target(manhattan, _, S, TX?, TY?, S1?)
+gd_target(manhattan, _, S, TX?, TY?, S1_1?)
 :-
 ':='(S1, 'mod'('*'(S?, 48271), 2147483647))
 ,
-':='(K, '+'('mod'(S1?, 200), 1))
+':='(K, '+'('mod'(S1_2?, 200), 1))
 ,
 gd_manhattan(XYs)
 ,
 gd_nth_xy(K?, XYs?, TX, TY)
+,
+gd_copies_int2(S1?, S1_1, S1_2)
 .
-gd_target(_, B, S, TX?, TY?, S2?)
+gd_target(_, B, S, TX?, TY?, S2_1?)
 :-
 otherwise
+,
+ground(B?)
 |
 ':='(S1, 'mod'('*'(S?, 48271), 2147483647))
 ,
-':='(S2, 'mod'('*'(S1?, 48271), 2147483647))
+':='(S2, 'mod'('*'(S1_1?, 48271), 2147483647))
 ,
-':='(TX, 'mod'(S1?, '+'(B?, 1)))
+':='(TX, 'mod'(S1_2?, '+'(B?, 1)))
 ,
-':='(TY, 'mod'(S2?, '+'(B?, 1)))
+':='(TY, 'mod'(S2_2?, '+'(B?, 1)))
+,
+gd_copies_int2(S1?, S1_1, S1_2)
+,
+gd_copies_int2(S2?, S2_1, S2_2)
 .
 procedure gd_nth_xy(Integer?, List(GdXY)?, Integer, Integer).
 gd_nth_xy(_, [], 0, 0)
@@ -442,16 +504,24 @@ ground(Y?)
 ground(TX?)
 ,
 ground(TY?)
+,
+ground(B?)
+,
+ground(Geo?)
 |
 gd_towards(X?, TX?, Step?, X1, Rem)
 ,
 gd_towards(Y?, TY?, Rem?, Y1, _)
 ,
-gd_arrived(X1?, Y1?, TX?, TY?, Geo?, B?, S?, TX1, TY1, S1)
+gd_arrived(X1_1?, Y1_1?, TX?, TY?, Geo?, B?, S?, TX1, TY1, S1)
 ,
 ':='(T1, '-'(T?, 1))
 ,
-gd_walk(T1?, Step?, S1?, B?, Geo?, X1?, Y1?, TX1?, TY1?, X2, Y2)
+gd_walk(T1?, Step?, S1?, B?, Geo?, X1_2?, Y1_2?, TX1?, TY1?, X2, Y2)
+,
+gd_copies_int2(X1?, X1_1, X1_2)
+,
+gd_copies_int2(Y1?, Y1_1, Y1_2)
 .
 procedure gd_towards(Integer?, Integer?, Integer?, Integer, Integer).
 gd_towards(X, TX, Bd, TX?, Rem?)
@@ -1229,9 +1299,11 @@ gd_cfg_meet(C?, Mt)
 ,
 gd_cfg_part(C?, Pt)
 ,
-':='(MP, '+'(Mt?, Pt?))
+':='(MP, '+'(Mt_1?, Pt?))
 ,
-gd_move1(R?, Mt?, MP?, Atoms?, As?, Me?, S?, Mv, S1)
+gd_move1(R?, Mt_2?, MP?, Atoms?, As?, Me?, S?, Mv, S1)
+,
+gd_copies_int2(Mt?, Mt_1, Mt_2)
 .
 procedure gd_move1(Integer?, Integer?, Integer?, List(Atom)?, List(GdAttr)?, Key?, Integer?, GdMove, Integer).
 gd_move1(R, Mt, _, Atoms, As, Me, S, Mv?, S1?)
@@ -1243,6 +1315,8 @@ ground(Atoms?)
 ground(As?)
 ,
 ground(Me?)
+,
+ground(S?)
 |
 gd_attr_table(As?, Locs)
 ,
@@ -1267,6 +1341,8 @@ gd_move1(R, Mt, MP, Atoms, _, _, S, Mv?, S1?)
 '=<'(R?, MP?)
 ,
 ground(Atoms?)
+,
+ground(S?)
 |
 gd_friends(Atoms?, Fr)
 ,
@@ -1362,9 +1438,9 @@ gd_attr_at(As?, X0, Y0)
 ,
 gd_loc_of(Me?, Locs?, _, _, W)
 ,
-':='(St1, '*'(Step?, W?))
+':='(St1, '*'(Step_1?, W?))
 ,
-gd_pos_at(X0?, Y0?, MS?, St1?, T?, X, Y)
+gd_pos_at(X0?, Y0?, MS_1?, St1?, T?, X, Y)
 ,
 gd_attr_knows(As?, Kn)
 ,
@@ -1374,9 +1450,13 @@ gd_knows_atoms(Atoms?, Kw)
 ,
 gd_points(Atoms?, Pt)
 ,
-gd_sorted(Met?, X?, Y?, Locs?, Me?, MS?, Step?, T?, Sorted)
+gd_sorted(Met?, X?, Y?, Locs?, Me?, MS_2?, Step_2?, T?, Sorted)
 ,
 gd_choose(Sorted?, Fr?, Kw?, Kn?, Pt?, D?, E?, Intros?, S?, Act)
+,
+gd_copies_int2(MS?, MS_1, MS_2)
+,
+gd_copies_int2(Step?, Step_1, Step_2)
 .
 procedure gd_choose(List(GdDk)?, List(Key)?, List(Key)?, List(Key)?, List(Key)?, Integer?, Integer?, List(GdPair)?, Integer?, GdAct).
 gd_choose(Sorted, Fr, Kw, Kn, Pt, D, E, Intros, S, Act?)
@@ -1507,13 +1587,15 @@ ground(Intros?)
 |
 gd_pick([F0? | Fs?], S?, A, S1)
 ,
-gd_without(Pt?, A?, Cs0)
+gd_without(Pt?, A_1?, Cs0)
 ,
-gd_gossiped(A?, Intros?, Cs0?, Cs)
+gd_gossiped(A_2?, Intros?, Cs0?, Cs)
 ,
 gd_pick_or_nothing(Cs?, S1?, Cp)
 ,
-gd_choose5(Cp?, A?, Kn?, Pt?, Act)
+gd_choose5(Cp?, A_3?, Kn?, Pt?, Act)
+,
+gd_copies_key3(A?, A_1, A_2, A_3)
 .
 gd_choose4([], Kn, Pt, _, _, Act?)
 :-

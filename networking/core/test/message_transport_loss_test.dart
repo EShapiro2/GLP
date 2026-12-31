@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 
+import 'package:grassroots_networking_core/src/models/packet.dart';
 import 'package:grassroots_networking_core/src/protocol/fragment_handler.dart';
 import 'package:grassroots_networking_core/src/protocol/message_transport.dart';
 
@@ -214,6 +215,60 @@ void main() {
 
     sender.handleFragmentAck(peer, id, 2);
     expect(await done, isTrue);
+  }, timeout: Timeout.none);
+
+  test(
+      'an attestation goes through while the messages sent before it hold the '
+      'whole window: the peer takes none of them before it has the '
+      'attestation', () async {
+    const idMessage = '00000000-0000-4000-8000-00000000000f';
+    const idAttestation = '00000000-0000-4000-8000-000000000010';
+    late MessageTransportSender sender;
+    final attested = <int>{};
+    final inFlight = <String>{};
+    var mostInFlight = 0;
+    const attestationFragments = 6; // 600 bytes in fragments of 100
+    sender = MessageTransportSender(
+      maxChunk: maxChunk,
+      windowPerPeer: 4,
+      initialBackoff: const Duration(seconds: 30), // never fires in the test
+      sendPacket: (peerHex, packet) async {
+        final fragment =
+            FragmentHandler.decodeFragment(packet.payload, type: packet.type);
+        if (packet.type == PacketType.attestationFragment) {
+          inFlight.add('a${fragment.index}');
+        } else if (attested.length < attestationFragments) {
+          return true; // dropped by the peer, unacknowledged
+        }
+        mostInFlight =
+            inFlight.length > mostInFlight ? inFlight.length : mostInFlight;
+        Timer.run(() {
+          if (packet.type == PacketType.attestationFragment) {
+            inFlight.remove('a${fragment.index}');
+            attested.add(fragment.index);
+          }
+          sender.handleFragmentAck(peer, fragment.messageId, fragment.index);
+        });
+        return true;
+      },
+    );
+    addTearDown(sender.dispose);
+
+    final message = sender.sendMessage(
+        peer, idMessage, Uint8List.fromList(List.filled(1000, 1)));
+    final attestation = sender.sendMessage(
+        peer, idAttestation, Uint8List.fromList(List.filled(600, 2)),
+        fragmentType: PacketType.attestationFragment);
+
+    // No retransmission can save it: were it to wait for a slot, neither
+    // would complete, and the suite's watchdog would end the test.
+    expect(attested, isEmpty);
+    expect(inFlight, isNotEmpty,
+        reason: 'the attestation is on its way at once');
+    expect(await attestation, isTrue);
+    expect(mostInFlight, 4, reason: 'the window bounds it as any message');
+    expect(await message, isTrue,
+        reason: 'the message it went ahead of is sent anew after it');
   }, timeout: Timeout.none);
 
   test('abandonPeer fails outstanding messages so fair delivery re-queues',

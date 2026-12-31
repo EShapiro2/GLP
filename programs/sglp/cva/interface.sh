@@ -128,7 +128,7 @@ my %prim = map { $_ => 1 } qw(Integer Real Number String Constant Module);
 my @rootdefs = type_defs(slurp($root));
 my %rootdef = map { $_->[0] => $_ } @rootdefs;
 my %need; my @todo = map { @{$_->[3]} } @defs;
-{ my $vu0 = uncomment($v); while ($vu0 =~ /^[ \t]*(?:exported[ \t]+)?procedure[ \t]*\([^)]*\)[ \t]*\*[ \t]*[a-z][A-Za-z0-9_]*[ \t]*\((.*?)\)[ \t]*\.[ \t]*$/msg) { push @todo, ($1 =~ /\b([A-Z][A-Za-z0-9_]*)\b/g); } }
+{ my $vu0 = uncomment($v); while ($vu0 =~ /^[ \t]*(?:exported[ \t]+)?procedure[ \t]*\([^.]*?\)[ \t]*\*[ \t]*[a-z][A-Za-z0-9_]*[ \t]*\((.*?)\)[ \t]*\.[ \t]*$/msg) { push @todo, ($1 =~ /\b([A-Z][A-Za-z0-9_]*)\b/g); } }
 while (@todo) {
     my $u = shift @todo;
     next if $defined{$u} || $prim{$u} || $need{$u} || !$rootdef{$u};
@@ -141,7 +141,7 @@ while ($g =~ /^([a-z][A-Za-z0-9_]*)\(.*?\[\s*ask\(\s*(\x27(?:[^\x27\\]|\\.)*\x27
 }
 # The volitional declarations of the .vglp.
 my $vu = uncomment($v); my @vols;
-while ($vu =~ /^[ \t]*(?:exported[ \t]+)?procedure[ \t]*\([ \t]*(.*?)[ \t]*\)[ \t]*\*[ \t]*([a-z][A-Za-z0-9_]*)[ \t]*\((.*?)\)[ \t]*\.[ \t]*$/msg) {
+while ($vu =~ /^[ \t]*(?:exported[ \t]+)?procedure[ \t]*\([ \t]*([^.]*?)[ \t]*\)[ \t]*\*[ \t]*([a-z][A-Za-z0-9_]*)[ \t]*\((.*?)\)[ \t]*\.[ \t]*$/msg) {
     my ($t, $p, $args) = ($1, $2, $3);
     my $tt = term_of($t);
     my $a = $ask{$p} or die "interface.sh: no asking clause of $p in the .glp\n";

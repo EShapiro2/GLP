@@ -35,8 +35,8 @@ import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
-import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 
+import 'helpers/certified_friendship.dart';
 import 'programs_dir.dart';
 
 typedef _KeyPair = ({PubKey pub, Uint8List priv});
@@ -251,19 +251,8 @@ void main() {
       'one never opened and one opened, whose screen is drawn as it was',
       () async {
     // The mini-app, as superapp_apps_test.dart has it.
-    final out = await Process.run(
-        'bash',
-        [
-          '-c',
-          "printf ':artefact ../programs/apps/gsg ../programs/social/graph/core\\n:quit\\n' | bin/glpc"
-        ],
-        workingDirectory: Directory('$programs/../glp_runtime').absolute.path);
-    expect('${out.stdout}${out.stderr}', contains('gsg.glpw'));
-    final compiler = Artefact.certifiedFromBytes(
-            File('$programs/social/graph/core/gsg.glpw').readAsBytesSync())!
-        .certificate
-        .compilerKey!
-        .hex;
+    final app = await CertifiedFriendship.make(programs, 'second_start');
+    addTearDown(app.delete);
     final kp = generateKeyPair();
     final path = '${dir.path}/agents/bob.state';
     _Launch launch() => _Launch(SuperAppHost(
@@ -278,9 +267,9 @@ void main() {
     final first = launch();
     await first.host.start();
     await first.until(() => first.form() != null);
-    first.request(GStruct('trust', [GAtom(compiler)]));
-    first.request(const GStruct(
-        'install', [GAtom('friendship'), GString('gsg.glpw')]));
+    first.request(GStruct('trust', [GAtom(app.compiler)]));
+    first.request(GStruct(
+        'install', [const GAtom('friendship'), GString(app.name)]));
     await first.host.idle;
     expect(first.appScreen('friendship'), isEmpty, reason: 'not opened yet');
     expect(await first.host.save(), isTrue);

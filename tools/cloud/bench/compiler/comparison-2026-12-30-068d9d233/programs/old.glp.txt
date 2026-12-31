@@ -1,0 +1,52 @@
+
+%% ============================================================================
+%% The driver of the comparison of 2026-12-30: each line of the script is a request of one person, put in once nothing else is left to do; each person says yes to each question; the messages are counted.
+%% ============================================================================
+BLine   ::= by(Peer, Request).
+BScript ::= [] ; [BLine | BScript].
+BHand   ::= hand(Peer, Stream(Request)?).
+BHands  ::= [] ; [BHand | BHands].
+BPort   ::= port(Peer, Stream(Net)?).
+BPorts  ::= [] ; [BPort | BPorts].
+BSent   ::= from(Peer, Net).
+BSents  ::= [] ; [BSent | BSents].
+BDone   ::= done.
+BKeys   ::= [] ; [Peer | BKeys].
+exported procedure bench(BKeys?, BScript?).
+bench(As, Ls) :- set_clock(0), bench_agents(As?, Hs, Ss, Ps), bench_reads(Ls?, Hs?, D), bench_switch(Ss?, Ps?, 0, D?).
+procedure bench_agents(BKeys?, BHands, BSents, BPorts).
+bench_agents([], [], [], []).
+bench_agents([A|As], [hand(A?, Rq)|Hs?], Ss?, [port(A?, In)|Ps?]) :- ground(A?) |
+    agent(A?, In?, Out, Thr, Asks), bench_asks(Asks?, Qs), bench_gives(Qs?, Rq?), bench_out(Thr?), bench_tagged(Out?, A?, T), bench_agents(As?, Hs, T1, Ps), merge(T?, T1?, Ss).
+procedure bench_out(Stream(Output)?).
+bench_out([]).
+bench_out([_|Os]) :- bench_out(Os?).
+procedure bench_asks(Stream(Ask(Question))?, Stream(Request?)).
+bench_asks([], []).
+bench_asks([ask(_, request_r(R?))|As], [R|Qs?]) :- bench_asks(As?, Qs).
+bench_asks([ask(_, approval_w(approval(_, _, yes)))|As], Qs?) :- bench_asks(As?, Qs).
+procedure bench_gives(Stream(Request?)?, Stream(Request)?).
+bench_gives([X?|Qs], [X|Xs]) :- bench_gives(Qs?, Xs?).
+bench_gives(_, []).
+procedure bench_tagged(Stream(Net)?, Peer?, BSents).
+bench_tagged([], _, []).
+bench_tagged([M|Ms], P, [from(P?, M?)|Ss?]) :- ground(P?) | bench_tagged(Ms?, P?, Ss).
+procedure bench_reads(BScript?, BHands?, BDone).
+bench_reads([], Hs, done) :- when_idle | bench_close(Hs?).
+bench_reads([by(A, R)|Ls], Hs, D?) :- when_idle | bench_handed(Hs?, A?, R?, Hs1), bench_reads(Ls?, Hs1?, D).
+procedure bench_close(BHands?).
+bench_close([]).
+bench_close([hand(_, [])|Hs]) :- bench_close(Hs?).
+procedure bench_handed(BHands?, Peer?, Request?, BHands).
+bench_handed([], _, _, []).
+bench_handed([hand(X, [I?|In?])|Hs], A, I, [hand(X?, In)|Hs?]) :- X? =?= A? | true.
+bench_handed([hand(X, In?)|Hs], A, I, [hand(X?, In)|Js?]) :- otherwise | bench_handed(Hs?, A?, I?, Js).
+BenchLine ::= messages(Integer).
+procedure bench_switch(BSents?, BPorts?, Integer?, BDone?).
+bench_switch([from(P, msg(Q, W))|Ss], Ps, N, D) :- N1 := N? + 1, bench_deliver(Ps?, P?, Q?, W?, Ps1), bench_switch(Ss?, Ps1?, N1?, D?).
+bench_switch([], _, _, _).
+bench_switch(_, _, N, done) :- when_idle, integer(N?) | send_to_user([messages(N?)]).
+procedure bench_deliver(BPorts?, Peer?, Peer?, Content?, BPorts).
+bench_deliver([], _, _, _, []).
+bench_deliver([port(X, [msg(Q?, W?)|O?])|Ps], _, Q, W, [port(X?, O)|Ps?]) :- X? =?= Q? | true.
+bench_deliver([port(X, O?)|Ps], P, Q, W, [port(X?, O)|Qs?]) :- otherwise | bench_deliver(Ps?, P?, Q?, W?, Qs).

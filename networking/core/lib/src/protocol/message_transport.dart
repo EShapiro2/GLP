@@ -33,8 +33,6 @@ class MessageTransportSender {
     this.maxBackoff = const Duration(seconds: 6),
     this.maxAttempts = 8,
     this.onAttemptsExhausted,
-    this.onFragmentAcknowledged,
-    this.onFragmentUnanswered,
   });
 
   /// The GATT carrier (spec §Message Protocol: over BLE a fragment rides a
@@ -45,8 +43,6 @@ class MessageTransportSender {
   factory MessageTransportSender.gatt({
     required PacketSender sendPacket,
     void Function(String peerHex)? onAttemptsExhausted,
-    void Function(GrassrootsPacket fragment)? onFragmentAcknowledged,
-    void Function(GrassrootsPacket fragment)? onFragmentUnanswered,
   }) =>
       MessageTransportSender(
         maxChunk: FragmentHandler.bleMaxChunk,
@@ -55,8 +51,6 @@ class MessageTransportSender {
         maxAttempts: 3,
         sendPacket: sendPacket,
         onAttemptsExhausted: onAttemptsExhausted,
-        onFragmentAcknowledged: onFragmentAcknowledged,
-        onFragmentUnanswered: onFragmentUnanswered,
       );
 
   final int maxChunk;
@@ -79,15 +73,6 @@ class MessageTransportSender {
   /// on its first transmission, failed by [abandonPeer], or failed by its
   /// `isCurrent` check: none of those is exhaustion.
   final void Function(String peerHex)? onAttemptsExhausted;
-
-  /// Called with a fragment in flight, the packet [sendPacket] was handed,
-  /// when its peer acknowledges it.
-  final void Function(GrassrootsPacket fragment)? onFragmentAcknowledged;
-
-  /// Called with a fragment in flight, the packet [sendPacket] was handed,
-  /// when a transmission of it has gone its backoff unacknowledged: once per
-  /// transmission, before the next one or the exhaustion of its attempts.
-  final void Function(GrassrootsPacket fragment)? onFragmentUnanswered;
 
   final FragmentHandler _fragmenter = FragmentHandler();
   final Map<String, _PeerLane> _lanes = {};
@@ -134,11 +119,31 @@ class MessageTransportSender {
     final message = _OutboundMessage(
       messageId: messageId,
       fragments: fragmented.fragments,
+      goesFirst: fragmentType == PacketType.attestationFragment,
       isCurrent: isCurrent,
     );
     lane.messages.add(message);
+    if (message.goesFirst) _makeRoom(lane, message.fragments.length);
     _pump(lane);
     return message.completer.future;
+  }
+
+  /// Free slots of [lane] for an attestation of [fragments] fragments, taking
+  /// back to unsent as many fragments in flight of the other messages as it
+  /// needs. The peer takes no payload on a session before it has the
+  /// attestation, so fragments sent before it can hold every slot,
+  /// unacknowledged, until the peer gives the session up.
+  void _makeRoom(_PeerLane lane, int fragments) {
+    for (final message in lane.messages) {
+      if (message.goesFirst) continue;
+      for (final inFlight in message.inFlight.values.toList()) {
+        if (windowPerPeer - lane.slotsInUse >= fragments) return;
+        inFlight.timer?.cancel();
+        message.inFlight.remove(inFlight.index);
+        message.pending.add(inFlight.index);
+        lane.slotsInUse--;
+      }
+    }
   }
 
   /// Whether any message to [peerHex] is still outstanding on its lane: not
@@ -162,7 +167,6 @@ class MessageTransportSender {
     if (inFlight == null) return;
     inFlight.timer?.cancel();
     lane.slotsInUse--;
-    onFragmentAcknowledged?.call(message.fragments[index]);
     _completeIfDone(lane, message);
     _pump(lane);
   }
@@ -259,7 +263,6 @@ class MessageTransportSender {
     inFlight.timer = Timer(delay, () {
       if (message.completer.isCompleted) return;
       if (!message.inFlight.containsKey(inFlight.index)) return;
-      onFragmentUnanswered?.call(message.fragments[inFlight.index]);
       debugPrint('[transport] Retransmitting ${message.messageId} '
           'fragment ${inFlight.index} (attempt ${inFlight.attempts + 1})');
       _transmit(lane, message, inFlight);
@@ -339,9 +342,13 @@ class _PeerLane {
     return null;
   }
 
-  /// Round-robin over messages that still have unsent fragments.
+  /// Round-robin over messages that still have unsent fragments, an
+  /// attestation's before any other's.
   _OutboundMessage? nextMessageWithPending() {
     if (messages.isEmpty) return null;
+    for (final message in messages) {
+      if (message.goesFirst && message.pending.isNotEmpty) return message;
+    }
     for (var i = 0; i < messages.length; i++) {
       final candidate = messages[(_rrCursor + i) % messages.length];
       if (candidate.pending.isNotEmpty) {
@@ -357,11 +364,16 @@ class _OutboundMessage {
   _OutboundMessage({
     required this.messageId,
     required this.fragments,
+    required this.goesFirst,
     this.isCurrent,
   }) : pending = {for (var i = 0; i < fragments.length; i++) i};
 
   final String messageId;
   final List<GrassrootsPacket> fragments;
+
+  /// Whether this one has the window before the other messages to the peer: an
+  /// attestation, without which the peer takes none of them.
+  final bool goesFirst;
 
   /// Whether the message still belongs on the wire (see
   /// [MessageTransportSender.sendMessage]); null for an unbound message.

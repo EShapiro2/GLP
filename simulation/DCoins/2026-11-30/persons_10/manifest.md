@@ -5,6 +5,7 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 - name: DCoins
 - cascade: cascade/Denominated-Coins/2026-11-30
 - cascade commit: 6631c9e9
+- platform: simulation/platforms/Denominated-Coins-2026-11-30
 - source: DCoins_sglp.glp
 - source path: /tmp/tmp.Ywd5b3d9v4/DCoins_sglp.glp
 - source commit: outside the repository

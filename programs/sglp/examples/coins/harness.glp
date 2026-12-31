@@ -114,7 +114,7 @@ procedure agents(Integer?, Integer?, Friends?, List(Person)?, Integer?, Integer?
                  MutualRef?).
 agents(A, N, [Fs|Fss], [P|Ps], B, Spend, Cred, [In|Ins], [merge(Out?)|Ms?], Mon,
        Log) :-
-    A? =< N?, ground(P?) |
+    A? =< N?, ground(P?), integer(Spend?), integer(Cred?) |
     split_random_seed(B?, AS, B2),
     population # stochastic_person(AS?, P?, Spend?, Cred?, Pr, S),
     split_random_seed(S?, Seed, _),
@@ -156,7 +156,7 @@ procedure tally(Integer?, Integer?, List(Person)?, Integer?, Integer?, Integer?,
                 Integer, Integer, Integer).
 tally(A, N, [P|Ps], B, Spend, Cred, Sp, Sv, G, C, [agent(A?, Spg?, Crd?)|As?],
       Sp2?, Sv2?, G2?, C2?) :-
-    A? =< N?, ground(P?) |
+    A? =< N?, ground(P?), integer(Spend?), integer(Cred?) |
     split_random_seed(B?, AS, B2),
     population # stochastic_person(AS?, P?, Spend?, Cred?, Pr, _),
     profiles_of(Pr?, Spg1, Crd1),
@@ -194,6 +194,14 @@ tree(Lo, Hi, Ms, [Ms?|Rest?], Rest) :-
 tree(Lo, Hi, Ms, Ins?, Rest) :-
     Lo? < Hi? |
     Mid := (Lo? + Hi?) // 2,
+    branches(Lo?, Mid?, Hi?, Ms?, Ins, Rest?).
+
+%% branches(Lo?, Mid?, Hi?, Ms?, Ins, Rest?): the two halves of the tree over
+%% agents Lo..Hi, that over Lo..Mid and that over the others.
+procedure branches(Integer?, Integer?, Integer?, Stream(Msg)?, Stream(Stream(Msg)),
+                   Stream(Stream(Msg))?).
+branches(Lo, Mid, Hi, Ms, Ins?, Rest) :-
+    integer(Mid?) |
     Mid1 := Mid? + 1,
     deliver(Ms?, Mid?, L, R),
     tree(Lo?, Mid?, L?, Ins, Ins1?),

@@ -5,6 +5,7 @@ The owner's sGLP source run on the canonical platform its cascade record compile
 - name: Bonds
 - cascade: cascade/Bonds/2026-12-01
 - cascade commit: d9da8350
+- platform: simulation/platforms/Bonds-2026-12-01
 - source: Bonds_sglp.glp
 - source path: /tmp/tmp.kGk7K4rqfs/Bonds_sglp.glp
 - source commit: outside the repository
