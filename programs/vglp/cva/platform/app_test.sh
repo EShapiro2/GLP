@@ -1,6 +1,6 @@
 #!/bin/sh
 # app_test.sh [NAME ...] --- compiles contracts of programs/tests/vglp/cvgi to their apps (IVMAT, Appendix B), and runs scenes of persons who press the buttons, by app.test.txt.
-# NAME.scene has a goal on each line, a scene of the contract of NAME.term, and NAME.seen has the icon and the colours that the app of each person gives, the name of the contract that it asks them to undertake with the number of the lines of each text that it shows, each atom and each list that a step waits for, in their words, each act that is committed in them, each decline, each value that a procedure does not find, and each sound, with the agent of it, in turn.
+# NAME.scene has a goal on each line, a scene of the contract of NAME.term, and NAME.seen has the icon and the colours that the app of each person gives, the name of the contract that it asks them to undertake with the number of the lines of each text that it shows, each atom and each list that a step waits for, in their words, each act that is committed in them, each decline, each value that a procedure does not find, each sound, with the agent of it, and the sites whose pages the app opens, in turn.
 # NAME.scene.txt, if there is one, has procedures that the scenes call.  The networking layer observes no agent here, so address.test.txt is in place of peer_address in the algorithms of Rendezvous.
 # A key is random, and so is which of two guards proposes an act: a line of an act with a key in it is the name of the act.
 # With SCENES=DIR the terms, the scenes and the files NAME.seen are those of the directory DIR.
@@ -17,7 +17,7 @@ scenes() {
   fi
   if [ -n "$NO_SERVER" ]; then sed 's/^service(yes)\./service(no)./' "$W/$1/developer.glp" > "$W/$1.d"; mv "$W/$1.d" "$W/$1/developer.glp"; fi
   { echo ":limit 2000000000"; echo "../${W#"$R/"}/$1/"; cat "$C/$1.scene"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$1.out" 2>&1
-  sed 's/^GLP> //' "$W/$1.out" | grep '^look\|^shown\|^shows_text\|^committed\|^declined\|^no_value\|^name_taken\|^sounds\|^noted\|^→' | sed -E 's/[0-9a-f]{64}/KEY/g; s/^([a-z]*)\([^,]*, ([a-z_0-9]*)\(.*KEY.*/\1 \2(KEY)/' > "$W/$1.seen"
+  sed 's/^GLP> //' "$W/$1.out" | grep '^look\|^shown\|^shows_text\|^committed\|^declined\|^no_value\|^name_taken\|^sounds\|^web_pages\|^noted\|^→' | sed -E 's/[0-9a-f]{64}/KEY/g; s/^([a-z]*)\([^,]*, ([a-z_0-9]*)\(.*KEY.*/\1 \2(KEY)/' > "$W/$1.seen"
   if diff "$C/$1.seen" "$W/$1.seen" > "$W/$1.diff"; then echo "ok $1: $(grep -c '^→' "$W/$1.seen") scenes"; else echo "FAIL $1"; waiting "$W/$1.out"; head -20 "$W/$1.diff"; tail -3 "$W/$1.out"; fi
 }
 # A scene that stops: the last step of one_button.scene waits for an atom that never comes, and the test is to name the step.
