@@ -3,7 +3,8 @@
 ///
 /// A voice is 16,000 samples a second, sent in parts of 30 ms, each packed to a
 /// quarter by IMA ADPCM with its own first state, so that a lost part spoils no
-/// other.  A picture is a JPEG, sent in as many parts as it needs; one with a
+/// other.  Bluetooth has room for fewer parts: there a voice is 8,000 samples a
+/// second, in parts of 60 ms and as many bytes.  A picture is a JPEG, sent in as many parts as it needs; one with a
 /// lost part is not shown.
 library;
 
@@ -16,7 +17,7 @@ const int voiceRate = 16000, voicePart = 480;
 /// The most bytes of a picture in a part, so that a part fits one packet.
 const int picturePart = 1000;
 
-const int _voice = 1, _picture = 2, _noPicture = 3;
+const int _voice = 1, _picture = 2, _noPicture = 3, _slowVoice = 4;
 
 const List<int> _steps = [
   7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, //
@@ -79,7 +80,15 @@ class VoiceOut {
   /// Whether the person is silent for the other: the parts then carry silence.
   bool muted = false;
 
-  VoiceOut(this._send);
+  /// Whether the way to the other phone is slow, asked at each part.
+  final bool Function() _slow;
+
+  VoiceOut(this._send, {bool Function()? slow}) : _slow = slow ?? (() => false);
+
+  /// The newest samples before the part, for the filter, and the half that a
+  /// slow part has already, or null.
+  final _tail = Int16List(6);
+  Int16List? _slowHalf;
 
   void add(Uint8List bytes) {
     for (final b in bytes) {
@@ -96,14 +105,40 @@ class VoiceOut {
 
   void _flush() {
     _filled = 0;
+    final number = _number;
+    _number = _number + 1 & 0xffff;
+    final first = _slowHalf;
+    if (first == null && !_slow()) {
+      _tail.setRange(0, 6, _samples, voicePart - 6);
+      _pack(_voice, number, _samples);
+    } else if (first == null) {
+      _slowHalf = _halved();
+    } else {
+      _slowHalf = null;
+      _pack(_slowVoice, number - 1 & 0xffff,
+          Int16List.fromList([...first, ..._halved()]));
+    }
+  }
+
+  /// Every second sample of the part, with what is too high for them taken out.
+  Int16List _halved() {
+    final x = [..._tail, ..._samples];
+    _tail.setRange(0, 6, _samples, voicePart - 6);
+    return Int16List.fromList([
+      for (var i = 0; i < voicePart; i += 2)
+        ((16 * x[i + 3] + 9 * (x[i + 2] + x[i + 4]) - x[i] - x[i + 6]) >> 5)
+            .clamp(-32768, 32767)
+    ]);
+  }
+
+  void _pack(int kind, int number, Int16List samples) {
     final out = ByteData(6 + voicePart ~/ 2)
-      ..setUint8(0, _voice)
-      ..setUint16(1, _number)
+      ..setUint8(0, kind)
+      ..setUint16(1, number)
       ..setInt16(3, _state.last)
       ..setUint8(5, _state.step);
-    _number = _number + 1 & 0xffff;
     for (var i = 0; i < voicePart; i += 2) {
-      final a = _state.pack(_samples[i]), b = _state.pack(_samples[i + 1]);
+      final a = _state.pack(samples[i]), b = _state.pack(samples[i + 1]);
       out.setUint8(6 + i ~/ 2, a | b << 4);
     }
     _send(out.buffer.asUint8List());
@@ -115,7 +150,7 @@ class VoiceOut {
 class VoiceIn {
   /// How many parts are held before the voice starts, and at most.
   static const int held = 4, most = 10;
-  final Map<int, Uint8List> _parts = {};
+  final Map<int, Int16List> _parts = {};
   int? _next;
   bool _runs = false;
   Int16List _before = Int16List(voicePart);
@@ -130,14 +165,47 @@ class VoiceIn {
     if (next != null) {
       final far = _after(n, next);
       // Come too late; or so far off that the other phone began again.
-      if (far < 0 && far > -200) return;
-      if (far < 0 || far > 200) reset();
+      final last = part[0] == _slowVoice ? far + 1 : far;
+      if (last < 0 && far > -200) return;
+      if (last < 0 || far > 200) reset();
     }
-    _parts[n] = part;
+    final samples = _unpacked(part);
+    if (part[0] == _slowVoice) {
+      // Two parts of 30 ms: between two samples, their middle.
+      var last = ByteData.sublistView(part).getInt16(3);
+      final whole = Int16List(2 * voicePart);
+      for (var i = 0; i < voicePart; i++) {
+        whole[2 * i] = (last + samples[i]) ~/ 2;
+        last = whole[2 * i + 1] = samples[i];
+      }
+      // Its first half may come when its turn is over.
+      if (next == null || _next == null || _after(n, _next!) >= 0) {
+        _parts[n] = Int16List.sublistView(whole, 0, voicePart);
+      }
+      _parts[n + 1 & 0xffff] = Int16List.sublistView(whole, voicePart);
+    } else {
+      _parts[n] = samples;
+    }
     while (_parts.length > most) {
       _parts.remove(_first);
       _next = _first;
     }
+  }
+
+  /// How many parts of 30 ms wait.
+  int get waits => _parts.length;
+
+  static Int16List _unpacked(Uint8List part) {
+    final data = ByteData.sublistView(part);
+    final state =
+        _Adpcm(data.getInt16(3), min(data.getUint8(5), _steps.length - 1));
+    final out = Int16List(voicePart);
+    for (var i = 0; i < voicePart; i += 2) {
+      final b = part[6 + i ~/ 2];
+      out[i] = state.unpack(b & 15);
+      out[i + 1] = state.unpack(b >> 4);
+    }
+    return out;
   }
 
   int get _first => _parts.keys.reduce((a, b) => _after(a, b) < 0 ? a : b);
@@ -170,16 +238,7 @@ class VoiceIn {
           [for (final s in _before) s ~/ 2]);
     }
     _missed = 0;
-    final data = ByteData.sublistView(part);
-    final state = _Adpcm(
-        data.getInt16(3), min(data.getUint8(5), _steps.length - 1));
-    final out = Int16List(voicePart);
-    for (var i = 0; i < voicePart; i += 2) {
-      final b = part[6 + i ~/ 2];
-      out[i] = state.unpack(b & 15);
-      out[i + 1] = state.unpack(b >> 4);
-    }
-    return _before = out;
+    return _before = part;
   }
 }
 
@@ -244,7 +303,7 @@ enum CallPart {
   noPicture;
 
   static CallPart? of(Uint8List part) => switch (part.firstOrNull) {
-        _voice => voice,
+        _voice || _slowVoice => voice,
         _picture => picture,
         _noPicture => noPicture,
         _ => null,
