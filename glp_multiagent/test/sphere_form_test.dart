@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/chess_board.dart';
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
@@ -31,7 +32,7 @@ const _none = 'none, none, none, none, none, none, none, none, none, none, '
 /// gives the values that it sends.
 Future<String> _sent(
     WidgetTester t, String fields, Future<void> Function() fill,
-    {String store = '[]'}) async {
+    {String store = '[]', String shown = '[]'}) async {
   final sent = <String>[];
   final v = SphereView(
       me: _me,
@@ -39,9 +40,9 @@ Future<String> _sent(
           File('../programs/spheres/childhood/sphere.txt').readAsStringSync()),
       send: (act) async => sent.add(formatTerm(act)));
   v.handle(GStruct('screens', [
-    fixtureTerm("screen(yes, $store, [button(c, b, 'Go', [], $fields)], "
+    fixtureTerm("screen(yes, $store, [button(c, b, 'Go', $shown, $fields)], "
         "[], [], [], [], $_motions, [named('$_will', 'Will')], [], [], "
-        "menus([], ['$_will'], []))")
+        "menus([], ['$_will'], ['${'c' * 64}']))")
   ]));
   t.view.physicalSize = const Size(412, 915);
   t.view.devicePixelRatio = 1;
@@ -63,6 +64,11 @@ Future<String> _sent(
   await t.pumpAndSettle();
   return sent.single;
 }
+
+/// The first position of chess (chess.glp, first_pos).
+final _first = 'pos([14, 12, 13, 15, 16, 13, 12, 14, '
+    '${'11, ' * 8}${'0, ' * 32}${'21, ' * 8}'
+    '24, 22, 23, 25, 26, 23, 22, 24], 1, cas(1, 1, 1, 1), -1, 0, [], 0)';
 
 /// The act of the button with [values].
 String _act(String values) =>
@@ -149,6 +155,28 @@ void main() {
         }),
         _act('${dayNumber(now)}'));
     expect(dayNumber(DateTime(1970, 1, 2, 23)), 1);
+  });
+
+  testWidgets('a move is picked on the board', (t) async {
+    expect(
+        await _sent(t, '[fld(next, value, position)]', () async {
+          // The pawn before the king, from e2 to e4: white is below.
+          final board = t.getRect(find.byType(ChessBoard));
+          final squares = t.getRect(find.descendant(
+              of: find.byType(ChessBoard), matching: find.byType(AspectRatio)));
+          expect(board.width, lessThanOrEqualTo(412));
+          Offset at(int file, int rank) =>
+              squares.topLeft +
+              Offset((file + .5) * squares.width / 8,
+                  (7.5 - rank) * squares.height / 8);
+          await t.tapAt(at(4, 1));
+          await t.pump();
+          await t.tapAt(at(4, 3));
+        }, shown: "[named('Board', '$_first')]"),
+        formatTerm(fixtureTerm("presses(b, ['$_first'], "
+            "[picked('$_first', move(12, 28, 0))])")));
+    final v = SphereView(me: _me, send: (_) async {});
+    expect(v.show(GAtom(_first)), '♟️');
   });
 
   test('hours are kept in UTC and shown by the clock of the phone', () {

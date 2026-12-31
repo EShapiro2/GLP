@@ -30,6 +30,7 @@ import 'package:glp_runtime/multiagent/glp_network.dart';
 import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:glp_runtime/runtime/terms.dart' as rt;
 
+import 'chess_board.dart' show ChessPosition;
 import 'isolate_protocol.dart' show runtimeTermOf, screenTermOf;
 import 'message_picture.dart' as pictures;
 import 'message_picture.dart' show lineOf;
@@ -128,7 +129,10 @@ GTerm hoursTerm(int from, int to, {Duration? zone}) => GStruct('hours', [
       for (final t in [from, to]) GInt((t - _zone(zone)) % (24 * 60)),
     ]);
 (int, int)? hoursOf(GTerm t, {Duration? zone}) => switch (t) {
-      GStruct(functor: 'hours', args: [GInt(value: final f), GInt(value: final u)]) =>
+      GStruct(
+        functor: 'hours',
+        args: [GInt(value: final f), GInt(value: final u)]
+      ) =>
         ((f + _zone(zone)) % (24 * 60), (u + _zone(zone)) % (24 * 60)),
       _ => null,
     };
@@ -214,7 +218,11 @@ class SphereScreenTerm {
     List<String> menu(int i) => i < menus.length ? menus[i] : const [];
     final motions = [
       for (final m in _items(at(7)))
-        if (m case GStruct(functor: 'motion', args: [final n, final ws, final fs]))
+        if (m
+            case GStruct(
+              functor: 'motion',
+              args: [final n, final ws, final fs]
+            ))
           _motion(textOf(n), _items(ws), _items(fs)),
     ];
     final standing = <String, GStruct>{};
@@ -236,27 +244,54 @@ class SphereScreenTerm {
     if (motions.isNotEmpty) find(at(1));
     return SphereScreenTerm(
       isChild: _items(at(1)).any((r) =>
-          r is GStruct && r.functor == 'rel' && textOf(r.args.first) == 'child'
-              && _items(r.args.last).isNotEmpty),
+          r is GStruct &&
+          r.functor == 'rel' &&
+          textOf(r.args.first) == 'child' &&
+          _items(r.args.last).isNotEmpty),
       undertaken: textOf(at(0)) == 'yes',
       buttons: [
         for (final b in _items(at(2)))
-          if (b case GStruct(functor: 'button', args: [final c, final n, final t, final sh, final fs, ...final more]))
-            SphereButton(textOf(c), textOf(n), textOf(t), [
-              for (final v in _items(sh))
-                if (v case GStruct(functor: 'named', args: [final x, final v]))
-                  (name: textOf(x), value: v),
-            ], [
-              for (final f in _items(fs))
-                if (_field(f) case final f?) f,
-            ], more.isEmpty ? null : textOf(more.first) == 'ends'),
+          if (b
+              case GStruct(
+                functor: 'button',
+                args: [
+                  final c,
+                  final n,
+                  final t,
+                  final sh,
+                  final fs,
+                  ...final more
+                ]
+              ))
+            SphereButton(
+                textOf(c),
+                textOf(n),
+                textOf(t),
+                [
+                  for (final v in _items(sh))
+                    if (v
+                        case GStruct(
+                          functor: 'named',
+                          args: [final x, final v]
+                        ))
+                      (name: textOf(x), value: v),
+                ],
+                [
+                  for (final f in _items(fs))
+                    if (_field(f) case final f?) f,
+                ],
+                more.isEmpty ? null : textOf(more.first) == 'ends'),
       ],
       waiting: _items(at(3)),
       declined: _items(at(4)),
       refused: _items(at(5)),
       questions: [
         for (final q in _items(at(6)))
-          if (q case GStruct(functor: 'open_q', args: [final a, final n, final ws]))
+          if (q
+              case GStruct(
+                functor: 'open_q',
+                args: [final a, final n, final ws]
+              ))
             (asked: a, act: textOf(n), words: _words(ws)),
       ],
       motions: motions,
@@ -268,7 +303,11 @@ class SphereScreenTerm {
       },
       lists: [
         for (final l in _items(at(10)))
-          if (l case GStruct(functor: 'listed', args: [final c, final n, final rows]))
+          if (l
+              case GStruct(
+                functor: 'listed',
+                args: [final c, final n, final rows]
+              ))
             (
               contract: textOf(c),
               name: textOf(n),
@@ -484,9 +523,28 @@ class SphereView extends ChangeNotifier {
 
   Future<void> undertake() => _act('undertake', const GAtom('undertakes'));
 
+  /// The motions that the person gave since the app opened, the newest first.
+  /// A proposal is a fact of the organisation, so the phone of an officer who
+  /// proposed has none of it, and the officer takes the same motion after.
+  final List<GStruct> given = [];
+
+  /// The motions that a field offers by their words: those that the person
+  /// gave, and those that the state has.
+  List<GStruct> get standing => {
+        for (final t in [...given, ...?screen?.standing]) formatTerm(t): t
+      }.values.toList();
+
   /// Presses [b] with the values of its fields, in turn.
   Future<void> press(SphereButton b, List<GTerm> values) {
     _pressed = b.title;
+    for (final (i, f) in b.fields.indexed) {
+      if (f.type != 'motion' || i >= values.length) continue;
+      if (values[i] case final GStruct m) {
+        given
+          ..removeWhere((t) => formatTerm(t) == formatTerm(m))
+          ..insert(0, m);
+      }
+    }
     return _act(
         keyOf(b),
         GStruct('presses', [
@@ -496,7 +554,8 @@ class SphereView extends ChangeNotifier {
         ]));
   }
 
-  Future<void> cancel(GTerm vol) => _act(formatTerm(vol), GStruct('cancels', [vol]));
+  Future<void> cancel(GTerm vol) =>
+      _act(formatTerm(vol), GStruct('cancels', [vol]));
 
   Future<void> answer(SphereQuestion q, bool yes) => _act(formatTerm(q.asked),
       GStruct('answers', [q.asked, GAtom(yes ? 'yes' : 'no')]));
@@ -516,15 +575,20 @@ class SphereView extends ChangeNotifier {
         for (final t in [from, to]) dayTimeText(t ~/ 60, t % 60)
       ].join(' – ');
     }
-    if (v case GStruct(functor: 'bylaws', args: [final purpose, ...final rest])) {
+    if (v
+        case GStruct(functor: 'bylaws', args: [final purpose, ...final rest])) {
       final own = officerBylaws(textOf(purpose)) as GStruct;
       return formatTerm(own) == formatTerm(v)
           ? '${lineOf(textOf(purpose))} (${word('Any officer decides')})'
-          : [lineOf(textOf(purpose)), for (final e in rest) if (textOf(e) != 'none') textOf(e)]
-              .join(', ');
+          : [
+              lineOf(textOf(purpose)),
+              for (final e in rest)
+                if (textOf(e) != 'none') textOf(e)
+            ].join(', ');
     }
     final t = textOf(v);
     if (t == me) return word('you');
+    if (t.startsWith('pos(') && ChessPosition.of(t) != null) return '♟️';
     final n = names[t] ?? screen?.names[t];
     if (n != null && n.isNotEmpty) return n;
     return digits(t);
@@ -633,6 +697,7 @@ class SphereFile {
   /// The lists on the page of the phone's own agent, which the round sign at
   /// the top right opens: the line `Me`.  Its buttons are those of `On me`.
   final List<String> me;
+
   /// The list whose times of day the phone sounds at, `Alarm: Alarms`, or null.
   final String? alarms;
 
@@ -688,10 +753,7 @@ class SphereFile {
 
   /// The sign of [b], or none.
   String signOf(SphereButton b) =>
-      b.shown
-          .map((v) => signs['${b.title} ${v.name}'])
-          .nonNulls
-          .firstOrNull ??
+      b.shown.map((v) => signs['${b.title} ${v.name}']).nonNulls.firstOrNull ??
       '';
 
   factory SphereFile.parse(String text) {

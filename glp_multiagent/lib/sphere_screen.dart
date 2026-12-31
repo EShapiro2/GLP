@@ -18,6 +18,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'chess_board.dart';
 import 'message_picture.dart';
 import 'phone_clock.dart' show dayTimeOf, dayTimeText;
 import 'sphere_host.dart';
@@ -71,16 +72,16 @@ class _Avatar extends StatelessWidget {
       child: key == view.me && view.ownName.isEmpty
           ? Icon(Icons.person, color: Colors.white, size: size * .6)
           : Text(
-          named
-              ? (key == view.me ? view.ownName : view.show(of))
-                  .characters
-                  .first
-                  .toUpperCase()
-              : '·',
-          style: TextStyle(
-              color: Colors.white,
-              fontSize: size * .42,
-              fontWeight: FontWeight.bold)),
+              named
+                  ? (key == view.me ? view.ownName : view.show(of))
+                      .characters
+                      .first
+                      .toUpperCase()
+                  : '·',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: size * .42,
+                  fontWeight: FontWeight.bold)),
     );
   }
 }
@@ -120,8 +121,10 @@ class _SphereSurfaceState extends State<SphereSurface> {
       s.lists.where((l) => l.name == name).firstOrNull?.rows ?? const [];
 
   /// The buttons that stand on the tab [name].
-  List<SphereButton> _on(SphereScreenTerm s, String name) =>
-      [for (final b in s.buttons) if (sphere.tabOf(b.title) == name) b];
+  List<SphereButton> _on(SphereScreenTerm s, String name) => [
+        for (final b in s.buttons)
+          if (sphere.tabOf(b.title) == name) b
+      ];
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -149,9 +152,8 @@ class _SphereSurfaceState extends State<SphereSurface> {
           if (at < 0) at = 0;
           final waits = s.questions.length;
           return Scaffold(
-            appBar: _bar(_tab == null || tabs.isEmpty
-                ? sphere.name
-                : tabs[at].name),
+            appBar: _bar(
+                _tab == null || tabs.isEmpty ? sphere.name : tabs[at].name),
             body: tabs.isEmpty
                 ? const SizedBox.shrink()
                 : _page(context, s, tabs[at], first: at == 0),
@@ -250,8 +252,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
         ]),
       ),
       for (final e in byTitle.entries)
-        if (!met.contains(e.value.first))
-          _Bottom(view: view, ways: e.value),
+        if (!met.contains(e.value.first)) _Bottom(view: view, ways: e.value),
     ]);
   }
 
@@ -290,8 +291,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           _picture(item, icon, 58),
           const SizedBox(height: 8),
-          Text(view.show(item),
-              style: Theme.of(context).textTheme.titleMedium),
+          Text(view.show(item), style: Theme.of(context).textTheme.titleMedium),
         ]),
       ),
     );
@@ -341,7 +341,8 @@ TextSpan _line(String l) => TextSpan(children: [
       for (final (i, p) in l.split('*').indexed)
         TextSpan(
             text: p,
-            style: i.isOdd ? const TextStyle(fontStyle: FontStyle.italic) : null)
+            style:
+                i.isOdd ? const TextStyle(fontStyle: FontStyle.italic) : null)
     ]);
 
 class _Undertake extends StatelessWidget {
@@ -375,9 +376,8 @@ class _Undertake extends StatelessWidget {
                                     children: [
                                       for (final l in t.lines)
                                         Padding(
-                                            padding:
-                                                const EdgeInsets.symmetric(
-                                                    vertical: 4),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4),
                                             child: Text.rich(_line(l))),
                                     ]),
                               ))),
@@ -487,7 +487,8 @@ String volText(SphereView view, GTerm vol) {
     ]);
   }
   final title = view.titleOf(vol);
-  return [if (title != null) title, if (others.isNotEmpty) others.join(', ')].join(': ');
+  return [if (title != null) title, if (others.isNotEmpty) others.join(', ')]
+      .join(': ');
 }
 
 /// The persons whose phones are near: the place is opened and closed, and each
@@ -531,9 +532,7 @@ class _Place extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium)),
                 for (final b in buttons)
                   FilledButton(
-                      onPressed: free
-                          ? () => view.press(b, [GAtom(k)])
-                          : null,
+                      onPressed: free ? () => view.press(b, [GAtom(k)]) : null,
                       child: Text(b.title)),
               ]),
             ),
@@ -622,7 +621,9 @@ class _NewPhoneState extends State<_NewPhone> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       const SizedBox(height: 24),
       Center(child: Text(sphere.icon, style: const TextStyle(fontSize: 72))),
-      Center(child: Text(sphere.word(sphere.newPhone ?? ''), style: text.titleLarge)),
+      Center(
+          child:
+              Text(sphere.word(sphere.newPhone ?? ''), style: text.titleLarge)),
       Center(
           child: Text(SphereView.digits(view.me),
               key: const Key('my key'), style: text.headlineMedium)),
@@ -719,10 +720,9 @@ class _BottomState extends State<_Bottom> {
           onChanged: (_) => setState(() {}),
         );
     Widget act() => FilledButton(
-        onPressed:
-            free && (_picture != null || _text.text.trim().isNotEmpty)
-                ? _send
-                : null,
+        onPressed: free && (_picture != null || _text.text.trim().isNotEmpty)
+            ? _send
+            : null,
         child: Text(b.title));
     final picture = typed?.type == 'message'
         ? PictureButton(
@@ -742,28 +742,26 @@ class _BottomState extends State<_Bottom> {
                       besides: widget.besides)
                   : null,
               child: Text(b.title))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                  if (_picture case final p?)
-                    _Attached(widget.view, p,
-                        onRemove: () => setState(() => _picture = null)),
-                  // With large letters the button stands below the field.
-                  if (large) ...[
-                    field(),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      if (picture != null) picture,
-                      Expanded(child: act()),
-                    ]),
-                  ] else
-                    Row(children: [
-                      if (picture != null) picture,
-                      Expanded(child: field()),
-                      const SizedBox(width: 8),
-                      act(),
-                    ]),
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (_picture case final p?)
+                _Attached(widget.view, p,
+                    onRemove: () => setState(() => _picture = null)),
+              // With large letters the button stands below the field.
+              if (large) ...[
+                field(),
+                const SizedBox(height: 8),
+                Row(children: [
+                  if (picture != null) picture,
+                  Expanded(child: act()),
                 ]),
+              ] else
+                Row(children: [
+                  if (picture != null) picture,
+                  Expanded(child: field()),
+                  const SizedBox(width: 8),
+                  act(),
+                ]),
+            ]),
     );
   }
 
@@ -816,12 +814,11 @@ SphereField? _typed(SphereButton b) => switch (b.fields) {
     };
 
 /// Whether [f] is a time of day, which the person picks and does not type.
-bool _isTime(SphereField f) =>
-    f.type.replaceAll('_', ' ') == 'time of day';
+bool _isTime(SphereField f) => f.type.replaceAll('_', ' ') == 'time of day';
 
 /// Puts in [text] the time of day that the person picks, as `07:00`.
-Future<void> _pickTime(BuildContext context, TextEditingController text,
-    VoidCallback then) async {
+Future<void> _pickTime(
+    BuildContext context, TextEditingController text, VoidCallback then) async {
   final now = dayTimeOf(text.text) ?? 7 * 60;
   final t = await showTimePicker(
       context: context,
@@ -889,8 +886,7 @@ class _ItemPage extends StatelessWidget {
               title: Row(children: [
                 if (agent) ...[_Avatar(view, item), const SizedBox(width: 12)],
                 Expanded(
-                    child:
-                        Text(own ? view.word('homepage') : view.show(item))),
+                    child: Text(own ? view.word('homepage') : view.show(item))),
               ]),
               actions: [
                 if (menu.isNotEmpty)
@@ -918,8 +914,15 @@ class _ItemPage extends StatelessWidget {
                         if (l.name == name && l.rows.isNotEmpty) ...[
                           _heading(context, name),
                           for (final r in l.rows)
-                            Card(child: ListTile(title: Text(sentence(view, r)))),
+                            Card(
+                                child:
+                                    ListTile(title: Text(sentence(view, r)))),
                         ],
+                  for (final g in _games(s))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ChessBoard(position: g.position, mine: g.mine),
+                    ),
                   for (final m in messagesOf(s, item))
                     _Bubble(view: view, message: m),
                   const SizedBox(height: 8),
@@ -943,6 +946,26 @@ class _ItemPage extends StatelessWidget {
         },
       );
 
+  /// The positions of the games that name the item, each with the owner's side:
+  /// a move is offered to the one whose turn it is.
+  Iterable<({String position, int mine})> _games(SphereScreenTerm s) sync* {
+    for (final l in s.lists) {
+      for (final r in l.rows) {
+        final values = [
+          for (final w in r)
+            if (w.value case final v?) v
+        ];
+        final p = _position(values);
+        if (p == null || !values.any((v) => _id(v) == _id(item))) continue;
+        final turn = s.buttons.any((b) =>
+            b.fields.any((f) => f.type == 'position') &&
+            _position(b.shown.map((v) => v.value)) == p);
+        final side = ChessPosition.of(p)!.side;
+        yield (position: p, mine: turn ? side : 3 - side);
+      }
+    }
+  }
+
   Future<void> _menu(
       BuildContext context, Map<String, List<SphereButton>> menu) async {
     final t = await showModalBottomSheet<String>(
@@ -963,6 +986,10 @@ class _ItemPage extends StatelessWidget {
     await pressOne(context, view, menu[t]!, besides: item);
   }
 }
+
+/// The text of the first of [values] that is a position of chess, or none.
+String? _position(Iterable<GTerm> values) =>
+    values.map(textOf).where((t) => ChessPosition.of(t) != null).firstOrNull;
 
 /// A message on the page of a person or a group: who sent it, and its text.
 typedef SphereMessage = ({GTerm from, String text});
@@ -1010,8 +1037,8 @@ class _Bubble extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        constraints: BoxConstraints(
-            maxWidth: MediaQuery.sizeOf(context).width * .78),
+        constraints:
+            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
         decoration: BoxDecoration(
             color: mine ? colours.primary : colours.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(18)),
@@ -1064,9 +1091,8 @@ Future<SphereButton?> _pick(BuildContext context, SphereView view,
               ListTile(
                 leading: _Avatar(view, one),
                 title: Text(view.show(one)),
-                subtitle: more.isEmpty
-                    ? null
-                    : Text(more.map(view.show).join(', ')),
+                subtitle:
+                    more.isEmpty ? null : Text(more.map(view.show).join(', ')),
                 onTap: () => Navigator.pop(context, w),
               ),
           ListTile(
@@ -1118,6 +1144,9 @@ class _Entry {
   Uint8List? picture;
   DateTime? day;
 
+  /// The move that the person picked on the board of a position.
+  GTerm? move;
+
   /// The motion of the state that the person took, or the one of the menu whose
   /// [parts] the person fills in.
   GStruct? standing;
@@ -1160,6 +1189,8 @@ class _Entry {
       case 'hours':
         final f = dayTimeOf(text.text), u = dayTimeOf(until.text);
         return f == null || u == null ? null : hoursTerm(f, u);
+      case 'position':
+        return move;
       case 'date':
         return day == null ? null : GInt(dayNumber(day!));
       case 'bylaws':
@@ -1218,9 +1249,13 @@ class _FormState extends State<_Form> {
     final b = widget.button, view = widget.view;
     // The phones of a field are near only while the place is open.
     final closed = !view.placeOpen &&
-        b.fields.any((f) => f.from == 'met' || f.from == 'new_phone');
+        b.fields.any(
+            (f) => const {'met', 'new_phone', 'created'}.contains(f.from));
     final values = [for (final e in _entries) e.value(view.sphere)];
-    final ready = !values.contains(null);
+    // An agent that is created takes the key of a new phone.
+    final noPhone = b.fields.any((f) => f.from == 'created') &&
+        (view.screen?.newPhones.isEmpty ?? true);
+    final ready = !values.contains(null) && !noPhone;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -1235,6 +1270,7 @@ class _FormState extends State<_Form> {
                   onPressed:
                       view.busy != null ? null : () => view.place(open: true),
                   child: Text(view.word('Open place'))),
+            if (noPhone) _Nobody(view),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
@@ -1289,10 +1325,21 @@ class _FormState extends State<_Form> {
                 for (final (c, w) in [(e.text, 'from'), (e.until, 'to')]) ...[
                   const SizedBox(width: 12),
                   Expanded(
-                      child: _text(context, c, key: Key('field $key $w'),
-                          label: view.word(w), time: true)),
+                      child: _text(context, c,
+                          key: Key('field $key $w'),
+                          label: view.word(w),
+                          time: true)),
                 ],
               ]),
+            ],
+          'position' => [
+              if (_position(widget.button.shown.map((v) => v.value))
+                  case final p?)
+                ChessBoard(
+                    key: Key('field $key'),
+                    position: p,
+                    mine: ChessPosition.of(p)!.side,
+                    onPicked: (m) => setState(() => e.move = m?.on(p))),
             ],
           'date' => [
               OutlinedButton(
@@ -1346,7 +1393,8 @@ class _FormState extends State<_Form> {
         decoration: InputDecoration(
             labelText: label,
             isDense: true,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+            border:
+                OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
         onChanged: (_) => setState(() {}),
       );
 
@@ -1357,21 +1405,23 @@ class _FormState extends State<_Form> {
         dense: true,
         title: Text(title),
         selected: taken,
-        trailing: Icon(
-            taken ? Icons.radio_button_checked : Icons.radio_button_off),
+        trailing:
+            Icon(taken ? Icons.radio_button_checked : Icons.radio_button_off),
         onTap: () => setState(take),
       );
 
-  /// The motions that the state has, then those of the menu, each by its words,
+  /// The motions that the person gave or the state has, then those of the menu, each by its words,
   /// with the fields of the one that is taken under it.
   List<Widget> _motions(BuildContext context, _Entry e, String at) {
     final view = widget.view, s = view.screen;
     if (s == null) return const [];
     return [
-      for (final (i, t) in s.standing.indexed)
+      for (final (i, t) in view.standing.indexed)
         for (final m in s.motions)
           if (m.name == t.functor)
-            _choice(Key('standing $at$i'), view.motionWords(m, t),
+            _choice(
+                Key('standing $at$i'),
+                view.motionWords(m, t),
                 e.standing != null && formatTerm(e.standing!) == formatTerm(t),
                 () => e.take(null, t)),
       for (final m in s.motions) ...[
