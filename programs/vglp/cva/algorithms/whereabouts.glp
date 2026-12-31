@@ -1,0 +1,18 @@
+%% The algorithm of the computable phrase of Whereabouts (CSSN; Childhood, "Whereabouts", clause 1; IVMAT, Appendix B, "Types and algorithms").
+%% A permission of a guardian is the term guardian_permission(Wendy, Alice, Dave, Serial), which Wendy signs.  Serial is the number of the permissions for Alice at Dave that Wendy has ended, so a guardian who comes back gets another permission.  permission_of of Rendezvous does not read this term, so no act of Rendezvous:4 gives it or withdraws it.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% "x sees that the permission of x for y at d is n".
+exported procedure guardian_permission(Value?, Value?, Agent?, Store?, Bound).
+guardian_permission(Y, D, X, St, N?) :- ground(Y?), ground(D?) | atoms # rows(guardian_ended, St?, Rs), ended(Rs?, Y?, D?, 0, S), signed_permission(X?, Y?, D?, S?, N).
+%% The number of the permissions for y at d in the rows [y, n, d].
+procedure ended(Rows?, Value?, Value?, Integer?, Integer).
+ended([], _, _, S, S?).
+ended([[Y1, _, D1]|Rs], Y, D, S, T?) :- ground(Y?), ground(D?), Y1? =?= Y?, D1? =?= D?, integer(S?) | S1 := S? + 1, ended(Rs?, Y?, D?, S1?, T).
+ended([_|Rs], Y, D, S, T?) :- otherwise | ended(Rs?, Y?, D?, S?, T).
+%% A phone signs with the key of its agent, and with no other.
+procedure signed_permission(Agent?, Value?, Value?, Integer?, Bound).
+signed_permission(X, Y, D, S, N?) :- self_key(K), signed_by(K?, X?, Y?, D?, S?, N).
+procedure signed_by(Key?, Agent?, Value?, Value?, Integer?, Bound).
+signed_by(K, X, Y, D, S, bound(N?)) :- K? =?= X?, string(X?), string(Y?), string(D?), integer(S?) | sign(guardian_permission(X?, Y?, D?, S?), X?, N).
+signed_by(_, _, _, _, _, unbound) :- otherwise | true.

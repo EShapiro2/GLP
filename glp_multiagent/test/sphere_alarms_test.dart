@@ -9,6 +9,7 @@ import 'package:glp_multiagent/sphere_alarms.dart';
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 import 'fixture_term.dart';
 
@@ -64,6 +65,15 @@ void main() {
     for (var t = 0; t < 1440; t++) {
       expect(dayTimeOf(dayTimeText(t ~/ 60, t % 60)), t);
     }
+  });
+
+  test('a time zone by each name that a phone may give', () {
+    for (final name in ['Etc/UTC', 'Asia/Jerusalem', 'Asia/Calcutta', 'GMT']) {
+      expect(zoneOf(name).name, name);
+    }
+    final now = DateTime.now();
+    expect(tz.TZDateTime.from(now, zoneOf('No/Such')).timeZoneOffset,
+        now.timeZoneOffset);
   });
 
   test('the clock keeps the alarms that the program shows', () async {

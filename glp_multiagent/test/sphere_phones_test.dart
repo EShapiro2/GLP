@@ -3,15 +3,19 @@
 /// by the app's own host (lib/sphere_host.dart), its two persons pressing the
 /// buttons that the screens offer.  Each undertakes the contract; they open
 /// their places and meet; they acquaint and befriend; one sends the other a
-/// message; and an app that is closed and opened again has the same screen and
+/// message, and one with a picture; and an app that is closed and opened again has the same screen and
 /// goes on.
 @Timeout(Duration(minutes: 5))
 library;
 
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glp_multiagent/glp_sources.dart';
+import 'package:glp_multiagent/message_picture.dart'
+    show messageWith, pictureMost;
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart' show messagesOf;
 import 'package:glp_multiagent/superapp_host.dart';
@@ -24,6 +28,14 @@ import 'package:glp_runtime/multiagent/stored_program.dart';
 
 import 'helpers/air.dart';
 import 'helpers/sphere_phone.dart';
+
+/// A message with a picture of the most bytes that a phone sends.
+final String picture = messageWith(
+    Uint8List.fromList([
+      0xff, 0xd8, //
+      for (var i = 2, r = Random(1); i < pictureMost; i++) r.nextInt(256)
+    ]),
+    'Again.');
 
 void main() {
   late final Directory sphere;
@@ -114,9 +126,10 @@ void main() {
     expect([for (final b in alice.screen.buttons) SphereView.keyOf(b)], before);
     expect(alice.view.placeOpen, isTrue);
     await alice
-        .press('Message', with_: bob.key, values: [const GAtom('Again.')]);
+        .press('Message', with_: bob.key, values: [GAtom(picture)]);
     await bob.until('the second message',
         () => messagesOf(bob.screen, GAtom(alice.key)).length == 2);
+    expect(messagesOf(bob.screen, GAtom(alice.key)).last.text, picture);
 
     // A group of the two, and a post of each, which both read.
     const chat = GAtom('Chat');

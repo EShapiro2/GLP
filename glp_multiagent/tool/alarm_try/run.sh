@@ -48,6 +48,7 @@ for i in $(seq 1 30); do adb logcat -d | grep -q "ALARMTRY" && break; sleep 1; d
 line=$(adb logcat -d | grep -o "ALARMTRY.*" | head -1); echo "$line, for $first and $second"
 case "$line" in *"⏰ $first"*"⏰ $second"*|*"⏰ $second"*"⏰ $first"*) say yes "the phone keeps the two alarms";; *) say NO "the phone keeps the two alarms";; esac
 echo "$line" | grep -q "00:01" && say NO "an alarm that is taken off is gone" || say yes "an alarm that is taken off is gone"
+[ $good = yes ] || { echo FAILED; exit 0; }
 # The app is closed, and the phone is silent.
 adb shell input keyevent HOME; sleep 2; adb shell am kill $id
 adb shell cmd audio set-ringer-mode SILENT > /dev/null 2>&1; adb shell input keyevent SLEEP

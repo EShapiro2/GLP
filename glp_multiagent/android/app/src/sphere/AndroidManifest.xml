@@ -11,9 +11,13 @@
         tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"
         tools:node="remove" />
-    <!-- No screen of a Sphere App has a camera yet. -->
-    <uses-permission android:name="android.permission.CAMERA"
-        tools:node="remove" />
+    <!-- A call (lib/sphere_call.dart) and a picture in a message
+         (lib/message_picture.dart), which ask for each at its first use. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The alarms that a person sets in the app (lib/sphere_alarms.dart): at
