@@ -14,6 +14,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert' show utf8;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -36,10 +37,29 @@ class _Room {
   final List<(String, void Function())> waiting = [];
   int carried = 0, bytes = 0;
 
+  /// The bytes that went to each phone, and a change of those on the way.
+  final Map<String, List<Uint8List>> went = {};
+  Uint8List Function(PubKey to, Uint8List)? changes;
+
+  /// Whether a message to [to] had [name], in clear or in a signed term, which
+  /// is a string of hexadecimal digits.
+  bool told(_Phone to, String name) {
+    final hex = [
+      for (final b in utf8.encode(name)) b.toRadixString(16).padLeft(2, '0')
+    ].join();
+    return (went[to.key] ?? const [])
+        .map(latin1Text)
+        .any((t) => t.contains(name) || t.toLowerCase().contains(hex));
+  }
+
+  static String latin1Text(List<int> b) => String.fromCharCodes(b);
+
   String carry(PubKey from, PubKey to, Uint8List payload) {
     final n = carried++;
     bytes += payload.length;
-    final copy = Uint8List.fromList(payload);
+    var copy = Uint8List.fromList(payload);
+    copy = changes?.call(to, copy) ?? copy;
+    (went[to.hex] ??= []).add(copy);
     void deliver() {
       final net = at[to.hex];
       if (net?.onMessageReceived == null) {
@@ -178,7 +198,7 @@ class _Phone {
   final AgentStateStore store = MemoryAgentStateStore();
   late AgentRuntime agent;
   final Map<String, Term> told = {};
-  final List<String> errors = [], notices = [];
+  final List<String> errors = [], notices = [], seen = [];
   final Set<String> _answered = {};
   final List<(String, bool Function(), Completer<void>)> _waits = [];
   Future<void> _acts = Future.value();
@@ -230,6 +250,7 @@ class _Phone {
   void _tells(Term t) {
     final f = t is StructTerm ? t.functor : _text(t);
     told[f] = t;
+    if (f == 'names') seen.addAll(names);
     if (f == 'name_taken' || f == 'no_value') notices.add(_text(t));
     if (f == 'screens') {
       for (final q in _items(_screen(6))) {
@@ -273,24 +294,36 @@ class _Phone {
             'lists ${_text(_screen(10))}'));
   }
 
-  /// The button with the title [n] that shows the agents [with_], in turn.
-  Term? button(String n, List<_Phone> with_) => buttons
+  /// The button with the title [n] that shows the agents [with_], in turn, and
+  /// then the values [and].
+  Term? button(String n, List<_Phone> with_, [List<String> and = const []]) =>
+      buttons
       .where((b) =>
           _text(_args(b)[2]) == n &&
           _items(_args(b)[3]).map((v) => _text(_args(v)[1])).join(' ') ==
-              with_.map((p) => p.key).join(' '))
+              [for (final p in with_) p.key, ...and].join(' '))
       .firstOrNull;
   Future<void> press(String n,
-      {List<_Phone> with_ = const [], List<Term> values = const []}) async {
-    await until(
-        '$n with ${[for (final p in with_) p.name]}', () => button(n, with_) != null);
-    final b = button(n, with_)!;
+      {List<_Phone> with_ = const [],
+      List<String> and = const [],
+      List<Term> values = const []}) async {
+    await until('$n with ${[for (final p in with_) p.name]}',
+        () => button(n, with_, and) != null);
+    final b = button(n, with_, and)!;
     await act(StructTerm('presses', [
       _args(b)[1],
       _list([for (final v in _items(_args(b)[3])) _args(v)[1]]),
       _list(values)
     ]));
   }
+
+  /// The names by which the app shows agents, as text.
+  List<String> get names => switch (told['names']) {
+        final Term t => _items(_args(t)[0]).map(_text).toList(),
+        _ => const [],
+      };
+  Future<void> named(String how, _Phone p, String name) => until(
+      '$how ${p.name} $name', () => names.contains('$how(${p.key}, $name)'));
 
   bool knows(String l, _Phone p) => list(l).any((r) => r.contains(p.key));
 }
@@ -444,6 +477,123 @@ void main() {
       await carol.until('an encounter', () => carol.knows('Encountered', p));
       await p.until('an encounter', () => p.knows('Encountered', carol));
     }
+    for (final p in all) {
+      expect(p.errors, isEmpty, reason: p.name);
+      expect(p.net.strangers, isEmpty, reason: p.name);
+      p.agent.dispose();
+    }
+  });
+
+  test('the names and the cards of persons and of a child', () async {
+    final set = Directory('../programs/vglp/cva/tmp.sphere_names_$pid')
+      ..createSync();
+    addTearDown(() => set.deleteSync(recursive: true));
+    File('../programs/tests/vglp/cvgi/names.term')
+        .copySync('${set.path}/sphere.term');
+    final program = '${set.path}/out';
+    final r = await Process.run('sh', [
+      '../programs/vglp/cva/platform/sphere.sh',
+      '${set.path}/sphere.txt',
+      program,
+    ]);
+    if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
+    final room = _Room();
+    _Phone phone(String n, String kind) {
+      final k = generateKeyPair();
+      return _Phone(n, kind, _Net((pub: k.pub, priv: k.priv), room), program);
+    }
+
+    final alice = phone('alice', 'is_person'),
+        bob = phone('bob', 'is_person'),
+        mallory = phone('mallory', 'is_person'),
+        wendy = phone('wendy', 'is_operated');
+    final all = [alice, bob, mallory, wendy];
+    List<Term> words(String a, String b) => [_s(a), _s(b)];
+    for (final p in all) {
+      await p.start();
+    }
+    for (final p in [alice, bob, mallory]) {
+      await p.until('the texts', () => p.told.containsKey('asks_to_undertake'));
+      await p.act(_s('undertakes'));
+      await p.until('undertaken', () => p.undertaken);
+      await p.act(_s('open_place'));
+    }
+
+    // The card of a person goes to the phones that are near, and a new one too.
+    await alice.press('Write', values: words('Alicia', 'Ali'));
+    for (final p in all) {
+      await p.named('by_card', alice, 'Alicia');
+    }
+    await alice.press('Write', values: words('Alice', 'Ali'));
+    for (final p in all) {
+      await p.named('by_card', alice, 'Alice');
+      expect(p.names, hasLength(1));
+    }
+
+    // Wendy gets a name.  Alice, who took part, gets the card, and the phones
+    // that are near the phone of Wendy get no message with the name.
+    await alice.until('all near', () => alice.menu(0).length == 3);
+    await wendy.act(StructTerm('chooses', [_s(alice.key)]));
+    await alice.until('the new phone', () => alice.menu(2).contains(wendy.key));
+    await alice.press('Child', values: [_s(wendy.key)]);
+    await alice.press('Write child',
+        with_: [wendy], values: words('Wendolyn', 'Wen'));
+    await alice.named('by_card', wendy, 'Wendolyn');
+    await wendy.act(_s('open_place'));
+    await mallory.until(
+        'Wendy near', () => mallory.menu(0).contains(wendy.key));
+    await bob.until('Wendy near', () => bob.menu(0).contains(wendy.key));
+    await alice.press('Acquaint', values: [_s(bob.key)]);
+    await alice.press('Acquaint', values: [_s(mallory.key)]);
+    await mallory.until('a contact', () => mallory.knows('Contacts', alice));
+    await alice.until('two contacts',
+        () => alice.knows('Contacts', bob) && alice.knows('Contacts', mallory));
+
+    // Bob, a teacher, sees the name when Alice asks that he knows Wendy.
+    expect(room.told(bob, 'Wendolyn'), isFalse);
+    await alice.press('Child acquaint', with_: [bob, wendy]);
+    await bob.named('by_card', wendy, 'Wendolyn');
+    await wendy.until('a contact', () => wendy.knows('Contacts', bob));
+
+    // A changed name goes to those who had the one before.  A card that is
+    // changed on the way is not taken.
+    final lost = <String>[];
+    final from = _Room.latin1Text(utf8.encode('Gwendolyn'));
+    room.changes = (to, m) {
+      final hex = [
+        for (final b in utf8.encode(from)) b.toRadixString(16).padLeft(2, '0')
+      ].join();
+      final t = _Room.latin1Text(m), at = t.indexOf(hex);
+      if (to.hex != bob.key || at < 0) return m;
+      lost.add(to.hex);
+      return m..[at + 1] = 'a'.codeUnitAt(0);
+    };
+    await alice.press('Write child',
+        with_: [wendy], values: words('Gwendolyn', 'Wen'));
+    await alice.named('by_card', wendy, 'Gwendolyn');
+    expect(lost, isNotEmpty);
+    room.changes = null;
+    await alice.press('Write child',
+        with_: [wendy], values: words('Wendy', 'Wen'));
+    await alice.named('by_card', wendy, 'Wendy');
+    await bob.named('by_card', wendy, 'Wendy');
+    expect(bob.seen.where((n) => n.contains(wendy.key)).toSet(), {
+      'by_card(${wendy.key}, Wendolyn)',
+      'by_card(${wendy.key}, Wendy)',
+    });
+
+    // By the line "Shown as", the name that a person gave wins over the card.
+    await alice.press('Show name', with_: [bob], and: ['Ali']);
+    await bob.named('named', alice, 'Ali');
+    expect(bob.names.where((n) => n.contains(alice.key)), hasLength(1));
+    await mallory.named('by_card', alice, 'Alice');
+
+    // Mallory was near Wendy, and knows Alice, her guardian.
+    for (final n in ['Wendolyn', 'Gwendolyn', 'Wendy']) {
+      expect(room.told(mallory, n), isFalse, reason: n);
+      expect(room.told(alice, n), isTrue, reason: n);
+    }
+    expect(mallory.names.where((n) => n.contains(wendy.key)), isEmpty);
     for (final p in all) {
       expect(p.errors, isEmpty, reason: p.name);
       expect(p.net.strangers, isEmpty, reason: p.name);
