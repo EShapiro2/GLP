@@ -1,0 +1,45 @@
+# The devices of a call (glp_multiagent/lib/call_devices.dart) and its ring on an
+# Android emulator.  A run starts only when glp_multiagent/tool/call_try/run.txt
+# changes.  It never ends as failed: its page and the last line of its log say
+# PASSED or FAILED.
+name: Call
+on:
+  push:
+    branches: [claude/project-thread-qggw9l]
+    paths: ['glp_multiagent/tool/call_try/run.txt']
+permissions:
+  contents: read
+concurrency:
+  group: call-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          cache: true
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
+          script: bash glp_multiagent/tool/call_try/run.sh 2>&1 | tee result.txt
+      # The page of the run shows this line.  The green mark of the run says nothing.
+      - if: always()
+        run: if [ "$(tail -1 result.txt)" = PASSED ]; then echo "::notice title=PASSED::The devices of a call work, and the phone rings."; else echo "::error title=FAILED::The call does not pass."; fi

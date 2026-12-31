@@ -4,8 +4,10 @@
 <dict>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>The app sounds at the times that you set as alarms.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To send your voice in a call.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>To scan another person's code, to add them as a contact.</string>
+	<string>To scan another person's code, to add them as a contact, and to show your picture in a call.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
