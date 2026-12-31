@@ -43,6 +43,7 @@ Gigs | abstract | held
 Gossip | abstract | main
 Groups | abstract | main
 Guardians | abstract | held
+Homepages | abstract | held
 Identity | abstract | held
 Joint Accounts | abstract | main
 Labelled Overlay | abstract | main
@@ -57,6 +58,7 @@ Mutual Credit | abstract | held
 Nonprofit | abstract | held
 Notes | abstract | main
 Organisation | abstract | held
+Organisation Homepages | abstract | held
 Overlay | abstract | main
 Partnership | abstract | held
 Place | abstract | held
@@ -131,6 +133,7 @@ Digital Gigs | digital | digital of Gigs
 Digital Gossip | digital | digital of Gossip
 Digital Groups | digital | digital of Groups
 Digital Guardians | digital | digital of Guardians
+Digital Homepages | digital | digital of Homepages
 Digital Identity | digital | held
 Digital Joint Accounts | digital | digital of Joint Accounts
 Digital Labelled Overlay | digital | digital of Labelled Overlay
@@ -145,6 +148,7 @@ Digital Mutual Credit | digital | digital of Mutual Credit
 Digital Nonprofit | digital | digital of Nonprofit
 Digital Notes | digital | digital of Notes
 Digital Organisation | digital | digital of Organisation
+Digital Organisation Homepages | digital | digital of Organisation Homepages
 Digital Overlay | digital | digital of Overlay
 Digital Partnership | digital | digital of Partnership
 Digital Place | digital | digital of Place

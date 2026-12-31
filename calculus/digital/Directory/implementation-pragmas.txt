@@ -6,3 +6,5 @@ Lookup: the directory's page is at <address>/directory; a person shown there is 
 Lookup: the link is given as its web address, which opens the Grassroots App, which redeems it (Rendezvous:3).
 Given by the app: Code of Ask to verify, by new_code.
 Kept by the phone: d has received the code c from e.
+Supply: Alice's app supplies Dora only with links that it made for Dora, and puts none of them on the clipboard.
+Lookup: Dora holds Link expired once the clock of her machine is after the expiry that Link names.

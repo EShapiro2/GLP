@@ -1,0 +1,23 @@
+% Organisation Homepages --- the contract, the one copy, its owner's (claude.md, "Sessions").
+% Owner: GW, Grassroots and the Web (Udi, 2026-12-07 12:13 UTC: "i want to start a new project to work on the grassroots web, to own all its contracts, discuss UI, etc.").
+% Paper: GW, Grassroots and the Web, in preparation (repo EShapiro2/GPW-Grassroots-Personal-Websites)
+% Inherits from: Organisation, GO's, and Homepages, GW's (programs/gw/Homepages.txt).
+% Last changed: first written 2026-12-31, the text Udi approved (Udi, 2026-12-31 10:39 UTC, in Papers Grassroots, reported by the coordinator); Logic pragmas and Implementation pragmas by GW T8, Interface pragmas by CSSN T25.
+Organisation Homepages
+Organisation Homepages inherits from Organisation and Homepages.
+Alice is a person, Orga an organisation.
+1. ■ Write organisation: Orga may write its homepage, and may later change it, as an act of Orga (Organisation:2). Anyone may read its public name.
+Logic pragmas
+Organisation Homepages inherits from Organisation and Homepages.
+Alice is a person, Orga an organisation, Motion a motion, Name and Close names.
+1. ■ Write organisation: Alice may write the homepage of Orga by Motion with Name and Close, provided Orga is an organisation, Orga is not retired, Alice is to take Motion for Orga and Orga is to have the names Name and Close by Motion. Anyone may read its public name.
+Logic pragmas.
+Vocabulary: z is to have the names n and k by m = to_have_names(z,m,n,k).
+After x writes the homepage of z by m with n and k: z is done with m, no longer z has the public name any, no longer z has the name for friends any, z has the public name n and z has the name for friends k.
+Computable: z is to have the names n and k by m.
+Functional: z is to have the names n and k by m.
+Interface pragmas.
+Look: 🏠, governance
+Write organisation: Alice [Write organisation] <act>
+Implementation pragmas.
+Card: Orga has the public name Name.
