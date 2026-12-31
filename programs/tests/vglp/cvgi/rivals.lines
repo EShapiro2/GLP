@@ -1,0 +1,1 @@
+Ds = [proposes(p_0(alice)), attempts(1, 0, p_0(alice)), commits(e(alice, 1, 1), p_0(alice)), meets(bob), votes_yes(e(bob, 1, 1), meet(alice, bob)), closes(e(bob, 1, 1), meet(alice, bob)), closes_abort(e(bob, 2, 1), by_hand(cart, alice, bob)), proposes(by_post(alice, bob)), proposes(by_post(bob, alice)), attempts(2, 0, by_post(alice, bob))]
