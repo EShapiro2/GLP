@@ -27,13 +27,28 @@ jobs:
         with:
           flutter-version: '3.47.9'
           cache: true
-      # One debug key for all the builds: Android installs an update only if
-      # it is signed as the app that is there.
+      # One key for all the builds: Android installs an update only if it is
+      # signed as the app that is there.  It is the secret of
+      # phones/tools/signing-key.sh; until that is there, a debug key in the
+      # cache, for test files alone.
+      - name: The key
+        env:
+          KEYSTORE: ${{ secrets.SPHERE_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          echo "HAS_KEY=" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE" ]; then
+            (umask 077; printf %s "$KEYSTORE" | base64 -d > ~/.android/debug.keystore)
+            keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /dev/null
+            echo "HAS_KEY=yes" >> "$GITHUB_ENV"
+          fi
       - uses: actions/cache@v4
+        if: env.HAS_KEY == ''
         with:
           path: ~/.android/debug.keystore
           key: sphere-debug-key-1
       - name: The debug key, at the first build
+        if: env.HAS_KEY == ''
         run: |
           mkdir -p ~/.android
           [ -f ~/.android/debug.keystore ] || keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
