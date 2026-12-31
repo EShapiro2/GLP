@@ -207,12 +207,18 @@ List<GTerm> _items(GTerm t) => switch (t) {
       _ => const [],
     };
 
+/// The minute [m] since 1970 by the clock of the phone, `yyyy-mm-dd hh:mm`.
+String minuteOf(int m) =>
+    DateTime.fromMillisecondsSinceEpoch(m * 60000).toString().substring(0, 16);
+
 List<SphereWord> _words(GTerm t) => [
       for (final w in _items(t))
         if (w case GStruct(functor: 'word', args: [final c]))
           SphereWord.text(textOf(c))
         else if (w case GStruct(functor: 'shown', args: [final v]))
-          SphereWord.value(v),
+          SphereWord.value(v)
+        else if (w case GStruct(functor: 'minute', args: [final m]))
+          SphereWord.text(minuteOf(int.tryParse(textOf(m)) ?? 0)),
     ];
 
 /// A constant as its text.

@@ -36,6 +36,7 @@ fair() {
 for n in "$@"; do
   case $n in
     agent) goals agent requests "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$D/agent.test.txt" "$D/minutes.test.txt" ;;
+    conflicts) goals conflicts bonds "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$D/conflicts.test.txt" "$D/minutes.test.txt" ;;
     names) APP=1 goals names names "$D/sphere.glp.txt" "$D/names.test.txt" ;;
     places) APP=1 goals places encounters "$D/sphere.glp.txt" "$D/places.test.txt" ;;
     fair) fair ;;
