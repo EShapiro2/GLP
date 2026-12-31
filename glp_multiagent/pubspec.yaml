@@ -52,6 +52,8 @@ dependencies:
   image: ^4.15.1
   flutter_soloud: ^5.6.1
   image_picker: ^1.2.4
+  # The call to a child helpline (lib/helpline.dart), by the phone's own calls.
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
