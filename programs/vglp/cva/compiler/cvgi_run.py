@@ -226,7 +226,8 @@ class Contract:
         # a volition names its implication by the first of the set with its head, its body and its guards; the undertakings of an agent that it creates are of its contract
         self.of_volition, texts = {}, {}
         for c in self.supers:
-            for name in sorted((n for n in self.source if self.contract_of[n] == c), key=lambda n: int(n.rsplit('_', 1)[1]) or len(self.source) + 1):
+            # its implications in turn, by the numbers in their names, where they have numbers; that of the undertaking, 0, is the last
+            for name in sorted((n for n in self.source if self.contract_of[n] == c), key=lambda n: int((re.search(r'_(\d+)$', n) or [0, 0])[1]) or len(self.source) + 1):
                 s = self.source[name]
                 text = repr(([l for l in s['head'] if not (l[2] == 'undertake' and l[3][0][1] in s['created'])], s['body'], sorted(s['guards'])))
                 self.of_volition[name] = texts.setdefault(text, name)
