@@ -8984,6 +8984,7 @@ HEREDOC
 check "MB5 linkprobe14 one end forwarded by a third agent: the boot settles" "Boot settled: 3 agents" "$lp14"
 check "MB5 linkprobe14 carol forwards the end to alice" "^Delivered: carol > alice [1-9]" "$lp14"
 check_not "MB5 linkprobe14 nothing of bob's reaches alice on the held link neither side authorises" "^Delivered: bob > alice" "$lp14"
+check "MB5 linkprobe14 alice's greeting is held at her, and her runtime reports it" "\[alice\] held('_w'(bob, [0-9]*, [0-9]*), carol)" "$lp14"
 check_not "MB5 linkprobe14 what alice sees is bob's greeting, from carol" "\[alice\] saw(hello_from(\(alice\|carol\))" "$lp14"
 
 rm -f "$LP_DIR"/runprobe/*.glpw

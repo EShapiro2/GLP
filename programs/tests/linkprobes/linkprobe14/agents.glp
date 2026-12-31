@@ -8,7 +8,9 @@
 %% link doing its work and not a defect (withdrawn as a bug report by SGSG
 %% Code, 2026-09-09).  Bob's greeting, once it has reached carol, is hers to
 %% send, so alice sees it, from carol, where it reached carol before she
-%% forwarded the end, and never on the held link.  See ../linkprobes.md.
+%% forwarded the end, and never on the held link.  Alice's greeting is held at
+%% alice, the holder of a forwarded writer, and her runtime reports it (IGLP,
+%% Held Links): she shows each held link to her person.  See ../linkprobes.md.
 
 
 %% bob: make the channel, keep one end, send the other to carol, and greet.
@@ -36,8 +38,13 @@ forward([], []).
 
 %% alice: greet on the end that reached her through carol.
 exported procedure alice_init(Keys?, Stream(NetIn(NetContent))?, Stream(NetMsg(NetContent))).
-alice_init(keys(Me, _), [msg(_, stream(S)) | _], []) :- await(Me?, S?).
+alice_init(keys(Me, _), [msg(_, stream(S)) | In], []) :- await(Me?, S?), show_held(In?).
 alice_init(_, _, []) :- otherwise | true.
+
+procedure show_held(Stream(NetIn(NetContent))?).
+show_held([pending_link(G, S) | In]) :- ground(G?), ground(S?) | send_to_user([held(G?, S?)]), show_held(In?).
+show_held([msg(_, _) | In]) :- show_held(In?).
+show_held([]).
 
 procedure await(Constant?, OuterStream?).
 await(Me, [chan(C) | _]) :- ground(Me?) | greet(Me?, C?).

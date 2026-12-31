@@ -19,8 +19,9 @@
 ///    alice, neither a value on the held link nor an answer to a request of
 ///    hers, and alice may see bob's greeting, which then came from carol.
 ///    Over the real layer there is no report that the run is over, so the
-///    check is taken once alice has received carol's message and alice's
-///    greeting has reached bob or carol, whichever its link leads to.
+///    check is taken once alice's runtime has reported that her greeting is
+///    held: she holds a writer of bob's that carol forwarded (IGLP, Held
+///    Links, case 2), and linkprobe14 shows each such report to her person.
 ///
 /// Needs a native libsodium, as GNA's headless tests do; self-skips when it
 /// is absent.  runprobe's mini-app artefact is written first, as MB writes it,
@@ -179,9 +180,10 @@ void main() {
   }
 
   /// linkprobe14's check (Section MB, MB5), once alice has received carol's
-  /// message and alice's greeting has reached bob or carol: [received] the
-  /// senders' keys of what each agent was delivered, [sent] whether an output
-  /// line is an element sent to the person, [strip] its transcript mark.
+  /// message and has shown that the writer of bob's channel is held at her:
+  /// [received] the senders' keys of what each agent was delivered, [sent]
+  /// whether an output line is an element sent to the person, [strip] its
+  /// transcript mark.
   Future<void> holdLinkprobe14(
       Map<String, String> keyOf,
       Map<String, AgentLines> outputs,
@@ -189,16 +191,20 @@ void main() {
       bool Function(String) sent,
       String Function(String) strip) async {
     await received['alice']!.first((k) => k == keyOf['carol']);
-    await Future.any([
-      for (final at in ['bob', 'carol'])
-        received[at]!.first((k) => k == keyOf['alice']),
-    ]);
+    final held = patternOf(r"held\('?_[wr]'?\({bob}, [0-9]+, [0-9]+\), {carol}\)",
+        keyOf);
+    final heldWriter =
+        patternOf(r"held\('?_w'?\({bob}, [0-9]+, [0-9]+\), {carol}\)", keyOf);
+    await outputs['alice']!.first((l) => sent(l) && heldWriter.hasMatch(l));
     expect(received['alice']!.lines, isNot(contains(keyOf['bob'])),
         reason: 'no message from bob reaches alice on the held link');
+    expect(received['bob']!.lines, isNot(contains(keyOf['alice'])),
+        reason: 'no message from alice reaches bob on the held link');
     final fromCarol = patternOf(r'saw\(hello_from\({bob}\)\)', keyOf);
     for (final l in outputs['alice']!.lines.where(sent).map(strip)) {
-      expect(fromCarol.hasMatch(l), isTrue,
-          reason: 'what alice sees is bob\'s greeting, from carol: $l');
+      expect(fromCarol.hasMatch(l) || held.hasMatch(l), isTrue,
+          reason: 'what alice sees is bob\'s greeting, from carol, and the '
+              'links held at her: $l');
     }
   }
 
