@@ -4,7 +4,7 @@ name: Browser
 on:
   push:
     branches: [claude/project-thread-qggw9l]
-    paths: ['browser/**', '.github/workflows/browser.yml']
+    paths: ['browser/**', '!browser/iphone-test/**', '.github/workflows/browser.yml']
 permissions:
   contents: read
 concurrency:

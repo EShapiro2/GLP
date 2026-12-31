@@ -28,9 +28,9 @@ kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 dependencies {
     implementation("androidx.webkit:webkit:1.14.0")
+    debugImplementation("androidx.lifecycle:lifecycle-common:2.8.7")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:core:1.6.1")
-    androidTestImplementation("androidx.lifecycle:lifecycle-common:2.8.7")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
