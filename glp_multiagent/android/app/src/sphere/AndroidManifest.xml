@@ -1,0 +1,16 @@
+<!-- The permissions of a Grassroots Sphere App, over those of src/main: it
+     never asks for the place of the phone in the background, and asks for the
+     place only up to Android 11, whose Bluetooth needs it (the check of Child
+     Rights by Design, 2026-12-31, item 5).  build.gradle.kts takes this file
+     in place of src/profile's where the build has an app id of its own. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" tools:node="replace" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"
+        tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"
+        tools:node="remove" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+</manifest>

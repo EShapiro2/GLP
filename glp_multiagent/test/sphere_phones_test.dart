@@ -11,13 +11,16 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:glp_multiagent/glp_sources.dart';
 import 'package:glp_multiagent/sphere_host.dart';
 import 'package:glp_multiagent/sphere_screen.dart' show messagesOf;
 import 'package:glp_multiagent/superapp_host.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/simulation_network.dart'
     show generateKeyPair;
+import 'package:glp_runtime/multiagent/stored_program.dart';
 
 import 'helpers/air.dart';
 import 'programs_dir.dart';
@@ -81,27 +84,51 @@ class _Phone {
 }
 
 void main() {
-  late final String program;
+  late final Directory sphere;
+  late final GlpPaths glp;
+  late final StoredProgram compiled;
   final dir = Directory.systemTemp.createTempSync('sphere');
   // A message waits until the two phones have a session, as in GNA's layer.
   final air = Air(sessionsByRecognition: true);
 
+  // The build of the app (phones/tools/build-sphere.sh): the program printed,
+  // then compiled, then staged with what the phone reads besides; the phones
+  // read the staged tree alone.
   setUpAll(() async {
-    final programs = programsDir();
-    program = '$programs/spheres/test_$pid';
-    final r = await Process.run('sh', [
-      '$programs/vglp/cva/platform/sphere.sh',
-      '$programs/spheres/childhood/sphere.txt',
-      program,
-    ]);
-    if (r.exitCode != 0) {
-      throw StateError('sphere.sh: ${r.stdout}\n${r.stderr}');
+    final programs = programsDir(), name = 'test_$pid';
+    sphere = Directory('$programs/spheres/$name')..createSync();
+    Future<void> run(String what, List<String> args,
+        [Map<String, String>? env]) async {
+      final r = await Process.run(what, args, environment: env);
+      if (r.exitCode != 0) {
+        throw StateError('$args: ${r.stdout}\n${r.stderr}');
+      }
     }
+
+    for (final f in ['sphere.txt', 'sphere.term']) {
+      File('$programs/spheres/childhood/$f').copySync('${sphere.path}/$f');
+    }
+    await run('sh', [
+      '$programs/vglp/cva/platform/sphere.sh',
+      '${sphere.path}/sphere.txt',
+      '${sphere.path}/app',
+    ]);
+    File('${sphere.path}/app.program').writeAsBytesSync(StoredProgram.compile(
+            '${sphere.path}/app',
+            rootSelfGlpPath: '$programs/self.glp',
+            host: PersonIdentity.generate(),
+            hostsOwn: true)
+        .toBytes());
+    await run('bash', ['tool/sync_glp_assets.sh', '--sphere', name],
+        {'GLP_ASSETS_OUT': '${dir.path}/glp'});
+    glp = GlpPaths('', '', '${dir.path}/glp/programs/self.glp');
+    compiled = StoredProgram.fromBytes(
+        File(glp.sphereCompiled(name)).readAsBytesSync());
+    expect(Directory(glp.sphereProgram(name)).existsSync(), isFalse);
+    expect(readSphereFile(glp.sphereDir(name)), contains('Childhood'));
   });
   tearDownAll(() {
-    if (Directory(program).existsSync()) {
-      Directory(program).deleteSync(recursive: true);
-    }
+    sphere.deleteSync(recursive: true);
     dir.deleteSync(recursive: true);
   });
 
@@ -111,8 +138,9 @@ void main() {
         name,
         sphereHost(
           agentId: name,
-          program: program,
-          rootSelfGlpPath: '${programsDir()}/self.glp',
+          program: glp.sphereProgram('test_$pid'),
+          compiled: compiled,
+          rootSelfGlpPath: glp.rootSelfGlp,
           network: net,
           kind: kind,
           stateStore: FileAgentStateStore('${dir.path}/$name.state'),

@@ -31,4 +31,4 @@ A message that a person sent is not yet on their own screen, and a member who di
 
 ## What to send
 
-After the play, or when a step fails: tap the page icon at the top right, "Report", on each phone, then "Send".  The report has the build, the phone's key, the errors, and how long each act took.  Say at which step you were, with a picture of the screen if it looks wrong.
+After the play, or when a step fails: tap the page icon at the top right, "Test log", on each person's phone, then "Send".  A child's phone has no such button.  The log has the build, the phone's key, the errors, and how long each act took.  Say at which step you were, with a picture of the screen if it looks wrong.

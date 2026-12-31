@@ -37,3 +37,4 @@ __pycache__/
 
 ## The program of a sphere, printed for its app (programs/vglp/cva/platform/sphere.sh)
 programs/spheres/*/app/
+programs/spheres/*/app.program

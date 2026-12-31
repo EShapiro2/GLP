@@ -23,6 +23,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart';
+import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:glp_runtime/runtime/terms.dart' as rt;
 
 import 'isolate_protocol.dart' show runtimeTermOf, screenTermOf;
@@ -46,7 +47,9 @@ rt.Term sphereFirstAct(
       ]),
     ]));
 
-/// The host of the program of a sphere at [program].
+/// The host of the program of a sphere at [program], which runs [compiled],
+/// the same program compiled at the build of the app, where it is given (IGLP,
+/// Implementation Notes, "Boot").
 SuperAppHost sphereHost({
   required String agentId,
   required String program,
@@ -57,6 +60,7 @@ SuperAppHost sphereHost({
   List<Service> services = const [],
   AgentStateStore? stateStore,
   Application? installedApp,
+  StoredProgram? compiled,
 }) =>
     SuperAppHost(
       agentId: agentId,
@@ -68,6 +72,7 @@ SuperAppHost sphereHost({
       firstAct: (me) => sphereFirstAct(me, kind, known, services),
       stateStore: stateStore,
       installedApp: installedApp,
+      compiled: compiled,
     );
 
 /// A word of a phrase: text, or a value shown.

@@ -30,7 +30,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."           # glp_multiagent/
 SRC=../programs
-OUT=assets/glp
+# A test may stage elsewhere, by GLP_ASSETS_OUT.
+OUT=${GLP_ASSETS_OUT:-assets/glp}
 DST=$OUT/programs
 # The trees the app loads: GlpPaths's directories, with the root self.glp.
 TREES="social/graph cssn currencies/bonds"
@@ -41,15 +42,16 @@ TREES="social/graph cssn currencies/bonds"
 # (test/glp_sources_platform_test.dart).
 #
 # With --sphere NAME, the bundle of a Grassroots Sphere App (lib/main_sphere.dart;
-# phones/tools/build-sphere.sh): programs/spheres/NAME alone, its program
-# printed into NAME/app before (programs/vglp/cva/platform/sphere.sh), and none
-# of the Grassroots App's trees or certified mini-apps.
+# phones/tools/build-sphere.sh): of programs/spheres/NAME its program compiled,
+# NAME/app.program, sphere.txt, and the modules that the root self.glp exposes,
+# since the runtime reads the scope of the root where it posts the first goal;
+# and none of the Grassroots App's trees or certified mini-apps.
 SPHERE=
 case "${1:-}" in
   "") ;;
   --tester) TREES="$TREES phones/harness" ;;
-  --sphere) SPHERE=${2:?the name of a sphere}; TREES="spheres/$SPHERE"
-    [ -f "$SRC/spheres/$SPHERE/app/self.glp" ] || { echo "sync_glp_assets: no program in programs/spheres/$SPHERE/app; print it with programs/vglp/cva/platform/sphere.sh" >&2; exit 1; } ;;
+  --sphere) SPHERE=${2:?the name of a sphere}; TREES=
+    [ -f "$SRC/spheres/$SPHERE/app.program" ] || { echo "sync_glp_assets: no programs/spheres/$SPHERE/app.program; phones/tools/build-sphere.sh makes it" >&2; exit 1; } ;;
   *) echo "usage: sync_glp_assets.sh [--tester | --sphere NAME]" >&2; exit 2 ;;
 esac
 rm -rf "$OUT"
@@ -82,7 +84,16 @@ done
 # configuration is a file of the repository the app reads when it is built"),
 # beside the program; SuperAppHost reads it (readServices).
 stage social/graph/core/services.json
-if [ -n "$SPHERE" ]; then stage "spheres/$SPHERE/sphere.txt"; fi
+if [ -n "$SPHERE" ]; then stage "spheres/$SPHERE/sphere.txt"; stage "spheres/$SPHERE/app.program"
+  for m in $(sed -n 's/^-expose(\([a-z0-9_#]*\)).*/\1/p' "$SRC/self.glp" | tr '#' '/'); do
+    stage "$m.glp"
+    d=$(dirname "$m")
+    while [ "$d" != "." ]; do
+      if [ -f "$SRC/$d/self.glp" ]; then stage "$d/self.glp"; fi
+      d=$(dirname "$d")
+    done
+  done
+fi
 if [ -z "$SPHERE" ]; then
 # The drawing programs of the UI language (lib/ui_runtime/pictures.dart): GLP programs the device runs
 # for a screen, each loading on its own.

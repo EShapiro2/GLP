@@ -6,7 +6,7 @@
 /// (phones/tools/build-sphere.sh).  The released app, main_superapp.dart, is
 /// unchanged.
 ///
-/// The app's Report shows the build, the owner's key, what the app caught and
+/// The app's Test log, on a person's phone, shows the build, the owner's key, what the app caught and
 /// how long each act took, for a tester to send.
 library;
 
@@ -15,6 +15,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
+import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -67,6 +68,11 @@ class _SphereAppState extends State<SphereApp> {
     if (mounted) setState(() => _kind = null);
     return kind;
   }
+
+  /// Whether this phone is a person's, and so has the testers' log.  A child's
+  /// has none: a child who wants to tell of harm would press it (the check of
+  /// Child Rights by Design, 2026-12-31, item 1).
+  bool _isPerson = false;
 
   String _status = 'Starting…';
   final List<String> _log = [];
@@ -121,9 +127,26 @@ class _SphereAppState extends State<SphereApp> {
       final state =
           File('${agentsDirectory(support).path}/$_persona-$sphere.state');
       final store = FileAgentStateStore(state.path);
-      // The kind is said once: the program keeps it in its state.
-      final kind = state.existsSync() ? isPerson : await _askKind();
+      // The kind is said once, and kept in a file of its own: a start after a
+      // crash has no state, and a child's phone stays a child's.
+      final said = File('${state.path}.kind');
+      final kind = said.existsSync()
+          ? said.readAsStringSync()
+          : state.existsSync()
+              ? isPerson
+              : await _askKind();
+      if (!said.existsSync()) {
+        said.parent.createSync(recursive: true);
+        said.writeAsStringSync(kind, flush: true);
+      }
+      setState(() => _isPerson = kind == isPerson);
       _note('kind $kind');
+      // The program of the app's own package, compiled at its build.
+      final built = File(glp.sphereCompiled(sphere));
+      final compiled = built.existsSync()
+          ? StoredProgram.fromBytes(await built.readAsBytes())
+          : null;
+      step(compiled == null ? 'source' : 'compiled program read');
       final host = sphereHost(
         agentId: _persona,
         program: glp.sphereProgram(sphere),
@@ -133,6 +156,7 @@ class _SphereAppState extends State<SphereApp> {
         services: readServices(glp.coreDir),
         stateStore: store,
         installedApp: await installedApp(),
+        compiled: compiled,
       );
       host.onOutput = (line) {
         if (!line.startsWith('[ERROR]')) return;
@@ -150,13 +174,14 @@ class _SphereAppState extends State<SphereApp> {
       view.addListener(first);
       // The state is saved when the app goes to the background, and at no
       // other time, as the Grassroots App's is (main_superapp.dart).
-      _background = AppLifecycleListener(onStateChange: (state) {
-        if (state == AppLifecycleState.paused) {
-          host.save().catchError((Object e, StackTrace stack) {
-            _caught(e, stack);
-            return false;
-          });
-        } else if (state == AppLifecycleState.resumed) {
+      _background = AppLifecycleListener(onStateChange: (now) {
+        if (now == AppLifecycleState.paused) {
+          final took = Stopwatch()..start();
+          host.save().then((saved) {
+            _note('save $saved in ${took.elapsedMilliseconds} ms, '
+                '${state.lengthSync()} bytes');
+          }, onError: _caught);
+        } else if (now == AppLifecycleState.resumed) {
           host.resume().catchError(_caught);
         }
       });
@@ -187,7 +212,7 @@ class _SphereAppState extends State<SphereApp> {
     final text = _report();
     _navigator.currentState?.push(MaterialPageRoute<void>(
         builder: (_) => Scaffold(
-              appBar: AppBar(title: const Text('Report'), actions: [
+              appBar: AppBar(title: const Text('Test log'), actions: [
                 IconButton(
                     tooltip: 'Send',
                     icon: const Icon(Icons.share),
@@ -221,10 +246,11 @@ class _SphereAppState extends State<SphereApp> {
               : view?.screen == null
               ? Scaffold(
                   appBar: AppBar(title: Text(_name), actions: [
-                    IconButton(
-                        tooltip: 'Report',
-                        icon: const Icon(Icons.article_outlined),
-                        onPressed: _showReport),
+                    if (_isPerson)
+                      IconButton(
+                          tooltip: 'Test log',
+                          icon: const Icon(Icons.article_outlined),
+                          onPressed: _showReport),
                   ]),
                   body: Center(
                       child: Padding(
@@ -239,7 +265,9 @@ class _SphereAppState extends State<SphereApp> {
                                 Text(_status),
                               ]))))
               : SphereSurface(
-                  view: view!, sphere: _file, onReport: _showReport),
+                  view: view!,
+                  sphere: _file,
+                  onReport: _isPerson ? _showReport : null),
         ),
       ),
     );
