@@ -936,6 +936,7 @@ class AgentRuntime {
     // module (Cloud #10, Code_inbox 2026-11-09 14:39 UTC, point 3).
     final sameModule = kept == null ||
         !bytesEqual(kept.identity, savedUnder) ||
+        (_ran?.hasModuleOf(kept) ?? false) ||
         _sameAppModule(kept.module, _appModule);
     if (bytesEqual(savedUnder, _programIdentity!) && sameModule) {
       _restore(saved);
