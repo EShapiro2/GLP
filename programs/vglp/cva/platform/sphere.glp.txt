@@ -2,8 +2,9 @@
 %% ============================================================================
 %% The program of a sphere on a phone: the phone of phone.glp.txt, joined to the network, the person, the clock and the phones that are near.
 %% ============================================================================
-%% The first act of the person: the key of the agent of the phone, and whether it is the person, or another agent, as a child.
-Sphere_start ::= sphere(Key, Kind).
+%% The first act of the person: the key of the agent of the phone, whether it is the person, or another agent, as a child, the keys that the phone knows before, and the services that the app is configured with.
+Sphere_start ::= sphere(Key, Kind, List(Key), List(Service_of)).
+Service_of   ::= rendezvous(Key, String) ; directory(Key, String).
 %% The acts after it.  chooses(Q): the holder of a new phone chooses the person of the key Q, who then may create the agent of the phone.  refresh: the runtime started the program again, or the screen is empty.
 Sphere_act   ::= Tap ; chooses(Key) ; open_place ; close_place ; refresh.
 Sphere_in    ::= [] ; [Sphere_start | Stream(Sphere_act)].
@@ -18,13 +19,22 @@ exported procedure agent(Channel(Sphere_in, Stream(Constant))?, Channel(Stream(N
 agent(ch(In, []), ch(N, [])) :- self_key(_), sphere_starts(In?, N?).
 procedure sphere_starts(Sphere_in?, Stream(NetMsg(Talk))?).
 sphere_starts([], _).
-sphere_starts([sphere(Me, Kd)|As], N) :- ground(Me?), ground(Kd?) |
+sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?) |
+    declares_services(Ss?), declares_peers(Ks?, Pr),
     declare(trust(pan, closed)), declare(trust(lan, closed)), declare(nearby(pan, Pan)), declare(nearby(lan, Lan)),
     near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X1),
     now(T), Sd := T? mod 1000003, clock(X2, Rs), first_place(Kd?, As?, A1),
     sphere_acts(A1?, Me?, Kd?, X3, L1, O1), talks_in(N?, I1, X4), merge(X1?, X2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Xs),
-    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, Ds, _), talks_out(O2?, O3), merge(O1?, O3?, O4), to_peers(O4?, [], Out), send_to_net(Out?),
+    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, Ds, _), talks_out(O2?, O3), merge(O1?, O3?, O4), to_peers(O4?, Pr?, Out), send_to_net(Out?),
     deeds_shown(Ds?, Kd?, L2), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
+%% The networking layer has a session with each rendezvous server.
+procedure declares_services(List(Service_of)?).
+declares_services([]).
+declares_services([rendezvous(K, A)|Ss]) :- declare(rendezvous(K?, A?)), declares_services(Ss?).
+declares_services([directory(_, _)|Ss]) :- declares_services(Ss?).
+procedure declares_peers(List(Key)?, Keys_s).
+declares_peers([], []).
+declares_peers([K|Ks], [K?|Rs?]) :- ground(K?) | declare(peer(K?)), declares_peers(Ks?, Rs).
 %% A new phone has its place open, until its holder chooses a person.
 procedure first_place(Kind?, Stream(Sphere_act)?, Stream(Sphere_act)).
 first_place(is_person, As, As?).
