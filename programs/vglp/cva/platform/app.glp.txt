@@ -448,10 +448,23 @@ stands_on(N, [_|Ss], B?) :- otherwise | stands_on(N?, Ss?, B).
 %% The volition of the first case with the values that the button shows and those of the fields, if there is one.
 procedure presses(Btns?, Constant?, Values?, Values?, App?, App, Deeds_a, Deeds_a?).
 presses([], _, _, _, A, A?, Ds?, Ds).
-presses([btn(_, N, _, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs, Snt), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(Cs?), ground(Sh?), ground(S?), integer(Se?), ground(Mi?) |
+presses([btn(_, N, _, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, A, A1?, Ds?, D1) :- N? =?= M?, ground(M?), ground(Fs?) | picks(Fs?, Vs?, V1, Xs), presses_with(Xs?, M?, Fs?, Cs?, Sh?, V1?, A?, A1, Ds, D1?).
+presses([_|Bs], M, Sh, Vs, A, A1?, Ds?, D1) :- otherwise | presses(Bs?, M?, Sh?, Vs?, A?, A1, Ds, D1?).
+%% presses_with(Xs, M, Fs, Cs, Sh, Vs, ...): the button of the implication M with the values Vs of its fields Fs.  Xs are the fields with a pick of no value, as a move that is not legal: the app tells the person the first, and there is no act.
+procedure presses_with(Names?, Constant?, Fields?, ActCases?, Values?, Values?, App?, App, Deeds_a, Deeds_a?).
+presses_with([X|_], M, _, _, _, _, A, A?, [no_value(M?, X?)|Ds?], Ds).
+presses_with([], M, Fs, Cs, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs, Snt), A1?, Ds?, D1) :- ground(M?), ground(Fs?), ground(Vs?), ground(Cs?), ground(Sh?), ground(S?), integer(Se?), ground(Mi?) |
     makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, ground_twice(U1?, U3, U4), wish_of(Cs?, Sh?, U3?, S?, Mi?, Se1_1?, no, Is), met_field(Fs?, U2?, Q),
     wished_or(Is?, I1, M?, Cs?, Sh?, U4?, S?, Mi?, Se1_2?, Ds, D0?), pressed_1(I1?, M?, Sh?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1_3?, Nm?), A?, Qs?, Snt?), A1, D0, D1?), int_twice(Se1?, Se1_1, Se1_r1), int_twice(Se1_r1?, Se1_2, Se1_3).
-presses([_|Bs], M, Sh, Vs, A, A1?, Ds?, D1) :- otherwise | presses(Bs?, M?, Sh?, Vs?, A?, A1, Ds, D1?).
+%% picks(Fs, Vs, V1, Xs): V1 are the values Vs with the value of each pick in place of it, by picked_value/3, which compile.sh prints.
+procedure picks(Fields?, Values?, Values, Names).
+picks([fld(_, key_pair, _)|Fs], Vs, Us?, Xs?) :- picks(Fs?, Vs?, Us, Xs).
+picks([fld(X, value, T)|Fs], [V|Vs], Us?, Xs?) :- picked_value(T?, V?, U), pick_of(U?, X?, Us, U1?, Xs, X1?), picks(Fs?, Vs?, U1, X1).
+picks([fld(_, O, _)|Fs], [V|Vs], [V?|Us?], Xs?) :- O? =?\= key_pair, O? =?\= value | picks(Fs?, Vs?, Us, Xs).
+picks(_, _, [], []) :- otherwise | true.
+procedure pick_of(Values?, Constant?, Values, Values?, Names, Names?).
+pick_of([V|_], _, [V?|Us?], Us, Xs?, Xs).
+pick_of([], X, Us?, Us, [X?|Xs?], Xs).
 procedure wished_or(Vols?, Vols, Constant?, ActCases?, Values?, Values?, State?, Integer?, Integer?, Deeds_a, Deeds_a?).
 wished_or([], [], I, Cs, Sh, Vs, S, M, N, Ds?, D1) :- lacks_of(I?, Cs?, Sh?, Vs?, S?, M?, N?, Ds, D1?).
 wished_or([I|Is], [I?|Is?], _, _, _, _, _, _, _, Ds?, Ds).

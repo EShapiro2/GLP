@@ -72,11 +72,21 @@ sh "$D/proposer.sh" "$T" "$W/algorithms" "$RECS" > "$W/warnings" & N=$!
 if [ -n "$OFFERS" ]; then print offers "$RECS,$SAYS" 'What a person' offers; else : > "$W/offers"; fi
 wait $P
 wait $N; cat "$W/warnings" >&2
-if [ -n "$APP" ]; then wait $B; TEXTS=$(sed -n '7s/^texts(\(.*\))$/\1/p' "$T"); printf '%%%% The texts of the contracts.\nprocedure texts(Texts).\ntexts(%s).\n' "${TEXTS:-[]}" > "$W/texts"; cat "$W/types" "$W/texts" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
+PICKED=
+if [ -n "$APP" ]; then wait $B
+  # The value of a field that a person picks on the screen, as a move on a board: a module names the type of the value and the procedure that gives it, in a line "%% Picked: TYPE, by PROCEDURE."
+  # The screen gives picked(V, move(F, T, K)), with a value V that it shows, and the procedure takes V, F, T and K, and has the type Bound.
+  grep -o 'fld([^(),]*, value, [^()]*)' "$W/buttons" | sed "s/.*, value, \(.*\))\$/\1/; s/'//g" | sort -u | while IFS= read -r t; do for f in "$A"/*.glp; do sed -n "s/^%% Picked: $t, by \([a-z][A-Za-z0-9_]*\)\..*/$(basename "$f" .glp) \1 $t/p" "$f"; done; done > "$W/picks"
+  { echo '%% The value of a field: that of a pick, with [] if it has none, or the value itself.'
+    if [ -s "$W/picks" ]; then PICKED='picked(Value, Picked_move)'; echo 'Picked_move ::= move(Integer, Integer, Integer).'; while read -r m p t; do echo "imported procedure $m#$p(Value?, Integer?, Integer?, Integer?, Bound)."; done < "$W/picks"; fi
+    echo 'procedure picked_value(Constant?, Value?, Values).'
+    while read -r m p t; do echo "picked_value('$t', picked(V, move(F, T, K)), Vs?) :- $m # $p(V?, F?, T?, K?, B), of_pick(B?, Vs)."; done < "$W/picks"
+    if [ -s "$W/picks" ]; then printf 'picked_value(_, V, [V?]) :- otherwise | true.\nprocedure of_pick(Bound?, Values).\nof_pick(bound(V), [V?]).\nof_pick(unbound, []).\n'; else echo 'picked_value(_, V, [V?]).'; fi; } > "$W/picked"
+  TEXTS=$(sed -n '7s/^texts(\(.*\))$/\1/p' "$T"); printf '%%%% The texts of the contracts.\nprocedure texts(Texts).\ntexts(%s).\n' "${TEXTS:-[]}" > "$W/texts"; cat "$W/types" "$W/texts" "$W/picked" "$D/app.glp.txt" "$D/answers.glp.txt" "$D/phone.glp.txt" >> "$W/buttons"; if grep '^%% No algorithm' "$W/buttons" >&2; then exit 1; fi; else
   sed '/^%% The types of the answers/,$d' "$W/tables" > "$W/t"; mv "$W/t" "$W/tables"; cat "$D/quiet.glp.txt" "$D/goal.glp.txt" > "$W/buttons"
 fi
 # The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.
-sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables")" "$TYPES" > "$W/values"
+sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables" | sed "s/\. *\$/${PICKED:+ ; $PICKED}./")" "$TYPES" > "$W/values"
 { grep -v '^Value ::=' "$W/tables"; cat "$W/values"; } > "$W/t"; mv "$W/t" "$W/tables"
 mkdir "$O"
 printf '%%%% The recipients of the acts: %s.\n' "$RECS" > "$W/recipients"

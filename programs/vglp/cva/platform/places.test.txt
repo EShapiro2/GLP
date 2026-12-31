@@ -15,3 +15,17 @@ test_leads(A, B, X?, Y?, Z?) :- ground(A?), ground(B?) | leads(is_person, bob, B
 %% The places in the atoms of a state: that where the agent is has no name by a contract.
 exported procedure test_named(Values).
 test_named(Vs?) :- places_in([rel(is_at, [[place(h, 0, 0, 100), 5]]), rel(safe_place, [[place(s, 0, 0, 100), alice], [place(t, 0, 0, 100), bob], [place(s, 0, 0, 100), bob]]), rel(knows, [[bob]])], [], Vs).
+%% A child's phone meets the phone of bob, takes its place, and the two part.  A message of bob's that comes after that counts for nothing: at its next position the phone takes a place of its own (CSSN T25, 2026-12-31 13:08 UTC).
+exported procedure test_late(Stream(Event)).
+test_late(Ys?) :- test_told([meets(bob), is_at(bob, place(b, 0, 0, 100), no), parts(bob), is_at(bob, place(b, 0, 0, 100), no), position(9000, 0)], Ys).
+%% A message that comes before the phone finds bob near counts once it does.
+exported procedure test_early(Stream(Event)).
+test_early(Ys?) :- test_told([is_at(bob, place(b, 0, 0, 100), no), meets(bob)], Ys).
+%% It does not count two minutes later.
+exported procedure test_old(Stream(Event)).
+test_old(Ys?) :- test_told([is_at(bob, place(b, 0, 0, 100), no), minute(2), minute(3), meets(bob)], Ys).
+procedure test_told(Stream(Here_ev)?, Stream(Event)).
+test_told(Xs, Ys?) :- places(Xs?, carol, is_operated, here(at(place(u, 750, 0, 100)), [], [], 1, 1, none, []), Ys, Os), test_sent(Os?).
+procedure test_sent(Stream(NetMsg(Talk))?).
+test_sent([]).
+test_sent([_|Os]) :- test_sent(Os?).

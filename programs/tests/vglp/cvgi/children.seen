@@ -43,5 +43,6 @@ sounds(alice)
 committed(bob, digital_children_3_case_1(well, bob, alice))
 sounds(bob)
 committed(alice, digital_children_3_case_1(bye, alice, bob))
+shown_in('Sent', ['Message alice bye bob at 1', 'Message alice hello bob at 1'])
 sounds(alice)
 → suspended
