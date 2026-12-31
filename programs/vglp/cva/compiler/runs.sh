@@ -1,0 +1,23 @@
+#!/bin/sh
+# runs.sh [OUT] --- the random runs of cvgi_run.py for the review of the IVMAT paper, each repeated by its command and its seed.
+# The input of a scenario is a printed contract: programs/tests/vglp/cvgi/NAME.cvgi, or, where there is none, what cvgi.glp prints of NAME.term there, which it keeps as NAME.out beside the traces.  It takes three sets of runs: with each phone on; with phones that go off and one that stops; and with the planted fault, that no two acts conflict, which the runs must find.
+# A line for each set: the set, the start of the sha256 of the input, that of the trace, and what cvgi_run.py says of the runs.  The trace has each transition of each run, in turn.  With OUT the traces and the inputs are kept in that directory, as NAME.SET.trace.
+# programs/tests/vglp/cvgi/runs.lines has the lines that it printed, and it ends with exit 1 if it prints others.  RUNS=K takes K runs of each set, and compares nothing.
+D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); C="$R/programs/tests/vglp/cvgi"
+W=$(mktemp -d "${TMPDIR:-/tmp}/runs.XXXXXX"); trap 'rm -r "$W"' EXIT
+O=${1:-$W/traces}; mkdir -p "$O"
+sum256() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -c 1-16; }
+contract() { { echo "load ../programs/vglp/cva/compiler/cvgi.glp"; echo ":limit 2000000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$C/$1.term")" "$(sed -n 2p "$C/$1.term")"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) 2>&1 | sed -n "s/^GLP> //; /^[a-z_]*(/p; /^→/p" > "$O/$1.out"; }
+# runs FILE SCENARIO SET K OPTION ...
+runs() {
+  f=$1; n=$2; s=$3; k=$4; shift 4
+  if [ -f "$C/$f.cvgi" ]; then i="$C/$f.cvgi"; set -- "$i" "$n" "$@"; else i="$O/$f.out"; set -- --term "$C/$f.term" "$i" "$n" "$@"; fi
+  python3 "$D/cvgi_run.py" --runs "${RUNS:-$k}" --seed 1 --show "$@" > "$O/$n.$s.trace" 2>&1
+  echo "$n $s: input $(sum256 < "$i"), trace $(sum256 < "$O/$n.$s.trace"), $(tail -1 "$O/$n.$s.trace")" > "$W/$n.$s.line"
+}
+for f in tell way minutes trio; do contract "$f" & done; wait
+for fn in friendship:friends friendship:three no_guard:no_guard hosts:hosts coins:coins tell:tell way:way minutes:minutes trio:trio; do
+  f=${fn%:*}; n=${fn#*:}; { runs "$f" "$n" on 10; runs "$f" "$n" off 10 --off --stop; runs "$f" "$n" planted 5 --planted; } &
+done; wait
+cat "$W"/*.line | LC_ALL=C sort > "$W/lines"; cat "$W/lines"
+[ -n "$RUNS" ] || diff "$C/runs.lines" "$W/lines" > /dev/null || { echo "FAIL: other lines than runs.lines" >&2; exit 1; }
