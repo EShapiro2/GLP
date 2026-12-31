@@ -27,14 +27,14 @@ import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 /// An agent that renders to its person itself: it calls send_to_user/1, an
 /// OS-privileged predicate, and its compilation is refused a certificate.
 const String _privileged = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, Out?), ch(_, [])) :- Out = [], send_to_user([hello]).
 ''';
 
 /// The agent tells its person `went` when its person says `go`, on the
 /// person channel.
 const String _echo = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, Out?), ch(_, [])) :- echo(In?, Out).
 
 procedure echo(Stream(Constant)?, Stream(Constant)).

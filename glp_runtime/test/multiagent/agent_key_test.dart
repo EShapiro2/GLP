@@ -13,7 +13,7 @@ import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:test/test.dart';
 
 const _program = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])).
 ''';
 

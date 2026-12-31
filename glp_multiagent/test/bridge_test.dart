@@ -616,13 +616,13 @@ Saids     ::= [Said | Saids].
 Selected  ::= [Constant | Saids].
 
 exported procedure agent(Channel(Selected, Stream(Constant))?,
-    Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+    Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch([E | Gs], []), ch(N, [])) :- start(E?, Gs?, N?).
 
-procedure start(Constant?, Saids?, Stream(NetMsg(Constant))?).
+procedure start(Constant?, Saids?, Stream(NetIn(Constant))?).
 start(chat_init, Gs, N) :- chat_init(bob, Gs?, N?).
 
-procedure chat_init(Constant?, Saids?, Stream(NetMsg(Constant))?).
+procedure chat_init(Constant?, Saids?, Stream(NetIn(Constant))?).
 chat_init(_, Us, _) :-
     grants(Us?, Gs),
     chat # chat(bob, Out, Asks),
@@ -1448,7 +1448,7 @@ imported procedure asker#ask(Peer?, Stream(YesNo), Stream(Ask(Question))).
 imported procedure asker#dispatch(Stream(Ask(Question))?,
     PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Draw(Drawn)))).
 
-exported procedure ask_init(Constant?, PersonIn(Drawn)?, Stream(NetMsg(Constant))?).
+exported procedure ask_init(Constant?, PersonIn(Drawn)?, Stream(NetIn(Constant))?).
 ask_init(_, Gs, _) :-
     asker # ask(bob, $answers, Asks),
     asker # dispatch(Asks?, ch(Gs?, Ds), _),
@@ -1456,10 +1456,10 @@ ask_init(_, Gs, _) :-
 
 Selected ::= [Constant | PersonIn(Drawn)].
 
-exported procedure agent(Channel(Selected, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Selected, Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch([E | Gs], []), ch(N, [])) :- start(E?, Gs?, N?).
 
-procedure start(Constant?, PersonIn(Drawn)?, Stream(NetMsg(Constant))?).
+procedure start(Constant?, PersonIn(Drawn)?, Stream(NetIn(Constant))?).
 start(ask_init, Gs, N) :- ask_init(bob, Gs?, N?).
 
 procedure read(Stream(YesNo)?).

@@ -37,7 +37,7 @@ const String _v1 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -52,7 +52,7 @@ const String _v2 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -69,7 +69,7 @@ Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 State ::= none ; gone.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, State?).
@@ -85,7 +85,7 @@ const String _v4 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant) ; more.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -102,7 +102,7 @@ Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 State ::= none ; gone.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, State?).
@@ -119,7 +119,7 @@ const String _t3 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant) ; more.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -135,7 +135,7 @@ const String _l1 = r'''
 Act ::= read ; refresh.
 Shown ::= note(String).
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, one).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -154,7 +154,7 @@ Act ::= read ; refresh.
 Shown ::= note(String).
 Mark ::= one ; two.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, one).
 
 procedure serve(Stream(Act)?, Mark?).

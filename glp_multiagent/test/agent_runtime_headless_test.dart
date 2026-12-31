@@ -41,17 +41,17 @@ GnIn  ::= call(Key) ; answer.
 GnOut ::= answered(Constant) ; called(Key).
 GnMsg ::= ask(Constant?).
 
-exported procedure agent(Channel(Stream(GnIn), Stream(GnOut))?, Channel(Stream(NetMsg(GnMsg)), Stream(NetMsg(GnMsg)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
+exported procedure agent(Channel(Stream(GnIn), Stream(GnOut))?, Channel(Stream(NetIn(GnMsg)), Stream(NetMsg(GnMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
 
-procedure start(Stream(GnIn)?, Stream(NetMsg(GnMsg))?).
-start([call(Callee) | _], _) :- ground(Callee?) |
-    send_to_net([msg(Callee?, ask(Answer))]),
+procedure start(Stream(GnIn)?, Stream(NetIn(GnMsg))?, Stream(NetMsg(GnMsg))).
+start([call(Callee) | _], _, [msg(Callee?, ask(Answer))]) :- ground(Callee?) |
     answered(Answer?).
-start([answer | _], [msg(Me, ask(A?)) | _]) :-
+start([answer | In], [pending_link(_, _) | N], Out?) :- start([answer | In?], N?, Out).
+start([answer | _], [msg(Me, ask(A?)) | _], []) :-
     send_to_user([called(Me?)]),
     answer(A).
-start([], _).
+start([], _, []).
 
 procedure answered(Constant?).
 answered(forty_two) :- send_to_user([answered(forty_two)]).

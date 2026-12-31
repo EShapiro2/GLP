@@ -32,7 +32,7 @@ const _program = '''
 RwMsg ::= poke.
 RwNote ::= note(Reach, PeerAddress).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(RwMsg)), Stream(NetMsg(RwMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(RwMsg)), Stream(NetMsg(RwMsg)))?).
 agent(ch(In, []), ch(_, [])) :- start(In?).
 
 procedure start(Stream(Constant)?).

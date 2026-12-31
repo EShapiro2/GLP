@@ -44,7 +44,7 @@ boot :-
     agent(ch(_?, _), ch(_?, _))@bob,
     agent(ch(_?, _), ch(_?, _))@charlie.
 ''', '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])).
 ''');
 
@@ -73,7 +73,7 @@ boot :-
 ''', '''
 KeyReport ::= self(Key).
 
-exported procedure agent(Channel(Stream(Constant), Stream(KeyReport))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(KeyReport))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, [self(K?)]), ch(_, [])) :- self_key(K).
 ''');
 

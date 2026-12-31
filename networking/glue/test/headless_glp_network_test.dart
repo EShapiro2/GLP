@@ -501,17 +501,17 @@ PlayIn  ::= call(Key) ; answer.
 PlayOut ::= answered(Constant) ; called(Key).
 PlayMsg ::= ask(Constant?).
 
-exported procedure agent(Channel(Stream(PlayIn), Stream(PlayOut))?, Channel(Stream(NetMsg(PlayMsg)), Stream(NetMsg(PlayMsg)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
+exported procedure agent(Channel(Stream(PlayIn), Stream(PlayOut))?, Channel(Stream(NetIn(PlayMsg)), Stream(NetMsg(PlayMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
 
-procedure start(Stream(PlayIn)?, Stream(NetMsg(PlayMsg))?).
-start([call(Callee) | _], _) :- ground(Callee?) |
-    send_to_net([msg(Callee?, ask(Answer))]),
+procedure start(Stream(PlayIn)?, Stream(NetIn(PlayMsg))?, Stream(NetMsg(PlayMsg))).
+start([call(Callee) | _], _, [msg(Callee?, ask(Answer))]) :- ground(Callee?) |
     answered(Answer?).
-start([answer | _], [msg(Me, ask(A?)) | _]) :-
+start([answer | In], [pending_link(_, _) | N], Out?) :- start([answer | In?], N?, Out).
+start([answer | _], [msg(Me, ask(A?)) | _], []) :-
     send_to_user([called(Me?)]),
     answer(A).
-start([], _).
+start([], _, []).
 
 procedure answered(Constant?).
 answered(forty_two) :- send_to_user([answered(forty_two)]).
@@ -542,7 +542,7 @@ answer(forty_two).
         ..writeAsStringSync('''
 Shown ::= running(App) ; installed(App).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- self_app(R, I), send_to_user([running(R?), installed(I?)]).
 ''');
       final layer = HeadlessGrassrootsNetwork(
