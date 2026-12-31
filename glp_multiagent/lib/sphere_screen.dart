@@ -14,8 +14,11 @@
 /// 2026-12-31 07:43 UTC).
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
+import 'message_picture.dart';
 import 'phone_clock.dart' show dayTimeOf, dayTimeText;
 import 'sphere_host.dart';
 import 'ui_runtime/term.dart';
@@ -404,6 +407,12 @@ class _Question extends StatelessWidget {
   Widget build(BuildContext context) => _Asks(children: [
         Text(sentence(view, question.words),
             style: Theme.of(context).textTheme.titleMedium),
+        for (final w in question.words)
+          if (w.value case final v?)
+            if (pictureOf(textOf(v)) case final p?)
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: MessagePicture(p, label: view.word('picture'))),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(
@@ -678,6 +687,9 @@ class _Bottom extends StatefulWidget {
 class _BottomState extends State<_Bottom> {
   final _text = TextEditingController();
 
+  /// The picture that goes with the message.
+  Uint8List? _picture;
+
   @override
   void dispose() {
     _text.dispose();
@@ -707,8 +719,19 @@ class _BottomState extends State<_Bottom> {
           onChanged: (_) => setState(() {}),
         );
     Widget act() => FilledButton(
-        onPressed: free && _text.text.trim().isNotEmpty ? _send : null,
+        onPressed:
+            free && (_picture != null || _text.text.trim().isNotEmpty)
+                ? _send
+                : null,
         child: Text(b.title));
+    final picture = typed?.type == 'message'
+        ? PictureButton(
+            word: widget.view.word,
+            pick: widget.view.pickPicture,
+            onPicture: (p) {
+              if (mounted) setState(() => _picture = p);
+            })
+        : null;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
@@ -719,15 +742,27 @@ class _BottomState extends State<_Bottom> {
                       besides: widget.besides)
                   : null,
               child: Text(b.title))
-          // With large letters the button stands below the field.
-          : large
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [field(), const SizedBox(height: 8), act()])
-              : Row(children: [
-                  Expanded(child: field()),
-                  const SizedBox(width: 8),
-                  act(),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                  if (_picture case final p?)
+                    _Attached(widget.view, p,
+                        onRemove: () => setState(() => _picture = null)),
+                  // With large letters the button stands below the field.
+                  if (large) ...[
+                    field(),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      if (picture != null) picture,
+                      Expanded(child: act()),
+                    ]),
+                  ] else
+                    Row(children: [
+                      if (picture != null) picture,
+                      Expanded(child: field()),
+                      const SizedBox(width: 8),
+                      act(),
+                    ]),
                 ]),
     );
   }
@@ -735,10 +770,36 @@ class _BottomState extends State<_Bottom> {
   Future<void> _send() async {
     final b = await _pick(context, widget.view, widget.ways, widget.besides);
     if (b == null) return;
-    final v = _fieldValue(b.fields.single, _text.text)!;
+    final p = _picture;
+    final v = p == null
+        ? _fieldValue(b.fields.single, _text.text)!
+        : GAtom(messageWith(p, _text.text.trim()));
     _text.clear();
+    if (mounted) setState(() => _picture = null);
     widget.view.press(b, [v]);
   }
+}
+
+/// The picture that goes with a message before it is sent, and a button that
+/// takes it out.
+class _Attached extends StatelessWidget {
+  final SphereView view;
+  final Uint8List jpeg;
+  final VoidCallback onRemove;
+  const _Attached(this.view, this.jpeg, {required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          MessagePicture(jpeg, label: view.word('picture'), height: 96),
+          IconButton(
+              key: const Key('no picture'),
+              tooltip: view.word('cancel'),
+              icon: const Icon(Icons.close),
+              onPressed: onRemove),
+        ]),
+      );
 }
 
 /// The one field of [b] where it is a text that the person types: a new name
@@ -961,8 +1022,16 @@ class _Bubble extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: colours.primary)),
-          Text(message.text,
-              style: TextStyle(color: mine ? colours.onPrimary : null)),
+          if (pictureOf(message.text) case final p?)
+            MessagePicture(p, label: view.word('picture')),
+          if (pictureOf(message.text) == null)
+            Text(lineOf(message.text),
+                style: TextStyle(color: mine ? colours.onPrimary : null))
+          else if (wordsOf(message.text) case final t when t.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(t,
+                    style: TextStyle(color: mine ? colours.onPrimary : null))),
         ]),
       ),
     );
@@ -1053,6 +1122,9 @@ class _FormState extends State<_Form> {
   late final List<String?> _picks = [
     for (final _ in widget.button.fields) null
   ];
+  late final List<Uint8List?> _pictures = [
+    for (final _ in widget.button.fields) null
+  ];
 
   @override
   void dispose() {
@@ -1085,6 +1157,9 @@ class _FormState extends State<_Form> {
     final f = widget.button.fields[i];
     if (_picked(f)) {
       return _picks[i] == null ? null : GAtom(_picks[i]!);
+    }
+    if (_pictures[i] case final p?) {
+      return GAtom(messageWith(p, _texts[i].text.trim()));
     }
     return _fieldValue(f, _texts[i].text);
   }
@@ -1135,7 +1210,17 @@ class _FormState extends State<_Form> {
                           borderRadius: BorderRadius.circular(12))),
                   onChanged: (_) => setState(() {}),
                 ),
+                if (_pictures[i] case final p?)
+                  _Attached(widget.view, p,
+                      onRemove: () => setState(() => _pictures[i] = null)),
                 Wrap(spacing: 4, children: [
+                  if (f.type == 'message')
+                    PictureButton(
+                        word: widget.view.word,
+                        pick: widget.view.pickPicture,
+                        onPicture: (p) {
+                          if (mounted) setState(() => _pictures[i] = p);
+                        }),
                   for (final t in _things(f))
                     ActionChip(
                         label: Text(t),
