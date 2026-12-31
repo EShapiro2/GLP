@@ -391,6 +391,8 @@ RULES = [
     ('Agora', 'logic-pragmas.txt', " Withdraw wanted: Carol may withdraw her post of Wish in Alice's Mart, provided Carol has posted Wish to Mart and Carol is a member of the market Mart of Alice.", ''),
     ('Agora', 'logic-pragmas.txt', " Withdraw own wanted: Alice may withdraw her post of Wish in Alice's Mart.", ''),
     ('Agora', 'logic-pragmas.txt', " Withdraw delivered wanted: Alice ends Bob's sight of Carol's withdrawn post of Wish in Mart, provided Alice does not see Carol's post of Wish on the wall of Mart.", ''),
+    # and Withdraw own, which lacked the conditions of Withdraw: a member who is no keeper withdrew by it only their own copy of their post (ChatGPT, pull request 363 of the audit, 2026-12-31 09:13 UTC)
+    ('Agora', 'logic-pragmas.txt', " Withdraw own: Alice may withdraw her post of Item in Alice's Mart.", ''),
     ('Agora', 'logic-pragmas.txt', 'Item and Thing items, Wish something wanted,', 'Item an item or something wanted, Thing an item, Wish something wanted,'),
     ('Agora', 'logic-pragmas.txt', 'Carol may not post Item or Wish to Mart again.', 'Carol may not post Item to Mart again.'),
     # The Calculus prints Deliver proposal of DAO:3, 'Alice has Bob as a member of Delos', so Agora has the words 'the market' (Calculus T32, 2026-12-29)
@@ -1054,7 +1056,7 @@ IFP_RULES = {
     'Local Overlay': [('Pointing: the persons Alice points to.', 'Pointing: the persons Alice points to.\nShare location: Alice [Share] [Stop sharing]')],     # clause 4 (GRH T5, 79b1f5a)
     'Auction': [('Bid: Bob [Bid]', 'Bid: Bob [Bid] <bid>')],     # no condition binds the bid (GRH T5, 2026-12-29)
         # an act renamed in a sphere (Maths #37's file 68, item 19)
-    'Agora': [('  Alice [Offer own] [Want own] <description>', None),     # Offer and Want have the keeper too (Calculus T33, 2026-12-31)
+    'Agora': [('  Alice [Withdraw own]', None), ('  Alice [Offer own] [Want own] <description>', None),     # Offer and Want have the keeper too (Calculus T33, 2026-12-31)
               ('Swap, Escrow: Alice [Swap item for coin] <issuer wanted> <amount wanted> [Swap item for bond] <issuer wanted> <maturity wanted> <amount wanted> [Swap items] <item wanted>',
                'Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <maturity wanted> <amount wanted> [Swap items] <item wanted>')],     # the same, 20:43 UTC
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
@@ -1183,6 +1185,9 @@ IMP_RULES = {
     'Directory': [("Listing: the directory verifies an email address by sending it a message with a link, which Alice opens.",
                    "Listing: once Alice asks Dora to verify an email address, Dora sends it a message with a link that has the code, and Dora receives the code from the address when the link is opened."),
                   (None, 'Given by the app: Code of Ask to verify, by new_code.'),
+                  # so that nobody has used a link that Dora gives (Maths #54, 2026-12-31 09:16 UTC, item 4)
+                  ("Listing, Lookup: Alice's app makes invitation links every so often, registers each with her rendezvous server (Rendezvous:2) and gives them to Dora; Dora keeps a buffer of unexpired ones, at least one, and asks Alice's app for more by how often Alice is looked up, two when one is taken, and so on; a link given to Dora expires a day after it is made, so Alice's app renews them daily while it runs, and a lookup finds none when it has been off longer.",
+                   "Listing, Lookup: Alice's app makes invitation links every so often, registers each with her rendezvous server (Rendezvous:2) and gives them to Dora and to nobody else; Dora keeps a buffer of unexpired ones, at least one, and asks Alice's app for more by how often Alice is looked up, two when one is taken, and so on; a link given to Dora expires a day after it is made, so Alice's app renews them daily while it runs, and a lookup finds none when it has been off longer."),
                   (None, 'Lookup: Dora holds Link expired once the clock of her machine is after the expiry that Link names.'),     # as Use link of Rendezvous
                   (None, 'Kept by the phone: d has received the code c from e.')],
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',

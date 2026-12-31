@@ -9,7 +9,6 @@ Join: Alice [Join]
   Bob: Alice invites you to her market.
 Posting: Carol [Offer] [Want] <description>
 Withdraw: Carol [Withdraw]
-  Alice [Withdraw own]
 Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <amount wanted> <maturity wanted> [Swap items] <item wanted>
   Bob: Alice asks to swap an item with you.
   Alice [Deposit item] <condition>

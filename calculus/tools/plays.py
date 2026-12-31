@@ -237,7 +237,21 @@ def main():
         ok = got == want
         bad += not ok
         print('Digital Booking: Slot passed: %s: %s' % (what, 'FAULT: ' + (', '.join(got) or 'ready') if not ok else 'refused' if want else 'taken'))
-    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1 + len(WARDS) + 1 + 3, bad))
+    # a post is withdrawn from the wall of the keeper, and then from the wall of its poster (Agora:5): Bob, a member, and Alice, the keeper
+    for who, more in (('Bob', [('Deliver to poster', {'Carol': 'Bob'})]), ('Alice', [])):
+        p = Play('Digital Agora')
+        p.state.add(('knows', ('Alice', 'Bob')))
+        for s in [('Open', {}), ('Join', {}), ('Make', {'Alice': who}), ('Offer', {'Carol': who})] + more:
+            p.take(*s)
+        got = p.fails(p.act('Withdraw'), {'Alice': 'Bob', 'Carol': who})      # from Bob's wall first
+        p.take('Withdraw', {'Carol': who})
+        if more:
+            p.take('Withdraw delivered', {'Carol': who, 'Bob': who})
+        left = [q for q, b in p.state if q in ('item_post', 'delivered_post')]
+        ok = bool(got) and not left
+        bad += not ok
+        print('Digital Agora: Withdraw: a post of %s: %s' % (who, 'gone from each wall' if ok else 'FAULT: ' + (', '.join(left) or 'ready')))
+    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1 + len(WARDS) + 1 + 3 + 2, bad))
     return 1 if bad else 0
 
 

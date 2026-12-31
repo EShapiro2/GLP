@@ -4489,8 +4489,13 @@ def untakable(w, n, acts):
     marks_of), which no agent is at once (GnW: a person or a ward).  A name is required a person where the act
     requires person(X), or where X decides it and the act's own contract declares X a person.  Such an act no agent
     can take: it is in none of sasx/, flat/, gx/ (main), and toglp.py has none to leave out of the term.  Where no act
-    gives a person (marks_given), a name is required a person only where the act requires person(X)."""
+    gives a person (marks_given), a name is required a person only where the act requires person(X).  Nor can an agent
+    take an act that requires a fact and its absence."""
     out = {}
+    for e in acts:      # a fact and its absence (ChatGPT, pull request 363 of the audit, 2026-12-31 09:13 UTC)
+        for l in e['body']:
+            if l[0] and any(not m[0] and m[1] == l[1] and len(m[2]) == len(l[2]) and all(x in ('_', y) for x, y in zip(l[2], m[2])) for m in e['body']):
+                out[(e['label'], e['name'])] = 'it requires %s(%s) and its absence' % (l[1], ','.join(l[2]))
     given = marks_given(acts)
     for e in acts if given else []:
         req = {(l[1], l[2][0]) for l in e['body'] if not l[0] and len(l[2]) == 1}

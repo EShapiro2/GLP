@@ -1,7 +1,7 @@
 Directory
 Implementation pragmas.
 Listing: once Alice asks Dora to verify an email address, Dora sends it a message with a link that has the code, and Dora receives the code from the address when the link is opened.
-Listing, Lookup: Alice's app makes invitation links every so often, registers each with her rendezvous server (Rendezvous:2) and gives them to Dora; Dora keeps a buffer of unexpired ones, at least one, and asks Alice's app for more by how often Alice is looked up, two when one is taken, and so on; a link given to Dora expires a day after it is made, so Alice's app renews them daily while it runs, and a lookup finds none when it has been off longer.
+Listing, Lookup: Alice's app makes invitation links every so often, registers each with her rendezvous server (Rendezvous:2) and gives them to Dora and to nobody else; Dora keeps a buffer of unexpired ones, at least one, and asks Alice's app for more by how often Alice is looked up, two when one is taken, and so on; a link given to Dora expires a day after it is made, so Alice's app renews them daily while it runs, and a lookup finds none when it has been off longer.
 Lookup: the directory's page is at <address>/directory; a person shown there is shown by name where they gave one and by email address otherwise, and a click on one is a lookup.
 Lookup: the link is given as its web address, which opens the Grassroots App, which redeems it (Rendezvous:3).
 Given by the app: Code of Ask to verify, by new_code.
