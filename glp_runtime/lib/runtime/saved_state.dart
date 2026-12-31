@@ -532,7 +532,7 @@ class StateWriter {
         out.u8(1);
         out.bytes(_artefactBytes(m));
       } else {
-        if (m.declaredTypes != null || m.directory != null) {
+        if (m.hasDeclaredTypes || m.directory != null) {
           throw StateError('module ${m.name} was compiled by the engine and is '
               'not the agent\'s program; its declared types have no saved form');
         }
