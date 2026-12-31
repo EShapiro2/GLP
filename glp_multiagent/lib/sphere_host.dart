@@ -235,7 +235,16 @@ class SphereView extends ChangeNotifier {
 
   /// Hands an act of the person to the agent.
   final Future<void> Function(GTerm act) send;
-  SphereView({required this.me, required this.send});
+
+  /// The sphere's own file, whose words the app shows.
+  final SphereFile sphere;
+  SphereView(
+      {required this.me,
+      required this.send,
+      this.sphere = const SphereFile()});
+
+  /// A word of the app itself, by its key.
+  String word(String key) => sphere.word(key);
 
   /// What the person reads for an agent, by its key: its name, or, where the
   /// name is of the agent's card, the name with the first digits of the key.
@@ -303,7 +312,7 @@ class SphereView extends ChangeNotifier {
         placeOpen = textOf(p) == 'open';
         _answered();
       case GStruct(functor: 'no_value', args: [_, final x]):
-        notice = 'There is no value for ${textOf(x)} now.';
+        notice = word('no value').replaceFirst('...', textOf(x));
         _answered();
       case final GStruct s when s.functor == 'screens' && s.args.length == 1:
         if (s.args.single case final GStruct screen) {
@@ -379,7 +388,7 @@ class SphereView extends ChangeNotifier {
   /// or the first digits of its key.
   String show(GTerm v) {
     final t = textOf(v);
-    if (t == me) return 'you';
+    if (t == me) return word('you');
     final n = names[t] ?? screen?.names[t];
     if (n != null && n.isNotEmpty) return n;
     return digits(t);
@@ -420,9 +429,12 @@ class SphereView extends ChangeNotifier {
 }
 
 /// Connects [view] to the program of [host].
-SphereView sphereView(SuperAppHost host) {
+SphereView sphereView(SuperAppHost host,
+    [SphereFile sphere = const SphereFile()]) {
   final view = SphereView(
-      me: host.key, send: (act) => host.act(runtimeTermOf(act)));
+      me: host.key,
+      send: (act) => host.act(runtimeTermOf(act)),
+      sphere: sphere);
   final told = host.onUserOutput;
   host.onUserOutput = (term) {
     told?.call(term);
@@ -438,24 +450,44 @@ typedef SphereTab = ({String name, String icon});
 /// the icon, the tabs in their order, `Tabs: Children 🧒, Friends 🤝`, and on
 /// which tab a button stands that no person or thing on the screen leads to,
 /// `On Groups: Create, Child create`; and the agent, not a person, that a new
-/// phone may be of, `New phone: child`.  The program reads the contracts there
+/// phone may be of, `New phone: child`.  Its lines `Before: ...` are what the
+/// holder of such a phone reads before the agent is created, `Menu: ...` names
+/// the buttons that stand behind the menu of a page, and `Word yes: yes` gives
+/// a word of the app itself in the language of the community.  The program reads the contracts there
 /// (programs/vglp/cva/platform/sphere.sh).
 class SphereFile {
   final String name, icon;
   final List<SphereTab> tabs;
   final Map<String, List<String>> on;
   final String? newPhone;
+  final List<String> before;
+  final Set<String> menu;
+  final Map<String, String> words;
   const SphereFile(
-      {this.name = '',
+      {this.before = const [],
+      this.menu = const {},
+      this.words = const {},
+      this.name = '',
       this.icon = '',
       this.tabs = const [],
       this.on = const {},
       this.newPhone});
 
+  /// The words that are not their own key.
+  static const _words = {
+    'nobody': 'Nobody is near yet.',
+    'new': 'Something new',
+    'no value': 'There is no value for ... now.',
+  };
+
+  /// A word of the app itself, by its key, in the language of the sphere.
+  String word(String key) => words[key] ?? _words[key] ?? key;
+
   factory SphereFile.parse(String text) {
     var name = '', icon = '';
     var tabs = <SphereTab>[];
-    final on = <String, List<String>>{};
+    final on = <String, List<String>>{}, words = <String, String>{};
+    final before = <String>[], menu = <String>{};
     String? newPhone;
     for (final line in text.split('\n')) {
       final colon = line.indexOf(':');
@@ -480,12 +512,25 @@ class SphereFile {
         ];
       } else if (key == 'New phone') {
         newPhone = value;
+      } else if (key == 'Before') {
+        before.add(value);
+      } else if (key == 'Menu') {
+        menu.addAll(parts);
+      } else if (key.startsWith('Word ')) {
+        if (value.isNotEmpty) words[key.substring(5).trim()] = value;
       } else if (key.startsWith('On ')) {
         on[key.substring(3)] = parts;
       }
     }
     return SphereFile(
-        name: name, icon: icon, tabs: tabs, on: on, newPhone: newPhone);
+        name: name,
+        icon: icon,
+        tabs: tabs,
+        on: on,
+        newPhone: newPhone,
+        before: before,
+        menu: menu,
+        words: words);
   }
 
   /// The tab on which a button of the title [title] stands, or none.
