@@ -6,7 +6,7 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 
 - Two Android phones, A and B; a third, C, for a child, if there is one.
 - On each, open https://github.com/EShapiro2/GLP/releases/tag/sphere-childhood, download the .apk with the largest number, and open it.  Android asks to allow the install from the browser.
-- If a phone has an earlier file, delete the app first, on every phone of the trial.  Android refuses to put a file of 31 December, 11:00 UTC or later, over an earlier one, since the key that signs the files is new.
+- If a phone has an earlier file, delete the app first, on every phone of the trial.  Android refuses to put childhood-20.apk or later over an earlier file, since the key that signs the files is new.
 - All phones have the same file, and use it within a day or two of its build: a phone's clock in the app starts at the build.
 - Bluetooth on.  Wi-Fi may be on or off; say which.  Keep the phones within a few metres, and the app on the screen.
 - At its first opening the app asks for nearby devices (Bluetooth) and notifications, and up to Android 11 for the location, which Bluetooth needs there.  Allow each.
