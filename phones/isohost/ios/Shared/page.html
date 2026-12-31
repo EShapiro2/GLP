@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width"><title>bundled</title></head>
+<body style="font:20px sans-serif;background:#dff"><h3>Bundled page</h3><p id="s">script has not run</p>
+<button id="b" style="font-size:28px;padding:30px;width:90%">Tap me</button>
+<p><a id="l" href="https://example.com/">example.com</a></p>
+<script>
+function send(x){ if(window.Iso) Iso.post(x); else if(window.webkit) webkit.messageHandlers.iso.postMessage(x); }
+document.cookie="iso=fromthepage; max-age=86400";
+document.getElementById('s').textContent='script ran: '+(6*7);
+document.getElementById('b').addEventListener('click',function(e){ send('tap trusted='+e.isTrusted); });
+send('script ran '+(6*7)+' cookie='+document.cookie);
+</script></body></html>

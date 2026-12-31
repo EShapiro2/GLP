@@ -1,0 +1,31 @@
+import ExtensionFoundation
+import ExtensionKit
+import SwiftUI
+import WebKit
+
+/// The web view's process: IsoHost's own UI extension.
+@MainActor final class Side: NSObject, WebSide {
+  static let it = Side(); var host: HostSide?; var held = [String](); var link: NSXPCConnection?
+  lazy var web = Web(say: { self.say($0) }, tap: { self.host?.tap($0) })
+  func say(_ t: String) { if let host { host.say(t) } else { held.append(t) } }
+  nonisolated func accept(_ c: NSXPCConnection) -> Bool {
+    nonisolated(unsafe) let c = c
+    c.exportedInterface = NSXPCInterface(with: WebSide.self); c.exportedObject = self; c.remoteObjectInterface = NSXPCInterface(with: HostSide.self); c.resume()
+    DispatchQueue.main.async { self.link = c; self.host = c.remoteObjectProxy as? HostSide; self.held.forEach { self.host?.say($0) }; self.held = [] }
+    return true
+  }
+  nonisolated func begin(pid: Int32, file: String, dir: String, service: String, group: String, address: UInt64) {
+    DispatchQueue.main.async {
+      self.say("I3 the extension's pid \(getpid()), the host's \(pid), own container \(NSHomeDirectory())")
+      probe(pid: pid, file: file, dir: dir, service: service, group: group, address: address) { self.say($0) }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 14) { self.say("I2 loads https://example.com"); self.web.view.load(URLRequest(url: URL(string: "https://example.com/")!)) }
+    }
+  }
+}
+
+@main struct WebExtension: AppExtension {
+  @AppExtensionPoint.Bind var boundExtensionPoint: AppExtensionPoint { AppExtensionPoint.Identifier(host: "co.bachar.isohost", name: "web") }
+  var configuration: AppExtensionSceneConfiguration {
+    AppExtensionSceneConfiguration(PrimitiveAppExtensionScene(id: "web") { Shown(view: Side.it.web.view) } onConnection: { Side.it.accept($0) })
+  }
+}
