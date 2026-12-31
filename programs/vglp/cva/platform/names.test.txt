@@ -2,7 +2,7 @@
 %% --- Goals on the cards of the agents, sphere.glp.txt, for test.sh, with the program of names.term ---
 %% The phone of carol, which has the card of wendy, a ward, number 5.  Gu: the wards of carol.
 procedure test_carol(Keys_s?, Carding).
-test_carol(Gu, carding(carol, is_person, [], [], none, [], [card_of(wendy, '00', 'Wendy', 5, of_ward, [], [])], Gu?, [], [])).
+test_carol(Gu, carding(carol, is_person, [], [], none, [], [card_of(wendy, '00', 'Wendy', 5, of_ward, [])], Gu?, [], [])).
 %% The phone sends bob, in turn, the messages As, each an attempt or a commit, of the act by which alice, bob and wendy know each other.  Tos: to whom it sends the card.
 Test_as ::= [] ; [Sent_as | Test_as].
 exported procedure test_goes(Test_as?, Keys_s?, Keys_s).
@@ -24,9 +24,9 @@ test_answers(Es?) :- nets_carded([msg(bob, protocol(yes(e(bob, 1, 1), names_3(al
 procedure test_nets(Nets?).
 test_nets([]).
 test_nets([_|Ns]) :- test_nets(Ns?).
-%% After the messages As, a card that K signed comes, that of wendy with the name 'Wen' and the number N.  Ks: the names that the person has then.  Tos: to whom the card goes on.
+%% After the messages As, a card that K signed comes, that of wendy with the name 'Wen' and the number N.  Ks: the names that the person has then.  Tos: to whom the phone sends the card with a commit to bob after that.
 exported procedure test_comes(Test_as?, Key?, Integer?, Known_ass, Keys_s).
-test_comes(As, K, N, Ks?, Tos?) :- test_sends(As?, Es), test_carol([wendy], S), test_after(Es?, S?, S1), card_came(signed(K?, 'h', card(wendy, 'Wen', N?, of_ward)), '01', S1?, S2, Ps, []), test_tos(Ps?, Tos), names_told(S2?, _, Ls, []), test_told(Ls?, [], Ks).
+test_comes(As, K, N, Ks?, Tos?) :- test_sends(As?, Es), test_carol([wendy], S), test_after(Es?, S?, S1), card_came(signed(K?, 'h', card(wendy, 'Wen', N?, of_ward)), '01', S1?, S2), names_told(S2?, S3, Ls, []), test_told(Ls?, [], Ks), test_sends([commit], Fs), cards(Fs?, S3?, Ps, Ns, L2), test_tos(Ps?, Tos), test_tos(Ns?, _), test_told(L2?, [], _).
 %% The state after the messages.
 procedure test_after(Stream(Card_ev)?, Carding?, Carding).
 test_after([], S, S?).

@@ -286,11 +286,11 @@ peer_with(no, Q, Ks, [Q?|Ks?]) :- ground(Q?) | declare(peer(Q?)).
 %% --- The cards ---------------------------------------------------------------
 %% The card of an agent is card(K, Name, N, W), which the agent signed: its key, its public name by the line "Card" of the implementation pragmas, a number, the largest of its latest card, and whether it is a ward.
 %% A person's phone sends its card to the phones that it meets, and each phone to the other agents of each act that the agent takes.  With the attempt and the commit of an act that names another agent the phone sends the card that it has of that agent; with an attempt that of a ward only if the person is a guardian of the ward.
-%% A new card goes to the agents of these acts at once, and to a phone that was only near when the two meet again.
+%% A new card of the person goes to the other agents of its acts at once, and to a phone that was only near when the two meet again.
 Whose        ::= of_person ; of_ward.
 May_card     ::= none ; has(SignedTerm, Constant, Integer, Whose).
-%% The card of the agent K, the agents to which the phone sent it with a commit, and those that got it with an attempt.  Only the first get a new one, since the act of an attempt may not be taken.
-Card_of      ::= card_of(Key, SignedTerm, Constant, Integer, Whose, Keys_s, Keys_s).
+%% The card of the agent K, and the agents to which the phone sent it.
+Card_of      ::= card_of(Key, SignedTerm, Constant, Integer, Whose, Keys_s).
 Cards_of     ::= [] ; [Card_of | Cards_of].
 Sent_as      ::= attempt ; commit.
 Card_ev      ::= meets(Key) ; parts(Key) ; came(SignedTerm) ; card(Constant) ; names(Known_ass) ; sends(Key, Sent_as, Act) ; takes(Act) ; guards(Keys_s).
@@ -343,7 +343,7 @@ cards([takes(G)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), Ps?, Ns?, L
     parties_but(G?, Me?, Ys), keys_of(Ys?, Ks), card_due(Ks?, C?, Mt?, Du?, C1, M1, D1, Ps, Ps1?), cards(Es?, carding(Me?, Kd?, Ne?, M1?, C1?, D1?, Cs?, Gu?, Nm?, To?), Ps1, Ns, Ls).
 cards([sends(Q, A, G)|Es], carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), Ps?, Ns?, Ls?) :- ground(Gu?) |
     named_act(G?, Ws), cards_with(Cs?, Q?, A?, Ws?, Gu?, C1, Ps, Ps1?), cards(Es?, carding(Me?, Kd?, Ne?, Mt?, C?, Du?, C1?, Gu?, Nm?, To?), Ps1, Ns, Ls).
-cards([came(P)|Es], S, Ps?, Ns?, Ls?) :- ground(P?) | signature(P?, Sg), card_came(Sg?, P?, S?, S1, Ps, Ps1?), names_told(S1?, S2, Ls, Ls1?), cards(Es?, S2?, Ps1, Ns, Ls1).
+cards([came(P)|Es], S, Ps?, Ns?, Ls?) :- ground(P?) | signature(P?, Sg), card_came(Sg?, P?, S?, S1), names_told(S1?, S2, Ls, Ls1?), cards(Es?, S2?, Ps, Ns, Ls1).
 
 procedure whose(Kind?, Whose).
 whose(is_person, of_person).
@@ -396,8 +396,8 @@ card_unless(no, K, C, Os?, O1) :- cards_each([K?], C?, Os, O1?).
 %% cards_with(Cs, Q, A, Ws, Gu, C1, Os, O1): the message with an act of the words Ws, an attempt or a commit, goes to Q, and with it each card of an agent that the act names and that Q has not got.
 procedure cards_with(Cards_of?, Key?, Sent_as?, Words?, Keys_s?, Cards_of, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
 cards_with([], _, _, _, _, [], Os?, Os).
-cards_with([card_of(K, P, N, T, W, Se, At)|Cs], Q, A, Ws, Gu, [card_of(K?, P?, N?, T?, W?, S1?, A1?)|C1?], Os?, O1) :- ground(K?), ground(P?), ground(W?), ground(Se?), ground(At?), ground(Q?), ground(A?), ground(Ws?), ground(Gu?) |
-    shows_key(Ws?, K?, B1), peer_there([K?|Se?], Q?, B2), peer_there(Gu?, K?, B3), may_go(W?, A?, B3?, B4), card_goes(B1?, B2?, B4?, B5), peer_there(At?, Q?, B6), card_goes_1(B5?, B6?, A?, Q?, P?, Se?, At?, S1, A1, Os, O2?), cards_with(Cs?, Q?, A?, Ws?, Gu?, C1, O2, O1?).
+cards_with([card_of(K, P, N, T, W, Se)|Cs], Q, A, Ws, Gu, [card_of(K?, P?, N?, T?, W?, S1?)|C1?], Os?, O1) :- ground(K?), ground(P?), ground(W?), ground(Se?), ground(Q?), ground(A?), ground(Ws?), ground(Gu?) |
+    shows_key(Ws?, K?, B1), peer_there([K?|Se?], Q?, B2), peer_there(Gu?, K?, B3), may_go(W?, A?, B3?, B4), card_goes(B1?, B2?, B4?, B5), card_goes_1(B5?, Q?, P?, Se?, S1, Os, O2?), cards_with(Cs?, Q?, A?, Ws?, Gu?, C1, O2, O1?).
 procedure shows_key(Words?, Key?, YesNo).
 shows_key([], _, no).
 shows_key([shown(V)|_], K, yes) :- V? =?= K? | true.
@@ -408,27 +408,23 @@ may_go(_, _, _, yes) :- otherwise | true.
 procedure card_goes(YesNo?, YesNo?, YesNo?, YesNo).
 card_goes(yes, no, yes, yes).
 card_goes(_, _, _, no) :- otherwise | true.
-%% card_goes_1(B, C, A, Q, P, Se, At, S1, A1, Os, O1): the card P goes to Q if B is yes, but not again if C is yes, as Q got it with an attempt.
-procedure card_goes_1(YesNo?, YesNo?, Sent_as?, Key?, SignedTerm?, Keys_s?, Keys_s?, Keys_s, Keys_s, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
-card_goes_1(no, _, _, _, _, Se, At, Se?, At?, Os?, Os).
-card_goes_1(yes, no, attempt, Q, P, Se, At, Se?, [Q?|At?], [msg(Q?, card(P?))|Os?], Os) :- string(Q?) | true.
-card_goes_1(yes, yes, attempt, _, _, Se, At, Se?, At?, Os?, Os).
-card_goes_1(yes, no, commit, Q, P, Se, At, [Q?|Se?], At?, [msg(Q?, card(P?))|Os?], Os) :- string(Q?) | true.
-card_goes_1(yes, yes, commit, Q, _, Se, At, [Q?|Se?], At?, Os?, Os).
-%% card_came(Sg, P, S, S1, Os, O1): the phone keeps the card P if the agent K that it names signed it and its number is larger than that of the one it has, and sends it to the agents to which it sent the one before with a commit.
-procedure card_came(Signature?, SignedTerm?, Carding?, Carding, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
-card_came(signed(S, _, card(K, Name, N, W)), P, carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), carding(Me?, Kd?, Ne?, Mt?, C?, Du?, C1?, Gu?, Nm?, To?), Os?, O1) :- S? =?= K?, K? =?\= Me?, ground(Me?), string(K?), string(Name?), integer(N?), string(W?) |
-    as_whose(W?, W1), card_kept(Cs?, card_of(K?, P?, Name?, N?, W1?, [], []), C1, Os, O1?).
-card_came(_, _, S, S?, Os?, Os) :- otherwise | true.
+procedure card_goes_1(YesNo?, Key?, SignedTerm?, Keys_s?, Keys_s, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
+card_goes_1(no, _, _, Se, Se?, Os?, Os).
+card_goes_1(yes, Q, P, Se, [Q?|Se?], [msg(Q?, card(P?))|Os?], Os) :- string(Q?) | true.
+%% card_came(Sg, P, S, S1): the phone keeps the card P if the agent K that it names signed it and its number is larger than that of the one it has.
+procedure card_came(Signature?, SignedTerm?, Carding?, Carding).
+card_came(signed(S, _, card(K, Name, N, W)), P, carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), carding(Me?, Kd?, Ne?, Mt?, C?, Du?, C1?, Gu?, Nm?, To?)) :- S? =?= K?, K? =?\= Me?, ground(Me?), string(K?), string(Name?), integer(N?), string(W?) |
+    as_whose(W?, W1), card_kept(Cs?, card_of(K?, P?, Name?, N?, W1?, []), C1).
+card_came(_, _, S, S?) :- otherwise | true.
 %% A card that does not say that its agent is a person is that of a ward.
 procedure as_whose(Constant?, Whose).
 as_whose(of_person, of_person).
 as_whose(W, of_ward) :- W? =?\= of_person | true.
-procedure card_kept(Cards_of?, Card_of?, Cards_of, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
-card_kept([], C, [C?], Os?, Os).
-card_kept([card_of(K, _, _, N0, _, Se, _)|Cs], card_of(Q, P, Name, N, W, _, _), [card_of(Q?, P?, Name?, N?, W?, Se?, [])|Cs?], Os?, O1) :- K? =?= Q?, N? > N0?, ground(P?), ground(Name?), integer(N?), ground(W?), ground(Se?) | cards_each(Se?, has(P?, Name?, N?, W?), Os, O1?).
-card_kept([card_of(K, P0, M0, N0, W0, Se, At)|Cs], card_of(Q, _, _, N, _, _, _), [card_of(K?, P0?, M0?, N0?, W0?, Se?, At?)|Cs?], Os?, Os) :- K? =?= Q?, ground(K?), integer(N0?), N? =< N0? | true.
-card_kept([C|Cs], D, [C?|C1?], Os?, O1) :- otherwise | card_kept(Cs?, D?, C1, Os, O1?).
+procedure card_kept(Cards_of?, Card_of?, Cards_of).
+card_kept([], C, [C?]).
+card_kept([card_of(K, _, _, N0, _, _)|Cs], card_of(Q, P, Name, N, W, Se), [card_of(Q?, P?, Name?, N?, W?, Se?)|Cs?]) :- K? =?= Q?, N? > N0?, ground(Q?), integer(N?) | true.
+card_kept([card_of(K, P0, M0, N0, W0, Se)|Cs], card_of(Q, _, _, N, _, _), [card_of(K?, P0?, M0?, N0?, W0?, Se?)|Cs?]) :- K? =?= Q?, ground(K?), integer(N0?), N? =< N0? | true.
+card_kept([C|Cs], D, [C?|C1?]) :- otherwise | card_kept(Cs?, D?, C1).
 %% The names that the person is told, once they change: those of the lines "Shown as", then those of the cards.
 procedure names_told(Carding?, Carding, Stream(Telling), Stream(Telling)?).
 names_told(carding(Me, Kd, Ne, Mt, C, Du, Cs, Gu, Nm, To), carding(Me?, Kd?, Ne?, Mt?, C?, Du?, Cs?, Gu?, Nm?, T1?), Ls?, L1) :- ground(Me?), ground(C?), ground(Cs?), ground(Nm?) | own_known(C?, Me?, Nm?, K0), cards_known(Cs?, K0?, K1), names_told_1(K1?, To?, T1, Ls, L1?).
@@ -440,7 +436,7 @@ own_known(none, _, Ks, Ks?).
 own_known(has(_, Name, _, _), Me, Ks, Rs?) :- known_with(Ks?, by_card(Me?, Name?), Rs).
 procedure cards_known(Cards_of?, Known_ass?, Known_ass).
 cards_known([], Ks, Ks?).
-cards_known([card_of(K, _, Name, _, _, _, _)|Cs], Ks, Rs?) :- known_with(Ks?, by_card(K?, Name?), K1), cards_known(Cs?, K1?, Rs).
+cards_known([card_of(K, _, Name, _, _, _)|Cs], Ks, Rs?) :- known_with(Ks?, by_card(K?, Name?), K1), cards_known(Cs?, K1?, Rs).
 
 %% --- A phone that is far -----------------------------------------------------
 %% GSA, Section 4.2, "Reconnection", and GNA, Section 6, for the phones of a sphere.  The agent permits each agent that its state names to ask a rendezvous server for its address: the term permission(Me, Q, Rv, A, N), signed, N the time.  It withdraws the permission when its state names the agent no more.  When the layer loses an agent, or the phone has a new address, it gives the server each permission of an agent that its state names and that it has no session with, since the server then has its address; the server gives each of the two the address of the other, and each opens a path to it.
