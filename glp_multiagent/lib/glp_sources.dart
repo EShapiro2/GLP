@@ -128,10 +128,24 @@ Future<GlpPaths> resolveGlpPaths({bool? sandboxed}) async {
   return _fromBundle();
 }
 
-/// Copy the bundled assets into Documents and point the engine at that tree.
+/// Copy the bundled assets into Documents, unless they are there already, and
+/// point the engine at that tree.  The file `glp/copied` has the first line of
+/// the manifest, the digest of the bundle's files, and is written after the
+/// last of them, so a copy that did not end is made again.
 Future<GlpPaths> _fromBundle() async {
   final docs = await getApplicationDocumentsDirectory();
   final base = '${docs.path}/glp/programs';
+  final paths = GlpPaths('$base/social/graph', '$base/cssn', '$base/self.glp');
+  final digest = (await rootBundle.loadString(_manifest, cache: false))
+      .split('\n')
+      .first;
+  final copied = File('${docs.path}/glp/copied');
+  if (digest.startsWith('# ') &&
+      await copied.exists() &&
+      await copied.readAsString() == digest) {
+    return paths;
+  }
+  if (await copied.exists()) await copied.delete();
   // The program of a sphere is printed anew for each build: a module that the
   // last build had and this one has not is not to stay beside it.
   final spheres = Directory('$base/spheres');
@@ -147,7 +161,11 @@ Future<GlpPaths> _fromBundle() async {
     await out.writeAsBytes(data.buffer
         .asUint8List(data.offsetInBytes, data.lengthInBytes));
   }
-  return GlpPaths('$base/social/graph', '$base/cssn', '$base/self.glp');
+  if (digest.startsWith('# ')) {
+    await copied.parent.create(recursive: true);
+    await copied.writeAsString(digest, flush: true);
+  }
+  return paths;
 }
 
 /// The text of a sphere's own file, `sphere.txt` in [dir]; empty where there

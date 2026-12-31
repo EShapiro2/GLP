@@ -1,0 +1,16 @@
+%% A stranger to a phone of a Sphere App: it gives the phone of A a permission to ask the rendezvous server Rv, at Ad, for its address, as the phones of friends do (programs/vglp/cva/platform/sphere.glp.txt, "A phone that is far"), and tells its person each address that the server gives it.  The state of A names no stranger, so A's phone asks nothing and the stranger is told none.  glp_multiagent/test/sphere_far_test.dart runs it.
+Order        ::= gives(Key, Key, String).
+Stranger_out ::= gave ; told(Key, String).
+Stranger_msg ::= permits(SignedTerm) ; punch(Key, String).
+exported procedure agent(Channel(Stream(Order), Stream(Stranger_out))?, Channel(Stream(NetMsg(Stranger_msg)), Stream(NetMsg(Stranger_msg)))?).
+agent(ch(In, Us?), ch(N, Out?)) :- orders(In?, U1, Out), tells(N?, U2), merge(U1?, U2?, Us).
+procedure orders(Stream(Order)?, Stream(Stranger_out), Stream(NetMsg(Stranger_msg))).
+orders([], [], []).
+orders([gives(A, Rv, Ad)|Os], [gave|Us?], [msg(A?, permits(P?))|Ms?]) :- ground(A?), ground(Rv?), ground(Ad?) |
+    declare(peer(A?)), declare(rendezvous(Rv?, Ad?)), self_key(Me), now(T), self_key(Sk), signs(T?, Sk?, Me?, A?, Rv?, Ad?, P), orders(Os?, Us, Ms).
+procedure signs(Integer?, Key?, Key?, Key?, Key?, String?, SignedTerm).
+signs(T, Sk, Me, A, Rv, Ad, P?) :- integer(T?) | sign(permission(Me?, A?, Rv?, Ad?, T?), Sk?, P).
+procedure tells(Stream(NetMsg(Stranger_msg))?, Stream(Stranger_out)).
+tells([], []).
+tells([msg(_, punch(K, A))|Ms], [told(K?, A?)|Us?]) :- tells(Ms?, Us).
+tells([msg(_, permits(_))|Ms], Us?) :- tells(Ms?, Us).

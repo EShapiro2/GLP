@@ -60,7 +60,8 @@ class PhoneNetwork {
 
   /// Whether the layer brought up a transport, Bluetooth or the local
   /// network ([GrassrootsNetwork.initialize]).
-  final bool transports;
+  bool get transports => _transports;
+  bool _transports = false;
 
   /// The layer's attestation: the platform's, signing the version of the app
   /// whose program the agent runs, which the host gives it once the runtime
@@ -68,22 +69,39 @@ class PhoneNetwork {
   /// attested.
   final RunningAppAttestation attestation;
 
-  const PhoneNetwork._(this.layer, this.network, this.key, this.transports,
-      this.attestation);
+  PhoneNetwork._(this.layer, this.network, this.key, this.attestation);
+
+  /// [make], then [start].
+  static Future<PhoneNetwork> open(
+      {required String persona,
+      required Future<bool> Function() askNewIdentity,
+      List<Middleware<AppState>> middleware = const []}) async {
+    final net = await make(
+        persona: persona,
+        askNewIdentity: askNewIdentity,
+        middleware: middleware);
+    await net.start();
+    return net;
+  }
 
   /// Instantiate the layer for the agent of [persona], with the agent's key
-  /// pair, and start it.  The store the layer reduces its actions in runs
+  /// pair.  Until [start] the layer reaches nobody: it records what the
+  /// runtime declares to it, and saves in its queue each message that the
+  /// runtime sends (test/layer_before_start_test.dart).  The store the layer reduces its actions in runs
   /// [middleware] on each action before it is reduced: in a debuggable build
   /// the reporter's (lib/debuglog/app_reporting.dart), and none otherwise.
   /// Where the app refuses the saved identity, [askNewIdentity] tells the
   /// person and asks for a new one, and on any answer but yes this throws
   /// `SavedIdentityRefused` ([keptIdentity]).
-  static Future<PhoneNetwork> open(
+  static Future<PhoneNetwork> make(
       {required String persona,
       required Future<bool> Function() askNewIdentity,
+      void Function(String step)? step,
       List<Middleware<AppState>> middleware = const []}) async {
     final sodium = await SodiumSumoInit.init();
+    step?.call('sodium ready');
     final identity = await keptIdentity(persona, askNew: askNewIdentity);
+    step?.call('identity read');
     final attestation = RunningAppAttestation(NativePlatformAttestation(
         verifier: const AttestationVerifier(allowAppAttestDevelopment: true)));
     final layer = GrassrootsNetwork(
@@ -102,15 +120,19 @@ class PhoneNetwork {
       sodium: sodium,
     );
     final network = GrassrootsGlpNetwork(layer);
-    final transports = await layer.initialize();
-    if (transports) await layer.start();
     return PhoneNetwork._(
       layer,
       network,
       glp.PubKey.fromList(identity.publicKey),
-      transports,
       attestation,
     );
+  }
+
+  /// Start the layer: it asks the person for the leaves its transports need,
+  /// brings them up, and delivers what its queue holds.
+  Future<void> start() async {
+    _transports = await layer.initialize();
+    if (_transports) await layer.start();
   }
 
   Future<void> dispose() => layer.dispose();

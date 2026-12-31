@@ -1973,8 +1973,10 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
       if (duration == null) return blockedOrFail();
       if (duration <= 0) return GuardResult.success;
       // A wait that has begun keeps the time it ends at, on the machine's
-      // clock; the time given here is used only where it begins.
-      return _waitOnTimer(cx, cx.rt.machineNow + duration.toInt());
+      // clock; the time given here is used only where it begins.  The clock
+      // reads whole milliseconds, so it reads [duration] more than now when
+      // it reads the next whole one: wait(0.5) waits for one.
+      return _waitOnTimer(cx, cx.rt.machineNow + duration.ceil());
 
     case 'wait_until':
       // wait_until(Timestamp) - Suspend until absolute time has passed
@@ -3177,40 +3179,7 @@ mixin OpExecutors {
       return StepOutcome.nextClause; // unexpected clauseVar type
     }
 
-    // Regular argument handling
-    if (arg == null) return StepOutcome.advance;
-    if (arg is VarRef && cx.rt.heap.isValue(arg.addr)) {
-      final value = cx.rt.heap.getValue(arg.addr);
-      return (value is ConstTerm && value.value == nil)
-          ? StepOutcome.advance
-          : StepOutcome.nextClause;
-    }
-    if (arg is VarRef && cx.rt.heap.isWriter(arg.addr)) {
-      if (cx.rt.heap.isFullyBound(arg.addr)) {
-        final value = cx.rt.heap.getValue(arg.addr);
-        if (value is ConstTerm && value.value != nil) {
-          return StepOutcome.nextClause;
-        } else if (value is StructTerm) {
-          return StepOutcome.nextClause;
-        }
-      } else {
-        cx.sigmaHat[arg.addr] = ConstTerm(nil);
-      }
-    } else if (arg is VarRef && cx.rt.heap.isReader(arg.addr)) {
-      final bound = cx.rt.heap.isReaderBound(arg.addr);
-      final value = bound ? cx.rt.heap.getReaderValue(arg.addr) : null;
-      if (!bound) {
-        cx.Si.add(_finalUnboundVar(cx, arg.addr));
-        return StepOutcome.advance;
-      } else {
-        if (value is ConstTerm && value.value == nil) {
-          // match
-        } else {
-          return StepOutcome.nextClause;
-        }
-      }
-    }
-    return StepOutcome.advance;
+    return execHeadConstant(cx, nil, argSlot);
   }
 
   /// `head_variable` (read/write): in WRITE mode place the clause var (new
@@ -3319,11 +3288,19 @@ mixin OpExecutors {
 
   /// `head_constant` (match arg against a constant). Writer: bind tentatively
   /// in σ̂w if unbound (else compare deref); reader: suspend (Si) if unbound,
-  /// else compare; mismatch → next clause.
+  /// else compare; mismatch → next clause.  A value that is no constant, a
+  /// structure, a module or a mutual reference, matches no constant (until
+  /// 2026-12-31 a module and a mutual reference matched every one).
   StepOutcome execHeadConstant(RunnerContext cx, Object? opValue, int argSlot) {
     final arg = _getArg(cx, argSlot);
     if (arg == null) return StepOutcome.advance;
 
+    if (arg is VarRef && cx.rt.heap.isValue(arg.addr)) {
+      final value = cx.rt.heap.getValue(arg.addr);
+      return value is ConstTerm && value.value == opValue
+          ? StepOutcome.advance
+          : StepOutcome.nextClause;
+    }
     if (arg is VarRef && cx.rt.heap.isWriter(arg.addr)) {
       if (cx.rt.heap.isFullyBound(arg.addr)) {
         final value =
@@ -3336,9 +3313,7 @@ mixin OpExecutors {
           } else {
             cx.sigmaHat[arg.addr] = ConstTerm(opValue);
           }
-        } else if (value is ConstTerm && value.value != opValue) {
-          return StepOutcome.nextClause;
-        } else if (value is StructTerm) {
+        } else if (value is! ConstTerm || value.value != opValue) {
           return StepOutcome.nextClause;
         }
       } else {
@@ -3350,10 +3325,7 @@ mixin OpExecutors {
         cx.Si.add(_finalUnboundVar(cx, arg.addr));
         return StepOutcome.advance;
       } else if (deref is Term) {
-        final value = deref;
-        if (value is ConstTerm && value.value != opValue) {
-          return StepOutcome.nextClause;
-        } else if (value is StructTerm) {
+        if (deref is! ConstTerm || deref.value != opValue) {
           return StepOutcome.nextClause;
         }
       }

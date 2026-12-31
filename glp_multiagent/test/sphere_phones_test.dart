@@ -23,65 +23,7 @@ import 'package:glp_runtime/multiagent/simulation_network.dart'
 import 'package:glp_runtime/multiagent/stored_program.dart';
 
 import 'helpers/air.dart';
-import 'programs_dir.dart';
-
-/// A phone: its app, and what its person sees and does.
-class _Phone {
-  final String name;
-  final SuperAppHost host;
-  final AirNetwork net;
-  late final SphereView view = sphereView(host);
-  final List<String> errors = [];
-  _Phone(this.name, this.host, this.net) {
-    host.onOutput = (line) {
-      if (line.startsWith('[ERROR]') || line.contains('ABORT')) {
-        errors.add(line);
-      }
-    };
-    view;
-  }
-
-  String get key => host.key;
-  SphereScreenTerm get screen => view.screen ?? const SphereScreenTerm();
-
-  /// Waits until [test] holds of what the person sees.
-  Future<void> until(String what, bool Function() test) async {
-    final clock = Stopwatch()..start();
-    while (!test()) {
-      if (errors.isNotEmpty) throw StateError('$name: ${errors.first}');
-      if (clock.elapsed > const Duration(seconds: 30)) {
-        throw StateError('$name waits for $what; buttons '
-            '${[for (final b in screen.buttons) SphereView.keyOf(b)]}, '
-            'lists ${[for (final l in screen.lists) '${l.name}: ${l.rows.length}']}, '
-            'waiting ${screen.waiting.map(formatTerm)}, '
-            'notice ${view.notice}, errors $errors');
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-  }
-
-  SphereButton? button(String title, [String? with_]) => screen.buttons
-      .where((b) =>
-          b.title == title &&
-          (with_ == null || b.shown.any((v) => textOf(v.value) == with_)))
-      .firstOrNull;
-
-  Future<void> press(String title,
-      {String? with_, List<GTerm> values = const []}) async {
-    await until('the button $title', () => button(title, with_) != null);
-    await view.press(button(title, with_)!, values);
-  }
-
-  Future<void> yes() async {
-    await until('a question', () => screen.questions.isNotEmpty);
-    await view.answer(screen.questions.first, true);
-  }
-
-  bool has(String list, String who) => screen.lists.any((l) =>
-      l.name == list &&
-      l.rows.any(
-          (r) => r.any((w) => w.value != null && textOf(w.value!) == who)));
-}
+import 'helpers/sphere_phone.dart';
 
 void main() {
   late final Directory sphere;
@@ -91,39 +33,12 @@ void main() {
   // A message waits until the two phones have a session, as in GNA's layer.
   final air = Air(sessionsByRecognition: true);
 
-  // The build of the app (phones/tools/build-sphere.sh): the program printed,
-  // then compiled, then staged with what the phone reads besides; the phones
-  // read the staged tree alone.
   setUpAll(() async {
-    final programs = programsDir(), name = 'test_$pid';
-    sphere = Directory('$programs/spheres/$name')..createSync();
-    Future<void> run(String what, List<String> args,
-        [Map<String, String>? env]) async {
-      final r = await Process.run(what, args, environment: env);
-      if (r.exitCode != 0) {
-        throw StateError('$args: ${r.stdout}\n${r.stderr}');
-      }
-    }
-
-    for (final f in ['sphere.txt', 'sphere.term']) {
-      File('$programs/spheres/childhood/$f').copySync('${sphere.path}/$f');
-    }
-    await run('sh', [
-      '$programs/vglp/cva/platform/sphere.sh',
-      '${sphere.path}/sphere.txt',
-      '${sphere.path}/app',
-    ]);
-    File('${sphere.path}/app.program').writeAsBytesSync(StoredProgram.compile(
-            '${sphere.path}/app',
-            rootSelfGlpPath: '$programs/self.glp',
-            host: PersonIdentity.generate(),
-            hostsOwn: true)
-        .toBytes());
-    await run('bash', ['tool/sync_glp_assets.sh', '--sphere', name],
-        {'GLP_ASSETS_OUT': '${dir.path}/glp'});
-    glp = GlpPaths('', '', '${dir.path}/glp/programs/self.glp');
-    compiled = StoredProgram.fromBytes(
-        File(glp.sphereCompiled(name)).readAsBytesSync());
+    final built = await buildSphere(dir);
+    final name = built.name;
+    sphere = built.sphere;
+    glp = built.glp;
+    compiled = built.compiled;
     expect(Directory(glp.sphereProgram(name)).existsSync(), isFalse);
     expect(readSphereFile(glp.sphereDir(name)), contains('Childhood'));
   });
@@ -132,9 +47,9 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
-  _Phone phone(String name, AirKeyPair keys, [String kind = isPerson]) {
+  SpherePhone phone(String name, AirKeyPair keys, [String kind = isPerson]) {
     final net = AirNetwork(keys, air);
-    return _Phone(
+    return SpherePhone(
         name,
         sphereHost(
           agentId: name,
@@ -190,7 +105,7 @@ void main() {
     // Alice's app is closed, and opened again.
     expect(await alice.host.save(), isTrue);
     final before = [for (final b in alice.screen.buttons) SphereView.keyOf(b)];
-    alice.net.leave();
+    (alice.net as AirNetwork).leave();
     alice.host.dispose();
     alice = phone('alice', of(aliceKeys));
     await alice.host.start();
@@ -253,7 +168,7 @@ void main() {
 
     // The child's app is closed, and opened again.
     expect(await carol.host.save(), isTrue);
-    carol.net.leave();
+    (carol.net as AirNetwork).leave();
     carol.host.dispose();
     carol = phone('carol', of(carolKeys));
     await carol.host.start();
