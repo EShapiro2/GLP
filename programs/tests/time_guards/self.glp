@@ -1,0 +1,8 @@
+%% The time at which a time guard succeeds (GLP paper, appendix-guards.tex, the
+%% time guards): waited(D, T) waits for D milliseconds and T is the clock's
+%% time then; waited_until(D, T) waits until the clock reads D or more.
+exported procedure waited(Number?, Integer).
+waited(D, T?) :- wait(D?) | now(T).
+
+exported procedure waited_until(Number?, Integer).
+waited_until(D, T?) :- wait_until(D?) | now(T).
