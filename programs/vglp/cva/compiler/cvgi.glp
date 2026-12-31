@@ -1280,11 +1280,22 @@ o_app([O|Os], Ps, [O?|Qs?]) :- o_app(Os?, Ps?, Qs).
 %% The proposers: each guard, or, with no guard, the first initiator that is a voter and whose conditions name each other agent.
 procedure proposers(XNames?, XNames?, XAct?, XSups?, XDecls?, XNames).
 proposers([Y|Ys], _, _, _, _, [Y?|Ys?]).
-proposers([], In, act(_, G, H, B, _, Ag, Cr, _, _, _, _, _, Vt, _, _, _, _), Us, Ds, Ps?) :-
-    naming(In?, Ag?, G?, H?, B?, Cr?, Us?, Ds?, Is), n_both(Is?, Vt?, I1), n_first(I1?, Ps).
-procedure n_first(XNames?, XNames).
-n_first([], []).
-n_first([X|_], [X?]).
+proposers([], In, act(_, G, H, B, _, Ag, Cr, _, _, _, _, _, Vt, _, _, _, _), Us, Ds, Ps?) :- ground(B?) |
+    naming(In?, Ag?, G?, H?, B?, Cr?, Us?, Ds?, Is), n_both(Is?, Vt?, I1), n_first_of(I1?, B?, Ps).
+%% The proposer is the first of the initiators Xs whose conditions B have no atom with the anonymous variable, by which the assumption of Section 3, "The proposer", may fail, and the first of the initiators I if each has one.
+procedure n_first_of(XNames?, XLits?, XNames).
+n_first_of(I, B, Ps?) :- ground(I?) | n_first(I?, I?, B?, Ps).
+procedure n_first(XNames?, XNames?, XLits?, XNames).
+n_first([], [], _, []).
+n_first([], [X|_], _, [X?]).
+n_first([X|Xs], I, B, Ps?) :- ground(X?), ground(B?) | ls_at(B?, X?, L), ls_any(L?, A), n_first_1(A?, X?, Xs?, I?, B?, Ps).
+procedure n_first_1(XB?, Constant?, XNames?, XNames?, XLits?, XNames).
+n_first_1(no, X, _, _, _, [X?]).
+n_first_1(yes, _, Xs, I, B, Ps?) :- n_first(Xs?, I?, B?, Ps).
+procedure ls_any(XLits?, XB).
+ls_any([], no).
+ls_any([pos(at(_, _, Ts))|Ls], R?) :- ts_any(Ts?, A), ls_any(Ls?, B), b_or(A?, B?, R).
+ls_any([neg(_)|Ls], R?) :- ls_any(Ls?, R).
 %% Of the initiators of an implication with no guard, those whose conditions name each other agent.
 procedure naming(XNames?, XNames?, Constant?, XLits?, XLits?, XNames?, XSups?, XDecls?, XNames).
 naming([], _, _, _, _, _, _, _, []).

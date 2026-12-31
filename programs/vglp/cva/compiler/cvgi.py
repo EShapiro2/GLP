@@ -437,10 +437,9 @@ class Mapping:
         """The proposers of the implication: each guard; with no guard, an initiator that is a voter, whose conditions name each other agent."""
         if d['Q']:
             return list(d['Q'])
-        for p in d['inits']:
-            if p in d['voters'] and set(d['ags']) - {p} <= self.named(d, p):
-                return [p]
-        return []
+        ps = [p for p in d['inits'] if p in d['voters'] and set(d['ags']) - {p} <= self.named(d, p)]
+        # First one whose conditions have no atom with the anonymous variable, by which the assumption of Section 3, "The proposer", may fail.
+        return ([p for p in ps if not any(not l[0] and l[2][0] == p and ANON.search(a) for l in d['B'] for a in l[2])] + ps)[:1]
 
     def named(self, d, x):
         """The names in the primitive atoms of B_x: the agents among them are those that the conditions on x name."""
