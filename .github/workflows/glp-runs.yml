@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 env:
-  COMMIT: 8d110d99c04d09b73b131fa35d4764b6c9283b5f
+  COMMIT: 6ce651adf4dacf81edf1955b7ef9439afe6fdf69
 jobs:
   runs:
     name: ${{ matrix.name }}
@@ -21,41 +21,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: 1-dart-test-part-1-of-4
-            commands: |
-              cd glp_runtime && dart test -r expanded --no-color --total-shards 4 --shard-index 0
-          - name: 1-dart-test-part-2-of-4
-            commands: |
-              cd glp_runtime && dart test -r expanded --no-color --total-shards 4 --shard-index 1
-          - name: 1-dart-test-part-3-of-4
-            commands: |
-              cd glp_runtime && dart test -r expanded --no-color --total-shards 4 --shard-index 2
-          - name: 1-dart-test-part-4-of-4
-            commands: |
-              cd glp_runtime && dart test -r expanded --no-color --total-shards 4 --shard-index 3
-          - name: 2-the-tests-of-the-verdict
-            commands: |
-              cd glp_runtime && dart test -r expanded --no-color test/runtime/string_to_term_kernel_test.dart
-              cd glp_runtime && dart test -r expanded --no-color test/engine/time_guards_test.dart
-              cd glp_runtime && dart test -r expanded --no-color $(git ls-files test | grep -E 'encounters_nearby_test|agent_compiled_start_test')
-              GLP_SECTIONS=A bash test/run_all_tests.sh
-          - name: 3-the-suite-first-sections
-            commands: |
-              GLP_SECTIONS="TY B C D E G I K L M N2 N3 N4 O P J S X Y Z ZG RM SK MB SL MA RV" bash test/run_all_tests.sh
-          - name: 4-the-suite-programs
-            commands: |
-              GLP_SECTIONS="SG APPS GF GSC CALC GCE OR" bash test/run_all_tests.sh
           - name: 5-the-suite-sglp
             commands: |
               GLP_SECTIONS=SGLP bash test/run_all_tests.sh
-          - name: 6-the-suite-vglp
+          - name: 7-the-four-records-of-cssn
             commands: |
-              GLP_SECTIONS=VG bash test/run_all_tests.sh
+              bash programs/sglp/cva/record.sh --check simulation/CSSN/2026-10-25/permissive_choosy
+              bash programs/sglp/cva/record.sh --check simulation/CSSN/2026-10-25/permissive_keen
+              bash programs/sglp/cva/record.sh --check simulation/CSSN/2026-10-25/strict_choosy
+              bash programs/sglp/cva/record.sh --check simulation/CSSN/2026-10-25/strict_keen
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.COMMIT }}
           persist-credentials: false
+      # The checkout fetches no tags, and a record of a simulation names the tag of the platform that it ran on.
+      - name: The tags that the records of the simulations name
+        run: |
+          for t in $(cat simulation/*/*/manifest.md simulation/*/*/*/manifest.md | sed -n 's/^- cascade: //p' | sort -u); do
+            git fetch -q --depth 1 origin tag "$t" 2> /dev/null && echo "$t $(git rev-parse "$t^{commit}")" || echo "$t is no tag"
+          done
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: 3.13.7
