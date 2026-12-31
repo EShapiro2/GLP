@@ -1,0 +1,6 @@
+pointers(dave, alice, [], P1). %% bound(0)
+pointers(dave, alice, [rel(friend, [[bob]]), rel(pointer, [[bob, dave], [bob, bob], [carol, dave]])], P2). %% bound(2)
+two_fewer(dave, 4, carol, [rel(pointer, [[bob, dave], [erin, dave]])], T1). %% yes
+two_fewer(dave, 3, carol, [rel(pointer, [[bob, dave], [erin, dave]])], T2). %% no
+two_fewer(dave, 2, carol, [], T3). %% yes
+two_fewer(dave, 2, carol, [rel(pointer, [[bob, bob], [bob, erin]])], T4). %% yes

@@ -1,0 +1,14 @@
+%% The algorithms of the computable phrases of Mesh Leaving (GFF T12, 2026-12-31; IVMAT, Appendix B, "Computable phrases", kind 2), for its act Relieve.
+%% The number of the persons to whom x has a w-pointer is that of mesh_links.glp.
+imported procedure mesh_links#number(Value?, Store?, Integer).
+
+%% "x sees that the number of x's w-pointers is n".
+exported procedure pointers(Value?, Agent?, Store?, Bound).
+pointers(W, _, St, bound(N?)) :- mesh_links # number(W?, St?, N).
+
+%% "x has a w-pointer to at least 2 persons fewer than n".
+exported procedure two_fewer(Value?, Value?, Agent?, Store?, YesNo).
+two_fewer(W, N, _, St, B?) :- mesh_links # number(W?, St?, M), fewer_by_two(M?, N?, B).
+procedure fewer_by_two(Integer?, Value?, YesNo).
+fewer_by_two(M, N, yes) :- integer(N?), M? + 2 =< N? | true.
+fewer_by_two(_, _, no) :- otherwise | true.

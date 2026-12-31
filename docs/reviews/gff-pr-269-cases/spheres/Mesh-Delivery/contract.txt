@@ -1,0 +1,4 @@
+Mesh Delivery
+Mesh Delivery inherits from Feeds.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Deliver: Feeds:2, only if Bob has a Carol-pointer to Alice and did not receive the item from her. Bob delivers the items of his own feed to his friends, who point to him.

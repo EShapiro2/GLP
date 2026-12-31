@@ -1,0 +1,13 @@
+Mesh Leaving
+Mesh Leaving inherits from Mesh Links.
+Alice, Bob, Carol and Dave are persons, Number a number.
+1. ■ Leave: Alice hands Bob to Carol in Dave's feed, provided Alice has left Dave's feed, Alice does not follow Dave's feed, Carol follows Dave's feed, Alice has a Dave-pointer to Carol and Carol has a Dave-pointer to Alice. Leave linked partners: Alice parts from Bob and keeps Carol in Dave's feed, provided Alice has left Dave's feed, Alice does not follow Dave's feed, Alice has a Dave-pointer to Carol, Carol has a Dave-pointer to Alice, Bob has a Dave-pointer to Carol and Carol has a Dave-pointer to Bob.
+2. ■ Unlink: Alice and Bob break a Dave-link, provided Alice has left Dave's feed, Alice does not follow Dave's feed and Alice has a Dave-pointer to fewer than 2 persons.
+3. ■ Relieve: Alice hands Bob to Carol in Dave's feed, provided Alice sees that the number of Alice's Dave-pointers is Number, Carol follows Dave's feed, Carol has a Dave-pointer to at least 2 persons fewer than Number, Alice has a Dave-pointer to Carol and Carol has a Dave-pointer to Alice.
+Logic pragmas.
+Vocabulary: v has been kept by x in w's feed = kept(v,x,w); x sees that the number of x's w-pointers is n = pointers(x,w,n); x has a w-pointer to at least 2 persons fewer than n = two_fewer(x,w,n).
+Computable: x sees that the number of x's w-pointers is n; x has a w-pointer to at least 2 persons fewer than n.
+Functional: x sees that the number of x's w-pointers is n.
+After x hands y to z in w's feed, which requires that y does not have a w-pointer to z and z does not have a w-pointer to y: no longer x has a w-pointer to y, no longer y has a w-pointer to x, y and z know each other, y has a w-pointer to z and z has a w-pointer to y.
+After x parts from y and keeps z in w's feed: no longer x has a w-pointer to y, no longer y has a w-pointer to x and z has been kept by x in w's feed.
+After x and y break a w-link: no longer x has a w-pointer to y and no longer y has a w-pointer to x.

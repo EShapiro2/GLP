@@ -1,0 +1,7 @@
+fewer_pointers(dave, 5, alice, [], F1). %% yes
+fewer_pointers(dave, 2, alice, [rel(friend, [[bob]]), rel(pointer, [[bob, dave], [bob, bob]])], F2). %% yes
+fewer_pointers(dave, 2, alice, [rel(pointer, [[bob, dave], [carol, dave]])], F3). %% no
+fewer_pointers(dave, 3, alice, [rel(pointer, [[dave, dave], [bob, dave], [carol, erin]])], F4). %% yes
+least_pointers(dave, 1, alice, [], L1). %% no
+least_pointers(dave, 2, alice, [rel(pointer, [[bob, dave], [carol, dave]])], L2). %% yes
+least_pointers(dave, 2, alice, [rel(pointer, [[bob, dave], [carol, erin]])], L3). %% no

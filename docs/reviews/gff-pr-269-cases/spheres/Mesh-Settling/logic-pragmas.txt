@@ -1,0 +1,10 @@
+Mesh Settling
+Mesh Settling inherits from Mesh Links.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Withdraw: Alice takes back from Bob a request for a Dave-link at the number 0, provided Alice has a Dave-pointer to at least 5 persons. Withdraw when passed: Alice takes back from Bob a request for a Dave-link at the number 1, provided Alice has a Dave-pointer to at least 5 persons.
+2. ■ Decline: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice, Alice has a Dave-pointer to Bob and Bob has a Dave-pointer to fewer than 2 persons. Decline as a friend of the author: Bob declines a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice, Alice has a Dave-pointer to Bob, Bob counts Dave as a friend and Bob has a Dave-pointer to fewer than 3 persons. Pass later: Bob passes Alice on to Carol later in Dave's feed, provided Bob has a Dave-pointer to Carol, Carol has a Dave-pointer to Bob, Carol does not have a Dave-pointer to Alice, Alice follows Dave's feed and Alice has a Dave-pointer to fewer than 5 persons.
+Logic pragmas.
+Vocabulary: x owes y an introduction in w's feed = owes(x,y,w).
+After x takes back from y a request for a w-link at the number n: no longer x has a request out to y in w's feed and no longer y holds a request from x for a w-link at the number n.
+After x declines a request from y for a w-link: no longer x holds a request from y for a w-link at the number 0, no longer y has a request out to x in w's feed and x owes y an introduction in w's feed.
+After x passes y on to z later in w's feed, which requires that z does not hold a request from y for a w-link at the number 1 and y has a request out to no one in w's feed: no longer x owes y an introduction in w's feed, y has a request out to z in w's feed, z holds a request from y for a w-link at the number 1 and y and z know each other.

@@ -1,0 +1,6 @@
+Mesh Leaving
+Mesh Leaving inherits from Mesh Links.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Leave: Alice, who has left Dave's feed and does not follow it, has Dave-links to Bob and to Carol, and ends hers to Bob. Either Bob and Carol have a Dave-link, or Carol follows the feed and there is no Dave-pointer between Bob and Carol. In the second case, Bob and Carol come to know each other and form a Dave-link.
+2. ■ Unlink: Alice, who has left Dave's feed, does not follow it and has a Dave-pointer to one person only, Bob, ends her Dave-link to him.
+3. ■ Relieve: Alice, who has Dave-links to Bob and to Carol, ends hers to Bob, and Bob and Carol come to know each other and form a Dave-link. For this, Carol follows the feed and has Dave-pointers to at least 2 persons fewer than Alice, and there is no Dave-pointer between Bob and Carol.

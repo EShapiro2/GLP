@@ -1,0 +1,23 @@
+%% The algorithms of the computable phrases of Mesh Links (GFF T12, 2026-12-31; IVMAT, Appendix B, "Computable phrases", kind 2).
+%% The state of x has, for each w-pointer of x to y, the atom "x has a w-pointer to y" = pointer(x,y,w), of Labelled Overlay: the row [Y, W].  A pointer to a friend is one of them: x has a y-pointer to y for each friend y.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#count(Values?, Integer).
+
+%% The number of the persons to whom x has a w-pointer.
+exported procedure number(Value?, Store?, Integer).
+number(W, St, N?) :- atoms # rows(pointer, St?, Rs), atoms # firsts(Rs?, [W?], Ys), atoms # count(Ys?, N).
+
+%% "x has a w-pointer to fewer than n persons".
+exported procedure fewer_pointers(Value?, Value?, Agent?, Store?, YesNo).
+fewer_pointers(W, N, _, St, B?) :- number(W?, St?, M), fewer(M?, N?, B).
+procedure fewer(Integer?, Value?, YesNo).
+fewer(M, N, yes) :- integer(N?), M? < N? | true.
+fewer(_, _, no) :- otherwise | true.
+
+%% "x has a w-pointer to at least n persons".
+exported procedure least_pointers(Value?, Value?, Agent?, Store?, YesNo).
+least_pointers(W, N, _, St, B?) :- number(W?, St?, M), least(M?, N?, B).
+procedure least(Integer?, Value?, YesNo).
+least(M, N, yes) :- integer(N?), M? >= N? | true.
+least(_, _, no) :- otherwise | true.

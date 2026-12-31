@@ -1,0 +1,5 @@
+Mesh Delivery
+Mesh Delivery inherits from Feeds.
+Alice, Bob, Carol and Dave are persons, Item an item.
+1. ■ Deliver: Feeds:2 Deliver, only if Bob has a Carol-pointer to Alice and Bob has not received the item Item of Carol's feed from Alice. Deliver from the author: Alice receives from Bob the item Item of Bob's feed, provided Alice has a Bob-pointer to Bob, Bob counts Alice as a friend and Bob holds the item Item of Bob's feed.
+Logic pragmas.

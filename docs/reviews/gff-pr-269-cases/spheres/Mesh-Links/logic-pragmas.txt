@@ -1,0 +1,20 @@
+Mesh Links
+Mesh Links inherits from Mesh Following.
+A *Dave-link* between Alice and Bob is a Dave-pointer from each to the other.
+Alice, Bob, Carol and Dave are persons, Hop a number.
+1. ■ Ask: Alice asks Bob for a Dave-link, provided Alice follows Dave's feed, Alice has a Dave-pointer to fewer than 5 persons, Alice and Bob know each other and Bob has a Dave-pointer to someone.
+2. ■ Grant: Bob grants Alice a Dave-link at the number Hop, provided Bob has a Dave-pointer to someone, Bob has a Dave-pointer to fewer than 6 persons, Alice has a Dave-pointer to fewer than 6 persons and Alice and Bob know each other. Grant the first: Bob grants Alice a Dave-link at the number Hop, provided Bob has a Dave-pointer to someone, Alice has a Dave-pointer to no one and Alice and Bob know each other.
+3. ■ Pass: Bob passes Alice on to Carol in Dave's feed, provided Bob has a Dave-pointer to Alice, Alice has a Dave-pointer to Bob, Bob has a Dave-pointer to Carol and Carol has a Dave-pointer to Bob. Pass when full: Bob passes Alice on to Carol in Dave's feed, provided Bob has a Dave-pointer to at least 6 persons, Alice has a Dave-pointer to someone, Bob has a Dave-pointer to Carol, Carol has a Dave-pointer to Bob and Carol does not have a Dave-pointer to Alice.
+4. ■ Return: Bob returns a request from Alice for a Dave-link, provided Bob has a Dave-pointer to Alice and Alice has a Dave-pointer to Bob. Return when full: Bob returns a request from Alice for a Dave-link, provided Bob has a Dave-pointer to at least 6 persons, Alice has a Dave-pointer to someone and Bob does not have a Dave-pointer to Alice. Return with no pointer: Bob gives back a request from Alice for a Dave-link at the number Hop, provided Bob has a Dave-pointer to no one.
+5. ■ Unfollow: Mesh Following:2, and then Alice has asked no one for a Dave-link.
+6. ■ Drop: Alice drops Bob in Dave's feed, provided Bob does not have a Dave-pointer to Alice. Drop the author: Alice drops Dave as the author, provided Alice does not count Dave as a friend.
+Logic pragmas.
+Vocabulary: x has asked y for a w-link = asked_link(x,y,w); x has a request out to y in w's feed = asking(x,y,w); x holds a request from y for a w-link at the number n = link_request(x,y,w,n); y has been dropped by x in w's feed = dropped(y,x,w); x has a w-pointer to fewer than n persons = fewer_pointers(x,w,n); x has a w-pointer to at least n persons = least_pointers(x,w,n).
+Computable: x has a w-pointer to fewer than n persons; x has a w-pointer to at least n persons.
+After x asks y for a w-link, which requires that x has not asked y for a w-link and x has a request out to no one in w's feed: x has asked y for a w-link, x has a request out to y in w's feed and y holds a request from x for a w-link at the number 0.
+After x grants y a w-link at the number n, which requires that x does not have a w-pointer to y and y does not have a w-pointer to x: no longer x holds a request from y for a w-link at the number n, no longer y has a request out to x in w's feed, x has a w-pointer to y and y has a w-pointer to x.
+After x passes y on to z in w's feed, which requires that z does not hold a request from y for a w-link at the number 1: no longer x holds a request from y for a w-link at the number 0, no longer y has a request out to x in w's feed, y has a request out to z in w's feed, z holds a request from y for a w-link at the number 1 and y and z know each other.
+After x returns a request from y for a w-link: no longer x holds a request from y for a w-link at the number 1 and no longer y has a request out to x in w's feed.
+After x gives back a request from y for a w-link at the number n: no longer x holds a request from y for a w-link at the number n and no longer y has a request out to x in w's feed.
+After x drops y in w's feed: no longer x has a w-pointer to y and y has been dropped by x in w's feed.
+After x drops w as the author: no longer x has a w-pointer to w.

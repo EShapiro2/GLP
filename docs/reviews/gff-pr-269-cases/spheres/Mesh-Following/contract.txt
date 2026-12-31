@@ -1,0 +1,7 @@
+Mesh Following
+Mesh Following inherits from Feeds.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Follow: Alice, who knows Dave, may follow his feed, which she learned of from Bob, whom she knows and who has a Dave-pointer.
+2. ■ Unfollow: Alice may stop following Dave's feed; that she has left it is recorded.
+3. ■ Labeled point friend: Labelled Overlay:1, only if Alice does not follow Dave's feed.
+4. ■ Labeled point transitive: Feeds:3, only if Alice does not follow Dave's feed.

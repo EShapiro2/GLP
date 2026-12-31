@@ -1,0 +1,10 @@
+Mesh Links
+Mesh Links inherits from Mesh Following.
+A *Dave-link* between Alice and Bob is a Dave-pointer from each to the other.
+Alice, Bob, Carol and Dave are persons.
+1. ■ Ask: Alice, who follows Dave's feed, has Dave-pointers to fewer than 5 persons and no request out, asks Bob, whom she knows, who knows her and who has a Dave-pointer, for a Dave-link, once.
+2. ■ Grant: Bob, who holds Alice's request and has a Dave-pointer, forms a Dave-link with her, if neither has a Dave-pointer to the other. For this, either Alice has no Dave-pointer, or each of them has Dave-pointers to fewer than 6 persons. Her request is then done.
+3. ■ Pass: Bob, who holds Alice's request as she made it, passes it to Carol, to whom he has a Dave-link, and Alice and Carol come to know each other. For this, either Bob has a Dave-link to Alice, or he has Dave-pointers to 6 persons or more, Alice has a Dave-pointer, and Carol has none to Alice.
+4. ■ Return: Bob, who holds Alice's request as passed to him, gives it back if he has a Dave-link to her. He also gives it back if she has a Dave-pointer and he has Dave-pointers to 6 persons or more, none of them to her. She may then ask another. Bob, who holds Alice's request and has no Dave-pointer, gives it back too.
+5. ■ Unfollow: Mesh Following:2, and then she forgets whom she has asked for a Dave-link, so that if she follows again she may ask them again.
+6. ■ Drop: Alice, who has a Dave-pointer to Bob, who has none to her, removes it, and that she dropped him is recorded; and Alice, who has a Dave-pointer to Dave, who is not her friend, removes it.
