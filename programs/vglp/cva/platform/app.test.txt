@@ -53,6 +53,8 @@ actor(Tl, Ss, _, Os, [own(screens(S))|Ls], Xs?) :- ground(Os?) | goes(Ss?, last(
 actor(Tl, Ss, M, Os, [of(Q, St)|Ls], Xs?) :- other_now(Os?, Q?, St?, O1), goes_on(Ss?, M?, O1?, O2, S0, M1, Xs, X1?), steps_twice(S0?, S1, S2), tells(Tl?, S1?, T1), actor(T1?, S2?, M1?, O2?, Ls?, X1).
 actor(Tl, Ss, M, Os, [own(no_value(N, X))|Ls], Xs?) :- term_to_string(no_value(N?, X?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(name_taken(N))|Ls], Xs?) :- term_to_string(name_taken(N?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
+actor(Tl, Ss, M, Os, [own(names(Ks))|Ls], Xs?) :- term_to_string(names(Ks?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
+actor(Tl, Ss, M, Os, [own(card(N))|Ls], Xs?) :- term_to_string(card(N?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(web_pages(Vs))|Ls], Xs?) :- term_to_string(web_pages(Vs?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(sounds(K))|Ls], Xs?) :- term_to_string(sounds(K?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(asks_to_undertake([T|Ts]))|Ls], Xs?) :- texts_shown([T?|Ts?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).

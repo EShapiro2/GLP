@@ -116,13 +116,16 @@ class _SphereAppState extends State<SphereApp> {
       if (sphere.isEmpty) throw StateError('The build names no sphere.');
       _note('build ${await buildCommit()}, ${Platform.operatingSystem} '
           '${Platform.operatingSystemVersion}');
+      // Android's keystore takes seconds, so it is read while the files are.
+      final making = PhoneNetwork.make(
+          persona: _persona, askNewIdentity: _askNewIdentity, step: step)
+        ..ignore();
       final glp = await resolveGlpPaths();
       step('files copied');
       _file = SphereFile.parse(readSphereFile(glp.sphereDir(sphere)));
       _looks = await Looks.read(glp.rootSelfGlp);
       step('files ready');
-      final net = await PhoneNetwork.make(
-          persona: _persona, askNewIdentity: _askNewIdentity, step: step);
+      final net = await making;
       _net = net;
       _note('key ${net.key.hex}');
       final support = await getApplicationSupportDirectory();

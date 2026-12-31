@@ -726,8 +726,8 @@ awk '$0 == "%% transform begin" { k++; next } $0 == "%% transform end" { next } 
 ! grep -q '^%% not transformed' "$WORK/txreader.pop" &&
     grep -q '^fair_rating(R?, _, S, _)$' "$WORK/txreader.lines" &&
     grep -q '^imported procedure profiles#fair_rating(Rating, Person?, Integer?, ' "$WORK/txreader.pop" &&
-    grep -A 5 "^person(A, agent(fair), H, Mon, Scr, Seed, Log, \\[ask('Rating?', rating_r(E?)) | As\\])$" "$WORK/txreader.pop" | tr '\n' ' ' |
-        grep -q ' :- ground(H?) | split_random_seed(Seed?, K, S) , $' &&
+    grep -A 7 "^person(A, agent(fair), H, Mon, Scr, Seed, Log, \\[ask('Rating?', rating_r(E?)) | As\\])$" "$WORK/txreader.pop" | tr '\n' ' ' |
+        grep -q ' :- integer(A?) , ground(H?) | split_random_seed(Seed?, K, S) , $' &&
     grep -q '^profiles # fair_rating(Y, H?, K?, Scr?)$' "$WORK/txreader.pop" &&
     grep -q "^relay_1(A?, 'Rating?', E, Y?, Mon?, Log?)$" "$WORK/txreader.pop" &&
     grep -A 19 '^procedure relay_1(' "$WORK/txreader.pop" | tr '\n' ' ' |
@@ -744,8 +744,8 @@ check "in reader mode the person goal receives a writer and the program the read
     grep -q '^profiles # fair_bid(Y, H?, K?, Scr?)$' "$WORK/txreader.bid" &&
     grep -q "^relay_1(A?, 'Bid?', E, Y?, Mon?, Log?)$" "$WORK/txreader.bid" &&
     grep -q '^answer_1(A?, Type?, Y?, X, Mon?, Log?)$' "$WORK/txreader.bid" &&
-    grep -A 9 '^answer_1(A, Type, bid(Z1, Z2?), bid(Z1?, Z3), Mon, Log)$' "$WORK/txreader.bid" | tr '\n' ' ' |
-        grep -q " :- ground(Z1?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, bid(Z1?, '_')), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) \. " &&
+    grep -A 13 '^answer_1(A, Type, bid(Z1, Z2?), bid(Z1?, Z3), Mon, Log)$' "$WORK/txreader.bid" | tr '\n' ' ' |
+        grep -q " :- ground(Z1?) , integer(A?) , constant(Type?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, bid(Z1?, '_')), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) \. " &&
     [ "$(grep -c '^answer_1(A, Type, ' "$WORK/txreader.bid")" -eq 1 ] &&
     grep -A 5 '^present_1(_, _, Y, Y?, _, _)$' "$WORK/txreader.bid" | tr '\n' ' ' | grep -q ' :- ground(Y?) | true \. ' &&
     [ "$(grep -c '^present_1(' "$WORK/txreader.bid")" -eq 2 ]
@@ -779,8 +779,8 @@ done
     grep -q '^profiles # p_post(Y?, H?, K?, Scr?)$' "$WORK/txmoded.1" &&
     grep -q '^relay_1(A, Type, post(X1, X2?), post(X1?, Y2), Mon, Log)$' "$WORK/txmoded.1" &&
     grep -q '^answer_1(A?, Type?, X1?, Y2?, X2, Mon?, Log?)$' "$WORK/txmoded.1" &&
-    grep -A 9 '^answer_1(A, Type, X1, line(Z1, Z2?), line(Z1?, Z3), Mon, Log)$' "$WORK/txmoded.1" | tr '\n' ' ' |
-        grep -q " :- ground(Z1?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, post(X1?, line(Z1?, '_'))), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) \. " &&
+    grep -A 13 '^answer_1(A, Type, X1, line(Z1, Z2?), line(Z1?, Z3), Mon, Log)$' "$WORK/txmoded.1" | tr '\n' ' ' |
+        grep -q " :- ground(Z1?) , integer(A?) , constant(Type?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, post(X1?, line(Z1?, '_'))), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) \. " &&
     grep -A 5 '^present_1(_, _, Y, Y?, _, _)$' "$WORK/txmoded.1" | tr '\n' ' ' | grep -q ' :- ground(Y?) | true \. '
 check "in writer mode an answer holding a position the program writes is handed over once the positions the person writes are ground, a fresh writer there, and the program's term shown to the person goal by the present procedure of its type" $?
 # Q1: the Panel is shown whole once the term the program writes has no reader
@@ -789,13 +789,13 @@ check "in writer mode an answer holding a position the program writes is handed 
 # question of its own and logged in the panel as shown whole.
 tr '\n' ' ' < "$WORK/txmoded.2" > "$WORK/txmoded.2.flat"
 ! grep -q '^%% not transformed' "$WORK/txmoded.2" &&
-    grep -q "person(A, agent(p), H, Mon, Scr, Seed, Log, \[ask('Panel', panel_w(E)) | As\]) :- ground(H?) | split_random_seed(Seed?, K, S) , profiles # p_panel(Y?, H?, K?, Scr?) , relay_1(A?, 'Panel', E?, Y, Mon?, Log?) , person(A?, agent(p), H?, Mon?, Scr?, S?, Log?, As?) \. " "$WORK/txmoded.2.flat" &&
+    grep -q "person(A, agent(p), H, Mon, Scr, Seed, Log, \[ask('Panel', panel_w(E)) | As\]) :- integer(A?) , ground(H?) | split_random_seed(Seed?, K, S) , profiles # p_panel(Y?, H?, K?, Scr?) , relay_1(A?, 'Panel', E?, Y, Mon?, Log?) , person(A?, agent(p), H?, Mon?, Scr?, S?, Log?, As?) \. " "$WORK/txmoded.2.flat" &&
     grep -q "relay_1(A, Type, X, Y?, Mon, Log) :- no_readers(X?) | present_1(A?, Type?, X?, B, S, 1, _, Fs, \[\], Mon?, Log?) , show_whole(B?, S?, Fs?, Y) \. " "$WORK/txmoded.2.flat" &&
     [ "$(grep -c '^relay_1(A, Type, ' "$WORK/txmoded.2")" -eq 1 ] && ! grep -q '^relay_1(_, ' "$WORK/txmoded.2" &&
     grep -q "present_1(_, _, panel(\[\]), panel(\[\]), panel(\[\]), C0, C0?, Fs0?, Fs0, _, _) \. " "$WORK/txmoded.2.flat" &&
-    grep -q "present_1(A, Type, panel(\[card(Z1, Z2?) | Z4\]), panel(\[card(Z1?, Z3) | Z5?\]), panel(\[card(Z1?, '[$]h'(C0?, 0)) | S1?\]), C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
+    grep -q "present_1(A, Type, panel(\[card(Z1, Z2?) | Z4\]), panel(\[card(Z1?, Z3) | Z5?\]), panel(\[card(Z1?, '[$]h'(C0?, 0)) | S1?\]), C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) , integer(A?) , constant(Type?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
     grep -q "answer_1(Integer?, Constant?, Integer?, Integer?, Term?, YesNo?, YesNo, MutualRef?, MutualRef?)\. answer_1(_, _, _, _, _, _, W?, _, _) :- widowed_writer(W) | true \. answer_1(A, Type, C, J, F, Y, Y?, Mon, Log) :- ground(Y?) , ground(F?) | stream_append(time(Time), Mon?, _) , whole_frame(F?, C?, J?, Y?, E) , stream_append(entry(Time?, A?, Type?, E?), Log?, _) \. " "$WORK/txmoded.2.flat" &&
-    grep -q "present_2(Integer?, Constant?, List(Card)?, List(Card), Term, Integer?, Integer, Stream(Slot(Term)), Stream(Slot(Term))?, MutualRef?, MutualRef?)\. present_2(_, _, \[\], \[\], \[\], C0, C0?, Fs0?, Fs0, _, _) \. present_2(A, Type, \[card(Z1, Z2?) | Z4\], \[card(Z1?, Z3) | Z5?\], \[card(Z1?, '[$]h'(C0?, 0)) | S1?\], C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
+    grep -q "present_2(Integer?, Constant?, List(Card)?, List(Card), Term, Integer?, Integer, Stream(Slot(Term)), Stream(Slot(Term))?, MutualRef?, MutualRef?)\. present_2(_, _, \[\], \[\], \[\], C0, C0?, Fs0?, Fs0, _, _) \. present_2(A, Type, \[card(Z1, Z2?) | Z4\], \[card(Z1?, Z3) | Z5?\], \[card(Z1?, '[$]h'(C0?, 0)) | S1?\], C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) , integer(A?) , constant(Type?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
     ! grep -q '^present_3\|^answer_2' "$WORK/txmoded.2"
 check "a writer-mode type with positions the person writes inside an argument the program writes is translated: shown whole once the term the program writes has no reader, the panel and its list of cards built and shown once complete, each card's answer a question of its own, logged in the panel as shown whole" $?
 grep -q '^%% not transformed: a rated goal of a procedure with an output argument(key(give, 2))$' "$WORK/txmoded.3" &&
@@ -845,13 +845,13 @@ tr '\n' ' ' < "$WORK/txcensus.2" > "$WORK/txcensus.2.flat"
     grep -q "exported procedure p1_q(Q?, Person?, Integer?, MutualRef?)\. p1_q(X, _, _, _) :- rated(0.000011574074074074073, Tok) , ans(Tok?, X?) \. " "$WORK/txcensus.1.flat" &&
     grep -q "Profiles ::= r1(Dimension1) ; r2(Dimension2)\. " "$WORK/txcensus.2.flat" &&
     grep -q "imported procedure profiles#w(Integer?, List(Person))\. " "$WORK/txcensus.2.flat" &&
-    grep -q "person(A, r1(p1), H, Mon, Scr, Seed, Log, \[ask('Q', q_w(E)) | As\]) :- ground(H?) | split_random_seed(Seed?, K, S) , profiles # p1_q(Y?, H?, K?, Scr?) , " "$WORK/txcensus.2.flat" &&
-    grep -q "person(A, r2(p2), H, Mon, Scr, Seed, Log, \[ask('Q', q_w(E)) | As\]) :- ground(H?) | split_random_seed(Seed?, K, S) , profiles # p1_q(Y?, H?, K?, Scr?) , " "$WORK/txcensus.2.flat" &&
+    grep -q "person(A, r1(p1), H, Mon, Scr, Seed, Log, \[ask('Q', q_w(E)) | As\]) :- integer(A?) , ground(H?) | split_random_seed(Seed?, K, S) , profiles # p1_q(Y?, H?, K?, Scr?) , " "$WORK/txcensus.2.flat" &&
+    grep -q "person(A, r2(p2), H, Mon, Scr, Seed, Log, \[ask('Q', q_w(E)) | As\]) :- integer(A?) , ground(H?) | split_random_seed(Seed?, K, S) , profiles # p1_q(Y?, H?, K?, Scr?) , " "$WORK/txcensus.2.flat" &&
     grep -q "declaration(w, 1, day, 1) \. " "$WORK/txcensus.2.flat" &&
     grep -q "persons(B, _, Ok?, Ps?, B1?) :- integer(B?) | split_random_seed(B?, C, B1) , profiles # w(C?, Ps0) , checked(Ps0?, Ok, Ps) \. " "$WORK/txcensus.2.flat" &&
     grep -q "roles_ok(\[person(_, r1, _) | Ps\], Ok?) :- roles_ok(Ps?, Ok) \. roles_ok(\[person(_, r2, _) | Ps\], Ok?) :- roles_ok(Ps?, Ok) \. roles_ok(\[_|_\], no) :- otherwise | true\." "$WORK/txcensus.2.flat" &&
     grep -q "stochastic_person(B, person(_, r1, _), r1(P1?), S?) :- random(B?, 100, K1, S) , d1(K1?, P1) \. stochastic_person(B, person(_, r2, _), r2(P1?), S?) :- random(B?, 100, K1, S) , d2(K1?, P1) \. " "$WORK/txcensus.2.flat" &&
-    grep -q "screen(A, \[E|O\], Os, Rs, Mon, Log) :- ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, \[E?|Os?\], Rs?, Mon?, Log?)\. screen(A, O, Os, \[seen(Os?)|Rs\], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?)\. screen(_, \[\], _, \[\], _, _)\." "$WORK/txcensus.2.flat"
+    grep -q "screen(A, \[E|O\], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, \[E?|Os?\], Rs?, Mon?, Log?)\. screen(A, O, Os, \[seen(Os?)|Rs\], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?)\. screen(_, \[\], _, \[\], _, _)\." "$WORK/txcensus.2.flat"
 check "a census of two roles is translated: the census exported from the profiles module and called by the persons of the run, which the run refuses where a person is of a role of no dimension; the stochastic person of each role, its functor the role, one profile per dimension of its role; a person procedure shared by two profiles; the person process giving each person goal its person; and the screen (Definitions \"Person, Census\", \"Stochastic Person, Population\", \"Screen, Seen\")" $?
 grep -q "^%% not transformed: the types of the dimensions of a role not disjoint or not covering the interactive types(r2)$" "$WORK/txcensus.3" &&
     [ "$(grep -c '^%% not transformed' "$WORK/txcensus.3")" -eq 1 ] && ! grep -q '^person(' "$WORK/txcensus.3"
@@ -917,9 +917,9 @@ echo "--- (xii) a run with the delivery status of vGLP's chat"
 # its status as a variable.
 D="$HERE/tests/delivery/population.glp"
 tr '\n' ' ' < "$D" | grep -q "answer_1(A, Type, \[\], \[\], Mon, Log) :- stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[\]), Log?, _) \." &&
-    tr '\n' ' ' < "$D" | grep -q "answer_1(A, Type, \[msg(Z1, Z2?) | Z4\], \[msg(Z1?, Z3) | Z5?\], Mon, Log) :- ground(Z1?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[msg(Z1?, '_') | '_'\]), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) , answer_1(A?, Type?, Z4?, Z5, Mon?, Log?) \." &&
+    tr '\n' ' ' < "$D" | grep -q "answer_1(A, Type, \[msg(Z1, Z2?) | Z4\], \[msg(Z1?, Z3) | Z5?\], Mon, Log) :- ground(Z1?) , integer(A?) , constant(Type?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[msg(Z1?, '_') | '_'\]), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) , answer_1(A?, Type?, Z4?, Z5, Mon?, Log?) \." &&
     tr '\n' ' ' < "$D" | grep -q "present_1(_, _, Y, Y?, _, _) :- ground(Y?) | true \." &&
-    tr '\n' ' ' < "$D" | grep -q "person(A, agent(talker), H, Mon, Scr, Seed, Log, \[ask('Stream(Msg)?', stream_msg_r(E?)) | As\]) :- ground(H?) | split_random_seed(Seed?, K, S) , profiles # talk(Y, H?, K?, Scr?) , relay_1(A?, 'Stream(Msg)?', E, Y?, Mon?, Log?) ," &&
+    tr '\n' ' ' < "$D" | grep -q "person(A, agent(talker), H, Mon, Scr, Seed, Log, \[ask('Stream(Msg)?', stream_msg_r(E?)) | As\]) :- integer(A?) , ground(H?) | split_random_seed(Seed?, K, S) , profiles # talk(Y, H?, K?, Scr?) , relay_1(A?, 'Stream(Msg)?', E, Y?, Mon?, Log?) ," &&
     tr '\n' ' ' < "$D" | grep -q "relay_1(A, Type, X?, Y, Mon, Log) :- answer_1(A?, Type?, Y?, X, Mon?, Log?) \."
 check "the printed relay: each element once its text is ground, a fresh writer at its status, whose reader the person process keeps and shows the person goal once ground, the tail the next answer, and the stream's end" $?
 repl "$WORK/delivery.out" ':limit 1000000000000' "$HERE/tests/delivery" 'delivery_run(Ts).'
@@ -954,7 +954,7 @@ echo "--- (xiii) a run with a question the program puts inside an answer"
 # and the run, the log showing the acknowledgement and the program reading it.
 R="$HERE/tests/receipt/population.glp"
 tr '\n' ' ' < "$R" > "$WORK/receipt.flat"
-grep -q "answer_1(A, Type, \[msg(Z1, Z2?) | Z4\], \[msg(Z1?, Z3) | Z5?\], Mon, Log) :- ground(Z1?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[msg(Z1?, '_') | '_'\]), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) , answer_1(A?, Type?, Z4?, Z5, Mon?, Log?) \." "$WORK/receipt.flat" &&
+grep -q "answer_1(A, Type, \[msg(Z1, Z2?) | Z4\], \[msg(Z1?, Z3) | Z5?\], Mon, Log) :- ground(Z1?) , integer(A?) , constant(Type?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[msg(Z1?, '_') | '_'\]), Log?, _) , present_1(A?, Type?, Z3?, Z2, Mon?, Log?) , answer_1(A?, Type?, Z4?, Z5, Mon?, Log?) \." "$WORK/receipt.flat" &&
     grep -q "present_1(_, _, sent, sent, _, _) \. present_1(A, Type, read(Z1?), read(Z2), Mon, Log) :- answer_2(A?, Type?, Z2?, Z1, Mon?, Log?) \." "$WORK/receipt.flat" &&
     grep -q "answer_2(A, Type, Y, Y?, Mon, Log) :- ground(Y?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, read(Y?)), Log?, _) \." "$WORK/receipt.flat"
 check "the printed relay: the status shown to the person goal by the present procedure of Status, the question inside it a fresh writer whose reader the person process keeps, the acknowledgement handed over and logged in the status as shown" $?
@@ -1020,7 +1020,7 @@ echo "--- (xv) a run with a stream the person writes, its element type holding n
 # and handed over whole.
 D="$HERE/tests/numbers/population.glp"
 tr '\n' ' ' < "$D" | grep -q "answer_1(A, Type, \[\], \[\], Mon, Log) :- stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[\]), Log?, _) \." &&
-    tr '\n' ' ' < "$D" | grep -q "answer_1(A, Type, \[Z1 | Z2\], \[Z1? | Z3?\], Mon, Log) :- ground(Z1?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[Z1? | '_'\]), Log?, _) , answer_1(A?, Type?, Z2?, Z3, Mon?, Log?) \." &&
+    tr '\n' ' ' < "$D" | grep -q "answer_1(A, Type, \[Z1 | Z2\], \[Z1? | Z3?\], Mon, Log) :- ground(Z1?) , integer(A?) , constant(Type?) | stream_append(time(Time), Mon?, _) , stream_append(entry(Time?, A?, Type?, \[Z1? | '_'\]), Log?, _) , answer_1(A?, Type?, Z2?, Z3, Mon?, Log?) \." &&
     ! tr '\n' ' ' < "$D" | grep -q "answer_1(A, Type, Y, Y?, Mon, Log)"
 check "the printed relay: a Stream(Integer) the person writes handed over one element at a time, the tail the next answer, and the stream's end" $?
 repl "$WORK/numbers.out" ':limit 1000000000000' "$HERE/tests/numbers" 'numbers_run(S).'
@@ -1170,13 +1170,17 @@ st=$?
     [ "$(grep -c '^  type(' "$CVA/interface.glp")" -ge "$(grep -cE '^[A-Z][A-Za-z0-9_]* *::=' "$CVA/platform.vglp")" ]
 check "the platform's interface in sGLP's term form, the Friendship record's interface.glp: its types, Request, propose(Proposal), Approval and Output among them, and the root's it names, Key and List, its volitional declarations, Request?'s request and Approval's respond and greet, with the constants and functors of their asks, and its compiled predicates (vGLP d433f71, \"The compilation\")" $?
 [ "$st" -eq 0 ] || sed 's/^/        /' "$WORK/cva_iface.err"
+awk '!d && /^procedure/ { print "procedure(X) twice(X?, X, X)."; print ""; d = 1 } { print }' "$CVA/platform.vglp" > "$WORK/twice.vglp"
+grep -q '^procedure(X) twice' "$WORK/twice.vglp" &&
+    bash "$HERE/cva/interface.sh" "$WORK/twice.vglp" "$CVA/platform.glp" Friendship 2>&1 | cmp -s - "$CVA/interface.glp"
+check "a platform that declares a procedure with a type parameter before its volitional procedures has the same interface" $?
 bash "$HERE/transform.sh" --interface "$CVA/interface.glp" --source "$HERE/tests/cva/scripted_sglp.glp" --out "$CVA/printed" > "$WORK/cva_tx.out" 2>&1
 st=$?
 tr '\n' ' ' < "$CVA/printed/population.glp" > "$WORK/cva_pop.flat"
 [ "$st" -eq 0 ] && ! grep -q '^%% not transformed' "$CVA/printed/population.glp" "$CVA/printed/profiles.glp" &&
     grep -q "Question ::= request_r(Request?) ; approval_w(Approval)\." "$WORK/cva_pop.flat" &&
     grep -q "relay_1(A, Type, X?, Y, Mon, Log) :- answer_1(A?, Type?, Y?, X, Mon?, Log?) \." "$WORK/cva_pop.flat" &&
-    grep -q "stochastic_agent(A, B, H, Mon, Log, Asks, O) :- ground(H?) | stochastic_person(B?, H?, P, S) , split_random_seed(S?, Seed, _) , start_screen(A?, O?, Mon?, Log?, Scr) , person(A?, P?, H?, Mon?, Scr?, Seed?, Log?, Asks?) \." "$WORK/cva_pop.flat" &&
+    grep -q "stochastic_agent(A, B, H, Mon, Log, Asks, O) :- integer(A?) , ground(H?) | stochastic_person(B?, H?, P, S) , split_random_seed(S?, Seed, _) , start_screen(A?, O?, Mon?, Log?, Scr) , person(A?, P?, H?, Mon?, Scr?, Seed?, Log?, Asks?) \." "$WORK/cva_pop.flat" &&
     grep -q "run_declaration(2, 1, day, 20260927) \." "$WORK/cva_pop.flat" &&
     grep -q "Person ::= person(Key, Constant, List(Constant))" "$WORK/cva_pop.flat" &&
     grep -q "Person ::= person(Key, Constant, List(Constant))" "$CVA/printed/profiles.glp" &&
@@ -1284,7 +1288,7 @@ tr '\n' ' ' < "$CVA/census/population.glp" > "$WORK/cva_cpop.flat"
     grep -q "Profiles ::= host(Dimension1, Dimension2) ; guest(Dimension3)\. " "$WORK/cva_cpop.flat" &&
     grep -q "run_declaration(pair, 1, day, 20260927) \. " "$WORK/cva_cpop.flat" &&
     grep -q "Seat(X) ::= seat(Key, Stream(Ask)?, Stream(X)?)\. " "$WORK/cva_cpop.flat" &&
-    grep -q "person(A, guest(guest), H, Mon, Scr, Seed, Log, \[ask('Request?', request_r(E?)) | As\]) :- ground(H?) | split_random_seed(Seed?, K, S) , profiles # script_request(Y, H?, K?, Scr?) , relay_1(A?, 'Request?', E, Y?, Mon?, Log?) , " "$WORK/cva_cpop.flat"
+    grep -q "person(A, guest(guest), H, Mon, Scr, Seed, Log, \[ask('Request?', request_r(E?)) | As\]) :- integer(A?) , ground(H?) | split_random_seed(Seed?, K, S) , profiles # script_request(Y, H?, K?, Scr?) , relay_1(A?, 'Request?', E, Y?, Mon?, Log?) , " "$WORK/cva_cpop.flat"
 check "a census over the canonical platform transformed against its interface: two roles, the guest's one dimension declaring both questions by the host's person procedures, the seats keyed by the platform's Key" $?
 [ "$st" -eq 0 ] || sed 's/^/        /' "$WORK/cva_ctx.out"
 bash "$HERE/cva/run.sh" "$CVA/platform.glp" "$CVA/census" census '1 day' 20260927 "$WORK/cva_c.log" > "$WORK/cva_c.out" 2>&1

@@ -37,6 +37,7 @@ import 'dart:typed_data';
 
 import 'glp_network.dart' show PubKey;
 import 'identity.dart';
+import 'sure_files.dart';
 
 /// An agent's Ed25519 key pair: its public key, and the 64-byte private key
 /// of `ed25519_edwards`, the 32-byte seed followed by the public key.
@@ -126,7 +127,9 @@ abstract class AgentStateStore {
 /// the pair is made again, the program's, `<path>.program`, and the
 /// incarnation's, `<path>.incarnation`, holding it in decimal.  A save writes
 /// a file beside it and renames it over the file, so an end of the
-/// application during the save leaves the file saved before it.
+/// application during the save leaves the file saved before it.  A save, the
+/// running mark too, is done only when the disk keeps it through a loss of
+/// power (sure_files.dart).
 ///
 /// A save of the state with its program ([saveWithProgram]) writes the new
 /// state, `<path>.next`, and then the new program, `<path>.program.new`; that
@@ -158,8 +161,8 @@ class FileAgentStateStore implements AgentStateStore {
     final program = _newProgramFile;
     if (await program.exists()) {
       final state = File('$path.next');
-      if (await state.exists()) await state.rename(path);
-      await program.rename(_programFile.path);
+      if (await state.exists()) await putInPlace(state.path, path);
+      await putInPlace(program.path, _programFile.path);
     }
     _finished = true;
   }
@@ -173,7 +176,7 @@ class FileAgentStateStore implements AgentStateStore {
     final nextProgram = File('${_programFile.path}.next');
     await nextProgram.writeAsBytes(program, flush: true);
     _finished = false;
-    await nextProgram.rename(_newProgramFile.path);
+    await putInPlace(nextProgram.path, _newProgramFile.path);
     await _finish();
   }
 
@@ -181,7 +184,7 @@ class FileAgentStateStore implements AgentStateStore {
   Future<void> discard() async {
     await _finish();
     final f = File(path);
-    if (await f.exists()) await f.delete();
+    if (await f.exists()) await deleteSurely(f.path);
   }
 
   /// The running mark: the file `<path>.running`, which exists while the
@@ -196,9 +199,11 @@ class FileAgentStateStore implements AgentStateStore {
     final f = _runningFile;
     if (running) {
       await f.parent.create(recursive: true);
-      await f.writeAsString('running', flush: true);
+      final next = File('${f.path}.next');
+      await next.writeAsString('running', flush: true);
+      await putInPlace(next.path, f.path);
     } else if (await f.exists()) {
-      await f.delete();
+      await deleteSurely(f.path);
     }
   }
 
@@ -221,7 +226,7 @@ class FileAgentStateStore implements AgentStateStore {
     await f.parent.create(recursive: true);
     final next = File('${f.path}.next');
     await next.writeAsString('$incarnation', flush: true);
-    await next.rename(f.path);
+    await putInPlace(next.path, f.path);
   }
 
   @override
@@ -239,7 +244,7 @@ class FileAgentStateStore implements AgentStateStore {
     await f.parent.create(recursive: true);
     final next = File('${f.path}.next');
     await next.writeAsBytes(program, flush: true);
-    await next.rename(f.path);
+    await putInPlace(next.path, f.path);
   }
 
   @override
@@ -258,7 +263,7 @@ class FileAgentStateStore implements AgentStateStore {
     // first save, as on a phone at its first launch.
     await next.parent.create(recursive: true);
     await next.writeAsBytes(state, flush: true);
-    await next.rename(path);
+    await putInPlace(next.path, path);
   }
 
   @override
@@ -279,7 +284,7 @@ class FileAgentStateStore implements AgentStateStore {
     final next = File('${_keyFile.path}.next');
     await next.writeAsBytes(Uint8List.sublistView(keyPair.priv, 0, 32),
         flush: true);
-    await next.rename(_keyFile.path);
+    await putInPlace(next.path, _keyFile.path);
   }
 }
 
