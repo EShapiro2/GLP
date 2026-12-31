@@ -6,7 +6,7 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 
 - Two Android phones, A and B; a third, C, for a child, if there is one.
 - On each, open https://github.com/EShapiro2/GLP/releases/tag/sphere-childhood, download the .apk with the largest number, and open it.  Android asks to allow the install from the browser.
-- If a phone has an earlier file, delete the app first, on every phone of the trial.
+- If a phone has an earlier file, delete the app first, on every phone of the trial.  Android refuses to put a file of 31 December, 11:00 UTC or later, over an earlier one, since the key that signs the files is new.
 - All phones have the same file, and use it within a day or two of its build: a phone's clock in the app starts at the build.
 - Bluetooth on.  Wi-Fi may be on or off; say which.  Keep the phones within a few metres, and the app on the screen.
 - At its first opening the app asks for nearby devices (Bluetooth) and notifications, and up to Android 11 for the location, which Bluetooth needs there.  Allow each.
@@ -20,15 +20,15 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 5. A: tap B in Contacts, then "Befriend".  B: tap "yes".  Each is now in the other's Friends.
 6. A: tap B in Friends, type a message, tap "Message".  B: tap A in Friends, and read it.  B answers in the same way.
 7. A: close the app from the list of recent apps, and open it again.  B is still a friend, and the message of B is there.  A writes again, and B reads it.
-8. A: tap "Groups", type a name, tap "Create"; then open the group, tap "Join" and pick B.  B: tap "yes".  A types in the group and taps "Post own", and B types there and taps "Post".  A reads both posts.
+8. A: tap "Groups", type a name, tap "Create"; then open the group, tap "Join" and pick B.  B: tap "yes".  Wait until each phone shows both in the group.  Then A types in the group and taps "Post own", and B types there and taps "Post".  A and B read both posts.  A post that is made just while a member joins may wait for ever: known.
 
-A message that a person sent is not yet on their own screen, and a member who did not create the group does not see its posts: known.  An agent has no name yet, and is shown by eight digits: known.
+A message that a person sent to a friend is not yet on their own screen: known.  An agent has no name yet, and is shown by eight digits: known.
 
 Leave the app by the Home button before a phone is switched off.  A phone that is switched off, or stops, with the app on the screen loses everything in the app: known.
 
 ## A child
 
-9. C: open the app, and tap "child".  C shows its own digits.
+9. C: open the app, and tap "child".  C shows four lines for the child to read, and then, by the sign ›, its own digits.
 10. A: tap "Contacts", and "Open place" if it is closed.  C: tap A's digits.
 11. A: tap "Children", then "Enter", pick C's digits, and tap "Enter".  C is now in A's Children, and C's phone shows A among its Friends.
 12. C: tap A, type a message, tap "Child message".  A reads it on C's page.
