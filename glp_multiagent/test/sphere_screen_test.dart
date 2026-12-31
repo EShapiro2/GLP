@@ -31,14 +31,18 @@ final List<String> _screens = [
   return (v, sent);
 }
 
-/// [screen] with more arguments: the keys near and the keys in the state.
-GTerm _with(int screen, List<String> near, List<String> known) {
+/// [screen] with its menus: the keys near, those in the state and the new
+/// phones.
+GTerm _with(int screen, List<String> near, List<String> known,
+    [List<String> newPhones = const []]) {
   final s = fixtureTerm(_screens[screen]) as GStruct;
   return GStruct('screens', [
     GStruct('screen', [
       ...s.args,
-      GList([for (final k in near) GAtom(k)]),
-      GList([for (final k in known) GAtom(k)]),
+      GStruct('menus', [
+        for (final m in [near, known, newPhones])
+          GList([for (final k in m) GAtom(k)]),
+      ]),
     ])
   ]);
 }
@@ -165,6 +169,23 @@ void main() {
     await t.tap(find.text('Save'));
     await t.pumpAndSettle();
     expect(sent, ["names(bob, 'Bob Levi')"]);
+  });
+
+  testWidgets('the holder of a new phone chooses a person who is near',
+      (t) async {
+    final (v, sent) = _view('b27c08e5' * 8, 0);
+    v.handle(fixtureTerm("me(b, is_operated)"));
+    v.handle(_with(0, ['3f9a61c2' * 8], const []));
+    await _pump(t, v);
+    expect(find.text('b27c 08e5'), findsOneWidget);
+    expect(find.text('child'), findsOneWidget);
+    expect(find.byKey(const Key('undertake')), findsNothing);
+    await t.tap(find.text('3f9a 61c2'));
+    await t.pumpAndSettle();
+    expect(sent, ["chooses('${'3f9a61c2' * 8}')"]);
+    v.handle(GStruct('chose', [GAtom('3f9a61c2' * 8)]));
+    await t.pump();
+    expect(find.byType(ListTile), findsNothing);
   });
 
   testWidgets('a child sees friends as tiles, and the posts of a group',

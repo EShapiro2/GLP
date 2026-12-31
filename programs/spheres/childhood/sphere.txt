@@ -1,6 +1,7 @@
 Name: Childhood
 Icon: 🧒
 Tabs: Children 🎈, Friends 🤝, Groups 💬, Contacts 👋
+New phone: child
 On Children: Enter
 On Groups: Create, Child create
 On Contacts: Acquaint

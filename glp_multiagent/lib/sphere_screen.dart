@@ -113,7 +113,12 @@ class _SphereSurfaceState extends State<SphereSurface> {
         listenable: view,
         builder: (context, _) {
           final s = view.screen;
-          if (s == null || !s.undertaken) {
+          if (s != null && view.isNew) {
+            return Scaffold(
+                appBar: _bar(sphere.name),
+                body: _NewPhone(view: view, sphere: sphere));
+          }
+          if (s == null || (!s.undertaken && view.kind == isPerson)) {
             return Scaffold(
               appBar: _bar(sphere.name),
               body: s == null
@@ -458,7 +463,7 @@ class _Place extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final open = view.placeOpen ?? false;
+    final open = view.placeOpen;
     final free = view.busy == null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -495,19 +500,110 @@ class _Place extends StatelessWidget {
               ]),
             ),
           ),
-      if (open && screen.near.isEmpty)
-        const Padding(
-            padding: EdgeInsets.all(12),
-            child: Row(children: [
-              SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2)),
-              SizedBox(width: 12),
-              Expanded(child: Text('Nobody is near yet.')),
-            ])),
+      if (open) ...[
+        if (screen.near.isEmpty) const _Nobody(),
+        // By these digits the person beside knows this phone among others.
+        Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text('you: ${SphereView.digits(view.me)}',
+                key: const Key('my key'))),
+      ],
     ]);
   }
+}
+
+/// The first screen of all, where a new phone may be of another agent than a
+/// person: the one who holds it says of which.
+class SphereKind extends StatelessWidget {
+  final SphereFile sphere;
+  final void Function(String kind) onKind;
+  const SphereKind({super.key, required this.sphere, required this.onKind});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text('${sphere.icon} ${sphere.name}'.trim())),
+        body: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton(
+                    key: const Key('person'),
+                    onPressed: () => onKind(isPerson),
+                    child: const Text('person')),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                    key: const Key('new phone'),
+                    onPressed: () => onKind(isOperated),
+                    child: Text(sphere.newPhone!)),
+              ]),
+        ),
+      );
+}
+
+/// The screen of a new phone, before a person creates its agent: its key, and
+/// the persons near, of whom its holder chooses one.
+class _NewPhone extends StatelessWidget {
+  final SphereView view;
+  final SphereFile sphere;
+  const _NewPhone({required this.view, required this.sphere});
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = view.chosen;
+    final near = view.screen?.near ?? const <String>[];
+    final text = Theme.of(context).textTheme;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const SizedBox(height: 24),
+      Center(child: Text(sphere.icon, style: const TextStyle(fontSize: 72))),
+      Center(child: Text(sphere.newPhone ?? '', style: text.titleLarge)),
+      Center(
+          child: Text(SphereView.digits(view.me),
+              key: const Key('my key'), style: text.headlineMedium)),
+      const SizedBox(height: 24),
+      if (chosen != null)
+        _Asks(children: [
+          Row(children: [
+            const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(SphereView.digits(chosen))),
+          ]),
+        ])
+      else if (near.isEmpty)
+        const _Nobody()
+      else
+        for (final k in near)
+          Card(
+            key: Key('near $k'),
+            child: ListTile(
+              leading: _Avatar(view, GAtom(k)),
+              title: Text(SphereView.digits(k)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: view.busy != null ? null : () => view.choose(k),
+            ),
+          ),
+    ]);
+  }
+}
+
+/// No phone is near yet.
+class _Nobody extends StatelessWidget {
+  const _Nobody();
+  @override
+  Widget build(BuildContext context) => const Padding(
+      padding: EdgeInsets.all(12),
+      child: Row(children: [
+        SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2)),
+        SizedBox(width: 12),
+        Expanded(child: Text('Nobody is near yet.')),
+      ]));
 }
 
 /// Acts with the person of a phone that is near, whom the person names first.
@@ -891,17 +987,26 @@ class _FormState extends State<_Form> {
     }.toList();
   }
 
+  static bool _picked(SphereField f) =>
+      const {'met', 'agent', 'new_phone'}.contains(f.from);
+
   GTerm? _value(int i) {
     final f = widget.button.fields[i];
-    if (f.from == 'met' || f.from == 'agent') {
+    if (_picked(f)) {
       return _picks[i] == null ? null : GAtom(_picks[i]!);
     }
     return _fieldValue(f, _texts[i].text);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+      listenable: widget.view, builder: (context, _) => _sheet(context));
+
+  Widget _sheet(BuildContext context) {
     final b = widget.button;
+    // The phones of a field are near only while the place is open.
+    final closed = !widget.view.placeOpen &&
+        b.fields.any((f) => f.from == 'met' || f.from == 'new_phone');
     final values = [for (var i = 0; i < b.fields.length; i++) _value(i)];
     final ready = !values.contains(null);
     return SafeArea(
@@ -912,9 +1017,16 @@ class _FormState extends State<_Form> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (closed)
+              FilledButton(
+                  key: const Key('open place'),
+                  onPressed: widget.view.busy != null
+                      ? null
+                      : () => widget.view.place(open: true),
+                  child: const Text('Open place')),
             for (final (i, f) in b.fields.indexed) ...[
               _heading(context, f.from == 'met' ? f.type : f.name),
-              if (f.from == 'met' || f.from == 'agent')
+              if (_picked(f))
                 _agents(i, f)
               else ...[
                 TextField(
@@ -959,10 +1071,13 @@ class _FormState extends State<_Form> {
 
   Widget _agents(int i, SphereField f) {
     final view = widget.view, s = view.screen;
-    final agents = (f.from == 'met' ? s?.near : s?.known) ?? const <String>[];
-    if (agents.isEmpty && f.from == 'met') {
-      return const Text('Nobody is near yet.');
-    }
+    final agents = switch (f.from) {
+          'met' => s?.near,
+          'new_phone' => s?.newPhones,
+          _ => s?.known
+        } ??
+        const <String>[];
+    if (agents.isEmpty && f.from != 'agent') return const _Nobody();
     return Column(children: [
       for (final k in agents)
         ListTile(

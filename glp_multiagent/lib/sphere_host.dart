@@ -11,11 +11,14 @@
 ///
 /// The person's acts, each a ground term: the first `sphere(Me, Kind, Known,
 /// Services)`; then `undertakes`, `presses(Name, Shown, Fields)`,
-/// `cancels(Vol)`, `answers(Asked, YesNo)`, `names(Key, Name)`, `open_place`
-/// and `close_place`.  What the program tells: `look(Icon, Colours)`,
-/// `asks_to_undertake(Texts)`, `place(open)` or `place(closed)`,
+/// `cancels(Vol)`, `answers(Asked, YesNo)`, `names(Key, Name)`, `open_place`,
+/// `close_place`, and `chooses(Key)`, by which the holder of a new phone
+/// chooses the person who creates its agent.  What the program tells:
+/// `me(Key, Kind)`, `look(Icon, Colours)`, `asks_to_undertake(Texts)`,
+/// `place(open)` or `place(closed)`, `chose(Key)`, `name_taken(Name)`,
 /// `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
-/// tells them again after a restart, on the runtime's `refresh`.
+/// tells them again after a restart, on the runtime's `refresh`
+/// (programs/vglp/cva/platform/sphere.glp.txt).
 library;
 
 import 'package:flutter/foundation.dart';
@@ -77,7 +80,7 @@ class SphereWord {
 }
 
 /// A field of a button: its name, where its value comes from (`met`,
-/// `agent`, `created` or `value`), and its type.
+/// `agent`, `created`, `new_phone` or `value`), and its type.
 typedef SphereField = ({String name, String from, String type});
 
 /// A button that the screen offers.
@@ -114,7 +117,10 @@ class SphereScreenTerm {
   final List<SphereQuestion> questions;
   final Map<String, String> names;
   final List<SphereList> lists;
-  final List<String> near, known;
+
+  /// The keys that a field may take: of the phones near, of the agents in the
+  /// state, and of the new phones whose holder chose the owner.
+  final List<String> near, known, newPhones;
 
   /// Whether the state says that its agent is a child.
   final bool isChild;
@@ -130,12 +136,20 @@ class SphereScreenTerm {
     this.lists = const [],
     this.near = const [],
     this.known = const [],
+    this.newPhones = const [],
   });
 
   /// Reads `screen(...)`; a part that is not of its form is left out, so that
   /// one the program adds stops nothing.
   factory SphereScreenTerm.of(GStruct s) {
     GTerm at(int i) => i < s.args.length ? s.args[i] : const GList([]);
+    final menus = switch (at(11)) {
+      GStruct(functor: 'menus', args: final a) => [
+          for (final m in a) [for (final k in _items(m)) textOf(k)]
+        ],
+      _ => const <List<String>>[],
+    };
+    List<String> menu(int i) => i < menus.length ? menus[i] : const [];
     return SphereScreenTerm(
       isChild: _items(at(1)).any((r) =>
           r is GStruct && r.functor == 'rel' && textOf(r.args.first) == 'child'
@@ -176,8 +190,9 @@ class SphereScreenTerm {
               rows: [for (final r in _items(rows)) _words(r)]
             ),
       ],
-      near: [for (final a in _items(at(11))) textOf(a)],
-      known: [for (final a in _items(at(12))) textOf(a)],
+      near: menu(0),
+      known: menu(1),
+      newPhones: menu(2),
     );
   }
 }
@@ -219,8 +234,17 @@ class SphereView extends ChangeNotifier {
 
   String icon = '', family = '';
   List<SphereText> texts = const [];
-  bool? placeOpen;
+
+  /// Whether the place is open: closed until the program tells of it.
+  bool placeOpen = false;
   SphereScreenTerm? screen;
+
+  /// The kind of the agent, and whom the holder of its new phone chose.
+  String kind = isPerson;
+  String? chosen;
+
+  /// Whether this is a new phone whose agent is not created yet.
+  bool get isNew => kind != isPerson && !child;
 
   /// What the program says it cannot do, until the next act.
   String? notice;
@@ -235,6 +259,14 @@ class SphereView extends ChangeNotifier {
   /// A term that the program told the person.
   void handle(GTerm t) {
     switch (t) {
+      case GStruct(functor: 'me', args: [_, final k]):
+        kind = textOf(k);
+      case GStruct(functor: 'chose', args: [final k]):
+        chosen = textOf(k);
+        _answered();
+      case GStruct(functor: 'name_taken', args: [final n]):
+        notice = 'Another has the name ${textOf(n)}.';
+        _answered();
       case GStruct(functor: 'look', args: [final i, final f]):
         icon = textOf(i);
         family = textOf(f);
@@ -319,6 +351,10 @@ class SphereView extends ChangeNotifier {
   Future<void> place({required bool open}) =>
       _act('place', GAtom(open ? 'open_place' : 'close_place'));
 
+  /// The holder of a new phone chooses the person who creates its agent.
+  Future<void> choose(String key) =>
+      _act('chooses', GStruct('chooses', [GAtom(key)]));
+
   /// What the person reads for a value: "you" for the owner, an agent's name,
   /// or the first digits of its key.
   String show(GTerm v) {
@@ -326,8 +362,12 @@ class SphereView extends ChangeNotifier {
     if (t == me) return 'you';
     final n = screen?.names[t];
     if (n != null && n.isNotEmpty) return n;
-    return isKey(t) ? t.substring(0, 8) : t;
+    return digits(t);
   }
+
+  /// The first digits of a key, by which two persons know their phones.
+  static String digits(String t) =>
+      isKey(t) ? '${t.substring(0, 4)} ${t.substring(4, 8)}' : t;
 
   /// Whether the owner of the phone is a child, a ward whom another operates,
   /// by the words of the state.
@@ -374,22 +414,26 @@ typedef SphereTab = ({String name, String icon});
 /// What the sphere's own file, `sphere.txt`, says of its app: the name and
 /// the icon, the tabs in their order, `Tabs: Children 🧒, Friends 🤝`, and on
 /// which tab a button stands that no person or thing on the screen leads to,
-/// `On Groups: Create, Child create`.  The program reads the contracts there
+/// `On Groups: Create, Child create`; and the agent, not a person, that a new
+/// phone may be of, `New phone: child`.  The program reads the contracts there
 /// (programs/vglp/cva/platform/sphere.sh).
 class SphereFile {
   final String name, icon;
   final List<SphereTab> tabs;
   final Map<String, List<String>> on;
+  final String? newPhone;
   const SphereFile(
       {this.name = '',
       this.icon = '',
       this.tabs = const [],
-      this.on = const {}});
+      this.on = const {},
+      this.newPhone});
 
   factory SphereFile.parse(String text) {
     var name = '', icon = '';
     var tabs = <SphereTab>[];
     final on = <String, List<String>>{};
+    String? newPhone;
     for (final line in text.split('\n')) {
       final colon = line.indexOf(':');
       if (colon < 0) continue;
@@ -411,11 +455,14 @@ class SphereFile {
             else
               (name: p, icon: '')
         ];
+      } else if (key == 'New phone') {
+        newPhone = value;
       } else if (key.startsWith('On ')) {
         on[key.substring(3)] = parts;
       }
     }
-    return SphereFile(name: name, icon: icon, tabs: tabs, on: on);
+    return SphereFile(
+        name: name, icon: icon, tabs: tabs, on: on, newPhone: newPhone);
   }
 
   /// The tab on which a button of the title [title] stands, or none.

@@ -169,7 +169,7 @@ void main() {
     await alice.until('the screen again', () => alice.view.screen != null);
     expect([for (final b in alice.screen.buttons) SphereView.keyOf(b)], before);
     expect(alice.view.show(GAtom(bob.key)), 'Bob');
-    expect(alice.view.placeOpen, isNotNull);
+    expect(alice.view.placeOpen, isTrue);
     await alice
         .press('Message', with_: bob.key, values: [const GAtom('Again.')]);
     await bob.until('the second message',
