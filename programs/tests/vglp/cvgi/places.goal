@@ -10,3 +10,6 @@ test_leads(yes, no, X2, Y2, Z2).
 test_leads(no, yes, X3, Y3, Z3).
 test_leads(yes, yes, X4, Y4, Z4).
 test_named(Vs).
+test_late(Late).
+test_early(Early).
+test_old(Old).

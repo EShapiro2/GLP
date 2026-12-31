@@ -15,7 +15,7 @@ Glance   ::= own(Deed_a) ; of(Agent, Store).
 Glances  ::= [] ; [Glance | Glances].
 Other_ph ::= other(Agent, Store).
 Others   ::= [] ; [Other_ph | Others].
-May_scr  ::= none ; last(Screen).
+May_scr  ::= none ; last(Screen) ; tapped(Screen).
 %% The person reads each screen, and does the next step if the screen has what it is for.  The last screen holds until the person taps.
 procedure person(Agent?, Steps?, Glances?, Events).
 person(Q, [yes_to_all|Ss], Ls, Xs?) :- looks_twice(Ls?, L1, L2), with_motions(Ss?, S1), actor(told(Q?, none), S1?, none, [], L1?, X1), says_yes(L2?, [], X2), merge(X1?, X2?, Xs).
@@ -52,7 +52,9 @@ procedure actor(Tells?, Steps?, May_scr?, Others?, Glances?, Events).
 actor(_, _, _, _, [], []).
 actor(Tl, Ss, _, Os, [own(screens(S))|Ls], Xs?) :- ground(Os?) | goes(Ss?, last(S?), Os?, S0, M, Xs, X1?), steps_twice(S0?, S1, S2), tells(Tl?, S1?, T1), actor(T1?, S2?, M?, Os?, Ls?, X1).
 actor(Tl, Ss, M, Os, [of(Q, St)|Ls], Xs?) :- other_now(Os?, Q?, St?, O1), goes_on(Ss?, M?, O1?, O2, S0, M1, Xs, X1?), steps_twice(S0?, S1, S2), tells(Tl?, S1?, T1), actor(T1?, S2?, M1?, O2?, Ls?, X1).
-actor(Tl, Ss, M, Os, [own(no_value(N, X))|Ls], Xs?) :- term_to_string(no_value(N?, X?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
+%% After a press with no value there is no act and no new screen, so the person goes on with the screen that they tapped.
+actor(Tl, Ss, tapped(S), Os, [own(no_value(N, X))|Ls], Xs?) :- ground(Os?) | term_to_string(no_value(N?, X?), T), send_to_user([T?]), goes(Ss?, last(S?), Os?, S0, M1, Xs, X1?), steps_twice(S0?, S1, S2), tells(Tl?, S1?, T1), actor(T1?, S2?, M1?, Os?, Ls?, X1).
+actor(Tl, Ss, M, Os, [own(no_value(N, X))|Ls], Xs?) :- otherwise | term_to_string(no_value(N?, X?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(name_taken(N))|Ls], Xs?) :- term_to_string(name_taken(N?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(names(Ks))|Ls], Xs?) :- term_to_string(names(Ks?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(card(N))|Ls], Xs?) :- term_to_string(card(N?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
@@ -86,6 +88,7 @@ procedure goes(Steps?, May_scr?, Others?, Steps, May_scr, Events, Events?).
 goes([looks(Q, P, Vs)|Ss], M, Os, S1?, M1?, Xs?, X1) :- ground(Q?), ground(P?), ground(Vs?), ground(Os?) | on_phone(Os?, Q?, P?, Vs?, B), goes_if(B?, looks(Q?, P?, Vs?), Ss?, M?, Os?, S1, M1, Xs, X1?).
 goes([looks_gone(Q, P, Vs)|Ss], M, Os, S1?, M1?, Xs?, X1) :- ground(Q?), ground(P?), ground(Vs?), ground(Os?) | on_phone(Os?, Q?, P?, Vs?, A), opposite(A?, B), goes_if(B?, looks_gone(Q?, P?, Vs?), Ss?, M?, Os?, S1, M1, Xs, X1?).
 goes(Ss, none, _, Ss?, none, Xs?, Xs) :- otherwise | true.
+goes(Ss, tapped(S), _, Ss?, tapped(S?), Xs?, Xs) :- otherwise | true.
 goes(Ss, last(S), Os, S2?, M2?, Xs?, X2) :- ground(Ss?), ground(S?), otherwise | acts_on(Ss?, S?, S0, Xs, X1?), steps_twice(S0?, S1, S1a), goes_after(Ss?, S1?, last(S?), M1), goes_next(S1a?, M1?, Os?, S2, M2, X1, X2?).
 procedure steps_twice(Steps?, Steps, Steps).
 steps_twice(Ss, Ss?, Ss?) :- ground(Ss?) | true.
@@ -119,6 +122,7 @@ holds_after(refused_by(_, _), M, M?).
 holds_after(note(_), M, M?).
 holds_after(named_so(_, _), M, M?).
 holds_after(menus_are(_, _, _), M, M?).
+holds_after(press(_, _, _), last(S), tapped(S?)).
 holds_after(_, _, none) :- otherwise | true.
 procedure on_phone(Others?, Agent?, Constant?, Values?, YesNo).
 on_phone([], _, _, _, no).

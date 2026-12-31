@@ -17,7 +17,7 @@ R1 to R4), over the agents of SCENARIO.  After each transition it computes the f
   - Proposition "Liveness in a Run with Stopped Agents": at the end no free act of the scenario may be taken in the value of sigma.
 
 As in Section 8, "Own acts", Propose of an act waits until the proposals and attempts are gone that conflict with it and that were there
-when it became ready, and an act with no guard and two voters or more is proposed and attempted only while each other voter is
+when it became ready, though later ones that conflict with it are there, and these proposals are counted; and an act with no guard and two voters or more is proposed and attempted only while each other voter is
 reached, and is given up only while one is not.  By --off the phones go off and come back, and an agent may have an old report of who is
 reached.  By --stop one agent stops for good.  By --late NAME the last guard of each act of that name wills it only by chance of one in
 40, and the acts that are taken while such an act waits are counted.  --planted is a planted fault: the phrase conflicts of the printed
@@ -738,7 +738,7 @@ class Own:
 
     def __init__(self, con, world, refuses):
         self.con, self.w, self.refuses = con, world, refuses
-        self.reach, self.waits = {x: set(world.P) for x in world.P}, {}
+        self.reach, self.waits, self.later = {x: set(world.P) for x in world.P}, {}, set()
 
     def voters(self, g):
         a = self.con.acts[g[0]]
@@ -763,11 +763,13 @@ class Own:
             if imp['case'] == 'unwilling' and not self.refuses(next(l for l in imp['body'] if l[2] == 'rec')[3][1][2][1][1]):
                 continue
             out.append((imp, x))
-        self.waits = {k: v for k, v in self.waits.items() if k in ready}
+        self.waits, self.later = {k: v for k, v in self.waits.items() if k in ready}, set()
         for (p, g), l in ready.items():
             there = {('prop',) + z for z in self.w.proposed(p) if self.w.conflict(p, g, z[1])} | {('att',) + z for z in self.w.recorded(p) if self.w.conflict(p, g, z[1])}
             if not self.waits.setdefault((p, g), there) & there:
                 out += l
+                if self.waits[(p, g)] and there:             # what it waited for has ended, and a later attempt or proposal conflicts
+                    self.later.add((p, g))
         return out
 
 
@@ -837,6 +839,8 @@ def run(con, sc, seed, steps, text, opts):
             continue
         imp, (head, agents, vol, env) = rnd.choice(acts)
         world.take(head, vol, bool(imp['guards']))
+        if imp['rule'] == 'Propose' and (env[imp['body'][0][3][0][1]][1], act_of(imp, env)) in own.later:
+            count('Propose, once all that it waited for has ended, with a later attempt that conflicts')
         count(imp['rule'] + (', ' + imp['case'] if imp['case'] in ('giving up', 'not free') else ''))
         if '--show' in opts:
             print('%4d %s' % (n, imp['name']), {k: show(v) for k, v in env.items() if k in ('Kn', 'An', 'Ap', 'Kq', 'Aq', 'Pq')})
