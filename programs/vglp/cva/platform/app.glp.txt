@@ -14,13 +14,14 @@ Given    ::= by(Constant, Pat, Constant, Pats).
 Givens   ::= [] ; [Given | Givens].
 ActCase  ::= act_case(Shape, Lits, Pats, Pats, Pats, Lits, Givens, Lits, Lits).
 ActCases ::= [] ; [ActCase | ActCases].
-Btn      ::= btn(Constant, Constant, Constant, Names, Fields, RowIs, ActCases).
+Btn      ::= btn(Constant, Constant, Constant, Constant, Names, Fields, RowIs, ActCases).
 Btns     ::= [] ; [Btn | Btns].
 Shapes   ::= [] ; [Shape | Shapes].
-Word     ::= word(Constant) ; shown(Value) ; minute(Integer).
+%% The words of a phrase or of an act.  of_kind(K, V): a value V whose type is a time, a date, a time of day or an audience, K being minute, day, of_day or agents.  The person is told minute(M), the minute since 1970, day(D), the day since 1970, of_day(M), the minute of the day in UTC, and agents(Vs), each agent of the audience, or its hash if the phone does not know it.
+Word     ::= word(Constant) ; shown(Value) ; minute(Integer) ; day(Integer) ; of_day(Integer) ; agents(Values) ; of_kind(Constant, Value).
 Words    ::= [] ; [Word | Words].
 %% A motion phrase `z is to F by m', for the menu of a field for a motion: the words of F, with the number of each argument in its place, and a field for each argument.  The value of the field is the motion M of motion_term(P, Vs, M), with the hash of each agent of Vs.
-MWord    ::= word(Constant) ; hole(Integer).
+MWord    ::= word(Constant) ; hole(Integer) ; hole_of(Constant, Integer).
 MWords   ::= [] ; [MWord | MWords].
 Motion   ::= motion(Constant, MWords, Fields).
 Motions  ::= [] ; [Motion | Motions].
@@ -31,8 +32,8 @@ Phrases_of ::= [] ; [Phrase_of | Phrases_of].
 %% list_of(C, H, P, Ps): the list H of the contract C has the atoms of P that fit the patterns.
 List_of  ::= list_of(Constant, Constant, Constant, Pats).
 Lists_of ::= [] ; [List_of | Lists_of].
-%% sent_in(C, H, N): the list H of the contract C has the acts of N that the person requested and that were taken.
-Sent_in  ::= sent_in(Constant, Constant, Constant).
+%% sent_in(C, H, Ns, Fs): the list H of the contract C has the acts of each N of Ns that the person requested and that were taken.  Fs are the names of their volitions: an act with several cases has a name for each.
+Sent_in  ::= sent_in(Constant, Constant, Names, Names).
 Sents_in ::= [] ; [Sent_in | Sents_in].
 %% name_of(P, N, Q, Ps): an atom of P that fits the patterns gives the agent Q the name N.
 Name_of  ::= name_of(Constant, Pat, Pat, Pats).
@@ -44,7 +45,7 @@ Listeds  ::= [] ; [Listed | Listeds].
 Approval_q  ::= question(Agent, Agent, Words).
 Approval_qs ::= [] ; [Approval_q | Approval_qs].
 %% The same of the button of an implication, for a volition: the proposer, the guard and the values as patterns, each value with the name of its variable.
-Word_by  ::= word(Constant) ; shown_at(Pat, Constant).
+Word_by  ::= word(Constant) ; shown_at(Pat, Constant) ; of_kind_at(Constant, Pat, Constant).
 Words_by ::= [] ; [Word_by | Words_by].
 Ask_by   ::= ask_by(Pat, Pat, Words_by).
 Asks_by  ::= [] ; [Ask_by | Asks_by].
@@ -52,10 +53,10 @@ Asks_by  ::= [] ; [Ask_by | Asks_by].
 Act_text ::= text_of(Constant, Constant, Nameds).
 
 %% --- What the app shows and reads -------------------------------------------
-%% A button has the contract, the implication, the title, the values that it shows with their names, and its fields.
+%% A button has the contract, the implication, the title, the values that it shows with their names, its fields, and the heading of its line in the interface pragmas, '' if there is none.
 Named    ::= named(Constant, Value).
 Nameds   ::= [] ; [Named | Nameds].
-Button   ::= button(Constant, Constant, Constant, Nameds, Fields).
+Button   ::= button(Constant, Constant, Constant, Nameds, Fields, Constant).
 Buttons  ::= [] ; [Button | Buttons].
 %% An approval question: on an attempt, whose act the app reads in the record of the agent, or on a hello.  of(E) is on an attempt that the app did not yet see in the record.
 Asked    ::= attempt(Att, Act) ; greeting(Agent) ; of(Att).
@@ -152,8 +153,14 @@ procedure willing_in(State?, Vols).
 willing_in(st(_, _, pr(Ws, _, _, _, _, _, _, _, _, _, _, _), _, _), Ws?).
 procedure asks_with(Sents_in?, Vol?, Asks_sent?, Asks_sent).
 asks_with([], _, Ks, Ks?).
-asks_with([sent_in(_, _, N)|_], vol(M, As, Hs), Ks, [ask_sent(vol(M?, As?, Hs?), no)|K1?]) :- N? =?= M?, ground(M?), ground(As?), ground(Hs?) | asks_less(Ks?, vol(M?, As?, Hs?), K1, _).
-asks_with([_|Ls], I, Ks, K1?) :- otherwise | asks_with(Ls?, I?, Ks?, K1).
+asks_with([sent_in(_, _, _, Fs)|Ls], vol(M, As, Hs), Ks, K1?) :- ground(M?) | name_among(Fs?, M?, B), asks_with_1(B?, Ls?, vol(M?, As?, Hs?), Ks?, K1).
+procedure asks_with_1(YesNo?, Sents_in?, Vol?, Asks_sent?, Asks_sent).
+asks_with_1(yes, _, I, Ks, [ask_sent(I?, no)|K1?]) :- ground(I?) | asks_less(Ks?, I?, K1, _).
+asks_with_1(no, Ls, I, Ks, K1?) :- asks_with(Ls?, I?, Ks?, K1).
+procedure name_among(Names?, Constant?, YesNo).
+name_among([], _, no).
+name_among([N|_], M, yes) :- N? =?= M? | true.
+name_among([_|Ns], M, B?) :- otherwise | name_among(Ns?, M?, B).
 %% The volitions but one, and whether that one was there.
 procedure asks_less(Asks_sent?, Vol?, Asks_sent, YesNo).
 asks_less([], _, [], no).
@@ -304,7 +311,7 @@ Present  ::= present(Constant, Values).
 Presents ::= [] ; [Present | Presents].
 procedure presents(Btns?, Agent?, Agent?, Kind?, Store?, Asks_held?, Presents).
 presents([], _, _, _, _, _, []).
-presents([btn(_, N, _, _, [], pressed, [act_case(_, L0, Ps, _, _, _, _, _, _)|_])|Bs], Q, Me, Kd, St, Hd, Rs?) :- ground(L0?), ground(Me?), ground(Kd?), ground(St?), ground(Q?), ground(Hd?) |
+presents([btn(_, N, _, _, _, [], pressed, [act_case(_, L0, Ps, _, _, _, _, _, _)|_])|Bs], Q, Me, Kd, St, Hd, Rs?) :- ground(L0?), ground(Me?), ground(Kd?), ground(St?), ground(Q?), ground(Hd?) |
     needs_permission(L0?, A), presents_if(A?, N?, L0?, Ps?, Q?, Me?, Kd?, St?, Hd?, Rs, R1?), presents(Bs?, Q?, Me?, Kd?, St?, Hd?, R1).
 presents([_|Bs], Q, Me, Kd, St, Hd, Rs?) :- otherwise | presents(Bs?, Q?, Me?, Kd?, St?, Hd?, Rs).
 procedure needs_permission(Lits?, YesNo).
@@ -332,7 +339,7 @@ presents_each([present(N, Vs)|Rs], Bs, A, A2?, Ds?, D2) :- ground(Bs?) | presses
 %% The minute of the phone is an atom that the phone finds, if an act that the person guards adds the current time.
 procedure finds_minute(Btns?, Integer?, FoundAts?, FoundAts, Deeds_a, Deeds_a?).
 finds_minute([], _, Fo, Fo?, Ds?, Ds).
-finds_minute([btn(_, _, _, _, _, finds(P), _)|_], M, Fo, Fo1?, Ds?, D1) :- P? =?= time, integer(M?) | finds_new(Fo?, time, [M?], Fo1, Ds, D1?).
+finds_minute([btn(_, _, _, _, _, _, finds(P), _)|_], M, Fo, Fo1?, Ds?, D1) :- P? =?= time, integer(M?) | finds_new(Fo?, time, [M?], Fo1, Ds, D1?).
 finds_minute([_|Bs], M, Fo, Fo1?, Ds?, D1) :- otherwise | finds_minute(Bs?, M?, Fo?, Fo1, Ds, D1?).
 %% The agent is at a place since the minute at which its act says so.  Until that act is taken, the phone finds the atom with the present minute, since the act has the current time.
 procedure place_now(FoundAts?, State?, Integer?, FoundAts, Deeds_a, Deeds_a?).
@@ -413,8 +420,8 @@ stoods_taken([stood(N, Q, I, _)|Ss], J, [stood(N?, Q?, I?, taken)|Rs?]) :- I? =?
 stoods_taken([S|Ss], J, [S?|Rs?]) :- otherwise | stoods_taken(Ss?, J?, Rs).
 procedure standing(Btns?, Act_text?, Stands?, Stands).
 standing([], _, Sd, Sd?).
-standing([btn(C, N, _, _, _, stands(M, _), _)|Bs], text_of(D, K, Vs), Sd, Sd2?) :- C? =?= D?, M? =?= K?, ground(D?), ground(Vs?) | with(stand(N?, Vs?), Sd?, Sd1), standing(Bs?, text_of(D?, K?, Vs?), Sd1?, Sd2).
-standing([btn(C, N, _, _, _, stands(M, M1), _)|Bs], text_of(D, K, Vs), Sd, Sd2?) :- C? =?= D?, M? =?\= K?, M1? =?= K?, ground(D?), ground(Vs?) | stands_end(Sd?, N?, Vs?, Sd1), standing(Bs?, text_of(D?, K?, Vs?), Sd1?, Sd2).
+standing([btn(C, N, _, _, _, _, stands(M, _), _)|Bs], text_of(D, K, Vs), Sd, Sd2?) :- C? =?= D?, M? =?= K?, ground(D?), ground(Vs?) | with(stand(N?, Vs?), Sd?, Sd1), standing(Bs?, text_of(D?, K?, Vs?), Sd1?, Sd2).
+standing([btn(C, N, _, _, _, _, stands(M, M1), _)|Bs], text_of(D, K, Vs), Sd, Sd2?) :- C? =?= D?, M? =?\= K?, M1? =?= K?, ground(D?), ground(Vs?) | stands_end(Sd?, N?, Vs?, Sd1), standing(Bs?, text_of(D?, K?, Vs?), Sd1?, Sd2).
 standing([_|Bs], T, Sd, Sd1?) :- otherwise | standing(Bs?, T?, Sd?, Sd1).
 procedure stands_end(Stands?, Constant?, Nameds?, Stands).
 stands_end([], _, _, []).
@@ -441,7 +448,7 @@ stands_on(N, [_|Ss], B?) :- otherwise | stands_on(N?, Ss?, B).
 %% The volition of the first case with the values that the button shows and those of the fields, if there is one.
 procedure presses(Btns?, Constant?, Values?, Values?, App?, App, Deeds_a, Deeds_a?).
 presses([], _, _, _, A, A?, Ds?, Ds).
-presses([btn(_, N, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs, Snt), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(Cs?), ground(Sh?), ground(S?), integer(Se?), ground(Mi?) |
+presses([btn(_, N, _, _, _, Fs, pressed, Cs)|_], M, Sh, Vs, app(S, ph(Ne, Ks, Mi, Se, Nm), A, Qs, Snt), A1?, Ds?, D1) :- N? =?= M?, ground(Fs?), ground(Vs?), ground(Cs?), ground(Sh?), ground(S?), integer(Se?), ground(Mi?) |
     makes(Fs?, Vs?, Ks?, Us, K1, Ms), ground_twice(Us?, U1, U2), Se1 := Se? + 1, ground_twice(U1?, U3, U4), wish_of(Cs?, Sh?, U3?, S?, Mi?, Se1_1?, no, Is), met_field(Fs?, U2?, Q),
     wished_or(Is?, I1, M?, Cs?, Sh?, U4?, S?, Mi?, Se1_2?, Ds, D0?), pressed_1(I1?, M?, Sh?, Q?, Ms?, app(S?, ph(Ne?, K1?, Mi?, Se1_3?, Nm?), A?, Qs?, Snt?), A1, D0, D1?), int_twice(Se1?, Se1_1, Se1_r1), int_twice(Se1_r1?, Se1_2, Se1_3).
 presses([_|Bs], M, Sh, Vs, A, A1?, Ds?, D1) :- otherwise | presses(Bs?, M?, Sh?, Vs?, A?, A1, Ds, D1?).
@@ -500,7 +507,7 @@ held_if(no, ask_held(_, _, I, _), Wa, Hs, Hs?, Wa1?, [requests(cancel(I?))|Ds?],
 %% The button of the implication that shows the values is there.
 procedure held_button(Btns?, Constant?, Values?, Agent?, Kind?, Store?, YesNo).
 held_button([], _, _, _, _, _, no).
-held_button([btn(_, M, _, _, _, pressed, Cs)|Bs], N, Sh, Me, Kd, St, B?) :- M? =?= N?, ground(N?), ground(Sh?), ground(Me?), ground(Kd?), ground(St?) | held_case(Cs?, Sh?, Me?, Kd?, St?, A), held_button_1(A?, Bs?, N?, Sh?, Me?, Kd?, St?, B).
+held_button([btn(_, M, _, _, _, _, pressed, Cs)|Bs], N, Sh, Me, Kd, St, B?) :- M? =?= N?, ground(N?), ground(Sh?), ground(Me?), ground(Kd?), ground(St?) | held_case(Cs?, Sh?, Me?, Kd?, St?, A), held_button_1(A?, Bs?, N?, Sh?, Me?, Kd?, St?, B).
 held_button([_|Bs], N, Sh, Me, Kd, St, B?) :- otherwise | held_button(Bs?, N?, Sh?, Me?, Kd?, St?, B).
 procedure held_button_1(YesNo?, Btns?, Constant?, Values?, Agent?, Kind?, Store?, YesNo).
 held_button_1(yes, _, _, _, _, _, _, yes).
@@ -631,7 +638,7 @@ requests_all([], Js, Js?, Ds?, Ds).
 requests_all([I|Is], Js, Ks?, [requests(request(I?))|Ds?], D1) :- ground(I?) | requests_all(Is?, [I?|Js?], Ks, Ds, D1?).
 procedure found_wish(Btns?, Constant?, Values?, State?, Phone?, Vols).
 found_wish([], _, _, _, _, []).
-found_wish([btn(_, _, _, _, _, finds(P), Cs)|Bs], Q, Vs, S, ph(Ne, Ks, M, N, Nm), Is?) :- P? =?= Q?, ground(Vs?), ground(S?), ground(M?), ground(N?) | found_cases(Cs?, Vs?, S?, M?, N?, I0), found_wish_1(I0?, Bs?, Q?, Vs?, S?, ph(Ne?, Ks?, M?, N?, Nm?), Is).
+found_wish([btn(_, _, _, _, _, _, finds(P), Cs)|Bs], Q, Vs, S, ph(Ne, Ks, M, N, Nm), Is?) :- P? =?= Q?, ground(Vs?), ground(S?), ground(M?), ground(N?) | found_cases(Cs?, Vs?, S?, M?, N?, I0), found_wish_1(I0?, Bs?, Q?, Vs?, S?, ph(Ne?, Ks?, M?, N?, Nm?), Is).
 found_wish([_|Bs], Q, Vs, S, Ph, Is?) :- otherwise | found_wish(Bs?, Q?, Vs?, S?, Ph?, Is).
 procedure found_wish_1(Vols?, Btns?, Constant?, Values?, State?, Phone?, Vols).
 found_wish_1([], Bs, Q, Vs, S, Ph, Is?) :- found_wish(Bs?, Q?, Vs?, S?, Ph?, Is).
@@ -668,7 +675,7 @@ holds_yet(N, Q, I, Bs, Sd, S, P, B?) :- ground(N?) | stands_on(N?, Sd?, A), hold
 procedure holds_yet_1(YesNo?, Constant?, Agents?, Vol?, Btns?, State?, Phone?, YesNo).
 holds_yet_1(no, _, _, _, _, _, _, no).
 holds_yet_1(yes, _, _, _, [], _, _, no).
-holds_yet_1(yes, N, Q, I, [btn(_, M, _, _, Fs, stands(_, _), Cs)|Bs], S, ph(Ne, Ks, Mi, Se, Nm), B?) :- N? =?= M?, ground(Q?), ground(I?), ground(S?), ground(Mi?), ground(Se?) |
+holds_yet_1(yes, N, Q, I, [btn(_, M, _, _, _, Fs, stands(_, _), Cs)|Bs], S, ph(Ne, Ks, Mi, Se, Nm), B?) :- N? =?= M?, ground(Q?), ground(I?), ground(S?), ground(Mi?), ground(Se?) |
     stands_ways(Fs?, Q?, Cs?, S?, Mi?, Se?, Is), in(I?, Is?, A), holds_yet_2(A?, N?, Q?, I?, Bs?, S?, ph(Ne?, Ks?, Mi?, Se?, Nm?), B).
 holds_yet_1(yes, N, Q, I, [_|Bs], S, P, B?) :- otherwise | holds_yet_1(yes, N?, Q?, I?, Bs?, S?, P?, B).
 procedure holds_yet_2(YesNo?, Constant?, Agents?, Vol?, Btns?, State?, Phone?, YesNo).
@@ -681,7 +688,7 @@ stands_ways([_|_], [Q], Cs, S, M, N, Is?) :- ways_of(Cs?, [Q?], S?, M?, N?, Is).
 stands_ways(_, _, _, _, _, _, []) :- otherwise | true.
 procedure stands_each(Btns?, State?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
 stands_each([], _, _, A, A?, Ds?, Ds).
-stands_each([btn(_, N, _, _, Fs, stands(_, _), Cs)|Bs], S, P, auto(Rq, Wa, Fo, Sd, So), A2?, Ds?, D2) :- ground(N?), ground(S?), ground(P?), ground(Sd?) |
+stands_each([btn(_, N, _, _, _, Fs, stands(_, _), Cs)|Bs], S, P, auto(Rq, Wa, Fo, Sd, So), A2?, Ds?, D2) :- ground(N?), ground(S?), ground(P?), ground(Sd?) |
     stands_on(N?, Sd?, B), stands_row(B?, Fs?, N?, Cs?, S?, P?, auto(Rq?, Wa?, Fo?, Sd?, So?), A1, Ds, D1?), stands_each(Bs?, S?, P?, A1?, A2, D1, D2?).
 stands_each([_|Bs], S, P, A, A1?, Ds?, D1) :- otherwise | stands_each(Bs?, S?, P?, A?, A1, Ds, D1?).
 procedure stands_row(YesNo?, Fields?, Constant?, ActCases?, State?, Phone?, Auto?, Auto, Deeds_a, Deeds_a?).
@@ -782,10 +789,10 @@ says_with(Me, Kn, Mn, Ph, Li, St, Ac, As?, Ls?) :- ground(Me?), ground(Kn?), gro
 %% The lists `H: [N].', each act by its name in the text and its values, and with the minute.
 procedure sents_worded(Sents_in?, Acts_sent?, Rows?, Motions?, Listeds).
 sents_worded([], _, _, _, []).
-sents_worded([sent_in(C, H, N)|In], Ac, Kn, Mn, [listed(C?, H?, Ws?)|Ls?]) :- ground(Ac?), ground(Kn?), ground(Mn?) | acts_worded(Ac?, N?, Kn?, Mn?, Ws), sents_worded(In?, Ac?, Kn?, Mn?, Ls).
-procedure acts_worded(Acts_sent?, Constant?, Rows?, Motions?, Worded).
+sents_worded([sent_in(C, H, Ns, _)|In], Ac, Kn, Mn, [listed(C?, H?, Ws?)|Ls?]) :- ground(Ac?), ground(Kn?), ground(Mn?) | acts_worded(Ac?, Ns?, Kn?, Mn?, Ws), sents_worded(In?, Ac?, Kn?, Mn?, Ls).
+procedure acts_worded(Acts_sent?, Names?, Rows?, Motions?, Worded).
 acts_worded([], _, _, _, []).
-acts_worded([act_sent(G, M)|Ac], N, Kn, Mn, Ws?) :- ground(G?), ground(N?), ground(Kn?), ground(Mn?) | implication(G?, N1), same_values([N1?], [N?], B), act_worded(B?, G?, M?, Kn?, Mn?, W1?, Ws), acts_worded(Ac?, N?, Kn?, Mn?, W1).
+acts_worded([act_sent(G, M)|Ac], N, Kn, Mn, Ws?) :- ground(G?), ground(N?), ground(Kn?), ground(Mn?) | implication(G?, N1), name_among(N?, N1?, B), act_worded(B?, G?, M?, Kn?, Mn?, W1?, Ws), acts_worded(Ac?, N?, Kn?, Mn?, W1).
 procedure act_worded(YesNo?, Act?, Integer?, Rows?, Motions?, Worded?, Worded).
 act_worded(no, _, _, _, _, Ws, Ws?).
 act_worded(yes, G, M, Kn, Mn, Ws, [W1?|Ws?]) :- named_act(G?, W0), phrased(W0?, Kn?, Mn?, W2), words_until(W2?, M?, W1).
@@ -809,6 +816,7 @@ procedure holes_at(MWords?, Env?, Words).
 holes_at([], _, []).
 holes_at([word(C)|Ms], E, [word(C?)|Ws?]) :- holes_at(Ms?, E?, Ws).
 holes_at([hole(K)|Ms], E, [W?|Ws?]) :- ground(E?) | value_of(K?, E?, B), word_bound(B?, '', W), holes_at(Ms?, E?, Ws).
+holes_at([hole_of(J, K)|Ms], E, [W?|Ws?]) :- ground(E?) | value_of(K?, E?, B), word_kind(B?, J?, '', W), holes_at(Ms?, E?, Ws).
 procedure lists_worded(Lists_of?, Store?, Agent?, Rows?, Motions?, Phrases_of?, Listeds?, Listeds).
 lists_worded([], _, _, _, _, _, Ls, Ls?).
 lists_worded([list_of(C, H, P, Ps)|Li], St, Me, Kn, Mn, Ph, L0, [listed(C?, H?, As?)|Ls?]) :- ground(P?), ground(St?), ground(Me?), ground(Kn?), ground(Mn?), ground(Ph?) |
@@ -824,7 +832,7 @@ procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered(Rs, Me, Kd, St, Bs?) :- offered_1(Rs?, Me?, Kd?, St?, [], Bs).
 procedure offered_1(Btns?, Agent?, Kind?, Store?, Is_theres?, Buttons).
 offered_1([], _, _, _, _, []).
-offered_1([btn(C, N, T, Ns, Fs, pressed, Cs)|Rs], Me, Kd, St, Th, Bs?) :- ground(Me?), ground(Kd?), ground(St?), ground(Fs?) | shown_ways(Cs?, Fs?, Me?, Kd?, St?, [], Ws), to_fill(Fs?, F1), a_button_each(Ws?, C?, N?, T?, Ns?, F1?, Th?, T1, B1?, Bs), offered_1(Rs?, Me?, Kd?, St?, T1?, B1).
+offered_1([btn(C, N, T, H, Ns, Fs, pressed, Cs)|Rs], Me, Kd, St, Th, Bs?) :- ground(Me?), ground(Kd?), ground(St?), ground(Fs?) | shown_ways(Cs?, Fs?, Me?, Kd?, St?, [], Ws), to_fill(Fs?, F1), a_button_each(Ws?, C?, N?, T?, H?, Ns?, F1?, Th?, T1, B1?, Bs), offered_1(Rs?, Me?, Kd?, St?, T1?, B1).
 offered_1([_|Rs], Me, Kd, St, Th, Bs?) :- otherwise | offered_1(Rs?, Me?, Kd?, St?, Th?, Bs).
 %% The fields that the person fills in.
 procedure to_fill(Fields?, Fields).
@@ -926,14 +934,14 @@ procedure in_computed_1(YesNo?, Pats?, Constant?, Integer?, Env?, Fit).
 in_computed_1(no, _, _, _, _, no_fit).
 in_computed_1(yes, Ps, P, J, E, fit([b(J?, V?)|E?])) :- ground(E?) | values_at(Ps?, E?, Vs), term_of(P?, Vs?, V).
 %% A button for each way, unless one of its title and fields that requests the same is there.
-procedure a_button_each(Way_bs?, Constant?, Constant?, Constant?, Names?, Fields?, Is_theres?, Is_theres, Buttons?, Buttons).
-a_button_each([], _, _, _, _, _, Th, Th?, Bs, Bs?).
-a_button_each([way_b(Vs, W)|Ws], C, N, T, Ns, Fs, Th, T2?, B0, Bs?) :- ground(C?), ground(N?), ground(T?), ground(Ns?), ground(Fs?), ground(W?), ground(Th?) |
-    in(is_there(T?, Fs?, W?), Th?, B), a_button(B?, W?, button(C?, N?, T?, Nv?, Fs?), Th?, T1, B1?, Bs), names_values(Ns?, Vs?, Nv), a_button_each(Ws?, C?, N?, T?, Ns?, Fs?, T1?, T2, B0?, B1).
+procedure a_button_each(Way_bs?, Constant?, Constant?, Constant?, Constant?, Names?, Fields?, Is_theres?, Is_theres, Buttons?, Buttons).
+a_button_each([], _, _, _, _, _, _, Th, Th?, Bs, Bs?).
+a_button_each([way_b(Vs, W)|Ws], C, N, T, H, Ns, Fs, Th, T2?, B0, Bs?) :- ground(C?), ground(N?), ground(T?), ground(H?), ground(Ns?), ground(Fs?), ground(W?), ground(Th?) |
+    in(is_there(T?, Fs?, W?), Th?, B), a_button(B?, W?, button(C?, N?, T?, Nv?, Fs?, H?), Th?, T1, B1?, Bs), names_values(Ns?, Vs?, Nv), a_button_each(Ws?, C?, N?, T?, H?, Ns?, Fs?, T1?, T2, B0?, B1).
 procedure a_button(YesNo?, Wishes?, Button?, Is_theres?, Is_theres, Buttons?, Buttons).
 a_button(yes, _, _, Th, Th?, Bs, Bs?).
 a_button(no, not_known, B, Th, Th?, Bs, [B?|Bs?]).
-a_button(no, wishes(Ws), button(C, N, T, Nv, Fs), Th, [is_there(T?, Fs?, wishes(Ws?))|Th?], Bs, [button(C?, N?, T?, Nv?, Fs?)|Bs?]) :- ground(T?), ground(Fs?) | true.
+a_button(no, wishes(Ws), button(C, N, T, Nv, Fs, H), Th, [is_there(T?, Fs?, wishes(Ws?))|Th?], Bs, [button(C?, N?, T?, Nv?, Fs?, H?)|Bs?]) :- ground(T?), ground(Fs?) | true.
 procedure names_values(Names?, Values?, Nameds).
 names_values([N|Ns], [V|Vs], [named(N?, V?)|Ms?]) :- names_values(Ns?, Vs?, Ms).
 names_values(_, _, []) :- otherwise | true.
@@ -1001,20 +1009,37 @@ procedure words_at(Words_by?, Env?, Words).
 words_at([], _, []).
 words_at([word(C)|Ws], E, [word(C?)|Us?]) :- words_at(Ws?, E?, Us).
 words_at([shown_at(x(K), C)|Ws], E, [U?|Us?]) :- ground(E?) | value_of(K?, E?, B), word_bound(B?, C?, U), words_at(Ws?, E?, Us).
+words_at([of_kind_at(J, x(K), C)|Ws], E, [U?|Us?]) :- ground(E?) | value_of(K?, E?, B), word_kind(B?, J?, C?, U), words_at(Ws?, E?, Us).
+words_at([of_kind_at(J, v(V), _)|Ws], E, [of_kind(J?, V?)|Us?]) :- words_at(Ws?, E?, Us).
+words_at([of_kind_at(_, _, C)|Ws], E, [word(C?)|Us?]) :- otherwise | words_at(Ws?, E?, Us).
 words_at([shown_at(v(V), _)|Ws], E, [shown(V?)|Us?]) :- words_at(Ws?, E?, Us).
 words_at([shown_at(_, C)|Ws], E, [word(C?)|Us?]) :- otherwise | words_at(Ws?, E?, Us).
 procedure word_bound(Bound?, Constant?, Word).
 word_bound(bound(V), _, shown(V?)).
 word_bound(unbound, C, word(C?)).
+procedure word_kind(Bound?, Constant?, Constant?, Word).
+word_kind(bound(V), J, _, of_kind(J?, V?)).
+word_kind(unbound, _, C, word(C?)).
 procedure question_of(Approval_qs?, Agent?, Agent?, Words).
 question_of([], _, _, []).
 question_of([question(P, Q, Ws)|_], R, Me, Ws?) :- P? =?= R?, Q? =?= Me? | true.
 question_of([_|Rs], R, Me, Ws?) :- otherwise | question_of(Rs?, R?, Me?, Ws).
-%% The words with each motion as its phrase.
+%% The words with each motion as its phrase, and each value of a kind as the word of this kind.
 procedure phrased(Words?, Rows?, Motions?, Words).
 phrased([], _, _, []).
+phrased([of_kind(J, V)|Ws], Kn, Mn, [U?|Us?]) :- ground(Kn?) | kind_word(J?, V?, Kn?, U), phrased(Ws?, Kn?, Mn?, Us).
 phrased([shown(V)|Ws], Kn, Mn, Us?) :- ground(V?), ground(Mn?), ground(Kn?) | phrased(Ws?, Kn?, Mn?, U1), words_of(V?, Kn?, Mn?, U1?, Us).
 phrased([W|Ws], Kn, Mn, [W?|Us?]) :- otherwise | phrased(Ws?, Kn?, Mn?, Us).
+procedure kind_word(Constant?, Value?, Rows?, Word).
+kind_word(minute, V, _, minute(V?)) :- integer(V?) | true.
+kind_word(day, V, _, day(V?)) :- integer(V?) | true.
+kind_word(of_day, V, _, of_day(V?)) :- integer(V?) | true.
+kind_word(agents, V, Kn, agents(As?)) :- string(V?) | string_to_term(V?, Hs), each_by_hash(Hs?, Kn?, As).
+kind_word(_, V, _, shown(V?)) :- otherwise | true.
+%% The agents of the hashes of an audience.
+procedure each_by_hash(Values?, Rows?, Values).
+each_by_hash([], _, []).
+each_by_hash([H|Hs], Kn, [A?|As?]) :- ground(Kn?) | by_its_hash(Kn?, H?, A), each_by_hash(Hs?, Kn?, As).
 %% The words of a value, before others: those of its phrase if it is a motion.
 procedure words_of(Value?, Rows?, Motions?, Words?, Words).
 words_of(V, _, _, Ws, [shown(V?)|Ws?]) :- constant(V?) | true.
@@ -1044,6 +1069,7 @@ by_its_hash_1(_, _, Vs, Rs, H, A?) :- otherwise | by_its_hash([Vs?|Rs?], H?, A).
 procedure holes_filled(MWords?, Values?, Words?, Words).
 holes_filled([], _, Ws, Ws?).
 holes_filled([word(C)|Ms], Vs, Ws, [word(C?)|Us?]) :- holes_filled(Ms?, Vs?, Ws?, Us).
+holes_filled([hole_of(J, K)|Ms], Vs, Ws, [of_kind(J?, V?)|Us?]) :- ground(Vs?) | nth_value(Vs?, K?, V), holes_filled(Ms?, Vs?, Ws?, Us).
 holes_filled([hole(K)|Ms], Vs, Ws, [shown(V?)|Us?]) :- ground(Vs?) | nth_value(Vs?, K?, V), holes_filled(Ms?, Vs?, Ws?, Us).
 procedure nth_value(Values?, Integer?, Value).
 nth_value([V|_], K, V?) :- K? =< 1 | true.
