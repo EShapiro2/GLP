@@ -207,7 +207,7 @@ redeem(T, Result?) :- wait_until(T?) | Result = done.
 - `'_now'(T)` - Bind T to current Unix milliseconds since epoch
 
 *Mutual references (O(1) stream append):*
-- `'_allocate_mutual_reference'(InitialTail, Ref)` - Create mutual reference
+- `'_allocate_mutual_reference'(Ref, Stream)` - Create mutual reference `Ref`, of type `MutualRef(X)`, to the tail of `Stream`, of type `Stream(X)`
 - `'_stream_append'(Element, Ref?, NewRef)` - Append to stream via reference
 - `'_close_mutual_reference'(Ref?)` - Close mutual reference
 

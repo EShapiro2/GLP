@@ -84,7 +84,7 @@ Body kernels are the mechanism by which GLP system-mode code (in `programs/self.
 
 | Kernel | Arity | Description |
 |--------|-------|-------------|
-| `_allocate_mutual_reference` | 2 | Allocate a mutual-reference pair for O(1) stream append |
+| `_allocate_mutual_reference` | 2 | `(Ref, Stream)`: allocate `Ref`, of type `MutualRef(X)`, to the tail of `Stream`, of type `Stream(X)`, for O(1) stream append |
 | `_stream_append` | 3 | Append an element to a mutual-reference stream |
 | `_close_mutual_reference` | 1 | Close a mutual-reference stream |
 
