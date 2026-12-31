@@ -69,8 +69,6 @@ EXEMPT = {
     ('Groups:3', 'Remove', 'Alice=Bob'): 'Groups:2 Close: "Alice may close the group by leaving it."',
     ('Groups:3', 'Leave', 'Alice=Bob'): 'Groups:2 Close: "Alice may close the group by leaving it."',
     ('Groups:4', 'Deliver', 'Alice=Carol'): 'Groups:4 Deliver leader, the leader\'s own receipt of each post (Groups:4: "Its leader delivers it to every current member").',
-    ('Liquid DAO:1', 'Delegate own', 'Alice=Dave'): 'Liquid DAO\'s names line, "Carol or Dave possibly Alice": in Delegate own Alice is also Carol, and Carol and Dave are not possibly one person.',
-    ('Liquid DAO:1', 'Delegate to the steward', 'Alice=Carol'): 'Liquid DAO\'s names line, "Carol or Dave possibly Alice": in Delegate to the steward Alice is also Dave, and Carol and Dave are not possibly one person.',
     ('Agora:4', 'Deliver to poster', 'Alice=Carol'): 'Agora:4: "The keeper delivers it to every member but the keeper, the poster included."',
 }
 

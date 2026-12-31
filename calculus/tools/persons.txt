@@ -506,8 +506,6 @@ Digital Liquid Cooperative:1 Delegate: by a fact: Bob, Carol
 Digital Liquid Cooperative:1 Revoke: by a fact: Bob, Carol
 Digital Liquid Cooperative:2 Count: by a fact: Bob, Carol
 Digital Liquid DAO:1 Delegate: by a fact: Alice, Carol, Dave
-Digital Liquid DAO:1 Delegate own: by a fact: Alice, Dave
-Digital Liquid DAO:1 Delegate to the steward: by a fact: Alice, Carol
 Digital Liquid DAO:2 Revoke: by a fact: Alice, Carol, Dave
 Digital Liquid DAO:2 Revoke own: by a fact: Alice, Dave
 Digital Liquid DAO:3 Count for: by a fact: Alice, Carol, Dave
@@ -796,8 +794,6 @@ Liquid Cooperative:1 Delegate: by a fact: Bob, Carol
 Liquid Cooperative:1 Revoke: by a fact: Bob, Carol
 Liquid Cooperative:2 Count: by a fact: Bob, Carol
 Liquid DAO:1 Delegate: by a fact: Alice, Carol, Dave
-Liquid DAO:1 Delegate own: by a fact: Alice, Dave
-Liquid DAO:1 Delegate to the steward: by a fact: Alice, Carol
 Liquid DAO:2 Revoke: by a fact: Alice, Carol, Dave
 Liquid DAO:2 Revoke own: by a fact: Alice, Dave
 Liquid DAO:3 Count for: by a fact: Alice, Carol, Dave
