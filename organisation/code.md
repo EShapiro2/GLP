@@ -29,5 +29,6 @@ A session reads this file before it writes or changes code, or says what a langu
 - A program that does not typecheck does not run.
 - **NO NEW GLP CODE IS WRITTEN UNTYPED, OR WITH OPEN TYPES**, by hand or by a tool (`GLP/docs/typed-glp-manual.md` §18).
 - A run of the cascade is recorded whole in `cascade/NAME/`; a simulation in `simulation/NAME/<date>/`.
+- **STATE RECOVERY IS FUTURE WORK**: "NO! state recovery is subject of future work, we do not touch it here"  (Udi, 2026-12-31 13:47 UTC, in Papers Grassroots, on the save after each event and on the data that a phone lost, as Papers reports it).  So nobody writes code or text for a save after each event, or for a phone that lost its saved state.  The save and the restart that the paper on IGLP has today stay (Coordination T26, 2026-12-31).
 - The commit gate is the green count with the known red set unchanged, quoted with its commit.
 - Code prints the records once a day, when Udi goes to sleep.
