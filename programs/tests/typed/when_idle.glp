@@ -13,9 +13,17 @@
 %% finds Z unassigned: before.  Two goals waiting on when_idle are re-tried
 %% one at a time, the one that waited longest first: m/1 assigns X, and
 %% later/2, re-tried after it, finds X assigned.
+%%
+%%   first(O)                                  O = idle
+%%   first(O), count(1000, Z)                  O = busy
+%%   late(T, S), setter(T), settled(S?, O)     O = after
+%%   watch(X, S), held(X?), settled(S?, O)     O = after
+%% first/1 has a later clause without the guard, which reduces the goal where
+%% when_idle suspends (audit pull request 368, 2026-12-31).
 
 Idle ::= idle.
 Order ::= before ; after.
+State ::= idle ; busy.
 
 procedure m(Idle).
 m(X?) :- when_idle | X = idle.
@@ -34,3 +42,42 @@ probe(idle, Z, after) :- known(Z?) | true.
 procedure later(Idle?, Order).
 later(X, after) :- when_idle, known(X?) | true.
 later(X, before) :- when_idle, unknown(X?) | true.
+
+procedure first(State).
+first(idle) :- when_idle | true.
+first(busy).
+
+%% A goal that can be reduced though it is not in the queue: watch/2, whose
+%% widowed_writer succeeds once held/1 ends, and late/2, whose time has come
+%% once setter/1 sets the clock.
+procedure watch(Idle, State).
+watch(X?, busy) :- widowed_writer(X) | true.
+
+procedure held(Idle?).
+held(_).
+
+procedure nap(Integer?, State).
+nap(D, busy) :- wait(D?) | true.
+
+procedure late(Integer?, State).
+late(T, busy) :- wait_until(T?) | true.
+
+%% settled(S?, O): O = after if the goal that assigns S was reduced before it.
+procedure settled(State?, Order).
+settled(S, after) :- when_idle, known(S?) | true.
+settled(S, before) :- when_idle, unknown(S?) | true.
+
+procedure setter(Integer?).
+setter(T) :- integer(T?) | set_clock(T?).
+
+%% p(X, Y, Z) and q(X, F): a writer, and its reader twice where the writer's value is ground.
+procedure p(Integer?, Integer, Integer).
+p(X, X?, X?) :- ground(X?) | true.
+
+Pair ::= f(Integer, Integer).
+
+procedure q(Integer?, Pair).
+q(X, f(X?, X?)) :- ground(X?) | true.
+
+procedure same(Pair?, Integer).
+same(f(X, Y), X?) :- X? =?= Y? | true.

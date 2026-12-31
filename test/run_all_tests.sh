@@ -1610,6 +1610,8 @@ read_late(T6).
 string_to_term('pos([1,', T7).
 read_text('a). %', T8).
 read_text('f(2)). %', T9).
+read_text('a /*', T10).
+read_text('a /* ok */', T11).
 :quit
 HEREDOC
 2>&1)
@@ -1623,6 +1625,8 @@ check "text: term_text succeeds on the text of a ground term" "T5 = read(f(a))" 
 check "text: term_text suspends on a reader and succeeds on its value" "T6 = read(g(1, \[b\]))" "$a42"
 check "text: term_text fails on a term with more after it, a). %" "T8 = none" "$a42"
 check "text: term_text fails on a term with more after it, f(2)). %" "T9 = none" "$a42"
+check "text: term_text fails on a text whose comment does not end, a /*" "T10 = none" "$a42"
+check "text: term_text succeeds on a term and a comment, a /* ok */" "T11 = read(a)" "$a42"
 check_not "text: string_to_term assigns nothing for a text that is not a term" "T7 = [^<_]" "$a42"
 check "text: string_concat(['Menu', '?'], S)" "C1 = 'Menu?'" "$a42"
 check "text: string_concat of []" "C2 = ''" "$a42"

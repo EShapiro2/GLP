@@ -25,6 +25,7 @@ import 'package:glp_runtime/multiagent/mad_context.dart';
 import 'package:glp_runtime/multiagent/message_queue.dart';
 import 'package:glp_runtime/runtime/runtime.dart';
 import 'package:glp_runtime/runtime/scheduler.dart' show ExecutionStatus;
+import 'package:glp_runtime/runtime/terms.dart' show VarRef;
 import 'package:test/test.dart';
 
 import '../multiagent/boot_program.dart';
@@ -193,6 +194,69 @@ void main() {
       expect(_v(r.bindings['O']), 'after');
     });
 
+    test('a goal with a later clause: alone, the clause of when_idle reduces '
+        'it; with work beside it when_idle suspends, and the later clause does',
+        () async {
+      final alone = await _engine().runGoal('first(O)');
+      expect(_v(alone.bindings['O']), 'idle', reason: '${alone.error}');
+      final busy = await _engine().runGoal('first(O), count(1000, Z)');
+      expect(_v(busy.bindings['O']), 'busy', reason: '${busy.error}');
+    });
+
+    // The GLP paper, appendix-guards.tex, d50e65e: "when_idle succeeds when
+    // the machine has no Communicate to make, and no clause without when_idle
+    // can reduce another goal of the machine; it suspends until then."
+    test('of two goals with a later clause, the second clause reduces one',
+        () async {
+      final r = await _engine().runGoal('first(O), first(P)');
+      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
+      expect({_v(r.bindings['O']), _v(r.bindings['P'])}, {'busy', 'idle'});
+    });
+
+    test('two goals with only a clause of when_idle do not hold each other',
+        () async {
+      final r = await _engine().runGoal('m(X), m(Y)');
+      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
+      expect(_v(r.bindings['X']), 'idle');
+      expect(_v(r.bindings['Y']), 'idle');
+    });
+
+    test('a goal whose wait has ended can be reduced, also before its timer '
+        'is applied', () async {
+      // setter/1 sets the clock to the time late/2 waits for.  Until
+      // 2026-12-31 settled/2 was reduced first (before).
+      final r = await _engine().runGoal('late(947000000000000, S), '
+          'setter(947000000000000), settled(S?, O)');
+      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
+      expect(_v(r.bindings['O']), 'after');
+    });
+
+    test('a goal whose wait has not ended cannot', () async {
+      final r = await _engine().runGoal('nap(300, S), settled(S?, O)');
+      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
+      expect(_v(r.bindings['O']), 'before');
+    });
+
+    test('a goal whose widowed_writer/1 now succeeds can be reduced',
+        () async {
+      // held/1 has the only occurrence of X?.  Until 2026-12-31 settled/2 was
+      // reduced first (before), and first/1 by its first clause (idle).
+      final r = await _engine()
+          .runGoal('watch(X, S), held(X?), settled(S?, O)');
+      expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
+      expect(_v(r.bindings['O']), 'after');
+      final f = await _engine().runGoal('watch(X, S), held(X?), first(O)');
+      expect(_v(f.bindings['O']), 'busy', reason: '${f.error}');
+    });
+
+    test('a goal whose widowed_writer/1 suspends cannot', () async {
+      // probe/3 has X? and waits for it: nothing widows X.
+      final r = await _engine()
+          .runGoal('watch(X, S), probe(X?, Z?, P), settled(S?, O)');
+      expect(r.status, ExecutionStatus.suspended, reason: '${r.error}');
+      expect(_v(r.bindings['O']), 'before');
+    });
+
     test('a goal suspended on a reader has no Reduce to make', () async {
       // probe/3 waits on X, and Z is never assigned: the queue empties with
       // probe/3 suspended, m/1 is re-tried and assigns X, and probe/3 finds
@@ -201,6 +265,33 @@ void main() {
       expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
       expect(_v(r.bindings['X']), 'idle');
       expect(_v(r.bindings['O']), 'before');
+    });
+  });
+
+  // The GLP paper, appendix-term-matching.tex, d50e65e, and Definition Writers
+  // and Readers Substitutions at a7a074d: a reader occurs again where a guard
+  // implies that it is ground.
+  group('a head with a repeated reader under ground/1', () {
+    test('p(X, X?, X?) and q(X, f(X?, X?)) assign the value', () async {
+      final p = await _engine().runGoal('p(5, Y, Z)');
+      expect(p.status, ExecutionStatus.succeeded, reason: '${p.error}');
+      expect(_v(p.bindings['Y']), '5');
+      expect(_v(p.bindings['Z']), '5');
+      final q = await _engine().runGoal('q(5, Z), same(Z?, S)');
+      expect(q.status, ExecutionStatus.succeeded, reason: '${q.error}');
+      expect(_v(q.bindings['S']), '5');
+    });
+
+    test('and wait for it, assigning nothing before', () async {
+      final late = await _engine().runGoal('p(A?, Y, Z), count(3, A)');
+      expect(late.status, ExecutionStatus.succeeded, reason: '${late.error}');
+      expect(_v(late.bindings['Y']), '0');
+      expect(_v(late.bindings['Z']), '0');
+      final never = await _engine().runGoal('p(A?, Y, Z), q(B?, F)');
+      expect(never.status, ExecutionStatus.suspended);
+      for (final v in ['Y', 'Z', 'F']) {
+        expect(never.bindings[v], anyOf(isNull, isA<VarRef>()), reason: v);
+      }
     });
   });
 

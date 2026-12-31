@@ -38,6 +38,13 @@ void main() {
       expect('$e', startsWith('[lexical] Unterminated string'));
     });
 
+    test('lexical: a comment that does not end, reported where it begins', () {
+      final e = _refusal('p(a).\n  /* p(b).\n p(c).\n');
+      expect(e.category, ErrorCategory.lexical, reason: '$e');
+      expect('$e', startsWith('[lexical] Unterminated comment'));
+      expect((e.line, e.column), (2, 3));
+    });
+
     test('syntax: guard negation, the parser\'s refusal', () {
       final e = _refusal('''
 procedure d(Integer?).

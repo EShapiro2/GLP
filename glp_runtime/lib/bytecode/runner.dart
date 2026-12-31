@@ -1811,8 +1811,11 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
       // outbox too (IGLP eadadcd, Implementation Notes, "The when_idle
       // Guard"; GlpRuntime.isIdle).  Otherwise the goal suspends on a reader
       // the scheduler assigns when the machine is idle (GlpRuntime.wakeIdle),
-      // and is re-tried then.
-      if (cx.rt.isIdle) {
+      // and is re-tried then.  A goal that waits on widowed_writer/1 or
+      // widowed_reader/1 for a variable that now occurs nowhere can be
+      // reduced: it goes back in the queue here, and the machine is not idle
+      // (GlpRuntime.wakeWidowed, which scans the state only for such a goal).
+      if (cx.rt.isIdle && !cx.rt.wakeWidowed()) {
         cx.rt.clearIdleWait(cx.goalId);
         return GuardResult.success;
       }
