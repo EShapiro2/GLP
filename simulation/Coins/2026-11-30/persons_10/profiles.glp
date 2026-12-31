@@ -2,6 +2,9 @@
 %% (README.md, "The term form"); edit the source and run transform.sh, not this file.
 %% transform(given, cva_profiles)
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Output)?).
+
 MkAttr ::= others(List(Key)) ; next(Key).
 
 Person ::= person(Key, Constant, List(MkAttr)).
@@ -382,7 +385,7 @@ random(S?, N?, K, _)
 ,
 mk_nth(K?, [X? | Xs?], P)
 .
-procedure mk_rs(Integer?, List(Proposal), MutualRef?).
+procedure mk_rs(Integer?, List(Proposal), MutualRef(Seen)?).
 mk_rs(K, Rs?, Scr)
 :-
 stream_append(seen(L), Scr?, _)
@@ -492,17 +495,17 @@ mk_minus(Xs?, Ys?, Zs)
 %% person(trader)
 %% binds(Request, trader_request)
 %% binds(Approval, trader_approval)
-exported procedure trader_request(Request, Person?, Integer?, MutualRef?).
+exported procedure trader_request(Request, Person?, Integer?, MutualRef(Seen)?).
 trader_request(R?, person(Me, _, As), S, Scr)
 :-
 rated(0.1, Tok)
 ,
 mk_tick(Tok?, Me?, As?, S?, slot(R), Scr?)
 .
-exported procedure trader_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure trader_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 trader_approval(approval(_, _, yes), _, _, _)
 .
-procedure mk_tick(Token?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_tick(Token?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_tick(stop, _, _, _, _, _)
 .
 mk_tick(go(_), Me, As, S, slot(W?), Scr)
@@ -513,7 +516,7 @@ mk_view(L?, A)
 ,
 mk_d0(A?, Me?, As?, S?, slot(W), Scr?)
 .
-procedure mk_d0(List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_d0(List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_d0(A, Me, As, S, slot(W?), Scr)
 :-
 ground(A?)
@@ -522,7 +525,7 @@ mk_has_id(A?, Id)
 ,
 mk_d1(Id?, A?, Me?, As?, S?, slot(W), Scr?)
 .
-procedure mk_d1(Constant?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_d1(Constant?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_d1(no, _, Me, _, _, slot(propose(establish(Me?))), _)
 .
 mk_d1(yes, A, Me, As, S, slot(W?), Scr)
@@ -537,7 +540,7 @@ mk_nextof(As?, Nx)
 ,
 mk_d1b(Nx?, Kn?, A?, Me?, As?, S?, slot(W), Scr?)
 .
-procedure mk_d1b(Key?, List(Key)?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_d1b(Key?, List(Key)?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_d1b(Nx, Kn, A, Me, As, S, slot(W?), Scr)
 :-
 ground(Nx?)
@@ -546,7 +549,7 @@ mk_mem(Nx?, Kn?, In)
 ,
 mk_d2(In?, Nx?, A?, Me?, As?, S?, slot(W), Scr?)
 .
-procedure mk_d2(Constant?, Key?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_d2(Constant?, Key?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_d2(no, Nx, _, Me, _, _, slot(propose(acquaint(Me?, Nx?))), _)
 .
 mk_d2(yes, _, A, Me, As, S, slot(W?), Scr)
@@ -561,7 +564,7 @@ mk_any_note(A?, Any)
 ,
 mk_d3(Own?, Any?, A?, Me?, As?, S?, slot(W), Scr?)
 .
-procedure mk_d3(Integer?, Constant?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_d3(Integer?, Constant?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_d3(_, no, _, Me, _, S, slot(propose(issue(Me?, coin, Is?, 20))), _)
 :-
 integer(S?)
@@ -598,7 +601,7 @@ mk_escrow(A?, E)
 ,
 mk_d4(E?, S0?, A?, Me?, As?, S?, slot(W), Scr?)
 .
-procedure mk_d4(MkEsc?, Integer?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_d4(MkEsc?, Integer?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_d4(esc(D, Al, Bo, Co, I), S0, _, Me, _, _, slot(W?), Scr)
 :-
 ground(S0?)
@@ -623,7 +626,7 @@ mk_without(Kn0?, Me?, Kn)
 ,
 mk_act(R?, Kn?, A?, Me?, As?, S0?, slot(W), Scr?)
 .
-procedure mk_esc(Integer?, Key?, Key?, Key?, Speech?, Constant?, Key?, Slot(Request)?, MutualRef?).
+procedure mk_esc(Integer?, Key?, Key?, Key?, Speech?, Constant?, Key?, Slot(Request)?, MutualRef(Seen)?).
 mk_esc(R, D, Al, Bo, Co, I, Me, slot(W?), Scr)
 :-
 '<'(R?, 10)
@@ -645,7 +648,7 @@ mk_rel(no, D, Al, Bo, Co, I, Me, slot(propose(release(Me?, Bo?, D?, coin, Al?, C
 .
 mk_rel(yes, _, _, Bo, _, _, Me, slot(propose(acquaint(Me?, Bo?))))
 .
-procedure mk_act(Integer?, List(Key)?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_act(Integer?, List(Key)?, List(Atom)?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_act(R, Kn, A, Me, _, S0, slot(W?), Scr)
 :-
 '=<'(R?, 5)
@@ -765,7 +768,7 @@ mk_take(A?, X?, 1, Ids)
 .
 mk_gift1(nothing, _, _, Me, slot(propose(establish(Me?))))
 .
-procedure mk_buy(MkPick?, Integer?, List(Key)?, List(Atom)?, Key?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_buy(MkPick?, Integer?, List(Key)?, List(Atom)?, Key?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_buy(nothing, _, _, _, Me, _, slot(propose(establish(Me?))), _)
 .
 mk_buy(pick(B), R, Kn, A, Me, S0, slot(W?), Scr)
@@ -780,7 +783,7 @@ mk_count(A?, B?, N)
 ,
 mk_buy1(N?, P?, B?, R?, Kn?, A?, Me?, S0?, slot(W), Scr?)
 .
-procedure mk_buy1(Integer?, Integer?, Key?, Integer?, List(Key)?, List(Atom)?, Key?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_buy1(Integer?, Integer?, Key?, Integer?, List(Key)?, List(Atom)?, Key?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_buy1(N, P, B, R, _, A, Me, _, slot(propose(pay_issuer(Me?, B?, coin, Ids?, P?))), _)
 :-
 '>='(N?, P?)
@@ -837,7 +840,7 @@ random(S5?, 2, R2, _)
 ,
 mk_short(R2?, P?, B?, A?, Me?, S0?, slot(W), Scr?)
 .
-procedure mk_dep(MkPick?, Key?, Integer?, List(Constant)?, Key?, Slot(Request)?, MutualRef?).
+procedure mk_dep(MkPick?, Key?, Integer?, List(Constant)?, Key?, Slot(Request)?, MutualRef(Seen)?).
 mk_dep(pick(E), B, P, Ids, Me, slot(W?), Scr)
 :-
 ground(Me?)
@@ -863,7 +866,7 @@ true
 .
 mk_dep1(yes, E, _, _, _, Me, slot(propose(acquaint(Me?, E?))))
 .
-procedure mk_short(Integer?, Integer?, Key?, List(Atom)?, Key?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_short(Integer?, Integer?, Key?, List(Atom)?, Key?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_short(1, P, B, A, Me, _, slot(W?), Scr)
 :-
 ground(Me?)
@@ -917,7 +920,7 @@ mk_take(A?, Me?, P?, Ids)
 .
 mk_swap(yes, _, B, _, Me, slot(propose(acquaint(Me?, B?))))
 .
-procedure mk_redeem(MkPick?, Integer?, Key?, List(Atom)?, Key?, Slot(Request)?, MutualRef?).
+procedure mk_redeem(MkPick?, Integer?, Key?, List(Atom)?, Key?, Slot(Request)?, MutualRef(Seen)?).
 mk_redeem(pick(X), _, B, A, Me, slot(propose(redeem(Me?, X?, Ids?, B?))), _)
 :-
 ground(X?)

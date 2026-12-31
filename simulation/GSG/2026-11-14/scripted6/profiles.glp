@@ -5,9 +5,12 @@
 %% A person, its key, its role and its attributes (Section 3, Definition "Person, Census"): the source defines no Person, so it is that of the persons run n agents draws on a canonical platform, person(K, agent, []), K a Key.
 Person ::= person(Key, Constant, List(Constant)).
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Output)?).
+
 %% person(scripted)
 %% binds(Request, script_request)
-exported procedure script_request(Request, Person?, Integer?, MutualRef?).
+exported procedure script_request(Request, Person?, Integer?, MutualRef(Seen)?).
 script_request(R?, person(p1, _, _), S, _)
 :-
 random(S?, 22, K, _)
@@ -284,7 +287,7 @@ act(go(_), 15, p6, slot(propose(befriend(p6, p3))))
 
 %% person(agreeable)
 %% binds(Approval, agree)
-exported procedure agree(Approval?, Person?, Integer?, MutualRef?).
+exported procedure agree(Approval?, Person?, Integer?, MutualRef(Seen)?).
 agree(approval(_, _, A?), _, _, _)
 :-
 rated(0.0016666666666666668, Tok)
