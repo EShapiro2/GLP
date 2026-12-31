@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.view.View
 import android.view.textclassifier.TextClassifier
+import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -14,9 +15,11 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.ScriptHandler
+import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
@@ -30,7 +33,9 @@ fun interface Gate {
 /**
  * The phone's web view, which asks [gate] for each page before it opens: a link,
  * a redirect, a form, a new window and a frame each open a page.  A part that is
- * no page, as a picture or a script, loads from any site.
+ * no page, as a picture or a script, loads from any site, which gets and sets no
+ * cookie.  What the pages stored is erased when the view closes, and again before
+ * the first page of the next view, since the phone may end the Browser at any time.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class PageView(context: Context, private val gate: Gate, private val events: Events) : WebView(context) {
@@ -91,9 +96,35 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS)
         }
         strict = true
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
         webViewClient = Client()
         webChromeClient = Chrome()
         // With no download listener, a file that is no page is not loaded.
+    }
+
+    private var closed = false
+
+    /** Opens the first page, at [address], when nothing is left of the pages before it. */
+    fun open(address: String) = erase { if (!closed) loadUrl(address) }
+
+    /** Ends the view, and erases what its pages stored. */
+    fun close() {
+        if (closed) return
+        closed = true
+        stopLoading()
+        clearCache(true)
+        destroy()
+        erase {}
+    }
+
+    private fun erase(done: () -> Unit) {
+        val store = WebStorage.getInstance()
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
+            WebStorageCompat.deleteBrowsingData(store) { done() }
+        } else {
+            store.deleteAllData()
+            CookieManager.getInstance().removeAllCookies { done() }
+        }
     }
 
     private fun may(address: String) =

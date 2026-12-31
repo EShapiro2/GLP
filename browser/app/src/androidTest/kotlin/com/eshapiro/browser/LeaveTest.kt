@@ -9,7 +9,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import okhttp3.mockwebserver.MockResponse
-import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -203,8 +202,7 @@ class LeaveTest {
     }
 
     @Test fun aFrameIsEmptyAndPartsLoadFromAnySite() {
-        val dot = android.util.Base64.decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", 0)
-        Web.pages["other.test/dot.gif"] = MockResponse().setHeader("Content-Type", "image/gif").setBody(Buffer().write(dot))
+        Web.pages["other.test/dot.gif"] = Web.dot()
         Web.pages["other.test/part.js"] = MockResponse().setHeader("Content-Type", "text/javascript").setBody("window.part=1")
         show("<iframe src='/f'></iframe><img src='https://other.test/dot.gif'><script src='https://other.test/part.js'></script>") {
             assertTrue("the picture", wait(5_000) { js("document.images[0].naturalWidth") == "1" })

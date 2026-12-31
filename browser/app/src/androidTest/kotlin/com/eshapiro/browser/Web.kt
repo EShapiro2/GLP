@@ -8,6 +8,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
+import okio.Buffer
 import java.security.KeyStore
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -24,12 +25,18 @@ object Web {
     /** Each request that came, as "GET hers.test/a". */
     val requests = CopyOnWriteArrayList<String>()
 
+    /** The cookies that came with the last request of an address, as "hers.test/a". */
+    val cookies = ConcurrentHashMap<String, String>()
+
     private val server = MockWebServer()
     private var started = false
 
     fun html(body: String) = MockResponse().setHeader("Content-Type", "text/html; charset=utf-8")
         .setHeader("Cache-Control", "no-store")
         .setBody("<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'></head><body>$body</body></html>")
+
+    fun dot() = MockResponse().setHeader("Content-Type", "image/gif").setHeader("Cache-Control", "no-store")
+        .setBody(Buffer().write(android.util.Base64.decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", 0)))
 
     fun to(code: Int, url: String) = MockResponse().setResponseCode(code).setHeader("Location", url)
         .setHeader("Cache-Control", "no-store")
@@ -51,6 +58,7 @@ object Web {
                 if (request.method == "CONNECT") return peek().clearHeaders()
                 val at = request.getHeader("Host")!!.substringBefore(':') + request.path
                 requests += "${request.method} $at"
+                request.getHeader("Cookie")?.let { cookies[at] = it }
                 return pages[at] ?: html("<p>$at</p>")
             }
         }
@@ -69,6 +77,7 @@ object Web {
     fun clear() {
         pages.clear()
         requests.clear()
+        cookies.clear()
     }
 
     /** The requests that came to [site]. */

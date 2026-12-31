@@ -10,6 +10,9 @@ class TestActivity : Activity(), PageView.Events {
         private set
     @Volatile
     private var sites = Sites.none
+
+    /** Whether the page ends as a plain web view does, with nothing erased. */
+    var keep = false
     val events = CopyOnWriteArrayList<String>()
 
     override fun onCreate(state: Bundle?) {
@@ -23,7 +26,7 @@ class TestActivity : Activity(), PageView.Events {
     }
 
     override fun onDestroy() {
-        page.destroy()
+        if (keep) page.destroy() else page.close()
         super.onDestroy()
     }
 
