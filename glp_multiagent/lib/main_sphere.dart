@@ -51,7 +51,8 @@ class _SphereAppState extends State<SphereApp> {
   SphereView? _view;
   AppLifecycleListener? _background;
   Looks? _looks;
-  String _name = 'Grassroots';
+  SphereFile _file = const SphereFile(name: 'Grassroots');
+  String get _name => _file.name;
   String _status = 'Starting…';
   final List<String> _log = [];
 
@@ -92,7 +93,7 @@ class _SphereAppState extends State<SphereApp> {
       _note('build ${await buildCommit()}, ${Platform.operatingSystem} '
           '${Platform.operatingSystemVersion}');
       final glp = await resolveGlpPaths();
-      _name = readSphereName(glp.sphereDir(sphere)) ?? _name;
+      _file = SphereFile.parse(readSphereFile(glp.sphereDir(sphere)));
       _looks = await Looks.read(glp.rootSelfGlp);
       step('files ready');
       final net = await PhoneNetwork.open(
@@ -216,7 +217,7 @@ class _SphereAppState extends State<SphereApp> {
                                 Text(_status),
                               ]))))
               : SphereSurface(
-                  view: view!, title: _name, onReport: _showReport),
+                  view: view!, sphere: _file, onReport: _showReport),
         ),
       ),
     );

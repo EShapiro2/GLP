@@ -1,3 +1,7 @@
 Name: Childhood
-Icon: 🎈
+Icon: 🧒
+Tabs: Children 🎈, Friends 🤝, Groups 💬, Contacts 👋
+On Children: Enter
+On Groups: Create, Child create
+On Contacts: Acquaint
 Digital Children

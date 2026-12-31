@@ -115,7 +115,11 @@ class SphereScreenTerm {
   final Map<String, String> names;
   final List<SphereList> lists;
   final List<String> near, known;
+
+  /// Whether the state says that its agent is a child.
+  final bool isChild;
   const SphereScreenTerm({
+    this.isChild = false,
     this.undertaken = false,
     this.buttons = const [],
     this.waiting = const [],
@@ -133,6 +137,9 @@ class SphereScreenTerm {
   factory SphereScreenTerm.of(GStruct s) {
     GTerm at(int i) => i < s.args.length ? s.args[i] : const GList([]);
     return SphereScreenTerm(
+      isChild: _items(at(1)).any((r) =>
+          r is GStruct && r.functor == 'rel' && textOf(r.args.first) == 'child'
+              && _items(r.args.last).isNotEmpty),
       undertaken: textOf(at(0)) == 'yes',
       buttons: [
         for (final b in _items(at(2)))
@@ -245,7 +252,16 @@ class SphereView extends ChangeNotifier {
         _answered();
       case final GStruct s when s.functor == 'screens' && s.args.length == 1:
         if (s.args.single case final GStruct screen) {
-          this.screen = SphereScreenTerm.of(screen);
+          final now = this.screen = SphereScreenTerm.of(screen);
+          final waiting = {for (final v in now.waiting) formatTerm(v)};
+          _titles.removeWhere((k, _) => !waiting.contains(k));
+          final pressed = _pressed;
+          if (pressed != null) {
+            for (final v in waiting) {
+              _titles.putIfAbsent(v, () => pressed);
+            }
+          }
+          _pressed = null;
           _answered();
         }
       default:
@@ -264,40 +280,43 @@ class SphereView extends ChangeNotifier {
     _since = null;
   }
 
-  void _act(String key, GTerm act) {
+  Future<void> _act(String key, GTerm act) {
     notice = null;
     busy = key;
     _since = DateTime.now();
     notifyListeners();
     // An act that changes nothing is answered by no screen: once the agent
     // took it, the button is free again.
-    send(act).whenComplete(() {
+    return send(act).whenComplete(() {
       if (busy != key) return;
       _answered();
       notifyListeners();
     });
   }
 
-  void undertake() => _act('undertake', const GAtom('undertakes'));
+  Future<void> undertake() => _act('undertake', const GAtom('undertakes'));
 
   /// Presses [b] with the values of its fields, in turn.
-  void press(SphereButton b, List<GTerm> values) => _act(
-      keyOf(b),
-      GStruct('presses', [
-        GAtom(b.name),
-        GList([for (final v in b.shown) v.value]),
-        GList(values),
-      ]));
+  Future<void> press(SphereButton b, List<GTerm> values) {
+    _pressed = b.title;
+    return _act(
+        keyOf(b),
+        GStruct('presses', [
+          GAtom(b.name),
+          GList([for (final v in b.shown) v.value]),
+          GList(values),
+        ]));
+  }
 
-  void cancel(GTerm vol) => _act(formatTerm(vol), GStruct('cancels', [vol]));
+  Future<void> cancel(GTerm vol) => _act(formatTerm(vol), GStruct('cancels', [vol]));
 
-  void answer(SphereQuestion q, bool yes) => _act(formatTerm(q.asked),
+  Future<void> answer(SphereQuestion q, bool yes) => _act(formatTerm(q.asked),
       GStruct('answers', [q.asked, GAtom(yes ? 'yes' : 'no')]));
 
-  void giveName(String key, String name) =>
+  Future<void> giveName(String key, String name) =>
       _act('names $key', GStruct('names', [GAtom(key), GAtom(name)]));
 
-  void place({required bool open}) =>
+  Future<void> place({required bool open}) =>
       _act('place', GAtom(open ? 'open_place' : 'close_place'));
 
   /// What the person reads for a value: "you" for the owner, an agent's name,
@@ -309,6 +328,26 @@ class SphereView extends ChangeNotifier {
     if (n != null && n.isNotEmpty) return n;
     return isKey(t) ? t.substring(0, 8) : t;
   }
+
+  /// Whether the owner of the phone is a child, a ward whom another operates,
+  /// by the words of the state.
+  bool get child => screen?.isChild ?? false;
+
+  /// Whether [t] is an agent, and whether it has a name.
+  bool isAgent(String t) =>
+      isKey(t) ||
+      (screen?.known.contains(t) ?? false) ||
+      (screen?.near.contains(t) ?? false) ||
+      (screen?.names.containsKey(t) ?? false);
+  bool isNamed(String t) =>
+      !isKey(t) || (screen?.names[t]?.isNotEmpty ?? false);
+
+  /// The title of the button that the person pressed for a volition that waits.
+  /// The screen names a volition by its act alone, so this is the act pressed
+  /// last before the volition was first there.
+  final Map<String, String> _titles = {};
+  String? _pressed;
+  String? titleOf(GTerm vol) => _titles[formatTerm(vol)];
 
   /// Whether [t] is the key of an agent.
   static bool isKey(String t) => RegExp(r'^[0-9a-f]{64}$').hasMatch(t);
@@ -327,4 +366,61 @@ SphereView sphereView(SuperAppHost host) {
     view.handle(screenTermOf(term));
   };
   return view;
+}
+
+/// A tab of the sphere: the list that it is of, and its icon.
+typedef SphereTab = ({String name, String icon});
+
+/// What the sphere's own file, `sphere.txt`, says of its app: the name and
+/// the icon, the tabs in their order, `Tabs: Children 🧒, Friends 🤝`, and on
+/// which tab a button stands that no person or thing on the screen leads to,
+/// `On Groups: Create, Child create`.  The program reads the contracts there
+/// (programs/vglp/cva/platform/sphere.sh).
+class SphereFile {
+  final String name, icon;
+  final List<SphereTab> tabs;
+  final Map<String, List<String>> on;
+  const SphereFile(
+      {this.name = '',
+      this.icon = '',
+      this.tabs = const [],
+      this.on = const {}});
+
+  factory SphereFile.parse(String text) {
+    var name = '', icon = '';
+    var tabs = <SphereTab>[];
+    final on = <String, List<String>>{};
+    for (final line in text.split('\n')) {
+      final colon = line.indexOf(':');
+      if (colon < 0) continue;
+      final key = line.substring(0, colon).trim();
+      final value = line.substring(colon + 1).trim();
+      final parts = [
+        for (final p in value.split(','))
+          if (p.trim().isNotEmpty) p.trim()
+      ];
+      if (key == 'Name') {
+        name = value;
+      } else if (key == 'Icon') {
+        icon = value;
+      } else if (key == 'Tabs') {
+        tabs = [
+          for (final p in parts)
+            if (p.lastIndexOf(' ') case final i when i > 0)
+              (name: p.substring(0, i), icon: p.substring(i + 1))
+            else
+              (name: p, icon: '')
+        ];
+      } else if (key.startsWith('On ')) {
+        on[key.substring(3)] = parts;
+      }
+    }
+    return SphereFile(name: name, icon: icon, tabs: tabs, on: on);
+  }
+
+  /// The tab on which a button of the title [title] stands, or none.
+  String? tabOf(String title) => on.entries
+      .where((e) => e.value.contains(title))
+      .map((e) => e.key)
+      .firstOrNull;
 }
