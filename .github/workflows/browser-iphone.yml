@@ -1,0 +1,35 @@
+# The test of a web view in an extension of an app (browser/iphone-test), on a
+# simulator of the iPhone.  A run starts only when browser/iphone-test/run.txt
+# changes.  It never ends as failed: the result is in its log.
+name: Browser on the iPhone
+on:
+  push:
+    branches: [claude/project-thread-qggw9l]
+    paths: ['browser/iphone-test/run.txt']
+permissions:
+  contents: read
+concurrency:
+  group: browser-iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-26
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: command -v xcodegen || brew install xcodegen
+      - name: Build and run
+        run: |
+          mkdir -p browser/iphone-test/out
+          bash browser/iphone-test/simulator.sh > results.txt 2>&1 || echo "FAILED to build or run" >> results.txt
+          cat results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: |
+            results.txt
+            browser/iphone-test/out/screen.png
+            browser/iphone-test/out-build.log
+          retention-days: 7

@@ -1,0 +1,5 @@
+Each change of this file starts a run of .github/workflows/browser.yml.
+1: 2026-12-31, the first run in an emulator
+2: 2026-12-31, the screen, Allow, cookies and stored data; no posted form on an old engine
+3: 2026-12-31, the way back after a press on a link
+4: 2026-12-31, the link, with an app that opens the Browser
