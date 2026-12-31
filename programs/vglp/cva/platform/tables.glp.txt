@@ -686,7 +686,7 @@ constants_two(C, C?, C?) :- constant(C?) | true.
 procedure wish_part_items(PVols?, PItems?, PItems).
 wish_part_items([], I0, [clause(wish_parts, [in(any), out(con(none)), out(con(none)), out(fn(list, []))], [other], [])|I0?]).
 wish_part_items([V|Vs], I0, [clause(wish_parts, [in(fn(G?, V1?)), out(con(F1?)), out(con(C?)), out(fn(list, V2?))], [], [])|Is?]) :- wish_vars(V?, F, C, Ns), constants_two(F?, F1, F2), wish_name(F2?, G), numbered(Ns?, 'A_', 1, Us), terms_two(Us?, V1, V2), wish_part_items(Vs?, I0?, Is).
-%% The report shows for each predicate that the machine finds an atom, or for the current time each minute up to one.  It has the minute of the clock also if no contract has the current time, since the machine finds an atom, as a link that has expired, at a minute; and it has a change of the agents that the machine reaches.
+%% The report shows for each predicate that the machine finds an atom.  It has the minute of the clock, since the machine finds an atom, as a link that has expired, at a minute; and it has a change of the agents that the machine reaches.
 procedure shown_types(XNames?, XDecls?, XTerms, PItems).
 shown_types([], _, [], []).
 shown_types([P|Ps], Ds, [var(T?)|Ts?], [type(T1?, [con(not_shown), A?])|Is?]) :- constant(P?), ground(Ds?) | name_with('Shown_', P?, T0), constants_two(T0?, T, T1), args_of(Ds?, P?, As), shown_alt(P?, As?, A), shown_types(Ps?, Ds?, Ts, Is).

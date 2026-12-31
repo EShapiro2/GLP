@@ -14,6 +14,8 @@ button(digital_coins, digital_coins_8, 'Carol', [field(amount, 'Sum', value, num
 button(digital_coins, digital_coins_9, 'Alice', [field(amount, 'Sum', value, number)], [])
 button(digital_coins, digital_coins_10, 'Alice', [], [])
 button(digital_coins, digital_coins_11, 'Alice', [], [])
+found_by(digital_time_1)
+found_by(digital_time_2)
 phrase_of(asked_issuers, [var(y), var(x)], [hole(1), word(' has '), hole(2), word('\'s request for issuers')])
 phrase_of(booked, [var(x), var(p), var(e)], [hole(1), word(' has '), hole(2), word(' booked on '), hole(3)])
 phrase_of(escrow_note, [var(z), var(w), con(coin), var(x), var(y), var(k), var(n)], [hole(1), word(' holds '), hole(6), word(' '), hole(2), word('-coins in escrow from '), hole(3), word(' for '), hole(4), word(' on '), hole(5)])
