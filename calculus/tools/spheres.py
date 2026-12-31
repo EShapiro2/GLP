@@ -53,7 +53,8 @@ GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Relay': 'is suspended',     # Udi, 2026-12-30 06:36 UTC: "no, I suggest suspend this contract and mail Dan of the problem"; its text is in contracts/Relay and in GSA's programs/examples/rendezvous/Relay.txt
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', "Consumers' Cooperative", 'Shareholding Corporation', "Workers' Cooperative", 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters', 'Local Overlay']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Homepages', 'Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', "Consumers' Cooperative", 'Shareholding Corporation', "Workers' Cooperative", 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters', 'Local Overlay']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+#      # Homepages: GW's, the text that Udi approved (2026-12-31 09:34 UTC, in Papers Grassroots: "ok"); its pragmas by GW T8 and CSSN T25, programs/gw/Homepages.txt
 #      # Stays, Warnings: GCE T7, GLP claude/project-thread-1gjma6 at 3559e8ac1 (2026-12-29 20:29 UTC)
 #      # Time, Place: Calculus T32, docs/time-and-place-2026-12-29.md of the Calculus (Udi, 2026-12-29 20:19 UTC, record item 349); Auction, Rides: GRH T5, docs/auction-place-2026-12-29/ of its repo at 440a3f4; Lodging: GO T20, docs/place-2026-12-29/ of its repo
 #      # Ads to Trading Company: each predicate with a name of its own, GO T20, docs/names-2026-12-29/ of its repo (Currencies T29, 2026-12-29 21:48 UTC)
@@ -382,6 +383,19 @@ RULES = [
     ('DAO', 'logic-pragmas.txt', '= member(x,d,y)', '= dao_member(x,d,y)'),
     ('DAO', 'logic-pragmas.txt', '= proposed(x,p,d,y)', '= made_proposal(x,p,d,y)'),
     ('DAO', 'logic-pragmas.txt', '= decided(x,p,d)', '= decided_proposal(x,p,d)'),
+    # Eight acts of Agora that are a case of another, or another under a second name, go: a volition is of an implication (Udi, 2026-12-31 08:03 UTC; Calculus T33)
+    ('Agora', 'logic-pragmas.txt', " Offer own: Alice may post Item to the wall of Alice's Mart, provided Alice is a member of the market Mart of Alice, Alice is the keeper of Mart and Alice has the item Item.", ''),
+    ('Agora', 'logic-pragmas.txt', " Want own: Alice may post Wish to the wall of Alice's Mart, provided Alice is a member of the market Mart of Alice and Alice is the keeper of Mart.", ''),
+    ('Agora', 'logic-pragmas.txt', " Deliver wanted: Alice delivers Carol's post of Wish in Mart to Bob, provided Alice is the keeper of Mart, Alice sees Carol's post of Wish on the wall of Mart and Alice has Bob as a member of Mart.", ''),
+    ('Agora', 'logic-pragmas.txt', " Deliver wanted to an acquaintance: Alice delivers Carol's post of Wish in Mart to Bob, an acquaintance of Carol, provided Alice is the keeper of Mart, Alice sees Carol's post of Wish on the wall of Mart and Alice has Bob as a member of Mart.", ''),
+    ('Agora', 'logic-pragmas.txt', " Deliver wanted to poster: Alice delivers Carol's post of Wish in Mart back to Carol, provided Alice is the keeper of Mart, Alice sees Carol's post of Wish on the wall of Mart and Carol is not the keeper of Mart.", ''),
+    ('Agora', 'logic-pragmas.txt', " Withdraw wanted: Carol may withdraw her post of Wish in Alice's Mart, provided Carol has posted Wish to Mart and Carol is a member of the market Mart of Alice.", ''),
+    ('Agora', 'logic-pragmas.txt', " Withdraw own wanted: Alice may withdraw her post of Wish in Alice's Mart.", ''),
+    ('Agora', 'logic-pragmas.txt', " Withdraw delivered wanted: Alice ends Bob's sight of Carol's withdrawn post of Wish in Mart, provided Alice does not see Carol's post of Wish on the wall of Mart.", ''),
+    # and Withdraw own, which lacked the conditions of Withdraw: a member who is no keeper withdrew by it only their own copy of their post (ChatGPT, pull request 363 of the audit, 2026-12-31 09:13 UTC)
+    ('Agora', 'logic-pragmas.txt', " Withdraw own: Alice may withdraw her post of Item in Alice's Mart.", ''),
+    ('Agora', 'logic-pragmas.txt', 'Item and Thing items, Wish something wanted,', 'Item an item or something wanted, Thing an item, Wish something wanted,'),
+    ('Agora', 'logic-pragmas.txt', 'Carol may not post Item or Wish to Mart again.', 'Carol may not post Item to Mart again.'),
     # The Calculus prints Deliver proposal of DAO:3, 'Alice has Bob as a member of Delos', so Agora has the words 'the market' (Calculus T32, 2026-12-29)
     ('Agora', 'logic-pragmas.txt', 'as a member of Mart', 'as a member of the market Mart'),
     ('Agora', 'logic-pragmas.txt', 'x has y as a member of m', 'x has y as a member of the market m'),
@@ -543,6 +557,9 @@ RULES = [
     ('Chess', 'contract.txt', 'Chess is a subcontract of Friendship.', 'Chess is a subcontract of Friendship and Time.'),
     ('Library', 'logic-pragmas.txt', 'Day a day and Today a date', 'Day and Today dates'),     # one type of a date, as Chess has it (GCE T7, 2026-12-29 21:23 UTC)
     ('Library', 'contract.txt', 'Library is a subcontract of Acquaintance.', 'Library is a subcontract of Acquaintance and Time.'),
+    # the date is of the lender: Bob's date was a condition too, and stood still on his phone while Alice's phone was off (Distributed #21, 2026-12-31 09:26 UTC; Calculus T33)
+    ('Library', 'logic-pragmas.txt', 'Alice and Bob have the date Today and', 'the current date is Today for Alice and'),
+    ('Library', 'logic-pragmas.txt', '\nx and y have the date e: the current date is e for x and the current date is e for y.', ''),
     # Financial Organisation writes each act taken for an organisation (GO T20, 2026-12-29 17:53 UTC, items 8 and 9; Udi, 2026-12-29 20:19 UTC)
     ('Bank', 'contract.txt', 'Bank inherits from Organisation and Denominated Currencies', 'Bank inherits from Financial Organisation'),
     ('Bank', 'logic-pragmas.txt', 'Bank unites Organisation and Denominated Currencies, and extends the union', 'Bank inherits from Financial Organisation'),
@@ -602,6 +619,12 @@ RULES_DIG = [
     ('Services', 'logic-pragmas.txt', 'is a ward operated by a machine', 'is a ward hosted by a machine'),
     ('Services', 'contract.txt', ' (GSC, From Grassroots Contract to Grassroots App, https://arxiv.org/abs/2609.06231)', ''),
     # Udi's Part C, item 10 (Maths #37, 2026-12-19 07:51 UTC): an act requires each fact it ends; Grassroots-Audit 301, test 3 (GSA T13, GM T2)
+    # the permission of a ward, and its guardian (Maths #54, clause 4 of Rendezvous, 2026-12-31)
+    ('Rendezvous', 'contract.txt', 'naming him, a person and a rendezvous server.', 'naming him, a party and a rendezvous server.'),
+    ('Rendezvous', 'contract.txt', 'Alice, Bob and Carol are persons, Dave a service.', 'Alice, Bob and Carol are persons, Dave a service; in clause 4 Alice and Bob are parties.'),
+    ('Rendezvous', 'contract.txt', '4. ■ Reconnection. Permit:', '4. ■ Reconnection. Tell of server: Carol may tell her ward Bob of Dave, whom she knows, with the consent of Bob; Bob then knows Dave. Permit:'),
+    ('Rendezvous', 'contract.txt', 'that names her and Dave. Reach:', 'that names her and Dave. Show permission: Bob, a ward, shows each permission of his to each guardian of his. Reach:'),
+    ('Rendezvous', 'contract.txt', 'Withdraw: Bob may withdraw the permission with Dave.', 'Withdraw, Guardian withdraw: Bob, or a guardian of his, may withdraw the permission with Dave.'),
     ('Rendezvous', 'contract.txt', 'Rendezvous inherits from Services.', 'Rendezvous inherits from Services and Digital Time.'),     # a link expires by the current time of the server (Udi, 2026-12-29 21:55 UTC, file 112, item 16)
     ('Rendezvous', 'logic-pragmas.txt', 'After y presents n of x to d: no longer d has n registered for x,', 'After y presents n of x to d, which requires d has n registered for x: no longer d has n registered for x,'),
     ('Directory', 'logic-pragmas.txt', 'After x delists from d by e under m on its page: no longer', 'After x delists from d by e under m on its page, which requires d lists x by e under m on its page: no longer'),
@@ -761,6 +784,7 @@ RULES_DIG = [
     ('Tennis Courts', 'logic-pragmas.txt', 'Club an organisation, Court a resource, Slot a slot.', 'Orga an organisation, Res a resource, Slot a slot.'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Slot of Court', 'Slot of Res'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Club', 'Orga'),
+    ('Tennis Courts', 'logic-pragmas.txt', '1. ■ Book: Booking:1, only if', '1. ■ Book: Booking:1 Book, only if'),     # Booking:1 has Slot passed too (Calculus T33, 2026-12-31)
 ]
 # The changes of Digital X printed from X: (X, file or '*', the text of X, the text of Digital X).  Each must apply.
 DIG_OF = [
@@ -1003,7 +1027,7 @@ IFP_SENT = {
     # GSA T15, 2026-12-29, from IVMAT T3's mail of 18:39 UTC: a field is for a variable that the person's facts do not give, a question is put to a guard, and a line begins with the title of its clause (vGLP, Section 5.4, "The contract's words")
     'Anonymous Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Meet: Alice [Make key]', '  Alice [Learn key] <pair>', '  Alice [Present]'],
     'Services': ['Look: \U0001f5a5\ufe0f, network'],     # the acts of a service are those of Digital Guardians, with its lines
-    'Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Open server: Carol [Open server]', 'Invite by link: Alice [Sign link] [Invite by link]', 'Use link: Bob [Use link] <link>', 'Reconnection: Bob [Permit]', '  Alice [Reach]', '  Bob [Withdraw] <perm>'],
+    'Rendezvous': ['Look: \U0001f6f0\ufe0f, network', 'Open server: Carol [Open server]', 'Invite by link: Alice [Sign link] [Invite by link]', 'Use link: Bob [Use link] <link>', 'Reconnection: Carol [Tell of server]', '  Bob: Carol tells you of the server Dave.', '  Bob [Permit]', '  Alice [Reach]', '  Bob [Withdraw] <perm>', '  Carol [Guardian withdraw]'],
     'Directory': ['Look: \U0001f4c7, network', 'Open directory: Carol [Open directory]', 'Listing: Alice [Ask to verify] <mail>', '  Alice [List me] <mail> <name> [List me unshown] <mail> <name>', '  Alice [Supply] <mail> <name> [Supply unshown] <mail> <name>', '  Alice [Delist me] <mail> <name> [Delist me unshown] <mail> <name>', 'Lookup: Bob [Lookup] <mail> <name> [Lookup by address] <mail> <name>'],
     # GAI T18, 18:55 UTC (/mnt/project-files/spheres/review-2026-12-19/GAI/confirm-4cc849173/): Create in place of Enter, no line for acts by judgement
     'Provenance Groups': ['Agent message: Alice [Message]', '  Bob [Post]', '  Alice [Post own]', 'Post forward: Bob [Post forward]'],
@@ -1030,7 +1054,7 @@ IFP_RULES = {
     'Local Overlay': [('Pointing: the persons Alice points to.', 'Pointing: the persons Alice points to.\nShare location: Alice [Share] [Stop sharing]')],     # clause 4 (GRH T5, 79b1f5a)
     'Auction': [('Bid: Bob [Bid]', 'Bid: Bob [Bid] <bid>')],     # no condition binds the bid (GRH T5, 2026-12-29)
         # an act renamed in a sphere (Maths #37's file 68, item 19)
-    'Agora': [('Withdraw: Carol [Withdraw]', 'Withdraw: Carol [Withdraw] [Withdraw wanted]'), ('  Alice [Withdraw own]', '  Alice [Withdraw own] [Withdraw own wanted]'),     # Currencies T29, 2026-12-29 20:07 UTC
+    'Agora': [('  Alice [Withdraw own]', None), ('  Alice [Offer own] [Want own] <description>', None),     # Offer and Want have the keeper too (Calculus T33, 2026-12-31)
               ('Swap, Escrow: Alice [Swap item for coin] <issuer wanted> <amount wanted> [Swap item for bond] <issuer wanted> <maturity wanted> <amount wanted> [Swap items] <item wanted>',
                'Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <maturity wanted> <amount wanted> [Swap items] <item wanted>')],     # the same, 20:43 UTC
     # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
@@ -1159,10 +1183,14 @@ IMP_RULES = {
     'Directory': [("Listing: the directory verifies an email address by sending it a message with a link, which Alice opens.",
                    "Listing: once Alice asks Dora to verify an email address, Dora sends it a message with a link that has the code, and Dora receives the code from the address when the link is opened."),
                   (None, 'Given by the app: Code of Ask to verify, by new_code.'),
-                  (None, 'Lookup: Dora holds Link expired if her current time is after the expiry that Link names.'),     # as Use link of Rendezvous
+                  (None, "Supply: Alice's app supplies Dora only with links that it made for Dora, and puts none of them on the clipboard."),     # Maths #54, 2026-12-31 09:58 UTC, item 4
+                  (None, 'Lookup: Dora holds Link expired once the clock of her machine is after the expiry that Link names.'),     # as Use link of Rendezvous
                   (None, 'Kept by the phone: d has received the code c from e.')],
     'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
-                    "Use link: Dave holds Link expired if his current time is after the expiry that Link names."),
+                    "Use link: Dave holds Link expired once the clock of his machine is after the expiry that Link names."),
+                   ("Use link, Reconnection: the address of a person is the one at which the server's networking layer observes them, read by peer_address/2; a person given an address punches towards it by punch_udp/1, and the smaller key initiates.  A permission of Bob's is the term permission(Bob, Alice, Dave, DaveAddress, Serial) that he signs by sign/3, the serial a whole number he uses once, so that a permission he gives again differs from one he withdrew; Bob gives a permission for each rendezvous server he uses, and Alice presents each permission of Bob's she holds.",
+                    "Use link, Reconnection: the address of a party is the one at which the server's networking layer observes them, read by peer_address/2; a party given an address punches towards it by punch_udp/1, and the smaller key initiates.  A permission of Bob's is the term permission(Bob, Alice, Dave, DaveAddress, Serial) that he signs by sign/3, the serial a whole number he uses once, so that a permission he gives again differs from one he withdrew; Bob gives a permission for each rendezvous server he uses, and Alice presents each permission of Bob's she holds."),
+                   (None, "Kept by the phone: d holds n expired."),     # a service has no current time: its machine finds that a link has expired (Calculus T33, 2026-12-31)
                    # Appendix B of the IVMAT paper, "Requests", item 2 (GSA T15, 2026-12-29, answering vGLP T42 of 22:35 UTC): the app gives the link, the permission and the request
                    (None, "Given by the app: Link of Sign link, by new_link."),
                    (None, "Given by the app: Perm of Permit, by new_permission."),
@@ -1188,8 +1216,13 @@ IMP_RULES = {
                          (None, 'Given by the app: Page of Publish, by signed_page from <page>.'),
                          (None, 'Given by the app: Page of Supersede, by new_version from <page>.'),
                          (None, 'Given by the app: Page of Supersede homepage, by new_homepage from <page>.')],
+    'Digital Homepages': [],     # the owner's lines as they are
     'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
     'Digital Local Overlay': [(None, 'Send location: Alice stands on [Share] until [Stop sharing].')],     # clause 4 (GRH T5, 79b1f5a)
+    # an organisation has no current time: its machine finds that a slot has passed, as Expire of Rendezvous:3 (vGLP T43, 2026-12-31 08:37 UTC; Calculus T33)
+    'Digital Booking': [(None, 'Book: Orga holds Slot of Res passed once the clock of its machine is after the end of Slot.'),
+                        (None, 'Book: a booking is outstanding while Orga does not hold its slot passed.'),
+                        (None, 'Kept by the phone: z holds s of r passed.')],
     # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
     # whoever sets up the machine of a service gives it, as the app of a rider is given (Maths #54, 2026-12-30 16:59 UTC)
     'Services': [(None, 'Given by the developer: x is a service.')],

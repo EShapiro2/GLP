@@ -100,8 +100,6 @@ PLAYS = [
     ('Rendezvous', [], 'Open server', {}),
     ('Rendezvous', SERVER, 'Sign link', {}),
     ('Rendezvous', LINK, 'Use link', {}),
-    ('Rendezvous', SERVER, 'Permit', {}),
-    ('Rendezvous', SERVER, 'Withdraw', {}),
     ('Directory', [], 'Open directory', {}),
     ('Directory', DIR, 'Ask to verify', {}),
     ('Directory', DIR, 'List me', {}),
@@ -185,7 +183,92 @@ def main():
     ok = got == ['ai_agent(Wendy)']
     bad += not ok
     print('Provenance Groups: Agent message: an AI agent, and not another ward: %s' % ('refused, since the ward is no AI agent' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
-    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1, bad))
+    # the permission of a ward (Rendezvous:4): Wendy, a ward of Alice, gives Bob a permission; Carol is her guardian too, and does not know Dave
+    def ward_permission(more=()):
+        p = Play('Rendezvous')
+        setting(p)
+        p.take('Open server', {})
+        p.state -= {('knows', ('Wendy', 'Dave')), ('knows', ('Carol', 'Dave'))}
+        p.state |= {('guardian', ('Carol', 'Wendy')), ('has_guardian', ('Wendy', 'Carol'))}
+        for s in more:
+            p.take(*s)
+        return p
+    TOLD = [('Tell of server', {'Carol': 'Alice', 'Bob': 'Wendy'})]
+    GIVEN = TOLD + [('Permit', {'Bob': 'Wendy', 'Alice': 'Bob'})]
+    SEEN = GIVEN + [('Show permission', {'Bob': 'Wendy', 'Carol': g}) for g in ('Alice', 'Carol')]
+    retired = [('given', [('retired', ('Wendy',))])]
+    WARDS = [('a guardian tells her ward of the server', TOLD, None, None, []),
+             ('Tell of server: a person who is no guardian', [], 'Tell of server', {'Carol': 'Bob', 'Bob': 'Wendy'}, ['guardian(Bob,Wendy)', 'has_guardian(Wendy,Bob)']),
+             ('Tell of server: a retired ward', retired, 'Tell of server', {'Carol': 'Alice', 'Bob': 'Wendy'}, ['not retired(Wendy)']),
+             ('a ward gives a permission, and each guardian sees it', SEEN, None, None, []),
+             ('Permit: a retired ward', TOLD + retired, 'Permit', {'Bob': 'Wendy', 'Alice': 'Bob'}, ['not retired(Wendy)']),
+             ('Permit: a ward that does not know the server', [], 'Permit', {'Bob': 'Wendy', 'Alice': 'Bob'}, ['knows(Wendy,Dave)']),
+             ('Reach: the ward is reached', SEEN + [('Reach', {'Alice': 'Bob', 'Bob': 'Wendy'})], None, None, []),
+             ('Permit and Reach: a person permits a ward, and the ward reaches them', TOLD + [('Permit', {'Bob': 'Bob', 'Alice': 'Wendy'}), ('Reach', {'Alice': 'Wendy', 'Bob': 'Bob'})], None, None, []),
+             ('Withdraw: the ward, and then nobody reaches her', SEEN + [('Withdraw', {'Bob': 'Wendy'})], 'Reach', {'Alice': 'Bob', 'Bob': 'Wendy'}, ['not permission_withdrawn(Dave,Perm)']),
+             ('Guardian withdraw: a guardian who does not know the server', SEEN + [('Guardian withdraw', {'Carol': 'Carol', 'Bob': 'Wendy'})], 'Reach', {'Alice': 'Bob', 'Bob': 'Wendy'}, ['not permission_withdrawn(Dave,Perm)']),
+             ('Guardian withdraw: a person who is no guardian', SEEN, 'Guardian withdraw', {'Carol': 'Bob', 'Bob': 'Wendy'}, ['guardian(Bob,Wendy)', 'permission_seen(Bob,Wendy,Perm,Dave)'])]
+    for what, steps, name, of, want in WARDS:
+        p = ward_permission(steps)
+        got = p.fails(p.act(name), of) if name else []
+        ok = sorted(got) == sorted(want)
+        bad += not ok
+        print('Rendezvous: %s: %s' % (what, 'FAULT: ' + (', '.join(got) or 'ready') if not ok else 'refused' if want else 'taken'))
+    # a link that has expired is not used (Rendezvous:3)
+    p = Play('Rendezvous')
+    setting(p)
+    for s in LINK + [('Expire', {})]:
+        p.take(*s)
+    p.comp = p.comp - {'expired'}
+    got = p.fails(p.act('Use link'), {})
+    ok = got == ['not expired(Dave,Link)']
+    bad += not ok
+    print('Rendezvous: Use link: an expired link: %s' % ('refused' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
+    # an organisation finds that a slot has passed, once, and only one that is booked (Booking:1)
+    BOOKED = ORGA + MEMBER + [('Book', {'Alice': 'Bob'})]
+    for what, steps, want in (('a booked slot', BOOKED, []),
+                              ('a slot that is not booked', ORGA + MEMBER, ['slot_booked(Orga,Res,Slot,_)']),
+                              ('a slot that it holds passed', BOOKED + [('Slot passed', {})], ['not slot_passed(Orga,Res,Slot)'])):
+        p = Play('Digital Booking')
+        setting(p)
+        for s in steps:
+            p.take(*s)
+        got = p.fails(p.act('Slot passed'), {})
+        ok = got == want
+        bad += not ok
+        print('Digital Booking: Slot passed: %s: %s' % (what, 'FAULT: ' + (', '.join(got) or 'ready') if not ok else 'refused' if want else 'taken'))
+    # a post is withdrawn from the wall of the keeper, and then from the wall of its poster (Agora:5): Bob, a member, and Alice, the keeper
+    for who, more in (('Bob', [('Deliver to poster', {'Carol': 'Bob'})]), ('Alice', [])):
+        p = Play('Digital Agora')
+        p.state.add(('knows', ('Alice', 'Bob')))
+        for s in [('Open', {}), ('Join', {}), ('Make', {'Alice': who}), ('Offer', {'Carol': who})] + more:
+            p.take(*s)
+        got = p.fails(p.act('Withdraw'), {'Alice': 'Bob', 'Carol': who})      # from Bob's wall first
+        p.take('Withdraw', {'Carol': who})
+        if more:
+            p.take('Withdraw delivered', {'Carol': who, 'Bob': who})
+        left = [q for q, b in p.state if q in ('item_post', 'delivered_post')]
+        ok = bool(got) and not left
+        bad += not ok
+        print('Digital Agora: Withdraw: a post of %s: %s' % (who, 'gone from each wall' if ok else 'FAULT: ' + (', '.join(left) or 'ready')))
+    # a friend has the name for friends, the new one once it changes, and forgets it after the friendship ends (Homepages:2)
+    p = Play('Digital Homepages')
+    p.state |= {(q, a) for q in ('knows', 'friend') for a in (('Alice', 'Bob'), ('Bob', 'Alice'))}
+    names = lambda: [b[-1] for q, b in p.state if q == 'friend_name_of']
+    got = []
+    for old, new in ((None, 'Ann'), ('Ann', 'Annie')):
+        p.take('Write', {'Close': new})
+        got.append(names() == ([old] if old else []))
+        p.take('Show name', {'Close': new})
+        got.append(names() == [new])
+    got.append(p.fails(p.act('Forget name'), {'Close': 'Annie'}) == ['not friend(Alice,Bob)'])
+    p.state -= {('friend', ('Alice', 'Bob')), ('friend', ('Bob', 'Alice'))}
+    got.append(p.fails(p.act('Show name'), {'Close': 'Annie'}) != [])
+    p.take('Forget name', {'Close': 'Annie'})
+    got.append(names() == [])
+    bad += not all(got)
+    print('Digital Homepages: Show name, Forget name: %s' % ('taken' if all(got) else 'FAULT: %s' % got))
+    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1 + len(WARDS) + 1 + 3 + 2 + 1, bad))
     return 1 if bad else 0
 
 

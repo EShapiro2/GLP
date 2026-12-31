@@ -1,0 +1,7 @@
+Homepages
+Interface pragmas.
+Look: 🏠, social
+Public name: Alice has the public name Name.
+Name for friends: Alice has the name for friends Name.
+Write: Alice [Write] <name for anyone> <name for friends>
+Shown as Name: Alice has the name for friends Name of Bob.
