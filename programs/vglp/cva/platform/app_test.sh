@@ -36,7 +36,9 @@ no_server() {
   mkdir "$W/plain"; cp "$C"/rendezvous.* "$W/plain"; sed 1q "$C/rendezvous.scene" > "$W/plain/rendezvous.scene"
   sed -e '/^committed(alice, rendezvous_27(/d' -e '/^→/q' "$C/rendezvous.seen" > "$W/plain/rendezvous.seen"
   NO_SERVER=1 SCENES="$W/plain" sh "$D/app_test.sh" rendezvous > "$W/no_server.out"
-  if grep -q "^ok" "$W/no_server.out" && ! cmp -s "$W/plain/rendezvous.seen" "$C/rendezvous.seen"; then echo "ok no_server: nobody opens a server"; else echo "FAIL no_server"; head -40 "$W/no_server.out"; fi
+  # The lines are those of the first scene but one, the last says that the scene ended as it does with a server, and the persons wait with no other step.
+  k=$(sed '/^→/q' "$C/rendezvous.seen" | wc -l); m=$(wc -l < "$W/plain/rendezvous.seen")
+  if grep -q "^ok" "$W/no_server.out" && [ "$m" -eq $((k - 1)) ]; then echo "ok no_server: nobody opens a server"; else echo "FAIL no_server"; head -40 "$W/no_server.out"; fi
 }
 [ $# -gt 0 ] || set -- $(cd "$C" && ls *.scene | sed 's/\.scene$//') $([ ! -f "$C/one_button.scene" ] || echo stops) $([ ! -f "$C/rendezvous.scene" ] || echo no_server)
 for n in "$@"; do if [ "$n" = stops ]; then stops; elif [ "$n" = no_server ]; then no_server; else scenes "$n"; fi > "$W/$n.all" & done

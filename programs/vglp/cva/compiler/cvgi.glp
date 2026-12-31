@@ -391,11 +391,12 @@ procedure acts_each(XContracts?, XSups?, XRecs?, XDecls?, XActs, XOuts).
 acts_each([], _, _, _, [], []).
 acts_each([contract(G, Ss, Is)|Cs], Us, Rc, Ds, As?, Os?) :- ground(Us?), ground(Rc?), ground(Ds?), ground(G?) |
     acts_each(Cs?, Us?, Rc?, Ds?, A1, O1), sup_names(Us?, Gs), acts_in(Is?, G?, [G?|Ss?], Gs?, Rc?, Ds?, A1?, As, O1?, Os).
+%% The head and the body of an implication are sets, so a literal that is there twice is one.
 procedure acts_in(XImps?, Constant?, XNames?, XNames?, XRecs?, XDecls?, XActs?, XActs, XOuts?, XOuts).
 acts_in([], _, _, _, _, _, As, As?, Os, Os?).
 acts_in([vgi(N, H, B, Q, Av, Ps)|Is], G, Ss, Gs, Rc, Ds, A0, As?, O0, Os?) :- ground(Ss?), ground(Gs?), ground(Rc?), ground(Ds?), ground(G?) |
     acts_in(Is?, G?, Ss?, Gs?, Rc?, Ds?, A0?, A1, O0?, O1),
-    own(H?, H1), own(B?, B1), act_0(N?, G?, H1?, B1?, Q?, Av?, Ps?, Ss?, Gs?, Rc?, Ds?, A1?, As, O1?, Os).
+    l_set(H?, H0), l_set(B?, B0), own(H0?, H1), own(B0?, B1), act_0(N?, G?, H1?, B1?, Q?, Av?, Ps?, Ss?, Gs?, Rc?, Ds?, A1?, As, O1?, Os).
 %% whole(N, G, H, B, Q, Agents, Created, AgentVars, Free, Recipients, Sups, Contracts): an implication, or one with one variable in place of each of some sets, with the tuple Free and the recipients of N; Sups has G and its supercontracts, and Contracts the texts of the contracts of the set.
 XWhole ::= whole(Constant, Constant, XLits, XLits, XNames, XNames, XNames, XNames, XNames, XNames, XNames, XNames).
 procedure act_0(Constant?, Constant?, XLits?, XLits?, XNames?, XNames?, XOnes?, XNames?, XNames?, XRecs?, XDecls?, XActs?, XActs, XOuts?, XOuts).
