@@ -37,7 +37,7 @@ jobs:
       - run: sh tests/make-certs.sh
       - name: Build, and the tests of the machine
         run: |
-          gradle --console=plain :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest > build.log 2>&1 || {
+          gradle --console=plain :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :testapp:assembleDebugAndroidTest > build.log 2>&1 || {
             grep -E "^e: |error:|FAILED|^ *> [^TCR]" build.log | head -20
             tail -80 build.log; exit 1; }
         id: build
