@@ -21,6 +21,20 @@ else  # until sphere.sh is there: a program that only shows that the build works
   cp -r "$G/programs/phones/harness" "$S/app"
 fi
 cd "$G/glp_multiagent"
+# The icon of the sphere, in the place of the app's own in this build alone.
+R=android/app/src/profile/res
+trap 'rm -rf "$R"' EXIT
+rm -rf "$R"
+if [ -f "$S/icon.png" ]; then
+  python3 -I -c '
+import os, sys
+from PIL import Image
+i = Image.open(sys.argv[1])
+for d, n in (("m", 48), ("h", 72), ("xh", 96), ("xxh", 144), ("xxxh", 192)):
+    o = f"{sys.argv[2]}/mipmap-{d}dpi"
+    os.makedirs(o)
+    i.resize((n, n), Image.LANCZOS).save(f"{o}/ic_launcher.png")' "$S/icon.png" "$R"
+fi
 bash tool/sync_glp_assets.sh --sphere "$sphere"
 ORG_GRADLE_PROJECT_glpAppId="com.eshapiro.sphere.$sphere" ORG_GRADLE_PROJECT_glpAppName="$name" \
   flutter build apk --profile -t lib/main_sphere.dart --dart-define="GLP_SPHERE=$sphere" --build-number="$number"

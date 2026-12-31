@@ -145,11 +145,9 @@ Future<GlpPaths> _fromBundle() async {
   return GlpPaths('$base/social/graph', '$base/cssn', '$base/self.glp');
 }
 
-/// The name of the sphere whose directory is [dir]: the line `Name: ...` of
-/// its `sphere.txt`; null where there is none.
-String? readSphereName(String dir) {
+/// The text of a sphere's own file, `sphere.txt` in [dir]; empty where there
+/// is none.
+String readSphereFile(String dir) {
   final f = File('$dir/sphere.txt');
-  if (!f.existsSync()) return null;
-  return RegExp(r'^Name:\s*(.+?)\s*$', multiLine: true)
-      .firstMatch(f.readAsStringSync())?[1];
+  return f.existsSync() ? f.readAsStringSync() : '';
 }
