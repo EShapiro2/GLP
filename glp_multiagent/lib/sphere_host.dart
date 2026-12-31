@@ -250,6 +250,9 @@ class SphereView extends ChangeNotifier {
   /// Whether this is a new phone whose agent is not created yet.
   bool get isNew => kind != isPerson && !child;
 
+  /// Makes the sound of an atom of the agent of a key, `sounds(Key)`.
+  void Function(String key)? onSounds;
+
   /// What the program says it cannot do, until the next act.
   String? notice;
 
@@ -268,6 +271,9 @@ class SphereView extends ChangeNotifier {
       case GStruct(functor: 'chose', args: [final k]):
         chosen = textOf(k);
         _answered();
+      case GStruct(functor: 'sounds', args: [final k]):
+        onSounds?.call(textOf(k));
+        return;
       case GStruct(functor: 'look', args: [final i, final f]):
         icon = textOf(i);
         family = textOf(f);
