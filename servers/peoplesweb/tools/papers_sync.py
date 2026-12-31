@@ -31,7 +31,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from papers import ANONYMOUS_ONLY, FIXES, ONLY_SOURCES, SOURCES, arxiv_of, pdf_name  # noqa: E402
+from papers import ANONYMOUS_ONLY, FIXES, HOLD, ONLY_SOURCES, SOURCES, arxiv_of, pdf_name  # noqa: E402
 
 OUT = os.environ.get('PAPERS_DIR', '/var/lib/glp/papers')
 SRC = os.environ.get('PAPERS_SRC', '/var/lib/glp/papers-src')
@@ -56,20 +56,22 @@ def git_auth():
     return ['-c', f'http.https://github.com/.extraheader=AUTHORIZATION: basic {basic}']
 
 
-def fetch(repo):
-    """The clone of repo, current; its path."""
+def fetch(repo, commit='HEAD'):
+    """The clone of repo, at its main branch or at commit (HOLD of tools/papers.py); its path."""
     if LOCAL:
         return os.path.join(LOCAL, repo.lower())
     path = os.path.join(SRC, 'git', repo)
     url = f'https://github.com/EShapiro2/{repo}.git'
     auth = git_auth()
     if os.path.isdir(os.path.join(path, '.git')):
-        r = run(['git', *auth, 'fetch', '-q', '--depth', '1', 'origin', 'HEAD'], cwd=path)
+        r = run(['git', *auth, 'fetch', '-q', '--depth', '1', 'origin', commit], cwd=path)
         if r.returncode == 0:
             r = run(['git', 'reset', '-q', '--hard', 'FETCH_HEAD'], cwd=path)
     else:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         r = run(['git', *auth, 'clone', '-q', '--depth', '1', url, path])
+        if r.returncode == 0 and commit != 'HEAD':
+            return fetch(repo, commit)
     if r.returncode != 0:
         raise RuntimeError(f'git: {r.stderr.strip()[:300]}')
     return path
@@ -143,7 +145,7 @@ def main():
         st = state.get(d, {})
         name = pdf_name(d)
         try:
-            path = fetch(s['repo'])
+            path = fetch(s['repo'], HOLD.get(d, 'HEAD'))
             # Anonymous: the main file's document class has the option
             # anonymous, or its author is Anonymous (tools/papers.py, anonymous).
             try:
