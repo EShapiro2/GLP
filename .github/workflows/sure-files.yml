@@ -1,0 +1,24 @@
+# The flush of files on Apple's systems (glp_runtime/lib/multiagent/
+# sure_files.dart), which our own machines cannot run: its test, and the tests
+# of the store.  On this branch alone; it ends green, and its result is the
+# line RESULT.
+name: Sure files on a Mac
+on:
+  push:
+    branches: [code/sure-store]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.13.7
+      - run: |
+          cd glp_runtime && dart pub get > /dev/null
+          if dart test test/multiagent/sure_files_test.dart test/multiagent/incarnations_test.dart test/multiagent/agent_update_test.dart; then
+            echo "RESULT: passed"; else echo "RESULT: failed"; fi
