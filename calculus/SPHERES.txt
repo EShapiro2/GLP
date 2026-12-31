@@ -58,6 +58,7 @@ Mutual Credit | abstract | held
 Nonprofit | abstract | held
 Notes | abstract | main
 Organisation | abstract | held
+Organisation Homepages | abstract | held
 Overlay | abstract | main
 Partnership | abstract | held
 Place | abstract | held
@@ -146,6 +147,7 @@ Digital Mutual Credit | digital | digital of Mutual Credit
 Digital Nonprofit | digital | digital of Nonprofit
 Digital Notes | digital | digital of Notes
 Digital Organisation | digital | digital of Organisation
+Digital Organisation Homepages | digital | digital of Organisation Homepages
 Digital Overlay | digital | digital of Overlay
 Digital Partnership | digital | digital of Partnership
 Digital Place | digital | digital of Place
