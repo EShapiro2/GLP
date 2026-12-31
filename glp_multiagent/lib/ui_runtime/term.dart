@@ -331,6 +331,19 @@ class _Parser {
     _expect("'");
     final sb = StringBuffer();
     while (!_atEnd && _s[_i] != "'") {
+      // The escapes that [formatTerm] writes, `it\'s`.
+      if (_s[_i] == r'\') {
+        _i++;
+        if (_atEnd) _fail();
+        sb.write(switch (_s[_i]) {
+          'n' => '\n',
+          't' => '\t',
+          'r' => '\r',
+          final c => c
+        });
+        _i++;
+        continue;
+      }
       sb.write(_s[_i]);
       _i++;
     }

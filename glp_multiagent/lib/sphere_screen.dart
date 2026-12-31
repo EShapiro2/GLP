@@ -362,7 +362,7 @@ class _Look extends StatelessWidget {
         navigationBarTheme: t.navigationBarTheme.copyWith(
             labelTextStyle: WidgetStatePropertyAll(
                 (t.textTheme.labelMedium ?? const TextStyle())
-                    .copyWith(fontSize: 11, letterSpacing: 0))),
+                    .copyWith(fontSize: 9.5, letterSpacing: 0))),
       ),
       child: child,
     );
@@ -1253,8 +1253,8 @@ class _ItemPage extends StatelessWidget {
         },
       ));
 
-  /// The positions of the games that name the item, each with the owner's side:
-  /// a move is offered to the one whose turn it is.
+  /// The position of the game that the item is, with the owner's side: a
+  /// move is offered to the one whose turn it is.
   Iterable<({String position, int mine})> _games(SphereScreenTerm s) sync* {
     for (final l in s.lists) {
       for (final r in l.rows) {
@@ -1263,7 +1263,8 @@ class _ItemPage extends StatelessWidget {
             if (w.value case final v?) v
         ];
         final p = _position(values);
-        if (p == null || !values.any((v) => _id(v) == _id(item))) continue;
+        final game = itemOf(view, r);
+        if (p == null || game == null || _id(game) != _id(item)) continue;
         final turn = s.buttons.any((b) =>
             b.fields.any((f) => f.type == 'position') &&
             _position(b.shown.map((v) => v.value)) == p);

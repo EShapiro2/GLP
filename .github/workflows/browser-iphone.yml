@@ -12,7 +12,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    runs-on: macos-26
+    # The image macos-26 had no free machine three times on 2026-12-31.  This one
+    # has Xcode 26 and the simulators of iOS 26 too.
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
     continue-on-error: true
     timeout-minutes: 45
     steps:
