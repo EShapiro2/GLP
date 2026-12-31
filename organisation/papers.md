@@ -59,6 +59,10 @@ The threads of Papers Grassroots send each addition to `claudese.md` and to the 
 - Before an upload, archive the comments in `docs/`, then strip them, hidden text and untypeset preamble.
 - A comment in the source is answered as in the style guide's 34.
 - Papers have no code appendix: all code is in GLP, and every program a paper presents typechecks and runs.
+- 🔴 **A PAPER REFERS TO THE LEAN PROOF OF EACH PROPOSITION**: "papers should reference the lean proof for each proposition etc., in addition to the textual proof; gte correct links to the public repo from lean"  (Udi, 2026-12-31 11:36 UTC, in Papers Grassroots, reported by Papers through the coordinator).
+  - The textual proof stays.  The reference holds for each theorem, lemma, proposition and corollary that Lean proves (Coordination T26, 2026-12-31).
+  - Lean Grassroots gives the links, and the thread of the paper opens each before it names the commit for review (Coordination T26, 2026-12-31).
+  - The Lean repo is private on 2026-12-31.  A paper is shared only when its links open for a reader with no account (the coordinator, 2026-12-31 11:37 UTC).
 - A paper may print a program in a readable syntax that is not GLP's: "term form (readable surface syntax can be used in papers even uf not identical to actual syntax)".  The repo holds the term form, which must typecheck and run.
 
 ## Bibliography

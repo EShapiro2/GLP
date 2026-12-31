@@ -287,7 +287,10 @@ class BleTransportService extends TransportService {
       _logSub = _ble.logs.listen(
         (msg) => debugPrint('[grassroots_bluetooth_layer] $msg'),
       );
-      _storeSub = store.onChange.listen((_) => unawaited(_refreshScan()));
+      _storeSub = store.onChange.listen((_) {
+        _forgetUnansweredOnOpening();
+        unawaited(_refreshScan());
+      });
 
       // `restoreState: true` opts the iOS plugin into CoreBluetooth's
       // state-preservation. With this on, when iOS suspends and later
@@ -857,6 +860,19 @@ class BleTransportService extends TransportService {
   /// Beacons of peers that answered nothing on a link. A beacon rotates with
   /// its slot, so an entry is of no use, and does no harm, after that.
   final Set<String> _unansweredBeacons = {};
+
+  /// Whether the PAN was open to strangers at the last change of the store.
+  bool _wasOpen = false;
+
+  /// Once this side opens to strangers, it dials again those that answered
+  /// nothing before. They may have opened since, and dialed this side while it
+  /// was closed: they then wait for its dial as it would for theirs, and it
+  /// alone knows that it is open now.
+  void _forgetUnansweredOnOpening() {
+    final open = store.state.settings.isOpenOn(ProximityUnderlay.pan);
+    if (open && !_wasOpen) _unansweredBeacons.clear();
+    _wasOpen = open;
+  }
 
   /// Process an incoming raw BLE packet. Deserializes and forwards to the
   /// MessageRouter via [onBlePacketReceived]. `rssi` is nullable because
