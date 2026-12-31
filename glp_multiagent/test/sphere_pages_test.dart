@@ -215,6 +215,14 @@ void main() {
     expect(_dialled, ['0800 1111']);
   });
 
+  test('a move that chess does not have is told in plain words', () {
+    final v = _view('carol')
+      ..handle(fixtureTerm('no_value(digital_childhood_1, next)'));
+    expect(v.notice, startsWith('That is not a move of chess here.'));
+    v.handle(fixtureTerm("no_value(digital_childhood_1, 'Day')"));
+    expect(v.notice, 'There is no value for Day now.');
+  });
+
   testWidgets('a child reports a message, with a copy of it', (t) async {
     await _open(t, 'carol', ['#tab Friends', 'Dave']);
     // Only what another wrote.
