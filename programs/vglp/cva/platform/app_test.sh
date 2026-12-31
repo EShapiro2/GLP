@@ -20,7 +20,7 @@ scenes() {
   fi
   if [ -n "$NO_SERVER" ]; then sed 's/^service(yes)\./service(no)./' "$W/$1/developer.glp" > "$W/$1.d"; mv "$W/$1.d" "$W/$1/developer.glp"; fi
   { echo ":limit 2000000000"; echo "../${W#"$R/"}/$1/"; cat "$C/$1.scene"; echo ":quit"; } | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/$1.out" 2>&1
-  sed 's/^GLP> //' "$W/$1.out" | grep '^look\|^shown\|^shows_text\|^committed\|^declined\|^no_value\|^name_taken\|^sounds\|^web_pages\|^noted\|^→' | sed -E 's/[0-9a-f]{64}/KEY/g; s/^([a-z]*)\([^,]*, ([a-z_0-9]*)\(.*KEY.*/\1 \2(KEY)/' > "$W/$1.seen"
+  sed 's/^GLP> //' "$W/$1.out" | grep '^look\|^shown\|^shows_text\|^committed\|^declined\|^no_value\|^name_taken\|^page_lines\|^sounds\|^web_pages\|^noted\|^→' | sed -E 's/[0-9a-f]{64}/KEY/g; s/^([a-z]*)\([^,]*, ([a-z_0-9]*)\(.*KEY.*/\1 \2(KEY)/' > "$W/$1.seen"
   in_order "$C/$1.seen" "$C/$1.same" > "$W/$1.a"; in_order "$W/$1.seen" "$C/$1.same" > "$W/$1.b"
   if diff "$W/$1.a" "$W/$1.b" > "$W/$1.diff"; then echo "ok $1: $(grep -c '^→' "$W/$1.seen") scenes"; else echo "FAIL $1"; waiting "$W/$1.out"; head -20 "$W/$1.diff"; tail -3 "$W/$1.out"; fi
 }

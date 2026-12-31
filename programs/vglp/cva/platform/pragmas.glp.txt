@@ -31,7 +31,13 @@ GUnders ::= [] ; [GUnder | GUnders].
 %% shown_as(N, P): the app shows an agent by the name N of the fact P.  card(P): the card of the agent has the name in the fact P.  In the lists they are 'Shown as', with the name and the agent before the arguments, and 'Card'.
 %% has(N, X, Labels, Unders, H): the button N of the agent X, under the heading H, which is '' if there is none.  no_button(N): the app has no button N.  shows(H, P): the list H of the atoms that are the fact P, and atoms(H, Q, Ts) the same with the predicate of P and its arguments.  The list Sounds has the atoms at which the phone sounds, and sounds(N): it sounds at the question on an act of N.  sent(H, N): the list H of the acts of N that the person requested and that were taken.  stands(N, M, M1): the acts of N stand from the act of M until that of M1.  kept(P) and developer(P): the phrase P is of an atom that the phone finds, or its truth is fixed.  web_page(P): the values of the atoms of the predicate P are the sites whose pages the app opens.  gives(V, N, G): the app gives the variable V of N, a new serial, the public key of a new key pair, or by a procedure with a field for each label.
 GGiven  ::= serial ; key_pair ; new_phone ; by(Constant, XNames).
-GEntry  ::= sounds(Constant) ; sent(Constant, Constant) ; shown_as(Constant, GToks) ; card(GToks) ; has(Constant, Constant, XNames, GUnders, Constant) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
+%% What a line of the pages says.  pages(Ps): the pages with their icons, in turn.  on(H, Xs): the page of the list H has the lists and the buttons Xs.  one(Hs, Xs, Ys): so has the page of each item of the lists Hs, and Ys in a menu.
+%% before(T): the text for the person who opens the phone of another agent.  help(N) and links(N): the button for help on each page, and that of a link to a site that a ward may not open.  rings(N): the phone rings at the question on an act of N.
+GPg     ::= page(Constant, Constant).
+GPgs    ::= [] ; [GPg | GPgs].
+GPage   ::= pages(GPgs) ; on(Constant, XNames) ; one(XNames, XNames, XNames) ; before(Constant) ; help(Constant) ; links(Constant) ; rings(Constant).
+GPages  ::= [] ; [GPage | GPages].
+GEntry  ::= paged(GPage) ; sounds(Constant) ; sent(Constant, Constant) ; shown_as(Constant, GToks) ; card(GToks) ; has(Constant, Constant, XNames, GUnders, Constant) ; no_button(Constant) ; look(GToks) ; shows(Constant, GToks) ; atoms(Constant, Constant, XTerms) ; stands(Constant, Constant, Constant)
           ; kept(GToks) ; web_page(Constant) ; developer(GToks) ; gives(Constant, Constant, GGiven) ; wrong(GToks).
 GEntries ::= [] ; [GEntry | GEntries].
 GRead   ::= read(Constant, GEntries).
@@ -87,11 +93,73 @@ g_kind(yes, [w(X), p(':')|_], Ts, under(ask(X?, Q?))) :- g_cut(Ts?, ':', _, Q1, 
 g_kind(yes, [w(X), w(consented), w(at), act(M)], _, under(at_act(X?, M?))).
 g_kind(no, [w('Look'), p(':')|Us], _, other(look(Us?))).
 g_kind(no, [w('Sounds'), p(':'), act(N), p('.')], _, other(sounds(N?))).
+g_kind(no, [w('Pages'), p(':')|Us], Ts, K?) :- g_acts_in(Us?, A), g_kind_pages(A?, Ts?, K).
+g_kind(no, [w('On'), w(one), w(of)|Us], Ts, K?) :- g_acts_in(Us?, A), g_kind_one(A?, Ts?, K).
+g_kind(no, [w('On')|Us], Ts, K?) :- otherwise | g_acts_in(Us?, A), g_kind_on(A?, Ts?, K).
+g_kind(no, [w('Before'), p(':')|_], Ts, other(paged(before(T?)))) :- g_after(Ts?, R), g_text(R?, T).
+g_kind(no, [w('Help'), p(':'), act(N), p('.')], _, other(paged(help(N?)))).
+g_kind(no, [w('Links'), p(':'), act(N), p('.')], _, other(paged(links(N?)))).
+g_kind(no, [w('Rings'), p(':'), act(N), p('.')], _, other(paged(rings(N?)))).
 g_kind(no, [w('Shown'), w(as), w(N), p(':')|_], Ts, other(shown_as(N?, P?))) :- g_cut(Ts?, ':', _, R1, _), g_trim(R1?, P).
 g_kind(no, [w('No'), w(button), p(':')|_], Ts, no_btns(Ns?)) :- g_cut(Ts?, ':', _, R1, _), g_unstop(R1?, U1), g_commas(U1?, Ns).
 g_kind(yes, _, Ts, other(wrong(Ts?))) :- otherwise | true.
 g_kind(no, [w('Shown'), w(as)|_], Ts, other(wrong(Ts?))) :- otherwise | true.
 g_kind(no, _, Ts, K?) :- otherwise | g_cut(Ts?, ':', Hd, R1, _), g_kind_0(Hd?, R1?, K).
+%% A line with the name of an act is a line of buttons, or of the acts of a list, under that heading.
+procedure g_acts_in(GToks?, XB).
+g_acts_in([], no).
+g_acts_in([act(_)|_], yes).
+g_acts_in([_|Ts], A?) :- otherwise | g_acts_in(Ts?, A).
+procedure g_kind_headed(GToks?, GKind).
+g_kind_headed(Ts, K?) :- g_cut(Ts?, ':', Hd, R, _), g_kind_0(Hd?, R?, K).
+%% What is after the heading.
+procedure g_after(GToks?, GToks).
+g_after(Ts, U?) :- g_cut(Ts?, ':', _, R, _), g_trim(R?, U).
+procedure g_kind_pages(XB?, GToks?, GKind).
+g_kind_pages(yes, Ts, K?) :- g_kind_headed(Ts?, K).
+g_kind_pages(no, Ts, other(paged(pages(Ps?)))) :- g_after(Ts?, R), g_unstop(R?, U), g_page_icons(U?, Ps).
+%% A page is the words before the last space, and its icon those after it.
+procedure g_page_icons(GToks?, GPgs).
+g_page_icons([], []).
+g_page_icons([T|Ts], [page(H?, S?)|Ps?]) :- g_cut([T?|Ts?], ',', N1, R, _), g_trim(N1?, N2), g_last_word(N2?, [], [], H1, S1), g_text(H1?, H), g_text(S1?, S), g_page_icons(R?, Ps).
+procedure g_last_word(GToks?, GToks?, GToks?, GToks, GToks).
+g_last_word([], Hs, Ws, Hd?, Lw?) :- g_word_of(Hs?, Ws?, Hd, Lw).
+g_last_word([s|Ts], Hs, Ws, Hd?, Lw?) :- g_spaced_to(Hs?, Ws?, H1), g_last_word(Ts?, H1?, [], Hd, Lw).
+g_last_word([T|Ts], Hs, Ws, Hd?, Lw?) :- otherwise | g_toks_end(Ws?, T?, W1), g_last_word(Ts?, Hs?, W1?, Hd, Lw).
+%% One word is the name of the page, which then has no icon.
+procedure g_word_of(GToks?, GToks?, GToks, GToks).
+g_word_of([], Ws, Ws?, []).
+g_word_of([T|Ts], Ws, [T?|Ts?], Ws?).
+procedure g_spaced_to(GToks?, GToks?, GToks).
+g_spaced_to([], Ws, Ws?).
+g_spaced_to([T|Ts], Ws, [T?|Us?]) :- g_spaced_on(Ts?, Ws?, Us).
+procedure g_spaced_on(GToks?, GToks?, GToks).
+g_spaced_on([], Ws, [s|Ws?]).
+g_spaced_on([T|Ts], Ws, [T?|Us?]) :- g_spaced_on(Ts?, Ws?, Us).
+procedure g_toks_end(GToks?, GTok?, GToks).
+g_toks_end([], T, [T?]).
+g_toks_end([U|Ts], T, [U?|Us?]) :- g_toks_end(Ts?, T?, Us).
+procedure g_kind_on(XB?, GToks?, GKind).
+g_kind_on(yes, Ts, K?) :- g_kind_headed(Ts?, K).
+g_kind_on(no, Ts, K?) :- ground(Ts?) | g_cut(Ts?, ':', Hd, _, _), g_words_from(Hd?, 1, H1), g_text(H1?, H), g_after(Ts?, R), g_unstop(R?, U), g_more(U?, Xs, Ys), g_kind_on_1(Ys?, H?, Xs?, Ts?, K).
+%% Only the page of an item has a menu.
+procedure g_kind_on_1(XNames?, Constant?, XNames?, GToks?, GKind).
+g_kind_on_1([], H, Xs, _, other(paged(on(H?, Xs?)))).
+g_kind_on_1([_|_], _, _, Ts, other(wrong(Ts?))).
+procedure g_kind_one(XB?, GToks?, GKind).
+g_kind_one(yes, Ts, K?) :- g_kind_headed(Ts?, K).
+g_kind_one(no, Ts, other(paged(one(Hs?, Xs?, Ys?)))) :- ground(Ts?) | g_cut(Ts?, ':', Hd, _, _), g_words_from(Hd?, 3, H1), g_commas(H1?, Hs), g_after(Ts?, R), g_unstop(R?, U), g_more(U?, Xs, Ys).
+%% The words after the first N spaces.
+procedure g_words_from(GToks?, Integer?, GToks).
+g_words_from([], _, []).
+g_words_from([s|Ts], 1, Ts?).
+g_words_from([s|Ts], N, Us?) :- N? > 1 | N1 := N? - 1, g_words_from(Ts?, N1?, Us).
+g_words_from([_|Ts], N, Us?) :- otherwise | g_words_from(Ts?, N?, Us).
+%% The names before "more:", and those after it.
+procedure g_more(GToks?, XNames, XNames).
+g_more([], [], []).
+g_more([w(more), p(':')|Ts], [], Ys?) :- g_commas(Ts?, Ys).
+g_more([T|Ts], [N?|Xs?], Ys?) :- otherwise | g_cut([T?|Ts?], ',', N1, R, _), g_trim(N1?, N2), g_text(N2?, N), g_trim(R?, R1), g_more(R1?, Xs, Ys).
 %% The names between the commas.
 procedure g_commas(GToks?, XNames).
 g_commas([], []).
@@ -479,7 +547,7 @@ GOf     ::= created ; new_phone ; met ; agent ; value.
 GField  ::= field(Constant, Constant, GOf, Constant).
 GFields ::= [] ; [GField | GFields].
 GOut    ::= declares(XDecl) ; button(Constant, Constant, Constant, GFields, GUnders, Constant) ; found_by(Constant) ; stand(Constant, Constant, Constant) ; sounding(Constant) ; sent_in(Constant, Constant, Constant) ; web_page(Constant) ; give(Constant, Constant, GGiven)
-          ; motion(Constant, GMWords, GFields) ; phrase_of(Constant, XTerms, GMWords) ; list_of(Constant, Constant, Constant, XTerms) ; looks(String, String) ; takes(Constant, Constant, XNames) ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
+          ; motion(Constant, GMWords, GFields) ; phrase_of(Constant, XTerms, GMWords) ; list_of(Constant, Constant, Constant, XTerms) ; looks(String, String) ; paged(GPage) ; takes(Constant, Constant, XNames) ; agreed(XConsent) ; wrong(Constant, Constant, String, XNames).
 GOuts   ::= [] ; [GOut | GOuts].
 %% The words of a motion phrase `z is to F by m', those of F: each word, or the number of the argument that is in its place.
 %% hole_of(K, J): the same of an argument whose type is a time, a date, a time of day or an audience, by its kind K.
@@ -506,7 +574,13 @@ g_stray([sounds(N)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(Ns?) | g_no_ac
 g_stray([sent(H, N)|Es], C, Ns, Sn, U0, Vs?) :- ground(H?), ground(C?), ground(Ns?), ground(Es?) | g_no_act([N?], Ns?, C?, U1?, Vs), g_list_later(Es?, H?, any, A), g_two_lists(A?, C?, H?, U2?, U1), g_stray(Es?, C?, Ns?, Sn?, U0?, U2).
 g_stray([shows(H, _)|Es], C, Ns, Sn, U0, Vs?) :- ground(H?), ground(C?), ground(Es?) | g_list_later(Es?, H?, of_acts, A), g_two_lists(A?, C?, H?, U1?, Vs), g_stray(Es?, C?, Ns?, Sn?, U0?, U1).
 g_stray([gives(_, N, _)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(Ns?) | g_no_act([N?], Ns?, C?, U1?, Vs), g_stray(Es?, C?, Ns?, Sn?, U0?, U1).
+g_stray([paged(P)|Es], C, Ns, Sn, U0, Vs?) :- ground(C?), ground(Ns?) | g_paged_act(P?, Ms), g_no_act(Ms?, Ns?, C?, U1?, Vs), g_stray(Es?, C?, Ns?, Sn?, U0?, U1).
 g_stray([_|Es], C, Ns, Sn, U0, Us?) :- otherwise | g_stray(Es?, C?, Ns?, Sn?, U0?, Us).
+procedure g_paged_act(GPage?, XNames).
+g_paged_act(help(N), [N?]).
+g_paged_act(links(N), [N?]).
+g_paged_act(rings(N), [N?]).
+g_paged_act(_, []) :- otherwise | true.
 %% A later line has a list with the name H: of acts, or any.
 procedure g_list_later(GEntries?, Constant?, Constant?, XB).
 g_list_later([], _, _, no).
@@ -832,7 +906,7 @@ g_decl([computable(P, Ms, Ts, _)|Ds], Q, [computable(P?, Ms?, Ts?, [])|Ds?]) :- 
 g_decl([D|Ds], Q, [D?|Es?]) :- otherwise | g_decl(Ds?, Q?, Es).
 procedure g_all_1(XNames?, XNames?, GPhrases?, XDecls?, XContracts?, XImps?, GOwners?, GReads?, GOuts, GOuts?).
 g_all_1(Mo, Fp, Ps, Ds, Cs, Is, Os, Rs, U2?, Us) :- ground(Mo?), ground(Fp?), ground(Ps?), ground(Ds?), ground(Cs?), ground(Rs?), ground(Is?), ground(Os?) |
-    g_look(Cs?, Os?, Rs?, Lk), g_lists(Cs?, Rs?, Ps?, Ds?, Os?, Lk?, Ls), g_vocab(Ds?, Ps?, Cs?, Is?, Os?, Ls?, Vo), g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), Vo?, U2), g_prints(Us?, Mo?, Fp?).
+    g_look(Cs?, Os?, Rs?, Lk), g_lists(Cs?, Rs?, Ps?, Ds?, Os?, Lk?, Ls), g_vocab(Ds?, Ps?, Cs?, Is?, Os?, Ls?, Vo), g_contracts(Cs?, gx(Ds?, Mo?, Fp?, Is?, Os?, Rs?), Vo?, U2), g_prints_paged(Cs?, Os?, Rs?, Us?, Mo?, Fp?).
 %% The icon and the family of colours of the app, by the line "Look" of its contract, the first of the set, or of the contracts that this one inherits from.  If several of them have different lines, it is that of the one among them that inherits from each of the others.
 procedure g_look(XContracts?, GOwners?, GReads?, GOuts).
 g_look([], _, _, []).
@@ -853,6 +927,126 @@ procedure g_look_is(String?, String?, Constant?, GOut).
 g_look_is("", _, C, wrong(C?, 'Look', 'the line has no icon', [])).
 g_look_is(S, "", C, wrong(C?, 'Look', 'the line has no family of colours', [])) :- S? =?\= "" | true.
 g_look_is(S, W, _, looks(S?, W?)) :- otherwise | true.
+%% --- The pages ---------------------------------------------------------------
+%% The pages of the app are by the lines of its contract, the first of the set, and of those that this one inherits from.  Of the lines for one thing it is that of the contract among them that inherits from each of the others.
+GPaged     ::= paged_by(Constant, GPage).
+GPageds    ::= [] ; [GPaged | GPageds].
+procedure g_prints_paged(XContracts?, GOwners?, GReads?, GOuts?, XNames?, XNames?).
+g_prints_paged(Cs, Os, Rs, Us, Mo, Fp) :- ground(Us?), ground(Os?) | g_pages(Cs?, Os?, Rs?, Us?, Vs), g_prints(Vs?, Mo?, Fp?).
+%% What the lines of the pages say, before the rest.
+procedure g_pages(XContracts?, GOwners?, GReads?, GOuts?, GOuts).
+g_pages([], _, _, Us, Us?).
+g_pages([contract(C, _, _)|_], Os, Rs, Us, Vs?) :- ground(C?), ground(Os?), ground(Us?) |
+    g_above([C?], [], Os?, Cs), g_paged_all(Cs?, Rs?, As), g_paged_kept(As?, Os?, Bs), g_paged_two(Bs?, Ds, Vs, U1?), g_pages_1(Ds?, C?, Os?, Us?, U1).
+procedure g_pages_1(GPages?, Constant?, GOwners?, GOuts?, GOuts).
+g_pages_1(Ds, C, Os, Us, Vs?) :- ground(Ds?), ground(Us?) | g_paged_check(Ds?, C?, Os?, Us?, Vs, U1?), g_paged_outs(Ds?, Us?, U1).
+procedure g_paged_all(XNames?, GReads?, GPageds).
+g_paged_all([], _, []).
+g_paged_all([C|Cs], Rs, As?) :- ground(C?), ground(Rs?) | g_read_of(Rs?, C?, Es), g_paged_in(Es?, C?, A1?, As), g_paged_all(Cs?, Rs?, A1).
+procedure g_paged_in(GEntries?, Constant?, GPageds?, GPageds).
+g_paged_in([], _, As, As?).
+g_paged_in([paged(P)|Es], C, As, [paged_by(C?, P?)|Bs?]) :- ground(C?) | g_paged_in(Es?, C?, As?, Bs).
+g_paged_in([_|Es], C, As, Bs?) :- otherwise | g_paged_in(Es?, C?, As?, Bs).
+%% Those for which no contract that inherits from theirs has a line for the same thing.
+procedure g_paged_kept(GPageds?, GOwners?, GPageds).
+g_paged_kept(As, Os, Bs?) :- ground(As?) | g_paged_kept_1(As?, As?, Os?, Bs).
+procedure g_paged_kept_1(GPageds?, GPageds?, GOwners?, GPageds).
+g_paged_kept_1([], _, _, []).
+g_paged_kept_1([A|As], All, Os, Bs?) :- ground(A?), ground(All?), ground(Os?) | g_paged_later(All?, A?, Os?, L), g_paged_keep(L?, A?, B1?, Bs), g_paged_kept_1(As?, All?, Os?, B1).
+procedure g_paged_keep(XB?, GPaged?, GPageds?, GPageds).
+g_paged_keep(yes, _, Bs, Bs?).
+g_paged_keep(no, A, Bs, [A?|Bs?]).
+procedure g_paged_later(GPageds?, GPaged?, GOwners?, XB).
+g_paged_later([], _, _, no).
+g_paged_later([paged_by(D, Q)|Qs], paged_by(C, P), Os, A?) :- ground(C?), ground(D?), ground(P?), ground(Os?) |
+    g_one_page(Q?, P?, A1), n_in(C?, [D?], A2), b_not(A2?, A3), g_above([D?], [], Os?, Cs), n_in(C?, Cs?, A4), b_all([A1?, A3?, A4?], A5), g_paged_later(Qs?, paged_by(C?, P?), Os?, A6), b_or(A5?, A6?, A).
+%% Two lines are for one thing.
+procedure g_one_page(GPage?, GPage?, XB).
+g_one_page(pages(_), pages(_), yes).
+g_one_page(on(H, _), on(K, _), yes) :- H? =?= K? | true.
+g_one_page(one(H, _, _), one(K, _, _), yes) :- H? =?= K? | true.
+g_one_page(before(_), before(_), yes).
+g_one_page(help(_), help(_), yes).
+g_one_page(links(_), links(_), yes).
+g_one_page(_, _, no) :- otherwise | true.
+%% Of several equal lines the first stays, and different lines for one thing are wrong.  Several lines "Before" of one contract are one text.
+procedure g_paged_two(GPageds?, GPages, GOuts, GOuts?).
+g_paged_two([], [], Us?, Us).
+g_paged_two([paged_by(C, P)|As], [P?|Ps?], Us?, U1) :- ground(C?), ground(P?) | g_paged_apart(As?, C?, P?, Bs, Us, U0?), g_paged_two(Bs?, Ps, U0, U1?).
+procedure g_paged_apart(GPageds?, Constant?, GPage?, GPageds, GOuts, GOuts?).
+g_paged_apart([], _, _, [], Us?, Us).
+g_paged_apart([paged_by(D, Q)|As], C, P, Bs?, Us?, U1) :- ground(C?), ground(P?), ground(D?), ground(Q?) |
+    g_one_page(P?, Q?, A), g_paged_apart_1(A?, paged_by(D?, Q?), C?, P?, B1?, Bs, Us, U0?), g_paged_apart(As?, C?, P?, B1, U0, U1?).
+procedure g_paged_apart_1(XB?, GPaged?, Constant?, GPage?, GPageds?, GPageds, GOuts, GOuts?).
+g_paged_apart_1(no, A, _, _, Bs, [A?|Bs?], Us?, Us).
+g_paged_apart_1(yes, paged_by(D, before(T)), C, _, Bs, [paged_by(D?, before(T?))|Bs?], Us?, Us) :- C? =?= D? | true.
+g_paged_apart_1(yes, paged_by(_, Q), _, P, Bs, Bs?, Us?, Us) :- otherwise, Q? =?= P? | true.
+g_paged_apart_1(_, paged_by(_, Q), C, _, Bs, Bs?, [wrong(C?, S?, 'two different lines for one thing of the pages', [])|Us?], Us) :- otherwise | g_page_line(Q?, S).
+procedure g_page_line(GPage?, Constant).
+g_page_line(pages(_), 'Pages').
+g_page_line(on(H, _), S?) :- string(H?) | string_concat(['On ', H?], S).
+g_page_line(one(Hs, _, _), S?) :- g_and(Hs?, Ss), string_concat(['On one of '|Ss?], S).
+g_page_line(before(_), 'Before').
+g_page_line(help(_), 'Help').
+g_page_line(links(_), 'Links').
+g_page_line(rings(_), 'Rings').
+procedure g_and(XNames?, PStrs).
+g_and([], []).
+g_and([X], [X?]) :- string(X?) | true.
+g_and([X, Y|Xs], [X?, ', '|Ss?]) :- string(X?) | g_and([Y?|Xs?], Ss).
+%% If there is a line "Pages", its lines "Pages", "On" and "Help" name each list and each button of the app, and each name there is the name of one of these.  Me is the page of the person.
+procedure g_paged_check(GPages?, Constant?, GOwners?, GOuts?, GOuts, GOuts?).
+g_paged_check(Ps, C, Os, Us, Vs?, V0) :- ground(Ps?) | g_has_pages(Ps?, A), g_paged_check_1(A?, Ps?, C?, Os?, Us?, Vs, V0?).
+procedure g_has_pages(GPages?, XB).
+g_has_pages([], no).
+g_has_pages([pages(_)|_], yes).
+g_has_pages([_|Ps], A?) :- otherwise | g_has_pages(Ps?, A).
+procedure g_paged_check_1(XB?, GPages?, Constant?, GOwners?, GOuts?, GOuts, GOuts?).
+g_paged_check_1(no, _, _, _, _, Us?, Us).
+g_paged_check_1(yes, Ps, C, Os, Us, Vs?, V0) :- ground(C?), ground(Os?) |
+    g_app_names(Us?, Os?, [], Ns), g_paged_names(Ps?, ['Me'], Ms), g_names_apart(Ns?, Ms?, X1, X2), g_paged_wrong(X1?, C?, 'no line of the pages has the list or the button', Vs, V1?), g_paged_wrong(X2?, C?, 'no list and no button has the name', V1, V0?).
+procedure g_names_apart(XNames?, XNames?, XNames, XNames).
+g_names_apart(Ns, Ms, Xs?, Ys?) :- ground(Ns?), ground(Ms?) | g_less(Ns?, Ms?, Xs), g_less(Ms?, ['Me'|Ns?], Ys).
+procedure g_less(XNames?, XNames?, XNames).
+g_less([], _, []).
+g_less([X|Xs], Ys, Zs?) :- ground(X?), ground(Ys?) | n_in(X?, Ys?, A), g_less_1(A?, X?, Z1?, Zs), g_less(Xs?, Ys?, Z1).
+procedure g_less_1(XB?, Constant?, XNames?, XNames).
+g_less_1(yes, _, Zs, Zs?).
+g_less_1(no, X, Zs, [X?|Zs?]).
+procedure g_paged_wrong(XNames?, Constant?, String?, GOuts, GOuts?).
+g_paged_wrong([], _, _, Us?, Us).
+g_paged_wrong([X|Xs], C, W, [wrong(C?, X?, W?, [])|Us?], U0) :- ground(C?), ground(W?) | g_paged_wrong(Xs?, C?, W?, Us, U0?).
+%% The names of the lists and of the buttons.
+procedure g_app_names(GOuts?, GOwners?, XNames?, XNames).
+g_app_names([], _, Ns, Ns?).
+g_app_names([list_of(_, H, _, _)|Us], Os, N0, Ns?) :- H? =?\= 'Sounds', H? =?\= 'Shown as', H? =?\= 'Card' | n_add(H?, N0?, N1), g_app_names(Us?, Os?, N1?, Ns).
+g_app_names([sent_in(_, H, _)|Us], Os, N0, Ns?) :- n_add(H?, N0?, N1), g_app_names(Us?, Os?, N1?, Ns).
+g_app_names([button(C, N, _, _, _, _)|Us], Os, N0, Ns?) :- ground(Os?) | g_acts_of(Os?, C?, As), g_title(As?, N?, T), n_add(T?, N0?, N1), g_app_names(Us?, Os?, N1?, Ns).
+g_app_names([_|Us], Os, N0, Ns?) :- otherwise | g_app_names(Us?, Os?, N0?, Ns).
+%% The name of the act of the implication N.
+procedure g_title(GActs?, Constant?, Constant).
+g_title([], N, N?).
+g_title([act(_, M, T, _, _)|_], N, T?) :- M? =?= N? | true.
+g_title([_|As], N, T?) :- otherwise | g_title(As?, N?, T).
+%% The names in the lines "Pages", "On" and "Help".
+procedure g_paged_names(GPages?, XNames?, XNames).
+g_paged_names([], Ns, Ns?).
+g_paged_names([pages(Gs)|Ps], N0, Ns?) :- g_pg_names(Gs?, Hs), g_names_add(Hs?, N0?, N1), g_paged_names(Ps?, N1?, Ns).
+g_paged_names([on(H, Xs)|Ps], N0, Ns?) :- g_names_add([H?|Xs?], N0?, N1), g_paged_names(Ps?, N1?, Ns).
+g_paged_names([one(Hs, Xs, Ys)|Ps], N0, Ns?) :- g_names_add(Hs?, N0?, N1), g_names_add(Xs?, N1?, N2), g_names_add(Ys?, N2?, N3), g_paged_names(Ps?, N3?, Ns).
+g_paged_names([help(N)|Ps], N0, Ns?) :- n_add(N?, N0?, N1), g_paged_names(Ps?, N1?, Ns).
+g_paged_names([_|Ps], N0, Ns?) :- otherwise | g_paged_names(Ps?, N0?, Ns).
+procedure g_pg_names(GPgs?, XNames).
+g_pg_names([], []).
+g_pg_names([page(H, _)|Ps], [H?|Hs?]) :- g_pg_names(Ps?, Hs).
+procedure g_names_add(XNames?, XNames?, XNames).
+g_names_add([], Ns, Ns?).
+g_names_add([X|Xs], N0, Ns?) :- n_add(X?, N0?, N1), g_names_add(Xs?, N1?, Ns).
+%% The app does not ring yet, since calls are future work (Udi, 2026-12-31 15:04 UTC).
+procedure g_paged_outs(GPages?, GOuts?, GOuts).
+g_paged_outs([], Us, Us?).
+g_paged_outs([rings(_)|Ps], Us, Vs?) :- g_paged_outs(Ps?, Us?, Vs).
+g_paged_outs([P|Ps], Us, [paged(P?)|Vs?]) :- otherwise | g_paged_outs(Ps?, Us?, Vs).
 procedure g_imps_two(XImps?, XImps, XImps).
 g_imps_two(Is, Is?, Is?) :- ground(Is?) | true.
 procedure g_imps(XContracts?, XImps).
@@ -1251,6 +1445,7 @@ g_terms([motion(P, Ws, Fs)|Us], [T?|Ts?]) :- term_to_string(motion(P?, Ws?, Fs?)
 g_terms([phrase_of(P, As, Ws)|Us], [T?|Ts?]) :- term_to_string(phrase_of(P?, As?, Ws?), T), g_terms(Us?, Ts).
 g_terms([list_of(C, H, P, As)|Us], [T?|Ts?]) :- term_to_string(list_of(C?, H?, P?, As?), T), g_terms(Us?, Ts).
 g_terms([looks(S, W)|Us], [T?|Ts?]) :- term_to_string(looks(S?, W?), T), g_terms(Us?, Ts).
+g_terms([paged(P)|Us], [T?|Ts?]) :- term_to_string(paged(P?), T), g_terms(Us?, Ts).
 g_terms([found_by(N)|Us], [T?|Ts?]) :- term_to_string(found_by(N?), T), g_terms(Us?, Ts).
 g_terms([stand(N, M, M1)|Us], [T?|Ts?]) :- term_to_string(stand(N?, M?, M1?), T), g_terms(Us?, Ts).
 g_terms([web_page(P)|Us], [T?|Ts?]) :- term_to_string(web_page(P?), T), g_terms(Us?, Ts).

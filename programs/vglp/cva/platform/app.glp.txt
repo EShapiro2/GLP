@@ -80,11 +80,17 @@ Events   ::= [] ; [Event | Events].
 %% The icon of the app and its family of colours: one, or none if its contract has no line "Look".
 Look     ::= look(Constant, Constant).
 Looks    ::= [] ; [Look | Looks].
+%% The lines of the pages, by the interface pragmas of the contract (IVMAT, Appendix B, "Pages" and "New phones"): pages(Ps), the lists that have a page, each with its icon; on(H, Xs), what the page of the list H has too; one(Hs, Xs, Ys), what the page of an item of the lists Hs has, and Ys in its menu;
+%% before(T), the text for the holder of the phone of another agent; help(N), the button for help on each page; links(N), the button for a site that a ward may not open.  Me is the page of the person.
+Page_of    ::= page(Constant, Constant).
+Pages_of   ::= [] ; [Page_of | Pages_of].
+Page_line  ::= pages(Pages_of) ; on(Constant, Names) ; one(Names, Names, Names) ; before(Constant) ; help(Constant) ; links(Constant) ; rings(Constant).
+Page_lines ::= [] ; [Page_line | Page_lines].
 %% The text of a contract: its name and its lines.
 Text_of  ::= text(Constant, Names).
 Texts    ::= [] ; [Text_of | Texts].
 %% What the app does: it gives its icon and its colours at its start, shows the text of the contract and those of the contracts that it inherits from and of its supercontracts, and asks its person to undertake it, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= Look ; names(Known_ass) ; card(Constant) ; sounds(Agent) ; web_pages(Values) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+Deed_a   ::= Look ; page_lines(Page_lines) ; names(Known_ass) ; card(Constant) ; sounds(Agent) ; web_pages(Values) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 %% names(Ks): the names by which the app shows agents, each agent once: named(K, N) by a line "Shown as", and by_card(K, N) by the card of the agent, which only the program of a phone has.  card(N): the name of the card of the agent.
 Known_as  ::= named(Agent, Value) ; by_card(Agent, Constant).
 Known_ass ::= [] ; [Known_as | Known_ass].
@@ -192,7 +198,7 @@ key_of(app(st(who(_, _, U), St, pr(Ws, _, _, _, _, _, _, _, _, _, Rf, De), _, _)
 procedure app_of(Agent?, Kind?, Events?, Deeds_a).
 app_of(Me, Kd, Xs, Ds?) :- ground(Me?) | looks(Lk), texts(Tx), app_looks(Lk?, [asks_to_undertake(Tx?), screens(S?)|D1?], Ds), first_state(Me?, Kd?, 0, S0), table_of(Me?, T), app_starts(T?, S0?, Xs?, S, D1).
 procedure app_looks(Looks?, Deeds_a?, Deeds_a).
-app_looks([], Ds, Ds?).
+app_looks([], Ds, [page_lines(Pg?)|Ds?]) :- page_lines(Pg).
 app_looks([L|Ls], Ds, [L?|Es?]) :- app_looks(Ls?, Ds?, Es).
 procedure app_starts(Table?, State?, Events?, Screen, Deeds_a).
 app_starts(T, S0, Xs, S?, Ds?) :- ground(T?) | app_shows_first(S0?, T?, A, S), app_starts_1(A?, T?, Xs?, Ds).

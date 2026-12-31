@@ -849,6 +849,7 @@ deeds_shown([approves(_, _)|Ds], Kd, Ls?, Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([asks_to_undertake(_)|Ds], Kd, Ls?, Fs?) :- Kd? =?\= is_person | deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([asks_to_undertake(Ts)|Ds], is_person, [tell(asks_to_undertake(Ts?))|Ls?], Fs?) :- deeds_shown(Ds?, is_person, Ls, Fs).
 deeds_shown([look(S, W)|Ds], Kd, [tell(look(S?, W?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([page_lines(Ps)|Ds], Kd, [tell(page_lines(Ps?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([web_pages(Vs)|Ds], Kd, [tell(web_pages(Vs?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([sounds(K)|Ds], Kd, [tell(sounds(K?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([name_taken(N)|Ds], Kd, [tell(name_taken(N?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
@@ -874,6 +875,7 @@ tells_person([again|Ls], L, Us?) :- ground(L?) | told_again(L?, U1?, Us), tells_
 tells_person([tell(T)|Ls], L, [T?|Us?]) :- ground(T?) | told_last(T?, L?, L1), tells_person(Ls?, L1?, Us).
 procedure told_last(Told?, Last?, Last).
 told_last(look(S, V), last(M, _, P, C, X, W, Sc, Nm, Ot), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?, Nm?, Ot?)).
+told_last(page_lines(Ps), last(M, K, P, C, X, W, Sc, Nm, Ot), last(M?, K1?, P?, C?, X?, W?, Sc?, Nm?, Ot?)) :- looks_then(K?, page_lines(Ps?), K1).
 told_last(place(P), last(M, K, _, C, X, W, Sc, Nm, Ot), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?, Ot?)).
 told_last(chose(Q), last(M, K, P, _, X, W, Sc, Nm, Ot), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?, Nm?, Ot?)).
 told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc, Nm, Ot), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?, Nm?, Ot?)).
@@ -883,6 +885,11 @@ told_last(web_pages(Vs), last(M, K, P, C, X, _, Sc, Nm, Ot), last(M?, K?, P?, C?
 told_last(names(Ks), last(M, K, P, C, X, W, Sc, _, Ot), last(M?, K?, P?, C?, X?, W?, Sc?, [names(Ks?)], Ot?)).
 told_last(other_contracts(Ks), last(M, K, P, C, X, W, Sc, Nm, _), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?, [other_contracts(Ks?)])).
 told_last(_, L, L?) :- otherwise | true.
+%% The look, and then the lines of the pages.
+procedure looks_then(Tolds?, Told?, Tolds).
+looks_then([], T, [T?]).
+looks_then([look(S, V)|Ks], T, [look(S?, V?)|Ls?]) :- looks_then(Ks?, T?, Ls).
+looks_then([_|Ks], T, Ls?) :- otherwise | looks_then(Ks?, T?, Ls).
 procedure told_again(Last?, Stream(Told)?, Stream(Told)).
 told_again(last(M, K, P, C, X, W, Sc, Nm, Ot), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(W?, U5?, U4), tolds_before(Sc?, U6?, U5), tolds_before(Nm?, U7?, U6), tolds_before(Ot?, Us?, U7).
 procedure tolds_before(Tolds?, Stream(Told)?, Stream(Told)).

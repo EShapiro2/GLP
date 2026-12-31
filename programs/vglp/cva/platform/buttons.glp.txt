@@ -298,6 +298,25 @@ procedure b_web_pages(GOuts?, XTerms).
 b_web_pages([], []).
 b_web_pages([web_page(P)|Us], [con(P1?)|Ts?]) :- own_name(P?, P1), b_web_pages(Us?, Ts).
 b_web_pages([_|Us], Ts?) :- otherwise | b_web_pages(Us?, Ts).
+%% The pages of the app, as the lines of its contract have them.
+procedure b_pages(GOuts?, XTerms).
+b_pages([], []).
+b_pages([paged(P)|Us], [T?|Ts?]) :- b_page(P?, T), b_pages(Us?, Ts).
+b_pages([_|Us], Ts?) :- otherwise | b_pages(Us?, Ts).
+procedure b_page(GPage?, XTerm).
+b_page(pages(Ps), fn(pages, [fn(list, Ts?)])) :- b_pgs(Ps?, Ts).
+b_page(on(H, Xs), fn(on, [con(H?), fn(list, Ts?)])) :- b_cons(Xs?, Ts).
+b_page(one(Hs, Xs, Ys), fn(one, [fn(list, Hs1?), fn(list, Xs1?), fn(list, Ys1?)])) :- b_cons(Hs?, Hs1), b_cons(Xs?, Xs1), b_cons(Ys?, Ys1).
+b_page(before(T), fn(before, [con(T?)])).
+b_page(help(N), fn(help, [con(N?)])).
+b_page(links(N), fn(links, [con(N?)])).
+b_page(rings(N), fn(rings, [con(N?)])).
+procedure b_pgs(GPgs?, XTerms).
+b_pgs([], []).
+b_pgs([page(H, S)|Ps], [fn(page, [con(H?), con(S?)])|Ts?]) :- b_pgs(Ps?, Ts).
+procedure b_cons(XNames?, XTerms).
+b_cons([], []).
+b_cons([X|Xs], [con(X?)|Ts?]) :- b_cons(Xs?, Ts).
 %% The atoms at which the phone sounds, and the implications at the question on an act of which it does.
 procedure b_sounds(GOuts?, XTerms, XTerms).
 b_sounds([], [], []).
@@ -644,10 +663,10 @@ b_print_1(As, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(As?), ground(D1?) | 
 procedure b_print_2(PActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOuts?, PItems?).
 b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?), ground(Os?), ground(D0?) |
     b_places(D0?, Pl),
-    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_phrases(Us?, Ph), b_lists(Us?, Li), b_sent_lists(Us?, Ps?, Si), b_sounds(Us?, Sa, Sq), b_names(Us?, Na, Nc), b_web_pages(Us?, Wp), b_look(Us?, Lk),
+    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_phrases(Us?, Ph), b_lists(Us?, Li), b_sent_lists(Us?, Ps?, Si), b_sounds(Us?, Sa, Sq), b_names(Us?, Na, Nc), b_web_pages(Us?, Wp), b_look(Us?, Lk), b_pages(Us?, Pg),
     b_act_texts(Ps?, Ms?, Os?, [declared(implied_acts, [in(var('Agent')), out(var('Shapes'))]), clause(implied_acts, [in(var('M_')), out(fn(list, Im?))], [], []), declared(implication, [in(var('Act')), out(var('Constant'))])|I1?], I0a), b_named_acts(Ps?, Ms?, Os?, [declared(act_text, [in(var('Act')), out(var('Act_text'))])|I0a?], I2),
     b_asks_by(Ps?, Ms?, Os?, Us?, [declared(named_act, [in(var('Act')), out(var('Words'))])|I2?], I3), b_questions(Ps?, Ms?, Os?, Us?, [declared(asks_by, [in(var('Value')), out(var('Asks_by'))])|I3?], Is),
-    p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(phrases, [out(var('Phrases_of'))]), clause(phrases, [out(fn(list, Ph?))], [], []), declared(agent_places, [out(var('Places'))]), clause(agent_places, [out(fn(list, Pl?))], [], []), declared(lists, [out(var('Lists_of'))]), clause(lists, [out(fn(list, Li?))], [], []), declared(sent_lists, [out(var('Sents_in'))]), clause(sent_lists, [out(fn(list, Si?))], [], []), declared(sounds, [out(var('Lists_of')), out(var('Names'))]), clause(sounds, [out(fn(list, Sa?)), out(fn(list, Sq?))], [], []), declared(names_by, [out(var('Names_of')), out(var('Names_of'))]), clause(names_by, [out(fn(list, Na?)), out(fn(list, Nc?))], [], []), declared(web_page_names, [out(var('Names'))]), clause(web_page_names, [out(fn(list, Wp?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).
+    p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(page_lines, [out(var('Page_lines'))]), clause(page_lines, [out(fn(list, Pg?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(phrases, [out(var('Phrases_of'))]), clause(phrases, [out(fn(list, Ph?))], [], []), declared(agent_places, [out(var('Places'))]), clause(agent_places, [out(fn(list, Pl?))], [], []), declared(lists, [out(var('Lists_of'))]), clause(lists, [out(fn(list, Li?))], [], []), declared(sent_lists, [out(var('Sents_in'))]), clause(sent_lists, [out(fn(list, Si?))], [], []), declared(sounds, [out(var('Lists_of')), out(var('Names'))]), clause(sounds, [out(fn(list, Sa?)), out(fn(list, Sq?))], [], []), declared(names_by, [out(var('Names_of')), out(var('Names_of'))]), clause(names_by, [out(fn(list, Na?)), out(fn(list, Nc?))], [], []), declared(web_page_names, [out(var('Names'))]), clause(web_page_names, [out(fn(list, Wp?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).
 %% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
 procedure b_int_twice(Integer?, Integer, Integer).
 b_int_twice(X, X?, X?) :- ground(X?) | true.
