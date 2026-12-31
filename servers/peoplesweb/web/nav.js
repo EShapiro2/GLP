@@ -26,7 +26,7 @@
 .bar-tabs a{padding:6px 12px;border-radius:999px;font-size:14.5px;font-weight:500;color:#6e6e73;white-space:nowrap;text-decoration:none}
 .bar-tabs a:hover{color:#1d1d1f;background:rgba(118,118,128,.1)}
 .bar-tabs a.on{color:#1d1d1f;font-weight:600;background:rgba(118,118,128,.16)}
-.bar-search{position:relative}
+.bar-search{position:relative}.bar-lang[hidden]+.bar-search{margin-left:auto}
 .bar-lang{margin-left:auto;font:inherit;font-size:13.5px;color:#3a3a3c;background:rgba(118,118,128,.12);border:none;border-radius:10px;padding:7px 8px;cursor:pointer}
 [dir=rtl] .bar-tabs{margin-left:0;margin-right:8px}[dir=rtl] .bar-lang{margin-left:0;margin-right:auto}
 [dir=rtl] .bar-search input{padding:8px 32px 8px 12px}[dir=rtl] .bar-search svg{left:auto;right:10px}
@@ -50,11 +50,13 @@
   // as it is.  ?i18n=collect gathers every unit a page shows into window.I18N_UNITS, from which
   // tools/lang_strings.js writes lang/strings.json, the list a language's translator works from.
   const LANGS = [['en', 'English'], ['zh', '中文'], ['hi', 'हिन्दी'], ['es', 'Español'], ['ar', 'العربية'], ['fr', 'Français'], ['he', 'עברית']];
+  // The languages that have a translation, lang/<code>.json, which tools/build.py writes here; with none the choice of a language is not shown.
+  const DONE = [];
   const RTL = {ar: 1, he: 1};
   const qs = new URLSearchParams(location.search);
   let LANG = qs.get('lang') || '';
   try { if (LANG) localStorage.setItem('lang', LANG); else LANG = localStorage.getItem('lang') || ''; } catch (e) {}
-  if (!LANGS.some(l => l[0] === LANG)) LANG = 'en';
+  if (!DONE.includes(LANG)) LANG = 'en';
   const COLLECT = qs.get('i18n') === 'collect';
   let TR = null;
   if (LANG !== 'en') {
@@ -106,7 +108,7 @@
   bar.insertAdjacentHTML('afterbegin', `<div class="bar-in">
   <a class="bar-logo" href="./" data-t="home"><span class="mark"></span><span>${OWN || 'The Grassroots Sphere'}</span>${TEST ? '<span class="test" title="The test site: what it shows is not yet on the live site">Test</span>' : ''}${VILL ? `<span class="test" title="The contracts and the paper of ${VILL} alone">${VILL}</span>` : ''}</a>
   <nav class="bar-tabs">${TABS.map(([t, name, href]) => `<a href="${href}" data-t="${t}">${name}</a>`).join('')}</nav>
-  <select class="bar-lang" aria-label="Language" data-notr>${LANGS.map(([c, n]) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${n}</option>`).join('')}</select>
+  <select class="bar-lang" aria-label="Language" data-notr${DONE.length ? '' : ' hidden'}>${LANGS.filter(([c]) => c === 'en' || DONE.includes(c)).map(([c, n]) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${n}</option>`).join('')}</select>
   <div class="bar-search"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" stroke="#000" stroke-width="2.4" fill="none"/><path d="M15.5 15.5L21 21" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg><input id="q" placeholder="Search contracts" autocomplete="off" aria-label="Search contracts"></div>
 </div>`);
   bar.querySelector('.bar-lang').addEventListener('change', e => {

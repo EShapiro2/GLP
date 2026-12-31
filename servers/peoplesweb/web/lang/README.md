@@ -1,6 +1,6 @@
 # The site in seven languages
 
-Udi, 2026-12-04: the site and its contracts in English, Mandarin Chinese, Hindi, Spanish, Arabic, French and Hebrew, one thread per language.  Every page has a choice of language in its bar (`web/nav.js`); the choice is kept in the browser and in `?lang=<code>`.  Arabic and Hebrew run right to left.
+Udi, 2026-12-04: the site and its contracts in English, Mandarin Chinese, Hindi, Spanish, Arabic, French and Hebrew, one thread per language.  Every page has a choice of language in its bar (`web/nav.js`), of English and the languages whose `<code>.json` is here, and none while there is none (2026-12-31); the choice is kept in the browser and in `?lang=<code>`.  Arabic and Hebrew run right to left.
 
 ## The site's own text
 

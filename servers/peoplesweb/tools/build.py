@@ -184,6 +184,23 @@ def spheres_home():
                         os.path.join(www, p))
 
 
+# Where the home of the spheres sends a link to a contract that it does not hold (web/index.html, route): each contract of the digital sphere to its page there, and these four of the site before the spheres, by the head of calculus/SPHERES.txt: the sphere, the contract, and the line that its page shows.
+MOVED = {'Knowledge': ('', 'Identity', 'Identity is held in place of Knowledge.'), 'Forwarding': ('', 'Signing', 'Signing is held in place of Forwarding.'),
+         'Children': ('childhood', 'Children', ''), 'Secure-Friendship': ('', 'Friendship', 'Secure Friendship waits for the paper Securing People and their Machines.')}
+
+
+def moved():
+    here = {c['id'] for c in contracts}
+    d = os.path.join(GLP, 'calculus', 'digital')
+    out = {n: ['digital', n, ''] for n in sorted(os.listdir(d)) if n not in here and os.path.exists(os.path.join(d, n, 'contract.txt'))}
+    for n, (s, to, line) in MOVED.items():
+        if n not in here and n not in out:
+            if not s and to not in here:
+                raise SystemExit(f'MOVED: the home page has no {to}, for {n}')
+            out[n] = [s, to, line]
+    return out
+
+
 LAYERS = [('schemas', 'schemas.txt'), ('verdict', 'verdict.txt'), ('vmat', 'vmat.tex'),
           ('platform', 'platform.vglp'), ('glp', 'platform.glp')]
 
@@ -1078,13 +1095,21 @@ for f in os.listdir(WWW):
         if VILLAGERS and f == f"og-{SUBSITES[SUB]['path']}.jpg":
             shutil.copy(os.path.join(WWW, f), os.path.join(WWW, 'og.jpg'))
         os.remove(os.path.join(WWW, f))
+# The languages with a translation, web/lang/<code>.json (web/nav.js, DONE).
+t = read(os.path.join(WWW, 'nav.js'))
+if 'const DONE = [];' not in t:
+    raise SystemExit('nav.js has no const DONE = [];')
+with open(os.path.join(WWW, 'nav.js'), 'w', encoding='utf-8') as f:
+    f.write(t.replace('const DONE = [];', 'const DONE = ' + json.dumps(sorted(x[:-5] for x in os.listdir(os.path.join(HERE, 'web', 'lang')) if re.fullmatch(r'[a-z]{2}\.json', x))) + ';'))
 # The heading above the contracts is the sphere's name, SPHERE.
 t = read(os.path.join(WWW, 'index.html'))
 if '<h2 id="sphere">Grassroots Sphere</h2>' not in t:
     raise SystemExit('index.html has no <h2 id="sphere">Grassroots Sphere</h2>')
 with open(os.path.join(WWW, 'index.html'), 'w', encoding='utf-8') as f:
     f.write(t.replace('<h2 id="sphere">Grassroots Sphere</h2>', f'<h2 id="sphere">{SPHERE}</h2>'))
-if VILLAGERS:
+# The home of the spheres (spheres_home) keeps the site's name, The Grassroots Sphere, its address and its picture; the heading over its globe names the sphere that it shows (Website T12, 2026-12-31).
+LISTS = os.environ.get('SITE_LISTS') == '1'
+if VILLAGERS and not LISTS:
     LINE, PATH = SUBSITES[SUB]['line'], SUBSITES[SUB]['path']
     t = read(os.path.join(WWW, 'index.html'))
     for old, new in [('<meta name="description" content="Social contracts that run: apps owned and run by the people who use them, on their own phones.">', f'<meta name="description" content="{LINE}">'),
@@ -1137,7 +1162,6 @@ projects, code, faults = ([{'id': 'Calculus', 'name': next((n for i, n, _ in dir
                              'papers': [{'key': PKEY, 'dirs': [], 'contracts': [{'id': c['id'], 'items': []} for c in contracts if c['id'] in VILL]}]}], [], []) if VILLAGERS else directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), c.pop('paperKey')) for c in contracts if c['id'] in texts])
 # The home of the test site, the abstract sphere, has the lists of the whole site, every paper and every project
 # (spheres_home): a contract is its paper's whose owner has the contract of its name on main, else the Calculus's.
-LISTS = os.environ.get('SITE_LISTS') == '1'
 if LISTS:
     projects, code, faults = directories.tree(GLP, [(c['id'], os.path.relpath(texts[c['id']], GLP), key_of(next((l for l in read(MAIN_TEXTS[c['id']]).split('\n') if l.startswith('% Owner:')), '')) if c['id'] in MAIN_TEXTS else None) for c in contracts])
     for x in [q for p in projects for q in p['papers'] + p['dirs']] + code:
@@ -1188,7 +1212,23 @@ with open(os.path.join(WWW, 'data.js'), 'w', encoding='utf-8') as f:
     if os.environ.get('LITTLE_SPHERES'):
         # The little spheres of the home page (web/index.html), and the one that this is.
         data['spheres'], data['here'] = json.loads(os.environ['LITTLE_SPHERES']), SUBSITES[SUB]['path']
+    if LISTS:
+        data['moved'] = moved()
     f.write('window.DATA = ' + json.dumps(data, ensure_ascii=False) + ';\n')
+# How it works has the button of the friendship app and the words on the live apps and the records only where the site has them.
+_how, _live = os.path.join(WWW, 'how.html'), {c['id'] for c in contracts if c['live']}
+_app = next((n for n in ('Digital-Friendship', 'Friendship') if n in _live), '')
+t = read(_how)
+if 'href="app.html?c=friendship"' not in t or '<section id="try">' not in t or '<p class="small" id="seven">' not in t:
+    raise SystemExit('how.html has no button of the friendship app, no section try or no line seven')
+if _app:
+    t = t.replace('href="app.html?c=friendship"', f'href="app.html?c={_app.lower()}"')
+else:
+    t = re.sub(r'  <!-- 5 -->\n  <section id="try">.*?</section>\n', '', t, flags=re.S)
+if not any(c['platform'] for c in contracts):
+    t = re.sub(r'    <p class="small" id="seven">.*?</p>\n', '', t)
+with open(_how, 'w', encoding='utf-8') as f:
+    f.write(t)
 # Each page names data.js and nav.js by their content, data.js?v=<hash>, so that a page never runs with a copy of an earlier build that the browser kept.
 _v = {}
 for f in ('data.js', 'nav.js'):

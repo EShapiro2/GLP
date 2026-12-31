@@ -125,6 +125,7 @@ main{max-width:1120px;margin:0 auto;padding:28px 24px 80px}
 #view{display:none}
 .zoomin{animation:zoomin .3s ease}
 @keyframes zoomin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.movedline{margin:0 0 18px;padding:10px 14px;border-radius:10px;background:#fff7e8}
 .crumbs{color:var(--blue);font-size:14px;cursor:pointer;margin-bottom:18px;display:inline-block}
 .prod{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
 .prod .icon{width:128px;height:128px;border-radius:29px;font-size:64px}
@@ -294,6 +295,7 @@ if (D.spheres){
   const ball = (p, h) => `<svg viewBox="0 0 88 88" aria-hidden="true"><defs><radialGradient id="lg-${p}" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${h}" stop-opacity=".55"/><stop offset="1" stop-color="${h}"/></radialGradient></defs>
     <circle cx="44" cy="44" r="43" fill="url(#lg-${p})"/><g fill="none" stroke="#fff" stroke-opacity=".6"><ellipse cx="44" cy="19" rx="34" ry="7"/><ellipse cx="44" cy="44" rx="43" ry="10"/><ellipse cx="44" cy="69" rx="34" ry="7"/></g>
     <g stroke="#1d1d1f" stroke-opacity=".5" fill="none"><path d="M44 12Q30 20 24 34M44 12Q60 20 64 38M24 34Q24 50 38 60M64 38Q60 52 38 60"/></g><g fill="#fff" stroke="#1d1d1f" stroke-opacity=".55"><ellipse cx="44" cy="12" rx="8" ry="3.4"/><ellipse cx="24" cy="34" rx="7" ry="3.6"/><ellipse cx="64" cy="38" rx="7" ry="3.6"/><ellipse cx="38" cy="60" rx="8" ry="4"/></g></svg>`;
+  D.up = up;
   document.getElementById('little').innerHTML = D.spheres.map((s, i) => {
     const t = ball(s.path, HUE[s.path]) + `<span>${s.name}</span>`;
     return s.state ? `<span class="off" data-s="${s.path}">${t}<small>${s.state}</small></span>`
@@ -1217,13 +1219,17 @@ document.addEventListener('keydown', e => {
   if ($('#pop').style.display === 'flex'){ $('#pop').style.display = 'none'; return; }
   if (document.activeElement.tagName !== 'INPUT') go(null);
 });
-let LAST = null;
+let LAST = null, MOVEDLINE = '';
 window.addEventListener('hashchange', route);
 function route(){
   // The hood suffix is '-hood'; a contract's own name may hold hyphens (GDO-L).
   const h = location.hash.slice(1);
   const part = h.endsWith('-hood') ? 'hood' : '';
   const id = part ? h.slice(0, -5) : h;
+  // A link to a contract that another sphere holds opens it there; one to a contract that the site holds no more opens the one in its place, with a line that says so (tools/build.py, moved).
+  const mv = !C[id] && D.moved && D.moved[id];
+  if (mv && mv[0]){ location.replace(`${D.up}${mv[0]}/#${mv[1]}${h.slice(id.length)}`); return; }
+  if (mv){ MOVEDLINE = mv[2]; location.replace('#' + mv[1]); return; }
   const was = TAB;
   TAB = C[id] ? 'view' : TABS.includes(h) ? h : 'home';
   TABS.forEach(t => $('#tab-' + t).style.display = t === TAB ? 'block' : 'none');
@@ -1238,6 +1244,7 @@ function route(){
   const v = $('#view'); v.style.display = 'block'; v.classList.remove('zoomin'); void v.offsetWidth; v.classList.add('zoomin');
   const y = window.scrollY;
   page(C[id], part === 'hood');
+  if (MOVEDLINE){ $('#view .crumbs').insertAdjacentHTML('afterend', `<p class="movedline">${esc(MOVEDLINE)}</p>`); MOVEDLINE = ''; }
   if (id !== LAST) window.scrollTo(0, 0); else if (part !== 'hood') window.scrollTo(0, y);
   LAST = id;
 }
