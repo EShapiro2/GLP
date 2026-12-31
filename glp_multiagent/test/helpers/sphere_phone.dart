@@ -42,7 +42,9 @@ class SpherePhone {
       if (clock.elapsed > const Duration(seconds: 30)) {
         throw StateError('$name waits for $what; buttons '
             '${[for (final b in screen.buttons) SphereView.keyOf(b)]}, '
-            'lists ${[for (final l in screen.lists) '${l.name}: ${l.rows.length}']}, '
+            'lists ${[
+          for (final l in screen.lists) '${l.name}: ${l.rows.length}'
+        ]}, '
             'waiting ${screen.waiting.map(formatTerm)}, '
             'notice ${view.notice}, errors $errors');
       }
@@ -99,21 +101,33 @@ Future<SphereBuild> buildSphere(Directory dir) async {
   for (final f in ['sphere.txt', 'sphere.term']) {
     File('$programs/spheres/childhood/$f').copySync('${sphere.path}/$f');
   }
-  await run('sh', [
-    '$programs/vglp/cva/platform/sphere.sh',
-    '${sphere.path}/sphere.txt',
-    '${sphere.path}/app',
-  ]);
-  File('${sphere.path}/app.program').writeAsBytesSync(StoredProgram.compile(
-          '${sphere.path}/app',
-          rootSelfGlpPath: '$programs/self.glp',
-          host: PersonIdentity.generate(),
-          hostsOwn: true)
-      .toBytes());
+  // SPHERE_KEPT=<directory> keeps the program there, and takes the one that it
+  // has: for a second run with the same sources, since the build takes minutes.
+  final kept = Platform.environment['SPHERE_KEPT'];
+  if (kept != null && File('$kept/app.program').existsSync()) {
+    await run('cp', ['-r', '$kept/app', '$kept/app.program', sphere.path]);
+  } else {
+    await run('sh', [
+      '$programs/vglp/cva/platform/sphere.sh',
+      '${sphere.path}/sphere.txt',
+      '${sphere.path}/app',
+    ]);
+    File('${sphere.path}/app.program').writeAsBytesSync(StoredProgram.compile(
+            '${sphere.path}/app',
+            rootSelfGlpPath: '$programs/self.glp',
+            host: PersonIdentity.generate(),
+            hostsOwn: true)
+        .toBytes());
+    if (kept != null) {
+      Directory(kept).createSync(recursive: true);
+      await run('cp', ['-r', '${sphere.path}/app', kept]);
+      await run('cp', ['${sphere.path}/app.program', kept]);
+    }
+  }
   await run('bash', ['tool/sync_glp_assets.sh', '--sphere', name],
       {'GLP_ASSETS_OUT': '${dir.path}/glp'});
   final glp = GlpPaths('', '', '${dir.path}/glp/programs/self.glp');
-  final compiled = StoredProgram.fromBytes(
-      File(glp.sphereCompiled(name)).readAsBytesSync());
+  final compiled =
+      StoredProgram.fromBytes(File(glp.sphereCompiled(name)).readAsBytesSync());
   return (name: name, sphere: sphere, glp: glp, compiled: compiled);
 }
