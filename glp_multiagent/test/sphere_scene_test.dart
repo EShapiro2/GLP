@@ -89,13 +89,18 @@ void main() {
         }
       });
     }
-    // The button that shows each of [those], with [values].
+    // The button that shows each of [those], each in its place of [places],
+    // with [values].  The phone of a guardian offers each person whom the
+    // guardian knows as a ward and as a guardian.
     Future<void> press(SpherePhone p, String title, List<String> those,
-        [List<GTerm> values = const []]) async {
+        [List<GTerm> values = const [],
+        Map<String, String> places = const {}]) async {
       SphereButton? b() => p.screen.buttons
           .where((b) =>
               b.title == title &&
-              those.every((q) => b.shown.any((v) => textOf(v.value) == q)))
+              those.every((q) => b.shown.any((v) => textOf(v.value) == q)) &&
+              b.shown.every((v) =>
+                  (places[v.name] ?? textOf(v.value)) == textOf(v.value)))
           .firstOrNull;
       await p.until('the button $title of $those', () => b() != null);
       await p.view.press(b()!, values);
@@ -136,19 +141,11 @@ void main() {
     await press(alice, 'Child acquaint', [carol.key, bob.key]);
     await bob.until('Carol', () => bob.has('Contacts', carol.key));
     await press(bob, 'Child acquaint', [dave.key, alice.key]);
-    await press(alice, 'Children acquaint', [carol.key, dave.key]);
-    try {
-      await carol.until('Dave', () => carol.has('Contacts', dave.key));
-    } catch (_) {
-      for (final p in all) {
-        print('${p.name}: ${p.key} waiting ${p.screen.waiting.map(formatTerm)} '
-            'declined ${p.screen.declined.map(formatTerm)} '
-            'refused ${p.screen.refused.map(formatTerm)} '
-            'questions ${p.screen.questions.length} ${p.view.notice}');
-      }
-      rethrow;
-    }
-    await press(alice, 'Children befriend', [carol.key, dave.key]);
+    await press(alice, 'Children acquaint', [carol.key, dave.key], const [],
+        {'Will': dave.key, 'Bob': bob.key});
+    await carol.until('Dave', () => carol.has('Contacts', dave.key));
+    await press(alice, 'Children befriend', [carol.key, dave.key], const [],
+        {'Will': dave.key, 'Bob': bob.key});
     await carol.until('friend', () => carol.has('Friends', dave.key));
 
     await press(
@@ -165,7 +162,7 @@ void main() {
     await press(bob, 'Found', [], [
       a('Our School'),
       officerBylaws('to teach'),
-      a('teacher'),
+      a('Teacher'),
     ]);
     Future<void> motion(String title, String name, List<GTerm> values) async {
       await bob.until('the motion $name',
@@ -208,13 +205,15 @@ void main() {
     save();
     await press(bob, 'Open', [school.key], [a('Class 3B')]);
     await bob.until('class', () => bob.has('Classes', 'Class 3B'));
-    await press(bob, 'Admit child', [carol.key, 'Class 3B']);
+    await press(bob, 'Admit child', [carol.key, 'Class 3B'], const [],
+        {'Wendy': carol.key, 'Dave': alice.key});
     await carol.until('pupil', () => carol.has('Pupil of', 'Class 3B'));
     await press(bob, 'Assign', ['Class 3B'],
         [a('Write five lines about your street.')]);
     await carol.until('assignment', () => carol.has('Assignments', 'Class 3B'));
     await press(carol, 'Child class post', ['Class 3B'], [a('Only five?')]);
-    await press(carol, 'Hand in', ['Class 3B'], [a('My street has nine houses.')]);
+    await press(
+        carol, 'Hand in', ['Class 3B'], [a('My street has nine houses.')]);
     await bob.until('work', () => bob.has('Work', carol.key));
     await press(carol, 'Start', [dave.key], [a('Chess 1'), GInt(3)]);
     await carol.until('game', () => carol.has('Games', 'Chess 1'));

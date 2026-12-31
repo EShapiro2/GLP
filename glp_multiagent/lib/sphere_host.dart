@@ -436,8 +436,8 @@ class SphereView extends ChangeNotifier {
   List<String> others = const [];
 
   /// What the person reads of each of [others].
-  Iterable<String> get othersWords => others.map((k) =>
-      word('another version').replaceFirst('...', show(GAtom(k))));
+  Iterable<String> get othersWords => others
+      .map((k) => word('another version').replaceFirst('...', show(GAtom(k))));
 
   /// The sites whose pages the person may open now, which the program tells,
   /// and what opens the first page of one: null where the phone has no Browser.
@@ -719,7 +719,8 @@ class SpherePage {
 ///   order, with its sign.  `Me` is the page of the phone's own agent, which
 ///   the round sign at the top right opens; each other page is a tab.
 /// - `On Groups: Create, Child create.`: the buttons, and further lists, on the
-///   page of the list Groups.
+///   page of the list Groups.  `more:` before some of them puts these behind
+///   the menu ⋯ of that page.
 /// - `On one of Children: Call, Write child, more: Of age.`: the page of one of
 ///   the list ([SpherePage]).  A thing in the lists of two such lines has the
 ///   page of the first; an agent whom none has, that of the last.  A button
@@ -739,6 +740,9 @@ class SphereFile {
   final String name, icon;
   final List<SphereTab> tabs;
   final Map<String, List<String>> on;
+
+  /// What the lines `On` have after `more:`, by the page.
+  final Map<String, List<String>> onMore;
   final String? newPhone;
   final List<String> before;
   final Map<String, String> words;
@@ -781,6 +785,7 @@ class SphereFile {
       this.icon = '',
       this.tabs = const [],
       this.on = const {},
+      this.onMore = const {},
       this.newPhone});
 
   /// The words that are not their own key.
@@ -808,9 +813,7 @@ class SphereFile {
 
   /// Whether a line gives the buttons of the title [title] their place.
   bool places(String title) =>
-      title == help ||
-      tabOf(title) != null ||
-      pages.any((p) => p.has(title));
+      title == help || tabOf(title) != null || pages.any((p) => p.has(title));
 
   /// A word of the app itself, by its key, in the language of the sphere.
   String word(String key) => words[key] ?? _words[key] ?? key;
@@ -823,7 +826,8 @@ class SphereFile {
   factory SphereFile.parse(String text) {
     var name = '', icon = '';
     var tabs = <SphereTab>[];
-    final on = <String, List<String>>{}, words = <String, String>{};
+    final on = <String, List<String>>{}, onMore = <String, List<String>>{};
+    final words = <String, String>{};
     final signs = <String, String>{}, choices = <String, List<SphereTab>>{};
     final before = <String>[], pages = <SpherePage>[];
     var rings = <String>[];
@@ -868,7 +872,9 @@ class SphereFile {
         pages.add(SpherePage(
             _parts(key.substring(10)), _parts(here), _parts(more.join(','))));
       } else if (key.startsWith('On ')) {
-        on[key.substring(3)] = parts;
+        final [here, ...more] = value.split(RegExp(r'\bmore:'));
+        on[key.substring(3)] = _parts(here);
+        onMore[key.substring(3)] = _parts(more.join(','));
       }
     }
     return SphereFile(
@@ -876,6 +882,7 @@ class SphereFile {
         icon: icon,
         tabs: tabs,
         on: on,
+        onMore: onMore,
         newPhone: newPhone,
         before: before,
         pages: pages,
@@ -905,7 +912,7 @@ class SphereFile {
       ];
 
   /// The tab on which a button of the title [title] stands, or none.
-  String? tabOf(String title) => on.entries
+  String? tabOf(String title) => [...on.entries, ...onMore.entries]
       .where((e) => e.value.contains(title))
       .map((e) => e.key)
       .firstOrNull;

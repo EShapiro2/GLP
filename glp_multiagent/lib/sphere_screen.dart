@@ -123,19 +123,37 @@ class _SphereSurfaceState extends State<SphereSurface> {
     ];
   }
 
-  /// The rows on the page of the list [name]: its own, and those of the lists
-  /// that its line `On` names.  A thing whose own page is another's is not
-  /// there: a friend is in the list Friends, and not again in Contacts.
+  /// The lists on the tab [name]: its own, and those that its line `On` names.
+  Set<String> _listsOn(String name) => {name, ...?sphere.on[name]};
+
+  /// The tab of [item]: that of the first page (`On one of`) with a tab whose
+  /// lists have it.
+  String? _tabFor(SphereScreenTerm s, GTerm item) {
+    final id = _id(item);
+    for (final p in sphere.pages) {
+      for (final t in sphere.tabs) {
+        final lists = _listsOn(t.name);
+        for (final l in p.of) {
+          if (!lists.contains(l)) continue;
+          for (final r in _rowsOf(s, l)) {
+            if (itemOf(view, r) case final v? when _id(v) == id) return t.name;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /// The rows on the tab [name].  A thing stands on one tab: a friend is in the
+  /// list Friends, and not again in Contacts.
   List<List<SphereWord>> _rows(SphereScreenTerm s, String name) {
-    final lists = {name, ...?sphere.on[name]};
     final seen = <String>{};
     return [
-      for (final l in lists)
+      for (final l in _listsOn(name))
         for (final r in _rowsOf(s, l))
           if (itemOf(view, r) case final item)
             if (item == null ||
-                (pageFor(view, sphere, item)?.of.any(lists.contains) ?? true) &&
-                    seen.add(_id(item)))
+                (_tabFor(s, item) ?? name) == name && seen.add(_id(item)))
               r
     ];
   }
@@ -144,7 +162,9 @@ class _SphereSurfaceState extends State<SphereSurface> {
       _buttonsOn(view, sphere, s, name);
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => _Look(
+      view: view,
+      child: ListenableBuilder(
         listenable: view,
         builder: (context, _) {
           final s = view.screen;
@@ -196,7 +216,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
                   ),
           );
         },
-      );
+      ));
 
   AppBar _bar(String title) => AppBar(
         title: Text('${sphere.icon} $title'.trim()),
@@ -295,8 +315,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
       child: ListTile(
         leading: _picture(item, icon, 40),
         title: Text(view.show(item)),
-        trailing:
-            Icon(view.isPage(item) ? Icons.public : Icons.chevron_right),
+        trailing: Icon(view.isPage(item) ? Icons.public : Icons.chevron_right),
         onTap: () => _open(context, item),
       ),
     );
@@ -315,6 +334,37 @@ class _SphereSurfaceState extends State<SphereSurface> {
           Text(view.show(item), style: Theme.of(context).textTheme.titleMedium),
         ]),
       ),
+    );
+  }
+}
+
+/// The look of the sphere's pages: thin lines around the rows, the bar of a
+/// child's phone in the colour of the sphere, and names of tabs that fit.
+class _Look extends StatelessWidget {
+  final SphereView view;
+  final Widget child;
+  const _Look({required this.view, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context), c = t.colorScheme;
+    return Theme(
+      data: t.copyWith(
+        cardTheme: t.cardTheme.copyWith(
+            color: c.surfaceContainerLowest,
+            shape: RoundedRectangleBorder(
+                side: BorderSide(color: c.primary.withValues(alpha: .25)),
+                borderRadius: BorderRadius.circular(16))),
+        appBarTheme: view.child
+            ? t.appBarTheme.copyWith(
+                backgroundColor: c.primary, foregroundColor: c.onPrimary)
+            : t.appBarTheme,
+        navigationBarTheme: t.navigationBarTheme.copyWith(
+            labelTextStyle: WidgetStatePropertyAll(
+                (t.textTheme.labelMedium ?? const TextStyle())
+                    .copyWith(fontSize: 11, letterSpacing: 0))),
+      ),
+      child: child,
     );
   }
 }
@@ -363,17 +413,27 @@ SpherePage? pageFor(SphereView view, SphereFile sphere, GTerm item) {
   return view.isAgent(textOf(item)) ? sphere.pages.last : null;
 }
 
-/// The buttons of the page of the list [name], `On Groups: Create`, but those
-/// that stand on the page of a value that they show.
+/// The buttons of the page of the list [name], `On Groups: Create`, but those of
+/// an act that stands on the page of a value that it shows: a guardian allows an
+/// act on the page of a child, and a child asks for a site on the page Sites.
 List<SphereButton> _buttonsOn(
-        SphereView view, SphereFile sphere, SphereScreenTerm s, String name) =>
-    [
-      for (final b in s.buttons)
-        if (sphere.on[name]?.contains(b.title) ?? false)
-          if (!b.shown.any((v) =>
-              pageFor(view, sphere, v.value)?.has(b.title) ?? false))
-            b
-    ];
+    SphereView view, SphereFile sphere, SphereScreenTerm s, String name) {
+  final named = [...?sphere.on[name], ...?sphere.onMore[name]];
+  final all = [
+    for (final b in s.buttons)
+      if (named.contains(b.title)) b
+  ];
+  final elsewhere = {
+    for (final b in all)
+      if (b.shown
+          .any((v) => pageFor(view, sphere, v.value)?.has(b.title) ?? false))
+        b.name
+  };
+  return [
+    for (final b in all)
+      if (!elsewhere.contains(b.name)) b
+  ];
+}
 
 /// The words of a phrase as the person reads them.
 String sentence(SphereView view, List<SphereWord> words) {
@@ -386,8 +446,7 @@ String sentence(SphereView view, List<SphereWord> words) {
       .toString()
       .replaceFirst(RegExp(r'^you is '), 'You are ')
       .replaceFirst(RegExp(r'^you has '), 'You have ')
-      .replaceFirst(RegExp(r'^you knows '), 'You know ')
-      .replaceFirst(RegExp(r'^you counts '), 'You count ');
+      .replaceFirstMapped(RegExp(r'^you (\w+)s '), (m) => 'You ${m[1]} ');
   return t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
 }
 
@@ -911,14 +970,62 @@ class _Help extends StatelessWidget {
       for (final b in view.screen?.buttons ?? const <SphereButton>[])
         if (b.title == sphere.help) b
     ];
-    if (!view.child || ways.isEmpty) return const SizedBox.shrink();
+    final page = sphere.on['Help'] != null;
+    if (!view.child || (ways.isEmpty && !page)) return const SizedBox.shrink();
     return IconButton(
         key: const Key('help'),
         tooltip: sphere.help,
-        icon: const Text('🆘', style: TextStyle(fontSize: 24)),
-        onPressed:
-            view.busy != null ? null : () => pressOne(context, view, ways));
+        icon: Text('🆘',
+            style: TextStyle(
+                fontSize: 24,
+                color: Theme.of(context).appBarTheme.foregroundColor)),
+        onPressed: view.busy != null
+            ? null
+            : page
+                ? () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => _ItemPage(
+                        view: view,
+                        sphere: sphere,
+                        item: GAtom(view.me),
+                        list: 'Help')))
+                : () => pressOne(context, view, ways));
   }
+}
+
+/// The persons to whom a child may report, on the page of the sign 🆘.
+class _HelpTiles extends StatelessWidget {
+  final SphereView view;
+  final List<SphereButton> ways;
+  const _HelpTiles({required this.view, required this.ways});
+
+  @override
+  Widget build(BuildContext context) => GridView(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisExtent: 110 + MediaQuery.textScalerOf(context).scale(52)),
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          for (final b in ways)
+            if (b.shown.firstOrNull?.value case final who?)
+              Card(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: view.busy != null
+                      ? null
+                      : () => pressOne(context, view, [b]),
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _Avatar(view, who, size: 58),
+                        const SizedBox(height: 8),
+                        Text(view.show(who),
+                            style: Theme.of(context).textTheme.titleMedium),
+                      ]),
+                ),
+              ),
+        ],
+      );
 }
 
 /// A row on the page of [besides]: one that has a page of its own opens it.
@@ -935,6 +1042,18 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // What the owner sent, `Message Alice T Bob 2026-12-31 14:05`: the text and
+    // the time.
+    if (words.first.text != null) {
+      final text = itemOf(view, words, besides);
+      return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        if (text != null)
+          _Bubble(
+              view: view, message: (from: GAtom(view.me), text: textOf(text))),
+        Text(words.last.text ?? '',
+            style: Theme.of(context).textTheme.bodySmall),
+      ]);
+    }
     final item = itemOf(view, words, besides);
     if (item == null || pageFor(view, sphere, item) == null) {
       return Card(child: ListTile(title: Text(sentence(view, words))));
@@ -955,8 +1074,7 @@ class _ItemRow extends StatelessWidget {
         subtitle: rest.isEmpty ? null : Text(rest.join(', ')),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) =>
-                _ItemPage(view: view, sphere: sphere, item: item))),
+            builder: (_) => _ItemPage(view: view, sphere: sphere, item: item))),
       ),
     );
   }
@@ -968,21 +1086,30 @@ class _ItemPage extends StatelessWidget {
   final SphereView view;
   final SphereFile sphere;
   final GTerm item;
+
+  /// Which page of the owner it is: `Me`, or `Help`, that of the sign 🆘.
+  final String list;
   const _ItemPage(
-      {required this.view, required this.sphere, required this.item});
+      {required this.view,
+      required this.sphere,
+      required this.item,
+      this.list = 'Me'});
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => _Look(
+      view: view,
+      child: ListenableBuilder(
         listenable: view,
         builder: (context, _) {
           final s = view.screen ?? const SphereScreenTerm();
           final id = _id(item);
-          final own = textOf(item) == view.me;
+          final own = textOf(item) == view.me, help = own && list == 'Help';
           final page = pageFor(view, sphere, item);
           // The titles in their order, and whether each stands on the page.
-          final order = own ? sphere.me : page?.here ?? const <String>[];
+          final order =
+              (own ? sphere.on[list] : page?.here) ?? const <String>[];
           final all = own
-              ? _buttonsOn(view, sphere, s, 'Me')
+              ? _buttonsOn(view, sphere, s, list)
               : [
                   for (final b in s.buttons)
                     if (b.shown.any((v) => _id(v.value) == id))
@@ -1006,22 +1133,38 @@ class _ItemPage extends StatelessWidget {
                 ? '${sphere.signOf(b)} ${b.title}'.trim()
                 : b.title;
             final stands =
-                own || (page == null ? !_ends(b) : order.contains(b.title));
+                page == null && !own ? !_ends(b) : order.contains(b.title);
             ((stands ? here : menu)[label] ??= []).add(b);
           }
-          // One field for messages: that of the first button in the order.
-          final messages = [
+          // One field on a page: that of the first button in the order whose
+          // value is typed.  Another message is behind the menu, and another
+          // name has a form.
+          final typed = [
             for (final e in here.entries)
-              if (_typed(e.value.first)?.type == 'message') e.key
+              if (_typed(e.value.first) != null) e.key
           ];
-          if (page != null) {
-            for (final t in messages.skip(1)) {
+          final rest = page != null || own ? typed.skip(1).toSet() : <String>{};
+          for (final t in rest) {
+            if (_typed(here[t]!.first)!.type == 'message') {
               menu[t] = here.remove(t)!;
             }
           }
+          List<List<SphereWord>> rowsOf(String name) => [
+                for (final r in _rowsOf(s, name))
+                  if (_message(r) == null &&
+                      (own ||
+                          r.any((w) => w.value != null && _id(w.value!) == id)))
+                    r
+              ];
+          // A list after "more" is behind the menu, with what it has.
+          final lists = {
+            for (final name
+                in (own ? sphere.onMore[list] : page?.more) ?? const <String>[])
+              if (rowsOf(name) case final rows when rows.isNotEmpty) name: rows
+          };
           final foot = [
             for (final e in here.entries)
-              if (_typed(e.value.first) != null) e
+              if (_typed(e.value.first) != null && !rest.contains(e.key)) e
           ];
           final key = textOf(item);
           final agent = view.isAgent(key);
@@ -1035,17 +1178,22 @@ class _ItemPage extends StatelessWidget {
               title: Row(children: [
                 if (agent) ...[_Avatar(view, item), const SizedBox(width: 12)],
                 Expanded(
-                    child: Text(own ? view.word('homepage') : view.show(item))),
+                    child: Text(help
+                        ? '🆘 ${sphere.help ?? ''}'.trim()
+                        : own
+                            ? view.word('homepage')
+                            : view.show(item))),
               ]),
               actions: [
-                _Help(view: view, sphere: sphere),
-                if (menu.isNotEmpty)
+                if (!help) _Help(view: view, sphere: sphere),
+                if (menu.isNotEmpty || lists.isNotEmpty)
                   IconButton(
                     key: const Key('ends'),
                     tooltip: view.word('menu'),
                     icon: const Icon(Icons.more_horiz),
-                    onPressed:
-                        view.busy != null ? null : () => _menu(context, menu),
+                    onPressed: view.busy != null
+                        ? null
+                        : () => _menu(context, menu, lists),
                   ),
               ],
               bottom: _progress(view),
@@ -1058,14 +1206,15 @@ class _ItemPage extends StatelessWidget {
                     if (q.words
                         .any((w) => w.value != null && _id(w.value!) == id))
                       _Question(view: view, question: q),
+                  // A report that waits for a phone that is off.
+                  if (help)
+                    _HelpTiles(view: view, ways: here[sphere.help] ?? const []),
+                  if (help)
+                    for (final v in s.waiting)
+                      if (view.titleOf(v) == sphere.help)
+                        _Waiting(view: view, vol: v),
                   for (final name in order)
-                    if ([
-                      for (final r in _rowsOf(s, name))
-                        if (own ||
-                            r.any((w) => w.value != null && _id(w.value!) == id))
-                          r
-                    ]
-                        case final rows when rows.isNotEmpty) ...[
+                    if (rowsOf(name) case final rows when rows.isNotEmpty) ...[
                       _heading(context, name),
                       for (final r in rows)
                         _ItemRow(
@@ -1084,7 +1233,9 @@ class _ItemPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 4, children: [
                     for (final t in here.entries)
-                      if (_typed(t.value.first) == null)
+                      if ((_typed(t.value.first) == null ||
+                              rest.contains(t.key)) &&
+                          !(help && t.key == sphere.help))
                         OutlinedButton(
                           onPressed: view.busy != null
                               ? null
@@ -1100,7 +1251,7 @@ class _ItemPage extends StatelessWidget {
             ]),
           );
         },
-      );
+      ));
 
   /// The positions of the games that name the item, each with the owner's side:
   /// a move is offered to the one whose turn it is.
@@ -1122,13 +1273,17 @@ class _ItemPage extends StatelessWidget {
     }
   }
 
-  Future<void> _menu(
-      BuildContext context, Map<String, List<SphereButton>> menu) async {
+  Future<void> _menu(BuildContext context, Map<String, List<SphereButton>> menu,
+      Map<String, List<List<SphereWord>>> lists) async {
     final t = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (context) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
+          for (final l in lists.entries)
+            ExpansionTile(title: Text(l.key), children: [
+              for (final r in l.value) ListTile(title: Text(sentence(view, r))),
+            ]),
           for (final t in menu.keys)
             ListTile(title: Text(t), onTap: () => Navigator.pop(context, t)),
           ListTile(
@@ -1158,25 +1313,33 @@ List<SphereMessage> messagesOf(SphereScreenTerm s, GTerm item) {
   final found = <SphereMessage>[];
   for (final l in s.lists) {
     for (final r in l.rows) {
-      GTerm? after(String word) {
-        for (final (i, w) in r.indexed) {
-          if (w.text?.trim() == word && i + 1 < r.length) return r[i + 1].value;
-        }
-        return null;
-      }
-
-      final text = after('has the message') ?? after('has the post');
-      final from = after('from'), of = after('of'), into = after('in');
-      if (text == null) continue;
-      if (from != null && _id(from) == id) {
-        found.add((from: from, text: textOf(text)));
-      } else if (of != null && into != null && _id(into) == id) {
-        found.add((from: of, text: textOf(text)));
+      if (_message(r) case (:final from, :final text, :final into)
+          when _id(into ?? from) == id) {
+        found.add((from: from, text: text));
       }
     }
   }
   // The state has the newest first.
   return found.reversed.toList();
+}
+
+/// The message of a row, `X has the message T from Y` or `X has the message T of
+/// Y in Z`, or none.
+({GTerm from, String text, GTerm? into})? _message(List<SphereWord> r) {
+  GTerm? after(String word) {
+    for (final (i, w) in r.indexed) {
+      if (w.text?.trim() == word && i + 1 < r.length) return r[i + 1].value;
+    }
+    return null;
+  }
+
+  final text = after('has the message') ?? after('has the post');
+  final from = after('from'), of = after('of'), into = after('in');
+  if (text == null) return null;
+  if (from != null) return (from: from, text: textOf(text), into: null);
+  return of == null || into == null
+      ? null
+      : (from: of, text: textOf(text), into: into);
 }
 
 class _Bubble extends StatelessWidget {
@@ -1414,8 +1577,8 @@ class _FormState extends State<_Form> {
     final b = widget.button, view = widget.view;
     // The phones of a field are near only while the place is open.
     final closed = !view.placeOpen &&
-        b.fields.any(
-            (f) => const {'met', 'new_phone', 'created'}.contains(f.from));
+        b.fields
+            .any((f) => const {'met', 'new_phone', 'created'}.contains(f.from));
     final values = [for (final e in _entries) e.value(view.sphere)];
     // An agent that is created takes the key of a new phone.
     final noPhone = b.fields.any((f) => f.from == 'created') &&
