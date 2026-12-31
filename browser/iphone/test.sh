@@ -10,7 +10,6 @@ fail() { echo FAILED; echo "$1"; tail -40 "$out"/*.log; exit 0; }
 # A run whose line in run.txt has "only testX" makes that test alone.
 one=$(tail -1 run.txt | sed -n 's/.*only \(test[A-Za-z]*\).*/\1/p')
 rm -f ~/Library/Logs/DiagnosticReports/BrowserPage*
-probe=$(tail -1 run.txt | grep probe); [ -z "$probe" ] || python3 probe.py || fail "no probe"
 
 # An authority and a certificate, made afresh and kept nowhere.
 t=$(mktemp -d)
@@ -59,11 +58,6 @@ cat "$out/device.txt" "$out/results.txt"
 grep -E "^Test Case.*(passed|failed)|error:" "$out/test.log" | cut -c1-300
 # Where the Browser broke, if it did.
 for f in $(ls ~/Library/Logs/DiagnosticReports/BrowserPage*.ips 2>/dev/null | head -2); do python3 crash.py "$f"; done
-if [ -n "$probe" ]; then
-  xcrun simctl spawn "$id" log show --last 5m --style compact --info --predicate '(eventMessage CONTAINS "PAGE ") OR (process CONTAINS "WebKit" AND messageType == error)' > "$out/probe.txt" 2>&1
-  grep "PAGE " "$out/probe.txt" | cut -c12-500 | head -200 | sed 's/^/log: /'
-  grep -v "PAGE " "$out/probe.txt" | cut -c12-420 | head -200 | sed 's/^/log: /'
-fi
 for f in "$out"/*.png; do
   sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1
   echo "picture out/$(basename "${f%.png}").jpg $(base64 -i "${f%.png}.jpg" | tr -d '\n')"

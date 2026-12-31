@@ -253,7 +253,7 @@ final class BrowserTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         tap()
         say(came("GET https://hers.test/page"), "a press leads to the web")
-        open("", ["FRIEND": "", "PATH": "none"])
+        open("", ["FRIEND": "", "PAGE": "none"])
         say(app.staticTexts["🌐💤"].waitForExistence(timeout: 20), "a page that the friend does not have has its notice")
     }
 

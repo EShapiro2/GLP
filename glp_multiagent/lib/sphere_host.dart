@@ -112,10 +112,10 @@ typedef SphereField = ({String name, String from, String type});
 
 /// A motion that a field for an act of an organisation offers: the functor of
 /// its term, its words, each a text or the place of an argument, counted from
-/// one, and a field for each argument (IVMAT, Appendix B, "Motions").
+/// one, with its kind ([_kindText]) or empty, and a field for each argument (IVMAT, Appendix B, "Motions").
 typedef SphereMotion = ({
   String name,
-  List<({String? text, int hole})> words,
+  List<({String? text, int hole, String kind})> words,
   List<SphereField> fields
 });
 
@@ -364,9 +364,15 @@ SphereMotion _motion(String name, List<GTerm> words, List<GTerm> fields) {
   final ws = [
     for (final w in words)
       if (w case GStruct(functor: 'word', args: [final c]))
-        (text: textOf(c), hole: 0)
+        (text: textOf(c), hole: 0, kind: '')
       else if (w case GStruct(functor: 'hole', args: [GInt(value: final n)]))
-        (text: null, hole: n),
+        (text: null, hole: n, kind: '')
+      else if (w
+          case GStruct(
+            functor: 'hole_of',
+            args: [final k, GInt(value: final n)]
+          ))
+        (text: null, hole: n, kind: textOf(k)),
   ];
   bool ofBylaws(int hole) {
     final i = ws.indexWhere((w) => w.hole == hole);
@@ -421,6 +427,20 @@ List<SphereWord> _words(GTerm t) => [
         else if (w case GStruct(functor: 'agents', args: [_]))
           SphereWord.value(w),
     ];
+
+/// The value [v] of the kind [kind], as the program names it (app.glp.txt,
+/// `Word`): `minute`, a minute since 1970; `day`, a day since 1970; `of_day`, a
+/// minute of the day in UTC.  Null for another kind.
+String? _kindText(String kind, GTerm v) {
+  final n = int.tryParse(textOf(v));
+  return switch (kind) {
+    _ when n == null => null,
+    'minute' => minuteOf(n),
+    'day' => dayOf(n),
+    'of_day' => _ofDay(n),
+    _ => null,
+  };
+}
 
 /// A constant as its text.
 String textOf(GTerm t) => switch (t) {
@@ -742,6 +762,14 @@ class SphereView extends ChangeNotifier {
             '...'
           else if (m.fields[w.hole - 1].from == 'agent')
             _byHash(t.args[w.hole - 1])
+          else if (w.kind == 'agents')
+            [
+              for (final h in _items(tryParseTerm(textOf(t.args[w.hole - 1])) ??
+                  t.args[w.hole - 1]))
+                _byHash(h)
+            ].join(', ')
+          else if (_kindText(w.kind, t.args[w.hole - 1]) case final x?)
+            x
           else
             show(t.args[w.hole - 1])
       ].join();
