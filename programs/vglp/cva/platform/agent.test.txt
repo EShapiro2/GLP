@@ -45,3 +45,24 @@ exported procedure test_late_yes(Vols).
 test_late_yes(Ws?) :- test_state(z, is_person, yes, [], [], S0), test_close(S0?, S1), test_read(approval(attempt(e(alice, 1, 1), by_hand(cart, z, alice), 1), yes), S1?, S2), test_vols(S2?, Ws).
 procedure test_vols(State?, Vols).
 test_vols(st(_, _, pr(Ws, _, _, _, _, _, _, _, _, _, _, _), _, _), Ws?).
+%% The person of alice is willing an act with bob, and the attempt e(bob, 1, 1) of an act that conflicts with it is in the record of alice.  Propose of her act is put up once that attempt has ended, also when the attempt e(bob, 2, 1) of such an act arrives before; and if her act is ready only when both are there, it waits for both.  Early is whether her act is ready before the second attempt arrives.  Each answer is what Propose waits for, after the first attempt, after the second, and after the end of the first.
+WaitsFor  ::= not_ready ; awaits(Rivals) ; goes.
+WaitsFors ::= [] ; [WaitsFor | WaitsFors].
+exported procedure test_later_rival(YesNo?, WaitsFors).
+test_later_rival(Early, [A?, B?, C?]) :- ground(Early?) |
+    test_willing(Early?, st(who(alice, is_person, yes), [rel(knows, [[bob]]), rel(undertook, [[p]])], pr([], [bob], [], [], 0, [], [], [], [], [], [], []), asks([], [], [], [], [], []), sched(0, [], 0, no, 1, [], [], [])), S0),
+    test_read(net(msg(alice, protocol(att(e(bob, 1, 1), by_post(alice, bob), 1)))), S0?, S1), test_turn(S1?, S2, A),
+    opposite(Early?, Late), test_willing(Late?, S2?, S3), test_read(net(msg(alice, protocol(att(e(bob, 2, 1), by_hand(cart, alice, bob), 1)))), S3?, S4), test_turn(S4?, S5, B),
+    test_read(net(msg(alice, protocol(abort(e(bob, 1, 1))))), S5?, S6), test_does(closes_abort(e(bob, 1, 1), by_post(alice, bob)), S6?, S7), test_turn(S7?, _, C).
+procedure test_willing(YesNo?, State?, State).
+test_willing(B, S, S1?) :- vol_of(by_post(bob, alice), I), willing_now(B?, I?, S?, S1).
+%% What Propose waits for in the turn of the agent goal after an input.
+procedure test_turn(State?, State, WaitsFor).
+test_turn(S, S3?, W?) :- at_reading(S?, S1, _), keeps_cands(S1?, S2), test_puts(S2?, S4, W), turn_of([], S4?, S3, _).
+procedure test_puts(State?, State, WaitsFor).
+test_puts(S, S?, W?) :- ground(S?) | put_up(S?, Os), test_waits(Os?, W).
+procedure test_waits(Owns?, WaitsFor).
+test_waits([], not_ready).
+test_waits([own(c_propose(_), waits_for(Rs))|_], awaits(Rs?)).
+test_waits([own(c_propose(_), proposes(_))|_], goes).
+test_waits([_|Os], W?) :- otherwise | test_waits(Os?, W).
