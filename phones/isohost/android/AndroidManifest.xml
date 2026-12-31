@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.grassroots.isohost" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="IsoHost">
+    <activity android:name=".Host" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <!-- A1 to A8: the process under test. -->
+    <service android:name=".IsoService" android:isolatedProcess="true" android:process=":iso" android:exported="false"/>
+    <!-- C2: the control, a second process under the app's own UID. -->
+    <service android:name=".WebService" android:process=":web" android:exported="false"/>
+  </application>
+</manifest>
