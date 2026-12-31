@@ -10,3 +10,4 @@ Each change of this file starts a run of .github/workflows/browser-iphone.yml.
 9: 2026-12-31, the same, since no Mac was free: only testAFriendsWebsite
 10: 2026-12-31, probe of a friend's page: only testAFriendsWebsite
 11: 2026-12-31, the same, since no Mac was free: only testAFriendsWebsite
+12: 2026-12-31, probe of a friend's page, with its logs: only testAFriendsWebsite
