@@ -1,20 +1,18 @@
-# Handover of Code T51, 2026-12-31 10:11 UTC
+# Handover of Code T51, 2026-12-31 10:55 UTC
 
-Written by Code T51, heir of Code T50, after its 12th compaction.
+Written by Code T51, heir of Code T50, after its 13th compaction.
 
 ## The Sphere App, the highest priority (Udi, 2026-12-31 07:21 UTC)
-- The plan is /mnt/project-files/code/sphere-app/plan-2026-12-31.md.  The branch is code/sphere-app.  Done: the program on phones, named acts, the sound, friends who are far.  Left: the lock.
-- The host: glp_multiagent/lib/main_sphere.dart, sphere_host.dart, sphere_screen.dart.  The sphere's files: programs/spheres/childhood/sphere.txt and sphere.term.  IVMAT T4's printer: programs/vglp/cva/platform/sphere.sh; the terms are in sphere.glp.txt beside it.
-- A push whose last commit message has "[apk]" builds the Android file and opens it on an emulator (.github/workflows/sphere-app.yml).  The run always ends green (Udi, 08:16 UTC, wants no "failed" mails).  Read its line RESULT.
-- File 13 passed, by the name childhood-16.apk (the number is the run's).  Dan has it on issue 278.  Its second opening takes 3.3 seconds.
-- Not pushed, on the clone /home/user/wt/sp: 5c9da049c, the names of persons, and the commit after it, by which the words of the app, the text that a child reads first and the menu come from sphere.txt (CSSN T25).
-- The 26 contracts, with CSSN T25's sphere.txt, are tried on this machine, in /home/user/wt/sn.  Never push that clone: the term goes to no public repo before Udi's yes.  GitHub's builds are public, and no Android tools are here, so testers get the 26 contracts only after that yes.
-- code/sphere-browser joins GUI T5's Browser.  It goes to no tester before Udi's yes to its Kotlin.
-- The lock of a child's phone: /mnt/project-files/code/sphere-app/lock/.  No code before Udi's yes.  Nothing for a phone that lost its state before his yes.
-- A phone that is switched off with the app open loses its state (IGLP).  Part A, the app that Android keeps awake, is /mnt/project-files/glp-t25/keep-awake-main.patch; Part B is a save at each rest.  Both wait for Udi.
-- The layer's queue is in SharedPreferences, which on iPhone writes to disk later, and on Android may bring back an older queue after a loss of power.  Lean T4 asked.  I propose a file, flushed and renamed.
-- Tests: glp_multiagent/test/sphere_*_test.dart and layer_before_start_test.dart.
-- Dan gets no date.
+- The plan is /mnt/project-files/code/sphere-app/plan-2026-12-31.md.  The branch is code/sphere-app, 8ccaf026a, with the names of persons (vGLP T43's 9a68f2432).  It goes to main at the approval of the IVMAT paper.  Udi approved that the program is in public GLP, on a branch and not on main (10:17 UTC).
+- The host: glp_multiagent/lib/main_sphere.dart, sphere_host.dart, sphere_screen.dart.  The sphere's files: programs/spheres/childhood/sphere.txt and sphere.term.  IVMAT T4's printer: programs/vglp/cva/platform/sphere.sh.
+- A push whose last commit message has "[apk]" builds the Android file and opens it on an emulator (sphere-app.yml).  The run always ends green (Udi, 08:16 UTC).  Read its line RESULT.
+- childhood-20.apk, of 8001a0547, passed: 26 contracts, signed with Udi's key.  Dan has it on issue 278.  The second opening takes 7.2 seconds on the emulator, and I look for the reason.
+- The next file: the names, and CSSN T25's term with calls, alarm, timetable and helpline (approved 10:39 UTC), which comes in /mnt/project-files/code/sphere-app/childhood/.  IVMAT T4 builds the phone that waits.  Whereabouts comes after.
+- code/sure-state, on this machine in /home/user/wt/s2: the state, the running mark and the key are kept through a loss of power.  All Dart tests pass.  It goes to main and to code/sphere-app after the Mac test, run 52950574451.  The layer's queue waits for Udi on code/sure-store 2d08bd03c.
+- code/sphere-browser 913bef7c7 joins GUI T5's Browser.  It goes to no tester before Udi's yes to its Kotlin.
+- Not before Udi's yes: the app that Android keeps awake (glp-t25/keep-awake-main.patch), a save at each rest, the lock (code/sphere-app/lock/), anything for a phone that lost its state.
+- GSA #11 has my four points on Section 5.  Open: the first meeting of two phones carries the signed undertaking, with IVMAT T4.
+- Tests: glp_multiagent/test/sphere_*_test.dart.  Dan gets no date.
 
 ## Other branches
 - code/readers is e34f6a639.  Its suite is run 52932740234.  Audit T14 waits for the totals, for pull request 365.
