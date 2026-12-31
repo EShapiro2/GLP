@@ -19,7 +19,8 @@ The rules.
 3. A citing sentence of a clause, `X:n[, Y:m and Z:k], REST.`, is an operation:
    REST is appended to the act sentences of each clause cited (those TARGETS
    names for the citing clause; else those headed by an act the citing
-   sentence's heading names, or the cited clause's title; all its act
+   sentence's heading names, or the cited clause's title, or the acts that the
+   Logic pragmas cite under that heading (gr/); all its act
    sentences when the heading names none of them), after `, ` and, on a
    sentence already restricted, after `, and `; the label of the clause gains
    NAME:k.  The citing clause does not appear; its sentences that cite nothing
@@ -79,7 +80,9 @@ OF = re.compile(r'^(?:an? (?:weakening|strengthening|augmentation|renaming|lift)
 # them, before any substitution.  Consulted before the headings are matched.
 # A decision of Calculus #2 of 2026-11-13: GO:4, `Officers. Appoint: GnW:2, only if
 # Bob is a participant; the decision names his role.`, restricts Make guardian alone.
-TARGETS = {('Organisation', 4): ['Make guardian']}
+# Basic Democratic Organ:5, `Admit, Remove: Guardians:2, only after ...`: to admit is to make a guardian, to remove to end one.
+TARGETS = {('Organisation', 4): ['Make guardian'], ('Basic Democratic Organ', 5): ['Make guardian', 'End guardian']}
+TARGETS.update({('Digital ' + n, k): v for (n, k), v in list(TARGETS.items())})
 
 FAILURES = []     # what --check fails on
 NOTES = []        # (contract, clause, what was done): where the rules did not decide
@@ -333,6 +336,23 @@ def renamings(name):
     return out
 
 
+def cited_acts(name, k, heads, refs):
+    """The acts of the clauses REFS that the Logic pragmas of clause name:k cite under the names HEADS: {'Ward acquaint'}
+    of 'Child acquaint: Guardians:3 Ward acquaint, only if ...' (CSSN T25, 2026-12-30: the text gives the clause alone)."""
+    p = os.path.join(GR or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'gr'), NM.file_of(name) + '.txt')
+    out = set()
+    if os.path.exists(p):
+        for l in open(p, encoding='utf-8'):
+            m = CLAUSE.match(l.rstrip('\n'))
+            if m and int(m.group(1)) == k:
+                for s in split_sentences(m.group(3)):
+                    h = HEAD.match(s)
+                    a = h and set(h.group(1).split(', ')) & set(heads or ()) and re.match(r'(%s) (%s)(?=[,.])' % (REF, ACT), s[h.end():])
+                    if a and a.group(1) in refs:
+                        out.add(a.group(a.lastindex))
+    return out
+
+
 def operations_line(name, line):
     """The line a first line 'NAME inherits from A and B.' stands for: the operations by which NAME is obtained from them,
     the first line of gr/NAME.txt, 'NAME unites A and B, and extends the union.' (Definition Inheritance; record item 71)."""
@@ -576,6 +596,9 @@ def restrict(name, k, mark, heads, title, refs, rest, exp, sub):
             hit = [s for s in acts if set(s.heads) & set(names)]
             if not hit and c.title and c.title.rstrip('.') in names:
                 hit = acts                    # the heading names the clause by its title
+            if not hit:                       # the Logic pragmas name the act
+                by = cited_acts(name, k, heads, refs)
+                hit = [s for s in acts if set(s.heads) & (by | set(sub(x) for x in by))]
             if not hit:
                 hit = acts
                 if heads and len(acts) > 1:
@@ -671,7 +694,7 @@ def expand(name, contracts, cache):
             if s not in exp.names:
                 exp.names.append(s)
         for cl in e.clauses:                  # a clause inherited by two paths appears once
-            if dep in c.first.supers:           # a subcontract has none of its supercontract's clauses (the Calculus, Definition Syntax)
+            if dep in c.first.supers:           # a subcontract has none of its supercontract's clauses (the Calculus, Definition Well-formed contract, C1)
                 continue
             same = [x for x in exp.clauses if x.origin == cl.origin]
             if not same:
