@@ -19,4 +19,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: command -v xcodegen || brew install xcodegen
       - name: Build and run
-        run: bash browser/iphone/test.sh
+        run: bash browser/iphone/test.sh | tee result.txt
+      # The page of the run shows this line.  The green mark of the run says nothing.
+      - if: always()
+        run: if grep -qx PASSED result.txt; then echo "::notice title=PASSED::The tests pass."; else echo "::error title=FAILED::The tests do not pass."; fi

@@ -59,6 +59,9 @@ jobs:
       - name: What the tests found
         if: always()
         run: python3 -I tests/report.py | tee result.txt
+      # The page of the run shows this line.  The green mark of the run says nothing.
+      - if: always()
+        run: if grep -qx PASSED result.txt; then echo "::notice title=PASSED::The tests pass on ${{ matrix.api }}."; else echo "::error title=FAILED::The tests do not pass on ${{ matrix.api }}."; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -7,6 +7,11 @@ cd "$(dirname "$0")"
 out=/tmp/browser-iphone; rm -rf "$out"; mkdir -p "$out"
 fail() { echo FAILED; echo "$1"; tail -40 "$out"/*.log; exit 0; }
 
+# A run whose line in run.txt has "only testX" makes that test alone.
+one=$(tail -1 run.txt | sed -n 's/.*only \(test[A-Za-z]*\).*/\1/p')
+rm -f ~/Library/Logs/DiagnosticReports/BrowserPage*
+probe=$(tail -1 run.txt | grep probe); [ -z "$probe" ] || python3 probe.py || fail "no probe"
+
 # An authority and a certificate, made afresh and kept nowhere.
 t=$(mktemp -d)
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout "$t/ca.key" -out "$t/ca.pem" -subj "/CN=Grassroots Browser test" \
@@ -44,11 +49,15 @@ xcrun simctl install "$id" "$app" > "$out/install.log" 2>&1 || {
    for i in $(find out/dd/Build/Intermediates.noindex -path "*BrowserPage*" -name "Page*constvalues*"); do cat "$i"; done) >> "$out/install.log" 2>&1
   rm -f "$out/build.log"; echo FAILED; sed 's/^/install: /' "$out/install.log"; exit 0; }
 curl -s --cacert "$t/ca.pem" https://hers.test/page | grep -q hers.test || fail "no web"
-xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd test-without-building > "$out/test.log" 2>&1
+xcodebuild -project Browser.xcodeproj -scheme BrowserHost -destination "id=$id" -derivedDataPath out/dd ${one:+-only-testing:BrowserUITests/BrowserTests/$one} test-without-building > "$out/test.log" 2>&1
 code=$?
 if [ $code = 0 ] && ! grep -q "^NO" "$out/results.txt"; then echo PASSED; else echo FAILED; fi
 cat "$out/device.txt" "$out/results.txt"
 grep -E "^Test Case.*(passed|failed)|error:" "$out/test.log" | cut -c1-300
+# Where the Browser broke, if it did.
+for f in $(ls ~/Library/Logs/DiagnosticReports/BrowserPage*.ips 2>/dev/null | head -2); do python3 crash.py "$f"; done
+[ -z "$probe" ] || xcrun simctl spawn "$id" log show --last 5m --style compact --info --predicate '(process == "BrowserPage" OR process CONTAINS "WebContent" OR eventMessage CONTAINS "browserhost.browser" OR eventMessage CONTAINS "BrowserPage") AND NOT subsystem CONTAINS "xctest"' 2>&1 |
+  cut -c12-420 | head -1500 | sed 's/^/log: /'
 for f in "$out"/*.png; do
   sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1
   echo "picture out/$(basename "${f%.png}").jpg $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
