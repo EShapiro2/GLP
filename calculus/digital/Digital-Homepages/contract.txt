@@ -1,0 +1,2 @@
+Digital Homepages
+Digital Homepages inherits Homepages, and is a subcontract of Digital Friendship.

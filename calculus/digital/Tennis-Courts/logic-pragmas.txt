@@ -3,7 +3,7 @@ Tennis Courts inherits from Digital Booking and Partners.
 The activity is tennis, the place is a *club*, an organisation that has a fixed number of courts, and the time is a slot.
 A booking is of the one who books and of a *partner*, and counts among the outstanding bookings of each.
 Alice and Carol are persons, Orga an organisation, Res a resource, Slot a slot.
-1. ■ Book: Digital Booking:1, only if Alice knows Carol, Carol is a participant of Orga, Orga has Carol as a participant, Orga sees that Carol has fewer outstanding bookings than the bound and Orga does not have Slot of Res partnered by any, with the consent of Carol, and then Orga has Slot of Res partnered by Carol and Carol has a booking of Slot of Res in Orga.
+1. ■ Book: Digital Booking:1 Book, only if Alice knows Carol, Carol is a participant of Orga, Orga has Carol as a participant, Orga sees that Carol has fewer outstanding bookings than the bound and Orga does not have Slot of Res partnered by any, with the consent of Carol, and then Orga has Slot of Res partnered by Carol and Carol has a booking of Slot of Res in Orga.
 2. ■ Cancel: Digital Booking:2. Cancel partner: Carol withdraws from Slot of Res in Orga, provided Orga does not have Slot of Res booked by any.
 3. ■ Withdraw as partner: Carol may withdraw from Slot of Res in Orga.
 4. ■ Partner: Alice and Carol may jointly partner Slot of Res in Orga, provided Alice has a booking of Slot of Res in Orga, Orga has Slot of Res booked by Alice, Orga does not have Slot of Res partnered by any, Alice knows Carol, Carol is a participant of Orga, Orga has Carol as a participant and Orga sees that Carol has fewer outstanding bookings than the bound.

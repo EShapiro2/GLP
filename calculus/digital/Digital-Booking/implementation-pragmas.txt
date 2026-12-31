@@ -1,0 +1,5 @@
+Digital Booking
+Implementation pragmas.
+Book: Orga holds Slot of Res passed once the clock of its machine is after the end of Slot.
+Book: a booking is outstanding while Orga does not hold its slot passed.
+Kept by the phone: z holds s of r passed.
