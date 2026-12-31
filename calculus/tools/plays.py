@@ -224,7 +224,20 @@ def main():
     ok = got == ['not expired(Dave,Link)']
     bad += not ok
     print('Rendezvous: Use link: an expired link: %s' % ('refused' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
-    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1 + len(WARDS) + 1, bad))
+    # an organisation finds that a slot has passed, once, and only one that is booked (Booking:1)
+    BOOKED = ORGA + MEMBER + [('Book', {'Alice': 'Bob'})]
+    for what, steps, want in (('a booked slot', BOOKED, []),
+                              ('a slot that is not booked', ORGA + MEMBER, ['slot_booked(Orga,Res,Slot,_)']),
+                              ('a slot that it holds passed', BOOKED + [('Slot passed', {})], ['not slot_passed(Orga,Res,Slot)'])):
+        p = Play('Digital Booking')
+        setting(p)
+        for s in steps:
+            p.take(*s)
+        got = p.fails(p.act('Slot passed'), {})
+        ok = got == want
+        bad += not ok
+        print('Digital Booking: Slot passed: %s: %s' % (what, 'FAULT: ' + (', '.join(got) or 'ready') if not ok else 'refused' if want else 'taken'))
+    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1 + len(WARDS) + 1 + 3, bad))
     return 1 if bad else 0
 
 

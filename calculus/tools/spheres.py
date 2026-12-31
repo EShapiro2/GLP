@@ -781,6 +781,7 @@ RULES_DIG = [
     ('Tennis Courts', 'logic-pragmas.txt', 'Club an organisation, Court a resource, Slot a slot.', 'Orga an organisation, Res a resource, Slot a slot.'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Slot of Court', 'Slot of Res'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Club', 'Orga'),
+    ('Tennis Courts', 'logic-pragmas.txt', '1. ■ Book: Booking:1, only if', '1. ■ Book: Booking:1 Book, only if'),     # Booking:1 has Slot passed too (Calculus T33, 2026-12-31)
     # file 122 of the Calculus, for Udi's yes
     ('Anonymous Matching', 'contract.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
     ('Anonymous Matching', 'logic-pragmas.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
@@ -1226,6 +1227,10 @@ IMP_RULES = {
     'Carpool': [(None, 'Given by the app: Post of Post, by new_commute from <rendezvous server> <route> <times> <drive, ride or either>.')],
     'Home Exchange': [(None, 'Given by the app: Post of Post, by new_home from <rendezvous server> <your home> <when it is free> <where you seek one> <when you seek one>.')],
     'Partners': [(None, 'Given by the app: Post of Post, by new_plan from <rendezvous server> <activity> <place> <time> <who you are> <whom you seek>.')],
+    # an organisation has no current time: its machine finds that a slot has passed, as Expire of Rendezvous:3 (vGLP T43, 2026-12-31 08:37 UTC; Calculus T33)
+    'Digital Booking': [(None, 'Book: Orga holds Slot of Res passed once the clock of its machine is after the end of Slot.'),
+                        (None, 'Book: a booking is outstanding while Orga does not hold its slot passed.'),
+                        (None, 'Kept by the phone: z holds s of r passed.')],
     'Tennis Courts': [(None, 'Given by the app: Post of Post, by new_tennis_plan from <rendezvous server> <club> <slot> <who you are> <whom you seek>.')],
     'Rehearsal Rooms': [(None, 'Given by the app: Post of Post, by new_music_plan from <rendezvous server> <studio> <slot> <who you are> <whom you seek>.')],
     'Promoted Community Market': [(None, 'Given by the app: Post of Post offer, by new_offer from <rendezvous server> <good> <words to find it by> <delivery> <price> <deposit> <fee> <cancellation>.'),
