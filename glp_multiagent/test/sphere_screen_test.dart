@@ -164,6 +164,9 @@ void main() {
     v.handle(fixtureTerm("me(b, is_operated)"));
     v.handle(_with(0, ['3f9a61c2' * 8], const []));
     await _pump(t, v);
+    // What the holder reads first (sphere.txt, Before) is a page of its own.
+    await t.tap(find.byKey(const Key('next')));
+    await t.pump();
     expect(find.text('b27c 08e5'), findsOneWidget);
     expect(find.text('child'), findsOneWidget);
     expect(find.byKey(const Key('undertake')), findsNothing);
