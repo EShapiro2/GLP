@@ -1,0 +1,1 @@
+scene([actor(alice,is_person,[clock(1),undertakes_it,press('Lend',[],[cup,5]),press('Lend',[],[pan,5]),press('Lend',[],[pot,9]),has_atom(loan,[pot,9]),clock(5),lacks_atom(over,[cup]),note('no loan is over at the minute 5'),clock(6),has_atom(over,[cup]),has_atom(over,[pan]),lacks_atom(over,[pot]),clock(7),clock(12),has_atom(over,[pot])])]).

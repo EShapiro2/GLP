@@ -31,7 +31,7 @@ sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?), groun
     phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, _), names_places(D0?, [], Ds, X5), talks_out(O2?, O3), merge(O1?, O3?, O4), merge(O4?, O9?, P1), to_peers(P1?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, Out), send_to_net(Out?),
     declare(reachable(Rc)), declare(public_address(Pa)), far_reach(Rc?, F2), far_address(Pa?, F3), merge(F1?, F2?, F4), merge(F3?, F5?, F6), merge(F4?, F6?, F7),
     far(Me?, Ss?, [], [], [], F7?, O9, O8),
-    deeds_shown(Ds?, Kd?, L2, F5), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
+    deeds_shown(Ds?, Kd?, L2, F5), merge(L1?, L2?, L3), tells_person(L3?, last(me(Me?, Kd?), [], closed, [], [], [web_pages([])], []), Us), send_to_user([me(Me?, Kd?)|Us?]).
 %% The networking layer has a session with each rendezvous server.
 procedure declares_services(List(Service_of)?).
 declares_services([]).
@@ -271,14 +271,15 @@ talks_out([msg(Q, W)|Ns], [msg(Q?, agent(W?))|Ms?]) :- string(Q?) | talks_out(Ns
 Keys_s       ::= [] ; [Key | Keys_s].
 procedure to_peers(Stream(NetMsg(Talk))?, Keys_s?, Stream(NetMsg(Talk))).
 to_peers([], _, []).
-to_peers([msg(Q, T)|Ms], Ks, [msg(Q?, T?)|Ns?]) :- ground(Q?), ground(Ks?) | peer_there(Ks?, Q?, A), peer_with(A?, Q?, Ks?, K1), to_peers(Ms?, K1?, Ns).
+to_peers([msg(Q, T)|Ms], Ks, Ns?) :- ground(Q?), ground(Ks?) | peer_there(Ks?, Q?, A), peer_first(A?, msg(Q?, T?), Ms?, Ks?, Ns).
+%% The message goes out only after the program has declared the key.
+procedure peer_first(YesNo?, NetMsg(Talk)?, Stream(NetMsg(Talk))?, Keys_s?, Stream(NetMsg(Talk))).
+peer_first(yes, M, Ms, Ks, [M?|Ns?]) :- to_peers(Ms?, Ks?, Ns).
+peer_first(no, msg(Q, T), Ms, Ks, Ns?) :- ground(Q?) | declare(peer(Q?)), peer_first(yes, msg(Q?, T?), Ms?, [Q?|Ks?], Ns).
 procedure peer_there(Keys_s?, Key?, YesNo).
 peer_there([], _, no).
 peer_there([K|_], Q, yes) :- K? =?= Q? | true.
 peer_there([_|Ks], Q, A?) :- otherwise | peer_there(Ks?, Q?, A).
-procedure peer_with(YesNo?, Key?, Keys_s?, Keys_s).
-peer_with(yes, _, Ks, Ks?).
-peer_with(no, Q, Ks, [Q?|Ks?]) :- ground(Q?) | declare(peer(Q?)).
 
 %% --- A phone that is far -----------------------------------------------------
 %% GSA, Section 4.2, "Reconnection", and GNA, Section 6, for the phones of a sphere.  The agent permits each agent that its state names to ask a rendezvous server for its address: the term permission(Me, Q, Rv, A, N), signed, N the time.  It withdraws the permission when its state names the agent no more.  When the layer loses an agent, or the phone has a new address, it gives the server each permission of an agent that its state names and that it has no session with, since the server then has its address; the server gives each of the two the address of the other, and each opens a path to it.
@@ -394,6 +395,7 @@ deeds_shown([approves(_, _)|Ds], Kd, Ls?, Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([asks_to_undertake(_)|Ds], Kd, Ls?, Fs?) :- Kd? =?\= is_person | deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([asks_to_undertake(Ts)|Ds], is_person, [tell(asks_to_undertake(Ts?))|Ls?], Fs?) :- deeds_shown(Ds?, is_person, Ls, Fs).
 deeds_shown([look(S, W)|Ds], Kd, [tell(look(S?, W?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([web_pages(Vs)|Ds], Kd, [tell(web_pages(Vs?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([sounds(K)|Ds], Kd, [tell(sounds(K?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([name_taken(N)|Ds], Kd, [tell(name_taken(N?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([no_value(N, X)|Ds], Kd, [tell(no_value(N?, X?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
@@ -408,21 +410,22 @@ keys_of([A|As], [A?|Ks?]) :- string(A?) | keys_of(As?, Ks).
 keys_of([_|As], Ks?) :- otherwise | keys_of(As?, Ks).
 %% last(Me, Look, Place, Chosen, Texts, Screen): what is told again when the screen is empty.  The texts are told again until the person has undertaken the contract.
 Tolds        ::= [] ; [Told | Tolds].
-Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds).
+Last         ::= last(Told, Tolds, Place_is, Tolds, Tolds, Tolds, Tolds).
 procedure tells_person(Stream(Telling)?, Last?, Stream(Told)).
 tells_person([], _, []).
 tells_person([again|Ls], L, Us?) :- ground(L?) | told_again(L?, U1?, Us), tells_person(Ls?, L?, U1).
 tells_person([tell(T)|Ls], L, [T?|Us?]) :- ground(T?) | told_last(T?, L?, L1), tells_person(Ls?, L1?, Us).
 procedure told_last(Told?, Last?, Last).
-told_last(look(S, W), last(M, _, P, C, X, Sc), last(M?, [look(S?, W?)], P?, C?, X?, Sc?)).
-told_last(place(P), last(M, K, _, C, X, Sc), last(M?, K?, P?, C?, X?, Sc?)).
-told_last(chose(Q), last(M, K, P, _, X, Sc), last(M?, K?, P?, [chose(Q?)], X?, Sc?)).
-told_last(asks_to_undertake(Ts), last(M, K, P, C, _, Sc), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], Sc?)).
-told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, _), last(M?, K?, P?, C?, [], [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
-told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, _), last(M?, K?, P?, C?, X?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
+told_last(look(S, V), last(M, _, P, C, X, W, Sc), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?)).
+told_last(place(P), last(M, K, _, C, X, W, Sc), last(M?, K?, P?, C?, X?, W?, Sc?)).
+told_last(chose(Q), last(M, K, P, _, X, W, Sc), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?)).
+told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?)).
+told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, W, _), last(M?, K?, P?, C?, [], W?, [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
+told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, W, _), last(M?, K?, P?, C?, X?, W?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))])).
+told_last(web_pages(Vs), last(M, K, P, C, X, _, Sc), last(M?, K?, P?, C?, X?, [web_pages(Vs?)], Sc?)).
 told_last(_, L, L?) :- otherwise | true.
 procedure told_again(Last?, Stream(Told)?, Stream(Told)).
-told_again(last(M, K, P, C, X, Sc), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(Sc?, Us?, U4).
+told_again(last(M, K, P, C, X, W, Sc), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(W?, U5?, U4), tolds_before(Sc?, Us?, U5).
 procedure tolds_before(Tolds?, Stream(Told)?, Stream(Told)).
 tolds_before([], Us, Us?).
 tolds_before([T|Ts], Us, [T?|Vs?]) :- tolds_before(Ts?, Us?, Vs).
