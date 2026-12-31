@@ -13,13 +13,6 @@ class Sites(names: Collection<String>) : Gate {
     /** Whether [address], as the web view writes it, is a page of one of the sites. */
     override fun allows(address: String) = address.startsWith("https://") && hostOf(address) in this
 
-    /** The rule of each page: its frames and its forms are of these sites too. */
-    fun rule(): String {
-        val pages = names.joinToString(" ") { "https://$it:*" }
-        val frames = "$pages data: blob:".trim()
-        return "frame-src $frames; object-src $frames; form-action ${pages.ifEmpty { "'none'" }}"
-    }
-
     companion object {
         val none = Sites(emptyList())
 

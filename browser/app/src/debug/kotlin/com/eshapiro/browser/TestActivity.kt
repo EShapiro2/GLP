@@ -20,7 +20,6 @@ class TestActivity : Activity(), PageView.Events {
 
     fun give(now: Sites) {
         sites = now
-        page.hold(now.rule())
     }
 
     override fun onDestroy() {

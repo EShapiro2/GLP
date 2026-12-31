@@ -35,14 +35,4 @@ class SitesTest {
         }
         assertFalse(Sites.none.allows("https://hers.test/"))
     }
-
-    @Test fun theRuleOfAPage() {
-        assertEquals(
-            "frame-src https://hers.test:* https://second.test:* data: blob:; " +
-                "object-src https://hers.test:* https://second.test:* data: blob:; " +
-                "form-action https://hers.test:* https://second.test:*",
-            sites.rule(),
-        )
-        assertEquals("frame-src data: blob:; object-src data: blob:; form-action 'none'", Sites.none.rule())
-    }
 }

@@ -50,10 +50,24 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
 
     private var script: ScriptHandler? = null
 
+    /**
+     * Whether a frame and a form of a page are held to the page's own site.  The
+     * engine reports a redirect inside a frame, and one of a posted form, to no app,
+     * so the App cannot be asked.  The App of a child sets it.
+     */
     @Volatile
-    private var rule: String? = null
+    var strict = true
+        set(value) {
+            field = value
+            script?.remove()
+            script = if (value && holdsRule) {
+                WebViewCompat.addDocumentStartJavaScript(this, RULE, setOf("*"))
+            } else {
+                null
+            }
+        }
 
-    /** Whether the engine holds a rule.  If not, a page with a rule shows no frame. */
+    /** Whether the engine holds a rule.  If not, a strict page shows no frame. */
     private val holdsRule = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
     init {
@@ -76,21 +90,10 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             textClassifier = TextClassifier.NO_OP
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
+        strict = true
         webViewClient = Client()
         webChromeClient = Chrome()
         // With no download listener, a file that is no page is not loaded.
-    }
-
-    /**
-     * Each page that loads after this has the Content Security Policy [rule], or none.
-     * The App gives it.  The engine holds it also for a redirect inside a frame, which
-     * the engine reports to no app.
-     */
-    fun hold(rule: String?) {
-        this.rule = rule
-        if (!holdsRule) return
-        script?.remove()
-        script = rule?.let { WebViewCompat.addDocumentStartJavaScript(this, scriptOf(it), setOf("*")) }
     }
 
     private fun may(address: String) =
@@ -116,7 +119,7 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
             val accept = request.requestHeaders.entries.firstOrNull { it.key.equals("Accept", true) }?.value
             if (!main && accept?.contains("text/html") != true) return null
             val url = request.url.toString()
-            if ((main || holdsRule || rule == null) && may(url)) return null
+            if ((main || holdsRule || !strict) && may(url)) return null
             if (main) post { events.refused(url) }
             return WebResourceResponse(
                 "text/html", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)),
@@ -156,13 +159,13 @@ class PageView(context: Context, private val gate: Gate, private val events: Eve
     }
 
     companion object {
-        /** Puts [rule] in the page before the page loads. */
-        private fun scriptOf(rule: String) = """(function () {
+        /** Puts the rule in a page, as a Content Security Policy, before the page loads. */
+        private const val RULE = """(function () {
   var html = 'http://www.w3.org/1999/xhtml', root = document.documentElement;
   if (!root) return;
   var head = document.createElementNS(html, 'head'), meta = document.createElementNS(html, 'meta');
   meta.setAttribute('http-equiv', 'Content-Security-Policy');
-  meta.setAttribute('content', ${org.json.JSONObject.quote(rule)});
+  meta.setAttribute('content', "frame-src 'self' data: blob:; object-src 'self' data: blob:; form-action 'self'");
   head.appendChild(meta);
   root.insertBefore(head, root.firstChild);
   root.removeChild(head);

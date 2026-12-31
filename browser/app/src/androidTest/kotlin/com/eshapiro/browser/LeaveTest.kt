@@ -196,34 +196,32 @@ class LeaveTest {
             tap()
             assertTrue(wait(5_000) { "shown second.test" in events() })
         }
-        show("<form method=post action='https://second.test/form'><button $big>x</button></form>") {
+        show("<form method=post action='/form'><button $big>x</button></form>") {
             tap()
-            assertTrue(wait(5_000) { "POST second.test/form" in Web.requests })
+            assertTrue(wait(5_000) { "POST hers.test/form" in Web.requests })
         }
     }
 
-    @Test fun herSitesOpenInFramesAndPartsLoadFromAnySite() {
+    @Test fun aFrameOfThePagesSiteOpensAndPartsLoadFromAnySite() {
         val dot = android.util.Base64.decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", 0)
         Web.pages["other.test/dot.gif"] = MockResponse().setHeader("Content-Type", "image/gif").setBody(Buffer().write(dot))
         Web.pages["other.test/part.js"] = MockResponse().setHeader("Content-Type", "text/javascript").setBody("window.part=1")
-        show("<iframe src='https://second.test/f'></iframe><img src='https://other.test/dot.gif'><script src='https://other.test/part.js'></script>") {
-            assertTrue(wait(5_000) { "GET second.test/f" in Web.requests })
+        show("<iframe src='/f'></iframe><img src='https://other.test/dot.gif'><script src='https://other.test/part.js'></script>") {
+            assertTrue(wait(5_000) { "GET hers.test/f" in Web.requests })
             assertTrue("the picture", wait(5_000) { js("document.images[0].naturalWidth") == "1" })
             assertEquals("the script", "1", js("window.part"))
         }
     }
 
     @Test fun aSiteThatIsRemovedIsClosedToThePage() {
-        show("<iframe src='https://second.test/f'></iframe><script>function go(){location='https://second.test/a'}</script>") {
-            assertTrue(wait(5_000) { "GET second.test/f" in Web.requests })
-            onActivity { it.give(Sites(listOf("hers.test"))) }
+        show("<script>function go(){location='https://second.test/a'}</script>") {
             js("go()")
-            assertTrue(wait(5_000) { "refused second.test" in events() })
+            assertTrue(wait(5_000) { "shown second.test" in events() })
+            onActivity { it.give(Sites(listOf("hers.test"))) }
             Web.requests.clear()
             onActivity { it.page.reload() }
-            assertTrue(wait(5_000) { Web.at("hers.test").isNotEmpty() })
-            SystemClock.sleep(1_500)
-            assertEquals(emptyList<String>(), Web.at("second.test"))
+            assertTrue(wait(5_000) { "refused second.test" in events() })
+            assertEquals(emptyList<String>(), Web.requests.toList())
         }
         Web.requests.clear()
         ActivityScenario.launch(TestActivity::class.java).use {
