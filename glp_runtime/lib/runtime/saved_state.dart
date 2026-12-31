@@ -124,47 +124,95 @@ const int _kPointer = 1;
 const int _kWriter = 2;
 const int _kTerm = 3;
 
-/// Bytes written in sequence.
+/// Bytes written in sequence, into one buffer that doubles when it is full.
+/// Until 2026-12-31 they went into a [BytesBuilder] that does not copy, which
+/// makes a list for each byte added: it took most of the time of a save.
 class _Out {
-  final BytesBuilder _b = BytesBuilder(copy: false);
+  Uint8List _b = Uint8List(256);
+  int _n = 0;
 
-  void u8(int v) => _b.addByte(v & 0xFF);
+  void _room(int more) {
+    final needed = _n + more;
+    if (needed <= _b.length) return;
+    var size = _b.length * 2;
+    while (size < needed) {
+      size *= 2;
+    }
+    _b = Uint8List(size)..setRange(0, _n, _b);
+  }
+
+  void u8(int v) {
+    if (_n == _b.length) _room(1);
+    _b[_n++] = v;
+  }
 
   /// Unsigned LEB128.
   void uint(int v) {
     if (v < 0) throw ArgumentError('uint of a negative number: $v');
+    _room(9);
     while (v >= 0x80) {
-      _b.addByte((v & 0x7F) | 0x80);
+      _b[_n++] = (v & 0x7F) | 0x80;
       v >>= 7;
     }
-    _b.addByte(v);
+    _b[_n++] = v;
   }
 
   /// Zigzag LEB128, of every 64-bit integer: the zigzag of an integer of
   /// magnitude 2^62 or more has its top bit set, so its seven-bit groups are
   /// taken with the unsigned shift.
   void sint(int v) {
+    _room(10);
     var z = (v << 1) ^ (v >> 63);
     while ((z & ~0x7F) != 0) {
-      _b.addByte((z & 0x7F) | 0x80);
+      _b[_n++] = (z & 0x7F) | 0x80;
       z >>>= 7;
     }
-    _b.addByte(z);
+    _b[_n++] = z;
   }
 
   void f64(double v) {
-    final d = ByteData(8)..setFloat64(0, v, Endian.little);
-    _b.add(d.buffer.asUint8List());
+    _room(8);
+    ByteData.sublistView(_b).setFloat64(_n, v, Endian.little);
+    _n += 8;
   }
 
   void bytes(List<int> raw) {
     uint(raw.length);
-    _b.add(raw);
+    _room(raw.length);
+    _b.setRange(_n, _n + raw.length, raw);
+    _n += raw.length;
   }
 
-  void str(String s) => bytes(utf8.encode(s));
+  /// The UTF-8 bytes of [s], preceded by their number.
+  void str(String s) {
+    final n = s.length;
+    if (n < 0x80) {
+      // Characters of one byte each, the most common case, are written at
+      // once; the number of bytes is one byte.
+      _room(n + 1);
+      final at = _n + 1;
+      var i = 0;
+      while (i < n) {
+        final c = s.codeUnitAt(i);
+        if (c >= 0x80) break;
+        _b[at + i++] = c;
+      }
+      if (i == n) {
+        _b[_n] = n;
+        _n = at + n;
+        return;
+      }
+    }
+    bytes(utf8.encode(s));
+  }
 
-  Uint8List take() => _b.takeBytes();
+  /// The bytes written; the buffer is given away, and this is empty.
+  Uint8List take() {
+    final out = Uint8List.sublistView(_b, 0, _n);
+    _b = Uint8List(256);
+    _n = 0;
+    return out;
+  }
 }
 
 /// Takes what is written and keeps none of it: the output of a scan, which
@@ -518,14 +566,17 @@ class StateWriter {
     out.str(agentName);
     out.bytes(agentKey);
 
-    // Module constants: the agent's own program by reference, any other by
-    // its artefact's bytes and name.
+    // Module constants: the agent's own program by its compiled identity, any
+    // other by its artefact's bytes and name.  Until 2026-12-31 the agent's own
+    // was written whole, though the store keeps it apart from the state: for
+    // the Childhood app 500 of 590 KB, whose encoding took nearly all the time
+    // of a save.
     final modules = _modules.keys.toList();
     out.uint(modules.length);
     for (final m in modules) {
       if (identical(m, appModule)) {
-        out.u8(1);
-        out.bytes(_artefactBytes(m));
+        out.u8(2);
+        out.bytes((m.artefact as Artefact).compiledIdentity);
       } else {
         if (m.hasDeclaredTypes || m.directory != null) {
           throw StateError('module ${m.name} was compiled by the engine and is '
@@ -627,18 +678,22 @@ class StateReader {
     final moduleCount = _in.uint();
     _modules = [];
     for (var i = 0; i < moduleCount; i++) {
-      final isApp = _in.u8() == 1;
+      // 0: a module; 2: the agent's own program, by its compiled identity; 1:
+      // that program whole, as it was written until 2026-12-31 ([finish]).
+      final kind = _in.u8();
+      if (kind > 2) {
+        throw SavedStateFormatException('a module constant of kind $kind');
+      }
       final bytes = _in.bytes();
-      if (isApp) {
+      if (kind != 0) {
         if (appModule == null) {
           throw StateError('the saved state holds the agent\'s program as a '
               'value, and the restarted engine has none');
         }
         if (!_equal(
-            Artefact.compiledIdentityOf(bytes),
+            kind == 2 ? bytes : Artefact.compiledIdentityOf(bytes),
             savedAppModule ??
-                Artefact.compiledIdentityOf(
-                    (appModule.artefact as Artefact).toBytes()))) {
+                (appModule.artefact as Artefact).compiledIdentity)) {
           throw StateError('the saved state holds another compilation of the '
               'agent\'s program than the restarted engine compiled');
         }
