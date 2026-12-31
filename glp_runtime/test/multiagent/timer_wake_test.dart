@@ -47,7 +47,7 @@ import 'boot_program.dart';
 /// milliseconds by wait/1 and then tells its person line: no message, no
 /// peer and no act of the person reach it.
 String _waits(List<(int, String)> waits) => '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- ${[for (final (ms, line) in waits) 'after($ms, $line)'].join(', ')}.
 
 procedure after(Integer?, Constant?).
@@ -162,7 +162,7 @@ void main() {
     String program(int ms) => programs.putIfAbsent(ms, () {
           final path = '${dir.path}/rearm_$ms.glp';
           File(path).writeAsStringSync('''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- now(T), arm(T?).
 
 procedure arm(Integer?).

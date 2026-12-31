@@ -146,7 +146,9 @@ class VarRef implements Term {
 /// - Append with stream_append(Ref, Value, NewEnd) - O(1) operation
 /// - Close with mutual_ref_close(Ref) to terminate stream with []
 ///
-/// SRSW: MutualRefTerm is treated as ground (can be read multiple times)
+/// A mutual reference is not ground: "it holds the writer of a stream tail".
+/// A reader of type MutualRef(X) may occur more than once (TGLP,
+/// typed-constant-readers.tex).
 ///
 /// _currentWriterAddr holds the heap address of the current unbound tail writer.
 class MutualRefTerm implements Term {

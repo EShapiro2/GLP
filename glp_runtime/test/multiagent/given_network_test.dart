@@ -44,17 +44,17 @@ GnIn  ::= call(Key) ; answer.
 GnOut ::= answered(Constant) ; called(Key).
 GnMsg ::= ask(Constant?).
 
-exported procedure agent(Channel(Stream(GnIn), Stream(GnOut))?, Channel(Stream(NetMsg(GnMsg)), Stream(NetMsg(GnMsg)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
+exported procedure agent(Channel(Stream(GnIn), Stream(GnOut))?, Channel(Stream(NetIn(GnMsg)), Stream(NetMsg(GnMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
 
-procedure start(Stream(GnIn)?, Stream(NetMsg(GnMsg))?).
-start([call(Callee) | _], _) :- ground(Callee?) |
-    send_to_net([msg(Callee?, ask(Answer))]),
+procedure start(Stream(GnIn)?, Stream(NetIn(GnMsg))?, Stream(NetMsg(GnMsg))).
+start([call(Callee) | _], _, [msg(Callee?, ask(Answer))]) :- ground(Callee?) |
     answered(Answer?).
-start([answer | _], [msg(Me, ask(A?)) | _]) :-
+start([answer | In], [pending_link(_, _) | N], Out?) :- start([answer | In?], N?, Out).
+start([answer | _], [msg(Me, ask(A?)) | _], []) :-
     send_to_user([called(Me?)]),
     answer(A).
-start([], _).
+start([], _, []).
 
 procedure answered(Constant?).
 answered(forty_two) :- send_to_user([answered(forty_two)]).
@@ -67,14 +67,14 @@ answer(forty_two).
 /// readable name, which over a network stands for no key (IGLP 670d36a,
 /// Remark "Agent Names").
 const String _symbolic = r'''
-exported procedure agent(Channel(Stream(Key), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
-agent(ch([P | _], []), ch(_, [])) :- send_to_net([msg(P?, ping)]).
+exported procedure agent(Channel(Stream(Key), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch([P | _], []), ch(_, [msg(P?, ping)])).
 agent(ch([], []), ch(_, [])).
 ''';
 
 /// An agent that declares a place and tells its person when it is entered.
 const String _placer = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- declare(place(home, 50, E)), watch(E?).
 
 procedure watch(Stream(PlaceEvent)?).
@@ -86,7 +86,7 @@ watch([]).
 /// tells its person each presence (GLP-Spec 210cee1, "Networking seam":
 /// nearby(U, S), Presence ::= seen(Key) ; gone(Key)).
 const String _watcher = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- declare(nearby(pan, S)), watch(S?).
 
 procedure watch(Stream(Presence)?).
@@ -100,7 +100,7 @@ watch([]) :- send_to_user([closed]).
 /// appendix-guards, "Networking seam"; IGLP 0c77e47, Definition "Seam
 /// Predicates").  PEER and SERVER are replaced by keys.
 const String _declarer = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :-
     declare(peer("PEER")), declare(address("PEER", "192.0.2.1:4000")),
     declare(rendezvous("SERVER", "192.0.2.2:4000")),
@@ -117,7 +117,7 @@ watch([]).
 /// 7a3a34b, Definition "Seam Predicates": reachable(S), Reach ::=
 /// connected(Key) ; lost(Key)).
 const String _reacher = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- go(In?).
 
 procedure go(Stream(Constant)?).
@@ -134,7 +134,7 @@ watch([]) :- send_to_user([closed]).
 const String _peerReacher = r'''
 RcIn ::= watch ; peer(Key) ; retired(Key).
 
-exported procedure agent(Channel(Stream(RcIn), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(RcIn), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- go(In?).
 
 procedure go(Stream(RcIn)?).
@@ -162,16 +162,15 @@ FaIn ::= do(FaLayer, Key).
 FaOut ::= done(FaLayer).
 FaMsg ::= hello.
 
-exported procedure agent(Channel(Stream(FaIn), Stream(FaOut))?, Channel(Stream(NetMsg(FaMsg)), Stream(NetMsg(FaMsg)))?).
-agent(ch(In, []), ch(_, [])) :- acts(In?).
+exported procedure agent(Channel(Stream(FaIn), Stream(FaOut))?, Channel(Stream(NetIn(FaMsg)), Stream(NetMsg(FaMsg)))?).
+agent(ch(In, []), ch(_, Out?)) :- acts(In?, Out).
 
-procedure acts(Stream(FaIn)?).
-acts([do(L, K) | In]) :- ground(L?), ground(K?) |
+procedure acts(Stream(FaIn)?, Stream(NetMsg(FaMsg))).
+acts([do(L, K) | In], [msg(K?, hello) | Out?]) :- ground(L?), ground(K?) |
     call(L?, K?),
     send_to_user([done(L?)]),
-    send_to_net([msg(K?, hello)]),
-    acts(In?).
-acts([]).
+    acts(In?, Out).
+acts([], []).
 
 procedure call(FaLayer?, Key?).
 call(peer, K) :- declare(peer(K?)).

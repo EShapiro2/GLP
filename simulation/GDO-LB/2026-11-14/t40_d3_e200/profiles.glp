@@ -2,6 +2,9 @@
 %% (README.md, "The term form"); edit the source and run transform.sh, not this file.
 %% transform(given, cva_profiles)
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Output)?).
+
 GdLoc ::= loc(Key, Integer, Integer, Integer).
 
 GdXY ::= xy(Integer, Integer).
@@ -838,14 +841,14 @@ gd_points(As?, Ps)
 %% person(eager)
 %% binds(Request, eager_request)
 %% binds(Approval, eager_approval)
-exported procedure eager_request(Request, Person?, Integer?, MutualRef?).
+exported procedure eager_request(Request, Person?, Integer?, MutualRef(Seen)?).
 eager_request(R?, person(Me, _, As), S, Scr)
 :-
 stream_append(seen(L), Scr?, _)
 ,
 gd_menu(12, Me?, [], As?, L?, S?, slot(R), Scr?)
 .
-exported procedure eager_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure eager_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 eager_approval(approval(_, _, A?), _, _, _)
 :-
 gd_say(slot(A), yes)
@@ -854,14 +857,14 @@ gd_say(slot(A), yes)
 %% person(lazy)
 %% binds(Request, lazy_request)
 %% binds(Approval, lazy_approval)
-exported procedure lazy_request(Request, Person?, Integer?, MutualRef?).
+exported procedure lazy_request(Request, Person?, Integer?, MutualRef(Seen)?).
 lazy_request(R?, person(Me, _, As), S, Scr)
 :-
 stream_append(seen(L), Scr?, _)
 ,
 gd_menu(3, Me?, [], As?, L?, S?, slot(R), Scr?)
 .
-exported procedure lazy_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure lazy_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 lazy_approval(approval(_, _, A?), _, _, _)
 :-
 gd_say(slot(A), yes)
@@ -1108,7 +1111,7 @@ gd_proposer(point_transitive(A, _, _), A?)
 .
 gd_proposer(unpoint(A, _), A?)
 .
-procedure gd_menu(Integer?, Key?, List(Key)?, List(GdAttr)?, List(Output)?, Integer?, Slot(Request)?, MutualRef?).
+procedure gd_menu(Integer?, Key?, List(Key)?, List(GdAttr)?, List(Output)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 gd_menu(Rate, Me, Ks, As, L, S, slot(W?), Scr)
 :-
 ground(Me?)
@@ -1117,7 +1120,7 @@ gd_history(L?, Me?, H)
 ,
 gd_menu1(H?, Rate?, Me?, Ks?, As?, S?, slot(W), Scr?)
 .
-procedure gd_menu1(GdHist?, Integer?, Key?, List(Key)?, List(GdAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure gd_menu1(GdHist?, Integer?, Key?, List(Key)?, List(GdAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 gd_menu1(H, Rate, Me, Ks, As, S, slot(W?), Scr)
 :-
 ground(H?)
@@ -1201,7 +1204,7 @@ otherwise
 |
 true
 .
-procedure gd_do(Constant?, Integer?, Key?, List(Key)?, List(GdAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure gd_do(Constant?, Integer?, Key?, List(Key)?, List(GdAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 gd_do(setup, _, Me, Ks, As, S, slot(W?), Scr)
 :-
 rated(0.0002777777777777778, Tok)
@@ -1226,7 +1229,7 @@ rated(0.000011574074074074073, Tok)
 ,
 gd_tick(Tok?, Me?, Ks?, As?, 12, S?, slot(W), Scr?)
 .
-procedure gd_tick(Token?, Key?, List(Key)?, List(GdAttr)?, Integer?, Integer?, Slot(Request)?, MutualRef?).
+procedure gd_tick(Token?, Key?, List(Key)?, List(GdAttr)?, Integer?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 gd_tick(stop, _, _, _, _, _, _, _)
 .
 gd_tick(go(_), Me, Ks, As, Rate, S, slot(W?), Scr)

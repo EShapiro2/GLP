@@ -14,10 +14,10 @@ Question ::= rating_r(Rating?).
 Person ::= person(Constant, Constant, List(Constant)).
 
 %% The person procedures, in the profiles module.
-imported procedure profiles#fair_rating(Rating, Person?, Integer?, MutualRef?).
+imported procedure profiles#fair_rating(Rating, Person?, Integer?, MutualRef(Seen)?).
 
 %% The person process (sGLP's paper, Section 3, Definition "Person Process"; Section 4, "The person process").
-exported procedure person(Integer?, Profiles?, Person?, MutualRef?, MutualRef?, Integer?, MutualRef?, Stream(Ask)?).
+exported procedure person(Integer?, Profiles?, Person?, MutualRef(ClockRequest)?, MutualRef(Seen)?, Integer?, MutualRef(LogEntry)?, Stream(Ask)?).
 person(A, agent(fair), H, Mon, Scr, Seed, Log, [ask('Rating?', rating_r(E?)) | As])
 :-
 integer(A?)
@@ -35,14 +35,14 @@ person(A?, agent(fair), H?, Mon?, Scr?, S?, Log?, As?)
 person(_, _, _, _, _, _, _, []).
 
 %% The relay of an interactive type (Definition "Copy, Relay").
-procedure relay_1(Integer?, Constant?, Rating, Rating?, MutualRef?, MutualRef?).
+procedure relay_1(Integer?, Constant?, Rating, Rating?, MutualRef(ClockRequest)?, MutualRef(LogEntry)?).
 relay_1(A, Type, X?, Y, Mon, Log)
 :-
 answer_1(A?, Type?, Y?, X, Mon?, Log?)
 .
 
 %% The answer, handed over and logged (Section 4, "The person process" and "The log").
-procedure answer_1(Integer?, Constant?, Rating?, Rating, MutualRef?, MutualRef?).
+procedure answer_1(Integer?, Constant?, Rating?, Rating, MutualRef(ClockRequest)?, MutualRef(LogEntry)?).
 answer_1(_, _, _, W?, _, _)
 :-
 widowed_writer(W)
@@ -59,14 +59,14 @@ stream_append(entry(Time?, A?, Type?, Y?), Log?, _)
 .
 
 %% The screen of an agent (sGLP's paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").
-Seen(X) ::= seen(List(X)?).
-exported procedure(X) screen(Integer?, Stream(X)?, List(X)?, Stream(Seen(X))?, MutualRef?, MutualRef?).
+Seen ::= seen(List(Term)?).
+exported procedure screen(Integer?, Stream(Term)?, List(Term)?, Stream(Seen)?, MutualRef(ClockRequest)?, MutualRef(LogEntry)?).
 screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).
 screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).
 screen(_, [], _, [], _, _).
 
 %% An agent's screen on the program's output O to its person, and its reference, Scr, on which the person goals request seen(L).
-exported procedure(X) start_screen(Integer?, Stream(X)?, MutualRef?, MutualRef?, MutualRef).
+exported procedure start_screen(Integer?, Stream(Term)?, MutualRef(ClockRequest)?, MutualRef(LogEntry)?, MutualRef(Seen)).
 start_screen(A, O, Mon, Log, Scr?) :- allocate_mutual_reference(Scr, Rs), screen(A?, O?, [], Rs?, Mon?, Log?).
 
 %% The run declaration: its persons, horizon, seed and thresholds.

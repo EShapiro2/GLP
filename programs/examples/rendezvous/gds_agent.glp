@@ -77,8 +77,22 @@ DirMsg ::= list(Key, SignedTerm, Stream(DirAsk)?, DirListReply?)
 
 %% A message as it arrives on the agent's network input: msg(Q, M), Q the
 %% directory's own key, to which the sender addressed it.
-DirNetMsg ::= msg(Key, DirMsg).
-DirNetIn ::= [] ; [DirNetMsg | DirNetIn].
+SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
+
+%% The type of the network channel of the two servers, the rendezvous server
+%% and the directory, and of each agent that sends them requests: one type for
+%% all (TGLP, "Type-Compatible Attestation Between Agents").
+ServerMsg ::= reach(Key, SignedTerm, SignalReply?)
+            ; withdraw(Key, SignedTerm, SignalReply?)
+            ; register(Key, SignedTerm, SignalReply?)
+            ; redeem(Key, SignedTerm, SignalReply?)
+            ; punch(Key, String)
+            ; list(Key, SignedTerm, Stream(DirAsk)?, DirListReply?)
+            ; supply(Key, DirLinkList)
+            ; unlist(Key, SignedTerm, DirUnlistReply?).
+
+DirNetMsg ::= NetIn(ServerMsg).
+DirNetIn ::= Stream(NetIn(ServerMsg)).
 
 %% The host's commands.
 DirCmd ::= mailed(Integer) ; listed(Integer) ; refused(Integer) ; ask(Key, Integer) ; refresh.
@@ -118,7 +132,7 @@ DirAnswer ::= mailed ; listed ; refused.
 %% agent reports to the host by send_to_user/1, so it closes the person
 %% channel's output; it answers on the reply variables the messages carry, so
 %% it closes the network output too.
-exported procedure agent(Channel(DirCmds, Stream(Constant))?, Channel(DirNetIn, Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(DirCmds, Stream(Constant))?, Channel(DirNetIn, Stream(NetMsg(ServerMsg)))?).
 agent(ch(Cmds, []), ch(Net, [])) :- gds_server(Cmds?, Net?).
 
 %% gds_server(Cmds, Net): the host's commands and the network input, merged

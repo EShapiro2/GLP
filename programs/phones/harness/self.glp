@@ -48,7 +48,7 @@ TesterNotice ::= tester(Key)
                ; public_address(PeerAddress) ; network(Network).
 
 %% The agent's initial goal: the person channel and the network channel, both outputs closed; the notices leave by send_to_user/1.  self_key/1 first makes the agent's key.
-exported procedure agent(Channel(TesterIn, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(TesterIn, Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- self_key(_), tester_start(In?).
 
 %% tester_start(In): the first act's declarations, the watches told, and the acts done.

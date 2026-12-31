@@ -74,5 +74,5 @@ test_wait_until(T, 1) :- wait_until(T?) | true.
 
 % --- is_mutual_ref guard ---
 
-procedure test_is_mutual_ref(MutualRef?, Integer).
+procedure(X) test_is_mutual_ref(MutualRef(X)?, Integer).
 test_is_mutual_ref(X, 1) :- is_mutual_ref(X?) | true.

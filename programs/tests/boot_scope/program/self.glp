@@ -25,7 +25,7 @@ serve(Rs, N?) :- worker # serve(Rs?, N).
 %% person what the person tells it.
 Report ::= total(Integer).
 
-exported procedure agent(Channel(Stream(Report), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Report), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- show(In?).
 
 procedure show(Stream(Report)?).

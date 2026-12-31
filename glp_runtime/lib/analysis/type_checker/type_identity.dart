@@ -360,6 +360,16 @@ class _Expansion {
       return;
     }
     if (alt is StructAlt) {
+      if (alt.functor == mutualRefFunctor) {
+        // The primitive type `MutualRef(X)` ([primitiveTypeTemplates]): "The
+        // print of MutualRef(X) has its reserved label and a transition to
+        // the state of X" (TGLP appendix-implementation-notes.tex, "Primitive
+        // types", 10f9cf6).  So the identity of a declaration depends on X.
+        out.putIfAbsent(_primLabel(mutualRefTypeName, dual), () => _State.check);
+        out.putIfAbsent('#${mutualRefTypeName.toLowerCase()}/1@1:${_modeTag(here)}',
+            () => _resolve(alt.args.first, dual));
+        return;
+      }
       for (var i = 0; i < alt.args.length; i++) {
         _addArg(alt.functor, alt.args.length, i + 1, alt.args[i], dual, out);
       }

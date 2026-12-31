@@ -16,14 +16,14 @@
 %% a value").
 Ask ::= ask(String?).
 
-imported procedure agents#caller_init(Key?, Key?, Stream(NetMsg(Ask))?).
-imported procedure agents#callee_init(Key?, Stream(NetMsg(Ask))?).
+imported procedure agents#caller_init(Key?, Key?, Stream(NetIn(Ask))?, Stream(NetMsg(Ask))).
+imported procedure agents#callee_init(Key?, Stream(NetIn(Ask))?, Stream(NetMsg(Ask))).
 
-exported procedure caller_init(Key?, Key?, Stream(NetMsg(Ask))?).
-caller_init(Me, Callee, In) :- agents # caller_init(Me?, Callee?, In?).
+exported procedure caller_init(Key?, Key?, Stream(NetIn(Ask))?, Stream(NetMsg(Ask))).
+caller_init(Me, Callee, In, Out?) :- agents # caller_init(Me?, Callee?, In?, Out).
 
-exported procedure callee_init(Key?, Stream(NetMsg(Ask))?).
-callee_init(Me, In) :- agents # callee_init(Me?, In?).
+exported procedure callee_init(Key?, Stream(NetIn(Ask))?, Stream(NetMsg(Ask))).
+callee_init(Me, In, Out?) :- agents # callee_init(Me?, In?, Out).
 
 %% The agent's initial goal, every agent's, agent(ch(_?,_),ch(_?,_)) (GLP-Spec
 %% maglp.tex, Definition "Multiagent GLP"; IGLP, Implementation Notes, "Boot":
@@ -33,10 +33,10 @@ callee_init(Me, In) :- agents # callee_init(Me?, In?).
 %% its person") or the callee; self_key/1 gives the agent its own key.
 Part ::= caller(Key) ; callee.
 
-exported procedure agent(Channel(Stream(Part), Stream(Constant))?, Channel(Stream(NetMsg(Ask)), Stream(NetMsg(Ask)))?).
-agent(ch(In, []), ch(N, [])) :- self_key(Me), start(Me?, In?, N?).
+exported procedure agent(Channel(Stream(Part), Stream(Constant))?, Channel(Stream(NetIn(Ask)), Stream(NetMsg(Ask)))?).
+agent(ch(In, []), ch(N, Out?)) :- self_key(Me), start(Me?, In?, N?, Out).
 
-procedure start(Key?, Stream(Part)?, Stream(NetMsg(Ask))?).
-start(Me, [caller(K) | _], N) :- caller_init(Me?, K?, N?).
-start(Me, [callee | _], N) :- callee_init(Me?, N?).
-start(_, [], _).
+procedure start(Key?, Stream(Part)?, Stream(NetIn(Ask))?, Stream(NetMsg(Ask))).
+start(Me, [caller(K) | _], N, Out?) :- caller_init(Me?, K?, N?, Out).
+start(Me, [callee | _], N, Out?) :- callee_init(Me?, N?, Out).
+start(_, [], _, []).

@@ -45,26 +45,26 @@ say(P, ch(_, [P?])).
 const _program = '''
 RsMsg ::= poke.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(RsMsg)), Stream(NetMsg(RsMsg)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(RsMsg)), Stream(NetMsg(RsMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
 
-procedure start(Stream(Constant)?, Stream(NetMsg(RsMsg))?).
-start([alice | _], N) :- declare(trust(pan, open)), send_to_user([up]), count(0, N?).
-start([bob | _], _) :- declare(reachable(S)), watch(S?).
-start([carol | _], _) :- declare(trust(pan, open)), declare(nearby(pan, S)), near(S?), send_to_net([msg(alice, poke)]).
-start([P | _], _) :- otherwise | poke(P?).
-start([], _).
+procedure start(Stream(Constant)?, Stream(NetIn(RsMsg))?, Stream(NetMsg(RsMsg))).
+start([alice | _], N, []) :- declare(trust(pan, open)), send_to_user([up]), count(0, N?).
+start([bob | _], _, []) :- declare(reachable(S)), watch(S?).
+start([carol | _], _, [msg(alice, poke)]) :- declare(trust(pan, open)), declare(nearby(pan, S)), near(S?).
+start([P | _], _, Out?) :- otherwise | poke(P?, Out).
+start([], _, []).
 
-procedure poke(Constant?).
-poke(bob).
-poke(_) :- otherwise | send_to_net([msg(alice, poke)]).
+procedure poke(Constant?, Stream(NetMsg(RsMsg))).
+poke(bob, []).
+poke(_, [msg(alice, poke)]) :- otherwise | true.
 
-procedure count(Integer?, Stream(NetMsg(RsMsg))?).
+procedure count(Integer?, Stream(NetIn(RsMsg))?).
 count(K, [msg(_, poke) | In]) :- integer(K?) | K1 := K? + 1, step(K1?, In?).
 count(K, [_ | In]) :- otherwise | count(K?, In?).
 count(_, []).
 
-procedure step(Integer?, Stream(NetMsg(RsMsg))?).
+procedure step(Integer?, Stream(NetIn(RsMsg))?).
 step(K, In) :- integer(K?) | send_to_user([K?]), count(K?, In?).
 
 procedure watch(Stream(Reach)?).

@@ -88,15 +88,15 @@ bad(S, T?) :- an_integer(S?) | a_string(S?, T).
   });
 
   group('a guard types the occurrence it tests', () {
-    test('a guard gives its occurrence the type MutualRef', () {
-      // "A reader of type MutualRef may occur more than once" (TGLP
+    test('a guard gives its occurrence the type MutualRef(Integer)', () {
+      // "A reader of type MutualRef(T) may occur more than once" (TGLP
       // typed-constant-readers.tex) is asked of the type each occurrence has, a
-      // guard's off the guard atom: a guard at a `MutualRef?` position gives X
+      // guard's off the guard atom: a guard at a `MutualRef(Integer)?` position gives X
       // that type, and one at an `Integer?` position gives it no such licence.
       Set<String> repeatableIn(String clauseSource) {
         final module = Parser(Lexer('''
-RefOrInteger ::= MutualRef ; Integer.
-procedure a_ref(MutualRef?).
+RefOrInteger ::= MutualRef(Integer) ; Integer.
+procedure a_ref(MutualRef(Integer)?).
 a_ref(_) :- true.
 procedure an_integer(Integer?).
 an_integer(_) :- true.

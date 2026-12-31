@@ -1,0 +1,7 @@
+%% Refused: find_type names another predicate.
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go(Z?) :- self_module(M), find_type(other/1, T), run(hello(Z), T?, M?).
+exported procedure other(Stream(Constant)).
+other([]).

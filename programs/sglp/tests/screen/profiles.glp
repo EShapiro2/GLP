@@ -5,16 +5,19 @@
 %% A person, its key, its role and its attributes (Section 3, Definition "Person, Census"): the source defines no Person, so it is that of the persons run n agents draws, person(K, agent, []).
 Person ::= person(Constant, Constant, List(Constant)).
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Output)?).
+
 %% person(looker)
 %% binds(Count, look_count)
-exported procedure look_count(Count?, Person?, Integer?, MutualRef?).
+exported procedure look_count(Count?, Person?, Integer?, MutualRef(Seen)?).
 look_count(C, _, _, Scr)
 :-
 rated(1.0, Tok)
 ,
 look(Tok?, C?, Scr?)
 .
-procedure look(Token?, Count?, MutualRef?).
+procedure look(Token?, Count?, MutualRef(Seen)?).
 look(stop, _, _)
 .
 look(go(_), count(N?), Scr)

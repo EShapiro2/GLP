@@ -149,7 +149,7 @@ agent(Id, Ch) :- true.
         final source = '''
 procedure boot.
 boot :- agent(ch(_?, _), ch(_?, _))@alice, say(alice, ch(_?, _))@alice.
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])).
 exported procedure say(Constant?, Channel(Stream(Constant), Stream(Constant))?).
 say(P, ch(_, [P?])).

@@ -21,7 +21,7 @@ import 'boot_program.dart';
 /// Integer.  On the multi-isolate path it is the agents' program, a program
 /// directory (TGLP 6ce148a, "Entry and the absence of a boot module").
 const _illTyped = '''
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
 agent_init(_, _) :- takes_integer(hello).
 
 procedure takes_integer(Integer?).
@@ -30,7 +30,7 @@ takes_integer(_).
 
 /// The same module with that body atom corrected.
 const _wellTyped = '''
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
 agent_init(_, _) :- takes_integer(7).
 
 procedure takes_integer(Integer?).
@@ -49,9 +49,9 @@ say(P, ch(_, [P?])).
 /// The agent's entry, beside the module of [_illTyped] or [_wellTyped] in the
 /// program directory.
 const _entry = '''
-exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).
+exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(X)), Stream(NetMsg(X)))?).
 agent(ch(In, []), ch(N, [])) :- start(In?, N?).
-procedure(X) start(Stream(Constant)?, Stream(NetMsg(X))?).
+procedure(X) start(Stream(Constant)?, Stream(NetIn(X))?).
 start([alice | _], N) :- agent_init(alice, N?).
 start(_, _) :- otherwise | true.
 

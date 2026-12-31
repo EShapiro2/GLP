@@ -666,10 +666,12 @@ credit_line :- credit_line # run.
 %% =============================================================================
 
 %% What reaches the agent on its network channel, and what it sends there: a
-%% message to or from an agent, msg(Q, T) (programs/self.glp, NetMsg), whose
-%% content is what one bond agent sends another.  The live-person harness
+%% message to or from an agent, msg(Q, T), or, on its input, a link that the
+%% agent has not yet, pending_link(N, Q) (programs/self.glp, NetIn, NetMsg),
+%% whose content is what one bond agent sends another.  The live-person harness
 %% runs its peers in its own heap and uses no network.
-SovereignNet ::= Stream(NetMsg(PeerMsg)).
+SovereignNet    ::= Stream(NetIn(PeerMsg)).
+SovereignNetOut ::= Stream(NetMsg(PeerMsg)).
 
 %% The keys of the peers the live person knows: the two peers the harness
 %% scripts, Diana the community bank and Frank the household, in that order.
@@ -704,7 +706,7 @@ SovereignAct    ::= sovereign_ui(Key, SovereignPeers).
 SovereignIn     ::= [] ; [SovereignAct | SovereignGrants].
 SovereignGrants ::= [] ; [Input(denominated#Drawn) | SovereignGrants].
 
-exported procedure agent(Channel(SovereignIn, Stream(Constant))?, Channel(SovereignNet, SovereignNet)?).
+exported procedure agent(Channel(SovereignIn, Stream(Constant))?, Channel(SovereignNet, SovereignNetOut)?).
 agent(ch(In, []), ch(N, [])) :- self_key(_), sovereign_start(In?, N?).
 
 %% The entry the person's first act names, on the network input.

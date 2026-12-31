@@ -1,0 +1,7 @@
+%% Refused: the goal is a variable.
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go([]) :- self_module(M), find_type(hello/1, T), run_it(hello(done), T?, M?).
+procedure run_it(Term?, Constant?, Module?).
+run_it(G, T, M) :- run(G?, T?, M?).

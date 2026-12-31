@@ -72,64 +72,66 @@ AppActs ::= [] ; [AppAct | AppActs].
 AppAsk ::= more(Integer).
 AppListReply ::= verify ; listed ; rejected.
 AppUnlistReply ::= unlisted ; rejected.
-AppLinks ::= [] ; [SignedTerm | AppLinks].
+AppLink ::= SignedTerm ; Integer.
+AppLinks ::= [] ; foo ; [AppLink | AppLinks].
 AppMsg ::= list(Key, SignedTerm, Stream(AppAsk)?, AppListReply?)
          ; supply(Key, AppLinks)
-         ; unlist(Key, SignedTerm, AppUnlistReply?).
+         ; unlist(Key, SignedTerm, AppUnlistReply?)
+         ; hello(Key).
 AppSay ::= replied(AppListReply) ; asked(Integer) ; closed ; minted(SignedTerm) ; unlist_replied(AppUnlistReply).
 
-exported procedure agent(Channel(AppActs, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
-agent(ch(In, []), ch(_, [])) :- self_key(Me), acts(Me?, In?).
+exported procedure agent(Channel(AppActs, Stream(Constant))?, Channel(Stream(NetIn(AppMsg)), Stream(NetMsg(AppMsg)))?).
+agent(ch(In, []), ch(_, Out?)) :- self_key(Me), acts(Me?, In?, Out).
 
-procedure acts(Key?, AppActs?).
-acts(Me, [list_named(D, Email, Name, Vis) | In]) :- ground(Me?) |
+procedure acts(Key?, AppActs?, Stream(NetMsg(AppMsg))).
+acts(Me, [list_named(D, Email, Name, Vis) | In], Out?) :- ground(Me?) |
     sign(listing(Me?, Email?, name(Name?), Vis?), Me?, S),
-    send_to_net([msg(D?, list(Me?, S?, Supply, Reply))]),
+    Out = [msg(D?, list(Me?, S?, Supply, Reply)) | Out1?],
     on_reply(Reply?),
     on_asks(Supply?),
-    acts(Me?, In?).
-acts(Me, [list_unnamed(D, Email, Vis) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [list_unnamed(D, Email, Vis) | In], Out?) :- ground(Me?) |
     sign(listing(Me?, Email?, none, Vis?), Me?, S),
-    send_to_net([msg(D?, list(Me?, S?, Supply, Reply))]),
+    Out = [msg(D?, list(Me?, S?, Supply, Reply)) | Out1?],
     on_reply(Reply?),
     on_asks(Supply?),
-    acts(Me?, In?).
-acts(Me, [list_as(D, Other, Email) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [list_as(D, Other, Email) | In], Out?) :- ground(Me?) |
     sign(listing(Other?, Email?, none, listed), Me?, S),
-    send_to_net([msg(D?, list(Me?, S?, Supply, Reply))]),
+    Out = [msg(D?, list(Me?, S?, Supply, Reply)) | Out1?],
     on_reply(Reply?),
     on_asks(Supply?),
-    acts(Me?, In?).
-acts(Me, [supply(D, Rv, Serial, Expiry) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [supply(D, Rv, Serial, Expiry) | In], Out?) :- ground(Me?) |
     sign(invitation(Me?, Rv?, '127.0.0.1:9', Serial?, Expiry?), Me?, L),
-    send_to_net([msg(D?, supply(Me?, [L?]))]),
-    acts(Me?, In?).
-acts(Me, [give(D, L) | In]) :- ground(Me?) |
-    send_to_net([msg(D?, supply(Me?, [L?]))]),
-    acts(Me?, In?).
-acts(Me, [odd(D) | In]) :- ground(Me?), ground(D?) |
-    send_to_net([msg(D?, hello(Me?)), msg(D?, supply(Me?, foo)), msg(D?, unlist(Me?, S?, Reply))]),
+    Out = [msg(D?, supply(Me?, [L?])) | Out1?],
+    acts(Me?, In?, Out1).
+acts(Me, [give(D, L) | In], Out?) :- ground(Me?) |
+    Out = [msg(D?, supply(Me?, [L?])) | Out1?],
+    acts(Me?, In?, Out1).
+acts(Me, [odd(D) | In], Out?) :- ground(Me?), ground(D?) |
+    Out = [msg(D?, hello(Me?)), msg(D?, supply(Me?, foo)), msg(D?, unlist(Me?, S?, Reply)) | Out1?],
     after(Reply?, S),
-    acts(Me?, In?).
-acts(Me, [odd_supply(D, Rv, Serial, Expiry) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [odd_supply(D, Rv, Serial, Expiry) | In], Out?) :- ground(Me?) |
     sign(invitation(Me?, Rv?, '127.0.0.1:9', Serial?, Expiry?), Me?, L),
-    send_to_net([msg(D?, supply(Me?, [7, L?]))]),
-    acts(Me?, In?).
-acts(Me, [mint(Rv, Serial, Expiry) | In]) :- ground(Me?) |
+    Out = [msg(D?, supply(Me?, [7, L?])) | Out1?],
+    acts(Me?, In?, Out1).
+acts(Me, [mint(Rv, Serial, Expiry) | In], Out?) :- ground(Me?) |
     sign(invitation(Me?, Rv?, '127.0.0.1:9', Serial?, Expiry?), Me?, L),
     send_to_user([minted(L?)]),
-    acts(Me?, In?).
-acts(Me, [unlist(D) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out).
+acts(Me, [unlist(D) | In], Out?) :- ground(Me?) |
     sign(unlist(Me?), Me?, S),
-    send_to_net([msg(D?, unlist(Me?, S?, Reply))]),
+    Out = [msg(D?, unlist(Me?, S?, Reply)) | Out1?],
     on_unlist(Reply?),
-    acts(Me?, In?).
-acts(Me, [unlist_as(D, Other) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [unlist_as(D, Other) | In], Out?) :- ground(Me?) |
     sign(unlist(Other?), Me?, S),
-    send_to_net([msg(D?, unlist(Me?, S?, Reply))]),
+    Out = [msg(D?, unlist(Me?, S?, Reply)) | Out1?],
     on_unlist(Reply?),
-    acts(Me?, In?).
-acts(_, []).
+    acts(Me?, In?, Out1).
+acts(_, [], []).
 
 procedure after(AppUnlistReply?, SignedTerm).
 after(unlisted, 'none').

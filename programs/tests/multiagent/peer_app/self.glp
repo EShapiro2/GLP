@@ -5,7 +5,7 @@
 
 PaMsg ::= poke.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(PaMsg)), Stream(NetMsg(PaMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(PaMsg)), Stream(NetMsg(PaMsg)))?).
 agent(ch(In, []), ch(_, [])) :- start(In?).
 
 procedure start(Stream(Constant)?).

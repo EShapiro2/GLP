@@ -1,7 +1,7 @@
-// Module-as-value: the consumer kernel `_run`/2 — the kernel behind the
+// Module-as-value: the consumer kernel `_run`/3 — the kernel behind the
 // user-facing `run` system predicate.
 //
-// `run(Goal, Module)` launches Goal as a fresh initial goal on the Module value,
+// `run(Goal, Type, Module)` launches Goal as a fresh initial goal on the Module value,
 // with its program counter into that module's code — the START primitive, the
 // inverse of `self_module`. A friend runs an adopted module by `run`-ning its
 // boot goal.
@@ -33,13 +33,11 @@ import 'interp.dart' show ByteRunner;
 /// Register the engine_v2-dependent module kernels onto [rt].
 /// Called from the `GlpEngine` constructor, after the runtime is built.
 ///
-/// `_run`/2 is the untyped activation; `_run`/3 activates under a required
-/// type identity and `_find_type`/2 obtains one; `_opaque_type`/3 obtains the
+/// `_run`/3 activates a module under a required type identity and `_find_type`/2 obtains one; `_opaque_type`/3 obtains the
 /// type a module records for its entry and `_find_type`/3 the identity of an
 /// opaque instance at it (GLP-Spec catalogue, "Dynamic activation"; TGLP
 /// §Dynamic Activation).
 void registerModuleKernels(GlpRuntime rt) {
-  rt.bodyKernels.register('_run', 2, runKernel);
   rt.bodyKernels.register('_run', 3, runTypedKernel);
   rt.bodyKernels.register('_find_type', 2, findTypeKernel);
   rt.bodyKernels.register('_find_type', 3, findTypeOpaqueKernel);
@@ -52,14 +50,6 @@ Object? _deref(GlpRuntime rt, Object? term) {
     return rt.heap.getValue(term.addr);
   }
   return term;
-}
-
-/// `_run(Goal, Module)`/2 — module-as-value, consumer half. See the library note.
-BodyKernelResult runKernel(GlpRuntime rt, List<Object?> args) {
-  if (args.length != 2) {
-    return kernelAbort('[ABORT] _run/2: expected 2 arguments, got ${args.length}');
-  }
-  return _activate(rt, '_run/2', args[0], args[1]);
 }
 
 /// `_run(Goal, Type, Module)`/3 — activation under a required type identity
@@ -82,7 +72,7 @@ BodyKernelResult runTypedKernel(GlpRuntime rt, List<Object?> args) {
     return kernelAbort('[ABORT] _run/3: second argument is not a type identity '
         '(a ground string), got $type');
   }
-  return _activate(rt, '_run/3', args[0], args[2], requiredType: required);
+  return _activate(rt, '_run/3', args[0], args[2], required);
 }
 
 /// A module's exported tables, derived from its artefact's interface text and
@@ -99,12 +89,11 @@ TypeIdentityTables _exportedTables(ModuleTerm module, Artefact artefact) {
   return tables;
 }
 
-/// Activate [moduleArg] and post [goalArg] to it — the START primitive shared by
-/// `_run`/2 and `_run`/3. Under [requiredType], the goal's predicate must be
-/// exported at exactly that type identity.
+/// Activate [moduleArg] and post [goalArg] to it, by `_run`/3: the goal's
+/// predicate is exported at the type identity [requiredType].
 BodyKernelResult _activate(
     GlpRuntime rt, String kernel, Object? goalArg, Object? moduleArg,
-    {String? requiredType}) {
+    String requiredType) {
   final module = _deref(rt, moduleArg);
   if (module is! ModuleTerm) {
     return kernelAbort('[ABORT] $kernel: module argument is not a module value');
@@ -119,7 +108,7 @@ BodyKernelResult _activate(
   // certificate; verifies the certificate's signature under the key the
   // certificate carries" (IGLP code-format-fragment.tex, Loader, step 1), and
   // the machine "activates no program whose certificate does not verify" (GSG
-  // s6-security.tex, G1).  Activation is run/2 and run/3, an adopter's of a
+  // s6-security.tex, G1).  Activation is run/3, an adopter's of a
   // module it received included, which it runs by running its boot goal; the
   // engine's local load of a program is not an activation and is not refused
   // here (GLP #3 Cowork, 2026-10-02 15:46 UTC, B6).  A module refused a
@@ -177,19 +166,17 @@ BodyKernelResult _activate(
   // type T, the identity of D<iota(T)> beside it (TGLP modules.tex, Dynamic
   // Activation, "Opaque types": "run activates M where the two are equal").
   // The required identity is to equal one of them.
-  if (requiredType != null) {
-    final tables = _exportedTables(module, artefact);
-    final recorded = tables.exported[sig];
-    final opaque = tables.opaque[sig]?.entry;
-    if (recorded == null && opaque == null) {
-      return kernelAbort('[ABORT] $kernel: the exports of module ${module.name} record no '
-          'type identity for $sig');
-    }
-    if (recorded != requiredType && opaque != requiredType) {
-      return kernelAbort('[ABORT] $kernel: type identity mismatch for $sig in module '
-          '${module.name}: required $requiredType, exports record '
-          '${[recorded, opaque].whereType<String>().join(' and ')}');
-    }
+  final tables = _exportedTables(module, artefact);
+  final recorded = tables.exported[sig];
+  final opaque = tables.opaque[sig]?.entry;
+  if (recorded == null && opaque == null) {
+    return kernelAbort('[ABORT] $kernel: the exports of module ${module.name} record no '
+        'type identity for $sig');
+  }
+  if (recorded != requiredType && opaque != requiredType) {
+    return kernelAbort('[ABORT] $kernel: type identity mismatch for $sig in module '
+        '${module.name}: required $requiredType, exports record '
+        '${[recorded, opaque].whereType<String>().join(' and ')}');
   }
 
   rt.runners.putIfAbsent(key, () => ByteRunner(image));

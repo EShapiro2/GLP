@@ -34,6 +34,7 @@ ast.Module expandParameterizedTypes(ast.Module module, {
   for (final entry in externalTemplates.entries) {
     templates.putIfAbsent(entry.key, () => entry.value);
   }
+  templates.addAll(primitiveTypeTemplates);
 
   // Enforce the bound that keeps the reachable type set finite, so expansion
   // (and the parameterized-procedure instantiation closure) terminates.
@@ -200,7 +201,8 @@ Map<String, TypeDef> materializeInstantiations(
     final lt = name.indexOf('<');
     if (lt < 0) continue; // base/monomorphic name — defined elsewhere
     final templateName = name.substring(0, lt);
-    final template = templates[templateName];
+    final template =
+        primitiveTypeTemplates[templateName] ?? templates[templateName];
     if (template == null) continue; // unknown template — leave to the checker
     final argNames = splitTopLevelArgs(name.substring(lt + 1, name.length - 1));
     if (template.typeParams.length != argNames.length) continue;
@@ -270,6 +272,7 @@ AbstractInstance buildAbstractInstance(
     ProcDecl paramTemplate, List<String> typeParams, Map<String, TypeDef> templates,
     {Set<String> knownMonoTypes = const {},
     Map<String, String> names = const {}}) {
+  templates = {...templates, ...primitiveTypeTemplates};
   final abstractOf = <String, String>{
     for (final tp in typeParams) tp: names[tp] ?? '$abstractTypePrefix$tp',
   };
@@ -443,6 +446,7 @@ TypeExpr _substParam(TypeExpr expr, Map<String, TypeExpr> subst) =>
 /// per-instantiation route (its determinism rests on the instantiation).
 bool paramUsedAsTypeAlternative(
     ProcDecl paramTemplate, Map<String, TypeDef> templates) {
+  templates = {...templates, ...primitiveTypeTemplates};
   final referenced = <String>{};
   void collect(TypeExpr e) {
     if (e is TypeRef) {
@@ -527,7 +531,9 @@ TypeExpr _substituteToExpandedNames(TypeExpr expr, Map<String, TypeExpr> subst,
           }
           return r;
         }
-        if (e.typeArgs.isNotEmpty && templates.containsKey(e.name)) {
+        if (e.typeArgs.isNotEmpty &&
+            (templates.containsKey(e.name) ||
+                primitiveTypeTemplates.containsKey(e.name))) {
           final newArgs = e.typeArgs
               .map((a) => _substituteToExpandedNames(a, subst, templates, work))
               .toList();

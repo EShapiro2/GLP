@@ -1,5 +1,5 @@
-exported procedure leak(Stream(NetMsg(Term))?).
-leak(S) :- send_to_net(S?).
+exported procedure leak(String?).
+leak(A) :- punch_udp(A?).
 
 exported procedure shout(Stream(Term)?).
 shout(S) :- wrapper(S?).

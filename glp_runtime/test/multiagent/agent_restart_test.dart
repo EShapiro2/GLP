@@ -32,12 +32,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
+import 'package:glp_runtime/engine/glp_engine.dart';
 import 'package:glp_runtime/multiagent/mad_helpers.dart';
 import 'package:glp_runtime/multiagent/agent_runtime.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart' show PubKey;
 import 'package:glp_runtime/multiagent/simulation_network.dart';
+import 'package:glp_runtime/runtime/saved_state.dart';
 import 'package:glp_runtime/runtime/terms.dart';
+import 'package:glp_runtime/wire/artefact.dart';
 
 /// `a` sends `b` a reader, and assigns its writer `hello` when its person
 /// says `go`; `b` tells its person what the reader becomes.  Each is its
@@ -47,8 +50,8 @@ import 'package:glp_runtime/runtime/terms.dart';
 const String _playA = r'''
 RsMsg ::= value(Constant).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(RsMsg)), Stream(NetMsg(RsMsg)))?).
-agent(ch(In, []), ch(_, [])) :- send_to_net([msg(b, value(X?))]), relay(In?, X).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(RsMsg)), Stream(NetMsg(RsMsg)))?).
+agent(ch(In, []), ch(_, [msg(b, value(X?))])) :- relay(In?, X).
 
 procedure relay(Stream(Constant)?, Constant).
 relay([go | _], hello).
@@ -59,11 +62,12 @@ const String _playB = r'''
 RsMsg ::= value(Constant).
 RsOut ::= got(Constant).
 
-exported procedure agent(Channel(Stream(Constant), Stream(RsOut))?, Channel(Stream(NetMsg(RsMsg)), Stream(NetMsg(RsMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(RsOut))?, Channel(Stream(NetIn(RsMsg)), Stream(NetMsg(RsMsg)))?).
 agent(ch(_, []), ch(N, [])) :- b_in(N?).
 
-procedure b_in(Stream(NetMsg(RsMsg))?).
+procedure b_in(Stream(NetIn(RsMsg))?).
 b_in([msg(_, value(V)) | _]) :- show(V?).
+b_in([pending_link(_, _) | In]) :- b_in(In?).
 b_in([]).
 
 procedure show(Constant?).
@@ -76,11 +80,11 @@ show(hello) :- send_to_user([got(hello)]).
 const String _idle = r'''
 Go ::= go.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
-agent(ch(_, []), ch(_, [])) :- send_to_net([msg(b, ping)]), sender(X), waiter(X?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(_, []), ch(_, [msg(b, ping) | Out?])) :- sender(X, Out), waiter(X?).
 
-procedure sender(Go).
-sender(go) :- when_idle | send_to_net([msg(b, pong)]), send_to_user([sender]).
+procedure sender(Go, Stream(NetMsg(Constant))).
+sender(go, [msg(b, pong)]) :- when_idle | send_to_user([sender]).
 
 procedure waiter(Go?).
 waiter(go) :- when_idle | send_to_user([waiter]).
@@ -92,7 +96,7 @@ waiter(go) :- when_idle | send_to_user([waiter]).
 const String _own = r'''
 Shown ::= addr(PeerAddress) ; net(Network).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])) :- declare(public_address(A)), declare(network(N)), watch_a(A?), watch_n(N?).
 
 procedure watch_a(Stream(PeerAddress)?).
@@ -112,7 +116,7 @@ watch_n([]).
 const String _big = r'''
 Big ::= big(Integer, Integer, Integer, Integer).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Big))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Big))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- keep(In?, 4611686018427387904, 9223372036854775807, -4611686018427387905, -9223372036854775807).
 
 procedure keep(Stream(Constant)?, Integer?, Integer?, Integer?, Integer?).
@@ -126,26 +130,27 @@ keep([], _, _, _, _).
 const String _teller = r'''
 Told ::= act(Constant) ; message(Constant).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Told))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Told))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(N, [])) :- acts(In?), messages(N?).
 
 procedure acts(Stream(Constant)?).
 acts([A | In]) :- ground(A?) | send_to_user([act(A?)]), acts(In?).
 acts([]).
 
-procedure messages(Stream(NetMsg(Constant))?).
+procedure messages(Stream(NetIn(Constant))?).
 messages([msg(_, C) | N]) :- ground(C?) | send_to_user([message(C?)]), messages(N?).
+messages([pending_link(_, _) | N]) :- messages(N?).
 messages([]).
 ''';
 
 /// `s` sends `t` a message for each act of its person's.
 const String _sender = r'''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
-agent(ch(In, []), ch(_, [])) :- send_each(In?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(In, []), ch(_, Out?)) :- send_each(In?, Out).
 
-procedure send_each(Stream(Constant)?).
-send_each([A | In]) :- ground(A?) | send_to_net([msg(t, A?)]), send_each(In?).
-send_each([]).
+procedure send_each(Stream(Constant)?, Stream(NetMsg(Constant))).
+send_each([A | In], [msg(t, A?) | Out?]) :- ground(A?) | send_each(In?, Out).
+send_each([], []).
 ''';
 
 /// `l` opens a stream to `r` by a cold call, and puts on it each act of its
@@ -153,8 +158,8 @@ send_each([]).
 const String _writer = r'''
 LiMsg ::= link(Stream(Constant)).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(LiMsg)), Stream(NetMsg(LiMsg)))?).
-agent(ch(In, []), ch(_, [])) :- send_to_net([msg(r, link(Xs?))]), write_each(In?, Xs).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(LiMsg)), Stream(NetMsg(LiMsg)))?).
+agent(ch(In, []), ch(_, [msg(r, link(Xs?))])) :- write_each(In?, Xs).
 
 procedure write_each(Stream(Constant)?, Stream(Constant)).
 write_each([refresh | In], Xs?) :- write_each(In?, Xs).
@@ -166,11 +171,12 @@ const String _reader = r'''
 LiMsg ::= link(Stream(Constant)).
 LiOut ::= read(Constant).
 
-exported procedure agent(Channel(Stream(Constant), Stream(LiOut))?, Channel(Stream(NetMsg(LiMsg)), Stream(NetMsg(LiMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(LiOut))?, Channel(Stream(NetIn(LiMsg)), Stream(NetMsg(LiMsg)))?).
 agent(ch(_, []), ch(N, [])) :- r_in(N?).
 
-procedure r_in(Stream(NetMsg(LiMsg))?).
+procedure r_in(Stream(NetIn(LiMsg))?).
 r_in([msg(_, link(Xs)) | _]) :- read_each(Xs?).
+r_in([pending_link(_, _) | N]) :- r_in(N?).
 r_in([]).
 
 procedure read_each(Stream(Constant)?).
@@ -1042,6 +1048,47 @@ void main() {
     await t2.resume();
     expect(t2.initialized, isTrue);
     expect(t2.restartedAfterCrash, isFalse);
+  });
+
+  test('a state holds the agent\'s program by its identity, and a state '
+      'that holds the whole program, as one did until 2026-12-31, is read', () async {
+    final kp = generateKeyPair();
+    final store = MemoryAgentStateStore();
+    final k1 = host('k', big, store, kp);
+    await k1.initialize();
+    expect(await k1.save(), isTrue);
+    k1.dispose();
+    final engine = GlpEngine(rootSelfGlpPath: root)..loadFile(big);
+    final artefact = engine.appModule!.artefact as Artefact;
+    final now = (await store.load())!;
+    // The magic, the version, the code's identity, the name and the key; then
+    // the modules, one, the agent's own.
+    final head = 4 + 1 + 33 + 2 + 33;
+    expect(now[4], savedStateVersion);
+    expect(now.sublist(head, head + 3), [1, 2, 32]);
+    expect(now.sublist(head + 3, head + 35), artefact.compiledIdentity);
+    final whole = artefact.toBytes();
+    expect(now.length, lessThan(whole.length + head));
+    final length = <int>[];
+    for (var n = whole.length; ; n >>= 7) {
+      length.add(n < 0x80 ? n : (n & 0x7F) | 0x80);
+      if (n < 0x80) break;
+    }
+    await store.save(Uint8List.fromList([
+      ...now.sublist(0, head),
+      1,
+      1,
+      ...length,
+      ...whole,
+      ...now.sublist(head + 35),
+    ]));
+    final restartedFrom = out['k']!.length;
+    final k2 = host('k', big, store, kp);
+    await k2.initialize();
+    expect(k2.restartedAfterCrash, isFalse);
+    await k2.injectUserInput(ConstTerm('go'));
+    expect(out['k']!.sublist(restartedFrom).join('\n'),
+        contains('4611686018427387904'));
   });
 
   test('a saved state is refused under another key', () async {

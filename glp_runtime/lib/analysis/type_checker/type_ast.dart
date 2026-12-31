@@ -53,12 +53,11 @@ class TypeRef extends TypeExpr {
 
   /// The primitive types (not defined via ::=, implemented by the runtime).
   /// TGLP sec:type-declarations: "The primitive types are Integer, Real, String,
-  /// Module and MutualRef, the last an opaque handle on the tail of a stream,
-  /// through which mwm/2 appends in constant time."
-  /// Number, Constant and Exp are NOT here — they are unions defined in the
-  /// root self.glp — and `MutualRef` is not among THEM either: "a mutual
-  /// reference holds the writer of a stream tail, so it is neither ground nor a
-  /// constant type" (see [constantPrimitives]).
+  /// Module and, for each type X, MutualRef(X), an opaque handle on the tail of
+  /// a Stream(X), through which mwm/2 appends in constant time."
+  /// `MutualRef(X)` has a parameter, so it is in [primitiveTypeTemplates] and
+  /// not here.  Number, Constant and Exp are NOT here — they are unions defined
+  /// in the root self.glp.
   ///
   /// `Opaque` is among them as a name every scope knows and none defines: the
   /// union of all opaque types, "built into the type checker: a program can
@@ -72,7 +71,7 @@ class TypeRef extends TypeExpr {
   /// [termType]).  No primitive of the runtime either, and
   /// [DFAState.isPrimitiveType] does not count it.
   static const builtins = {
-    'Integer', 'Real', 'String', 'Module', 'MutualRef', opaqueUnion, termType,
+    'Integer', 'Real', 'String', 'Module', opaqueUnion, termType,
   };
 
   /// The built-in type `Term` (TGLP typed-glp.tex, "Type Declarations"): "the
@@ -89,7 +88,7 @@ class TypeRef extends TypeExpr {
   static const opaqueUnion = 'Opaque';
 
   /// The primitive types whose terms are constants (TGLP
-  /// typed-constant-readers.tex, the constant types).  `MutualRef` is a
+  /// typed-constant-readers.tex, the constant types).  `MutualRef(X)` is a
   /// primitive and is not one of these.
   static const constantPrimitives = {'Integer', 'Real', 'String', 'Module'};
 
@@ -101,6 +100,38 @@ class TypeRef extends TypeExpr {
   @override
   int get hashCode => Object.hash(name, isInput, Object.hashAll(typeArgs));
 }
+
+/// The name of the primitive type `MutualRef(X)` (TGLP sec:type-declarations).
+const String mutualRefTypeName = 'MutualRef';
+
+/// The functor of the one transition pair of a `MutualRef(X)` state
+/// ([primitiveTypeTemplates]).  No term has it at a position of the type:
+/// "a mutual reference term" is the runtime's (well_typed_term.dart).
+const String mutualRefFunctor = r'$mutual_ref';
+
+/// The primitive types that have a parameter: `MutualRef(X)`, for each type X
+/// (TGLP sec:type-declarations).  The checker has it as the type
+/// `MutualRef(X) ::= $mutual_ref(X, X?)`, so an instance is expanded, named,
+/// printed and compared as any instance is, and X at both modes gives the
+/// subtyping of the paper: `MutualRef(S)` is a subtype of `MutualRef(T)` only
+/// if S and T are one type.  A primitive cannot be redefined, so these win over
+/// a definition of the same name in a scope.
+final Map<String, TypeDef> primitiveTypeTemplates = Map.unmodifiable({
+  mutualRefTypeName: TypeDef(
+      mutualRefTypeName,
+      [
+        StructAlt(mutualRefFunctor,
+            [TypeRef('X', 0, 0), TypeRef('X', 0, 0, isInput: true)], 0, 0)
+      ],
+      0,
+      0,
+      typeParams: const ['X']),
+});
+
+/// The type name [name] as a program writes it: `MutualRef(Stream(Msg))` for
+/// the expanded name `MutualRef<Stream<Msg>>`.
+String typeNameAsWritten(String name) =>
+    name.replaceAll('<', '(').replaceAll('>', ')').replaceAll(',', ', ');
 
 /// Whether [a] and [b] have the same elements in the same order, by `==`.
 bool listEquals<T>(List<T> a, List<T> b) {

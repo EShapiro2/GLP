@@ -121,58 +121,63 @@ FriendAct ::= permit(Key, Key, String, Integer)
 FriendActs ::= [] ; [FriendAct | FriendActs].
 SignalReply ::= punch(Key, String) ; rejected.
 WithdrawReply ::= withdrawn ; rejected.
-RvNotice ::= punch(Key, String).
+FriendMsg ::= reach(Key, SignedTerm, SignalReply?)
+            ; withdraw(Key, SignedTerm, WithdrawReply?)
+            ; present(Key, Key, SignedTerm, SignalReply?)
+            ; register(Key, SignedTerm, SignalReply?)
+            ; redeem(Key, SignedTerm, SignalReply?)
+            ; punch(Key, String).
 
-exported procedure agent(Channel(FriendActs, Stream(Constant))?, Channel(Stream(NetMsg(RvNotice)), Stream(NetMsg(Constant)))?).
-agent(ch(In, []), ch(NetIn, [])) :- self_key(Me), acts(Me?, In?), notices(NetIn?).
+exported procedure agent(Channel(FriendActs, Stream(Constant))?, Channel(Stream(NetIn(FriendMsg)), Stream(NetMsg(FriendMsg)))?).
+agent(ch(In, []), ch(NetIn, Out?)) :- self_key(Me), acts(Me?, In?, Out), notices(NetIn?).
 
-procedure notices(Stream(NetMsg(RvNotice))?).
+procedure notices(Stream(NetIn(FriendMsg))?).
 notices([msg(_, punch(K, Addr)) | Ms]) :- ground(K?) |
     on_reply(K?, punch(K?, Addr?)),
     notices(Ms?).
+notices([_ | Ms]) :- otherwise | notices(Ms?).
 notices([]).
 
-procedure acts(Key?, FriendActs?).
-acts(Me, [permit(F, Rv, RvAddr, Serial) | In]) :- ground(Me?), ground(F?) |
+procedure acts(Key?, FriendActs?, Stream(NetMsg(FriendMsg))).
+acts(Me, [permit(F, Rv, RvAddr, Serial) | In], Out?) :- ground(Me?), ground(F?) |
     sign(permission(Me?, F?, Rv?, RvAddr?, Serial?), Me?, Perm),
     report(F?, Perm?),
-    acts(Me?, In?).
-acts(Me, [reach(Rv, F, Perm) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out).
+acts(Me, [reach(Rv, F, Perm) | In], Out?) :- ground(Me?) |
     sign(reach(Me?, Perm?), Me?, S),
-    send_to_net([msg(Rv?, reach(Me?, S?, Reply))]),
+    Out = [msg(Rv?, reach(Me?, S?, Reply)) | Out1?],
     on_reply(F?, Reply?),
-    acts(Me?, In?).
-acts(Me, [withdraw(Rv, F, Perm) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [withdraw(Rv, F, Perm) | In], Out?) :- ground(Me?) |
     sign(withdraw(Me?, Perm?), Me?, S),
-    send_to_net([msg(Rv?, withdraw(Me?, S?, Reply))]),
+    Out = [msg(Rv?, withdraw(Me?, S?, Reply)) | Out1?],
     on_withdrawn(F?, Reply?),
-    acts(Me?, In?).
-acts(Me, [older(Rv, F, Perm) | In]) :- ground(Me?) |
-    send_to_net([msg(Rv?, present(Me?, F?, Perm?, Reply))]),
+    acts(Me?, In?, Out1).
+acts(Me, [older(Rv, F, Perm) | In], Out?) :- ground(Me?) |
+    Out = [msg(Rv?, present(Me?, F?, Perm?, Reply)) | Out1?],
     on_reply(Me?, Reply?),
-    acts(Me?, In?).
-acts(Me, [unfinished(Rv) | In]) :- ground(Me?) |
-    send_to_net([msg(Rv?, reach(Me?, S?, Reply))]),
+    acts(Me?, In?, Out1).
+acts(Me, [unfinished(Rv) | In], Out?) :- ground(Me?) |
+    Out = [msg(Rv?, reach(Me?, S?, Reply)) | Out1?],
     after(Reply?, S),
-    acts(Me?, In?).
-acts(Me, [invite(Rv, RvAddr, Serial, Expiry) | In]) :- ground(Me?), ground(Rv?) |
+    acts(Me?, In?, Out1).
+acts(Me, [invite(Rv, RvAddr, Serial, Expiry) | In], Out?) :- ground(Me?), ground(Rv?) |
     sign(invitation(Me?, Rv?, RvAddr?, Serial?, Expiry?), Me?, L),
-    registered(Me?, Rv?, L?),
-    acts(Me?, In?).
-acts(Me, [register_again(Rv, L) | In]) :- ground(Me?) |
-    send_to_net([msg(Rv?, register(Me?, L?, Reply))]),
+    registered(Me?, Rv?, L?, Out, Out1?),
+    acts(Me?, In?, Out1).
+acts(Me, [register_again(Rv, L) | In], Out?) :- ground(Me?) |
+    Out = [msg(Rv?, register(Me?, L?, Reply)) | Out1?],
     on_registered(Reply?),
-    acts(Me?, In?).
-acts(Me, [redeem_link(Rv, L) | In]) :- ground(Me?) |
+    acts(Me?, In?, Out1).
+acts(Me, [redeem_link(Rv, L) | In], Out?) :- ground(Me?) |
     sign(redeem(Me?, L?), Me?, S),
-    send_to_net([msg(Rv?, redeem(Me?, S?, Reply))]),
+    Out = [msg(Rv?, redeem(Me?, S?, Reply)) | Out1?],
     on_redeemed(Reply?),
-    acts(Me?, In?).
-acts(_, []).
+    acts(Me?, In?, Out1).
+acts(_, [], []).
 
-procedure registered(Key?, Key?, SignedTerm?).
-registered(Me, Rv, L) :- ground(L?) |
-    send_to_net([msg(Rv?, register(Me?, L?, Reply))]),
+procedure registered(Key?, Key?, SignedTerm?, Stream(NetMsg(FriendMsg)), Stream(NetMsg(FriendMsg))?).
+registered(Me, Rv, L, [msg(Rv?, register(Me?, L?, Reply)) | Out?], Out) :- ground(L?) |
     send_to_user([link(L?)]),
     on_registered(Reply?).
 
@@ -235,10 +240,10 @@ DirName ::= name(String) ; none.
 DirMsg ::= list(Key, SignedTerm, Stream(SupplyAsk)?, ListReply?)
          ; supply(Key, List(SignedTerm))
          ; unlist(Key, SignedTerm, UnlistReply?).
-DirNet ::= [] ; [NetMsg(DirMsg) | DirNet].
+DirNet ::= Stream(NetIn(DirMsg)).
 DirReport ::= listed(Key, String, DirName, Visibility) ; unsigned ; supplied(Key, List(SignedTerm)).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(DirNet, Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(DirNet, Stream(NetMsg(DirMsg)))?).
 agent(ch(_, []), ch(N, [])) :- dir(N?).
 
 procedure dir(DirNet?).
@@ -250,6 +255,7 @@ dir([msg(_, supply(A, Links)) | Ms]) :- ground(A?), ground(Links?) |
     report(supplied(A?, Links?)),
     dir(Ms?).
 dir([msg(_, unlist(_, _, R?)) | Ms]) :- answered(R), dir(Ms?).
+dir([pending_link(_, _) | Ms]) :- dir(Ms?).
 dir([]).
 
 procedure on_listing(Key?, Signature?, Stream(SupplyAsk), ListReply).

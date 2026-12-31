@@ -15,19 +15,19 @@ merge(Xs, [], Xs?).
 %% AGENT1: Producer1 - sends [1,2,3] to merger
 %% =============================================================================
 
-exported procedure producer1_init(Keys?, Stream(NetMsg(Msg))?).
-producer1_init(keys(_, [Merger]), _) :-
-    send_to_net([msg(Merger?, xs([1,2,3]))]).
-producer1_init(_, _) :- otherwise | true.
+exported procedure producer1_init(Keys?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+producer1_init(keys(_, [Merger]), _, Out?) :-
+    Out = [msg(Merger?, xs([1,2,3]))].
+producer1_init(_, _, []) :- otherwise | true.
 
 %% =============================================================================
 %% AGENT2: Producer2 - sends [a,b,c] to merger
 %% =============================================================================
 
-exported procedure producer2_init(Keys?, Stream(NetMsg(Msg))?).
-producer2_init(keys(_, [Merger]), _) :-
-    send_to_net([msg(Merger?, ys([a,b,c]))]).
-producer2_init(_, _) :- otherwise | true.
+exported procedure producer2_init(Keys?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+producer2_init(keys(_, [Merger]), _, Out?) :-
+    Out = [msg(Merger?, ys([a,b,c]))].
+producer2_init(_, _, []) :- otherwise | true.
 
 %% =============================================================================
 %% MERGER: Receives first message, extracts data, merges with local list
@@ -37,16 +37,16 @@ producer2_init(_, _) :- otherwise | true.
 %% known local list. This tests: multi-agent send to single receiver + merge.
 %% =============================================================================
 
-exported procedure merger_init(Keys?, Stream(NetMsg(Msg))?).
-merger_init(_, [msg(_, xs(Xs))|_]) :-
+exported procedure merger_init(Keys?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+merger_init(_, [msg(_, xs(Xs))|_], []) :-
     ground(Xs?) |
     merge(Xs?, [a,b,c], Zs),
     consume(Zs?).
-merger_init(_, [msg(_, ys(Ys))|_]) :-
+merger_init(_, [msg(_, ys(Ys))|_], []) :-
     ground(Ys?) |
     merge([1,2,3], Ys?, Zs),
     consume(Zs?).
-merger_init(_, _) :- otherwise | true.
+merger_init(_, _, []) :- otherwise | true.
 
 procedure consume(Stream(Constant)?).
 consume([_|Rest]) :- consume(Rest?).

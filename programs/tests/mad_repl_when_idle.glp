@@ -6,17 +6,19 @@
 %%
 %%   :mad a
 %%   ../programs/tests/mad_repl_when_idle.glp
-%%   ping(X).
+%%   agent(ch([], X), ch([], Out)).
 %%
-%% prints "[MAD a] message to b dropped: no router in the REPL" and X = idle.
-%% ping/1 cold-calls b and leaves idle/1 waiting on when_idle while the cold
+%% prints "[MAD a] message to b dropped: no router in the REPL" and X = [idle].
+%% agent/2 cold-calls b on its network output stream, which the REPL sends as a
+%% phone does, and leaves idle/1 waiting on when_idle while the cold
 %% call is in the outbox; the Sends empty it, and idle/1 passes.  The REPL has
 %% no router, so the message goes nowhere, and it says so.
 
 Idle ::= idle.
+Ping ::= ping.
 
-procedure ping(Idle).
-ping(X?) :- send_to_net([msg(b, ping)]), idle(X).
+exported procedure agent(Channel(Stream(Constant), Stream(Idle))?, Channel(Stream(NetIn(Ping)), Stream(NetMsg(Ping)))?).
+agent(ch(_, Ds?), ch(_, [msg(b, ping)])) :- idle(Ds).
 
-procedure idle(Idle).
-idle(X?) :- when_idle | X = idle.
+procedure idle(Stream(Idle)).
+idle([idle]) :- when_idle | true.

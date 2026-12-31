@@ -19,8 +19,7 @@
 /// module's declarations, so a boot source calling a procedure the program
 /// does not export, or naming a type no export carries, passed the check;
 /// the group on programs/tests/boot_scope/ holds the refusal.
-/// `send_to_net/1` is the root self.glp's (GLP-Spec appendix-guards, "Output
-/// to the network") and `enableMadGLP` loads nothing, so the procedure the
+/// `declare/1` is the root self.glp's (GLP-Spec appendix-guards) and `enableMadGLP` loads nothing, so the procedure the
 /// engine holds and the bare root scope does not is the loaded program's
 /// export, `double/2` of programs/tests/cert_ok.  AgentRuntime co-loads no boot
 /// source since 2026-10-02: it runs one program, and a module file given as
@@ -37,10 +36,18 @@ import 'package:glp_runtime/multiagent/isolate_manager.dart';
 
 import 'boot_program.dart';
 
-/// A boot source whose one body atom is the seam predicate `send_to_net/1`,
-/// the root self.glp's.
+/// A boot source whose one body atom is the seam predicate `declare/1`, the
+/// root self.glp's.
+const _callsDeclare = '''
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
+agent_init(_, _) :- declare(trust(pan, open)).
+''';
+
+/// A boot source whose one body atom is `send_to_net/1`, which no program
+/// calls: it sends by the network output stream of agent/2 (TGLP modules.tex,
+/// "Type-Compatible Attestation Between Agents").
 const _callsSendToNet = '''
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
 agent_init(_, _) :- send_to_net([]).
 ''';
 
@@ -48,7 +55,7 @@ agent_init(_, _) :- send_to_net([]).
 /// held by an engine that has loaded that program, declared in no self.glp
 /// chain of the boot source and not in the root scope.
 const _callsProgram = '''
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
 agent_init(_, _) :- double(1, _).
 ''';
 
@@ -57,14 +64,14 @@ const _certOk = '../programs/tests/cert_ok';
 
 /// A boot source calling a procedure that exists nowhere.
 const _callsNothing = '''
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
 agent_init(_, _) :- no_such_procedure(1).
 ''';
 
 /// A source calling `shared_double/2`, declared only in
 /// programs/tests/module_self_procs/self.glp --- a directory's own chain.
 const _callsChainProcedure = '''
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
 agent_init(_, _) :- shared_double(1, _).
 ''';
 
@@ -74,7 +81,7 @@ agent_init(_, _) :- shared_double(1, _).
 /// application with the same initial goal"), calling the source's
 /// agent_init/2.
 const _agentClause = '''
-exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).
+exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(X)), Stream(NetMsg(X)))?).
 agent(ch(_, []), ch(N, [])) :- agent_init(alice, N?).
 ''';
 
@@ -90,7 +97,7 @@ say(P, ch(_, [P?])) :- $call.
 
 /// The agents' program under [_bootCalling], every agent's initial goal.
 const _quietAgent = '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(_, []), ch(_, [])).
 ''';
 
@@ -242,16 +249,32 @@ void main() {
       );
     });
 
-    test('a source calling send_to_net/1 loads in either scope: it is the root\'s',
+    test('a source calling declare/1 loads in either scope: it is the root\'s',
         () {
       final engine = GlpEngine(rootSelfGlpPath: _rootSelf);
       engine.enableMadGLP(agentId: 'alice');
 
       expect(
-          engine.loadSource(_callsSendToNet,
+          engine.loadSource(_callsDeclare,
               filename: 'program', scope: engine.scope),
           isTrue);
-      expect(engine.loadSource(_callsSendToNet, filename: 'program'), isTrue);
+      expect(engine.loadSource(_callsDeclare, filename: 'program'), isTrue);
+    });
+
+    test('a source calling send_to_net/1 is refused in either scope', () {
+      final engine = GlpEngine(rootSelfGlpPath: _rootSelf);
+      engine.enableMadGLP(agentId: 'alice');
+      final refused = throwsA(predicate(
+          (e) => '$e'.contains('send_to_net/1') &&
+              '$e'.contains('output stream of its network channel'),
+          'names the predicate and the stream'));
+
+      expect(
+          () => engine.loadSource(_callsSendToNet,
+              filename: 'program', scope: engine.scope),
+          refused);
+      expect(() => engine.loadSource(_callsSendToNet, filename: 'program'),
+          refused);
     });
 
     test('a source calling nothing that exists is refused in the engine\'s scope',
@@ -298,7 +321,7 @@ void main() {
 
     // The program lies under the root, programs/ (TGLP modules.tex, "Scope
     // construction": "A program lies at or below the root"): its scope then
-    // holds the root self.glp, and send_to_net/1 with it, in the check of the
+    // holds the root self.glp, and declare/1 with it, in the check of the
     // linked program as in the module's.  Until
     // 2026-10-03 it was written to the system's temporary directory, outside the
     // root, and the single-file path checked the module alone.
@@ -308,14 +331,26 @@ void main() {
     setUp(() => manager = IsolateManager());
     tearDown(() async => manager.shutdown());
 
-    test('IsolateManager boots an agent whose person calls send_to_net/1',
+    test('IsolateManager boots an agent whose person calls declare/1',
         () async {
       final config =
-          bootWithProgram(_bootCalling('send_to_net([])'), _quietAgent);
+          bootWithProgram(_bootCalling('declare(trust(pan, open))'), _quietAgent);
 
       await manager.boot(config);
       manager.start();
       await manager.settle();
+    }, timeout: Timeout.none);
+
+    test('IsolateManager refuses a person calling send_to_net/1', () async {
+      final config =
+          bootWithProgram(_bootCalling('send_to_net([])'), _quietAgent);
+
+      await expectLater(
+        manager.boot(config),
+        throwsA(predicate(
+            (e) => '$e'.contains('send_to_net/1 is called by the runtime'),
+            'the boot is refused')),
+      );
     }, timeout: Timeout.none);
 
     test('IsolateManager still refuses a person calling nothing that exists',
@@ -333,12 +368,12 @@ void main() {
       );
     }, timeout: Timeout.none);
 
-    test('AgentRuntime initialises an agent whose program calls send_to_net/1',
+    test('AgentRuntime initialises an agent whose program calls declare/1',
         () async {
       final agent = AgentRuntime(
         agentId: 'alice',
         program: _moduleFile(
-            dir, 'calls_send_to_net', _agentClause + _callsSendToNet),
+            dir, 'calls_declare', _agentClause + _callsDeclare),
         rootSelfGlpPath: _rootSelf,
       );
       await agent.initialize();

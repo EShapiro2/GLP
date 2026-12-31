@@ -1,6 +1,6 @@
 # Typed GLP Manual
 
-**Version**: 2.27
+**Version**: 2.28
 **Date**: 2026-12-31
 **Status**: ACTIVE
 
@@ -279,7 +279,7 @@ This is the default for ordinary captures and constructions.  For forwarding a r
 
 ### 3.1 The Rule
 
-A reader occurs once in a clause, one of type `Integer`, `Constant` or any other constant type included, unless a guard implies that it is ground.  TGLP (`Moded-Types`, `sections/full/typed-constant-readers.tex`) is the authority: "The language does not have this extension now: a reader of constant type occurs once, as any reader does, unless a guard implies it ground."  A reader of type `MutualRef` may occur more than once (the same section).
+A reader occurs once in a clause, one of type `Integer`, `Constant` or any other constant type included, unless a guard implies that it is ground.  TGLP (`Moded-Types`, `sections/full/typed-constant-readers.tex`) is the authority: "The language does not have this extension now: a reader of constant type occurs once, as any reader does, unless a guard implies it ground."  A reader of type `MutualRef(X)`, where `X` is the type of the elements of its stream, may occur more than once (the same section).
 
 ### 3.2 Example
 
@@ -623,20 +623,14 @@ When you see `→ failed` on a clause that should match, check:
 
 If both are true, the declaration is wrong — change to output mode (`Type`).
 
-### 10.5 Boot Clauses and External Channels
+### 10.5 The Channels of an Agent
 
-In madGLP boot scenarios, the Dart runtime may provide channels to agents. In this case:
+The runtime starts an agent from the goal `agent(ch(_?, _), ch(_?, _))`, the person channel first and the network channel second (Section 22).  Both channels are inputs of `agent/2`, and its clause writes the two output streams:
 
 ```prolog
-%% Channels come from Dart runtime
-procedure agent_init(Term?, Channel?, Channel?).
-
-agent_init(Id, UserCh, NetCh) :-
-    ground(Id?) |
-    agent(Id?, UserCh?, NetCh?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Msg)), Stream(NetMsg(Msg)))?).
+agent(ch(Acts, Shown?), ch(In, Out?)) :- start(Acts?, In?, Shown, Out).
 ```
-
-Here the channels truly are inputs — provided by the external runtime. The clause receives them and passes them along.
 
 ### 10.6 Hybrid Scenarios
 
@@ -1189,10 +1183,40 @@ Consequences:
 
 ---
 
+## 22. The Network Channel
+
+TGLP's Section "Type-Compatible Attestation Between Agents" (`TGLP/sections/modules.tex`, `sec:runtime-boundary`) and IGLP's text on held links (`CGLP/sections/madglp-spec.tex`) are the authority.  A program sends a message to agent `Q` only by writing `msg(Q, T)` on the output stream of the network channel of `agent/2`:
+
+```prolog
+Msg ::= ping ; pong.
+
+exported procedure agent(Channel(Stream(Key), Stream(Constant))?, Channel(Stream(NetIn(Msg)), Stream(NetMsg(Msg)))?).
+agent(ch(Peers, []), ch(In, Out?)) :- start(Peers?, In?, Out).
+
+procedure start(Stream(Key)?, Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+start([P | _], _, [msg(P?, ping)]).
+start([], In, Out?) :- answer(In?, Out).
+
+procedure answer(Stream(NetIn(Msg))?, Stream(NetMsg(Msg))).
+answer([msg(_, _) | _], [msg(alice, pong)]).
+answer([pending_link(_, _) | In], Out?) :- answer(In?, Out).
+answer([], []).
+```
+
+1. The runtime calls `send_to_net/1` and `global_send/3`.  A goal of either in a program, or typed at the prompt, is refused.
+2. The type of the output stream is a subtype of the type of the input stream.
+3. The type of the input stream has the alternative `pending_link(GlobalName, Key)`.  The root `self.glp` has `NetIn(X) ::= msg(Key, X) ; pending_link(GlobalName, Key).` and `NetMsg(X) ::= msg(Key, X).`
+4. A procedure that reads the input stream has a clause for `pending_link`, or an `otherwise` clause.
+5. Two agents that send each other messages have one type of messages, also where their programs differ, as a server and its clients.
+6. Where a goal of the body assigns a variable of the message, write the message in the body, after that goal, `Out = [msg(Q?, key(K?)) | Out1?]`, or in the head of a procedure whose guard tests the variable.  A message sent before its variables are assigned has links in place of their values.
+
+---
+
 ## Version History
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 2.28 | 2026-12-31 | §22: a program sends only by its network output stream, and the types of the network channel; §10.5 has `agent/2`; §3.1 has `MutualRef(X)` (Udi, 2026-12-31 08:01 UTC) |
 | 2.27 | 2026-12-31 | §3.3 and §3.4: under a guard that implies `X?` ground, `X?` may occur several times and the writer `X` occurs once (Udi, 2026-12-31 07:43 UTC) |
 | 2.26 | 2026-12-30 | §3: a reader of a constant type occurs once unless a guard implies it ground, by TGLP (`076f1e7`; Udi, 2026-10-15), and the compiler refuses it otherwise; until then the section allowed it |
 | 2.25 | 2026-12-29 | §18.1 and §18.3: no program has `_` or `_?` in its types, by TGLP, and the type checker refuses it; meta-interpreters are no exception; the examples have `Term` |

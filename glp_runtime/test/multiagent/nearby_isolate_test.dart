@@ -42,7 +42,7 @@ say(P, ch(_, [P?])).
 const _program = '''
 NbMsg ::= poke.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(NbMsg)), Stream(NetMsg(NbMsg)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(NbMsg)), Stream(NetMsg(NbMsg)))?).
 agent(ch(In, []), ch(_, [])) :- start(In?).
 
 procedure start(Stream(Constant)?).

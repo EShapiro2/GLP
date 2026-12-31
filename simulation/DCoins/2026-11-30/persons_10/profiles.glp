@@ -2,6 +2,9 @@
 %% (README.md, "The term form"); edit the source and run transform.sh, not this file.
 %% transform(given, cva_profiles)
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Output)?).
+
 MkAttr ::= others(List(Key)) ; next(Key).
 
 Person ::= person(Key, Constant, List(MkAttr)).
@@ -397,17 +400,17 @@ mk_nth(K?, [X? | Xs?], P)
 %% person(trader)
 %% binds(Request, trader_request)
 %% binds(Approval, trader_approval)
-exported procedure trader_request(Request, Person?, Integer?, MutualRef?).
+exported procedure trader_request(Request, Person?, Integer?, MutualRef(Seen)?).
 trader_request(R?, person(Me, _, As), S, Scr)
 :-
 rated(0.1, Tok)
 ,
 mk_tick(Tok?, Me?, As?, S?, slot(R), Scr?)
 .
-exported procedure trader_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure trader_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 trader_approval(approval(_, _, yes), _, _, _)
 .
-procedure mk_tick(Token?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef?).
+procedure mk_tick(Token?, Key?, List(MkAttr)?, Integer?, Slot(Request)?, MutualRef(Seen)?).
 mk_tick(stop, _, _, _, _, _)
 .
 mk_tick(go(_), Me, As, S, slot(W?), Scr)

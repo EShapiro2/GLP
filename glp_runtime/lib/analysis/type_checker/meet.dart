@@ -225,6 +225,15 @@ _Alt? _meetAlt(
     _Alt a, _Alt b, bool dual, TypeEnvironment env, Set<String> assumed) {
   if (a.args.isEmpty) return a; // a constant or a primitive: nothing below it
   if (a.args.length != b.args.length) return null;
+  // Two types MutualRef(S) and MutualRef(T) have a mutual reference in common
+  // only if S and T are one type: each is then whole in their meet.
+  if (a.key == '$mutualRefFunctor/2') {
+    final s = a.args[0], t = b.args[0];
+    return _meetRef(s, t, env, <String>{}) == s &&
+            _meetRef(t, s, env, <String>{}) == t
+        ? a
+        : null;
+  }
   final argRefs = <_Ref>[];
   for (var i = 0; i < a.args.length; i++) {
     final m = _meetRef(a.args[i], b.args[i], env, assumed);

@@ -85,12 +85,14 @@ class DFAState {
   /// root-`self.glp` type `Constant`.
   bool get isModuleType => baseName == 'Module';
 
-  /// True for the `MutualRef` type state (either complement or not).
-  /// A mutual reference is an opaque handle on the tail of a stream; `MutualRef`
-  /// is a primitive (TGLP sec:type-declarations) and, unlike `Module`, is NOT an
-  /// alternative of the root-`self.glp` type `Constant` --- it holds the writer
-  /// of a stream tail, so it is neither ground nor a constant type.
-  bool get isMutualRefType => baseName == 'MutualRef';
+  /// True for a `MutualRef(T)` type state (either complement or not), for any
+  /// type T.  A mutual reference is an opaque handle on the tail of a
+  /// `Stream(T)`; `MutualRef(T)` is a primitive (TGLP sec:type-declarations)
+  /// and, unlike `Module`, is NOT an alternative of the root-`self.glp` type
+  /// `Constant` --- it holds the writer of a stream tail, so it is neither
+  /// ground nor a constant type.  Its state has the transitions of
+  /// [primitiveTypeTemplates], and [isPrimitiveType] does not count it.
+  bool get isMutualRefType => baseName.startsWith('$mutualRefTypeName<');
 
   /// True for `_FINAL_` (anonymous final for constant/literal matches)
   bool get isAnonymousFinal => baseName == '_FINAL_';
@@ -135,7 +137,8 @@ class DFAState {
   bool get isTermType => baseName == TypeRef.termType;
 
   // Computed properties for type classification
-  /// True for the primitive types: `_`, Integer, Real, String, Module, MutualRef.
+  /// True for the primitive types with no parameter: `_`, Integer, Real,
+  /// String, Module ([isMutualRefType] for `MutualRef(T)`).
   /// `Number` and `Constant` are NOT primitive — they are unions defined in the
   /// root `self.glp` (TGLP sec:type-declarations), so they behave
   /// as ordinary defined types here and their relation to the primitives comes
@@ -145,8 +148,7 @@ class DFAState {
       isIntegerType ||
       isRealType ||
       isStringType ||
-      isModuleType ||
-      isMutualRefType;
+      isModuleType;
 
   /// True for user-defined types (not primitive, not procedure, not anonymous final)
   bool get isUserDefinedType =>
@@ -567,7 +569,6 @@ const List<String> _primitiveStateNames = [
   'Real',
   'String',
   'Module',
-  'MutualRef',
 ];
 
 /// Add one monomorphic type definition to an existing [dfa], in place.
@@ -872,8 +873,8 @@ String _getFullTypeName(TypeExpr typeExpr) {
 // ============================================================================
 
 /// Whether a reader whose occurrence has [state]'s type may occur more than
-/// once in a clause, its paired writer occurring once.  `MutualRef` is the one
-/// type that allows it: "A reader of type `MutualRef` may occur more than once:
+/// once in a clause, its paired writer occurring once.  `MutualRef(X)` is the
+/// one type that allows it: "A reader of type `MutualRef(X)` may occur more than once:
 /// the writer a mutual reference holds is the runtime's, no program can reach
 /// it, and every write through it is a kernel's, so no occurrence of the reader
 /// gives a program a second writer" (TGLP `typed-constant-readers.tex`).  A
@@ -1013,13 +1014,13 @@ LeafConsistencyResult checkLeafConsistency(
     return LeafConsistencyResult.inconsistent('Module type requires a module term');
   }
 
-  // Row 9 of the consistency table: a mutual reference term matches MutualRef,
-  // and nothing else does.  Like a module term it is produced by the runtime and
+  // Row 9 of the consistency table: a mutual reference term matches
+  // MutualRef(X), and nothing else does.  Like a module term it is produced by the runtime and
   // is never written as a literal, so no source leaf reaches here either; a
-  // literal at a `MutualRef` position is refused by this line.
+  // literal at a `MutualRef(X)` position is refused by this line.
   if (state.isMutualRefType) {
     return LeafConsistencyResult.inconsistent(
-        'MutualRef type requires a mutual reference term');
+        '${typeNameAsWritten(state.baseName)} requires a mutual reference term');
   }
 
   // `Opaque` has no outgoing transition, so no constant is consistent with

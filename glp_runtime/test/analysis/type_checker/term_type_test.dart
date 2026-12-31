@@ -63,7 +63,7 @@ void main() {
   // Head      ::= Term.                           Term by a bare alternative
   // Ch        ::= ch(IntStream?, IntStream).      a mode inversion
   // Any       ::= any(_).                         a wildcard below
-  // Ref       ::= ref(MutualRef).                 a mutual reference below
+  // Ref       ::= ref(MutualRef(Integer)).                 a mutual reference below
   // Colour    ::= red ; green.                    constants
   // Item      ::= Integer ; item(Ch) ; leaf(Colour).
   final env = TypeEnvironment({
@@ -82,7 +82,12 @@ void main() {
       StructAlt('any', [PrimitiveModeAlt(false, 0, 0)], 0, 0),
     ], 0, 0),
     'Ref': TypeDef('Ref', [
-      StructAlt('ref', [_ref('MutualRef')], 0, 0),
+      StructAlt('ref', [_ref('MutualRef<Integer>')], 0, 0),
+    ], 0, 0),
+    // MutualRef(Integer), as the expansion makes it of its template.
+    'MutualRef<Integer>': TypeDef('MutualRef<Integer>', [
+      StructAlt(mutualRefFunctor,
+          [_ref('Integer'), _ref('Integer', input: true)], 0, 0),
     ], 0, 0),
     'Colour': TypeDef('Colour', [
       ConstantAlt('red', 0, 0),
@@ -165,7 +170,7 @@ void main() {
     test('a mode inversion, a wildcard, a mutual reference or an opaque type '
         'below a type keeps it from Term', () {
       for (final n in const [
-        'Ch', 'Any', 'Ref', 'Item', 'MutualRef', '_', 'Opaque',
+        'Ch', 'Any', 'Ref', 'Item', 'MutualRef<Integer>', '_', 'Opaque',
         r'$abstract_X',
       ]) {
         expect(isSubtype(s(n), s('Term'), dfa), isFalse, reason: n);
@@ -198,7 +203,7 @@ void main() {
 
     test('nothing of a mutual reference, an opaque type or the other mode',
         () {
-      expect(meet('Term', 'MutualRef'), isNull);
+      expect(meet('Term', 'MutualRef<Integer>'), isNull);
       expect(meet('Term', 'Opaque'), isNull);
       expect(meet('Term', 'String?'), isNull);
       expect(meet('Term', 'Ch'), isNull);

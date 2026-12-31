@@ -467,7 +467,7 @@ class GlpEngine {
     // it here, naming the cause and the remedy, rather than let it fall through
     // to the direct compile path below, whose code generator refuses an
     // unresolved M#p without either. Composing several modules is by directory
-    // program; composing several apps is by module values posted with run/2.
+    // program; composing several apps is by module values posted with run/3.
     //
     // The test covers source text as well as a real file: the multi-isolate
     // loader (multiagent/isolate_manager.dart) hands a boot source to
@@ -925,7 +925,7 @@ class GlpEngine {
   /// result's error.
   Future<ExecutionResult> runGoal(String goalText) async {
     try {
-      final posted = _post(_goalText(goalText));
+      final posted = _post(_withNetworkOutput(_goalText(goalText)));
 
       // One drain, to quiescence or the cycle limit, over the whole run.  Its
       // status is the run's: failed if a goal of the run failed (Fail advances
@@ -964,6 +964,68 @@ class GlpEngine {
         error: e.toString(),
       );
     }
+  }
+
+  static const _queryHead = "'_glp_query_' :- ";
+
+  /// [typed] with [name] in place of the `_` that the parser read at [line]
+  /// and [column] of the query's clause.
+  static String _replaceAt(String typed, int line, int column, String name) {
+    final lines = '$_queryHead$typed'.split('\n');
+    final l = lines[line - 1];
+    assert(l[column - 1] == '_');
+    lines[line - 1] = l.replaceRange(column - 1, column, name);
+    return lines.join('\n').substring(_queryHead.length);
+  }
+
+  /// [typed], a goal typed at the prompt, with the goal by which the runtime
+  /// sends its network output.
+  ///
+  /// The initial goal is of one rule with a clause: it "has no goal of
+  /// send_to_net or global_send" (TGLP modules.tex, "Type-Compatible
+  /// Attestation Between Agents"), and one that has is refused, throwing
+  /// [GoalRefused].  In madGLP mode the runtime posts `send_to_net(Out?)` with
+  /// a goal `agent(_, ch(_, Out))`, as a boot does, where the goal has no
+  /// reader of Out; an Out that is `_` gets a name.
+  String _withNetworkOutput(String typed) {
+    final List<Goal> goals;
+    try {
+      final parsed =
+          Parser(Lexer('$_queryHead$typed.').tokenize()).parseModule();
+      goals = parsed.procedures.first.clauses.first.body ?? const [];
+    } on Object {
+      return typed; // [_post] reports what does not parse.
+    }
+    final entries = _entryPoints();
+    for (final g in goals) {
+      final sig = '${g.functor}/${g.arity}';
+      if (networkOutputPredicates.contains(sig) && !entries.contains(sig)) {
+        throw GoalRefused(networkOutputRefusal(sig));
+      }
+    }
+    if (madContext == null) return typed;
+    var text = typed;
+    final sends = <String>[];
+    // From the last goal to the first, so that a name written for a `_`
+    // moves no place that is still to be read.
+    for (final g in goals.reversed) {
+      if (g.functor != 'agent' || g.arity != 2) continue;
+      if (g.args[1] case StructTerm(functor: 'ch', args: [_, final out])) {
+        if (out is VarTerm &&
+            !out.isReader &&
+            !RegExp('\\b${out.name}\\?').hasMatch(typed)) {
+          sends.add('send_to_net(${out.name}?)');
+        } else if (out is UnderscoreTerm && !out.isReader) {
+          var name = 'NetOut';
+          while (text.contains(name)) {
+            name += '1';
+          }
+          text = _replaceAt(text, out.line, out.column, name);
+          sends.add('send_to_net($name?)');
+        }
+      }
+    }
+    return [text, ...sends].join(', ');
   }
 
   /// Post a goal to the engine: check it, put it on the machine's queue, and
@@ -1453,7 +1515,7 @@ class GlpEngine {
     // points — the linked program's bare (unprefixed) procedures (modules.tex
     // sec:static-linking; the DCE seed): a directory program's root-self.glp
     // exported procedures (the aliases), a single-module program's every
-    // procedure. `run/2` admits a posted goal only against this set.
+    // procedure. `run/3` admits a posted goal only against this set.
     //
     // Each export carries its declaration text, and the table carries the type
     // definitions those declarations reach, so the loader derives the exported

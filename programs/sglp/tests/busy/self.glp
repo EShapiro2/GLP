@@ -39,14 +39,17 @@ busy_late(N) :-
     monitor(Requests?, 20260927, 3600, Log?),
     rated_probe(Z?, Out?).
 
+%% What the probe reports.
+Order ::= after ; before.
+
 %% rated_probe(Z?, Out?): a goal of rate 1 a second, translated as the
 %% transformation translates G @ 1/second.
-procedure rated_probe(Integer?, MutualRef?).
+procedure rated_probe(Integer?, MutualRef(Order)?).
 rated_probe(Z, Out) :-
     rated(1, Tok),
     probe(Tok?, Z?, Out?).
 
-procedure probe(Token?, Integer?, MutualRef?).
+procedure probe(Token?, Integer?, MutualRef(Order)?).
 probe(go(_), Z, Out) :- known(Z?) | stream_append(after, Out?, _).
 probe(go(_), Z, Out) :- unknown(Z?) | stream_append(before, Out?, _).
 probe(stop, _, _).

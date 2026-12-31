@@ -25,13 +25,14 @@ const String _play = r'''
 PlayIn  ::= call(Key) ; answer.
 PlayOut ::= got(Constant).
 
-exported procedure agent(Channel(Stream(PlayIn), Stream(PlayOut))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
+exported procedure agent(Channel(Stream(PlayIn), Stream(PlayOut))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
 
-procedure start(Stream(PlayIn)?, Stream(NetMsg(Constant))?).
-start([call(B) | _], _) :- send_to_net([msg(B?, ping)]).
-start([answer | _], [msg(_, M) | _]) :- send_to_user([got(M?)]).
-start([], _).
+procedure start(Stream(PlayIn)?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).
+start([call(B) | _], _, [msg(B?, ping)]).
+start([answer | _], [msg(_, M) | _], []) :- send_to_user([got(M?)]).
+start([answer | In], [pending_link(_, _) | N], Out?) :- start([answer | In?], N?, Out).
+start([], _, []).
 ''';
 
 void main() {

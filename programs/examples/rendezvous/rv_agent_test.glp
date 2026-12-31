@@ -20,8 +20,24 @@ RvNotice ::= punch(Key, String).
 RvNetOut ::= [] ; [NetMsg(RvNotice) | RvNetOut].
 Held ::= yes ; no.
 
-RvNetMsg ::= msg(Key, SignalMsg).
-RvNetIn ::= [] ; [RvNetMsg | RvNetIn].
+ListReply ::= verify ; listed ; rejected.
+UnlistReply ::= unlisted ; rejected.
+SupplyAsk ::= more(Integer).
+LinkList ::= [] ; [SignedTerm | LinkList].
+
+%% The type of the network channel of the two servers, the rendezvous server
+%% and the directory, and of each agent that sends them requests: one type for
+%% all (TGLP, "Type-Compatible Attestation Between Agents").
+ServerMsg ::= reach(Key, SignedTerm, SignalReply?)
+            ; withdraw(Key, SignedTerm, SignalReply?)
+            ; register(Key, SignedTerm, SignalReply?)
+            ; redeem(Key, SignedTerm, SignalReply?)
+            ; punch(Key, String)
+            ; list(Key, SignedTerm, Stream(SupplyAsk)?, ListReply?)
+            ; supply(Key, LinkList)
+            ; unlist(Key, SignedTerm, UnlistReply?).
+
+RvNetIn ::= Stream(NetIn(ServerMsg)).
 
 imported procedure rv_agent#rv_agent(Key?, Stream(SignalMsg)?, PendingList?, RvNetOut).
 imported procedure rv_agent#rv_server(Key?, RvNetIn?, RvNetOut).

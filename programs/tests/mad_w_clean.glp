@@ -43,7 +43,6 @@
 %% clauses were checked by nothing (TGLP, sec:abstract-parameters).
 Done     ::= done.
 Probe    ::= w(Done?).
-ProbeMsg ::= msg(Constant, Probe).
 Carried  ::= wrapped(Done?).
 
 %% The agent's initial goal, every agent's, agent(ch(_?,_),ch(_?,_)) (GLP-Spec
@@ -55,29 +54,29 @@ Carried  ::= wrapped(Done?).
 %% standing for a key).
 PersonSays ::= init(String, List(Key)).
 
-exported procedure agent(Channel(Stream(PersonSays), Stream(Constant))?, Channel(Stream(ProbeMsg), Stream(NetMsg(Probe)))?).
-agent(ch([init(Role, Ps) | _], []), ch(N, [])) :- agent_init(Role?, Ps?, N?).
+exported procedure agent(Channel(Stream(PersonSays), Stream(Constant))?, Channel(Stream(NetIn(Probe)), Stream(NetMsg(Probe)))?).
+agent(ch([init(Role, Ps) | _], []), ch(N, Out?)) :- agent_init(Role?, Ps?, N?, Out).
 agent(ch([], []), ch(_, [])).
 
-procedure agent_init(String?, List(Key)?, Stream(ProbeMsg)?).
+procedure agent_init(String?, List(Key)?, Stream(NetIn(Probe))?, Stream(NetMsg(Probe))).
 
 %% Alice: transmit a fresh writer to bob, the key her person gives her, wrapped
 %% in w/1.
-agent_init(alice, [Bob], _) :-
-    send_to_net([msg(Bob?, w(_))]).
+agent_init(alice, [Bob], _, [msg(Bob?, w(_))]).
 
 %% Bob: receive w(W) from net; a "producer" process forwards W (writer) onto a
 %% local channel stream; a concurrent "consumer" process pulls it back off in its
 %% clause head, ch([wrapped(Y?)|In], Out?), into a nested reader pattern --- the
 %% form receive/3 unfolds to (GLP-Spec appendix-guards.tex, "Defined guard
 %% predicates").
-agent_init(bob, _, NetIn) :-
+agent_init(bob, _, NetIn, []) :-
     bob_producer(NetIn?, S),
     bob_consumer(ch(S?, closed)).
 
 %% Capture the _w reader, forward it as a writer onto the channel stream S.
-procedure bob_producer(Stream(ProbeMsg)?, Stream(Carried)).
+procedure bob_producer(Stream(NetIn(Probe))?, Stream(Carried)).
 bob_producer([msg(_, w(W?)) | _], [wrapped(W)]) :- send_to_user([bob_produced]).
+bob_producer([pending_link(_, _) | Ms], S?) :- bob_producer(Ms?, S).
 bob_producer([], []) :- send_to_user([bob_empty]).
 
 %% Pull it back off the channel into a nested reader pattern, in the head.

@@ -8559,10 +8559,10 @@ fi  # Section ZG
 
 if _section RM; then
 # =============================================================================
-# SECTION RM: Module-as-value kernels (self_module/1, run/2)
+# SECTION RM: Module-as-value kernels (self_module/1, run/3)
 # =============================================================================
 # GLP paper, appendix "Guards, Body Kernels, and System Predicates":
-# self_module(M) binds M to the caller's own module value; run(Goal, M?)
+# self_module(M) binds M to the caller's own module value; run(Goal, T?, M?)
 # activates the module and posts Goal to it — Goal's predicate must be
 # exported by the module, else an error.  The probe program's entry points
 # (exports) are hello/1 and poke/1; secret/1 is compiled but not exported.
@@ -8570,7 +8570,7 @@ echo "=== Section RM: Module-as-value kernels (self_module/run) ==="
 
 rm1=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/tests/run_module_probe
-self_module(M), run(hello(Z), M?).
+self_module(M), find_type(hello/1, T), run(hello(Z), T?, M?).
 :quit
 HEREDOC
 2>&1)
@@ -8580,15 +8580,15 @@ check "RM1 run posts exported goal, binding flows back" "Z = \[done\]" "$rm1"
 
 rm2=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/tests/run_module_probe
-self_module(M), run(secret(Z), M?).
+self_module(M), find_type(secret/1, T), run(secret(Z), T?, M?).
 :quit
 HEREDOC
 2>&1)
-check "RM2 run of non-exported predicate errs" "_run/2: secret/1 is not exported by module run_module_probe" "$rm2"
+check "RM2 a goal of a non-exported predicate is refused" "secret/1, the predicate of the goal that it activates, is not declared in scope" "$rm2"
 
 rm3=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/tests/run_module_probe
-self_module(M), run(poke(Z), M?).
+self_module(M), find_type(poke/1, T), run(poke(Z), T?, M?).
 :quit
 HEREDOC
 2>&1)
@@ -8622,7 +8622,7 @@ self_module(M), run(hello(Z), "0000", M?).
 :quit
 HEREDOC
 2>&1)
-check "RM6 run/3 under another identity is refused" "_run/3: type identity mismatch for hello/1 in module run_module_probe" "$rm6"
+check "RM6 run/3 with no find_type goal is refused" "its clause has no goal find_type(P/N, Type)" "$rm6"
 
 rm7=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/tests/run_module_probe
@@ -8652,7 +8652,7 @@ check "RM8 a module-local P/N is not declared at the root" "_find_type/2: local/
 # until 2026-10-04 they were not, and the goal ran on a root runner.
 rm9=$("$REPL_RUN" <<HEREDOC
 $GLP_DIR/programs/tests/run_module_probe
-self_module(M), run(merged(Z), M?).
+self_module(M), find_type(merged/1, T), run(merged(Z), T?, M?).
 :quit
 HEREDOC
 2>&1)
@@ -8814,7 +8814,7 @@ HEREDOC
 2>&1)
 # The calls are named by their procedures' renamed names, each module's path
 # from the root (TGLP modules.tex, Compilation, third step).
-check "SK6 a mini-app calling send_to_net/1 is refused a certificate naming the call" "CERTIFICATE REFUSED.*tests/cert_refused/app:leak/1 calls send_to_net/1" "$sk6"
+check "SK6 a mini-app calling punch_udp/1 is refused a certificate naming the call" "CERTIFICATE REFUSED.*tests/cert_refused/app:leak/1 calls punch_udp/1" "$sk6"
 check "SK6 a wrapper reaching send_to_user/1 does not pass" "app:wrapper/1 calls send_to_user/1" "$sk6"
 check "SK6 the refused module has no compiler's key" "_decompose_module/4: module cert_refused carries no certificate" "$sk6"
 
@@ -8984,6 +8984,7 @@ HEREDOC
 check "MB5 linkprobe14 one end forwarded by a third agent: the boot settles" "Boot settled: 3 agents" "$lp14"
 check "MB5 linkprobe14 carol forwards the end to alice" "^Delivered: carol > alice [1-9]" "$lp14"
 check_not "MB5 linkprobe14 nothing of bob's reaches alice on the held link neither side authorises" "^Delivered: bob > alice" "$lp14"
+check "MB5 linkprobe14 alice's greeting is held at her, and her runtime reports it" "\[alice\] held('_w'(bob, [0-9]*, [0-9]*), carol)" "$lp14"
 check_not "MB5 linkprobe14 what alice sees is bob's greeting, from carol" "\[alice\] saw(hello_from(\(alice\|carol\))" "$lp14"
 
 rm -f "$LP_DIR"/runprobe/*.glpw

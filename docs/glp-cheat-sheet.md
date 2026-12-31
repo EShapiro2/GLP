@@ -414,6 +414,16 @@ The program linker resolves all `M # goal(...)` calls at compile time.
 
 **Program entry points.** A program's entry points are the root `self.glp`'s exported procedures. To make plays callable by name, the root `self.glp` exports each — either define it there, or forward it: `exported procedure play1.` with `play1 :- boot#play1.` (See manual §19, paper §Static Linking.) REPL goals are themselves type-checked before they run (manual §21); dynamic linking is retired (manual §19.7).
 
+### Messages to Other Agents
+
+A program sends a message to agent `Q` by writing `msg(Q, T)` on the output stream of the network channel of `agent/2`, and in no other way (`docs/typed-glp-manual.md` §22):
+
+```prolog
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Msg)), Stream(NetMsg(Msg)))?).
+```
+
+A procedure that reads the input stream has a clause for `pending_link(_, _)`, or an `otherwise` clause.
+
 ### Module Checklist
 
 1. Every cross-module call needs a matching `imported procedure` declaration

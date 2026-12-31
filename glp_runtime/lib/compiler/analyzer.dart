@@ -55,8 +55,8 @@ class VariableTable {
   // Track guard context
   final Set<String> _groundedVars = {};
 
-  // The variables an occurrence of which has the type `MutualRef` ("A reader of
-  // type MutualRef may occur more than once", TGLP
+  // The variables an occurrence of which has the type `MutualRef(X)` ("A reader of
+  // type MutualRef(X) may occur more than once", TGLP
   // typed-constant-readers.tex).  Such a reader may occur more than once in
   // the clause, ITS PAIRED WRITER OCCURRING ONCE.
   final Set<String> _typeLicensedVars = {};
@@ -130,7 +130,7 @@ class VariableTable {
 
   bool isWidowed(String varName) => _widowedVars.containsKey(varName);
 
-  /// Mark a variable whose type at some occurrence is `MutualRef` (TGLP
+  /// Mark a variable whose type at some occurrence is `MutualRef(X)` (TGLP
   /// typed-constant-readers.tex).
   void markTypeLicensed(String varName) {
     _typeLicensedVars.add(varName);
@@ -140,8 +140,8 @@ class VariableTable {
 
   /// Whether the READER may occur more than once.  Two relaxations reach here
   /// and both license it: a groundness-implying guard (TGLP glp.tex
-  /// rem:guards-srsw) and the type `MutualRef` of an occurrence ("A reader of
-  /// type MutualRef may occur more than once", typed-constant-readers.tex).
+  /// rem:guards-srsw) and the type `MutualRef(X)` of an occurrence ("A reader of
+  /// type MutualRef(X) may occur more than once", typed-constant-readers.tex).
   bool allowsMultipleReaders(String varName) =>
       isGrounded(varName) || isTypeLicensed(varName);
 
@@ -227,7 +227,7 @@ class VariableTable {
       // Check reader occurrences.  Guard occurrences do not count toward SRSW
       // satisfaction, so the count is readerOccurrencesHeadBody.  A reader may
       // occur more than once under either relaxation: a groundness-implying
-      // guard, or the type MutualRef of an occurrence (TGLP
+      // guard, or the type MutualRef(X) of an occurrence (TGLP
       // typed-constant-readers.tex).
       if (info.readerOccurrencesHeadBody > 1 && !allowsMultipleReaders(info.name)) {
         final line = info.firstOccurrence?.line ?? 0;
@@ -310,7 +310,7 @@ class Analyzer {
   final PartialEvaluator _partialEvaluator = PartialEvaluator();
 
   /// The scope the program is checked in.  Whether a reader is of type
-  /// `MutualRef`, and so may occur more than once, is decided on the type each
+  /// `MutualRef(X)`, and so may occur more than once, is decided on the type each
   /// occurrence has (TGLP typed-constant-readers.tex), and a type has a
   /// definition only in a scope, so without one no reader is.
   TypeEnvironment? _typeEnv;
@@ -598,7 +598,7 @@ class Analyzer {
   }
 
   /// Mark the clause's variables an occurrence of which has the type
-  /// `MutualRef`, a reader of which may occur more than once (TGLP
+  /// `MutualRef(X)`, a reader of which may occur more than once (TGLP
   /// typed-constant-readers.tex), and answer whether any was marked.
   ///
   /// The question is asked of the type each occurrence has, in the head, nested

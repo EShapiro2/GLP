@@ -179,7 +179,7 @@ String entryTemplateDeclarationText(ProcDecl entry, ProcDecl template) {
 /// alternatives, and so on, each type taken by its name and its number of
 /// parameters ([typeKey]), the key of [typeDefs]. A name with no definition in [typeDefs] contributes
 /// nothing: the primitive types (`Integer`, `Real`, `String`, `Module`,
-/// `MutualRef`), which are the language's and built into every runtime, and a
+/// `MutualRef(X)`), which are the language's and built into every runtime, and a
 /// parameterized definition's own parameters.  The root `self.glp`'s types
 /// (`Stream`, `Channel`, …) are the program's, the root being a module of it,
 /// and are carried where an export reaches them; until 2026-10-04 they were

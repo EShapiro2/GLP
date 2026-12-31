@@ -10,6 +10,7 @@ import 'mode.dart';
 import 'moded_term.dart';
 import '../../runtime/terms.dart' show Nil;
 import 'program_dfa.dart';
+import 'type_ast.dart' show mutualRefFunctor, typeNameAsWritten;
 import 'subtyping.dart';
 
 // =============================================================================
@@ -373,6 +374,17 @@ PathCheckResult? _atOpenParameter(DFAState state, PathStep step,
   Automaton currentAutomaton,
   ProgramDFA dfa,
 ) {
+  // Row 9 of the consistency table: a mutual reference term is the runtime's,
+  // and no term a program writes is one ([mutualRefFunctor]).
+  if (!state.isWildcard && step.symbol.startsWith('$mutualRefFunctor/')) {
+    return (
+      null,
+      currentAutomaton,
+      PathCheckResult.inconsistent(
+          '${typeNameAsWritten(state.baseName)} has no term $mutualRefFunctor')
+    );
+  }
+
   // Build transition label from path step
   final label = _buildTransitionLabel(step, nextStep);
 

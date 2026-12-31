@@ -37,7 +37,7 @@ const String _v1 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -52,7 +52,7 @@ const String _v2 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -69,7 +69,7 @@ Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 State ::= none ; gone.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, State?).
@@ -85,7 +85,7 @@ const String _v4 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant) ; more.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -102,7 +102,7 @@ Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant).
 State ::= none ; gone.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, State?).
@@ -119,7 +119,7 @@ const String _t3 = r'''
 Act ::= go ; refresh.
 Shown ::= went ; drawn(Constant) ; more.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, none).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -135,7 +135,7 @@ const String _l1 = r'''
 Act ::= read ; refresh.
 Shown ::= note(String).
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, one).
 
 procedure serve(Stream(Act)?, Constant?).
@@ -154,7 +154,7 @@ Act ::= read ; refresh.
 Shown ::= note(String).
 Mark ::= one ; two.
 
-exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Act), Stream(Shown))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- serve(In?, one).
 
 procedure serve(Stream(Act)?, Mark?).
@@ -425,6 +425,44 @@ void main() {
     final (a2, out2) = await launch(_v2, FileAgentStateStore(path));
     expect(a2.updated, isTrue);
     expect(out2, ['< drawn(none)']);
+  });
+
+  test('a state and its program are saved in one step: an end of the '
+      'application at any point leaves the two earlier ones or the two new '
+      'ones', () async {
+    Uint8List b(String s) => Uint8List.fromList(s.codeUnits);
+    final path = '${dir.path}/step/u.state';
+    // The files as each step of the save leaves them (agent_state_store.dart,
+    // [FileAgentStateStore]), and which two the next start finds.
+    for (final (name, files, found) in [
+      ('the state half written', {'.next': 'ne'}, 'old'),
+      (
+        'the program half written',
+        {'.next': 'new', '.program.next': 'n'},
+        'old'
+      ),
+      ('the program whole', {'.next': 'new', '.program.new': 'new'}, 'new'),
+      ('the state in its place', {'': 'new', '.program.new': 'new'}, 'new'),
+    ]) {
+      final d = Directory('${dir.path}/step');
+      if (d.existsSync()) d.deleteSync(recursive: true);
+      final before = FileAgentStateStore(path);
+      await before.saveWithProgram(b('old'), b('old'));
+      files.forEach((s, text) => File('$path$s').writeAsStringSync(text));
+      final after = FileAgentStateStore(path);
+      expect(await after.loadProgram(), b(found), reason: name);
+      expect(await after.load(), b(found), reason: name);
+      await after.save(b('later'));
+      final last = FileAgentStateStore(path);
+      expect(await last.load(), b('later'), reason: name);
+      expect(await last.loadProgram(), b(found), reason: name);
+      await last.saveWithProgram(b('new'), b('new'));
+      expect(await last.load(), b('new'), reason: name);
+      expect(await last.loadProgram(), b('new'), reason: name);
+      expect([for (final f in d.listSync()) f.path.split('/').last]..sort(),
+          ['u.state', 'u.state.program'],
+          reason: name);
+    }
   });
 
   test('a saved state of code the store keeps no program of cannot be read, '

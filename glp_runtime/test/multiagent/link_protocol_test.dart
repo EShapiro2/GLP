@@ -321,6 +321,29 @@ void main() {
       expect(net['q'].value(atR), 7);
       net.expectNothingLeft();
     });
+
+    for (final authorised in [false, true]) {
+      test('a request that is ${authorised ? 'authorised and not yet sent '
+          'stays' : 'held is removed'}', () {
+        final net = _Net(['p', 'q', 'r']);
+        final (w, r) = net['p'].pair();
+        net.send('p', 'r', [r]);
+        net.settle();
+        net.send('r', 'q', net['r'].next());
+        net.settle();
+        net.send('p', 'q', [w]);
+        if (authorised) net['q'].ctx.answerLink(GlobalName.reader('p', 1), true);
+        net.deliver('q');
+        expect(net.queue.length, authorised ? 3 : 2,
+            reason: 'gone, of each of the two names, and the request');
+        net.settle();
+        final atR = net['q'].next().single;
+        final atW = net['q'].next().single;
+        net.bind('q', atW, ConstTerm(7));
+        expect(net['q'].value(atR), 7);
+        net.expectNothingLeft();
+      });
+    }
   });
 
   group('Requests', () {

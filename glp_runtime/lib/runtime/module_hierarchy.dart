@@ -935,7 +935,7 @@ String _directoryLabel(String path) {
 /// directory (modules.tex, "Two things are named self.glp and they enter a
 /// scope by different routes").  By GLP-Spec appendix-guards.tex, "Predefined
 /// types", they are the primitive types `Integer`, `Real`, `String`, `Module`
-/// and `MutualRef`, which the checker builds into every automaton
+/// and `MutualRef(X)`, which the checker builds into every automaton
 /// (analysis/type_checker/program_dfa.dart), and the kernels and builtin
 /// guards the runtime implements (root_scope.dart, `builtinProcedures`), whose
 /// declarations the root self.glp states in GLP; everything else in the root

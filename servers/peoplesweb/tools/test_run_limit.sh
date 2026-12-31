@@ -10,7 +10,7 @@ cat > "$worlds/live_endless/self.glp" <<'G'
 %% A test's world: cal(alice, N) in this line makes the server give days; the run of day 2 never ends.
 HostAct ::= me(Constant) ; world ; cal(Integer).
 HostIn  ::= [HostAct | HostIn].
-exported procedure agent(Channel(HostIn, Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(HostIn, Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(Ins, []), ch(_, [])) :- days(Ins?).
 
 procedure days(HostIn?).

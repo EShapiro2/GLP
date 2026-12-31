@@ -41,13 +41,19 @@ GdsListReply ::= verify ; listed ; rejected.
 GdsUnlistReply ::= unlisted ; rejected.
 GdsAsk ::= more(Integer).
 GdsLinks ::= [] ; [SignedTerm | GdsLinks].
-GdsSignal ::= punch(Key, String) ; rejected.
+SignalReply ::= punch(Key, String) ; withdrawn ; rejected.
 
-GdsMsg ::= list(Key, SignedTerm, Stream(GdsAsk)?, GdsListReply?)
-         ; supply(Key, GdsLinks)
-         ; unlist(Key, SignedTerm, GdsUnlistReply?)
-         ; register(Key, SignedTerm, GdsSignal?)
-         ; redeem(Key, SignedTerm, GdsSignal?).
+%% The type of the network channel of the two servers, the rendezvous server
+%% and the directory, and of each agent that sends them requests: one type for
+%% all (TGLP, "Type-Compatible Attestation Between Agents").
+ServerMsg ::= reach(Key, SignedTerm, SignalReply?)
+            ; withdraw(Key, SignedTerm, SignalReply?)
+            ; register(Key, SignedTerm, SignalReply?)
+            ; redeem(Key, SignedTerm, SignalReply?)
+            ; punch(Key, String)
+            ; list(Key, SignedTerm, Stream(GdsAsk)?, GdsListReply?)
+            ; supply(Key, GdsLinks)
+            ; unlist(Key, SignedTerm, GdsUnlistReply?).
 
 GdsAct ::= list_named(Integer, Key, String, String, GdsVis)
          ; list_unnamed(Integer, Key, String, GdsVis)
@@ -59,8 +65,8 @@ GdsOut ::= list_reply(Integer, GdsListReply)
          ; asked(Integer, Integer)
          ; closed(Integer)
          ; supplied(Integer, SignedTerm)
-         ; reg_reply(Integer, GdsSignal)
-         ; redeem_reply(Integer, GdsSignal)
+         ; reg_reply(Integer, SignalReply)
+         ; redeem_reply(Integer, SignalReply)
          ; unlist_reply(Integer, GdsUnlistReply).
 
 %% =============================================================================
@@ -68,37 +74,36 @@ GdsOut ::= list_reply(Integer, GdsListReply)
 %% =============================================================================
 
 exported procedure agent(Channel(Stream(GdsAct), Stream(GdsOut))?,
-                         Channel(Stream(NetMsg(GdsMsg)), Stream(NetMsg(GdsMsg)))?).
-agent(ch(In, []), ch(_, [])) :- self_key(Me), acts(Me?, In?).
+                         Channel(Stream(NetIn(ServerMsg)), Stream(NetMsg(ServerMsg)))?).
+agent(ch(In, []), ch(_, Out?)) :- self_key(Me), acts(Me?, In?, Out).
 
-procedure acts(Key?, Stream(GdsAct)?).
-acts(Me, [list_named(Tag, D, Email, Name, Vis) | In]) :- ground(Me?) |
+procedure acts(Key?, Stream(GdsAct)?, Stream(NetMsg(ServerMsg))).
+acts(Me, [list_named(Tag, D, Email, Name, Vis) | In], Out?) :- ground(Me?) |
     sign(listing(Me?, Email?, name(Name?), Vis?), Me?, Signed),
-    send_list(Tag?, D?, Me?, Signed?),
-    acts(Me?, In?).
-acts(Me, [list_unnamed(Tag, D, Email, Vis) | In]) :- ground(Me?) |
+    send_list(Tag?, D?, Me?, Signed?, Out, Out1?),
+    acts(Me?, In?, Out1).
+acts(Me, [list_unnamed(Tag, D, Email, Vis) | In], Out?) :- ground(Me?) |
     sign(listing(Me?, Email?, none, Vis?), Me?, Signed),
-    send_list(Tag?, D?, Me?, Signed?),
-    acts(Me?, In?).
-acts(Me, [supply(Tag, D, Rv, RvAddr, Serial, Offset) | In]) :- ground(Me?), ground(Rv?) |
+    send_list(Tag?, D?, Me?, Signed?, Out, Out1?),
+    acts(Me?, In?, Out1).
+acts(Me, [supply(Tag, D, Rv, RvAddr, Serial, Offset) | In], Out?) :- ground(Me?), ground(Rv?) |
     make_link(Me?, Rv?, RvAddr?, Serial?, Offset?, Link),
-    register_supply(Tag?, D?, Rv?, Me?, Link?),
-    acts(Me?, In?).
-acts(Me, [redeem(Tag, Rv, Link) | In]) :- ground(Me?), ground(Link?) |
+    register_supply(Tag?, D?, Rv?, Me?, Link?, Out, Out1?),
+    acts(Me?, In?, Out1).
+acts(Me, [redeem(Tag, Rv, Link) | In], Out?) :- ground(Me?), ground(Link?) |
     sign(redeem(Me?, Link?), Me?, Signed),
-    send_redeem(Tag?, Rv?, Me?, Signed?),
-    acts(Me?, In?).
-acts(Me, [unlist(Tag, D) | In]) :- ground(Me?) |
+    send_redeem(Tag?, Rv?, Me?, Signed?, Out, Out1?),
+    acts(Me?, In?, Out1).
+acts(Me, [unlist(Tag, D) | In], Out?) :- ground(Me?) |
     sign(unlist(Me?), Me?, Signed),
-    send_unlist(Tag?, D?, Me?, Signed?),
-    acts(Me?, In?).
-acts(_, []).
+    send_unlist(Tag?, D?, Me?, Signed?, Out, Out1?),
+    acts(Me?, In?, Out1).
+acts(_, [], []).
 
 %% send_list(Tag, D, Me, Signed): the list request, its answer and its asks
 %% reported.
-procedure send_list(Integer?, Key?, Key?, SignedTerm?).
-send_list(Tag, D, Me, Signed) :- integer(Tag?), ground(Signed?) |
-    send_to_net([msg(D?, list(Me?, Signed?, Supply, Reply))]),
+procedure send_list(Integer?, Key?, Key?, SignedTerm?, Stream(NetMsg(ServerMsg)), Stream(NetMsg(ServerMsg))?).
+send_list(Tag, D, Me, Signed, [msg(D?, list(Me?, Signed?, Supply, Reply)) | Out?], Out) :- integer(Tag?), ground(Signed?) |
     on_list_reply(Tag?, Reply?),
     on_asks(Tag?, Supply?).
 
@@ -124,38 +129,36 @@ make_link(Me, Rv, RvAddr, Serial, Offset, Link?) :-
 
 %% register_supply(Tag, D, Rv, Me, Link): the link registered with Rv and
 %% supplied to D.
-procedure register_supply(Integer?, Key?, Key?, Key?, SignedTerm?).
-register_supply(Tag, D, Rv, Me, Link) :- integer(Tag?), ground(Me?), ground(Link?) |
-    send_to_net([msg(Rv?, register(Me?, Link?, Reply)),
-                 msg(D?, supply(Me?, [Link?]))]),
+procedure register_supply(Integer?, Key?, Key?, Key?, SignedTerm?, Stream(NetMsg(ServerMsg)), Stream(NetMsg(ServerMsg))?).
+register_supply(Tag, D, Rv, Me, Link, [msg(Rv?, register(Me?, Link?, Reply)), msg(D?, supply(Me?, [Link?])) | Out?], Out) :- integer(Tag?), ground(Me?), ground(Link?) |
     on_signal(reg, Tag?, Reply?),
     send_to_user([supplied(Tag?, Link?)]).
 
-procedure send_redeem(Integer?, Key?, Key?, SignedTerm?).
-send_redeem(Tag, Rv, Me, Signed) :- ground(Signed?) |
-    send_to_net([msg(Rv?, redeem(Me?, Signed?, Reply))]),
+procedure send_redeem(Integer?, Key?, Key?, SignedTerm?, Stream(NetMsg(ServerMsg)), Stream(NetMsg(ServerMsg))?).
+send_redeem(Tag, Rv, Me, Signed, [msg(Rv?, redeem(Me?, Signed?, Reply)) | Out?], Out) :- ground(Signed?) |
     on_signal(redeem, Tag?, Reply?).
 
 GdsSignalOf ::= reg ; redeem.
 
 %% on_signal(Of, Tag, Reply): the rendezvous server's answer reported; on a
 %% punch the peer is declared at the address and punched towards.
-procedure on_signal(GdsSignalOf?, Integer?, GdsSignal?).
+procedure on_signal(GdsSignalOf?, Integer?, SignalReply?).
 on_signal(Of, Tag, punch(K, Addr)) :- ground(K?), ground(Addr?) |
     declare(peer(K?)),
     declare(address(K?, Addr?)),
     punch_udp(Addr?),
     report_signal(Of?, Tag?, punch(K?, Addr?)).
+on_signal(Of, Tag, withdrawn) :-
+    report_signal(Of?, Tag?, withdrawn).
 on_signal(Of, Tag, rejected) :-
     report_signal(Of?, Tag?, rejected).
 
-procedure report_signal(GdsSignalOf?, Integer?, GdsSignal?).
+procedure report_signal(GdsSignalOf?, Integer?, SignalReply?).
 report_signal(reg, Tag, R) :- ground(R?) | send_to_user([reg_reply(Tag?, R?)]).
 report_signal(redeem, Tag, R) :- ground(R?) | send_to_user([redeem_reply(Tag?, R?)]).
 
-procedure send_unlist(Integer?, Key?, Key?, SignedTerm?).
-send_unlist(Tag, D, Me, Signed) :- ground(Signed?) |
-    send_to_net([msg(D?, unlist(Me?, Signed?, Reply))]),
+procedure send_unlist(Integer?, Key?, Key?, SignedTerm?, Stream(NetMsg(ServerMsg)), Stream(NetMsg(ServerMsg))?).
+send_unlist(Tag, D, Me, Signed, [msg(D?, unlist(Me?, Signed?, Reply)) | Out?], Out) :- ground(Signed?) |
     on_unlist_reply(Tag?, Reply?).
 
 procedure on_unlist_reply(Integer?, GdsUnlistReply?).

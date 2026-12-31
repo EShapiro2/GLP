@@ -34,14 +34,14 @@ say(P, ch(_, [P?])).
 
 /// The agents' program, a program directory's self.glp (boot_program.dart).
 const _program = '''
-exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).
+exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(X)), Stream(NetMsg(X)))?).
 agent(ch(In, []), ch(N, [])) :- start(In?, N?).
-procedure(X) start(Stream(Constant)?, Stream(NetMsg(X))?).
+procedure(X) start(Stream(Constant)?, Stream(NetIn(X))?).
 start([alice | _], N) :- agent_init(alice, N?).
 start([bob | _], N) :- agent_init(bob, N?).
 start(_, _) :- otherwise | true.
 
-procedure(X) agent_init(Constant?, Stream(NetMsg(X))?).
+procedure(X) agent_init(Constant?, Stream(NetIn(X))?).
 agent_init(bob, _) :- declare(trust(pan, open)), declare(trust(lan, open)).
 agent_init(alice, _).
 agent_init(_, _) :- otherwise | true.

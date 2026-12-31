@@ -24,7 +24,8 @@ clock(N) :-
 
 %% rated_reader(N?, Out?): N more rated goals of rate 1 a day, translated as the
 %% transformation translates G @ 1/day.
-procedure rated_reader(Integer?, MutualRef?).
+Reading ::= r(Number, Integer).
+procedure rated_reader(Integer?, MutualRef(Reading)?).
 rated_reader(0, _).
 rated_reader(N, Out) :-
     N? > 0 |
@@ -32,7 +33,7 @@ rated_reader(N, Out) :-
     rated(R?, Tok),
     reader(Tok?, N?, Out?).
 
-procedure reader(Token?, Integer?, MutualRef?).
+procedure reader(Token?, Integer?, MutualRef(Reading)?).
 reader(go(T), N, Out) :-
     number(T?), integer(N?) |
     hop(T?, Out?),
@@ -41,16 +42,16 @@ reader(go(T), N, Out) :-
 reader(stop, _, _).
 
 %% hop(T?, Out?): one goal later, the clock read.
-procedure hop(Number?, MutualRef?).
+procedure hop(Number?, MutualRef(Reading)?).
 hop(T, Out) :- read_at(T?, Out?).
 
 %% read_at(T?, Out?): the machine's clock read, beside the released time T.
-procedure read_at(Number?, MutualRef?).
+procedure read_at(Number?, MutualRef(Reading)?).
 read_at(T, Out) :-
     now(M),
     report(T?, M?, Out?).
 
-procedure report(Number?, Integer?, MutualRef?).
+procedure report(Number?, Integer?, MutualRef(Reading)?).
 report(T, M, Out) :-
     number(T?), integer(M?) |
     stream_append(r(T?, M?), Out?, _).

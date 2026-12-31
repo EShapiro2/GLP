@@ -699,7 +699,7 @@ sed 's/^\(GLP> \)*//' "$WORK/txtext.out" > "$WORK/txtext.lines"
 ! grep -q '^%% not transformed' "$WORK/txtext.lines" &&
     grep -q "^Tag ::= 'one tag' ; other(Note, Note?)\.$" "$WORK/txtext.lines" &&
     grep -q "^procedure ans(Token?, Q?)\.$" "$WORK/txtext.lines" &&
-    grep -q "^exported procedure p_q(Q?, Person?, Integer?, MutualRef?)\.$" "$WORK/txtext.lines" &&
+    grep -q "^exported procedure p_q(Q?, Person?, Integer?, MutualRef(Seen)?)\.$" "$WORK/txtext.lines" &&
     grep -q "^ans(go(_), q('Hello there'))$" "$WORK/txtext.lines" &&
     grep -q "^ans(go(_), q('42'))$" "$WORK/txtext.lines" &&
     grep -q "^ans(go(_), q(plain))$" "$WORK/txtext.lines" &&
@@ -731,9 +731,9 @@ awk '$0 == "%% transform begin" { k++; next } $0 == "%% transform end" { next } 
     grep -q '^profiles # fair_rating(Y, H?, K?, Scr?)$' "$WORK/txreader.pop" &&
     grep -q "^relay_1(A?, 'Rating?', E, Y?, Mon?, Log?)$" "$WORK/txreader.pop" &&
     grep -A 19 '^procedure relay_1(' "$WORK/txreader.pop" | tr '\n' ' ' |
-        grep -q '^procedure relay_1(Integer?, Constant?, Rating, Rating?, MutualRef?, MutualRef?)\. relay_1(A, Type, X?, Y, Mon, Log) :- answer_1(A?, Type?, Y?, X, Mon?, Log?) \. ' &&
+        grep -q '^procedure relay_1(Integer?, Constant?, Rating, Rating?, MutualRef(ClockRequest)?, MutualRef(LogEntry)?)\. relay_1(A, Type, X?, Y, Mon, Log) :- answer_1(A?, Type?, Y?, X, Mon?, Log?) \. ' &&
     grep -q '^person(A?, agent(fair), H?, Mon?, Scr?, S?, Log?, As?)$' "$WORK/txreader.pop" &&
-    grep -q '^procedure answer_1(Integer?, Constant?, Rating?, Rating, MutualRef?, MutualRef?)\.$' "$WORK/txreader.pop" &&
+    grep -q '^procedure answer_1(Integer?, Constant?, Rating?, Rating, MutualRef(ClockRequest)?, MutualRef(LogEntry)?)\.$' "$WORK/txreader.pop" &&
     grep -A 5 '^answer_1(A, Type, Y, Y?, Mon, Log)$' "$WORK/txreader.pop" | tr '\n' ' ' |
         grep -q ' :- ground(Y?) | stream_append(time(Time), Mon?, _) , $' &&
     grep -q '^stream_append(entry(Time?, A?, Type?, Y?), Log?, _)$' "$WORK/txreader.pop" &&
@@ -794,8 +794,8 @@ tr '\n' ' ' < "$WORK/txmoded.2" > "$WORK/txmoded.2.flat"
     [ "$(grep -c '^relay_1(A, Type, ' "$WORK/txmoded.2")" -eq 1 ] && ! grep -q '^relay_1(_, ' "$WORK/txmoded.2" &&
     grep -q "present_1(_, _, panel(\[\]), panel(\[\]), panel(\[\]), C0, C0?, Fs0?, Fs0, _, _) \. " "$WORK/txmoded.2.flat" &&
     grep -q "present_1(A, Type, panel(\[card(Z1, Z2?) | Z4\]), panel(\[card(Z1?, Z3) | Z5?\]), panel(\[card(Z1?, '[$]h'(C0?, 0)) | S1?\]), C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) , integer(A?) , constant(Type?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
-    grep -q "answer_1(Integer?, Constant?, Integer?, Integer?, Term?, YesNo?, YesNo, MutualRef?, MutualRef?)\. answer_1(_, _, _, _, _, _, W?, _, _) :- widowed_writer(W) | true \. answer_1(A, Type, C, J, F, Y, Y?, Mon, Log) :- ground(Y?) , ground(F?) | stream_append(time(Time), Mon?, _) , whole_frame(F?, C?, J?, Y?, E) , stream_append(entry(Time?, A?, Type?, E?), Log?, _) \. " "$WORK/txmoded.2.flat" &&
-    grep -q "present_2(Integer?, Constant?, List(Card)?, List(Card), Term, Integer?, Integer, Stream(Slot(Term)), Stream(Slot(Term))?, MutualRef?, MutualRef?)\. present_2(_, _, \[\], \[\], \[\], C0, C0?, Fs0?, Fs0, _, _) \. present_2(A, Type, \[card(Z1, Z2?) | Z4\], \[card(Z1?, Z3) | Z5?\], \[card(Z1?, '[$]h'(C0?, 0)) | S1?\], C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) , integer(A?) , constant(Type?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
+    grep -q "answer_1(Integer?, Constant?, Integer?, Integer?, Term?, YesNo?, YesNo, MutualRef(ClockRequest)?, MutualRef(LogEntry)?)\. answer_1(_, _, _, _, _, _, W?, _, _) :- widowed_writer(W) | true \. answer_1(A, Type, C, J, F, Y, Y?, Mon, Log) :- ground(Y?) , ground(F?) | stream_append(time(Time), Mon?, _) , whole_frame(F?, C?, J?, Y?, E) , stream_append(entry(Time?, A?, Type?, E?), Log?, _) \. " "$WORK/txmoded.2.flat" &&
+    grep -q "present_2(Integer?, Constant?, List(Card)?, List(Card), Term, Integer?, Integer, Stream(Slot(Term)), Stream(Slot(Term))?, MutualRef(ClockRequest)?, MutualRef(LogEntry)?)\. present_2(_, _, \[\], \[\], \[\], C0, C0?, Fs0?, Fs0, _, _) \. present_2(A, Type, \[card(Z1, Z2?) | Z4\], \[card(Z1?, Z3) | Z5?\], \[card(Z1?, '[$]h'(C0?, 0)) | S1?\], C0, N2?, \[slot(F1) | G1?\], Fs0, Mon, Log) :- ground(Z1?) , integer(C0?) , integer(A?) , constant(Type?) | ':='(N1, '+'(C0?, 1)) , answer_1(A?, Type?, C0?, 0, F1?, Z3?, Z2, Mon?, Log?) , present_2(A?, Type?, Z4?, Z5, S1, N1?, N2, G1, Fs0?, Mon?, Log?) \. " "$WORK/txmoded.2.flat" &&
     ! grep -q '^present_3\|^answer_2' "$WORK/txmoded.2"
 check "a writer-mode type with positions the person writes inside an argument the program writes is translated: shown whole once the term the program writes has no reader, the panel and its list of cards built and shown once complete, each card's answer a question of its own, logged in the panel as shown whole" $?
 grep -q '^%% not transformed: a rated goal of a procedure with an output argument(key(give, 2))$' "$WORK/txmoded.3" &&
@@ -842,7 +842,7 @@ tr '\n' ' ' < "$WORK/txcensus.2" > "$WORK/txcensus.2.flat"
 ! grep -q '^%% not transformed' "$WORK/txcensus.1" "$WORK/txcensus.2" &&
     grep -q "Person ::= person(Constant, Constant, List(Constant))\. exported procedure w(Integer?, List(Person))\. w(_, \[person(k1, r1, \[\]), person(k2, r2, \[\])\]) \. " "$WORK/txcensus.1.flat" &&
     ! grep -q "the source defines no Person" "$WORK/txcensus.1" &&
-    grep -q "exported procedure p1_q(Q?, Person?, Integer?, MutualRef?)\. p1_q(X, _, _, _) :- rated(0.000011574074074074073, Tok) , ans(Tok?, X?) \. " "$WORK/txcensus.1.flat" &&
+    grep -q "exported procedure p1_q(Q?, Person?, Integer?, MutualRef(Seen)?)\. p1_q(X, _, _, _) :- rated(0.000011574074074074073, Tok) , ans(Tok?, X?) \. " "$WORK/txcensus.1.flat" &&
     grep -q "Profiles ::= r1(Dimension1) ; r2(Dimension2)\. " "$WORK/txcensus.2.flat" &&
     grep -q "imported procedure profiles#w(Integer?, List(Person))\. " "$WORK/txcensus.2.flat" &&
     grep -q "person(A, r1(p1), H, Mon, Scr, Seed, Log, \[ask('Q', q_w(E)) | As\]) :- integer(A?) , ground(H?) | split_random_seed(Seed?, K, S) , profiles # p1_q(Y?, H?, K?, Scr?) , " "$WORK/txcensus.2.flat" &&
@@ -876,8 +876,8 @@ check "a Person the source defines not of the terms person(K, Role, V) is refuse
 # request on the screen's reference, which the person procedure and the
 # procedure calling seen take.
 tr '\n' ' ' < "$HERE/tests/screen/profiles.glp" > "$WORK/screenprof.flat"
-grep -q "exported procedure look_count(Count?, Person?, Integer?, MutualRef?)\. look_count(C, _, _, Scr) :- rated(1.0, Tok) , look(Tok?, C?, Scr?) \. " "$WORK/screenprof.flat" &&
-    grep -q "procedure look(Token?, Count?, MutualRef?)\. look(stop, _, _) \. look(go(_), count(N?), Scr) :- stream_append(seen(L), Scr?, _) , length(L?, N) \. " "$WORK/screenprof.flat"
+grep -q "exported procedure look_count(Count?, Person?, Integer?, MutualRef(Seen)?)\. look_count(C, _, _, Scr) :- rated(1.0, Tok) , look(Tok?, C?, Scr?) \. " "$WORK/screenprof.flat" &&
+    grep -q "procedure look(Token?, Count?, MutualRef(Seen)?)\. look(stop, _, _) \. look(go(_), count(N?), Scr) :- stream_append(seen(L), Scr?, _) , length(L?, N) \. " "$WORK/screenprof.flat"
 check "a goal seen(L) becomes the request seen(L) on the screen's reference, which the person procedure and each procedure reaching the screen take, last (Section 4, \"The transformation\")" $?
 
 echo "--- (xi) a run with an interactive type in reader mode"

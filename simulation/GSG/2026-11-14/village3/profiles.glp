@@ -2,6 +2,9 @@
 %% (README.md, "The term form"); edit the source and run transform.sh, not this file.
 %% transform(given, cva_profiles)
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Output)?).
+
 GsFam ::= fam(Integer, List(Key), List(Key)).
 
 GsAttr ::= village(Integer) ; household(List(Key)) ; knows(List(Key)) ; families(List(GsFam)).
@@ -648,7 +651,7 @@ true
 
 %% person(local)
 %% binds(Request, local_request)
-exported procedure local_request(Request, Person?, Integer?, MutualRef?).
+exported procedure local_request(Request, Person?, Integer?, MutualRef(Seen)?).
 local_request(R?, person(Me, _, As), S, Scr)
 :-
 stream_append(seen(L), Scr?, _)
@@ -658,7 +661,7 @@ gs_menu(95, Me?, As?, L?, S?, slot(R))
 
 %% person(open)
 %% binds(Request, open_request)
-exported procedure open_request(Request, Person?, Integer?, MutualRef?).
+exported procedure open_request(Request, Person?, Integer?, MutualRef(Seen)?).
 open_request(R?, person(Me, _, As), S, Scr)
 :-
 stream_append(seen(L), Scr?, _)
@@ -762,7 +765,7 @@ gs_end_friendship1(Q?, Local?, Me?, Ks?, As?, Atoms?, S2?, slot(W))
 
 %% person(keen)
 %% binds(Approval, keen_approval)
-exported procedure keen_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure keen_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 keen_approval(approval(hello(_, _), _, A?), _, _, _)
 :-
 gs_say(slot(A), yes)
@@ -786,7 +789,7 @@ gs_answer(Tok?, 90, C?, S?, slot(A))
 
 %% person(choosy)
 %% binds(Approval, choosy_approval)
-exported procedure choosy_approval(Approval?, Person?, Integer?, MutualRef?).
+exported procedure choosy_approval(Approval?, Person?, Integer?, MutualRef(Seen)?).
 choosy_approval(approval(hello(_, _), _, A?), _, _, _)
 :-
 gs_say(slot(A), yes)

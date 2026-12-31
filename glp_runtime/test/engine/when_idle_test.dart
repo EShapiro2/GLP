@@ -45,31 +45,31 @@ late Directory _madDir;
 final Map<String, String> _madFiles = {};
 
 String _agentClause(String id) => '''
-exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).
-agent(ch(_, []), ch(N, [])) :- declare(trust(pan, open)), ${id}_init($id, N?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
+agent(ch(_, []), ch(N, Out?)) :- declare(trust(pan, open)), ${id}_init($id, N?, Out).
 ''';
 
 const String _mad = r'''
 Go ::= go.
 
-procedure(X) a_init(Constant?, Stream(NetMsg(X))?).
-a_init(_, _) :- send_to_net([msg(b, ping)]), report.
+procedure a_init(Constant?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).
+a_init(_, _, [msg(b, ping)]) :- report.
 
 procedure report.
 report :- when_idle | send_to_user([idle]).
 
-procedure(X) c_init(Constant?, Stream(NetMsg(X))?).
-c_init(_, _) :- send_to_net([msg(b, ping)]), sender(X), waiter(X?).
+procedure c_init(Constant?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).
+c_init(_, _, [msg(b, ping) | Out?]) :- sender(X, Out), waiter(X?).
 
-procedure sender(Go).
-sender(go) :- when_idle | send_to_net([msg(b, pong)]), send_to_user([sender]).
+procedure sender(Go, Stream(NetMsg(Constant))).
+sender(go, [msg(b, pong)]) :- when_idle | send_to_user([sender]).
 
 procedure waiter(Go?).
 waiter(go) :- when_idle | send_to_user([waiter]).
 
-procedure(X) b_init(Constant?, Stream(NetMsg(X))?).
-b_init(_, [msg(_, M) | _]) :- send_to_user([got(M?)]).
-b_init(_, _) :- otherwise | true.
+procedure b_init(Constant?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).
+b_init(_, [msg(_, M) | _], []) :- send_to_user([got(M?)]).
+b_init(_, _, []) :- otherwise | true.
 ''';
 
 /// An agent of [_mad] started at [id]'s init, what it sends to its person and
@@ -289,7 +289,7 @@ void main() {
       // boot module").
       final config = bootWithProgram(
           'procedure boot.\nboot :- agent(ch(_?, _), ch(_?, _))@a, say(a, ch(_?, _))@a, agent(ch(_?, _), ch(_?, _))@b, say(b, ch(_?, _))@b.\nexported procedure say(Constant?, Channel(Stream(Constant), Stream(Constant))?).\nsay(P, ch(_, [P?])).\n',
-          'exported procedure(X) agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(X)), Stream(NetMsg(X)))?).\nagent(ch(In, []), ch(N, [])) :- declare(trust(pan, open)), start(In?, N?).\nprocedure(X) start(Stream(Constant)?, Stream(NetMsg(X))?).\nstart([a | _], N) :- a_init(a, N?).\nstart([b | _], N) :- b_init(b, N?).\nstart(_, _) :- otherwise | true.\n$_mad');
+          'exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).\nagent(ch(In, []), ch(N, Out?)) :- declare(trust(pan, open)), start(In?, N?, Out).\nprocedure start(Stream(Constant)?, Stream(NetIn(Constant))?, Stream(NetMsg(Constant))).\nstart([a | _], N, Out?) :- a_init(a, N?, Out).\nstart([b | _], N, Out?) :- b_init(b, N?, Out).\nstart(_, _, []) :- otherwise | true.\n$_mad');
       final manager = IsolateManager();
       try {
         await manager.boot(config);
@@ -307,7 +307,7 @@ void main() {
     // GLP #3 Cowork, 2026-10-02 08:40 UTC, H: the REPL's :mad mode made no
     // Sends, so a goal there waiting on when_idle waited for as long as a
     // message sat in the outbox, which was for good.  Fixture:
-    // programs/tests/mad_repl_when_idle.glp, whose ping/1 cold-calls b and
+    // programs/tests/mad_repl_when_idle.glp, whose agent/2 cold-calls b and
     // leaves idle/1 waiting on when_idle.
     final fixture =
         File('../programs/tests/mad_repl_when_idle.glp').absolute.path;
@@ -330,9 +330,9 @@ void main() {
         'passes after them', () async {
       final sent = <String>[];
       final engine = madEngine(sent.add);
-      final r = await engine.runGoal('ping(X)');
+      final r = await engine.runGoal('agent(ch([], X), ch([], Out))');
       expect(r.status, ExecutionStatus.succeeded, reason: '${r.error}');
-      expect(_v(r.bindings['X']), 'idle');
+      expect('${r.bindings['X']}', '.(Const(idle),Const([]))');
       expect(sent, ['b']);
       expect(engine.madContext!.mp.isEmpty, isTrue);
     });
@@ -340,7 +340,7 @@ void main() {
     test('with no channel to send on, the message stays and the goal waits',
         () async {
       final engine = madEngine(null);
-      final r = await engine.runGoal('ping(X)');
+      final r = await engine.runGoal('agent(ch([], X), ch([], Out))');
       expect(r.status, ExecutionStatus.suspended);
       expect(r.bindings['X'], isNull);
       expect(engine.madContext!.mp.hasSendable, isTrue);
@@ -352,7 +352,7 @@ void main() {
         () async {
       final repl = await Process.start(
           Platform.resolvedExecutable, ['bin/glp_repl.dart']);
-      repl.stdin.write(':mad a\n$fixture\nping(X).\n:quit\n');
+      repl.stdin.write(':mad a\n$fixture\nagent(ch([], X), ch([], Out)).\n:quit\n');
       await repl.stdin.close();
       final err = repl.stderr.transform(utf8.decoder).join();
       final out = await repl.stdout.transform(utf8.decoder).join();
@@ -360,7 +360,7 @@ void main() {
       final dropped =
           out.indexOf('[MAD a] message to b dropped: no router in the REPL');
       expect(dropped, isNonNegative, reason: '$out\n${await err}');
-      expect(out.indexOf('X = idle'), greaterThan(dropped), reason: out);
+      expect(out.indexOf('X = [idle]'), greaterThan(dropped), reason: out);
       expect(out, contains('→ succeeds'));
     }, timeout: Timeout.none);
   });

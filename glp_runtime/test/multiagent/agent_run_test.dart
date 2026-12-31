@@ -23,7 +23,7 @@ import 'boot_program.dart';
 
 /// An agent that runs the goal [work] at its start and echoes its person.
 String _program(String work) => '''
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(Constant)), Stream(NetMsg(Constant)))?).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(Constant)), Stream(NetMsg(Constant)))?).
 agent(ch(In, []), ch(_, [])) :- $work, echo(In?).
 
 procedure echo(Stream(Constant)?).

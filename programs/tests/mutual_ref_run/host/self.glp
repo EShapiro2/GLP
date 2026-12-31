@@ -1,0 +1,15 @@
+%% A host whose clause has a stream of integers, and gives the mutual reference to its tail to a module's put/1, by run/3 under the type identity of its own put/1.  The identity depends on X in MutualRef(X) (TGLP appendix-implementation-notes, "Primitive types"), so the host runs guest_integer, and not guest_real, which appends 0.5 (Lean T4, 2026-12-31 09:59 UTC, item 2a).
+exported procedure activate(String?, Stream(Integer)).
+activate(F, Out?) :- load_file(F?, C), start(C?, Out).
+
+procedure start(Content?, Stream(Integer)).
+start(M, Out?) :-
+    module(M?) |
+    allocate_mutual_reference(R, Out),
+    find_type(put/1, T),
+    run(put(R?), T?, M?).
+start(S, []) :- string(S?) | true.
+
+%% Its declaration is what find_type/2 names.  No goal calls it.
+procedure put(MutualRef(Integer)?).
+put(_).

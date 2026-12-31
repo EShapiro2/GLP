@@ -39,27 +39,26 @@ say(P, ch(_, [P?])).
 const _program = '''
 KeyMsg ::= key(Key) ; ask(Done?).
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(KeyMsg)), Stream(NetMsg(KeyMsg)))?).
-agent(ch(In, []), ch(N, [])) :- declare(trust(pan, open)), start(In?, N?).
-procedure start(Stream(Constant)?, Stream(NetMsg(KeyMsg))?).
-start([P | _], N) :- agent_init(P?, N?).
-start([], _).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(KeyMsg)), Stream(NetMsg(KeyMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- declare(trust(pan, open)), start(In?, N?, Out).
+procedure start(Stream(Constant)?, Stream(NetIn(KeyMsg))?, Stream(NetMsg(KeyMsg))).
+start([P | _], N, Out?) :- agent_init(P?, N?, Out).
+start([], _, []).
 
-procedure agent_init(Constant?, Stream(NetMsg(KeyMsg))?).
-agent_init(bob, In) :-
-    self_key(K), send_to_net([msg(alice, key(K?))]), bob_in(In?).
-agent_init(alice, In) :- alice_in(In?).
+procedure agent_init(Constant?, Stream(NetIn(KeyMsg))?, Stream(NetMsg(KeyMsg))).
+agent_init(bob, In, Out?) :-
+    self_key(K), Out = [msg(alice, key(K?))], bob_in(In?).
+agent_init(alice, In, Out?) :- alice_in(In?, Out).
 
-procedure alice_in(Stream(NetMsg(KeyMsg))?).
-alice_in([msg(_, key(K)) | _]) :- ground(K?) |
-    send_to_net([msg(K?, ask(R))]), answered(R?).
-alice_in([_ | In]) :- otherwise | alice_in(In?).
-alice_in([]).
+procedure alice_in(Stream(NetIn(KeyMsg))?, Stream(NetMsg(KeyMsg))).
+alice_in([msg(_, key(K)) | _], [msg(K?, ask(R))]) :- ground(K?) | answered(R?).
+alice_in([_ | In], Out?) :- otherwise | alice_in(In?, Out).
+alice_in([], []).
 
 procedure answered(Done?).
 answered(done) :- send_to_user([answered]).
 
-procedure bob_in(Stream(NetMsg(KeyMsg))?).
+procedure bob_in(Stream(NetIn(KeyMsg))?).
 bob_in([msg(_, ask(R?)) | _]) :- reply(R).
 bob_in([_ | In]) :- otherwise | bob_in(In?).
 bob_in([]).

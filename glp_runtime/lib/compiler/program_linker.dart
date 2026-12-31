@@ -3181,6 +3181,7 @@ List<Procedure> _renamedProcedures(
               g, mod.moduleName, localSigs, modAncestorProcs, remote,
               keepLocalBare: keepBare);
           _crossModuleBinding(g, r, mod, byName, owners);
+          enforceNetworkOutput(mod.ast, r);
           return r;
         }).toList();
 
@@ -3300,7 +3301,7 @@ List<Procedure> _renamedProcedures(
         // (collected into the returned declarations below), so the linked-
         // program check uses the exporting module's declaration — shadowing a
         // root-scope declaration of the same name/arity (e.g. the root
-        // self.glp's run/2), exactly as the module's own declaration shadows
+        // self.glp's run/3), exactly as the module's own declaration shadows
         // it in the per-module check.
         if (decl != null) {
           aliasDecls.add(ProcDecl(proc.name, decl.argTypes, decl.line,

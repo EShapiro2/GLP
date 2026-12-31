@@ -1,0 +1,4 @@
+procedure p(Integer).
+p(1) :- q('$mutual_ref'(1, 2)).
+procedure q(MutualRef(Integer)?).
+q(R) :- is_mutual_ref(R?) | true.

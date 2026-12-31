@@ -81,7 +81,7 @@ boot :- true | math # factorial(5, R).
 
     // The module of a cross-module call is a child directory or module file
     // of the caller's directory (TGLP modules.tex, "Cross-module type
-    // checking"); a module value is run with run/2 or run/3 (GLP-Spec
+    // checking"); a module value is run with run/3 (GLP-Spec
     // appendix-guards.tex, "Dynamic activation"), and the dynamic dispatch
     // that took a variable is gone (TGLP modules.tex, Implementation).
     Matcher refusesVariableModule(String shown) => throwsA(predicate(

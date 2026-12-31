@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../analysis/type_checker/root_scope.dart' show rootRenamed;
 import 'ast.dart';
 import 'error.dart';
 
@@ -150,4 +151,34 @@ void _checkName(String name, int line, int column, String what) {
     column,
     phase: 'loader',
   );
+}
+
+/// The root's predicates that send a term to an agent.  The runtime posts
+/// `send_to_net/1` on the network output stream of `agent/2`, and spawns
+/// `global_send/3` for a link; no program calls them.
+const Set<String> networkOutputPredicates = {'send_to_net/1', 'global_send/3'};
+
+/// What to say of a goal of [sig], one of [networkOutputPredicates].
+String networkOutputRefusal(String sig) =>
+    '$sig is called by the runtime: a program sends a message to agent Q by '
+    'writing msg(Q, T) on the output stream of its network channel, the '
+    'second argument of agent/2 (TGLP, "Type-Compatible Attestation Between '
+    'Agents")';
+
+/// Refuses body goal [goal] of a clause of [module], resolved in the module's
+/// scope, where it calls one of [networkOutputPredicates]: "A program sends a
+/// cold call only by writing msg(Q, T) on the output stream of this channel:
+/// it has no goal of send_to_net or global_send" (TGLP modules.tex,
+/// "Type-Compatible Attestation Between Agents").  A procedure of the
+/// program's own with such a name resolves to its module and is another
+/// procedure.  A module in system mode is of the primitive layer.
+void enforceNetworkOutput(Module module, Goal goal) {
+  if (module.compileMode == CompileMode.system) return;
+  for (final g in calledGoals(goal)) {
+    for (final sig in networkOutputPredicates) {
+      if ('${g.functor}/${g.arity}' != rootRenamed(sig)) continue;
+      throw CompileError(networkOutputRefusal(sig), g.line, g.column,
+          phase: 'loader');
+    }
+  }
 }

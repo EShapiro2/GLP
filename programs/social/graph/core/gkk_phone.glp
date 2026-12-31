@@ -2,9 +2,9 @@
 
 
 %% One smartphone: the super-app's agent on the isolate's network under the person's own name, its home answering the cards the super-app raises and passing its notices to the person's script (core/self.glp, scripted_home/5), the mini-app read from its artefact beside the program and installed, and the person's acts by role over the two peers the person knows: alice knows bob and carol at the start, and bob and carol know alice, the two coming to know each other by alice's introduction of them to each other in the social graph (introduce/2), so that the operating system knows at the start only the persons each knows then (GSA paper, Appendix "The Operating System", "Boot").  The mini-app's scripted person is activated under the role, which chooses its script, with the two keys the person knows, by which the script names its peers (programs/self.glp, the template miniapp_person/5).
-exported procedure gkk_phone(Constant?, Key?, List(Key)?, NetInStream?).
-gkk_phone(alice, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
-    scripted_os(Me?, [P?, Q?], NetIn?, In?, Out),
+exported procedure gkk_phone(Constant?, Key?, List(Key)?, NetInStream?, NetOutStream).
+gkk_phone(alice, Me, [P, Q], NetIn, NetOut?) :- ground(Me?), ground(P?), ground(Q?) |
+    scripted_os(Me?, [P?, Q?], NetIn?, NetOut, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gkk.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
@@ -13,8 +13,8 @@ gkk_phone(alice, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     alice_gkk(Me?, P?, Q?, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
     miniapp_person_run(Cc?, Me?, alice, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gkk_phone(bob, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
-    scripted_os(Me?, [P?], NetIn?, In?, Out),
+gkk_phone(bob, Me, [P, Q], NetIn, NetOut?) :- ground(Me?), ground(P?), ground(Q?) |
+    scripted_os(Me?, [P?], NetIn?, NetOut, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gkk.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
@@ -23,8 +23,8 @@ gkk_phone(bob, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     bob_gkk(Me?, P?, Q?, Cb?, CK?, CSig?, AppEnd?, Notices?, Cmds),
     miniapp_person_run(Cc?, Me?, bob, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-gkk_phone(carol, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
-    scripted_os(Me?, [P?], NetIn?, In?, Out),
+gkk_phone(carol, Me, [P, Q], NetIn, NetOut?) :- ground(Me?), ground(P?), ground(Q?) |
+    scripted_os(Me?, [P?], NetIn?, NetOut, In?, Out),
     scripted_home(Me?, Out?, Notices, Cmds?, In),
     load_file("gkk.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
@@ -34,7 +34,7 @@ gkk_phone(carol, Me, [P, Q], NetIn) :- ground(Me?), ground(P?), ground(Q?) |
     miniapp_person_run(Cc?, Me?, carol, [P?, Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
 %% A person who knows other than two has no smartphone here.
-gkk_phone(_, _, _, _) :- otherwise | true.
+gkk_phone(_, _, _, _, []) :- otherwise | true.
 
 %% alice's acts on her super-app, P and Q the two she knows, bob and carol: trust the compiler's key, install the mini-app with her end of its person channel, connect to each, invite each to the mini-app once connected, and once both are her friends introduce them to each other in the social graph (introduce/2), which raises the cards each answers.
 procedure alice_gkk(Key?, Key?, Key?, Content?, String?, String?, PersonChannel(Opaque)?, Stream(Output)?, UserInStream).

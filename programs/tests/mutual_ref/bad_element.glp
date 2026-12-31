@@ -1,0 +1,4 @@
+procedure p(Stream(Integer)).
+p(Out?) :- allocate_mutual_reference(R, Out), q(R?).
+procedure q(MutualRef(Integer)?).
+q(R) :- is_mutual_ref(R?) | stream_append(red, R?, R1), close_mutual_reference(R1?).

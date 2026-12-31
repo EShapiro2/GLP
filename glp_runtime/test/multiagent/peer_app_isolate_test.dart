@@ -45,18 +45,18 @@ say(P, ch(_, [P?])).
 const _program = '''
 PaMsg ::= poke.
 
-exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetMsg(PaMsg)), Stream(NetMsg(PaMsg)))?).
-agent(ch(In, []), ch(N, [])) :- start(In?, N?).
-procedure start(Stream(Constant)?, Stream(NetMsg(PaMsg))?).
-start([P | _], N) :- agent_init(P?, N?).
-start([], _).
+exported procedure agent(Channel(Stream(Constant), Stream(Constant))?, Channel(Stream(NetIn(PaMsg)), Stream(NetMsg(PaMsg)))?).
+agent(ch(In, []), ch(N, Out?)) :- start(In?, N?, Out).
+procedure start(Stream(Constant)?, Stream(NetIn(PaMsg))?, Stream(NetMsg(PaMsg))).
+start([P | _], N, Out?) :- agent_init(P?, N?, Out).
+start([], _, []).
 
-procedure agent_init(Constant?, Stream(NetMsg(PaMsg))?).
-agent_init(alice, In) :- declare(trust(pan, open)), probe(In?).
-agent_init(bob, _).
-agent_init(_, _) :- otherwise | send_to_net([msg(alice, poke)]).
+procedure agent_init(Constant?, Stream(NetIn(PaMsg))?, Stream(NetMsg(PaMsg))).
+agent_init(alice, In, []) :- declare(trust(pan, open)), probe(In?).
+agent_init(bob, _, []).
+agent_init(_, _, [msg(alice, poke)]) :- otherwise | true.
 
-procedure probe(Stream(NetMsg(PaMsg))?).
+procedure probe(Stream(NetIn(PaMsg))?).
 probe([msg(alice, poke) | In]) :- peer_app(bob, A), send_to_user([A?]), probe(In?).
 probe([_ | In]) :- otherwise | probe(In?).
 probe([]).

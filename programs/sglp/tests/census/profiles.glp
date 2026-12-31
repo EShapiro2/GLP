@@ -2,6 +2,9 @@
 %% (README.md, "The term form"); edit the source and run transform.sh, not this file.
 %% transform(census, profiles)
 
+%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").
+Seen ::= seen(List(Term)?).
+
 Attr ::= age(Integer) ; kids(Integer).
 
 Person ::= person(Constant, Constant, List(Attr)).
@@ -26,14 +29,14 @@ family(5, [])
 
 %% person(formal)
 %% binds(Hello, formal_hello)
-exported procedure formal_hello(Hello?, Person?, Integer?, MutualRef?).
+exported procedure formal_hello(Hello?, Person?, Integer?, MutualRef(Seen)?).
 formal_hello(hello(K?, N?), person(Me, _, _), _, Scr)
 :-
 rated(0.0002777777777777778, Tok)
 ,
 greet_back(Tok?, Me?, slot(K), slot(N), Scr?)
 .
-procedure greet_back(Token?, Constant?, Slot(Constant)?, Slot(Integer)?, MutualRef?).
+procedure greet_back(Token?, Constant?, Slot(Constant)?, Slot(Integer)?, MutualRef(Seen)?).
 greet_back(stop, _, _, _, _)
 .
 greet_back(go(_), Me, slot(Me?), slot(N?), Scr)
@@ -45,7 +48,7 @@ length(L?, N)
 
 %% person(kind)
 %% binds(Mood, kind_mood)
-exported procedure kind_mood(Mood?, Person?, Integer?, MutualRef?).
+exported procedure kind_mood(Mood?, Person?, Integer?, MutualRef(Seen)?).
 kind_mood(mood(M?), _, _, _)
 :-
 rated(0.0002777777777777778, Tok)
@@ -60,7 +63,7 @@ tell(go(_), slot(V?), V)
 
 %% person(grumpy)
 %% binds(Mood, grumpy_mood)
-exported procedure grumpy_mood(Mood?, Person?, Integer?, MutualRef?).
+exported procedure grumpy_mood(Mood?, Person?, Integer?, MutualRef(Seen)?).
 grumpy_mood(mood(M?), _, _, _)
 :-
 rated(0.0002777777777777778, Tok)
@@ -71,7 +74,7 @@ tell(Tok?, slot(M), grumpy)
 %% person(casual)
 %% binds(Hello, casual_hello)
 %% binds(Mood, casual_mood)
-exported procedure casual_hello(Hello?, Person?, Integer?, MutualRef?).
+exported procedure casual_hello(Hello?, Person?, Integer?, MutualRef(Seen)?).
 casual_hello(hello(K?, A?), H, _, _)
 :-
 rated(0.0002777777777777778, Tok)
@@ -94,7 +97,7 @@ age_of([kids(_) | As], A?)
 :-
 age_of(As?, A)
 .
-exported procedure casual_mood(Mood?, Person?, Integer?, MutualRef?).
+exported procedure casual_mood(Mood?, Person?, Integer?, MutualRef(Seen)?).
 casual_mood(mood(M?), _, _, _)
 :-
 rated(0.0002777777777777778, Tok)

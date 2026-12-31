@@ -157,12 +157,12 @@ part1(Fs, Prog, Part, V, S) :- ground(Fs?), ground(Prog?), ground(Part?), ground
                   H?|Ls?]).
 
 procedure part_lines(Terms?, Constant?, List(Item)?, List(Item)?, Terms).
-part_lines([], Part, _, S, Ls?) :- Part? =?= profiles, ground(S?) |
-    profiles(S?, plain, ['%% transform end'], Ls).
+part_lines([], Part, V, S, Ls?) :- Part? =?= profiles, ground(V?), ground(S?) |
+    profiles(V?, S?, plain, ['%% transform end'], Ls).
 part_lines([], Part, V, S, Ls?) :- Part? =?= population, ground(V?), ground(S?) |
     population(V?, S?, plain, ['%% transform end'], Ls).
-part_lines([], Part, _, S, Ls?) :- Part? =?= cva_profiles, ground(S?) |
-    profiles(S?, canonical, ['%% transform end'], Ls).
+part_lines([], Part, V, S, Ls?) :- Part? =?= cva_profiles, ground(V?), ground(S?) |
+    profiles(V?, S?, canonical, ['%% transform end'], Ls).
 part_lines([], Part, V, S, Ls?) :- Part? =?= cva_population, ground(V?), ground(S?) |
     cva_entries(S?, ['%% transform end'], Tl), population(V?, S?, canonical, Tl?, Ls).
 part_lines([], Part, _, _, [C?, '%% transform end']) :- otherwise, ground(Part?) |
@@ -824,12 +824,15 @@ fresh1(no, yes, _, _, Cs, U, N, Ns?) :- fresh(Cs?, U?, N?, Ns).
 %% The profiles (Section 4, "The transformation")
 %% ===========================================================================
 
-%% profiles(S?, Md?, Tail?, Ls): the profiles module of the source S, Md
+%% profiles(V?, S?, Md?, Tail?, Ls): the profiles module of the source S over
+%% the vGLP program's interface V, which gives the type the screen shows, Md
 %% canonical for a canonical CVA platform, whose keys are its Key, and plain
 %% otherwise (default_person/4).
-procedure profiles(List(Item)?, Platform?, Terms?, Terms).
-profiles(S, Md, Tl, Ls?) :- ground(S?) |
-    analysis(S?, An), stypes(S?, Ts), has_type('Person', Ts?, AP), default_person(AP?, Md?, Ls1?, Ls),
+procedure profiles(List(Item)?, List(Item)?, Platform?, Terms?, Terms).
+profiles(V, S, Md, Tl, Ls?) :- ground(S?), ground(Md?) |
+    analysis(S?, An), stypes(S?, Ts), has_type('Person', Ts?, AP), default_person(AP?, Md?, ['', C?, D?|Ls1?], Ls),
+    C = '%% The request of a person goal to the screen (Section 3, Definition "Screen, Seen").',
+    types(V?, Tys), shown_type(Md?, Tys?, O), seen_def(O?, D),
     items(S?, An?, Tl?, Ls1).
 
 %% stypes(S?, Ts): the types the source's programs define, type(Name, Alts)
@@ -868,7 +871,7 @@ items([clause(H, Gs, Bs)|Is], An, Tl, Ls?) :- ground(An?) |
 items([I|Is], An, Tl, Ls?) :- otherwise, ground(I?) | items(Is?, An?, Tl?, Ls).
 
 %% tdecl(H?, An?, Tail?, Ls): a procedure declaration translated: Token? first
-%% for a procedure a rated goal calls, GLP's Token, and MutualRef? last for one
+%% for a procedure a rated goal calls, GLP's Token, and MutualRef(Seen)? last for one
 %% that takes the screen's reference, and exported for a person procedure,
 %% which the person process calls from the module beside, and for the census,
 %% which the population's persons/5 calls; and, after the declaration of a
@@ -885,7 +888,7 @@ tdecl1(K, H, Xs, Rs, Ss, Tl, Ls?) :- ground(K?) |
 procedure tdecl2(Ans?, Ans?, Ans?, Term?, Terms?, Terms).
 tdecl2(AP, AR, AS, H, Tl, Ls?) :- ground(AR?), ground(AS?), ground(H?) |
     prefix(AP?, Pre), front(AR?, [dual('Token')], Fr),
-    back(AS?, [dual('MutualRef')], Bk),
+    back(AS?, [dual('MutualRef'('Seen'))], Bk),
     parts(H?, Nm, Ts), append(Ts?, Bk?, Ts1), append(Fr?, Ts1?, Ts2),
     stop_clause(AR?, AS?, H?, Tl?, Tl1),
     decl(Pre?, Nm?, Ts2?, Tl1?, Ls).
@@ -1755,7 +1758,7 @@ population2(Its, Qs, Tys, Pl, Bs, Ds, Rls, STs, Md, Run, Tl, ['', '%% The run de
     pp_imports(Its?, Bs?, Run?, L3?, L2),
     pp_person(Pl?, Tys?, Bs?, Ds?, Qs?, L4?, L3),
     pp_answers(Pl?, Tys?, L5?, L4),
-    pp_screen(L6?, L5),
+    shown_type(Md?, Tys?, O), pp_screen(O?, L6?, L5),
     person_key(STs?, Md?, KT),
     pp_run(Run?, Ds?, Rls?, KT?, Tl?, L6).
 
@@ -1813,7 +1816,7 @@ dim_defs([], Tl, Tl?).
 dim_defs([dim(_, _, Qs, _, Nm, _)|Ds], Tl, Ls?) :- dim_defs(Ds?, Tl?, Ls1), type_def(Nm?, Qs?, Ls1?, Ls).
 
 %% The person procedures the person process calls, in the profiles module,
-%% each declared P(T', Person?, Integer?, MutualRef?), T' the dual of the mode
+%% each declared P(T', Person?, Integer?, MutualRef(Seen)?), T' the dual of the mode
 %% the vGLP program gives T (Section 3, Definition "Dual, Person Procedure,
 %% Person Declaration"), the screen's reference last (Section 4, "The
 %% transformation"); and the census the run declaration
@@ -1828,7 +1831,7 @@ procedure imports(List(BP)?, List(It)?, Terms?, Terms).
 imports([], _, Tl, Tl?).
 imports([bp(T, P)|Ps], Its, Tl, Ls?) :- ground(Its?), ground(T?) |
     imports(Ps?, Its?, Tl?, Ls1), it_of(T?, Its?, It), person_type(It?, PT),
-    decl('imported procedure profiles#', P?, [PT?, dual('Person'), dual('Integer'), dual('MutualRef')], Ls1?, Ls).
+    decl('imported procedure profiles#', P?, [PT?, dual('Person'), dual('Integer'), dual('MutualRef'('Seen'))], Ls1?, Ls).
 procedure census_import(Run?, Terms?, Terms).
 census_import(run(W, _, _, _, _), Tl, ['', '%% The census, in the profiles module.'|Ls?]) :- string(W?) |
     decl('imported procedure profiles#', W?, [dual('Integer'), 'List'('Person')], Tl?, Ls).
@@ -1868,7 +1871,7 @@ person_type(none, none).
 procedure pp_person(Plan?, List(TypeDef)?, List(Bind)?, List(Dim)?, List(Pair)?, Terms?, Terms).
 pp_person(plan(Rs, Ps), Tys, Bs, Ds, Qs, Tl,
           ['', '%% The person process (sGLP\'s paper, Section 3, Definition "Person Process"; Section 4, "The person process").',
-           'exported procedure person(Integer?, Profiles?, Person?, MutualRef?, MutualRef?, Integer?, MutualRef?, Stream(Ask)?).'|Ls?]) :-
+           'exported procedure person(Integer?, Profiles?, Person?, MutualRef(ClockRequest)?, MutualRef(Seen)?, Integer?, MutualRef(LogEntry)?, Stream(Ask)?).'|Ls?]) :-
     ground(Rs?) |
     person_clauses(Bs?, Rs?, Qs?, Ds?, ['person(_, _, _, _, _, _, _, []).'|L1?], Ls),
     relays(Rs?, 1, Ps?, Tys?, Tl?, L1).
@@ -1943,7 +1946,7 @@ pclause(Af, HE, PY, RE, RY, QT, RN, Dn, Q, Rl, J, P, Tl, Ls?) :- ground(QT?), gr
 
 %% The relays (Definition "Copy, Relay"): relay_k, k the position of T among
 %% the interactive types, declared relay_k(Integer?, Constant?, T°, T,
-%% MutualRef?, MutualRef?), the agent, the type for the log, the person's end
+%% MutualRef(ClockRequest)?, MutualRef(LogEntry)?), the agent, the type for the log, the person's end
 %% of the question, the copy, the monitor's reference and the log's.  In
 %% writer mode, one clause per alternative of T, or per form of one whose
 %% argument the program writes holds a position the person writes: the clause
@@ -1961,10 +1964,10 @@ relays([R|Rs], K, Ps, Tys, Tl, ['', '%% The relay of an interactive type (Defini
     relay_proc(R?, RN?, Ps?, Tys?, Ls1?, Ls).
 procedure relay_proc(Root?, Term?, List(Proc)?, List(TypeDef)?, Terms?, Terms).
 relay_proc(wr(T, _, Was), RN, Ps, Tys, Tl, Ls?) :- ground(T?), ground(RN?) |
-    decl('procedure ', RN?, [dual('Integer'), dual('Constant'), dual(T?), T?, dual('MutualRef'), dual('MutualRef')], L1?, Ls),
+    decl('procedure ', RN?, [dual('Integer'), dual('Constant'), dual(T?), T?, dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], L1?, Ls),
     w_clauses(Was?, T?, RN?, Ps?, Tys?, Tl?, L1).
 relay_proc(rd(T, _, Nm), RN, _, _, Tl, Ls?) :- ground(T?), ground(RN?) |
-    decl('procedure ', RN?, [dual('Integer'), dual('Constant'), T?, dual(T?), dual('MutualRef'), dual('MutualRef')], L1?, Ls),
+    decl('procedure ', RN?, [dual('Integer'), dual('Constant'), T?, dual(T?), dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], L1?, Ls),
     AG =.. [Nm?, var('A?'), var('Type?'), var('Y?'), var('X'), var('Mon?'), var('Log?')],
     H =.. [RN?, var('A'), var('Type'), var('X?'), var('Y'), var('Mon'), var('Log')],
     clause(H?, [], [AG?], Tl?, L1).
@@ -1976,7 +1979,7 @@ relay_proc(rd(T, _, Nm), RN, _, _, Tl, Ls?) :- ground(T?), ground(RN?) |
 %% program writes inside a question is shown whole, once its last cell is
 %% written"; whole_top/4).
 relay_proc(ww(T, _), RN, Ps, _, Tl, Ls?) :- ground(T?), ground(RN?), ground(Ps?) |
-    decl('procedure ', RN?, [dual('Integer'), dual('Constant'), dual(T?), T?, dual('MutualRef'), dual('MutualRef')], L1?, Ls),
+    decl('procedure ', RN?, [dual('Integer'), dual('Constant'), dual(T?), T?, dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], L1?, Ls),
     proc_name(rw, T?, Ps?, BN), whole_top(RN?, BN?, Tl?, L1).
 procedure relay_name(Integer?, Term).
 relay_name(K, Nm?) :- relay_names(RNs), nth_or_none(K?, RNs?, Nm).
@@ -2163,7 +2166,7 @@ pp_proc(wp(_, A, K, Nm), All, Tys, Tl, Ls?) :- ground(A?) |
     parts(A?, F, As), pp_wp(F?, As?, K?, Nm?, All?, Tys?, Tl?, Ls).
 pp_proc(hp(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
     decl('procedure ', Nm?, [dual('Integer'), dual('Constant'), dual(T?), T?,
-                              dual('MutualRef'), dual('MutualRef')], Ls1?, Ls),
+                              dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], Ls1?, Ls),
     discard_clause(Nm?, 6, Ls2?, Ls1),
     z_names(Zs), expand(answer, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs),
     h_answer_clauses(Vs?, Nm?, All?, Tl?, Ls2).
@@ -2171,7 +2174,7 @@ pp_proc(fa(f(L, Key, T), Nm), All, Tys, Tl, Ls?) :- ground(L?), ground(Key?) |
     frame_entries(L?, Key?, Es), pp_fa(Es?, L?, Key?, T?, Nm?, All?, Tys?, Tl?, Ls).
 pp_proc(pp(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
     decl('procedure ', Nm?, [dual('Integer'), dual('Constant'), dual(T?), T?,
-                              dual('MutualRef'), dual('MutualRef')], Ls1?, Ls),
+                              dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], Ls1?, Ls),
     z_names(Zs), expand(present, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs),
     pp_body(Vs?, T?, Nm?, All?, Tl?, Ls1).
 pp_proc(pw(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
@@ -2183,7 +2186,7 @@ pp_proc(rw(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), 
     item_forms(rr(T?), Tys?, Vs), build_clauses(Vs?, Nm?, All?, Tl?, Ls1).
 pp_proc(fw(T, Nm), All, Tys, Tl, Ls?) :- ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
     decl('procedure ', Nm?, [dual('Integer'), dual('Constant'), dual('Integer'), dual('Integer'), dual('Term'),
-                              dual(T?), T?, dual('MutualRef'), dual('MutualRef')], Ls1?, Ls),
+                              dual(T?), T?, dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], Ls1?, Ls),
     discard_clause(Nm?, 9, Ls2?, Ls1),
     z_names(Zs), expand(answer, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs),
     fw_clauses(Vs?, Nm?, All?, Tl?, Ls2).
@@ -2200,7 +2203,7 @@ procedure pp_wp(Term?, Terms?, Integer?, Term?, List(Proc)?, List(TypeDef)?, Ter
 pp_wp(F, As, K, Nm, All, Tys, Tl, Ls?) :- ground(As?), ground(Nm?), integer(K?) |
     length(As?, NA), xy_names(NA?, Xs, Ys),
     answer_types(As?, K?, 1, ATs), nth_or_none(K?, As?, DK), undual(DK?, WT),
-    append(ATs?, [WT?, dual('MutualRef'), dual('MutualRef')], Ts2),
+    append(ATs?, [WT?, dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], Ts2),
     answer_decl(Nm?, [dual('Integer'), dual('Constant')|Ts2?], Ls2?, Ls),
     z_names(Zs), wvariants(As?, Xs?, Ys?, K?, 1, Tys?, Zs?, WVs),
     w_answer_clauses(WVs?, F?, Nm?, All?, Tl?, Ls2).
@@ -2235,7 +2238,7 @@ h_answer_clauses([v(C, X, Gs, L, Ks, _)|Vs], Nm, All, Tl, Ls?) :- ground(Nm?), g
 procedure pp_fa(List(Shown)?, Term?, Term?, Term?, Term?, List(Proc)?, List(TypeDef)?, Terms?, Terms).
 pp_fa(Es, L, Key, T, Nm, All, Tys, Tl, Ls?) :-
     ground(Es?), ground(T?), ground(Nm?), ground(All?), ground(Tys?) |
-    entry_types(Es?, T?, Ts), append(Ts?, [T?, dual('MutualRef'), dual('MutualRef')], Ts2),
+    entry_types(Es?, T?, Ts), append(Ts?, [T?, dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))], Ts2),
     answer_decl(Nm?, [dual('Integer'), dual('Constant')|Ts2?], Ls2?, Ls),
     v_names(Vn), entry_heads(Es?, Vn?, Hs, Map),
     z_names(Zs), expand(answer, T?, Tys?, [], n('Y', 'Y?'), Zs?, Vs),
@@ -2316,7 +2319,7 @@ whole_top(Nm, BN, Tl, Ls?) :- ground(Nm?), ground(BN?) |
 procedure build_decl(Term?, Term?, Terms?, Terms).
 build_decl(Nm, T, Tl, Ls?) :- ground(T?) |
     decl('procedure ', Nm?, [dual('Integer'), dual('Constant'), dual(T?), T?, 'Term', dual('Integer'), 'Integer',
-                              'Stream'('Slot'('Term')), dual('Stream'('Slot'('Term'))), dual('MutualRef'), dual('MutualRef')],
+                              'Stream'('Slot'('Term')), dual('Stream'('Slot'('Term'))), dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))],
          Tl?, Ls).
 %% build_clauses(Vs?, Nm?, All?, Tail?, Ls): a clause of the build Nm per form
 %% of Vs.
@@ -2600,22 +2603,38 @@ answer_type_hole(K, I, _, Ts, Ts?) :- K? =\= I? | true.
 %% shows, entry(Time, A, output, E), the clock asked of the monitor; it keeps
 %% those shown, the last first, and answers each request seen(L) on its
 %% reference at once with them.  Its procedure is the Definition's, with the
-%% agent, the monitor's reference and the log's for the log; it takes the
-%% type of the output as a parameter, Output where the platform defines it,
-%% and, where it does not, the harness hands it [] (Section 3, after
-%% Definition "Well-Formed": "where M does not, O_a? stands for []").
+%% agent, the monitor's reference and the log's for the log; the type of the
+%% output is O, Output where the platform defines it, and, where it does not,
+%% Term, the harness handing the screen [] (Section 3, after Definition
+%% "Well-Formed": "where M does not, O_a? stands for []").
 %% start_screen/5 allocates the screen's reference, a mutual reference (Appendix
 %% B), and spawns the screen on the output O, Os empty.
-procedure pp_screen(Terms?, Terms).
-pp_screen(Tl, ['', '%% The screen of an agent (sGLP\'s paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").',
-               'Seen(X) ::= seen(List(X)?).',
-               'exported procedure(X) screen(Integer?, Stream(X)?, List(X)?, Stream(Seen(X))?, MutualRef?, MutualRef?).',
-               'screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).',
-               'screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).',
-               'screen(_, [], _, [], _, _).',
-               '', '%% An agent\'s screen on the program\'s output O to its person, and its reference, Scr, on which the person goals request seen(L).',
-               'exported procedure(X) start_screen(Integer?, Stream(X)?, MutualRef?, MutualRef?, MutualRef).',
-               'start_screen(A, O, Mon, Log, Scr?) :- allocate_mutual_reference(Scr, Rs), screen(A?, O?, [], Rs?, Mon?, Log?).'|Tl?]).
+procedure pp_screen(Term?, Terms?, Terms).
+pp_screen(O, Tl, ['', '%% The screen of an agent (sGLP\'s paper, Section 3, Definition "Screen, Seen"; Section 4, "The screen" and "The log").', D?|Ls?]) :-
+    ground(O?) |
+    seen_def(O?, D),
+    decl('exported procedure ', screen,
+         [dual('Integer'), dual('Stream'(O?)), dual('List'(O?)), dual('Stream'('Seen')), dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry'))],
+         ['screen(A, [E|O], Os, Rs, Mon, Log) :- integer(A?), ground(E?) | stream_append(time(Time), Mon?, _), stream_append(entry(Time?, A?, output, E?), Log?, _), screen(A?, O?, [E?|Os?], Rs?, Mon?, Log?).',
+          'screen(A, O, Os, [seen(Os?)|Rs], Mon, Log) :- ground(Os?) | screen(A?, O?, Os?, Rs?, Mon?, Log?).',
+          'screen(_, [], _, [], _, _).',
+          '', '%% An agent\'s screen on the program\'s output O to its person, and its reference, Scr, on which the person goals request seen(L).'|L1?], Ls),
+    decl('exported procedure ', start_screen,
+         [dual('Integer'), dual('Stream'(O?)), dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry')), 'MutualRef'('Seen')],
+         ['start_screen(A, O, Mon, Log, Scr?) :- allocate_mutual_reference(Scr, Rs), screen(A?, O?, [], Rs?, Mon?, Log?).'|Tl?], L1).
+%% shown_type(Md?, Tys?, O): O is the type of the output the screen shows:
+%% Output on a canonical platform (Md canonical), and where the vGLP program's
+%% interface Tys defines it; else Term, the screen being handed [].
+procedure shown_type(Platform?, List(TypeDef)?, Term).
+shown_type(canonical, _, 'Output').
+shown_type(plain, Tys, O?) :- has_type('Output', Tys?, A), shown_type1(A?, O).
+procedure shown_type1(Ans?, Term).
+shown_type1(yes, 'Output').
+shown_type1(no, 'Term').
+%% seen_def(O?, D): the definition of Seen, the request of a person goal to
+%% the screen, O the type of what the screen shows; the two modules print it.
+procedure seen_def(Term?, String).
+seen_def(O, D?) :- type_lines(O?, [')?).'], Ls), string_concat(['Seen ::= seen(List('|Ls?], D).
 
 %% The run declaration (Section 3; Section 4, "The run"; Appendix B): the
 %% declaration itself, declaration/N, its persons --- the number of its agents
@@ -2790,15 +2809,15 @@ fixed_entries(N, C, U, Seed, Ts, KT, Tl, ['', '%% The run\'s entries of one arit
     seat_type(KT?, L3?, L2),
     decl('exported procedure ', cva_check, [dual('Integer'), dual('Stream'('Key')), 'Constant'],
          ['cva_check(B, Ks, Ok?) :- persons(B?, Ks?, Ok, _, _).'|L4?], L3),
-    decl('exported procedure(X) ', cva_agents,
-         [dual('Integer'), dual('Stream'('Key')), dual('MutualRef'), dual('MutualRef'), 'Stream'(KT?), 'Stream'('Seat'('X'))],
+    decl('exported procedure ', cva_agents,
+         [dual('Integer'), dual('Stream'('Key')), dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry')), 'Stream'(KT?), 'Stream'('Seat'('Output'))],
          ['cva_agents(B, Ks, Mon, Log, Keys?, Seats?) :- persons(B?, Ks?, _, Ps, B1), seats(1, Ps?, B1?, Mon?, Log?, Keys, Seats).'|L5?], L4),
-    decl('procedure(X) ', seats,
-         [dual('Integer'), dual('List'('Person')), dual('Integer'), dual('MutualRef'), dual('MutualRef'), 'Stream'(KT?), 'Stream'('Seat'('X'))],
+    decl('procedure ', seats,
+         [dual('Integer'), dual('List'('Person')), dual('Integer'), dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry')), 'Stream'(KT?), 'Stream'('Seat'('Output'))],
          ['seats(_, [], _, _, _, [], []).',
           'seats(A, [person(K, R, V)|Ps], B, Mon, Log, [K?|Ks?], [seat(K?, Asks, O)|Ss?]) :- integer(A?), integer(B?), ground(K?), ground(V?) | split_random_seed(B?, S, B2), stochastic_agent(A?, S?, person(K?, R?, V?), Mon?, Log?, Asks?, O?), A1 := A? + 1, seats(A1?, Ps?, B2?, Mon?, Log?, Ks, Ss).'|L6?], L5),
-    decl('procedure(X) ', stochastic_agent,
-         [dual('Integer'), dual('Integer'), dual('Person'), dual('MutualRef'), dual('MutualRef'), dual('Stream'('Ask')), dual('Stream'('X'))], L7?, L6),
+    decl('procedure ', stochastic_agent,
+         [dual('Integer'), dual('Integer'), dual('Person'), dual('MutualRef'('ClockRequest')), dual('MutualRef'('LogEntry')), dual('Stream'('Ask')), dual('Stream'('Output'))], L7?, L6),
     clause(stochastic_agent(var('A'), var('B'), var('H'), var('Mon'), var('Log'), var('Asks'), var('O')), [integer(var('A?')), ground(var('H?'))],
            [SG1?, split_random_seed(var('S?'), var('Seed'), var('_')),
             start_screen(var('A?'), var('O?'), var('Mon?'), var('Log?'), var('Scr')),

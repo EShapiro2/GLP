@@ -1,0 +1,6 @@
+%% A goal of run/3 with the find_type goal that its goal is checked by
+%% (TGLP, Dynamic Activation).
+exported procedure hello(Stream(Constant)).
+hello([done]).
+exported procedure go(Stream(Constant)).
+go(Z?) :- self_module(M), find_type(hello/1, T), run(hello(Z), T?, M?).

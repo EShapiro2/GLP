@@ -282,8 +282,8 @@ class Artefact {
   /// certificate names, and the certificate's signature verifies under the key
   /// it carries --- the loader's step 1 without an adoption offer (§Loader), as
   /// [certifiedFromBytes] asks it of bytes.  The body hashed is the one this
-  /// artefact holds and would run.  What run/2 and run/3 ask before they
-  /// activate a module (engine_v2/module_kernels.dart): the machine "activates
+  /// artefact holds and would run.  What run/3 asks before it
+  /// activates a module (engine_v2/module_kernels.dart): the machine "activates
   /// no program whose certificate does not verify" (GSG s6-security.tex, G1).
   String? get certificateRefusal {
     final cert = certificate;

@@ -758,11 +758,10 @@ root_end(E?) :- new_channel(E, _) | true.
 %% rebuilt core asks.  Every volition is the person's, given here in advance.
 %% Nothing closes: the harness settles.
 %% =============================================================================
-exported procedure sg_init(Key?, Constant?, List(Key)?, NetInStream?).
-sg_init(Me, invite, [Q], NetIn) :-
+exported procedure sg_init(Key?, Constant?, List(Key)?, NetInStream?, NetOutStream).
+sg_init(Me, invite, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
     place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
-    send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -771,10 +770,9 @@ sg_init(Me, invite, [Q], NetIn) :-
     tee(Screen?, Show, Seen),
     send_to_user(Show?),
     alice_person_boot(Me?, Q?, Cc?, CK?, CSig?, App?, Out?, Seen?, In).
-sg_init(Me, consent, [Q], NetIn) :-
+sg_init(Me, consent, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
     place # os_phone(Me?, [Q?], [], none, In?, NetIn?, Out, NetOut),
-    send_to_net(NetOut?),
     load_file("pingapp.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -790,9 +788,9 @@ sg_init(Me, consent, [Q], NetIn) :-
 %% play_coins under its role, alice for the inviter and bob for the invitee,
 %% the roles of Currencies' script; what the currency shows a person goes to
 %% the person, printed by the harness.
-sg_init(Me, coins_invite, [Q], NetIn) :-
+sg_init(Me, coins_invite, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("currency.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -800,9 +798,9 @@ sg_init(Me, coins_invite, [Q], NetIn) :-
     alice_coins_boot(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
     miniapp_person_run(Cc?, Me?, alice, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-sg_init(Me, coins_consent, [Q], NetIn) :-
+sg_init(Me, coins_consent, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("currency.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -817,9 +815,9 @@ sg_init(Me, coins_consent, [Q], NetIn) :-
 %% scripted person, CSSN's own, befriends the peer under CSSN's contract and
 %% sends one message under the role greeter, or says yes to each request
 %% under the role onlooker.
-sg_init(Me, cssn_invite, [Q], NetIn) :-
+sg_init(Me, cssn_invite, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("cssn.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -827,9 +825,9 @@ sg_init(Me, cssn_invite, [Q], NetIn) :-
     alice_cssn_boot(Me?, Q?, Cb?, CK?, CSig?, AppEnd?, Out?, In),
     miniapp_person_run(Cc?, Me?, greeter, [Q?], PersonEnd?, Seen),
     send_to_user(Seen?).
-sg_init(Me, cssn_consent, [Q], NetIn) :-
+sg_init(Me, cssn_consent, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("cssn.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -841,9 +839,9 @@ sg_init(Me, cssn_consent, [Q], NetIn) :-
 %% Both mini-apps on two smartphones (../../both_boot.glp): each person trusts
 %% the compiler's key, installs both certified mini-apps with their own
 %% person channels, and runs both platforms over the one friendship.
-sg_init(Me, both_invite, [Q], NetIn) :-
+sg_init(Me, both_invite, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("currency.glpw", CC),
     duplicate(CC?, CCa, CCb, CCc),
     certified(CCa?, CK, CCSig),
@@ -857,9 +855,9 @@ sg_init(Me, both_invite, [Q], NetIn) :-
     send_to_user(Screen?),
     miniapp_person_run(CSc?, Me?, greeter, [Q?], CssnPerson?, Seen),
     send_to_user(Seen?).
-sg_init(Me, both_consent, [Q], NetIn) :-
+sg_init(Me, both_consent, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("currency.glpw", CC),
     duplicate(CC?, CCa, CCb, CCc),
     certified(CCa?, CK, CCSig),
@@ -879,9 +877,9 @@ sg_init(Me, both_consent, [Q], NetIn) :-
 %% the friend she invites and the holder; the holder's, the friend he connects
 %% to and the anchor; the friend's, the anchor who invites her and the holder
 %% she invites.
-sg_init(Me, warm_anchor, [F, H], NetIn) :-
+sg_init(Me, warm_anchor, [F, H], NetIn, NetOut?) :-
     ground(Me?), ground(F?), ground(H?) |
-    os_boot(Me?, [F?], NetIn?, In?, Out),
+    os_boot(Me?, [F?], NetIn?, NetOut, In?, Out),
     load_file("pingapp.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -890,9 +888,9 @@ sg_init(Me, warm_anchor, [F, H], NetIn) :-
     send_to_user(Screen?),
     scripted_home(Me?, Out?, Script, ScriptCmds?, In),
     alice_warm(Me?, F?, H?, Cc?, CK?, CSig?, App?, Script?, ScriptCmds).
-sg_init(Me, warm_holder, [F, A], NetIn) :-
+sg_init(Me, warm_holder, [F, A], NetIn, NetOut?) :-
     ground(Me?), ground(F?), ground(A?) |
-    os_boot(Me?, [F?], NetIn?, In?, Out),
+    os_boot(Me?, [F?], NetIn?, NetOut, In?, Out),
     load_file("pingapp.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -901,9 +899,9 @@ sg_init(Me, warm_holder, [F, A], NetIn) :-
     send_to_user(Screen?),
     scripted_home(Me?, Out?, Script, ScriptCmds?, In),
     bob_warm(Me?, F?, A?, Cc?, CK?, CSig?, App?, Script?, ScriptCmds).
-sg_init(Me, warm_friend, [A, H], NetIn) :-
+sg_init(Me, warm_friend, [A, H], NetIn, NetOut?) :-
     ground(Me?), ground(A?), ground(H?) |
-    os_boot(Me?, [A?, H?], NetIn?, In?, Out),
+    os_boot(Me?, [A?, H?], NetIn?, NetOut, In?, Out),
     load_file("pingapp.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -932,26 +930,25 @@ sg_init(Me, warm_friend, [A, H], NetIn) :-
 %% again once her execution has ended, and her stream stays open.
 %%   sv_invite, sv_consent: play_sovereign's, denominated, under role watch.
 %%   activate_alice, activate_bob: play_activate's, the currency activated alone.
-sg_init(Me, permit, [Q], NetIn) :-
+sg_init(Me, permit, [Q], NetIn, Net?) :-
     ground(Me?), ground(Q?) |
     channels # channels(Me?, 1, [Q?], [rendezvous(rv, rv_addr)], Os?, NetIn?, [], [], ToAgent, Net, Perms),
-    send_to_net(Net?),
     friend_on_known(Q?, ToAgent?, Os),
     permit_shown(Perms?, Shown),
     send_to_user(Shown?).
-sg_init(Me, naf_alice, [Q], NetIn) :-
+sg_init(Me, naf_alice, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     naf_alice(Me?, Q?, Out?, told, Seen, In),
     send_to_user(Seen?).
-sg_init(Me, naf_bob, [Q], NetIn) :-
+sg_init(Me, naf_bob, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     naf_bob(Me?, Q?, Out?, Seen, _, In),
     send_to_user(Seen?).
-sg_init(Me, reinvite_alice, [Q], NetIn) :-
+sg_init(Me, reinvite_alice, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("endapp.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -961,9 +958,9 @@ sg_init(Me, reinvite_alice, [Q], NetIn) :-
     send_to_user(Show?),
     alice_reinvite_boot(Me?, Q?, Cc?, CSig?, App?, Out?, Seen?, Cmds),
     trusting(Me?, CK?, Cmds?, In).
-sg_init(Me, reinvite_bob, [Q], NetIn) :-
+sg_init(Me, reinvite_bob, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("endapp.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -972,9 +969,9 @@ sg_init(Me, reinvite_bob, [Q], NetIn) :-
     send_to_user(Screen?),
     bob_reinvite(Me?, Q?, Cc?, CSig?, App?, Out?, Cmds),
     trusting(Me?, CK?, Cmds?, In).
-sg_init(Me, sv_invite, [Q], NetIn) :-
+sg_init(Me, sv_invite, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("denominated.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -983,9 +980,9 @@ sg_init(Me, sv_invite, [Q], NetIn) :-
     trusting(Me?, CK?, Cmds?, In),
     miniapp_person_run(Cc?, Me?, watch, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-sg_init(Me, sv_consent, [Q], NetIn) :-
+sg_init(Me, sv_consent, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("denominated.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -994,9 +991,9 @@ sg_init(Me, sv_consent, [Q], NetIn) :-
     trusting(Me?, CK?, Cmds?, In),
     miniapp_person_run(Cc?, Me?, watch, [Q?], PersonEnd?, Screen),
     send_to_user(Screen?).
-sg_init(Me, activate_alice, [Q], NetIn) :-
+sg_init(Me, activate_alice, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("currency.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -1006,9 +1003,9 @@ sg_init(Me, activate_alice, [Q], NetIn) :-
     send_to_user(Screen?),
     alice_alone_person(Me?, Q?, Cc?, CSig?, AppEnd?, Out?, Seen?, Cmds),
     trusting(Me?, CK?, Cmds?, In).
-sg_init(Me, activate_bob, [Q], NetIn) :-
+sg_init(Me, activate_bob, [Q], NetIn, NetOut?) :-
     ground(Me?), ground(Q?) |
-    os_boot(Me?, [Q?], NetIn?, In?, Out),
+    os_boot(Me?, [Q?], NetIn?, NetOut, In?, Out),
     load_file("currency.glpw", C),
     duplicate(C?, Ca, Cb, Cc),
     certified(Ca?, CK, CSig),
@@ -1037,18 +1034,17 @@ sg_init(Me, activate_bob, [Q], NetIn) :-
 %% newcomer, introduces the newcomer to her (GKK:3) by picking introduce on
 %% home's card of the two (GKK's pragma Introduction, "Alice [Introduce]";
 %% picking_home/6 under Pick introduce).
-sg_init(Me, encounter_befriend, Ks, NetIn) :- nearby_phone(Me?, encounter_befriend, Ks?, NetIn?).
-sg_init(Me, encounter, Ks, NetIn) :- nearby_phone(Me?, encounter, Ks?, NetIn?).
-sg_init(Me, befriend_known, Ks, NetIn) :- nearby_phone(Me?, befriend_known, Ks?, NetIn?).
-sg_init(Me, encounter_introduce, Ks, NetIn) :- nearby_phone(Me?, encounter_introduce, Ks?, NetIn?).
+sg_init(Me, encounter_befriend, Ks, NetIn, NetOut?) :- nearby_phone(Me?, encounter_befriend, Ks?, NetIn?, NetOut).
+sg_init(Me, encounter, Ks, NetIn, NetOut?) :- nearby_phone(Me?, encounter, Ks?, NetIn?, NetOut).
+sg_init(Me, befriend_known, Ks, NetIn, NetOut?) :- nearby_phone(Me?, befriend_known, Ks?, NetIn?, NetOut).
+sg_init(Me, encounter_introduce, Ks, NetIn, NetOut?) :- nearby_phone(Me?, encounter_introduce, Ks?, NetIn?, NetOut).
 %% A mode or a list of peers no clause above takes starts nothing.
-sg_init(_, _, _, _) :- otherwise | true.
+sg_init(_, _, _, _, []) :- otherwise | true.
 
-procedure nearby_phone(Key?, Constant?, List(Key)?, NetInStream?).
-nearby_phone(Me, Mode, Ks, NetIn) :-
+procedure nearby_phone(Key?, Constant?, List(Key)?, NetInStream?, NetOutStream).
+nearby_phone(Me, Mode, Ks, NetIn, NetOut?) :-
     ground(Me?), ground(Ks?), constant(Mode?) |
     place # os_phone(Me?, Ks?, [], none, In?, NetIn?, Out, NetOut),
-    send_to_net(NetOut?),
     pick_mode(Mode?, Pick),
     picking_home(Me?, Pick?, Out?, Notices, Script?, In),
     tee(Notices?, Shown, Seen),
@@ -1575,8 +1571,8 @@ bob_sv_run(_, _, [], []).
 %% network the isolate's; the person's script Cmds, each connect(Q) held
 %% until the agent tells her known(Q), the channel to Q open (scripted_os/5, self.glp), so that
 %% Befriend runs over it; what the agent tells the person on Out.
-procedure os_boot(Key?, List(Key)?, NetInStream?, UserInStream?, AgentToUserStream).
-os_boot(Me, Ks, NetIn, Cmds, Out?) :- scripted_os(Me?, Ks?, NetIn?, Cmds?, Out).
+procedure os_boot(Key?, List(Key)?, NetInStream?, NetOutStream, UserInStream?, AgentToUserStream).
+os_boot(Me, Ks, NetIn, NetOut?, Cmds, Out?) :- scripted_os(Me?, Ks?, NetIn?, NetOut, Cmds?, Out).
 
 %% trusting(Me, CK, Cmds, In): the person trusts the compiler's key CK, and
 %% then acts by Cmds: on a smartphone of its own the artefact's compiler is

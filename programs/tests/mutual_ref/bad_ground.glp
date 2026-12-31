@@ -1,0 +1,2 @@
+procedure p(MutualRef(Integer)?, Constant).
+p(R, R?).
