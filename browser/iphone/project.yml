@@ -26,8 +26,15 @@ targets:
   BrowserPage:
     type: extensionkit-extension
     platform: iOS
-    sources: [Page, Link]
+    sources:
+      - path: Page
+        excludes: [Info.plist]
+      - Link
     settings:
+      # Xcode does not write the extension point in the plist itself where the
+      # module has several files, and then no phone takes the app.
+      INFOPLIST_FILE: Page/Info.plist
+      BROWSER_APP_ID: com.eshapiro.browserhost
       PRODUCT_BUNDLE_IDENTIFIER: com.eshapiro.browserhost.browser
       INFOPLIST_KEY_CFBundleDisplayName: Browser
   BrowserUITests:

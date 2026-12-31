@@ -24,5 +24,5 @@ On a web view of the phone that is too old for the rule on forms, a child's page
 On an iPhone:
 
 1. The App compiles `iphone/Link`, `iphone/AppSide` and `iphone/AppSideFlutter`, with the build setting `EX_ENABLE_EXTENSION_POINT_GENERATION`.
-2. It has a target of the type ExtensionKit extension, for iOS 26, of `iphone/Page` and `iphone/Link`.  Its id begins with the App's id, and `BrowserExtension.swift` has the App's id in `host:`.
+2. It has a target of the type ExtensionKit extension, for iOS 26, of `iphone/Page` and `iphone/Link`.  Its id begins with the App's id, `BrowserExtension.swift` has the App's id in `host:`, and the build setting `BROWSER_APP_ID` has it for `iphone/Page/Info.plist`, which is the `INFOPLIST_FILE` of the target.
 3. Its app delegate makes a `BrowserChannel`.  The calls for Dart are those of Android.
