@@ -1,1 +1,1 @@
-2: Android, API 35, with the leaves before the app starts, and an end after five minutes
+3: Android, API 35, again when the store of the packages refuses
