@@ -474,6 +474,30 @@ String sentence(SphereView view, List<SphereWord> words, {bool own = false}) {
   return t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
 }
 
+/// A row under the heading of its list on the page of [item]: where it has one
+/// value besides the owner and the item, this value, and where that is a place
+/// with its time, `🧭 1.2 km ↗, 14:05`; else its sentence.
+String rowText(SphereView view, List<SphereWord> words, GTerm item) {
+  final rest = [
+    for (final w in words)
+      if (w.minute != null ||
+          (w.value != null &&
+              textOf(w.value!) != view.me &&
+              _id(w.value!) != _id(item)))
+        w
+  ];
+  String of(SphereWord w) => w.text ?? view.show(w.value!);
+  return switch (rest) {
+    [final one] => of(one),
+    [final place, final time]
+        when time.minute != null &&
+            place.value is GStruct &&
+            (place.value as GStruct).functor == 'place' =>
+      '${of(place)}, ${of(time)}',
+    _ => sentence(view, words),
+  };
+}
+
 /// A line of a contract, a term that it defines, `*child*`, in italics.
 TextSpan _line(String l) => TextSpan(children: [
       for (final (i, p) in l.split('*').indexed)
@@ -630,8 +654,10 @@ class _Waiting extends StatelessWidget {
 String volText(SphereView view, GTerm vol) {
   final others = _othersOf(view, vol);
   final title = view.titleOf(vol);
-  return [if (title != null) title, if (others.isNotEmpty) others.join(', ')]
-      .join(': ');
+  return [
+    if (title != null) view.word(title),
+    if (others.isNotEmpty) others.join(', ')
+  ].join(': ');
 }
 
 /// What the others answered to a volition that waits, in plain words: a decline
@@ -717,7 +743,7 @@ class _Place extends StatelessWidget {
                 for (final b in buttons)
                   FilledButton(
                       onPressed: free ? () => view.press(b, [GAtom(k)]) : null,
-                      child: Text(b.title)),
+                      child: Text(view.sphere.labelOf(b))),
               ]),
             ),
           ),
@@ -916,7 +942,7 @@ class _BottomState extends State<_Bottom> {
         onPressed: free && (_picture != null || _text.text.trim().isNotEmpty)
             ? _send
             : null,
-        child: Text(b.title));
+        child: Text(widget.view.sphere.labelOf(b)));
     final picture = typed?.type == 'message'
         ? PictureButton(
             word: widget.view.word,
@@ -934,7 +960,7 @@ class _BottomState extends State<_Bottom> {
                   ? () => pressOne(context, widget.view, widget.ways,
                       besides: widget.besides)
                   : null,
-              child: Text(b.title))
+              child: Text(widget.view.sphere.labelOf(b)))
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (_picture case final p?)
                 _Attached(widget.view, p,
@@ -1165,7 +1191,7 @@ class _ItemRow extends StatelessWidget {
     }
     final item = itemOf(view, words, besides);
     if (item == null || pageFor(view, sphere, item) == null) {
-      return Card(child: ListTile(title: Text(sentence(view, words))));
+      return Card(child: ListTile(title: Text(rowText(view, words, besides))));
     }
     final rest = {
       for (final w in words)
@@ -1242,12 +1268,12 @@ class _ItemPage extends StatelessWidget {
           final menu = <String, List<SphereButton>>{};
           for (final b in _sortedBy(all, at)) {
             if (signs.containsKey(_sameAs[b.title])) continue;
-            final label = signs[b.title]!.length > 1
+            final key = signs[b.title]!.length > 1
                 ? '${sphere.signOf(b)} ${b.title}'.trim()
                 : b.title;
             final stands =
                 page == null && !own ? !_ends(b) : order.contains(b.title);
-            ((stands ? here : menu)[label] ??= []).add(b);
+            ((stands ? here : menu)[key] ??= []).add(b);
           }
           // One field on a page: that of the first button in the order whose
           // value is typed.  Another message is behind the menu, and another
@@ -1338,7 +1364,9 @@ class _ItemPage extends StatelessWidget {
                   if (help) _Helplines(sphere),
                   for (final name in order)
                     if (rowsOf(name) case final rows when rows.isNotEmpty) ...[
-                      _heading(context, name),
+                      // What the owner sent stands with the messages.
+                      if (rows.any((r) => r.first.text == null))
+                        _heading(context, view.word(name)),
                       for (final r in rows)
                         _ItemRow(
                             view: view,
@@ -1369,7 +1397,7 @@ class _ItemPage extends StatelessWidget {
                               ? null
                               : () => pressOne(context, view, t.value,
                                   besides: item),
-                          child: Text(t.key),
+                          child: Text(_label(t)),
                         ),
                   ]),
                 ]),
@@ -1380,6 +1408,14 @@ class _ItemPage extends StatelessWidget {
           );
         },
       ));
+
+  /// What the person reads on the buttons [e], with the sign that tells them
+  /// from others of their title.
+  String _label(MapEntry<String, List<SphereButton>> e) {
+    final b = e.value.first;
+    final label = sphere.labelOf(b);
+    return e.key == b.title ? label : '${sphere.signOf(b)} $label'.trim();
+  }
 
   /// The position of the game that the item is, with the owner's side: a
   /// move is offered to the one whose turn it is.
@@ -1438,10 +1474,11 @@ class _ItemPage extends StatelessWidget {
                       header: true,
                       child: Text(h,
                           style: Theme.of(context).textTheme.labelLarge))),
-            for (final MapEntry(key: t, value: b) in menu.entries)
-              if (b.first.heading == h)
+            for (final e in menu.entries)
+              if (e.value.first.heading == h)
                 ListTile(
-                    title: Text(t), onTap: () => Navigator.pop(context, t)),
+                    title: Text(_label(e)),
+                    onTap: () => Navigator.pop(context, e.key)),
           ],
           ListTile(
               title: Text(view.word('cancel')),
@@ -1568,7 +1605,7 @@ Future<SphereButton?> _pick(BuildContext context, SphereView view,
             BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .8),
         child: ListView(shrinkWrap: true, children: [
           ListTile(
-              title: Text(ways.first.title,
+              title: Text(view.sphere.labelOf(ways.first),
                   style: Theme.of(context).textTheme.titleMedium)),
           for (final w in ways)
             if ([
@@ -1789,7 +1826,7 @@ class _FormState extends State<_Form> {
                         ? () =>
                             Navigator.pop(context, [for (final v in values) v!])
                         : null,
-                    child: Text(b.title)),
+                    child: Text(view.sphere.labelOf(b))),
               ),
               const SizedBox(width: 8),
               OutlinedButton(

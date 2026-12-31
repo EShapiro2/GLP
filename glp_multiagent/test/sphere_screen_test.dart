@@ -126,7 +126,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'dave'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Befriend'));
+    await t.tap(find.text('Become friends'));
     await t.pumpAndSettle();
     expect(sent, ['presses(digital_children_1, [dave], [])']);
   });
@@ -150,11 +150,11 @@ void main() {
       ])
     ]));
     await _pump(t, v);
-    expect(find.text('Write'), findsNothing);
+    expect(find.text('Write my names'), findsNothing);
     await t.tap(find.byKey(const Key('me')));
     await t.pumpAndSettle();
     expect(find.text('homepage'), findsOneWidget);
-    expect(find.text('Write'), findsWidgets);
+    expect(find.text('Write my names'), findsWidgets);
     expect(sent, isEmpty);
   });
 
@@ -162,7 +162,9 @@ void main() {
     final (v, sent) = _view('alice', 2);
     await _pump(t, v);
     await _open(t, 'Children', 'Carol');
-    await t.tap(find.text('Child acquaint'));
+    await t.tap(find.byKey(const Key('ends')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Introduce to a grown-up'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'dave').last);
     await t.pumpAndSettle();
@@ -173,10 +175,10 @@ void main() {
     final (v, sent) = _view('alice', 2);
     await _pump(t, v);
     await _open(t, 'Friends', 'bob');
-    expect(find.text('Person unfriend'), findsNothing);
+    expect(find.text('End the friendship'), findsNothing);
     await t.tap(find.byKey(const Key('ends')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Person unfriend'));
+    await t.tap(find.text('End the friendship'));
     await t.pumpAndSettle();
     expect(sent, ['presses(digital_children_2, [bob], [])']);
   });
@@ -446,7 +448,9 @@ void main() {
         w.data
     ];
     expect(
-        shown, containsAllInOrder(['Friends', 'Unfriend', 'Safety', 'Block']));
+        shown,
+        containsAllInOrder(
+            ['Friends', 'End the friendship', 'Safety', 'Block']));
   });
 
   test('a guardian may withdraw an agreement only where the guardian agreed',
@@ -463,5 +467,51 @@ void main() {
           "shown(alice), shown(bob), shown(carol)]])])")
     ]));
     expect([for (final b in v.screen!.buttons) b.name], ['1']);
+  });
+
+  test('a button that asks for a motion stands only while there is one', () {
+    const c = 'Digital Organisation';
+    final v = SphereView(me: 'alice', send: (_) async {}, sphere: _sphere);
+    List<String> titles(String standing) {
+      v.handle(GStruct('screens', [
+        fixtureTerm("screen(yes, [], ["
+            "button('$c', 1, 'Propose', [], [fld(act, value, motion)], ''), "
+            "button('$c', 2, 'Vote', [], [fld(act, value, motion)], '')], "
+            "[], [], [], [], $standing, [], [], [])")
+      ]));
+      return [for (final b in v.screen!.buttons) b.title];
+    }
+
+    expect(titles('[]'), ['Propose']);
+    expect(titles('[motion(to_admit, [word(\'admit\')], [])]'),
+        isNot(contains('Vote')),
+        reason: 'a motion that a field offers is none of the state');
+  });
+
+  test('a row says its value under the heading of its list', () {
+    final (v, _) = _view('alice', 2);
+    String row(String words, [String item = 'alice']) {
+      v.handle(GStruct('screens', [
+        fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
+            "[listed('c', 'l', [[$words]])])")
+      ]));
+      return rowText(v, v.screen!.lists.single.rows.single, GAtom(item));
+    }
+
+    expect(row("shown(alice), word(' has the public name '), shown('Ali')"),
+        'Ali');
+    expect(
+        row(
+            "shown(alice), word(' has the assignment '), shown('Read.'), "
+                "word(' in '), shown('3B')",
+            '3B'),
+        'Read.');
+    expect(
+        row(
+            "shown(alice), word(' sees '), shown(carol), word(' at '), "
+                "shown(place(p, 0, 0, 0)), word(' since '), minute(5)",
+            'carol'),
+        '🧭, ${minuteOf(5)}');
+    expect(row("shown(bob), word(' told '), shown(carol)"), 'Bob told carol');
   });
 }

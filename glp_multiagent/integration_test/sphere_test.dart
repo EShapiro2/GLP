@@ -55,7 +55,7 @@ void main() {
     for (final it in [
       find.byKey(const Key('me')),
       find.byKey(const Key('ends')),
-      find.text('Found'),
+      find.text('Found an organisation'),
     ]) {
       await sees(it, 30);
       await t.ensureVisible(it.first);

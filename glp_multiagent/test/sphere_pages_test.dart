@@ -181,16 +181,18 @@ void main() {
   testWidgets('the page of a school has its own buttons, and one field',
       (t) async {
     await _open(t, 'bob', ['#tab Organisations', 'Our School']);
-    for (final b in ['Propose', 'Vote', 'Enrol', 'Open']) {
+    for (final b in ['Propose', 'Open a class']) {
       expect(find.text(b), findsOneWidget, reason: b);
     }
-    for (final b in ['Write child', 'Guardian call', 'Start as black']) {
+    // No motion stands, so there is nothing to vote on.
+    for (final b in ['Write the names', 'Vote', 'Enrol']) {
       expect(find.text(b), findsNothing, reason: b);
     }
     expect(find.byType(TextField), findsOneWidget);
     await t.tap(find.byKey(const Key('ends')));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Appoint'), findsOneWidget);
+    expect(find.text('Enrol'), findsOneWidget);
+    expect(find.text('Appoint'), findsNothing);
     expect(find.text('Of age'), findsNothing);
   });
 
@@ -198,10 +200,13 @@ void main() {
       'a guardian allows an act on the page of the child, and the '
       'phone of an adult has no tab of sites', (t) async {
     await _open(t, 'alice', ['Carol']);
-    expect(find.text('Allow'), findsOneWidget);
-    expect(find.text('Where she is'), findsOneWidget);
+    expect(find.text('Allow an act'), findsNothing);
+    expect(find.text('Where the child is'), findsOneWidget);
     expect(find.text('I am at school.'), findsOneWidget);
     expect(find.byKey(const Key('help')), findsNothing);
+    await t.tap(find.byKey(const Key('ends')));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Allow an act'), findsOneWidget);
     await _open(t, 'alice', []);
     expect(find.byKey(const Key('tab Sites')), findsNothing);
   });
@@ -210,6 +215,7 @@ void main() {
       (t) async {
     await _open(t, 'carol', ['#tab Friends', 'Dave']);
     expect(find.text('Yes, at four.'), findsOneWidget);
+    expect(find.text('♟️ Play chess'), findsOneWidget);
     expect(find.text('Do you come to the park?'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     await t.tap(find.byKey(const Key('help')));
