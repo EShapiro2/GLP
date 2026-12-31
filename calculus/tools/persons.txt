@@ -485,6 +485,9 @@ Digital Guardians:3 Ward acquaint: Alice, Bob
 Digital Guardians:3 Ward befriend: Bob
 Digital Guardians:3 Unfriend: Bob
 Digital Guardians:4 Wards acquaint: Alice, Bob
+Digital Homepages:1 Write: Alice
+Digital Homepages:2 Show name: by a fact: Alice, Bob
+Digital Homepages:2 Forget name: by a fact: Alice, Bob
 Digital Joint Accounts:1 Open account: Alice, Bob
 Digital Joint Accounts:2 Account deposit: by a fact: Alice, Bob
 Digital Joint Accounts:2 Partner deposit: by a fact: Alice, Bob
@@ -771,6 +774,9 @@ Guardians:3 Ward acquaint: Alice, Bob
 Guardians:3 Ward befriend: Bob
 Guardians:3 Unfriend: Bob
 Guardians:4 Wards acquaint: Alice, Bob
+Homepages:1 Write: Alice
+Homepages:2 Show name: by a fact: Alice, Bob
+Homepages:2 Forget name: by a fact: Alice, Bob
 Joint Accounts:1 Open account: Alice, Bob
 Joint Accounts:2 Account deposit: by a fact: Alice, Bob
 Joint Accounts:2 Partner deposit: by a fact: Alice, Bob

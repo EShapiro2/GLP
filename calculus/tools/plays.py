@@ -251,7 +251,24 @@ def main():
         ok = bool(got) and not left
         bad += not ok
         print('Digital Agora: Withdraw: a post of %s: %s' % (who, 'gone from each wall' if ok else 'FAULT: ' + (', '.join(left) or 'ready')))
-    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1 + len(WARDS) + 1 + 3 + 2, bad))
+    # a friend has the name for friends, the new one once it changes, and forgets it after the friendship ends (Homepages:2)
+    p = Play('Digital Homepages')
+    p.state |= {(q, a) for q in ('knows', 'friend') for a in (('Alice', 'Bob'), ('Bob', 'Alice'))}
+    names = lambda: [b[-1] for q, b in p.state if q == 'friend_name_of']
+    got = []
+    for old, new in ((None, 'Ann'), ('Ann', 'Annie')):
+        p.take('Write', {'Close': new})
+        got.append(names() == ([old] if old else []))
+        p.take('Show name', {'Close': new})
+        got.append(names() == [new])
+    got.append(p.fails(p.act('Forget name'), {'Close': 'Annie'}) == ['not friend(Alice,Bob)'])
+    p.state -= {('friend', ('Alice', 'Bob')), ('friend', ('Bob', 'Alice'))}
+    got.append(p.fails(p.act('Show name'), {'Close': 'Annie'}) != [])
+    p.take('Forget name', {'Close': 'Annie'})
+    got.append(names() == [])
+    bad += not all(got)
+    print('Digital Homepages: Show name, Forget name: %s' % ('taken' if all(got) else 'FAULT: %s' % got))
+    print('%d plays, %d faults' % (len(PLAYS) + len(SERVICES) + 1 + len(WARDS) + 1 + 3 + 2 + 1, bad))
     return 1 if bad else 0
 
 

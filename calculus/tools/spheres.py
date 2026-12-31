@@ -53,7 +53,8 @@ GONE = {'Knowledge': 'Identity is held in its place',
         'Secure Friendship': 'waits for SPM, Securing People and their Machines',
         'Relay': 'is suspended',     # Udi, 2026-12-30 06:36 UTC: "no, I suggest suspend this contract and mail Dan of the problem"; its text is in contracts/Relay and in GSA's programs/examples/rendezvous/Relay.txt
         'Children': 'is of the Childhood sphere, EShapiro2/Children'}     # Udi, 2026-12-26 22:15 UTC, to Maths #47; its files as they were here are at GLP d47b6a72d
-HELD_ABS = ['Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', "Consumers' Cooperative", 'Shareholding Corporation', "Workers' Cooperative", 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters', 'Local Overlay']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+HELD_ABS = ['Homepages', 'Ads', 'Booking', 'Central Bank', 'Commercial Bank', 'Community Market', 'Community Network', "Consumers' Cooperative", 'Shareholding Corporation', "Workers' Cooperative", 'Foundation', 'Gigs', 'Partnership', 'Trading Company', 'Stays', 'Warnings', 'Time', 'Place', 'Auction', 'Rides', 'Lodging', 'Financial Organisation', 'Backed Community Bank', 'Mutual Credit', 'Nonprofit', 'Identity', 'Acquaintance', 'Ward', 'Guardians', 'Warded Signing', 'Basic Democratic Organ', 'Organisation', 'Constitution', 'Liquid Cooperative', 'Encounters', 'Local Overlay']     # Organisation, Constitution, Liquid Cooperative: GO T18's Logic pragmas for the approved Organisation, 20:15 UTC (spheres/review-2026-12-20/GO/organisation/)
+#      # Homepages: GW's, the text that Udi approved (2026-12-31 09:34 UTC, in Papers Grassroots: "ok"); its pragmas by GW T8 and CSSN T25, programs/gw/Homepages.txt
 #      # Stays, Warnings: GCE T7, GLP claude/project-thread-1gjma6 at 3559e8ac1 (2026-12-29 20:29 UTC)
 #      # Time, Place: Calculus T32, docs/time-and-place-2026-12-29.md of the Calculus (Udi, 2026-12-29 20:19 UTC, record item 349); Auction, Rides: GRH T5, docs/auction-place-2026-12-29/ of its repo at 440a3f4; Lodging: GO T20, docs/place-2026-12-29/ of its repo
 #      # Ads to Trading Company: each predicate with a name of its own, GO T20, docs/names-2026-12-29/ of its repo (Currencies T29, 2026-12-29 21:48 UTC)
@@ -556,6 +557,9 @@ RULES = [
     ('Chess', 'contract.txt', 'Chess is a subcontract of Friendship.', 'Chess is a subcontract of Friendship and Time.'),
     ('Library', 'logic-pragmas.txt', 'Day a day and Today a date', 'Day and Today dates'),     # one type of a date, as Chess has it (GCE T7, 2026-12-29 21:23 UTC)
     ('Library', 'contract.txt', 'Library is a subcontract of Acquaintance.', 'Library is a subcontract of Acquaintance and Time.'),
+    # the date is of the lender: Bob's date was a condition too, and stood still on his phone while Alice's phone was off (Distributed #21, 2026-12-31 09:26 UTC; Calculus T33)
+    ('Library', 'logic-pragmas.txt', 'Alice and Bob have the date Today and', 'the current date is Today for Alice and'),
+    ('Library', 'logic-pragmas.txt', '\nx and y have the date e: the current date is e for x and the current date is e for y.', ''),
     # Financial Organisation writes each act taken for an organisation (GO T20, 2026-12-29 17:53 UTC, items 8 and 9; Udi, 2026-12-29 20:19 UTC)
     ('Bank', 'contract.txt', 'Bank inherits from Organisation and Denominated Currencies', 'Bank inherits from Financial Organisation'),
     ('Bank', 'logic-pragmas.txt', 'Bank unites Organisation and Denominated Currencies, and extends the union', 'Bank inherits from Financial Organisation'),
@@ -1220,6 +1224,7 @@ IMP_RULES = {
                          (None, 'Given by the app: Page of Publish, by signed_page from <page>.'),
                          (None, 'Given by the app: Page of Supersede, by new_version from <page>.'),
                          (None, 'Given by the app: Page of Supersede homepage, by new_homepage from <page>.')],
+    'Digital Homepages': [],     # the owner's lines as they are
     'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
     'Digital Local Overlay': [(None, 'Send location: Alice stands on [Share] until [Stop sharing].')],     # clause 4 (GRH T5, 79b1f5a)
     # GM T5, 2026-12-30: the app makes the meeting key and the post (IVMAT, branch revision at c424c48, Appendix B, "Buttons", item 2); the lines and their check: GM-Grassroots-Matching docs/pending-2026-12-30/app-lines/lines.md
