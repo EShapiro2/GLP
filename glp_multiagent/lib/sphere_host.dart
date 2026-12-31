@@ -16,7 +16,7 @@
 /// `me(Key, Kind)`, `look(Icon, Colours)`, `asks_to_undertake(Texts)`,
 /// `place(open)` or `place(closed)`, `chose(Key)`,
 /// `names(Names)`, each `named(Key, Name)` or `by_card(Key, Name)`,
-/// `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
+/// `other_contracts(Keys)`, `no_value(Name, Variable)`, `starts(Key, Name)` and `screens(Screen)`; it
 /// tells them again after a restart, on the runtime's `refresh`
 /// (programs/vglp/cva/platform/sphere.glp.txt).
 library;
@@ -431,6 +431,14 @@ class SphereView extends ChangeNotifier {
   /// Makes the sound of an atom of the agent of a key, `sounds(Key)`.
   void Function(String key)? onSounds;
 
+  /// The agents whose app has another version of the contract: no act is taken
+  /// with them (GSA, Section 5).
+  List<String> others = const [];
+
+  /// What the person reads of each of [others].
+  Iterable<String> get othersWords => others.map((k) =>
+      word('another version').replaceFirst('...', show(GAtom(k))));
+
   /// What the program says it cannot do, until the next act.
   String? notice;
 
@@ -474,6 +482,8 @@ class SphereView extends ChangeNotifier {
       case GStruct(functor: 'place', args: [final p]):
         placeOpen = textOf(p) == 'open';
         _answered();
+      case GStruct(functor: 'other_contracts', args: [final ks]):
+        others = [for (final k in _items(ks)) textOf(k)];
       case GStruct(functor: 'no_value', args: [_, final x]):
         notice = word('no value').replaceFirst('...', textOf(x));
         _answered();
@@ -735,6 +745,8 @@ class SphereFile {
     'new': 'Something new',
     'menu': 'more',
     'no value': 'There is no value for ... now.',
+    'another version': 'The app of ... has another version of the contract. '
+        'Update both apps.',
     'no microphone': 'The phone gave no microphone, so nobody hears you.',
     'no camera': 'The phone gave no camera.',
     'mute': 'Mute',

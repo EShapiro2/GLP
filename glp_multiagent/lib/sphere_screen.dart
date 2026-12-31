@@ -228,6 +228,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
                 child: ListTile(
                     leading: const Icon(Icons.info_outline),
                     title: Text(view.notice!))),
+          ..._others(view),
           if (first) ...[
             for (final q in s.questions) _Question(view: view, question: q),
             for (final v in s.waiting) _Waiting(view: view, vol: v),
@@ -628,6 +629,7 @@ class _NewPhoneState extends State<_NewPhone> {
           child: Text(SphereView.digits(view.me),
               key: const Key('my key'), style: text.headlineMedium)),
       const SizedBox(height: 24),
+      ..._others(view),
       if (chosen != null)
         _Asks(children: [
           Row(children: [
@@ -655,6 +657,14 @@ class _NewPhoneState extends State<_NewPhone> {
     ]);
   }
 }
+
+/// The agents whose app has another version of the contract.
+List<Widget> _others(SphereView view) => [
+      for (final t in view.othersWords)
+        Card(
+            child: ListTile(
+                leading: const Icon(Icons.info_outline), title: Text(t))),
+    ];
 
 /// No phone is near yet.
 class _Nobody extends StatelessWidget {
