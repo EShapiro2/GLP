@@ -69,6 +69,7 @@ jobs:
         id: build
         run: |
           set -o pipefail
+          export ORG_GRADLE_PROJECT_glpKeystore="$HOME/.android/debug.keystore"
           mkdir trial
           if bash phones/tools/build-sphere.sh "$SPHERE" "${{ github.run_number }}" 2>&1 | tee trial/build.txt; then
             echo "built=yes" >> "$GITHUB_OUTPUT"
