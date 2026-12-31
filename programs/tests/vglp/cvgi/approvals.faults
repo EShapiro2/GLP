@@ -1,1 +1,3 @@
 s/p('='),s,w('broken')/p('='),s,w('brocken')/|p: broken: the predicate has no phrase in the vocabulary.
+s/w('Broken'),p(':'),s,act('Break')/w('Broken'),p(':'),s,act('Mend')/|p: Mend: the contract has no such act.
+s/w('Broken'),p(':')/w('Given'),s,w('by'),s,w('hand'),p(':')/|p: Given by hand: two different lists of one name.

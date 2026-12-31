@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_voters.py TERM [--why] --- the check of the voters, the test of voters(SET) of cvgi.glp.
 
-The paper: EShapiro2/IVMAT at 96d8479, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
+The paper: EShapiro2/IVMAT at 68a9a10, Section 6 (sections/check.tex).  TERM is a file with the set of contracts that
 cvgi.py --term prints, its first line.  The program finds the voters of each implication of the set by the four steps of
 "Finding the voters", with the check on the implications, and prints the recipients as the list of recipient(N, X) that
 cvgi.glp reads.  With --why it prints also, on standard error, each condition that failed.
@@ -110,10 +110,23 @@ def well_formed(H, B, Q, names, dec):
     if not Q:                                                                                                                    # W5
         if set(ags) != {l[1] for l in H}:
             return False
-        if not any(s == 'pos' and any((s1, x1, p1) == ('neg', x, p) and prim(p) and instance(ts, us) for s1, x1, p1, us in B)
-                   or s == 'neg' and ('pos', x, p, ts) in B and not (has_any(ts) and (p in dec.refl or p in dec.count)) and not any((s1, x1, p1) == ('pos', x, p) and common(ts, us) for s1, x1, p1, us in H)
-                   for s, x, p, ts in H):
+        if not movers(H, B, dec):
             return False
+    return bool(initiators(H, B, Q, names, dec))
+
+
+def movers(H, B, dec):
+    """The agents x as in W5: one of the head literals at x changes a state in which the body holds."""
+    prim = lambda p: dec.kinds.get(p, 'primitive') == 'primitive'
+    return {x for s, x, p, ts in H
+            if s == 'pos' and any((s1, x1, p1) == ('neg', x, p) and prim(p) and instance(ts, us) for s1, x1, p1, us in B)
+            or s == 'neg' and ('pos', x, p, ts) in B and not (has_any(ts) and (p in dec.refl or p in dec.count)) and not any((s1, x1, p1) == ('pos', x, p) and common(ts, us) for s1, x1, p1, us in H)}
+
+
+def initiators(H, B, Q, names, dec):
+    """The initiators, by W7."""
+    ags, created = agents_of(H, B, Q)
+    prim = lambda p: dec.kinds.get(p, 'primitive') == 'primitive'
     every = set().union(*(vs(ts) | {x} for s, x, p, ts in H + B)) | set(Q)
 
     def given(x):                                                                                                                # W7
@@ -130,7 +143,7 @@ def well_formed(H, B, Q, names, dec):
             if not more:
                 return out
             out |= more
-    return any(every <= given(x) for x in (Q or ags))
+    return [x for x in (Q or sorted(ags)) if every <= given(x)]
 
 
 def common(ts, us):
@@ -190,8 +203,9 @@ def conditions_of(N, H, B, Q, av, one, whole, contract, supers, texts, dec):
         i = Imp()
         th = {v: ('con', t) for v in free}
         val = lambda ts: subst(ts, th)
-        i.N, i.ags, i.Q, i.created, i.av = N, ags, Q, created, av
+        i.N, i.ags, i.Q, i.created, i.av, i.B, i.dec, i.names = N, ags, Q, created, av, B, dec, av
         i.of = {x: {y for y in whole if one[y] == x} for x in ags}        # the agents of N in whose place x is
+        i.H0 = H
         i.H = [(s, x, p, val(marked(ts))) for s, x, p, ts in H]        # of the volition: no term is an anonymous variable
         i.adds, i.rems, i.req, i.forb, i.und, i.plain, i.der = {}, {}, {}, {}, {}, {}, {}
         for x in ags:
@@ -314,6 +328,11 @@ class Check:
             self.derived[p] = {q for x in ps for q in self.derived.get(x, {x})}
         supers = {c[1]: c[2] for c in contracts}
         self.imps = [i for c in contracts for d in c[3] for i in conditions(d, c[1], supers, [k[1] for k in contracts], self)]
+        # a volition has the implication of its act: its head, its body and its guards
+        first = {}
+        named = {d[1]: first.setdefault(repr((d[2], d[3], d[4])), d[1]) for c in contracts for d in c[3]}
+        for i in self.imps:
+            i.C = named[i.N]
         self.voters = {}
 
     def open(self, i, x, a):
@@ -412,15 +431,24 @@ class Check:
                     t2 = unify([('var', x)] + us, [('var', new(y))] + rename(ts, new), th, i.av, {new(z) for z in d.av})
                     if t2 is not None:
                         yield from go(ls[1:], ms[:k] + ms[k + 1:], t2)
-        if len(i.H) == len(d.H) and len(i.ags) == len(d.ags):
+        if i.C == d.C and len(i.H) == len(d.H) and len(i.ags) == len(d.ags):
             for th in go(d.H, i.H, {}):
                 yield th
+
+    def base(self, i):
+        """With no guard: an initiator whose conditions name each other agent, and an agent x as in W5, one agent that is both if there is one."""
+        prim = lambda p: i.dec.kinds.get(p, 'primitive') == 'primitive'
+        named = lambda x: {y for s, z, p, ts in i.B if z == x and s == 'pos' and prim(p) for y in vs(ts)}
+        inits = [x for x in initiators(i.H0, i.B, i.Q, i.names, i.dec) if set(i.ags) - {x} <= named(x)]
+        moves = sorted(movers(i.H0, i.B, i.dec))
+        both = [x for x in inits if x in moves]
+        return both[:1] or (inits[:1] + moves[:1] if inits and moves else i.ags)
 
     def find(self):
         for i in self.imps:
             if any(len(i.of[x]) > 1 for x in i.ags):         # the definition is of the implication, and so of its case with no set
                 continue
-            must = i.ags if not i.Q or i.created else [x for x in i.ags if x in i.Q or i.rems[x] or any(p in self.func | self.count for p, ts in i.adds[x])]
+            must = i.ags if i.created else [x for x in i.ags if x in (i.Q or self.base(i)) or i.rems[x] or any(p in self.func | self.count for p, ts in i.adds[x])]
             self.voters.setdefault(i.N, set()).update(y for x in must for y in i.of[x])
         self.pairs = [(i, d, th) for i in self.imps for d in self.imps for th in self.one_volition(i, d)]
         self.share()

@@ -25,9 +25,21 @@ procedure slot_at(Integer?, Integer?, Integer?, YesNo).
 slot_at(O, L, N, yes) :- O? mod L? =:= 0, O? < L? * N? | true.
 slot_at(_, _, _, no) :- otherwise | true.
 
-%% "z sees that x has fewer outstanding bookings than the bound": "a booking is outstanding until its slot has passed or it is cancelled".  A slot has passed when it has ended by the current time of z; if z has no time, no slot has passed.
+%% "z sees that x has fewer outstanding bookings than the bound": "a booking is outstanding until its slot has passed or it is cancelled".  A slot has passed when z holds it passed, which its machine finds, or when it has ended by the current time of z, if z has a time.
 exported procedure under_bound(Value?, Agent?, Store?, YesNo).
-under_bound(X, _, St, B?) :- ground(St?) | organisation # own_entries(St?, Es), entries_twice(Es?, E1, E2), bound_in(E1?, N), atoms # rows(time, St?, Ts), atoms # rows(slot_booked, St?, Rs), outstanding(Rs?, X?, Ts?, E2?, 0, K), below(K?, N?, B).
+under_bound(X, _, St, B?) :- ground(St?) | organisation # own_entries(St?, Es), entries_twice(Es?, E1, E2), bound_in(E1?, N), atoms # rows(time, St?, Ts), atoms # rows(slot_booked, St?, Bs), atoms # rows(slot_passed, St?, Ps), not_passed(Bs?, Ps?, Rs), outstanding(Rs?, X?, Ts?, E2?, 0, K), below(K?, N?, B).
+%% The bookings of the slots that z does not hold passed.
+procedure not_passed(Rows?, Rows?, Rows).
+not_passed([], _, []).
+not_passed([[R, S, Y]|Bs], Ps, Rs?) :- ground(R?), ground(S?), ground(Ps?) | is_held([R?, S?], Ps?, A), booking_kept(A?, [R?, S?, Y?], R1?, Rs), not_passed(Bs?, Ps?, R1).
+not_passed([_|Bs], Ps, Rs?) :- otherwise | not_passed(Bs?, Ps?, Rs).
+procedure booking_kept(YesNo?, Values?, Rows?, Rows).
+booking_kept(yes, _, Rs, Rs?).
+booking_kept(no, V, Rs, [V?|Rs?]).
+procedure is_held(Values?, Rows?, YesNo).
+is_held(_, [], no).
+is_held(V, [U|_], yes) :- V? =?= U? | true.
+is_held(V, [_|Us], B?) :- otherwise | is_held(V?, Us?, B).
 procedure entries_twice(Entries?, Entries, Entries).
 entries_twice(Es, Es?, Es?) :- ground(Es?) | true.
 procedure bound_in(Entries?, Bound).
@@ -47,3 +59,14 @@ passed(_, _, _, no) :- otherwise | true.
 procedure one_more(YesNo?, Integer?, Integer).
 one_more(yes, K, K?).
 one_more(no, K, N?) :- integer(K?) | N := K? + 1.
+
+%% Kept by the phone: z holds s of r passed.  The machine of z finds it of each slot that is booked in z, once its clock is at the end of the slot.  M is the minute of the clock.
+exported procedure finds_slot_passed(Agent?, Store?, Integer?, Rows).
+finds_slot_passed(_, St, M, Rs?) :- ground(St?) | organisation # own_entries(St?, Es), atoms # rows(slot_booked, St?, Bs), atoms # rows(slot_passed, St?, Ps), not_passed(Bs?, Ps?, Us), slots_ended(Us?, Es?, M?, Rs).
+procedure slots_ended(Rows?, Entries?, Integer?, Rows).
+slots_ended([], _, _, []).
+slots_ended([[R, S, _]|Bs], Es, M, Rs?) :- ground(R?), ground(S?), ground(Es?), integer(M?) | day_of(R?, Es?, D), passed(D?, S?, [[M?]], P), slot_ended(P?, [R?, S?], R1?, Rs), slots_ended(Bs?, Es?, M?, R1).
+slots_ended([_|Bs], Es, M, Rs?) :- otherwise | slots_ended(Bs?, Es?, M?, Rs).
+procedure slot_ended(YesNo?, Values?, Rows?, Rows).
+slot_ended(yes, V, Rs, [V?|Rs?]).
+slot_ended(no, _, Rs, Rs?).

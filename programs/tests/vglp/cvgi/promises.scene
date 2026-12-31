@@ -1,0 +1,1 @@
+scene([actor(alice,is_person,[clock(1),undertakes_it,press('Acquaint',[],[bob]),press('Offer',[],[]),press('Share',[bob],[]),wills_some,press('End offer',[],[]),wills_none,press('Offer',[],[]),press('Share',[bob],[]),has_atom(shares,[bob])]),actor(bob,is_person,[clock(1),undertakes_it,say(promises_1,yes),say(promises_7,no),say(promises_7,yes),has_atom(shares,[alice])])]).

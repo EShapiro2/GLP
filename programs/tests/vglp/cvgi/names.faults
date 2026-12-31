@@ -1,0 +1,2 @@
+s/w('Shown'),s,w('as'),s,w('Name')/w('Shown'),s,w('as'),s,w('Other')/|names: Shown as: the fact of the line does not give the name of an agent Other.
+s/line(no,\[w('Card'),p(':'),s,w('Alice'),s,w('has'),s,w('the'),s,w('public'),s,w('name'),s,w('Name')/line(no,[w('Card'),p(':'),s,w('Alice'),s,w('calls'),s,w('Bob'),s,w('Name')/|names: Card: the fact of the line does not give the name of an agent called.

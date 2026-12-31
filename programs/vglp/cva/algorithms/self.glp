@@ -23,7 +23,8 @@ Value  ::= Constant ; bond(Value) ; parts(Parts) ; to_do(Value) ; to_have_bylaws
          ; post(Constant, Constant, Stated)
          ; ride(Spot, Spot, Integer, Integer, Integer, Integer, Integer)
          ; bid(Integer, Integer)
-         ; place(Constant, Integer, Integer, Integer).
+         ; place(Constant, Integer, Integer, Integer)
+         ; hours(Integer, Integer).
 %% The same types with their names, for the arguments that a contract declares by them.
 Bylaws  ::= bylaws(Constant, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry, Entry).
 %% A text of Organisation: the bylaws, or a deed, which is a constant.
@@ -35,6 +36,8 @@ Ad      ::= ad(Constant, Profile, Constant, Integer, Integer, Integer, Integer).
 Spot    ::= place(Constant, Integer, Integer, Integer).
 Ride    ::= ride(Spot, Spot, Integer, Integer, Integer, Integer, Integer).
 Bid     ::= bid(Integer, Integer).
+%% Hours of the day, hours(From, To): the minutes of the day in UTC at which they begin and end.
+Hours   ::= hours(Integer, Integer).
 Profile ::= profile(Fact, Fact, Fact, Fact, Fact, Fact, Fact, Fact).
 Part   ::= part(Constant, Value).
 Parts  ::= [] ; [Part | Parts].
