@@ -58,6 +58,20 @@ class _Room {
         .any((t) => t.contains(name) || t.toLowerCase().contains(hex));
   }
 
+  /// The phones that cannot find each other without the address of the other,
+  /// which a server gives them: each pair both ways.
+  final Set<(String, String)> far = {};
+  void part(_Net a, _Net b) {
+    far.addAll([(a.pub.hex, b.pub.hex), (b.pub.hex, a.pub.hex)]);
+    a.addresses.remove(b.pub.hex);
+    b.addresses.remove(a.pub.hex);
+    reached();
+  }
+
+  bool _found(_Net a, _Net b) =>
+      !far.contains((a.pub.hex, b.pub.hex)) ||
+      a.addresses[b.pub.hex] == b.address && b.addresses[a.pub.hex] == a.address;
+
   static String latin1Text(List<int> b) => String.fromCharCodes(b);
 
   String carry(PubKey from, PubKey to, Uint8List payload) {
@@ -68,10 +82,10 @@ class _Room {
     (went[to.hex] ??= []).add(copy);
     void deliver() {
       final net = at[to.hex];
-      if (net?.onMessageReceived == null) {
+      if (net?.onMessageReceived == null || !_found(at[from.hex]!, net!)) {
         waiting.add((to.hex, deliver));
       } else {
-        net!.onMessageReceived!(from, copy, 'm$n', 's$n', Underlay.lan);
+        net.onMessageReceived!(from, copy, 'm$n', 's$n', Underlay.lan);
       }
     }
 
@@ -88,6 +102,7 @@ class _Room {
         final s = (a.pub.hex, b.pub.hex);
         final up = a.isOn &&
             b.isOn &&
+            _found(a, b) &&
             (a.known.contains(b.pub.hex) ||
                 b.known.contains(a.pub.hex) ||
                 ProximityUnderlay.values.any((u) =>
@@ -139,6 +154,11 @@ class _Net extends GlpNetwork {
   final _Room room;
   final Set<ProximityUnderlay> open = {};
   final Set<String> known = {};
+
+  /// Where the phone is, as a server sees it, and where it was told that the
+  /// others are.
+  String address = '';
+  final Map<String, String> addresses = {};
 
   /// The agents that a message went to with no peer declared and none near.
   final List<String> strangers = [];
@@ -193,9 +213,15 @@ class _Net extends GlpNetwork {
   @override
   String? networkIdentity() => null;
   @override
-  void putPeerAddress(PubKey pk, String address) {}
+  void putPeerAddress(PubKey pk, String address) {
+    addresses[pk.hex] = address;
+    room.reached();
+    room.at.values.toList().forEach(room.joined);
+  }
+
   @override
-  String? observedPeerAddress(PubKey pk) => null;
+  String? observedPeerAddress(PubKey pk) =>
+      isPeerReachable(pk) ? room.at[pk.hex]!.address : null;
   @override
   void punchUdp(String address) {}
   @override
@@ -236,6 +262,9 @@ class _Phone {
   final _Net net;
   final String program;
   final AgentStateStore store = MemoryAgentStateStore();
+
+  /// The rendezvous servers that the app is configured with.
+  final List<_Phone> servers = [];
   late AgentRuntime agent;
   final Map<String, Term> told = {};
   final List<String> errors = [], notices = [], seen = [];
@@ -268,8 +297,15 @@ class _Phone {
     print('$name: started in ${c.elapsedMilliseconds} ms');
     net.room.joined(net);
     if (agent.firstStart) {
-      await act(StructTerm('sphere',
-          [_s(key), _s(kind), ConstTerm(nil), ConstTerm(nil)]));
+      await act(StructTerm('sphere', [
+        _s(key),
+        _s(kind),
+        ConstTerm(nil),
+        _list([
+          for (final d in servers)
+            StructTerm('rendezvous', [_s(d.key), _s(d.net.address)])
+        ])
+      ]));
     }
   }
 
@@ -640,6 +676,90 @@ void main() {
       p.agent.dispose();
     }
   });
+
+  test('a server gives two phones the address of each other by Reach', () async {
+    final set = Directory('../programs/vglp/cva/tmp.sphere_reach_$pid')
+      ..createSync();
+    addTearDown(() => set.deleteSync(recursive: true));
+    File('../programs/tests/vglp/cvgi/reach.term')
+        .copySync('${set.path}/sphere.term');
+    File('${set.path}/sphere.txt').writeAsStringSync('Reach\n');
+    final r = await Process.run('sh', [
+      '../programs/vglp/cva/platform/sphere.sh',
+      '${set.path}/sphere.txt',
+      '${set.path}/reach',
+    ]);
+    if (r.exitCode != 0) throw StateError('${r.stdout}\n${r.stderr}');
+    final room = _Room();
+    _Phone phone(String n) {
+      final k = generateKeyPair();
+      return _Phone(n, 'is_person', _Net((pub: k.pub, priv: k.priv), room),
+          '${set.path}/reach')
+        ..net.address = '$n:1';
+    }
+
+    final alice = phone('alice'), bob = phone('bob'), dave = phone('dave');
+    final all = [alice, bob, dave];
+    for (final p in [alice, bob]) {
+      p.servers.add(dave);
+    }
+    for (final p in all) {
+      await p.start();
+      await p.act(_s('undertakes'));
+      await p.until('undertaken', () => p.undertaken);
+      await p.act(_s('open_place'));
+    }
+    for (final (p, q) in [(alice, bob), (alice, dave), (bob, dave)]) {
+      await p.until('${q.name} near', () => p.menu(0).contains(q.key));
+      await p.press('Acquaint', values: [_s(q.key)]);
+      await p.until('contact', () => p.knows('Contacts', q));
+      await q.until('contact', () => q.knows('Contacts', p));
+    }
+    await bob.press('Permit', with_: [alice, dave], values: [_s('perm')]);
+    await alice.until('the permission', () => alice.knows('Permissions', bob));
+    for (final p in all) {
+      await p.act(_s('close_place'));
+    }
+    // The network tells this to no person, so the test looks for it.
+    Future<void> found() async {
+      for (var i = 0; i < 200; i++) {
+        if (alice.net.isPeerReachable(bob.net.pub)) return;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      throw StateError('alice has ${alice.net.addresses}, bob '
+          '${bob.net.addresses}');
+    }
+
+    int received() => dave.list('Received').length;
+
+    // The phone of Alice loses that of Bob, and presents the permission by
+    // itself; the server gives each the address of the other.
+    room.part(alice.net, bob.net);
+    expect(alice.net.isPeerReachable(bob.net.pub), isFalse);
+    await dave.until('the permission', () => received() == 1);
+    await found();
+    expect(alice.net.addresses, {bob.key: 'bob:1'});
+    expect(bob.net.addresses, {alice.key: 'alice:1'});
+
+    // The phone of Bob is off when Alice asks.  The server gives the addresses
+    // once it has both, which are then the new ones.
+    await bob.close();
+    room.part(alice.net, bob.net);
+    await dave.until('the second', () => received() == 2);
+    await dave._acts;
+    expect(alice.net.addresses, isEmpty);
+    bob.net.address = 'bob:2';
+    await bob.start();
+    await found();
+    expect(alice.net.addresses, {bob.key: 'bob:2'});
+    expect(received(), 2);
+    for (final p in all) {
+      expect(p.errors, isEmpty);
+    }
+    for (final p in all) {
+      await p.close();
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('a phone that is off holds up no act that waits for another', () async {
     final set = Directory('../programs/vglp/cva/tmp.sphere_off_$pid')
