@@ -134,7 +134,7 @@ Codes    ::= [] ; [Code | Codes].
 %% What the procedures read that are reached so far: the predicates, the constants, and whether one of them has a predicate by a variable.
 Seen     ::= seen(XNames, XNames, XB).
 
-%% reads_of(P): the primitive predicates whose atoms the algorithm of the computable predicate P reads, or, for a derived predicate P, those of its clause and of the algorithms of its clause.
+%% reads_of(P): the primitive predicates whose atoms the algorithm of the computable predicate P reads, none if it has only the values of the phrase, or, for a derived predicate P, those of its clause and of the algorithms of its clause.
 procedure reads_items(XDecls?, Algs?, Codes?, PItems).
 reads_items(Ds, As, Co, [heading('The primitive predicates that the algorithm of a computable phrase reads, and those that a derived one has by its clause.'), declared(reads_of, [in(var('Constant')), out(var('Preds'))])|Is?]) :-
     own_decls(Ds?, D0), decls_two(D0?, D1, D2), prims(D1?, Ps), names_two(Ps?, P1, P2), reads_each(As?, Co?, P1?, Rs), clauses_read(D2?, P2?, Rs?, R1), reads_clauses(R1?, no, Is).
@@ -147,6 +147,7 @@ prims([_|Ds], Ps?) :- otherwise | prims(Ds?, Ps).
 procedure reads_each(Algs?, Codes?, XNames?, XOfs).
 reads_each([], _, _, []).
 reads_each([alg(P, Q, M, state, _, _)|As], Co, Pr, [of(P1?, Ps?)|Rs?]) :- ground(Co?), ground(Pr?) | own_name(P?, P1), reached([one(M?, Q?)], [], Co?, seen([], [], no), S), seen_preds(S?, Pr?, Ps), reads_each(As?, Co?, Pr?, Rs).
+reads_each([alg(P, _, _, args, _, _)|As], Co, Pr, [of(P1?, [])|Rs?]) :- own_name(P?, P1), reads_each(As?, Co?, Pr?, Rs).
 reads_each([_|As], Co, Pr, Rs?) :- otherwise | reads_each(As?, Co?, Pr?, Rs).
 %% The procedures that the first reaches: those to follow, and those that are done.
 procedure reached(XOnes?, XOnes?, Codes?, Seen?, Seen).
