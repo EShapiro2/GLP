@@ -169,6 +169,7 @@ procedure word_texts(Words?, Strings).
 word_texts([], []).
 word_texts([word(C)|Ws], [S?|Ss?]) :- value_text(C?, S), word_texts(Ws?, Ss).
 word_texts([shown(V)|Ws], [S?|Ss?]) :- value_text(V?, S), word_texts(Ws?, Ss).
+word_texts([minute(M)|Ws], ['at ', S?|Ss?]) :- term_to_string(M?, S), word_texts(Ws?, Ss).
 procedure value_text(Value?, String).
 value_text(V, V?) :- string(V?) | true.
 value_text(V, S?) :- otherwise, ground(V?) | term_to_string(V?, S).
