@@ -40,7 +40,7 @@ Future<String> _sent(
           File('../programs/spheres/childhood/sphere.txt').readAsStringSync()),
       send: (act) async => sent.add(formatTerm(act)));
   v.handle(GStruct('screens', [
-    fixtureTerm("screen(yes, $store, [button(c, b, 'Go', $shown, $fields)], "
+    fixtureTerm("screen(yes, $store, [button(c, b, 'Propose', $shown, $fields)], "
         "[], [], [], [], $_motions, [named('$_will', 'Will')], [], [], "
         "menus([], ['$_will'], ['${'c' * 64}']))")
   ]));
