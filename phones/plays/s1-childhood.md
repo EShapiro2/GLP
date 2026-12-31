@@ -9,7 +9,7 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 - If a phone has an earlier file, delete the app first, on every phone of the trial: two phones with different contracts do not work together.
 - All phones have the same file.
 - Bluetooth on.  Wi-Fi may be on or off; say which.  Keep the phones within a few metres, and the app on the screen.
-- At its first opening the app asks for nearby devices (Bluetooth) and notifications, for the camera when you first take a picture, and for the microphone in a call, and up to Android 11 for the location, which Bluetooth needs there.  Allow each.
+- At its first opening the app asks for nearby devices (Bluetooth) and notifications, for the camera when you first take a picture, and up to Android 11 for the location, which Bluetooth needs there.  Allow each.
 
 ## Two persons
 
@@ -26,10 +26,10 @@ An agent whose name has not arrived is shown by eight digits: known.
 
 Leave the app by the Home button before a phone is switched off.  A phone that is switched off, or stops, with the app on the screen loses everything in the app: known.
 
-## A picture and a call
+## A picture
 
 9. A: open B's page, and tap the sign of a picture beside the text.  Take or choose a picture, and tap "Message".  B sees it.
-10. A: on B's page tap "Call".  B's phone rings.  B taps "yes", and each phone shows the page of the call.  Then tap "End call".  The call has no voice and no picture yet: known.
+10. B: send a picture to A in the same way.
 
 ## An alarm
 

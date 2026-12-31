@@ -131,6 +131,14 @@ void main() {
 
   // An act whose place is an organisation is offered with each agent that the
   // phone knows; the pages leave out those of another kind.
+  test('the app offers no call yet, though the contract has it', () {
+    for (final who in _names.keys) {
+      expect(_of(who)[1], who == 'school' ? isNotEmpty : contains("'Call'"));
+      expect([for (final b in _view(who).screen!.buttons) b.title],
+          isNot(anyOf(contains('Call'), contains('Guardian call'))));
+    }
+  });
+
   test('each act that a phone may take stands on one of its pages', () {
     final lost = <String>{};
     for (final who in _names.keys) {
