@@ -32,12 +32,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
+import 'package:glp_runtime/engine/glp_engine.dart';
 import 'package:glp_runtime/multiagent/mad_helpers.dart';
 import 'package:glp_runtime/multiagent/agent_runtime.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:glp_runtime/multiagent/glp_network.dart' show PubKey;
 import 'package:glp_runtime/multiagent/simulation_network.dart';
+import 'package:glp_runtime/runtime/saved_state.dart';
 import 'package:glp_runtime/runtime/terms.dart';
+import 'package:glp_runtime/wire/artefact.dart';
 
 /// `a` sends `b` a reader, and assigns its writer `hello` when its person
 /// says `go`; `b` tells its person what the reader becomes.  Each is its
@@ -1042,6 +1045,47 @@ void main() {
     await t2.resume();
     expect(t2.initialized, isTrue);
     expect(t2.restartedAfterCrash, isFalse);
+  });
+
+  test('a state holds the agent\'s program by its identity, and a state '
+      'that holds the whole program, as one did until 2026-12-31, is read', () async {
+    final kp = generateKeyPair();
+    final store = MemoryAgentStateStore();
+    final k1 = host('k', big, store, kp);
+    await k1.initialize();
+    expect(await k1.save(), isTrue);
+    k1.dispose();
+    final engine = GlpEngine(rootSelfGlpPath: root)..loadFile(big);
+    final artefact = engine.appModule!.artefact as Artefact;
+    final now = (await store.load())!;
+    // The magic, the version, the code's identity, the name and the key; then
+    // the modules, one, the agent's own.
+    final head = 4 + 1 + 33 + 2 + 33;
+    expect(now[4], savedStateVersion);
+    expect(now.sublist(head, head + 3), [1, 2, 32]);
+    expect(now.sublist(head + 3, head + 35), artefact.compiledIdentity);
+    final whole = artefact.toBytes();
+    expect(now.length, lessThan(whole.length + head));
+    final length = <int>[];
+    for (var n = whole.length; ; n >>= 7) {
+      length.add(n < 0x80 ? n : (n & 0x7F) | 0x80);
+      if (n < 0x80) break;
+    }
+    await store.save(Uint8List.fromList([
+      ...now.sublist(0, head),
+      1,
+      1,
+      ...length,
+      ...whole,
+      ...now.sublist(head + 35),
+    ]));
+    final restartedFrom = out['k']!.length;
+    final k2 = host('k', big, store, kp);
+    await k2.initialize();
+    expect(k2.restartedAfterCrash, isFalse);
+    await k2.injectUserInput(ConstTerm('go'));
+    expect(out['k']!.sublist(restartedFrom).join('\n'),
+        contains('4611686018427387904'));
   });
 
   test('a saved state is refused under another key', () async {
