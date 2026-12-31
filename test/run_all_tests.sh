@@ -7439,7 +7439,7 @@ check_not "CVGI unchanged: the case with one agent, which may change no local st
 { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/reordered.term")" "$(sed -n 2p "$CVGI/reordered.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/reordered.out" 2>&1
 check "CVGI reordered: the implications are mapped" "imp(Decide, p_4, " "$(cat "$cvgi_tmp/reordered.out")"
 check_not "CVGI reordered: two implications with the same literals and guards, in two orders, have one volition" "fn(vol, \[con(p_4)" "$(cat "$cvgi_tmp/reordered.out")"
-for cvgi_n in friendship payment overdue renewed computed counted one_agent message unchanged; do
+for cvgi_n in friendship payment overdue renewed computed counted one_agent message unchanged reach; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'voters(%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.voters" 2>&1
     cvgi_py=$(python3 "$CVA/compiler/cvgi_voters.py" "$CVGI/$cvgi_n.term" 2>&1 | tr -d "[]' ")
     cvgi_glp=$(sed -n "s/^\(GLP> \)*\(recipient(.*)\)$/\2/p" "$cvgi_tmp/$cvgi_n.voters" | tr '\n' ',' | sed 's/,$//' | tr -d "' ")
@@ -7454,6 +7454,7 @@ check_not "CVGI computed: the payee votes on the payment, since a phrase of his 
 check_not "CVGI counted: the payee votes on the payment, since it requires a counted atom of him" "recipient(payment_2" "$(cat "$cvgi_tmp/counted.voters")"
 check_not "CVGI one_agent: the person who joins votes, since the invited may be one agent with the inviter" "recipient(q_3" "$(cat "$cvgi_tmp/one_agent.voters")"
 check "CVGI message: the receiver of a message is its recipient, though the sender may be the receiver" "recipient(p_2, Bob)" "$(cat "$cvgi_tmp/message.voters")"
+check "CVGI reach: the agent whose address the server gives is a recipient, and a phone that is off keeps no server waiting" "recipient(reach_3, Bob)" "$(cat "$cvgi_tmp/reach.voters")"
 for cvgi_n in tell way minutes trio; do
     { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/$cvgi_n.term")" "$(sed -n 2p "$CVGI/$cvgi_n.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/$cvgi_n.out" 2>&1
     cvgi_runs=$(python3 "$CVA/compiler/cvgi_run.py" --term "$CVGI/$cvgi_n.term" "$cvgi_tmp/$cvgi_n.out" $cvgi_n --runs 5 --seed 1 2>&1 | tail -3)

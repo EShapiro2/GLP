@@ -497,6 +497,7 @@ class AgentRuntime {
       // after a crash" (IGLP 3923073, Persistence, Failure).
       await _restartAfterCrash(store, null);
     } else if (saved != null) {
+      _keptProgram = null; // compared, and of no use to a running agent
       _log('INIT: restored the state saved at termination '
           '(${saved.length} bytes), GQ=${_runtime!.gq.length}');
       // The layer starts empty at every launch, and at a restart the runtime
@@ -1035,8 +1036,7 @@ class AgentRuntime {
         savedUnder: savedUnder,
         savedAppModule: savedApp == null
             ? null
-            : Artefact.compiledIdentityOf(
-                (savedApp.artefact as Artefact).toBytes()),
+            : (savedApp.artefact as Artefact).bodyIdentity,
         programCounter: (goal, pc) {
           if (goal == null) return pc; // a disarmed record is never woken
           final key = programs[goal];
@@ -1062,9 +1062,8 @@ class AgentRuntime {
   /// are equal, or neither is.
   static bool _sameAppModule(rt.ModuleTerm? kept, rt.ModuleTerm? current) {
     if (kept == null || current == null) return kept == current;
-    return bytesEqual(
-        Artefact.compiledIdentityOf((kept.artefact as Artefact).toBytes()),
-        Artefact.compiledIdentityOf((current.artefact as Artefact).toBytes()));
+    return bytesEqual((kept.artefact as Artefact).bodyIdentity,
+        (current.artefact as Artefact).bodyIdentity);
   }
 
   /// The procedures the goals of the resolvent [goals] call in [kept], the

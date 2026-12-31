@@ -1,6 +1,6 @@
 #!/bin/sh
 # steps.sh [-k DIR] [-p PLAYS] [NAME ...] --- compiles contracts of programs/tests/vglp/cvgi, runs their programs, and tests each step of each run against the printed contract, by compiler/cvgi_steps.py.
-# With no app a program shows what each agent goal read and took.  Here it shows also the state of the agent goal after each.  The printed contract is what cvgi.glp prints of the set of the implications of the contracts, the first line of NAME.term, with the recipients that its test of the voters finds.
+# With no app a program shows what each agent goal read and took.  Here it shows also the state of the agent goal after each.  The printed contract is what cvgi.glp prints of the set of the implications of the contracts, the first line of NAME.term, with the recipients that the program has.
 # A contract with a goal, NAME.goal, runs by its script.  Each other one has persons who act at random, with SEEDS runs (3) of STEPS requests of each person (15), or those from the seed FROM to SEEDS, and the seed of a script is FROM; each of them operates two more agents.  The contracts run at the same time, four of them at once.
 # With -p the program has its app, and the runs are the plays PLAYS/*.scene, of persons who press the buttons, as those of programs/cssn/scenes for children.  The REPL prints a text with no quotes, so a text of a play is given with no comma.
 # With the name faults it plants a fault in the program of Friendship, one after the other, each in one clause, and the test is to find it: an act that adds another atom, a condition that the contract does not have, the order of the attempts, a vote that is sent as another, and a vote that is not taken.
@@ -21,15 +21,15 @@ program() {
   # each show is printed, with the states
   sed -e 's/^shows_state(_, Sh?, Sh)\.$/shows_state(S, [now(Me?, S1?)|Sh?], Sh) :- me_of(S?, Me, S1)./' -e '/^happened(\[took(/d' -e '/^happened(\[read(/d' -e '/^commits_shown(\[took(/d' \
     -e 's/^happened(\[_|Xs\]) :- otherwise | .*/happened([X|Xs]) :- send_to_user([X?]), happened(Xs?)./' -e 's/^commits_shown(\[_|Sh\]) :- otherwise | .*/commits_shown([X|Sh]) :- send_to_user([X?]), commits_shown(Sh?)./' "$O/self.glp" > "$O.self" && mv "$O.self" "$O/self.glp"
+  # The contract that cvgi.glp prints, with the recipients of the program.
+  { echo "../programs/vglp/cva/compiler/cvgi.glp"; printf 'cvgi(%s,%s).\n' "$S" "$(sed -n 's/^%% The recipients of the acts: \(.*\)\.$/\1/p' "$O/self.glp")"; } | repl > "$O.contract" &
+  I=$!
 }
 steps() {
   n=$1; O="$W/$n"; t="$C/${n%_acts}.term"; [ -f "$t" ] || t="$C/friendship.term"
   a="$C/$n.approves"; [ -f "$a" ] || a="$D/approves.test.txt"
   S=$(sed -n 1p "$t")
-  { echo "../programs/vglp/cva/compiler/cvgi.glp"; printf 'voters(%s).\n' "$S"; } | repl > "$O.voters"
-  V=$(sed 's/^GLP> //' "$O.voters" | sed -n "s/^recipient(\([^,]*\), \([^)]*\))\$/recipient('\1','\2')/p" | paste -s -d , -)
-  { echo "../programs/vglp/cva/compiler/cvgi.glp"; printf 'cvgi(%s,[%s]).\n' "$S" "$V"; } | repl > "$O.contract" &
-  I=$!; f=
+  I=; f=
   if [ -n "$P" ]; then
     program "$D/app.test.txt" || return
     for s in "$P"/*.scene; do s=$(basename "$s" .scene); { echo "../${O#"$R/"}/"; sed 's/, / /g' "$P/$s.scene"; echo; } | repl > "$O.$s.run" & I="$I $!"; done
