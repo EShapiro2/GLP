@@ -898,9 +898,8 @@ Rendezvous:2 Sign link: Alice
 Rendezvous:2 Invite by link: by a fact: Alice
 Rendezvous:3 Use link: Bob
 Rendezvous:3 Give addresses: by a fact: Alice, Bob
-Rendezvous:4 Permit: Alice, Bob
-Rendezvous:4 Reach: by a fact: Alice, Bob
-Rendezvous:4 Withdraw: Bob
+Rendezvous:4 Tell of server: Carol
+Rendezvous:4 Guardian withdraw: Carol
 Resilient Feeds:1 Redundant point: by a fact: Alice, Bob, Carol
 Rides:1 Award: by a fact: Alice, Bob
 Rides:1 Arrive: by a fact: Alice, Bob
