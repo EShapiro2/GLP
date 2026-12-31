@@ -925,7 +925,8 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
             d = os.path.join(BUILD, 'no-record')
             OLDER.add(n)
     c['verdict'] = read(os.path.join(d, 'verdict.txt')).strip() if os.path.exists(os.path.join(d, 'verdict.txt')) else ''
-    c['live'], c['noteBefore'], c['layers'] = n in compiled, '', {}
+    # The app is compiled from the record, so a page with a newer text offers none.
+    c['live'], c['noteBefore'], c['layers'] = n in compiled and n not in OLDER, '', {}
     # Whether the record has a platform, whatever runs: on a test site built
     # over a tree with no world nothing is live, and the
     # table still counts the platforms printed and compiled.
