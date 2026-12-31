@@ -1,7 +1,7 @@
 Notes
 Interface pragmas.
 Look: 🧾, money
-Notes: the notes Alice holds.
+Notes: Alice holds Sum Bob-notes of type Type.
 Issue: Alice [Issue] <amount> <type>
 Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>
   Bob: Alice asks to swap notes with you.

@@ -1,9 +1,9 @@
 Digital Groups
 Interface pragmas.
 Look: 💬, social
-Groups: the groups Alice is a member of.
-Messages: the messages Alice received.
-Posts: the group messages Alice received.
+Groups: Alice is a member of the group Grupo of Bob.
+Messages: Alice has the message Text from Bob.
+Posts: Alice has the message Text of Bob in Grupo delivered by Carol.
 Message: Alice [Message] <text>
 Group: Alice [Create] <name> [Close]
 Joining and Leaving: Alice [Join]

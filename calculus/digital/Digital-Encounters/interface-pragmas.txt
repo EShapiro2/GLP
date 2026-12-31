@@ -1,5 +1,5 @@
 Digital Encounters
 Interface pragmas.
 Look: 📶, network
-Encountered: those encountered.
+Encountered: Alice has met Bob at an open place.
 Open place: Alice [Open place] [Close place]
