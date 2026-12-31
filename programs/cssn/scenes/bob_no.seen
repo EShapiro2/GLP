@@ -13,6 +13,6 @@ committed(bob, digital_children_25(bob, alice, dave))
 committed(alice, digital_children_30_case_1(bob, alice, dave, carol))
 declined(alice, digital_children_31_case_1(bob, alice, dave, carol), bob)
 committed(bob, digital_children_31_case_1(alice, bob, carol, dave))
-committed(dave, digital_children_52(carol, dave, bob))
-committed(carol, digital_children_52(dave, carol, alice))
+committed(dave, digital_children_51(carol, dave, bob))
+committed(carol, digital_children_51(dave, carol, alice))
 → suspended
