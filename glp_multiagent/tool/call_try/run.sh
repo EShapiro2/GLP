@@ -8,18 +8,15 @@ good=yes; say() { echo "$1 $2"; [ "$1" = yes ] || good=no; }
 bash tool/sync_glp_assets.sh > sync.txt 2>&1 || { tail -5 sync.txt; }
 id=com.eshapiro.sphere.calltry
 export ORG_GRADLE_PROJECT_glpAppId=$id ORG_GRADLE_PROJECT_glpAppName=Call
-# The leaves are given as soon as the app is there.
-(for i in $(seq 1 1200); do
-   if adb shell pm list packages 2>/dev/null | grep -q "$id"; then
-     for p in RECORD_AUDIO CAMERA POST_NOTIFICATIONS; do adb shell pm grant $id android.permission.$p; done
-     adb shell dumpsys package $id | grep -E "(RECORD_AUDIO|CAMERA|POST_NOTIFICATIONS): granted" | sort -u
-     break
-   fi
-   sleep 0.3
- done) > leaves.txt 2>&1 &
+# The app has its leaves before it starts: a question on one would wait for a person.
+timeout 1200 flutter build apk --profile --target-platform android-x64 --target=integration_test/call_devices_test.dart > build.txt 2>&1 ||
+  { tail -40 build.txt; echo FAILED; exit 0; }
+apk=build/app/outputs/flutter-apk/app-profile.apk
+adb install -g -r -t $apk > leaves.txt 2>&1
+adb shell dumpsys package $id | grep -E "(RECORD_AUDIO|CAMERA|POST_NOTIFICATIONS): granted" | sort -u >> leaves.txt
 adb logcat -c
 (adb logcat -v raw 2>/dev/null | grep --line-buffered CALLTRY > said.txt) & said=$!
-flutter drive --profile --driver=tool/call_try/driver.dart --target=integration_test/call_devices_test.dart > test.txt 2>&1 & test=$!
+timeout 300 flutter drive --profile --use-application-binary=$apk --driver=tool/call_try/driver.dart --target=integration_test/call_devices_test.dart > test.txt 2>&1 & test=$!
 rings() { adb shell dumpsys audio | grep "USAGE_NOTIFICATION_RINGTONE" | grep -q "state:started"; }
 while kill -0 $test 2>/dev/null; do
   if [ -z "${rang:-}" ] && grep -q "CALLTRY rings" said.txt; then
