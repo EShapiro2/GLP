@@ -13,3 +13,5 @@ test_named(Vs).
 test_late(Late).
 test_early(Early).
 test_old(Old).
+test_guarded(Guarded).
+test_guardians(Guardians).

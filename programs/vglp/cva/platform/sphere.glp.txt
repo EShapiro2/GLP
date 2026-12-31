@@ -27,8 +27,8 @@ sphere_starts([sphere(Me, Kd, Ks, Ss)|As], N) :- ground(Me?), ground(Kd?), groun
     declare(trust(pan, closed)), declare(trust(lan, closed)), declare(nearby(pan, Pan)), declare(nearby(lan, Lan)),
     near_on(pan, Pan?, N1), near_on(lan, Lan?, N2), merge(N1?, N2?, N3), near_events(N3?, [], X0), near_carded(X0?, X1, E1), here_events(X1?, Z1),
     now(T), Sd := T? mod 1000003, clock(X2, R1), here_events(X2?, Z2), first_place(Kd?, As?, A1),
-    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), cards_in(N?, N4, E2), talks_in(N4?, V1, X4, F1), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), merge(Y4?, X6?, Y5), places(Y5?, Me?, Kd?, here(none, [], [], 0, Sd?, none, []), Xs, O5),
-    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, Sh), deeds_carded(D0?, D1, E3), names_places(D1?, [], Ds, X5), nets_carded(O2?, O10, E4), talks_out(O10?, V2), undertook(Sh?, Me?, Sh1, V3), merge(V1?, V2?, V4), merge(V3?, V4?, V5), own_proof(new, Me?, Pf), undertakings(V5?, un(Me?, Pf?, [Me?], [proved(Me?, undertaken)], []), I1, O3, L6), merge(O1?, O3?, O4), merge(O4?, O9?, P1), merge(P1?, O11?, P3), merge(P3?, O14?, P2), to_peers(P2?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, O13), merge(O13?, O12?, Out), send_to_net(Out?),
+    sphere_acts(A1?, Me?, Kd?, X3, L1, O1), cards_in(N?, N4, E2), talks_in(N4?, V1, X4, F1), merge(Z1?, Z2?, Y1), merge(X3?, X4?, Y2), merge(Y1?, Y2?, Y3), merge(Y3?, X5?, Y4), merge(Y4?, X6?, Y5), places(Y5?, Me?, Kd?, here(none, [], [], 0, Sd?, none, [], []), Xs, O5),
+    phone(Me?, Kd?, Sd?, Xs?, Rs?, I1?, O2, D0, Sh), deeds_carded(D0?, D1, E3), names_places(D1?, names([], []), Ds, X5), nets_carded(O2?, O10, E4), talks_out(O10?, V2), undertook(Sh?, Me?, Sh1, V3), merge(V1?, V2?, V4), merge(V3?, V4?, V5), own_proof(new, Me?, Pf), undertakings(V5?, un(Me?, Pf?, [Me?], [proved(Me?, undertaken)], []), I1, O3, L6), merge(O1?, O3?, O4), merge(O4?, O9?, P1), merge(P1?, O11?, P3), merge(P3?, O14?, P2), to_peers(P2?, Pr?, O6), merge(O5?, O6?, O7), merge(O7?, O8?, O13), merge(O13?, O12?, Out), send_to_net(Out?),
     declare(reachable(Rc)), declare(public_address(Pa)), far_reach(Rc?, F2, R2), merge(R1?, R3?, R4), merge(R4?, R2?, Rs), far_address(Pa?, F3), merge(F1?, F2?, F4), merge(F3?, F5?, F6), merge(F4?, F6?, F7), by_contract(Me?, F7?, F8, Sh2?, Sh3, X6, O14),
     far(Me?, Ss?, [Me?], [], [], [], F8?, O9, O8),
     dues(Du), due_states(Sh1?, Du?, Sh2, W1), merge(W1?, W2?, W3), dues(Dv), due_wakes(W3?, Me?, Dv?, [], [], unbound, W2, R3), shows_carded(Sh3?, E5), merge(E1?, E2?, E6), merge(E3?, E4?, E7), merge(E5?, E6?, E8), merge(E7?, E8?, Es), cards(Es?, carding(Me?, Kd?, [], [], none, [], [], [], [], []), O11, O12, L4),
@@ -80,10 +80,10 @@ near_parts(_, _, _, Xs, Xs?) :- otherwise | true.
 %% --- The place --------------------------------------------------------------
 %% Where the agent of the phone is, by the implementation pragmas of Digital Place, Digital Encounters and Safe Places.  A place has a position and a size.  Phones that reach each other share a place: one that a contract of its person names before one that none names, as a safe place, and of two such that of the person with the smallest key.  The phone of a child, as each that is not of a person, tells its place to nobody, and takes that of a person whom it reaches, unless a contract of the child names the place where the child is and none names the other.
 %% With nobody to follow, the phone takes first a place at its position that a contract names, then stays where it is, then takes one where it was before, and else makes a new one.
-%% Two parts of the pragmas are not here.  A phone takes no turns between persons who do not reach each other, and a child's phone does not prefer the place of a guardian to that of another person whom it reaches.  Each act that needs a place needs also the consent or the presence of the guardian, by its contract.
+%% The phone of a child who has guardians takes the place of a guardian and of no other person.  One part of the pragmas is not here: a phone takes no turns between persons who do not reach each other.
 %% A phone that was not told its position has a place with no position, whose radius is 0.  It is one place until the phone takes another.
-%% here(P, Ks, Ns, M, N, Q, Nd): the place, the places before it, the phones that are near, the minute, a number for the name of the next place, the position, and the places that the contracts name.
-Here_ev      ::= Event ; is_at(Key, Value, YesNo) ; position(Integer, Integer) ; named(Values).
+%% here(P, Ks, Ns, M, N, Q, Nd, Gs): the place, the places before it, the phones that are near, the minute, a number for the name of the next place, the position, the places that the contracts name, and the guardians of the agent.
+Here_ev      ::= Event ; is_at(Key, Value, YesNo) ; position(Integer, Integer) ; named(Values, Values).
 May_place    ::= none ; at(Value).
 May_pos      ::= none ; pos(Integer, Integer).
 %% told(V, B): the person there is at V, and B is whether a contract of that person names it.
@@ -91,18 +91,28 @@ May_told     ::= none ; told(Value, YesNo).
 %% early(K, V, B, N): the phone of K told its place, and is not near.  The two phones find each other at two times, so this may come before the phone finds K near; then it counts from there on.  N is yes until the next minute begins, and as the one after it begins the place is dropped, so a message that comes after the two parted does not count at their next meeting.
 Near_at      ::= near_at(Agent, May_told) ; early(Agent, Value, YesNo, YesNo).
 Near_ats     ::= [] ; [Near_at | Near_ats].
-Here         ::= here(May_place, Values, Near_ats, Integer, Integer, May_pos, Values).
+Here         ::= here(May_place, Values, Near_ats, Integer, Integer, May_pos, Values, Values).
 procedure here_events(Stream(Event)?, Stream(Here_ev)).
 here_events([], []).
 here_events([X|Xs], [X?|Ys?]) :- here_events(Xs?, Ys).
-%% names_places(Ds, Vs, Es, Xs): the places in the atoms of the agent, which its screen has, but for that where the agent is.  Vs are those of the last screen.
-procedure names_places(Deeds_a?, Values?, Deeds_a, Stream(Here_ev)).
+%% names_places(Ds, L, Es, Xs): the places in the atoms of the agent, which its screen has, but for that where the agent is, and the guardians in them.  L has those of the last screen.
+Named_at     ::= names(Values, Values).
+procedure names_places(Deeds_a?, Named_at?, Deeds_a, Stream(Here_ev)).
 names_places([], _, [], []).
-names_places([screens(screen(U, St, Bs, Ws, Dw, Rw, Os, Mn, Nm, As, Ls, Me))|Ds], Vs, [screens(screen(U?, St?, Bs?, Ws?, Dw?, Rw?, Os?, Mn?, Nm?, As?, Ls?, Me?))|Es?], Xs?) :- ground(St?) | places_in(St?, [], V1), names_if(V1?, Vs?, V2, Xs, X1?), names_places(Ds?, V2?, Es, X1).
+names_places([screens(screen(U, St, Bs, Ws, Dw, Rw, Os, Mn, Nm, As, Ls, Me))|Ds], Vs, [screens(screen(U?, St?, Bs?, Ws?, Dw?, Rw?, Os?, Mn?, Nm?, As?, Ls?, Me?))|Es?], Xs?) :- ground(St?) | places_in(St?, [], V1), guardians_in(St?, Gs), names_if(names(V1?, Gs?), Vs?, V2, Xs, X1?), names_places(Ds?, V2?, Es, X1).
 names_places([D|Ds], Vs, [D?|Es?], Xs?) :- otherwise | names_places(Ds?, Vs?, Es, Xs).
-procedure names_if(Values?, Values?, Values, Stream(Here_ev), Stream(Here_ev)?).
+procedure names_if(Named_at?, Named_at?, Named_at, Stream(Here_ev), Stream(Here_ev)?).
 names_if(Vs, Us, Us?, Xs?, Xs) :- Vs? =?= Us? | true.
-names_if(Vs, _, Vs?, [named(Vs?)|Xs?], Xs) :- otherwise, ground(Vs?) | true.
+names_if(names(Vs, Gs), _, names(Vs?, Gs?), [named(Vs?, Gs?)|Xs?], Xs) :- otherwise, ground(Vs?), ground(Gs?) | true.
+%% The guardians of the agent, by the atoms of Children.
+procedure guardians_in(Store?, Values).
+guardians_in([], []).
+guardians_in([rel(P, Rs)|_], Vs?) :- P? =?= has_guardian | guardians_of(Rs?, Vs).
+guardians_in([_|St], Vs?) :- otherwise | guardians_in(St?, Vs).
+procedure guardians_of(Rows?, Values).
+guardians_of([], []).
+guardians_of([[K]|Rs], [K?|Vs?]) :- guardians_of(Rs?, Vs).
+guardians_of([_|Rs], Vs?) :- otherwise | guardians_of(Rs?, Vs).
 procedure places_in(Store?, Values?, Values).
 places_in([], Vs, Vs?).
 places_in([rel(P, _)|St], V0, Vs?) :- P? =?= is_at | places_in(St?, V0?, Vs).
@@ -117,13 +127,13 @@ places_row([_|Us], V0, Vs?) :- otherwise | places_row(Us?, V0?, Vs).
 %% places(Xs, Me, Kind, H, Ys, Os): the events for the app, with the place that the phone finds, and what the phones near are told.
 procedure places(Stream(Here_ev)?, Key?, Kind?, Here?, Stream(Event), Stream(NetMsg(Talk))).
 places([], _, _, _, [], []).
-places([minute(M)|Xs], Me, Kd, here(P, Ks, Ns, _, N, Q, Nd), [minute(M?)|Ys?], Os?) :- integer(M?) | near_still(Ns?, N1), place_made(here(P?, Ks?, N1?, M?, N?, Q?, Nd?), H, Ys, Ys1?), places(Xs?, Me?, Kd?, H?, Ys1, Os).
-places([meets(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), [meets(K?)|Ys?], Os?) :- ground(K?), ground(P?), ground(Kd?), ground(Me?), ground(Nd?) | near_first(Ns?, K?, N1), tells_place(Me?, Kd?, P?, Nd?, [near_at(K?, none)], Os, Os1?), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os1).
-places([parts(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), [parts(K?)|Ys?], Os?) :- ground(K?) | near_less(Ns?, K?, N1), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os).
-places([is_at(K, V, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd), Ys?, Os?) :- ground(K?) | near_told(Ns?, K?, V?, B?, N1), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os).
-places([position(A, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, _, Nd), Ys?, Os?) :- settles(here(P?, Ks?, Ns?, M?, N?, pos(A?, B?), Nd?), Me?, Kd?, Xs?, Ys, Os).
-places([named(Nd)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, N0), Ys?, Os?) :- ground(Nd?), ground(P?), ground(Ns?), ground(Me?), ground(Kd?) |
-    is_named(P?, N0?, A), is_named(P?, Nd?, B), tells_anew(A?, B?, Me?, Kd?, P?, Nd?, Ns?, Os, Os1?), settles(here(P?, Ks?, Ns?, M?, N?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os1).
+places([minute(M)|Xs], Me, Kd, here(P, Ks, Ns, _, N, Q, Nd, Gs), [minute(M?)|Ys?], Os?) :- integer(M?) | near_still(Ns?, N1), place_made(here(P?, Ks?, N1?, M?, N?, Q?, Nd?, Gs?), H, Ys, Ys1?), places(Xs?, Me?, Kd?, H?, Ys1, Os).
+places([meets(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd, Gs), [meets(K?)|Ys?], Os?) :- ground(K?), ground(P?), ground(Kd?), ground(Me?), ground(Nd?) | near_first(Ns?, K?, N1), tells_place(Me?, Kd?, P?, Nd?, [near_at(K?, none)], Os, Os1?), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?, Gs?), Me?, Kd?, Xs?, Ys, Os1).
+places([parts(K)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd, Gs), [parts(K?)|Ys?], Os?) :- ground(K?) | near_less(Ns?, K?, N1), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?, Gs?), Me?, Kd?, Xs?, Ys, Os).
+places([is_at(K, V, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, Nd, Gs), Ys?, Os?) :- ground(K?) | near_told(Ns?, K?, V?, B?, N1), settles(here(P?, Ks?, N1?, M?, N?, Q?, Nd?, Gs?), Me?, Kd?, Xs?, Ys, Os).
+places([position(A, B)|Xs], Me, Kd, here(P, Ks, Ns, M, N, _, Nd, Gs), Ys?, Os?) :- settles(here(P?, Ks?, Ns?, M?, N?, pos(A?, B?), Nd?, Gs?), Me?, Kd?, Xs?, Ys, Os).
+places([named(Nd, Gs)|Xs], Me, Kd, here(P, Ks, Ns, M, N, Q, N0, _), Ys?, Os?) :- ground(Nd?), ground(P?), ground(Ns?), ground(Me?), ground(Kd?) |
+    is_named(P?, N0?, A), is_named(P?, Nd?, B), tells_anew(A?, B?, Me?, Kd?, P?, Nd?, Ns?, Os, Os1?), settles(here(P?, Ks?, Ns?, M?, N?, Q?, Nd?, Gs?), Me?, Kd?, Xs?, Ys, Os1).
 places([taps(T)|Xs], Me, Kd, H, [taps(T?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 places([key(K)|Xs], Me, Kd, H, [key(K?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 places([finds(P, Vs)|Xs], Me, Kd, H, [finds(P?, Vs?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
@@ -133,8 +143,8 @@ places([sees(S)|Xs], Me, Kd, H, [sees(S?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?
 places([asks(Q)|Xs], Me, Kd, H, [asks(Q?)|Ys?], Os?) :- places(Xs?, Me?, Kd?, H?, Ys, Os).
 %% The first place is made at the first minute.
 procedure place_made(Here?, Here, Stream(Event), Stream(Event)?).
-place_made(here(none, Ks, Ns, M, N, Q, Nd), H?, Ys?, Ys1) :- integer(N?), ground(Q?) | new_place(Q?, N?, V), N1 := N? + 1, moved(V?, here(none, Ks?, Ns?, M?, N1?, Q?, Nd?), H, Ys, Ys1?).
-place_made(here(at(V), Ks, Ns, M, N, Q, Nd), here(at(V?), Ks?, Ns?, M?, N?, Q?, Nd?), Ys?, Ys).
+place_made(here(none, Ks, Ns, M, N, Q, Nd, Gs), H?, Ys?, Ys1) :- integer(N?), ground(Q?) | new_place(Q?, N?, V), N1 := N? + 1, moved(V?, here(none, Ks?, Ns?, M?, N1?, Q?, Nd?, Gs?), H, Ys, Ys1?).
+place_made(here(at(V), Ks, Ns, M, N, Q, Nd, Gs), here(at(V?), Ks?, Ns?, M?, N?, Q?, Nd?, Gs?), Ys?, Ys).
 procedure new_place(May_pos?, Integer?, Value).
 new_place(none, N, place(X?, 0, 0, 0)) :- place_name(N?, X).
 new_place(pos(A, B), N, place(X?, A?, B?, 100)) :- place_name(N?, X).
@@ -142,7 +152,7 @@ procedure place_name(Integer?, Constant).
 place_name(N, X?) :- integer(N?) | term_to_string(N?, S), string_concat(['place ', S?], X).
 %% The phone is at V from now.
 procedure moved(Value?, Here?, Here, Stream(Event), Stream(Event)?).
-moved(V, here(_, Ks, Ns, M, N, Q, Nd), here(at(V?), K1?, Ns?, M?, N?, Q?, Nd?), [finds(is_at, [V?, M?])|Ys?], Ys) :- ground(V?), integer(M?) | place_with(Ks?, V?, K1).
+moved(V, here(_, Ks, Ns, M, N, Q, Nd, Gs), here(at(V?), K1?, Ns?, M?, N?, Q?, Nd?, Gs?), [finds(is_at, [V?, M?])|Ys?], Ys) :- ground(V?), integer(M?) | place_with(Ks?, V?, K1).
 procedure place_with(Values?, Value?, Values).
 place_with([], V, [V?]).
 place_with([U|Us], V, [U?|Us?]) :- U? =?= V? | true.
@@ -152,12 +162,21 @@ is_named(none, _, no).
 is_named(at(V), Vs, B?) :- in(V?, Vs?, B).
 %% The place that the phone takes now, if it is another.
 procedure settles(Here?, Key?, Kind?, Stream(Here_ev)?, Stream(Event), Stream(NetMsg(Talk))).
-settles(here(none, Ks, Ns, M, N, Q, Nd), Me, Kd, Xs, Ys?, Os?) :- places(Xs?, Me?, Kd?, here(none, Ks?, Ns?, M?, N?, Q?, Nd?), Ys, Os).
-settles(here(at(U), Ks, Ns, M, N, Q, Nd), Me, Kd, Xs, Ys?, Os?) :- ground(U?), ground(Ks?), ground(Ns?), ground(Q?), ground(Nd?), ground(Me?), ground(Kd?), integer(N?) |
-    is_named(at(U?), Nd?, A), followed(Ns?, Nd?, none, F), N1 := N? + 1, follows(F?, A?, Me?, Kd?, U?, Ks?, Nd?, Q?, N?, V), settles_at(V?, U?, here(at(U?), Ks?, Ns?, M?, N1?, Q?, Nd?), Me?, Kd?, Xs?, Ys, Os).
+settles(here(none, Ks, Ns, M, N, Q, Nd, Gs), Me, Kd, Xs, Ys?, Os?) :- places(Xs?, Me?, Kd?, here(none, Ks?, Ns?, M?, N?, Q?, Nd?, Gs?), Ys, Os).
+settles(here(at(U), Ks, Ns, M, N, Q, Nd, Gs), Me, Kd, Xs, Ys?, Os?) :- ground(Gs?), ground(U?), ground(Ks?), ground(Ns?), ground(Q?), ground(Nd?), ground(Me?), ground(Kd?), integer(N?) |
+    is_named(at(U?), Nd?, A), who_leads(Ns?, Gs?, N2), followed(N2?, Nd?, none, F), N1 := N? + 1, follows(F?, A?, Me?, Kd?, U?, Ks?, Nd?, Q?, N?, V), settles_at(V?, U?, here(at(U?), Ks?, Ns?, M?, N1?, Q?, Nd?, Gs?), Me?, Kd?, Xs?, Ys, Os).
 procedure settles_at(Value?, Value?, Here?, Key?, Kind?, Stream(Here_ev)?, Stream(Event), Stream(NetMsg(Talk))).
 settles_at(V, U, H, Me, Kd, Xs, Ys?, Os?) :- V? =?= U? | places(Xs?, Me?, Kd?, H?, Ys, Os).
-settles_at(V, _, here(P, Ks, Ns, M, N, Q, Nd), Me, Kd, Xs, Ys?, Os?) :- otherwise, ground(V?), ground(Ns?), ground(Kd?), ground(Me?), ground(Nd?) | moved(V?, here(P?, Ks?, Ns?, M?, N?, Q?, Nd?), H, Ys, Ys1?), tells_place(Me?, Kd?, at(V?), Nd?, Ns?, Os, Os1?), places(Xs?, Me?, Kd?, H?, Ys1, Os1).
+settles_at(V, _, here(P, Ks, Ns, M, N, Q, Nd, Gs), Me, Kd, Xs, Ys?, Os?) :- otherwise, ground(V?), ground(Ns?), ground(Kd?), ground(Me?), ground(Nd?) | moved(V?, here(P?, Ks?, Ns?, M?, N?, Q?, Nd?, Gs?), H, Ys, Ys1?), tells_place(Me?, Kd?, at(V?), Nd?, Ns?, Os, Os1?), places(Xs?, Me?, Kd?, H?, Ys1, Os1).
+%% The phone of a child who has guardians takes the place of a guardian only (Safe Places, Nearby).
+procedure who_leads(Near_ats?, Values?, Near_ats).
+who_leads(Ns, [], Ns?).
+who_leads([], [_|_], []).
+who_leads([near_at(K, P)|Ns], [G|Gs], Rs?) :- ground(K?), ground(G?), ground(Gs?) | in(K?, [G?|Gs?], A), leads_if(A?, near_at(K?, P?), R1?, Rs), who_leads(Ns?, [G?|Gs?], R1).
+who_leads([early(_, _, _, _)|Ns], [G|Gs], Rs?) :- who_leads(Ns?, [G?|Gs?], Rs).
+procedure leads_if(YesNo?, Near_at?, Near_ats?, Near_ats).
+leads_if(yes, N, Ns, [N?|Ns?]).
+leads_if(no, _, Ns, Ns?).
 %% Of the persons near, the first: one at a place that a contract names, of that person or of this agent, before another, and then the one with the smallest key.
 May_near     ::= none ; near(Agent, Value, YesNo).
 procedure followed(Near_ats?, Values?, May_near?, May_near).
