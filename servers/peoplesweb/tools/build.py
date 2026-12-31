@@ -884,6 +884,8 @@ def look_line(pragmas):
     return None
 
 
+# The contracts of a repository's site whose record of the cascade is of an older text.
+OLDER = set()
 contracts = []
 for n in sorted((set(compiled) | set(cat)) & KEEP):
     c = dict(cat[n])
@@ -921,6 +923,7 @@ for n in sorted((set(compiled) | set(cat)) & KEEP):
         was, (c['schemaHeader'], c['schemas']) = c['schemas'], printed_schemas(n)
         if acts(was) != acts(c['schemas']):
             d = os.path.join(BUILD, 'no-record')
+            OLDER.add(n)
     c['verdict'] = read(os.path.join(d, 'verdict.txt')).strip() if os.path.exists(os.path.join(d, 'verdict.txt')) else ''
     c['live'], c['noteBefore'], c['layers'] = n in compiled, '', {}
     # Whether the record has a platform, whatever runs: on a test site built
@@ -1000,7 +1003,7 @@ def relations_of(n):
     # A sphere's contract has no record of its own revision yet, and the
     # cascade's record of the contract of the same name is of an older text
     # (audit 334).
-    if ALONE:
+    if ALONE or BASES and n in OLDER:
         return out
     for l in read(f).split('\n') if os.path.exists(f) else []:
         m = re.match(r'(.+?): (holds|FAILS)(?::\s*(.*))?$', l.strip())
