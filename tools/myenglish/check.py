@@ -622,6 +622,9 @@ SYNTAX = [
      r"(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:hold|are|were|have|must|may|can|will|do|follow|apply|suffice|remain|fail|occur|exist|differ|agree)\b"
      r"|(?:(?:^|[.;:]\s+)|\b(?:then|and|or|but)\s+)(?:exactly\s+|only\s+|at least\s+|at most\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+hold\b",
      '"if the following conditions hold:", and the list; or name what is counted (claudese.md, 45)'),
+    # 48 (Udi, 2027-01-01 08:06 UTC, in a remark on a paper; Coordination T26's mail of 18:47 UTC): each sentence that ends with "only".
+    ('a sentence that ends with "only"', r"\bonly\s*(?:[.!?;](?=\s|$|['\")\]])|$)",
+     'delete "only", or write it before what it limits: "the act may be proposed only with its tuple" (claudese.md, 48)'),
     # 46: "Proposition 1 is of each run"; "the statement is by Theorem 2".  "of the same degree", "of the form" and "the proof is by induction" stand.
     ('the verb left out before "of"',
      r"\b(?:is|are|was|were)\s+(?:also\s+|only\s+|then\s+|not\s+)?of\s+(?:each|every|all|any|both|a|an|the|its|their|this|that|these|those)\s+"
