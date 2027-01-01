@@ -147,7 +147,7 @@ def check(n, w):
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
     agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and (l[1] not in comp or gcsas.number_of_agent(l)) and is_var(l[2][0])} | {x for x in ag if is_var(x)}
-    faults = atom_faults(lex.basic, said) + clause_faults(der, comp) + name_faults(n, w) + kind_faults(n, w) + named_faults(acts, consts)
+    faults = atom_faults(lex.basic, said) + clause_faults(der, comp) + name_faults(n, w) + kind_faults(n, w) + named_faults(acts, consts) + twice_faults(acts, consts, kinds)
     mine = declares(n, w)
     intro = []
     for e in acts:
@@ -333,6 +333,42 @@ def named_faults(acts, consts=frozenset()):
         have = {'agents': agents, 'pairs possibly one': set(e.get('same') or ()), 'created agents': made(e['guards'], e['head'], e['body'])}
         o = first.setdefault(m.group(1, 2), have)
         out += ['%s %s: C3, the implications of %s have other %s' % (e['label'], e['name'], m.group(2), k) for k in have if have[k] != o[k]]
+    return out
+
+
+def one_up_to_names(e, f, consts=frozenset(), kinds={}):
+    """Whether the implications e and f are one up to the names of their variables: a map, one to one, of the variables
+    of e to those of f, of one type by the names lines, carries the head, the body, the guards and the pairs possibly one
+    of e to those of f."""
+    lits = lambda e: {(s, bool(l[0]), l[1], tuple(l[2])) for s, ls in (('head', e['head']), ('body', e['body'])) for l in ls} | {('guard', False, '', (g,)) for g in e['guards']}
+    words = lambda t: re.findall(r'\w+|\W', t)
+    isv = lambda x: is_var(x) and x not in consts
+    alike = lambda x, y: isv(x) and isv(y) and (not kinds.get(x) or not kinds.get(y) or bool(set(kinds[x]) & set(kinds[y])))
+    pairs = lambda e, m: {frozenset(m.get(x, x) for x in p.split('=')) for p in e.get('same') or ()}
+    ls, ks = sorted(lits(e), key=lambda l: (-len(l[3]), l)), lits(f)
+
+    def go(i, m, left):
+        if i == len(ls):
+            return pairs(e, m) == pairs(f, {})
+        for k in left:
+            if k[:3] != ls[i][:3]:
+                continue
+            a, b, n = words(','.join(ls[i][3])), words(','.join(k[3])), dict(m)
+            if len(a) == len(b) and all(alike(x, y) and n.setdefault(x, y) == y if isv(x) else x == y for x, y in zip(a, b)) and len(set(n.values())) == len(n) and go(i + 1, n, left - {k}):
+                return True
+        return False
+    return len(ls) == len(ks) and go(0, {}, frozenset(ks))
+
+
+def twice_faults(acts, consts=frozenset(), kinds={}):
+    """C3: each implication of a contract has one name and one origin, so no two are one up to the names of their
+    variables.  If one implication were of two named acts, its act would have two volitions (ChatGPT, pull request 363 of
+    the audit, 2027-01-01 21:46 UTC, item 1)."""
+    of, out = {}, []
+    for e in acts:
+        k = tuple(sorted((s, bool(l[0]), l[1], len(l[2])) for s, ls in (('head', e['head']), ('body', e['body'])) for l in {(bool(l[0]), l[1], tuple(l[2])) for l in ls})) + (len(set(e['guards'])),)
+        out += ['%s %s: C3, it is one implication with %s %s, up to the names of the variables' % (e['label'], e['name'], f['label'], f['name']) for f in of.get(k, ()) if one_up_to_names(e, f, consts, kinds)]
+        of.setdefault(k, []).append(e)
     return out
 
 

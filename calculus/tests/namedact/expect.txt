@@ -6,10 +6,11 @@ Probe Late commute yes; return equivalent; recover same
 Probe Heir commute yes; return equivalent; recover equivalent
 Probe Made ERROR Probe Made:1: the sentences of Add create other agents: Wendy, and none
 Probe Others ERROR Probe Others:1: the sentences of Keep have other agents: Alice, and Alice, Bob
+Probe Twice commute yes; return equivalent; recover equivalent
 Probe Under commute yes; return equivalent; recover same
 Probe Value commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-10 contracts, 3 with a fault
+11 contracts, 3 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -58,6 +59,19 @@ Probe Desk:1 ■ Hold: on_hold(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Al
 Probe Desk:2+Probe Late:1 ■ Call off: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot), allows(Bob,Alice) guarded by Alice, Bob.
 Probe Desk:2+Probe Late:1 ■ Call off: ~on_hold(Alice,Bob,Slot) <- on_hold(Alice,Bob,Slot), ~booking(Alice,Bob,Slot), allows(Bob,Alice) guarded by Alice, Bob.
 Probe Late:2 ■ Allow: allows(Bob,Alice) <- knows(Bob,Alice) guarded by Bob.
+--- sasx/Probe-Twice.txt
+Probe Twice (expanded schemas)
+Probe Twice:0 - | Alice, Bob and Carol are persons, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Twice:1 ■ | Booking.
+Probe Twice:1 ■ Book: booking(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Twice:1 ■ Hold: on_hold(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Twice:2 ■ Cancel: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot) guarded by Alice.
+Probe Twice:2 ■ Cancel: ~on_hold(Alice,Bob,Slot) <- on_hold(Alice,Bob,Slot), ~booking(Alice,Bob,Slot) guarded by Alice.
+Probe Twice:3 ■ Undo: ~booking(Bob,Alice,Slot) <- booking(Bob,Alice,Slot) guarded by Bob.
+Probe Twice:3 ■ Undo: ~on_hold(Bob,Alice,Slot) <- on_hold(Bob,Alice,Slot) guarded by Bob.
 --- sasx/Probe-Under.txt
 Probe Under (expanded schemas)
 Probe Under:0 - | Alice and Bob are persons, Slot a slot.
@@ -106,6 +120,18 @@ reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), 
  sas(call_off_2, ['Alice', 'Bob'], ['Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')])), atom(allows, ['Bob', 'Alice'])], true, ['Alice', 'Bob']),
  sas(allow, ['Bob', 'Alice'], ['Alice'], [atom(allows, ['Bob', 'Alice'])], [atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Bob'])])
 origin call_off_2: Probe Desk, Probe Late
+--- term Probe-Twice
+reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(book, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(booking, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(hold, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(on_hold, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(cancel, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(booking, ['Alice', 'Bob', const('Slot')])], true, ['Alice']),
+ sas(cancel_2, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')]))], true, ['Alice']),
+ sas(undo, ['Bob', 'Alice'], ['Alice', 'Slot'], [not(atom(booking, ['Bob', 'Alice', const('Slot')]))], [atom(identity, ['Bob']), atom(booking, ['Bob', 'Alice', const('Slot')])], true, ['Bob']),
+ sas(undo_2, ['Bob', 'Alice'], ['Alice', 'Slot'], [not(atom(on_hold, ['Bob', 'Alice', const('Slot')]))], [atom(identity, ['Bob']), atom(on_hold, ['Bob', 'Alice', const('Slot')])], true, ['Bob'])])
+origin cancel_2: Probe Twice
+origin undo_2: Probe Twice
 --- term Probe-Under
 reflexive([knows], [sas(note_and_cancel, ['Alice', 'Bob'], ['Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')])), atom(noted, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(booking, ['Alice', 'Bob', const('Slot')])], true, ['Alice']),
  sas(note_and_cancel_2, ['Alice', 'Bob'], ['Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')])), atom(noted, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')]))], true, ['Alice'])])
@@ -127,6 +153,8 @@ no fault
 no fault
 --- syntax Probe-Late
 no fault
+--- syntax Probe-Twice
+Probe Twice:3 Undo: C3, it is one implication with Probe Twice:2 Cancel, up to the names of the variables
 --- syntax Probe-Under
 no fault
 --- syntax Probe-Value
@@ -135,4 +163,5 @@ Probe Value:1 Ask: C3, it does not have Next, which the head of another implicat
 Probe Desk inherits from Acquaintance: holds
 Probe Heir inherits from Probe Late: holds
 Probe Late inherits from Probe Desk: holds
+Probe Twice inherits from Acquaintance: holds
 Probe Value inherits from Acquaintance: holds

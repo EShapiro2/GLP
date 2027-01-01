@@ -15,7 +15,7 @@ SENTENCES
 An act:      "Name: Alice may PHRASE[, with the consent of PERSONS][, provided CONDITIONS][, on the votes of NAME for it]."
              "Name: Alice and Bob may jointly PHRASE[...]."      several who act together
              "Name: PHRASE[, provided CONDITIONS]."               an act nobody decides: the full act phrase, present tense
-             Sentences of one name are one named act: they are of one clause, with the same agents, and each name of an effect of one is in each.  A citation of the named act is of each of them (the Calculus, Definition Acts and citations of a contract; C3).
+             Sentences of one name are one named act: they are of one clause, with the same agents, and each name of an effect of one is in each.  No two acts of a contract are one act under two names, or with other names of its variables.  A citation of the named act is of each of them (the Calculus, Definition Acts and citations of a contract; C3).
 A citation:  "Name: C:n[ Act name][, only if CONDITIONS][, with the consent of PERSONS]."   it restricts the acts of clause C:n (the one named, if named) and renames a single act to Name
              "Name: C:n[ Act name], for KINDs[, only if CONDITIONS][, with the consent of PERSONS]."   a restriction for a special case: of the acts cited, only the forms of the kinds of note named (KINDS OF NOTE)
              "Name: C:n[ Act name][, only if ...][, with the consent of ...], decided by ROLE in place of ROLE2[, and then ...]."   the role that decides the act cited put for the one it had, those other than whom kept: GO:4's Appoint and End officer, decided by those who decide the officers of Orga, a role of GO with the default those who decide for Orga

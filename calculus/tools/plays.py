@@ -207,6 +207,8 @@ def main():
              ('Permit and Reach: a person permits a ward, and the ward reaches them', TOLD + [('Permit', {'Bob': 'Bob', 'Alice': 'Wendy'}), ('Reach', {'Alice': 'Wendy', 'Bob': 'Bob'})], None, None, []),
              ('Withdraw: the ward, and then nobody reaches her', SEEN + [('Withdraw', {'Bob': 'Wendy'})], 'Reach', {'Alice': 'Bob', 'Bob': 'Wendy'}, ['not permission_withdrawn(Dave,Perm)']),
              ('Guardian withdraw: a guardian who does not know the server', SEEN + [('Guardian withdraw', {'Carol': 'Carol', 'Bob': 'Wendy'})], 'Reach', {'Alice': 'Bob', 'Bob': 'Wendy'}, ['not permission_withdrawn(Dave,Perm)']),
+             ('Retired withdraw, and then nobody reaches her', GIVEN + retired + [('Retired withdraw', {'Bob': 'Wendy'})], 'Reach', {'Alice': 'Bob', 'Bob': 'Wendy'}, ['not permission_withdrawn(Dave,Perm)']),
+             ('Reach: a retired ward, before Retired withdraw.  Reach has no condition on Bob, who then need not vote: Alice takes it since her phone does not reach his (Distributed #21, 2026-12-31 12:40 UTC)', GIVEN + retired + [('Reach', {'Alice': 'Bob', 'Bob': 'Wendy'})], None, None, []),
              ('Guardian withdraw: a person who is no guardian', SEEN, 'Guardian withdraw', {'Carol': 'Bob', 'Bob': 'Wendy'}, ['guardian(Bob,Wendy)', 'permission_seen(Bob,Wendy,Perm,Dave)'])]
     for what, steps, name, of, want in WARDS:
         p = ward_permission(steps)
