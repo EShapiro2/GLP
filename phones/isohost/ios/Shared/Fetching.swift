@@ -3,7 +3,7 @@ import Security
 
 /// p7.  What the host asks of a web view's process, and what that process asks of the host.
 @objc protocol PageSide {
-  /// Loads one page in a new web view.  `mode` is direct, shut (the web view's own http and https are blocked) rewrite (shut, and the App rewrites the addresses) or shim (rewrite, with WebSockets blocked and pages/shim.js in every frame), or shim-src (shim, and the addresses scripts give to elements turned as well).  Answers with what the page got, as JSON, and a picture.
+  /// Loads one page in a new web view.  `mode` is direct, shut (the web view's own http and https are blocked) rewrite (shut, and the App rewrites the addresses) or shim (rewrite, with WebSockets blocked and pages/shim.js in every frame), or shim-src (shim, and the addresses scripts give to elements turned as well).  p9 puts the App's policy on the HTML: bare and bare-meta (shut, with the policy as a header or a tag), connect (shut, with its first part alone), policy and meta (shim, with the policy as a header or a tag), wide (shim, with a policy that lets a page ask the App and read what it made itself, on every answer).  Answers with what the page got, as JSON, and a picture.
   func load(mode: String, name: String, url: String, wait: Int, collect: String, shim: String, reply: @escaping (Data, Data) -> Void)
   /// Makes this process's own secrets and answers where they are: pid, container, file, keychain service and group, address in memory.
   func describe(reply: @escaping (Data) -> Void)

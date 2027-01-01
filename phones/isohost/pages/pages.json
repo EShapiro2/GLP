@@ -8,6 +8,8 @@
  ["missing", "https://httpbin.org/status/404", "5"],
  ["first", "https://own.isohost.test/first.html", "4"],
  ["gaps", "https://own.isohost.test/gaps.html", "20"],
+ ["ways", "https://own.isohost.test/ways.html", "20"],
+ ["reopen", "https://own.isohost.test/reopen.html", "20"],
  ["rtc", "https://own.isohost.test/rtc.html", "16"],
  ["click", "https://httpbin.org/forms/post", "6"],
  ["auth", "https://httpbin.org/basic-auth/user/passwd", "5"],

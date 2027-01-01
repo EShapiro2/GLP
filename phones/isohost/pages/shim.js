@@ -90,6 +90,6 @@
   // For the record only: what the page could not load, and which of its scripts failed.
   window.addEventListener('error', function (e) { var t = e.target; if (t && t !== window && t.tagName) note('could not load ' + t.tagName, t.src || t.href || ''); else note('script error: ' + e.message, (e.filename || '') + ':' + e.lineno); }, true);
   window.addEventListener('unhandledrejection', function (e) { note('promise refused: ' + String(e.reason && e.reason.message || e.reason).slice(0, 200), ''); });
-  document.addEventListener('securitypolicyviolation', function (e) { note('refused by the page\'s own policy, ' + e.violatedDirective, e.blockedURI); });
+  document.addEventListener('securitypolicyviolation', function (e) { note('refused by the ' + (/^connect-src ('none'|(grs: )?blob:)/.test(e.originalPolicy) ? 'App' : 'page') + '\'s own policy, ' + e.violatedDirective, e.blockedURI); });
   window.__grsShim = { fetch: shimFetch, open: X.open, WebSocket: window.WebSocket, RTC: NoRTC };
 })();

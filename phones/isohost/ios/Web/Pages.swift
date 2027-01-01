@@ -5,7 +5,19 @@ import WebKit
 /// The scheme grs: in the web view.  Every request goes to the App, over XPC.  p8: so do the messages of pages/shim.js.
 @MainActor final class AppScheme: NSObject, WKURLSchemeHandler, WKScriptMessageHandlerWithReply {
   let host: FetchSide, rewrite: Bool, shim: Bool; var live = Set<ObjectIdentifier>(), served = [[Any]](), notes = [[Any]](), kept = [String: (Data, Data)]()
-  init(host: FetchSide, rewrite: Bool, shim: Bool) { self.host = host; self.rewrite = rewrite; self.shim = shim }
+  let mode: String
+  init(host: FetchSide, rewrite: Bool, shim: Bool, mode: String) { self.host = host; self.rewrite = rewrite; self.shim = shim; self.mode = mode }
+  /// p9: the App's policy, beside the page's own: a header, or a meta tag at the head's beginning.
+  func policed(_ head: [String: String], _ data: Data) -> ([String: String], Data) {
+    let all = "connect-src 'none'; worker-src 'none'; webrtc 'block'", p = ["bare": all, "bare-meta": all, "policy": all, "meta": all, "connect": "connect-src 'none'", "wide": "connect-src grs: blob: data:; worker-src 'none'; webrtc 'block'"][mode]
+    guard let p, mode == "wide" || (head.first { $0.key.lowercased() == "content-type" }?.value ?? "").contains("html") else { return (head, data) }
+    var h = head
+    if mode.hasSuffix("meta") {
+      let s = String(data: data, encoding: .isoLatin1)!, i = (try? #/(?is)^(?:.{0,2000}?<head(?:\s[^>]*)?>|\s*<!doctype[^>]*>)/#.firstMatch(in: s))?.range.upperBound ?? s.startIndex
+      let d = (s[..<i] + "<meta http-equiv=\"Content-Security-Policy\" content=\"\(p)\">" + s[i...]).data(using: .isoLatin1)!; for k in h.keys where k.lowercased() == "content-length" { h[k] = "\(d.count)" }; return (h, d)
+    }
+    let k = h.keys.first { $0.lowercased() == "content-security-policy" } ?? "Content-Security-Policy"; h[k] = h[k].map { "\($0), \(p)" } ?? p; return (h, data)
+  }
   func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
     let q = m.body as? [String: Any] ?? [:], url = q["url"] as? String ?? "", kind = q["kind"] as? String ?? "", via = q["via"] as? String ?? "", method = q["method"] as? String ?? "GET", began = Date.now
     let s = m.frameInfo.securityOrigin, origin = s.host.isEmpty ? "null" : "https://\(s.host)"
@@ -27,8 +39,8 @@ import WebKit
     let q = json(["url": r.url!.absoluteString, "method": r.httpMethod ?? "GET", "headers": r.allHTTPHeaderFields ?? [:], "rewrite": rewrite, "shim": shim ? "load" : "", "navigation": r.mainDocumentURL == r.url || (r.value(forHTTPHeaderField: "Accept") ?? "").hasPrefix("text/html")])
     let range = r.value(forHTTPHeaderField: "Range").map { " Range \($0)" } ?? ""
     if let (head, data) = kept.removeValue(forKey: r.url!.absoluteString) {
-      let h = object(head); live.remove(id); served.append([r.url!.absoluteString, "GET (kept from the form)", h["status"] ?? 0, data.count, 0, "", -1])
-      t.didReceive(HTTPURLResponse(url: r.url!, statusCode: h["status"] as! Int, httpVersion: "HTTP/1.1", headerFields: h["headers"] as? [String: String])!); t.didReceive(data); t.didFinish(); return
+      let h = object(head), out = policed(h["headers"] as? [String: String] ?? [:], data); live.remove(id); served.append([r.url!.absoluteString, "GET (kept from the form)", h["status"] ?? 0, data.count, 0, "", -1])
+      t.didReceive(HTTPURLResponse(url: r.url!, statusCode: h["status"] as! Int, httpVersion: "HTTP/1.1", headerFields: out.0)!); t.didReceive(out.1); t.didFinish(); return
     }
     nonisolated(unsafe) let task = t; let sent = body?.count ?? -1
     host.fetch(q, body: body) { head, data in DispatchQueue.main.async {
@@ -37,7 +49,7 @@ import WebKit
       self.served.append([r.url!.absoluteString, (r.httpMethod ?? "GET") + range, status > 0 ? status : "App failed: \(h["error"] ?? "?")", data.count, Int(Date.now.timeIntervalSince(began) * 1000), h["final"] ?? "", sent])
       guard self.live.remove(id) != nil else { return }
       if status == 0 { task.didFailWithError(URLError(.cannotLoadFromNetwork)); return }
-      task.didReceive(HTTPURLResponse(url: r.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: h["headers"] as? [String: String])!); task.didReceive(data); task.didFinish()
+      let out = self.policed(h["headers"] as? [String: String] ?? [:], data); task.didReceive(HTTPURLResponse(url: r.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: out.0)!); task.didReceive(out.1); task.didFinish()
     } }
   }
   func webView(_ w: WKWebView, stop t: any WKURLSchemeTask) { live.remove(ObjectIdentifier(t)) }
@@ -57,10 +69,10 @@ import WebKit
   nonisolated func load(mode: String, name: String, url: String, wait: Int, collect: String, shim: String, reply: @escaping (Data, Data) -> Void) { nonisolated(unsafe) let reply = reply; Task { @MainActor in self.wait = Double(wait); await self.show(mode, name, url, collect, shim, reply) } }
   func show(_ mode: String, _ name: String, _ url: String, _ collect: String, _ shim: String, _ reply: @escaping (Data, Data) -> Void) async {
     let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent()
-    scheme = AppScheme(host: host!, rewrite: mode == "rewrite" || mode.hasPrefix("shim"), shim: mode.hasPrefix("shim")); c.setURLSchemeHandler(scheme, forURLScheme: "grs")
-    if mode.hasPrefix("shim") { c.userContentController.addScriptMessageHandler(scheme!, contentWorld: .page, name: "grs"); c.userContentController.addUserScript(WKUserScript(source: (mode == "shim-src" ? "window.__grsSrc = 1;" : "") + shim, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)) }
+    let shimmed = mode.hasPrefix("shim") || ["policy", "meta", "wide"].contains(mode); scheme = AppScheme(host: host!, rewrite: mode == "rewrite" || shimmed, shim: shimmed, mode: mode); c.setURLSchemeHandler(scheme, forURLScheme: "grs")
+    if shimmed { c.userContentController.addScriptMessageHandler(scheme!, contentWorld: .page, name: "grs"); c.userContentController.addUserScript(WKUserScript(source: (mode == "shim-src" ? "window.__grsSrc = 1;" : "") + shim, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)) }
     if mode != "direct" {
-      do { let l = try await WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "shut", encodedContentRuleList: "[" + (["^https?:"] + (mode == "shut-ws" || mode.hasPrefix("shim") ? ["^wss?:"] : [])).map { #"{"trigger":{"url-filter":"\#($0)"},"action":{"type":"block"}}"# }.joined(separator: ",") + "]"); c.userContentController.add(l!) }
+      do { let l = try await WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "shut", encodedContentRuleList: "[" + (["^https?:"] + (mode == "shut-ws" || shimmed ? ["^wss?:"] : [])).map { #"{"trigger":{"url-filter":"\#($0)"},"action":{"type":"block"}}"# }.joined(separator: ",") + "]"); c.userContentController.add(l!) }
       catch { reply(json(["error": "the network was not shut: \(error)"]), Data()); return }
     }
     web?.removeFromSuperview(); let w = WKWebView(frame: frame.bounds, configuration: c); w.autoresizingMask = [.flexibleWidth, .flexibleHeight]; w.navigationDelegate = self; frame.addSubview(w); web = w

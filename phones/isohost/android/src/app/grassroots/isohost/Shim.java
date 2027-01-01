@@ -60,7 +60,7 @@ class Shim {
     } catch (JSONException e) { throw new RuntimeException(e); }
   }
 
-  Answer own(String f) throws IOException { Answer a = new Answer(); a.code = 200; a.at = "https://" + Fetch.OWN + "/" + f; a.type = f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".png") ? "image/png" : f.endsWith(".json") ? "application/json" : "text/html"; a.head.put("Content-Type", a.type); a.body = host.getAssets().open(f).readAllBytes(); return a; }
+  Answer own(String f) throws IOException { Answer a = new Answer(); a.code = 200; a.at = "https://" + Fetch.OWN + "/" + f; a.type = f.endsWith(".svg") ? "image/svg+xml" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".png") ? "image/png" : f.endsWith(".json") ? "application/json" : "text/html"; a.head.put("Content-Type", a.type); a.body = host.getAssets().open(f).readAllBytes(); return a; }
 
   /** One request, by the App.  Redirects are followed here, so that no cookie on the way is lost; with `stop` the first is given back. */
   Answer fetch(String url, String method, Map<String, String> head, byte[] body, boolean cookies, boolean stop) throws IOException {

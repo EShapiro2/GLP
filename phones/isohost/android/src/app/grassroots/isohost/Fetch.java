@@ -13,9 +13,13 @@ import java.net.*;
 import java.util.*;
 import org.json.*;
 
-/** p7: loads each page directly, and then with the web view's own network shut and the App answering its requests.  p8: and with pages/shim.js in every frame as well. */
+/** p7: loads each page directly, and then with the web view's own network shut and the App answering its requests.  p8: and with pages/shim.js in every frame as well.  p9: and with a policy of the App's own on the HTML it serves. */
 public class Fetch extends Activity {
-  static final String[] MODES = {"direct", "shut", "shim"};
+  static final String[] P8 = {"direct", "shut", "shim"}, PAGE = {"shim", "policy", "wide"}, PROBE = {"shut", "bare", "bare-meta", "connect", "shim", "policy", "meta", "wide"};
+  static final Set<String> PROBES = Set.of("gaps", "ways", "reopen");
+  /** p9's policy; connect has its first part alone, and wide lets the page read what it made itself (blob:, data:).  The modes with shim.js are shim, policy, meta and wide. */
+  static String policy(String mode) { switch (mode) { case "bare": case "bare-meta": case "policy": case "meta": return "connect-src 'none'; worker-src 'none'; webrtc 'block'"; case "connect": return "connect-src 'none'"; case "wide": return "connect-src blob: data:; worker-src 'none'; webrtc 'block'"; default: return null; } }
+  final List<String[]> plan = new ArrayList<>();
   static final String OWN = "own.isohost.test";
   final Handler main = new Handler(Looper.getMainLooper());
   JSONArray pages; int at = -1, finished; boolean shut, collected; Shim shim; int wait; String only, mode, name; WebView web; File dir; long began, cpu, peak;
@@ -31,28 +35,28 @@ public class Fetch extends Activity {
     only = getIntent().getStringExtra("only"); // one page, where it is named
     try { log("features " + Arrays.toString(Shim.factory().getSupportedFeatures())); } catch (Exception e) { log("no support library in this WebView: " + e); }
     try { pages = new JSONArray(asset("pages.json")); } catch (Exception e) { throw new RuntimeException(e); }
+    try { for (int i = 0; i < pages.length(); i++) { String n = pages.getJSONArray(i).getString(0); if (only == null || only.equals(n)) for (String m : getIntent().hasExtra("p8") ? P8 : PROBES.contains(n) ? PROBE : PAGE) plan.add(new String[]{"" + i, m}); } } catch (JSONException e) { throw new RuntimeException(e); }
     sample(); next();
   }
   void sample() { peak = Math.max(peak, Debug.getPss()); main.postDelayed(this::sample, 500); }
 
   void next() {
-    at++; if (at >= 3 * pages.length()) { log("ALL DONE"); return; }
-    mode = MODES[at % 3]; shut = at % 3 > 0; shim = null; String url;
-    try { name = pages.getJSONArray(at / 3).getString(0); url = pages.getJSONArray(at / 3).getString(1); wait = 1000 * Integer.parseInt(pages.getJSONArray(at / 3).getString(2)); } catch (JSONException e) { throw new RuntimeException(e); }
-    if (only != null && !only.equals(name)) { next(); return; }
+    at++; if (at >= plan.size()) { log("ALL DONE"); return; }
+    int page = Integer.parseInt(plan.get(at)[0]); mode = plan.get(at)[1]; shut = !mode.equals("direct"); shim = null; String url;
+    try { name = pages.getJSONArray(page).getString(0); url = pages.getJSONArray(page).getString(1); wait = 1000 * Integer.parseInt(pages.getJSONArray(page).getString(2)); } catch (JSONException e) { throw new RuntimeException(e); }
     if (web != null) web.destroy();
     served.clear(); failed.clear(); finished = 0; collected = false;
     CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData();
     web = new WebView(this); setContentView(web); web.setFitsSystemWindows(true); web.clearCache(true);
     WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setBlockNetworkLoads(shut); s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true);
     ServiceWorkerController c = ServiceWorkerController.getInstance(); c.getServiceWorkerWebSettings().setBlockNetworkLoads(shut);
-    c.setServiceWorkerClient(new ServiceWorkerClient() { @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return answer(r, " (service worker)"); } });
+    c.setServiceWorkerClient(new ServiceWorkerClient() { @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return policed(answer(r, " (service worker)")); } });
     final WebView mine = web; final boolean form = name.equals("form"), click = name.equals("click");
-    if (mode.equals("shim")) try { shim = new Shim(this, asset("shim.js"), served); shim.into(web); } catch (Exception e) { log("no shim: " + e); throw new RuntimeException(e); }
+    if (Set.of("shim", "policy", "meta", "wide").contains(mode)) try { shim = new Shim(this, asset("shim.js"), served); shim.into(web); } catch (Exception e) { log("no shim: " + e); throw new RuntimeException(e); }
     web.setDownloadListener((u, agent, put, mime, length) -> { failed.add(new JSONArray(Arrays.asList(u, "offered as a download: " + put + ", " + length + " bytes"))); main.postDelayed(() -> collect(mine), 2000); });
     if (name.equals("download")) main.postDelayed(() -> collect(mine), 9000);
     web.setWebViewClient(new WebViewClient() {
-      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return v == web ? answer(r, "") : null; }
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return v == web ? policed(answer(r, "")) : null; }
       @Override public void onReceivedHttpAuthRequest(WebView v, HttpAuthHandler h, String host, String realm) { failed.add(new JSONArray(Arrays.asList(host, "asked for a name and a password"))); if (host.equals("httpbin.org")) h.proceed("user", "passwd"); else h.cancel(); }
       @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { failed.add(new JSONArray(Arrays.asList("" + r.getUrl(), e.getErrorCode() + " " + e.getDescription()))); }
       @Override public void onPageFinished(WebView v, String u) { if (v != web) return; finished++;
@@ -70,7 +74,7 @@ public class Fetch extends Activity {
     if (shim != null) return shim.answer(r, from);
     try {
       if (own) { String f = r.getUrl().getLastPathSegment(); byte[] b = getAssets().open(f).readAllBytes(); served.add(new JSONArray(Arrays.asList(url, r.getMethod() + from, 200, b.length, 0)));
-        return new WebResourceResponse(f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".png") ? "image/png" : f.endsWith(".json") ? "application/json" : "text/html", "utf-8", new ByteArrayInputStream(b)); }
+        return new WebResourceResponse(f.endsWith(".svg") ? "image/svg+xml" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".png") ? "image/png" : f.endsWith(".json") ? "application/json" : "text/html", "utf-8", new ByteArrayInputStream(b)); }
       HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); c.setRequestMethod(r.getMethod()); c.setConnectTimeout(10000); c.setReadTimeout(15000);
       for (Map.Entry<String, String> h : r.getRequestHeaders().entrySet()) if (!h.getKey().equalsIgnoreCase("Accept-Encoding")) c.setRequestProperty(h.getKey(), h.getValue());
       String k = CookieManager.getInstance().getCookie(url); if (k != null) c.setRequestProperty("Cookie", k);
@@ -83,6 +87,15 @@ public class Fetch extends Activity {
       served.add(new JSONArray(Arrays.asList(url, r.getMethod() + from, code, b.length, SystemClock.elapsedRealtime() - t, "" + c.getURL())));
       String why = c.getResponseMessage(); return new WebResourceResponse(mime, set, code, why == null || why.isEmpty() ? "-" : why, h, new ByteArrayInputStream(b));
     } catch (Exception e) { served.add(new JSONArray(Arrays.asList(url, r.getMethod() + from, "App failed: " + e, 0, SystemClock.elapsedRealtime() - t))); return null; }
+  }
+
+  /** p9: the App's policy, beside the page's own: a header, or a meta tag at the head's beginning. */
+  WebResourceResponse policed(WebResourceResponse a) {
+    String p = policy(mode); if (p == null || a == null || !mode.equals("wide") && !("" + a.getMimeType()).contains("html")) return a;
+    if (mode.endsWith("meta")) try { String s = new String(a.getData().readAllBytes(), "ISO-8859-1"); java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?is)^(.{0,2000}?<head(?:\\s[^>]*)?>|\\s*<!doctype[^>]*>)").matcher(s); int i = m.find() ? m.end() : 0;
+      a.setData(new ByteArrayInputStream((s.substring(0, i) + "<meta http-equiv=\"Content-Security-Policy\" content=\"" + p + "\">" + s.substring(i)).getBytes("ISO-8859-1"))); return a; } catch (IOException e) { throw new RuntimeException(e); }
+    Map<String, String> h = new HashMap<>(); if (a.getResponseHeaders() != null) h.putAll(a.getResponseHeaders()); String k = "Content-Security-Policy"; for (String x : h.keySet()) if (x.equalsIgnoreCase(k)) k = x;
+    h.put(k, h.containsKey(k) ? h.get(k) + ", " + p : p); a.setResponseHeaders(h); return a;
   }
 
   void collect(WebView w) {
