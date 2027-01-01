@@ -4,8 +4,7 @@ test_greetings(no, First).
 test_greetings(yes, Second).
 test_times(Times).
 test_refused(Refused).
-test_late_no(no, RefusedFirst, AskedFirst).
-test_late_no(yes, RefusedLate, AskedLate).
-test_late_yes(WillingLate).
-test_later_rival(yes, Later).
-test_later_rival(no, Both).
+test_yes(Willing).
+test_fulfilled(Fulfilled).
+test_kept(Kept).
+test_line(Line).

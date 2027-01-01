@@ -1,68 +1,81 @@
-
 %% --- Goals on procedures of the agent goal, for test.sh, with the acts of requests.term ---
-%% An agent that is operated, whose person refused an attempt in its record, votes unwilling only if it has read the message started: Said is no or yes.
+%% An agent that is operated, with an attempt in its record, lines it up only if it has read the message started: Said is no or yes.
 exported procedure test_put_up(YesNo?, Owns).
-test_put_up(Said, Os?) :- test_state(z, is_operated, Said?, [], [e(alice, 1, 1)], S), put_up(S?, Os).
-procedure test_state(Agent?, Kind?, YesNo?, Agents?, Atts?, State).
-test_state(Me, Kd, U, Rv, No, st(who(Me?, Kd?, U?), [], pr([], [], [], [], 0, [], [att(e(alice, 1, 1), by_hand(cart, z, alice), 1)], [], [], [], [], []), asks([], Rv?, [], No?, [], []), sched(0, [], 0, no, 1, [], [], []))).
+test_put_up(Said, Os?) :- test_state(z, is_operated, Said?, [], [att(e(alice, 1, 1), by_hand(cart, z, alice))], S), put_up(S?, Os).
+%% The state of an agent with what the conditions of by_hand and by_post need.
+procedure test_state(Agent?, Kind?, YesNo?, Agents?, Msgs?, State).
+test_state(Me, Kd, U, Rv, Rc, st(who(Me?, Kd?, U?), [rel(knows, [[alice], [bob], [z]]), rel(undertook, [[p]])], pr([], [alice, bob, z], [], [], 0, [], Rc?, [], 1), asks([], Rv?, [], [], [], []), sched(0, [], 0, no, 1, [], []))).
 %% At the undertaking the agent goal asks about each hello that came before it, and at a second answer undertake about none: Said is whether the person has undertaken before.
 exported procedure test_greetings(YesNo?, Abouts).
 test_greetings(Said, Qs?) :- test_state(alice, is_person, Said?, [bob], [], S0), test_state(alice, is_person, yes, [bob], [], S), greetings(person(undertake), S0?, S?, Qs).
-%% The numbers of times after the person of alice becomes willing one volition, is no longer willing it, and becomes willing it again, with no proposal; and then approves it once more.
+%% The numbers of times after the person of alice becomes willing one volition, is no longer willing it, and becomes willing it again; and then wills it once more.
 exported procedure test_times(Will_numbers).
-test_times(Ns?) :- test_state(alice, is_person, yes, [], [], S0), willing_now(yes, vol(c, [bob], []), S0?, S1), read(person(cancel(vol(c, [bob], []))), S1?, S2, Os, []), test_drops(Os?),
-    willing_now(yes, vol(c, [bob], []), S2?, S3), willing_now(yes, vol(c, [bob], []), S3?, S4), test_numbers(S4?, Ns).
+test_times(Ns?) :- test_state(alice, is_person, yes, [], [], S0), test_wills(S0?, S1), test_read(person(cancel(vol(c, [bob], []))), S1?, S2), test_wills(S2?, S3), test_wills(S3?, S4), test_numbers(S4?, Ns).
+procedure test_wills(State?, State).
+test_wills(S, S1?) :- willing_now(vol(c, [bob], []), S?, S1).
 procedure test_drops(Nets?).
 test_drops([]).
 test_drops([_|Os]) :- test_drops(Os?).
 procedure test_numbers(State?, Will_numbers).
-test_numbers(st(_, _, _, asks(_, _, _, _, _, Ns), _), Ns?).
-%% The attempts that the person of z refused: the first of a request of alice, the first of her next request, and the second of the first request, which arrives last.  The person refused the first request, so the person has refused it too.
-exported procedure test_refused(Atts).
-test_refused(No?) :- test_state(z, is_operated, yes, [], [], S0), test_read(approval(attempt(e(alice, 1, 1), by_hand(cart, z, alice), 1), no), S0?, S1),
-    test_read(net(msg(z, protocol(att(e(alice, 3, 1), by_hand(cart, z, alice), 2)))), S1?, S2), test_read(approval(attempt(e(alice, 3, 1), by_hand(cart, z, alice), 2), no), S2?, S3),
-    test_read(net(msg(z, protocol(att(e(alice, 2, 1), by_hand(cart, z, alice), 1)))), S3?, S4), test_no(S4?, No).
+test_numbers(st(_, _, _, asks(_, _, _, _, Ns, _), _), Ns?).
 %% The agent goal reads an input once its agent state is ground.
 procedure test_read(Input?, State?, State).
 test_read(I, S, S1?) :- ground(S?) | read(I?, S?, S1, O, []), test_drops(O?).
-procedure test_no(State?, Atts).
-test_no(st(_, _, _, asks(_, _, _, No, _, _), _), No?).
-%% The person of z answers no on the first attempt of a request, and that attempt is aborted.  The attempts refused, and those that the agent goal asks about, once the next attempt of the request arrives: Late is yes if the agent goal reads the answer after it closes the first attempt.
-exported procedure test_late_no(YesNo?, Atts, Abouts).
-test_late_no(Late, No?, Qs?) :- test_state(z, is_person, yes, [], [], S0), first_attempt(Late?, S0?, S1),
-    test_read(net(msg(z, protocol(att(e(alice, 1, 2), by_hand(cart, z, alice), 1)))), S1?, S2), test_asked(S2?, S3, Qs), test_no(S3?, No).
-procedure first_attempt(YesNo?, State?, State).
-first_attempt(no, S, S2?) :- test_read(approval(attempt(e(alice, 1, 1), by_hand(cart, z, alice), 1), no), S?, S1), test_close(S1?, S2).
-first_attempt(yes, S, S2?) :- test_close(S?, S1), test_read(approval(attempt(e(alice, 1, 1), by_hand(cart, z, alice), 1), no), S1?, S2).
-procedure test_close(State?, State).
-test_close(S, S2?) :- test_read(net(msg(z, protocol(abort(e(alice, 1, 1))))), S?, S1), test_does(closes_abort(e(alice, 1, 1), by_hand(cart, z, alice)), S1?, S2).
 procedure test_does(Deed?, State?, State).
 test_does(D, S, S1?) :- ground(S?) | do(D?, S?, S1, O, []), test_drops(O?).
 procedure test_asked(State?, State, Abouts).
 test_asked(S, S1?, Qs?) :- ground(S?) | to_ask(S?, S1, Qs, _).
-%% A yes that the agent goal reads after it closes the attempt makes the person willing nothing.
-exported procedure test_late_yes(Vols).
-test_late_yes(Ws?) :- test_state(z, is_person, yes, [], [], S0), test_close(S0?, S1), test_read(approval(attempt(e(alice, 1, 1), by_hand(cart, z, alice), 1), yes), S1?, S2), test_vols(S2?, Ws).
+procedure test_req(Integer?, Integer?, Integer?, State?, State).
+test_req(K, N, M, S, S1?) :- test_read(net(msg(z, protocol(req(alice, K?, by_post(z, alice), N?, M?)))), S?, S1).
+%% The request K of alice is cancelled.
+procedure test_gone(Integer?, State?, State).
+test_gone(K, S, S2?) :- ground(K?) | test_read(net(msg(z, protocol(cancel(alice, K?, by_post(z, alice))))), S?, S1), test_does(closes_cancel(alice, K?, by_post(z, alice)), S1?, S2).
+%% What the person of z is asked: on a request; once she refused it and alice cancelled it, on the next request of the same will; and on the request of the next will.
+Abouts_s ::= [] ; [Abouts | Abouts_s].
+exported procedure test_refused(Abouts_s).
+test_refused([A?, B?, C?]) :- test_state(z, is_person, yes, [], [], S0), test_req(1, 1, 0, S0?, S1), test_asked(S1?, S2, A), test_read(approval(about(rq(alice, 1, by_post(z, alice)), 1), no), S2?, S3),
+    test_gone(1, S3?, S4), test_req(2, 1, 0, S4?, S5), test_asked(S5?, S6, B), test_gone(2, S6?, S7), test_req(3, 2, 0, S7?, S8), test_asked(S8?, _, C).
+%% The volitions that the person of z wills after a yes: on a request, on one that is no more, and on one whose will an act fulfilled.
+Vols_s ::= [] ; [Vols | Vols_s].
+exported procedure test_yes(Vols_s).
+test_yes([A?, B?, C?]) :- test_state(z, is_person, yes, [], [], S0), test_req(1, 1, 0, S0?, S1), copy(S1?, S2, S3), copy(S3?, S4, S5), test_says_yes(1, S2?, A), test_gone(1, S4?, S6), test_says_yes(1, S6?, B),
+    test_read(net(msg(z, protocol(commit(e(alice, 2, 1), by_post(z, alice))))), S5?, S7), test_takes(2, S7?, S8), test_says_yes(1, S8?, C).
+procedure test_says_yes(Integer?, State?, Vols).
+test_says_yes(K, S, Ws?) :- test_read(approval(about(rq(alice, K?, by_post(z, alice)), 1), yes), S?, S1), test_vols(S1?, Ws).
 procedure test_vols(State?, Vols).
-test_vols(st(_, _, pr(Ws, _, _, _, _, _, _, _, _, _, _, _), _, _), Ws?).
-%% The person of alice is willing an act with bob, and the attempt e(bob, 1, 1) of an act that conflicts with it is in the record of alice.  Propose of her act is put up once that attempt has ended, also when the attempt e(bob, 2, 1) of such an act arrives before; and if her act is ready only when both are there, it waits for both.  Early is whether her act is ready before the second attempt arrives.  Each answer is what Propose waits for, after the first attempt, after the second, and after the end of the first.
-WaitsFor  ::= not_ready ; awaits(Rivals) ; goes.
-WaitsFors ::= [] ; [WaitsFor | WaitsFors].
-exported procedure test_later_rival(YesNo?, WaitsFors).
-test_later_rival(Early, [A?, B?, C?]) :- ground(Early?) |
-    test_willing(Early?, st(who(alice, is_person, yes), [rel(knows, [[bob]]), rel(undertook, [[p]])], pr([], [bob], [], [], 0, [], [], [], [], [], [], []), asks([], [], [], [], [], []), sched(0, [], 0, no, 1, [], [], [])), S0),
-    test_read(net(msg(alice, protocol(att(e(bob, 1, 1), by_post(alice, bob), 1)))), S0?, S1), test_turn(S1?, S2, A),
-    opposite(Early?, Late), test_willing(Late?, S2?, S3), test_read(net(msg(alice, protocol(att(e(bob, 2, 1), by_hand(cart, alice, bob), 1)))), S3?, S4), test_turn(S4?, S5, B),
-    test_read(net(msg(alice, protocol(abort(e(bob, 1, 1))))), S5?, S6), test_does(closes_abort(e(bob, 1, 1), by_post(alice, bob)), S6?, S7), test_turn(S7?, _, C).
-procedure test_willing(YesNo?, State?, State).
-test_willing(B, S, S1?) :- vol_of(by_post(bob, alice), I), willing_now(B?, I?, S?, S1).
-%% What Propose waits for in the turn of the agent goal after an input.
-procedure test_turn(State?, State, WaitsFor).
-test_turn(S, S3?, W?) :- at_reading(S?, S1, _), keeps_cands(S1?, S2), test_puts(S2?, S4, W), turn_of([], S4?, S3, _).
-procedure test_puts(State?, State, WaitsFor).
-test_puts(S, S?, W?) :- ground(S?) | put_up(S?, Os), test_waits(Os?, W).
-procedure test_waits(Owns?, WaitsFor).
-test_waits([], not_ready).
-test_waits([own(c_propose(_), waits_for(Rs))|_], awaits(Rs?)).
-test_waits([own(c_propose(_), proposes(_))|_], goes).
-test_waits([_|Os], W?) :- otherwise | test_waits(Os?, W).
+test_vols(st(_, _, pr(Ws, _, _, _, _, _, _, _, _), _, _), Ws?).
+%% Two requests of one will of alice, of which z takes the first: the second brings no question.  A request that alice made after she took an act, which arrives before z takes that act: it brings a question only once z takes the act.
+exported procedure test_fulfilled(Abouts_s).
+test_fulfilled([A?, B?, C?]) :- test_state(z, is_person, yes, [], [commit(e(alice, 1, 1), by_post(z, alice))], S0), copy(S0?, S1, S2),
+    test_req(2, 1, 0, S1?, S3), test_takes(1, S3?, S4), test_asked(S4?, _, A), test_req(3, 2, 1, S2?, S5), test_asked(S5?, S6, B), test_takes(1, S6?, S7), test_asked(S7?, _, C).
+%% The act takes no atom that the next needs, for the test: z has no friend after it.
+procedure test_takes(Integer?, State?, State).
+test_takes(K, S, S2?) :- test_does(closes(e(alice, K?, 1), by_post(z, alice)), S?, S1), test_no_friend(S1?, S2).
+procedure test_no_friend(State?, State).
+test_no_friend(st(W, St, P, A, C), st(W?, St1?, P?, A?, C?)) :- change([del(friend, [any])], St?, St1).
+%% An agent that has a request of an act with a volition becomes willing that volition only once the request is cancelled.  What alice wills after her person cancels the volition and requests it again; then once her agent cancels the request; and that once the person cancels the volition again before that.  Then the same of z, whose answer that is kept is a yes to a request of alice: once the request of z is cancelled; and that where the request of alice is cancelled before.
+exported procedure test_kept(Vols_s).
+test_kept([A?, B?, C?, D?, E?]) :- test_own(alice, S0), test_wish(S0?, S1), copy(S1?, S2, S3), copy(S3?, S4, S5), test_vols(S2?, A), test_cancels(S4?, S6), test_vols(S6?, B),
+    test_unwish(S5?, S7), test_cancels(S7?, S8), test_vols(S8?, C),
+    test_own(z, T0), test_req(1, 1, 0, T0?, T1), test_read(approval(about(rq(alice, 1, by_post(z, alice)), 1), yes), T1?, T2), copy(T2?, T3, T4), test_cancels(T3?, T5), test_vols(T5?, D), test_gone(1, T4?, T6), test_cancels(T6?, T7), test_vols(T7?, E).
+%% An agent that has a request of by_post and is not willing it.
+procedure test_own(Agent?, State).
+test_own(Me, S2?) :- test_state(Me?, is_person, yes, [], [], S0), test_wish(S0?, S1), test_does(asks_for(by_post(z, alice)), S1?, S3), test_unwish(S3?, S2).
+procedure test_wish(State?, State).
+test_wish(S, S1?) :- vol_of(by_post(z, alice), I), test_read(person(request(I?)), S?, S1).
+procedure test_unwish(State?, State).
+test_unwish(S, S1?) :- vol_of(by_post(z, alice), I), test_read(person(cancel(I?)), S?, S1).
+procedure test_cancels(State?, State).
+test_cancels(S, S1?) :- test_does(cancels(1, 0, by_post(z, alice)), S?, S1).
+Classes   ::= [] ; [Class | Classes].
+Classes_s ::= [] ; [Classes | Classes_s].
+%% What is put up of two attempts of acts that conflict: once both are in line, and once the first is aborted.
+exported procedure test_line(Classes_s).
+test_line([A?, B?]) :- test_state(alice, is_person, yes, [], [att(e(bob, 1, 1), by_post(alice, bob)), att(e(bob, 2, 1), by_hand(cart, alice, bob))], S0),
+    test_does(lines_up(e(bob, 1, 1), by_post(alice, bob)), S0?, S1), test_does(lines_up(e(bob, 2, 1), by_hand(cart, alice, bob)), S1?, S2), test_puts(S2?, S3, A),
+    test_read(net(msg(alice, protocol(abort(e(bob, 1, 1))))), S3?, S4), test_does(closes_abort(e(bob, 1, 1)), S4?, S5), test_puts(S5?, _, B).
+procedure test_puts(State?, State, Classes).
+test_puts(S, S?, Cs?) :- ground(S?) | put_up(S?, Os), test_classes(Os?, Cs).
+procedure test_classes(Owns?, Classes).
+test_classes([], []).
+test_classes([own(C, _)|Os], [C?|Cs?]) :- test_classes(Os?, Cs).
