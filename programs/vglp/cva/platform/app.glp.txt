@@ -137,20 +137,43 @@ App      ::= app(State, Phone, Auto, Askeds, Sents).
 Table    ::= table(Btns, Motions, Phrases_of, Lists_of).
 %% What a screen is made of.  The app shows a screen only if this is not as in the last one.
 Key_s    ::= key_s(YesNo, Store, Vols, Decs, Phone, Auto, Askeds, Had_acts).
-%% app_goal(Events, Table, Key, App, Deeds): the app reads an event, gives the answers that it leads to, and shows a screen if no other event is there yet.  Key is that of the last screen.
-procedure app_goal(Events?, Table?, Key_s?, App?, Deeds_a).
+%% The buttons that the last screen offers, with the atoms by which they are on offer.
+Offer    ::= no_offer ; offer(Store, Buttons).
+Last_screen ::= last(Key_s, Offer).
+%% app_goal(Events, Table, Last, App, Deeds): the app reads an event, gives the answers that it leads to, and shows a screen if no other event is there yet.  Last has the key of the last screen and its buttons.
+procedure app_goal(Events?, Table?, Last_screen?, App?, Deeds_a).
 app_goal([], _, _, _, []).
 app_goal([renews|Xs], T, K, A, Ds?) :- app_renews(A?, Xs?, T?, K?, Ds).
-app_goal([X, Y|Xs], T, K, A, Ds?) :- ground(T?) | reads(X?, T?, A?, A1, E1, []), automatic(A1?, T?, A1a, E2, []), sent_on(E1?, A1a?, A1b, Ds, D1?), sent_on(E2?, A1b?, A2, D1, D2?), app_goal([Y?|Xs?], T?, K?, A2?, D2).
-app_goal([X|Xs], T, K, A, Ds?) :- ground(T?) | reads(X?, T?, A?, A1, E1, []), automatic(A1?, T?, A1a, E2, []), sent_on(E1?, A1a?, A1b, Ds, D1?), sent_on(E2?, A1b?, A2, D1, D2?), app_shows(A2?, T?, K?, A3, K1, D2, D3?), app_goal(Xs?, T?, K1?, A3?, D3).
+app_goal([X, Y|Xs], T, K, A, Ds?) :- ground(T?) | app_step(X?, T?, A?, A2, Ds, D2?), app_goal([Y?|Xs?], T?, K?, A2?, D2).
+app_goal([X|Xs], T, K, A, Ds?) :- ground(T?) | app_step(X?, T?, A?, A2, Ds, D2?), app_shows(A2?, T?, K?, A3, K1, D2, D3?), app_goal(Xs?, T?, K1?, A3?, D3).
+%% The app reads an event, and gives the answers that it leads to.  Most own acts of the agent goal change only atoms of the protocol that the app reads nowhere, as a vote.  So of a state the app keeps what it reads, and it does nothing on a state that has this as before.
+procedure app_step(Event?, Table?, App?, App, Deeds_a, Deeds_a?).
+app_step(sees(now(Me, S)), T, A, A1?, Ds?, D1) :- app_part(S?, S1), app_reads(S1?, Me?, T?, A?, A1, Ds, D1?).
+app_step(X, T, A, A1?, Ds?, D1) :- otherwise | app_does(X?, T?, A?, A1, Ds, D1?).
+procedure app_reads(State?, Agent?, Table?, App?, App, Deeds_a, Deeds_a?).
+app_reads(S, _, _, app(S0, P, A, Qs, Snt), app(S0?, P?, A?, Qs?, Snt?), Ds?, Ds) :- S? =?= S0?, ground(S0?) | true.
+app_reads(S, Me, T, A, A1?, Ds?, D1) :- otherwise | app_does(sees(now(Me?, S?)), T?, A?, A1, Ds, D1?).
+procedure app_does(Event?, Table?, App?, App, Deeds_a, Deeds_a?).
+app_does(X, T, A, A2?, Ds?, D2) :- ground(T?) | reads(X?, T?, A?, A1, E1, []), automatic(A1?, T?, A1a, E2, []), sent_on(E1?, A1a?, A1b, Ds, D1?), sent_on(E2?, A1b?, A2, D1, D2?).
+%% What the app reads of a state: the owner, the atoms of the contracts, the volitions, the agents met, the requests of others, the declines, the numbers of times and the answers that the agent goal keeps.
+procedure app_part(State?, State).
+app_part(st(W, St, pr(Ws, Mt, _, _, _, _, Rc, _, _), asks(_, _, Nt, _, Si, Wn), _), st(W?, St?, pr(Ws?, Mt?, [], [], 0, [], Rc1?, [], 0), asks([], [], Nt1?, [], Si?, Wn?), sched(0, [], 0, no, 0, [], []))) :- requests_in(Rc?, Rc1), declines_in(Nt?, Nt1).
+procedure requests_in(Msgs?, Msgs).
+requests_in([], []).
+requests_in([req(P, K, G, N, M)|Rc], [req(P?, K?, G?, N?, M?)|Rc1?]) :- requests_in(Rc?, Rc1).
+requests_in([_|Rc], Rc1?) :- otherwise | requests_in(Rc?, Rc1).
+procedure declines_in(Notes?, Notes).
+declines_in([], []).
+declines_in([is_declined(P, K, Q, G)|Nt], [is_declined(P?, K?, Q?, G?)|Nt1?]) :- declines_in(Nt?, Nt1).
+declines_in([_|Nt], Nt1?) :- otherwise | declines_in(Nt?, Nt1).
 %% The program was started again: the person is told the look and the texts of the program, which may be a new version.
-procedure app_renews(App?, Events?, Table?, Key_s?, Deeds_a).
+procedure app_renews(App?, Events?, Table?, Last_screen?, Deeds_a).
 app_renews(app(st(who(Me, Kd, U), S, Pr, As, C), P, A, Qs, Sn), Xs, T, K, Ds?) :- ground(Me?), ground(U?) |
     looks(Lk), texts_again(U?, D1?, D2), app_looks(Lk?, D2?, Ds), table_of(Me?, T1), app_renewed(Xs?, T?, T1?, K?, app(st(who(Me?, Kd?, U?), S?, Pr?, As?, C?), P?, A?, Qs?, Sn?), D1).
-%% app_renewed(Events, T, T1, Key, App, Deeds): the app goes on with the table T1 of the program, and shows a screen if T was another.
-procedure app_renewed(Events?, Table?, Table?, Key_s?, App?, Deeds_a).
+%% app_renewed(Events, T, T1, Last, App, Deeds): the app goes on with the table T1 of the program, and shows a screen if T was another.
+procedure app_renewed(Events?, Table?, Table?, Last_screen?, App?, Deeds_a).
 app_renewed(Xs, T, T1, K, A, Ds?) :- T? =?= T1? | app_goal(Xs?, T?, K?, A?, Ds).
-app_renewed(Xs, _, T1, _, A, [screens(S?)|Ds?]) :- otherwise, ground(T1?), ground(A?) | screen_of(A?, T1?, S), app_starts_1(A?, T1?, Xs?, Ds).
+app_renewed(Xs, _, T1, _, A, [screens(S?)|Ds?]) :- otherwise, ground(T1?), ground(A?) | screen_of(A?, T1?, no_offer, S, _), app_starts_1(A?, T1?, Xs?, Ds).
 %% The person who has not undertaken the contract is asked with the texts of the program.
 procedure texts_again(YesNo?, Deeds_a?, Deeds_a).
 texts_again(yes, Ds, Ds?).
@@ -199,11 +222,11 @@ sent_taken(G, app(S, ph(Ne, Ks, M, N, Nm), A, Qs, sents([R|Rs], Ac, Hd)), app(S?
 procedure act_sent_if(YesNo?, Act?, Integer?, Had_acts?, Had_acts).
 act_sent_if(no, _, _, Ac, Ac?).
 act_sent_if(yes, G, M, had_acts(Ac, Si), had_acts([act_sent(G?, M?)|Ac?], Si?)).
-procedure app_shows(App?, Table?, Key_s?, App, Key_s, Deeds_a, Deeds_a?).
-app_shows(A, T, K, A?, K1?, Ds?, D1) :- ground(A?) | key_of(A?, K0), app_shows_1(K0?, K?, A?, T?, K1, Ds, D1?).
-procedure app_shows_1(Key_s?, Key_s?, App?, Table?, Key_s, Deeds_a, Deeds_a?).
-app_shows_1(K, L, _, _, K?, Ds?, Ds) :- K? =?= L? | true.
-app_shows_1(K, _, A, T, K?, [screens(S?)|Ds?], Ds) :- otherwise | screen_of(A?, T?, S).
+procedure app_shows(App?, Table?, Last_screen?, App, Last_screen, Deeds_a, Deeds_a?).
+app_shows(A, T, L, A?, L1?, Ds?, D1) :- ground(A?) | key_of(A?, K), app_shows_1(K?, L?, A?, T?, L1, Ds, D1?).
+procedure app_shows_1(Key_s?, Last_screen?, App?, Table?, Last_screen, Deeds_a, Deeds_a?).
+app_shows_1(K, last(J, Of), _, _, last(K?, Of?), Ds?, Ds) :- K? =?= J? | true.
+app_shows_1(K, last(_, Of), A, T, last(K?, Of1?), [screens(S?)|Ds?], Ds) :- otherwise | screen_of(A?, T?, Of?, S, Of1).
 procedure key_of(App?, Key_s).
 key_of(app(S, P, A, Qs, sents(_, Ac, _)), key_s(U?, St?, Ws2?, De?, P?, A?, Qs?, Ac?)) :- ground(S?) | owner_state(S?, U, St), vols_of(S?, Ws), vols_twice(Ws?, Ws1, Ws2), declines_of(S?, Ws1?, De).
 procedure owner_state(State?, YesNo, Store).
@@ -219,9 +242,9 @@ app_looks([L|Ls], Ds, [L?|Es?]) :- app_looks(Ls?, Ds?, Es).
 procedure app_starts(Table?, State?, Events?, Screen, Deeds_a).
 app_starts(T, S0, Xs, S?, Ds?) :- ground(T?) | app_shows_first(S0?, T?, A, S), app_starts_1(A?, T?, Xs?, Ds).
 procedure app_starts_1(App?, Table?, Events?, Deeds_a).
-app_starts_1(A, T, Xs, Ds?) :- ground(A?) | key_of(A?, K), app_goal(Xs?, T?, K?, A?, Ds).
+app_starts_1(A, T, Xs, Ds?) :- ground(A?) | key_of(A?, K), app_goal(Xs?, T?, last(K?, no_offer), A?, Ds).
 procedure app_shows_first(State?, Table?, App, Screen).
-app_shows_first(S0, T, app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), [], sents([], had_acts([], []), [])), S?) :- ground(S0?) | screen_of(app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), [], sents([], had_acts([], []), [])), T?, S).
+app_shows_first(S0, T, app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), [], sents([], had_acts([], []), [])), S?) :- ground(S0?) | screen_of(app(S0?, ph([], [], 0, 0, []), auto([], [], [], [], []), [], sents([], had_acts([], []), [])), T?, no_offer, S, _).
 
 %% --- An event ---------------------------------------------------------------
 procedure reads(Event?, Table?, App?, App, Deeds_a, Deeds_a?).
@@ -828,11 +851,12 @@ by_app(about(rq(_, _, G), _), _, auto(_, _, _, Sd, _), B?) :- implication(G?, N)
 by_app(unseen(_, _), _, _, no).
 
 %% --- The screen -------------------------------------------------------------
-procedure screen_of(App?, Table?, Screen).
-screen_of(app(S, ph(Ne, Ks, _, _, Nm), _, Qs, sents(_, Ac, _)), T, Sc?) :- ground(S?) | vols_of(S?, Ws), vols_twice(Ws?, Ws1, Ws2), declines_of(S?, Ws1?, De), screen_with(S?, Ws2?, De?, Ne?, Ks?, Nm?, Qs?, Ac?, T?, Sc).
-procedure screen_with(State?, Vols?, Decs?, Agents?, Agents?, Nameds?, Askeds?, Had_acts?, Table?, Screen).
-screen_with(st(who(Me, Kd, U), St, _, _, _), Ws0, De, Ne, Ks, Nm, Qs, Ac, table(Rs, Mn, Ph, Li), screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, As?, Ls?, menus(Ne?, Ag?, Ks?))) :- ground(Me?), ground(Kd?), ground(St?), ground(Mn?), ground(Ph?) |
-    vols_twice(Ws0?, Ws, Ws1), unwilled(Qs?, Ws1?, Q1), agent_places(Pl), agents_in(St?, Pl?, Me?, Ag), offered(Rs?, Me?, Kd?, St?, Bs), all_rows(St?, Rs1), rows_twice([[Me?]|Rs1?], Kn, Kn1), open_words(Q1?, Me?, Kn?, Mn?, Os), with_person(Kd?, St?, St1), says_with(Me?, Kn1?, Mn?, Ph?, Li?, St1?, Ac?, As, Ls).
+%% screen_of(App, Table, Offer, Screen, Offer1): Offer is that of the last screen.
+procedure screen_of(App?, Table?, Offer?, Screen, Offer).
+screen_of(app(S, ph(Ne, Ks, _, _, Nm), _, Qs, sents(_, Ac, _)), T, Of, Sc?, Of1?) :- ground(S?) | vols_of(S?, Ws), vols_twice(Ws?, Ws1, Ws2), declines_of(S?, Ws1?, De), screen_with(S?, Ws2?, De?, Ne?, Ks?, Nm?, Qs?, Ac?, T?, Of?, Sc, Of1).
+procedure screen_with(State?, Vols?, Decs?, Agents?, Agents?, Nameds?, Askeds?, Had_acts?, Table?, Offer?, Screen, Offer).
+screen_with(st(who(Me, Kd, U), St, _, _, _), Ws0, De, Ne, Ks, Nm, Qs, Ac, table(Rs, Mn, Ph, Li), Of, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, As?, Ls?, menus(Ne?, Ag?, Ks?)), Of1?) :- ground(Me?), ground(Kd?), ground(St?), ground(Mn?), ground(Ph?) |
+    vols_twice(Ws0?, Ws, Ws1), unwilled(Qs?, Ws1?, Q1), agent_places(Pl), agents_in(St?, Pl?, Me?, Ag), offered_now(Of?, Rs?, Me?, Kd?, St?, Bs, Of1), all_rows(St?, Rs1), rows_twice([[Me?]|Rs1?], Kn, Kn1), open_words(Q1?, Me?, Kn?, Mn?, Os), with_person(Kd?, St?, St1), says_with(Me?, Kn1?, Mn?, Ph?, Li?, St1?, Ac?, As, Ls).
 %% A question on a request is on the screen while the person is not willing its volition.
 procedure unwilled(Askeds?, Vols?, Askeds).
 unwilled([], _, []).
@@ -921,6 +945,12 @@ procedure had_worded(Fit?, Values?, Integer?, Constant?, Agent?, Rows?, Motions?
 had_worded(no_fit, _, _, _, _, _, _, _, As, As?).
 had_worded(fit(_), R, M, P, Me, Kn, Mn, Ph, As, [Ws?|As?]) :- atom_words(Ph?, P?, R?, Me?, W0), phrased(W0?, Kn?, Mn?, W1), words_until(W1?, M?, Ws).
 %% The buttons: one for all the ways of an act with the same values of its needed variables, and one for two of one implication with one title and the same fields that request the same volitions: the first of them.
+%% The buttons depend only on the atoms of the contracts.  So the app finds them again only when an atom changed.
+procedure offered_now(Offer?, Btns?, Agent?, Kind?, Store?, Buttons, Offer).
+offered_now(offer(S0, Bs), _, _, _, St, Bs?, offer(S0?, Bs?)) :- St? =?= S0?, ground(S0?), ground(Bs?) | true.
+offered_now(_, Rs, Me, Kd, St, Bs?, offer(St?, Bs1?)) :- otherwise, ground(St?) | offered(Rs?, Me?, Kd?, St?, B0), buttons_twice(B0?, Bs, Bs1).
+procedure buttons_twice(Buttons?, Buttons, Buttons).
+buttons_twice(Bs, Bs?, Bs?) :- ground(Bs?) | true.
 procedure offered(Btns?, Agent?, Kind?, Store?, Buttons).
 offered(Rs, Me, Kd, St, Bs?) :- offered_1(Rs?, Me?, Kd?, St?, [], Bs).
 procedure offered_1(Btns?, Agent?, Kind?, Store?, Is_theres?, Buttons).
