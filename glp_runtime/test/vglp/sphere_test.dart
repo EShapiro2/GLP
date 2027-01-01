@@ -330,7 +330,7 @@ class _Phone {
     if (f == 'names') seen.addAll(names);
     if (f == 'name_taken' || f == 'no_value') notices.add(_text(t));
     if (f == 'screens') {
-      for (final q in _items(_screen(6))) {
+      for (final q in _items(_screen(5))) {
         final asked = _args(q)[0];
         if (_answered.add(_text(asked))) {
           unawaited(act(StructTerm('answers', [asked, _s('yes')])));
@@ -349,14 +349,14 @@ class _Phone {
         _ => ConstTerm(nil),
       };
   bool get undertaken => _text(_screen(0)) == 'yes';
-  List<String> menu(int i) => _args(_screen(11)).isEmpty
+  List<String> menu(int i) => _args(_screen(10)).isEmpty
       ? const []
-      : _items(_args(_screen(11))[i]).map(_text).toList();
+      : _items(_args(_screen(10))[i]).map(_text).toList();
   List<Term> get buttons => _items(_screen(2));
 
   /// The rows of the list [n].
   List<String> list(String n) => [
-        for (final l in _items(_screen(10)))
+        for (final l in _items(_screen(9)))
           if (_text(_args(l)[1]) == n) ..._items(_args(l)[2]).map(_text)
       ];
 
@@ -367,8 +367,8 @@ class _Phone {
     return c.future.timeout(const Duration(seconds: 20),
         onTimeout: () => throw StateError('$name waits for $what; $errors; '
             'told ${told.keys}; buttons ${buttons.map(_text).toList()}; '
-            'menus ${_text(_screen(11))}; waiting ${_text(_screen(3))}; '
-            'lists ${_text(_screen(10))}'));
+            'menus ${_text(_screen(10))}; waiting ${_text(_screen(3))}; '
+            'lists ${_text(_screen(9))}'));
   }
 
   /// The button with the title [n] that shows the agents [with_], in turn, and
