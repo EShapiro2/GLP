@@ -53,7 +53,7 @@ With --terms it prints also an empty line, for what the pragmas say, and on a fo
 inherits from, a list of heir(M, MS), as ../platform/compile.sh reads them, and on a fifth line whose lines of the pragmas
 each act has, a term acts(..) (Mapping.lines), and on a sixth line the texts of the contracts (Mapping.texts).
 """
-import contextlib, functools, io, itertools, os, re, sys
+import collections, contextlib, functools, io, itertools, os, re, sys
 
 PREDS = ('undertook', 'willing', 'met', 'started', 'maker', 'rec', 'send', 'count', 'asked', 'sent', 'waits', 'tick', 'line', 'busy', 'voted', 'again',
          'ahead', 'conflicts', 'first', 'next', 'less', 'in_order')                 # the predicates of the protocol
@@ -208,6 +208,10 @@ class Mapping:
         if faults:                                              # nothing is printed of a set with a contract that tools/syntax.py refuses
             sys.exit('\n'.join('cvgi.py: ' + f for f in faults))
         self.acts = [dict(d) for d in data if d['contract'] in self.contracts]
+        # IVMAT, Section 2: each named act has one implication.  A name that the contract writes and also inherits is of two named acts, with two labels.
+        for (c, at, n), k in collections.Counter((d['contract'], d['label'], d['name']) for d in self.acts).items():
+            if k > 1:
+                sys.exit('cvgi.py: %s has %d implications of its named act %s, %s; the compiler is of contracts whose named acts have one each' % (c, k, n, at))
         self.text = {c: const(c) for c in self.contracts}
         for c in self.contracts:
             for k, d in enumerate([d for d in self.acts if d['contract'] == c], 1):

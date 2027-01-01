@@ -207,7 +207,7 @@ vGLP's `minors` holds 53 to 56, and `minors/self.glp` plays it.
 
 A volition is printed as `vol(C, set(agents), set(literals))`, with C the name of the implication of the act; if two contracts of the set have the same implication, C is the first of its names (IVMAT bf70e92, Section 2, "Acts, Volitions").  An implication is not mapped if the reader of the contracts finds in it a construct that is not in the logic.
 
-Each act of a printed contract is named by its implication, so the compiler is of contracts each of whose named acts has one implication (IVMAT, Section 2); `cvgi.py --terms` stops at another one, with the message `2 texts of` and its name.  It also stops at two contracts with no common subcontract that each declare a predicate of one name.
+Each act of a printed contract is named by its implication, so the compiler is of contracts each of whose named acts has one implication (IVMAT, Section 2); `cvgi.py` stops at another one and names it.  It also stops at two contracts with no common subcontract that each declare a predicate of one name.
 
 The tests are in `programs/tests/vglp/cvgi`, and Section VG of the suite runs them.
 
