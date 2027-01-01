@@ -16,13 +16,13 @@
 #   Phones 10. The same, where the phone of bob stops before it reads the attempt: her agent gives the attempt up at once, and the second request commits.
 #   Guardians 1. Wendy attempts to create a group with her guardian Zoe, whose phone stops.  Her act with Alice, which conflicts with it, waits.  Once Wendy learns that the phone is off she gives the attempt up, and the act with Alice is taken.
 #   Guardians 2. Zoe allows Wendy an act, and her phone stops before it reads the vote of Wendy.  The same by Alice waits until the phone of Zoe is on.
-# Creates has scripts in the same way for the contract of Ward, with an act that creates an agent.
-#   Creates 1. Alice creates zoe, and is the first voter in the order of the keys.
-#   Creates 2. The same, where the phone of zoe reads the attempt before the message started.
-#   Creates 3. The same, where alice withdraws before the phone of zoe is on, and wills the act again.
-#   Creates 4. Bob creates ada, and is the second voter in the order of the keys.
-#   Creates 5. The same, where the phone of ada reads the attempt before the message started.
-#   Creates 6. The same, where bob withdraws before the phone of ada is on, and wills the act again.
+# Starts has scripts in the same way for the contract of Ward, with an act that creates an agent.
+#   Starts 1. Alice creates zoe, and is the first voter in the order of the keys.
+#   Starts 2. The same, where the phone of zoe reads the attempt before the message started.
+#   Starts 3. The same, where alice withdraws before the phone of zoe is on, and wills the act again.
+#   Starts 4. Bob creates ada, and is the second voter in the order of the keys.
+#   Starts 5. The same, where the phone of ada reads the attempt before the message started.
+#   Starts 6. The same, where bob withdraws before the phone of ada is on, and wills the act again.
 # Conflicts has goals on the conflicts of two acts, conflicts.glp.txt, in the same way: conflicts.goal, conflicts.test.txt and conflicts.lines, with the program of Bonds.
 # Proposer has a contract with the atoms that proposer.sh names, and with some that keep the assumption: what it is to print, proposer.lines, of proposer.term and of what its algorithms read, proposer.reads.
 # Places has goals on the place of a phone, sphere.glp.txt, in the same way: places.goal, places.test.txt and places.lines, with the program of Encounters.
@@ -60,13 +60,13 @@ fair() {
   printf ':limit 1000000\n../%s/\ntest_fair(Read).\n:quit\n' "${W#"$R/"}/fair" | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/fair.out" 2>&1
   if l=$(sed 's/^GLP> //' "$W/fair.out" | grep '^Read = yes$'); then echo "ok fair: $l"; else echo "FAIL fair"; tail -5 "$W/fair.out"; fi
 }
-[ $# -gt 0 ] || set -- agent phones guardians creates conflicts proposer places names fair friendship coins bonds withdrawn stays derived ward requests counts organisation links
+[ $# -gt 0 ] || set -- agent phones guardians starts conflicts proposer places names fair friendship coins bonds withdrawn stays derived ward requests counts organisation links
 for n in "$@"; do
   case $n in
     agent) goals agent requests "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$D/agent.test.txt" "$D/minutes.test.txt" ;;
     phones) phones phones friendship "$C/phones.approves" ;;
     guardians) phones guardians children "$C/children_acts.approves" ;;
-    creates) phones creates ward "$D/approves.test.txt" ;;
+    starts) phones starts ward "$D/approves.test.txt" ;;
     conflicts) goals conflicts bonds "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$D/conflicts.test.txt" "$D/minutes.test.txt" ;;
     proposer) if sh "$D/proposer.sh" "$C/$n.term" "$C/$n.reads" '[]' | diff "$C/$n.lines" -; then echo "ok $n: $(grep -c . "$C/$n.lines") warnings"; else echo "FAIL $n"; fi ;;
     names) APP=1 goals names names "$D/sphere.glp.txt" "$D/texts.test.txt" "$D/names.test.txt" ;;
