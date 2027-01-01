@@ -94,3 +94,7 @@ The BBC and GitHub load sooner only because much of them never loads.  The exten
 ## A fault of the test, mended
 
 In the iPad's first run every script fetch from the `grs` page to another site failed.  The App gave the site the page's origin as `https://` and passed the site's permission back unchanged, so it did not match `grs://`.  The App now changes it back; the second run, quoted here, is with that.
+
+## Added 2027-01-01, from p8
+
+Part of GitHub's breakage on the iPad above was the test's own: the App's rewriting changed an inline script whose checksum GitHub's policy names, and the web view refused it.  With the checksum put right and p8's script in the page, GitHub comes out whole; see `p8-page-shim.md`.
