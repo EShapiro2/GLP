@@ -7494,6 +7494,8 @@ app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
 check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
 exp_out=$(sh "$CVA/platform/expiry_test.sh" 2>&1; echo "exit $?")
 check "A link has expired once the clock is after its expiry, also between two minutes (Digital Rendezvous, Use link)" "^exit 0$" "$exp_out"
+que_out=$(sh "$CVA/platform/questions_test.sh" 2>&1; echo "exit $?")
+check "The app asks a person once for one will of a proposer, also when the cancel of a request arrives before the commit of the act, and shows no question on an act that is taken (IVMAT, Appendix B)" "^exit 0$" "$que_out"
 echo ""
 
 fi  # Section VG

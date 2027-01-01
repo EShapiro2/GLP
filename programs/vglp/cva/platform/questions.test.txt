@@ -1,0 +1,18 @@
+%% The test of questions_test.sh: what the app of Bob does with two requests of Alice of one will, digital_acquaintance_1 and digital_children_14, in the program of Digital Children.
+%% shows(M, T, R): whether the app keeps the question on a request that says that Alice has taken M acts with the volition, when Bob has taken T.
+exported procedure shows(Integer?, Integer?, YesNo).
+shows(M, T, B?) :- first_act(G), first_act(G1), first_act(G2), vol_of(G?, I),
+    still_open([about(rq(alice, 1, G1?), 1)], st(who(bob, is_person, yes), [], pr([], [], [], [], 0, [], [req(alice, 1, G2?, 1, M?)], [], 0), asks([], [], [], [], [times(I?, 0, T?)], []), sched(0, [], 0, no, 0, [], [])), Qs), some_asked(Qs?, B).
+%% cancels(P, R): whether the app cancels the volition after Bob's yes to the request 1 of Alice, which is cancelled, when the record has the other request with the volition, made by P.
+exported procedure cancels(Agent?, YesNo).
+cancels(P, B?) :- first_act(G), vol_of(G?, I), vol_twice(I?, I1, I2), other_act(H), agreed_each([agreed(alice, 1, I1?)], [req(P?, 2, H?, 1, 0)], [I2?], _, Ds, []), some_deed(Ds?, B).
+procedure first_act(Act).
+first_act(digital_acquaintance_1(bob, alice)).
+procedure other_act(Act).
+other_act(digital_children_14(bob, alice)).
+procedure some_asked(Askeds?, YesNo).
+some_asked([], no).
+some_asked([_|_], yes).
+procedure some_deed(Deeds_a?, YesNo).
+some_deed([], no).
+some_deed([_|_], yes).

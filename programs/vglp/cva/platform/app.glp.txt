@@ -416,20 +416,21 @@ procedure btns_of(Table?, Btns).
 btns_of(table(Bs, _, _, _), Bs?).
 procedure me_of_app(App?, Agent).
 me_of_app(app(st(who(Me, _, _), _, _, _, _), _, _, _, _), Me?).
-%% A question on a request is open while the request is in the record of the agent; and one on a hello until its answer.
+%% A question on a request is open while the request is in the record of the agent, and the agent has taken as many acts with its volition as the request says; and one on a hello until its answer.
 procedure still_open(Askeds?, State?, Askeds).
-still_open(Qs, st(_, _, pr(_, _, _, _, _, _, Rc, _, _), _, _), Rs?) :- still_open_1(Qs?, Rc?, Rs).
-procedure still_open_1(Askeds?, Msgs?, Askeds).
-still_open_1([], _, []).
-still_open_1([about(rq(P, K, G), N)|Qs], Rc, Rs?) :- ground(Rc?), ground(P?), ground(K?) | in_record(Rc?, P?, K?, A), still_open_1(Qs?, Rc?, R1), kept_q(A?, about(rq(P?, K?, G?), N?), R1?, Rs).
-still_open_1([unseen(rq(P, K, G), N)|Qs], Rc, [Q?|Rs?]) :- ground(Rc?), ground(P?), ground(K?) | in_record(Rc?, P?, K?, A), seen_q(A?, rq(P?, K?, G?), N?, Q), still_open_1(Qs?, Rc?, Rs).
-still_open_1([greeting(Q)|Qs], Rc, [greeting(Q?)|Rs?]) :- still_open_1(Qs?, Rc?, Rs).
+still_open(Qs, S, Rs?) :- ground(S?) | record(S?, Rc), still_open_1(Qs?, Rc?, S?, Rs).
+procedure still_open_1(Askeds?, Msgs?, State?, Askeds).
+still_open_1([], _, _, []).
+still_open_1([about(rq(P, K, G), N)|Qs], Rc, S, Rs?) :- ground(Rc?), ground(S?), ground(P?), ground(K?) | is_live(Rc?, P?, K?, S?, A), still_open_1(Qs?, Rc?, S?, R1), kept_q(A?, about(rq(P?, K?, G?), N?), R1?, Rs).
+still_open_1([unseen(rq(P, K, G), N)|Qs], Rc, S, Rs?) :- ground(Rc?), ground(S?), ground(P?), ground(K?) | in_record(Rc?, P?, K?, A), is_live(Rc?, P?, K?, S?, B), still_open_1(Qs?, Rc?, S?, R1), seen_q(A?, B?, rq(P?, K?, G?), N?, R1?, Rs).
+still_open_1([greeting(Q)|Qs], Rc, S, [greeting(Q?)|Rs?]) :- still_open_1(Qs?, Rc?, S?, Rs).
 procedure kept_q(YesNo?, Asked?, Askeds?, Askeds).
 kept_q(yes, Q, Qs, [Q?|Qs?]).
 kept_q(no, _, Qs, Qs?).
-procedure seen_q(YesNo?, Rqst?, Integer?, Asked).
-seen_q(yes, R, N, about(R?, N?)).
-seen_q(no, R, N, unseen(R?, N?)).
+procedure seen_q(YesNo?, YesNo?, Rqst?, Integer?, Askeds?, Askeds).
+seen_q(yes, yes, R, N, Qs, [about(R?, N?)|Qs?]).
+seen_q(yes, no, _, _, Qs, Qs?).
+seen_q(no, _, R, N, Qs, [unseen(R?, N?)|Qs?]).
 procedure in_record(Msgs?, Agent?, Integer?, YesNo).
 in_record([], _, _, no).
 in_record([req(P, K, _, _, _)|_], Q, J, yes) :- P? =?= Q?, K? =?= J? | true.
@@ -554,7 +555,7 @@ procedure not_agreed(Asks_held?, Vol?, Asks_held).
 not_agreed([], _, []).
 not_agreed([agreed(_, _, I)|Hs], J, Hs?) :- I? =?= J? | true.
 not_agreed([H|Hs], J, [H?|H1?]) :- otherwise | not_agreed(Hs?, J?, H1).
-%% A request by a button lasts for as long as the person has the button (IVMAT, Appendix B, "Buttons", 1): while an act of the implication shows these values and each literal of the person is true whose variables have values before the person fills in a field.  Then the app cancels it.  A request ends also once the agent ceases to be willing it, by the act or by the button Cancel.  The person agreed to the request of another for as long as it is in the record of the agent: then the app cancels the volition, if the agent is willing it still (Appendix C, "Cancelled requests").
+%% A request by a button lasts for as long as the person has the button (IVMAT, Appendix B, "Buttons", 1): while an act of the implication shows these values and each literal of the person is true whose variables have values before the person fills in a field.  Then the app cancels it.  A request ends also once the agent ceases to be willing it, by the act or by the button Cancel.  The person agreed to the request of another for as long as a request of that person with the volition is in the record of the agent: then the app cancels the volition, if the agent is willing it still (Appendix C, "Cancelled requests").
 procedure held_now(App?, Btns?, App, Deeds_a, Deeds_a?).
 held_now(app(S, P, A, Qs, sents(Ks, Ac, [])), _, app(S?, P?, A?, Qs?, sents(Ks?, Ac?, [])), Ds?, Ds).
 held_now(app(S, P, auto(Rq, Wa, Fo, Sn, So), Qs, sents(Ks, Ac, [X|Hs])), Bs, app(S?, P?, auto(Rq?, Wa1?, Fo?, Sn?, So?), Qs?, sents(Ks?, Ac?, H2?)), Ds?, D2) :- ground(S?) |
@@ -563,8 +564,16 @@ procedure held_of(State?, Asks_held?, Btns?, Vols?, Wants?, Asks_held, Wants, De
 held_of(st(who(Me, Kd, _), St, _, _, _), Hs, Bs, Ws, Wa, H1?, Wa1?, Ds?, D1) :- held_each(Hs?, Bs?, Me?, Kd?, St?, Ws?, Wa?, H1, Wa1, Ds, D1?).
 procedure agreed_each(Asks_held?, Msgs?, Vols?, Asks_held, Deeds_a, Deeds_a?).
 agreed_each([], _, _, [], Ds?, Ds).
-agreed_each([agreed(P, K, I)|Hs], Rc, Ws, H1?, Ds?, D2) :- ground(P?), ground(K?), ground(I?), ground(Rc?), ground(Ws?) | in(I?, Ws?, A), in_record(Rc?, P?, K?, B), agreed_if(A?, B?, agreed(P?, K?, I?), H0?, H1, Ds, D1?), agreed_each(Hs?, Rc?, Ws?, H0, D1, D2?).
+agreed_each([agreed(P, K, I)|Hs], Rc, Ws, H1?, Ds?, D2) :- ground(P?), ground(K?), ground(I?), ground(Rc?), ground(Ws?) | in(I?, Ws?, A), has_with(Rc?, P?, I?, B), agreed_if(A?, B?, agreed(P?, K?, I?), H0?, H1, Ds, D1?), agreed_each(Hs?, Rc?, Ws?, H0, D1, D2?).
 agreed_each([H|Hs], Rc, Ws, [H?|H1?], Ds?, D1) :- otherwise | agreed_each(Hs?, Rc?, Ws?, H1, Ds, D1?).
+%% Whether the person who made the request has one with the volition in the record.
+procedure has_with(Msgs?, Agent?, Vol?, YesNo).
+has_with([], _, _, no).
+has_with([req(Q, _, G, _, _)|Rc], P, I, B?) :- P? =?= Q?, ground(P?), ground(I?) | vol_of(G?, J), same_vol(I?, J?, A), has_with_1(A?, Rc?, P?, I?, B).
+has_with([_|Rc], P, I, B?) :- otherwise | has_with(Rc?, P?, I?, B).
+procedure has_with_1(YesNo?, Msgs?, Agent?, Vol?, YesNo).
+has_with_1(yes, _, _, _, yes).
+has_with_1(no, Rc, P, I, B?) :- has_with(Rc?, P?, I?, B).
 procedure agreed_if(YesNo?, YesNo?, Ask_held?, Asks_held?, Asks_held, Deeds_a, Deeds_a?).
 agreed_if(yes, yes, H, Hs, [H?|Hs?], Ds?, Ds).
 agreed_if(yes, no, agreed(_, _, I), Hs, Hs?, [requests(cancel(I?))|Ds?], Ds).
