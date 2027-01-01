@@ -11,7 +11,7 @@ W=$(mktemp -d "$D/../tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
 # The step with which each person of a scene waits at its end, by the last line waits(PERSON, STEP) of the person, unless the line ends(PERSON) is after it.  A scene that a limit of time stops has no line of its end.
 waiting() { sed 's/^GLP> //' "$1" | awk -F'[(,)]' '/^waits\(/ { l[$2] = $0 } /^ends\(/ { delete l[$2] } /^→/ { n++; for (q in l) print "scene " n ": " l[q]; split("", l) } END { for (q in l) print "scene " n + 1 ": " l[q] }'; }
 # The lines of each scene of a file in the order of the alphabet: two persons act at the same time, so which of two lines is first is no matter, and each person's steps are in turn by the scene.
-# Two implications that are one, of two contracts, have acts with one volition, and the agent proposes the one act once the other is refused.  NAME.same, if there is one, is a script of sed that gives the two one name.
+# Two implications that are one, of two contracts, have acts with one volition: the agent requests both, and either may be taken.  NAME.same, if there is one, is a script of sed that gives the two one name.
 in_order() { sed 's/^→/~→/' "$1" | if [ -f "$2" ]; then sed -f "$2"; else cat; fi | awk '{ print n + 0 "\t" $0 } /^~→/ { n++ }' | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2; }
 scenes() {
   if ! APP=1 DAY=4 sh "$D/compile.sh" "$C/$1.term" "$W/$1" "$D/network.test.txt" "$D/app.test.txt" "$D/minutes.test.txt" $([ -f "$C/$1.scene.txt" ] && echo "$C/$1.scene.txt") > "$W/$1.log" 2>&1; then echo "FAIL $1: no program"; tail -5 "$W/$1.log"; return; fi

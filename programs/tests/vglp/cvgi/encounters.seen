@@ -16,7 +16,7 @@ committed(alice, digital_encounters_3(1, place(cafe, 32000000, 34800000, 50), al
 committed(bob, digital_encounters_3(1, place(cafe, 32000000, 34800000, 50), bob))
 committed(alice, digital_encounters_5(alice))
 committed(bob, digital_encounters_5(bob))
-committed(alice, digital_encounters_7(place(cafe, 32000000, 34800000, 50), bob, alice))
+committed(bob, digital_encounters_7(place(cafe, 32000000, 34800000, 50), bob, alice))
 committed(alice, digital_encounters_6(alice))
 committed(bob, digital_encounters_6(bob))
 → suspended
