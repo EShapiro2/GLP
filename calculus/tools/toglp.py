@@ -267,15 +267,6 @@ def extent(l, cleared, acts, dels=(), same=()):
     return None
 
 
-def binding_holds(e, x, y):
-    """Whether GSC's Definition Binding lets one agent take the roles x and y of the act e: both are roles of it, the
-    holder of an atom it requires or changes or one who decides it, and neither adds or deletes an atom of its effect
-    that names the other (as vGLP's compiler has it, programs/vglp/cva/compiler/local.glp, pair_ok)."""
-    rs = {l[2][0] for l in e['head'] + e['body'] if l[2]} | {g for g in e['guards'] if '(' not in g}
-    names = lambda a, b: any(l[2] and l[2][0] == a and b in [z.lstrip('*#') for z in l[2][1:]] for l in e['head'])
-    return x in rs and y in rs and not names(x, y) and not names(y, x)
-
-
 def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=frozenset(), cplaces=frozenset(), acts=(), anyof=frozenset(), cvals=frozenset(), nvals=frozenset(), pref=None, record=None):
     # A name of the act that holds, in what the act requires, the state that lists a role of those who decide, of the
     # same agent, is the one of them who decides, Decider: "Bob, a friend of a guardian of Carol" (GnW:2) is a friend
@@ -619,17 +610,15 @@ def term(e, agents, used, values=(), rlist={}, marks={}, consts=(), places=froze
     # of an act).  Now the contract states it, and persons.py finds an act that does not.
     made = {l[2][0] for l in e['head'] if l[1] == 'identity' and not l[0]}
     idn = ['atom(identity, [%s])' % q(r) for r in roles + deciders if r not in made and 'not(atom(identity, [%s]))' % q(r) not in body]
-    # Two roles the contract says are possibly one agent are written one(Name, Other), Name the later of the two
-    # (GLP programs/gsc/self.glp: "the schema's head writes the second name as one('Bob', 'Alice')"), where GSC's
-    # Definition Binding lets one agent take both: neither adds or deletes an atom naming the other (binding_holds).
-    # A pair of which one is an agent variable that is no role is marked as the declaration says it, Binding
-    # restricting roles alone; and a name the clause admits as any of the others, one(Name, '_') (GSC's README, GLP
-    # GSC-one 5cf7633b; Udi's approval to vGLP #30, 2026-11-17: two names are two persons unless the clause says
-    # possibly one).
+    # Each pair of names that the contract says are possibly one agent is written one(Name, Other), Name the later of the
+    # two (GLP programs/gsc/self.glp: "the schema's head writes the second name as one('Bob', 'Alice')").  The term has
+    # each declared pair (the Calculus, Definition Act, "proper").  Until 2027-01-01 it left out two roles of which one
+    # adds or deletes an atom that names the other, by the older GSC's Definition Binding: so Class show member, by which
+    # a teacher shows a pupil to themselves, was not in the term (ChatGPT, CH-410-T1).
+    # A name the clause admits as any of the others is one(Name, '_') (GSC's README, GLP GSC-one 5cf7633b; Udi's approval
+    # to vGLP #30, 2026-11-17: two names are two persons unless the clause says possibly one).
     order = roles + deciders + [o for o in others if o in agents and o not in roles]
-    rs = set(roles + deciders)
-    same = [p.split('=') for p in e.get('same', []) if all(z in order for z in p.split('='))
-            and (not (p.split('=')[0] in rs and p.split('=')[1] in rs) or binding_holds(e, *p.split('=')))]
+    same = [p.split('=') for p in e.get('same', []) if all(z in order for z in p.split('='))]
     # one(Name, Others), Name the later of each pair in Names and Others the earlier names it may be, a list, or one
     # name, or '_' where the clause declares Name possibly any of the others and every other name is so marked
     # (GSC #19, Calculus_inbox.md, 2026-11-17 11:31 UTC: Swap writes one('Carol', ['Alice', 'Bob'])).
