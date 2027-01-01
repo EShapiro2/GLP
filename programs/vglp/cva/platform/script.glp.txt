@@ -41,20 +41,24 @@ scripted_agents([], _, [], [], [], [], []).
 scripted_agents([player(A, K)|As], Sd, [hand(A?, Rq)|Hs?], Ss?, Sh?, [port(A?, In)|Ps?], [ab(A?, K?, [], [], [], [])|Cs?]) :- ground(A?), ground(K?) |
     split_random_seed(Sd?, S1, S2), agent_of(A?, K?, S1?, Rq?, In?, T, Sa),
     scripted_agents(As?, S2?, Hs, T1, Sb, Ps, Cs), merge(T?, T1?, Ss), merge(Sa?, Sb?, Sh).
-%% A run by the script: each act that is committed and each answer on an attempt, of a person or by the consent at an earlier act, in their order, and then the number of the acts and the faults.
+%% A run by the script: each act that is committed and each answer on a request, of a person or by the consent at an earlier act, in their order, and then the number of the acts and the faults.
 exported procedure script(Agents?, Script?, Integer?).
 script(As, Ls, Sd) :- script_of(As?, [], Ls?, Sd?).
 %% The same with operated agents, each of which an act of the script creates.
 exported procedure script_of(Agents?, Agents?, Script?, Integer?).
-script_of(As, Os, Ls, Sd) :- players(Os?, is_operated, [], P1), players(As?, is_person, P1?, P2), scripted_agents(P2?, Sd?, Hs, Ss, Sh, Ps, Cs), reads(Ls?, Hs?, D), switch(Ss?, Ps?), two_shows(Sh?, Sh1, Sh2),
+script_of(As, Os, Ls, Sd) :- players(Os?, is_operated, [], P1), players(As?, is_person, P1?, P2), scripted_agents(P2?, Sd?, Hs, Ss, Sh, Ps, Cs), all_reach(Hs?, H1), reads(Ls?, H1?, D), switch(Ss?, Ps?), two_shows(Sh?, Sh1, Sh2),
     check(Sh1?, D?, ck(Cs?, [], 0, []), C), happened(Sh2?), ended(C?).
+%% The machine of each agent first reports that it reaches every other.
+procedure all_reach(Hands?, Hands).
+all_reach([], []).
+all_reach([hand(A, [report([reach(everyone)])|In?])|Hs], [hand(A?, In)|Js?]) :- all_reach(Hs?, Js).
 procedure two_shows(Shows?, Shows, Shows).
 two_shows([], [], []).
 two_shows([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | two_shows(Xs?, Ys, Zs).
 procedure happened(Shows?).
 happened([]).
 happened([took(_, commits(_, G))|Xs]) :- send_to_user([G?]), happened(Xs?).
-happened([read(A, approval(attempt(_, G, _), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
+happened([read(A, approval(about(rq(_, _, G), _), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
 happened([_|Xs]) :- otherwise | happened(Xs?).
 %% What a person answered, and what the run ends with.
 Event  ::= answered(Agent, YesNo, Act) ; ended(Integer, Faults).

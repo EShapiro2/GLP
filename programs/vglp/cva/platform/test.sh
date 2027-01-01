@@ -1,7 +1,7 @@
 #!/bin/sh
 # test.sh [NAME ...] --- compiles the contracts of programs/tests/vglp/cvgi and runs their programs, with the check of each run by the function σ of Section 4 of the IVMAT paper.
 # They run at the same time, those that are named, or all.  Friendship, Coins and Bonds have persons who act at random: three in Friendship, where the friend who is introduced is a recipient of the act and no voter, and two in the others.  Stays has a script, with the consent of a guest at an earlier act.
-# Withdrawn has a script for the contracts of Friendship: a person cancels a request 0 to 3 inputs after it, and only the last two are taken, with a third that they do not cancel.
+# Withdrawn has a script for the contracts of Friendship: a person cancels a request 0 to 5 inputs after it, and only the last two are taken, with a third that they do not cancel, since Ask, Attempt, Line up, Vote and Decide each wait for an input.
 # Agent has goals on procedures of agent.glp.txt, agent.goal, by agent.test.txt with the program of Requests, and what the REPL is to print of them, agent.lines.
 # Rivals has a goal in the same way, rivals.goal, rivals.test.txt and rivals.lines, with the program of Requests: a Propose waits only for the attempts that were there when it became ready.
 # Conflicts has goals on the conflicts of two acts, conflicts.glp.txt, in the same way: conflicts.goal, conflicts.test.txt and conflicts.lines, with the program of Bonds.
