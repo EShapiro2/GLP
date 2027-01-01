@@ -339,7 +339,7 @@ const STAGES = [
   ['Checked', c => /^syntactically_grassroots/.test(c.verdict || '')],
   ['Platform', c => !!(c.layers && c.layers.platform && (c.platform || c.live))],
   ['Compiled', c => !!(c.layers && c.layers.glp && (c.platform || c.live))],
-  ['Running', c => !!c.live]].filter(([n]) => D.here === 'abstract' ? !['Platform', 'Compiled'].includes(n) : D.here !== 'digital' || n !== 'Platform');
+  ['Running', c => !!c.live]].filter(([n]) => D.here === 'abstract' ? ['Checked', 'Running'].includes(n) : D.here !== 'digital' || !['Acts', 'Platform'].includes(n));
 
 /* ---------- help ---------- */
 const HELP = {
@@ -1466,13 +1466,13 @@ function stripHtml(c){
   const steps = STAGES.map(([n, reached]) => [n, reached(c)]);
   const stop = steps.findIndex(s => !s[1]);
   const at = stop < 0 ? '' : steps[stop][0];
-  const why = stop < 0 ? '' : D.here === 'abstract' || D.here === 'digital' ? (at === 'Acts' ? 'It has no acts of its own.' : at === 'Checked' ? (c.verdict || 'Not yet checked').replace(/^not/, 'Not') + '.' : notWhy(c)) : !c.record ? 'Not yet run through the cascade.'
+  const why = stop < 0 ? '' : D.here === 'abstract' || D.here === 'digital' ? (at === 'Checked' ? (c.verdict || 'not yet checked').replace(/^not/, 'Not') + '.' : notWhy(c)) : !c.record ? 'Not yet run through the cascade.'
     : stop === 0 ? 'The record holds no parametric acts.'
     : stop === 1 ? `The grassroots check: ${c.verdict || 'no verdict'}.`
     : stop === 2 ? notWhy(c)
     : stop === 3 ? 'No GLP was printed from the platform.' : 'The app does not run on the site.';
   return `<div class="strip">${steps.map(([n, ok], i) => `${i ? '<span class="ar">→</span>' : ''}<span class="st ${ok ? 'ok' : i === stop ? 'stop' : 'no'}">${ok ? '✓' : i === stop ? '■' : '·'} ${n}</span>`).join('')}</div>`
-    + (why ? `<p class="stopwhy">Stopped at ${steps[stop][0].toLowerCase()}: ${esc(why)}</p>` : '');
+    + (why ? `<p class="stopwhy">${D.here === 'abstract' || D.here === 'digital' ? '' : `Stopped at ${steps[stop][0].toLowerCase()}: `}${esc(why)}</p>` : '');
 }
 // Each relation the contract's box states, checked against the schemas by
 // GSC's Section 8 (GSA, 2026-11-09): agrees, agrees given an invariant,
