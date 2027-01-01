@@ -463,7 +463,7 @@ procedure cands_for(XNames?, Constant?, XTerms?, XAct?, XNames?, XSups?, XDecls?
 cands_for([], _, _, _, _, _, _, []).
 cands_for([P|Ps], F, Xs, act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of), Ns, Us, Ds, [fn(cand_of, [con(K?), fn(S?, Ts?), fn(list, Ls?)])|Cs?]) :-
     ground(P?), ground(F?), ground(Xs?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Av?), ground(Vs?), ground(T?), ground(Iv?), ground(Ns?), ground(Us?), ground(Ds?), ground(G?), ground(N?) |
-    conditions(P?, G?, H?, B?, Q?, Cr?, Us?, C), propose_by(Q?, yes, P?, N?, T?, C?, Vs?, Iv?, Ds?, L0), lits_by(L0?, Ns?, Vs?, Ds?, L1), n_both(Vs?, Av?, Dv), pairs_apart(Dv?, Vs?, L2), ts_app(L1?, L2?, Ls),
+    conditions(P?, G?, H?, B?, Q?, Cr?, Us?, C), having(P?, C?, Vs?, Iv?, Ds?, L0), lits_by(L0?, Ns?, Vs?, Ds?, L1), n_both(Vs?, Av?, Dv), pairs_apart(Dv?, Vs?, L2), ts_app(L1?, L2?, Ls),
     shape_name(F?, S), patterns(Xs?, Vs?, Ts), place(Vs?, P?, 1, K),
     cands_for(Ps?, F?, Xs?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs?, T?, Nm?, In?, Vt?, Rs?, I?, Iv?, Of?), Ns?, Us?, Ds?, Cs).
 procedure shape_name(Constant?, Constant).

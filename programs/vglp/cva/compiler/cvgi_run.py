@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_run.py FILE SCENARIO [--runs K] [--seed S] [--steps M] [--off] [--stop] [--late NAME] [--show] [--planted] [--term TERM] --- runs of the printed contract, against the contracts.
 
-The paper: EShapiro2/IVMAT at 68a9a10, Sections 3, 4 and 8.  FILE is a contract that cvgi.py printed, or with --term what
+The paper: EShapiro2/IVMAT at b02ed0b of `revision`, Sections 3, 4 and 8.  FILE is a contract that cvgi.py printed, or with --term what
 cvgi.glp printed of the set of contracts on the first line of the file TERM.  The program takes random runs
 of it by the rules Will, Unwill and Act of the Calculus (Definitions "Act", "Ready act", "Transition" and "Run": proper ground instances,
 R1 to R4), over the agents of SCENARIO.  After each transition it computes the function sigma of Section 4 and tests:
@@ -9,19 +9,19 @@ R1 to R4), over the agents of SCENARIO.  After each transition it computes the f
   - Proposition "Safety": each change of the value of sigma is a transition of the contracts that were mapped, by Will,
     by Unwill, or by Act of an act that is ready and willed for each of its guards, with the label of Definition
     "Implementation, Correct, Complete";
-  - Lemma "Invariants", items 1, 4 and 6: each attempt that an agent agreed to is in its record, the acts of two of them do not
-    conflict there, and each is ready there, unless its transaction is due; one atom of count, and one proposal of an act;
+  - Lemma "Invariants": each attempt that an agent agreed to is in line there, the acts of two of them do not
+    conflict there, and each is ready there, unless its transaction is due; one atom of count, and one request of an act;
+  - that a proposer commits by no request of an earlier will;
   - Lemma "Termination": the wills then stay as they are, each transition that may be taken is taken, and at the end no agent
-    that did not stop has a proposal of a free act or an attempt of one, and with no stopped agent none has a message to send;
+    that did not stop has an attempt of a free act in line or open, and with no stopped agent none has a message to send;
   - Proposition "Rest": the run then ends;
   - Proposition "Liveness in a Run with Stopped Agents": at the end no free act of the scenario may be taken in the value of sigma.
 
-As in Section 8, "Own acts", Propose of an act waits until the proposals and attempts are gone that conflict with it and that were there
-when it became ready, though later ones that conflict with it are there, and these proposals are counted; and an act with no guard and two voters or more is proposed and attempted only while each other voter is
-reached, and is given up only while one is not.  By --off the phones go off and come back, and an agent may have an old report of who is
+As in Section 8, "Own acts", an act with no guard and two voters or more is asked for, and an act with two voters or more is attempted, only while each other voter is
+reached, and an open attempt is given up only while one is not.  By --off the phones go off and come back, and an agent may have an old report of who is
 reached.  By --stop one agent stops for good.  By --late NAME the last guard of each act of that name wills it only by chance of one in
-40, and the acts that are taken while such an act waits are counted.  --planted is a planted fault: the phrase conflicts of the printed
-contract holds of an act and itself only, so the runs must have failures.
+40, and the acts that are taken while such an act waits are counted.  --planted is a planted fault: an agent votes on an attempt with no regard to
+those that are ahead of it in its line, so the runs must have failures.
 
 A scenario names the persons, the other agents, the pairs of persons who are together, and the acts that the persons
 will and withdraw at random.  An act is named as the contract names it, with '@' and its contract if two contracts of FILE
@@ -398,7 +398,7 @@ class World:
         for g in self.model(a, pred):
             if self.con.counted(pred) and ts[-1] != ('_',):
                 n = close(ts[-1], env)
-                for m in [n] if n and number(n) <= number(g[-1]) else [] if n else [('c', str(k + 1)) for k in range(number(g[-1]))]:
+                for m in [n] if n and 1 <= number(n) <= number(g[-1]) else [] if n else [('c', str(k + 1)) for k in range(number(g[-1]))]:
                     yield from matches(ts, tuple(g[:-1]) + (m,), env)
             else:
                 yield from matches(ts, g, env)
@@ -410,6 +410,9 @@ class World:
         """The extensions of env by which the body literal l holds."""
         _, neg, pred, ts = l
         d = self.con.decl.get(pred)
+        if self.planted and neg and pred == 'ahead':
+            yield env
+            return
         if d and d['kind'] == 'derived':
             # true if some values of the other variables of the clause make its head an instance of the atom and its body true
             envs = [{x[1]: ground(a, env) for x, a in zip(d['head'][3], ts) if a != ('_',)}]
@@ -445,7 +448,7 @@ class World:
                     yield env
             elif pred == 'conflicts':
                 g, h = ground(ts[1], env), ground(ts[2], env)
-                if (g == h if self.planted else self.conflict(env[ts[0][1]][1], g, h)) != neg:
+                if self.conflict(env[ts[0][1]][1], g, h) != neg:
                     yield env
             else:
                 raise NotImplementedError('the computable predicate ' + pred)

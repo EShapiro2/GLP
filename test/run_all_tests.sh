@@ -7434,10 +7434,11 @@ for cvgi_n in friendship no_guard recipient coins hosts; do
 done
 check "CVGI recipient: an implication with a recipient that has to vote is not mapped" "not_mapped(p_2, a recipient that" "$(cat "$cvgi_tmp/recipient.out")"
 { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/retired.term")" "$(sed -n 2p "$CVGI/retired.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/retired.out" 2>&1
-check "CVGI retired: of an act with no guard the initiator with the most conditions is the proposer" "^imp(Attempt, p_3, \[pos(at(Alice, rec, \[fn(att, \[fn(r, \[var(Alice)," "$(grep '^imp(Attempt, p_3' "$cvgi_tmp/retired.out")"
+check "CVGI retired: of an act with no guard the initiator with the most conditions is the proposer" "^imp(Ask, p_3, \[pos(at(Alice, asked," "$(grep '^imp(Ask, p_3' "$cvgi_tmp/retired.out")"
+check_not "CVGI retired: no other agent asks for it" "^imp(Ask, p_3, \[pos(at([^A]" "$(grep '^imp(Ask, p_3' "$cvgi_tmp/retired.out")"
 { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/unchanged.term")" "$(sed -n 2p "$CVGI/unchanged.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/unchanged.out" 2>&1
-check "CVGI unchanged: the act with two agents is mapped" "imp(Decide, p_2, .*fn(t, \[var(Alice), var(Bob)\])" "$(cat "$cvgi_tmp/unchanged.out")"
-check_not "CVGI unchanged: the case with one agent, which may change no local state, is not mapped (the Calculus, W5)" "con(p_2), fn(t, \[var(Alice), var(Alice)\])" "$(cat "$cvgi_tmp/unchanged.out")"
+check "CVGI unchanged: the act with two agents is mapped" "imp(Decide, p_2, .*fn(p_2, \[var(Alice), var(Bob)\])" "$(cat "$cvgi_tmp/unchanged.out")"
+check_not "CVGI unchanged: the case with one agent, which may change no local state, is not mapped (the Calculus, W5)" "fn(p_2, \[var(Alice), var(Alice)\])" "$(cat "$cvgi_tmp/unchanged.out")"
 { echo "$CVA/compiler/cvgi.glp"; echo ":limit 200000000"; printf 'cvgi(%s,%s).\n' "$(sed -n 1p "$CVGI/reordered.term")" "$(sed -n 2p "$CVGI/reordered.term")"; echo ":quit"; } | "$REPL_RUN" > "$cvgi_tmp/reordered.out" 2>&1
 check "CVGI reordered: the implications are mapped" "imp(Decide, p_4, " "$(cat "$cvgi_tmp/reordered.out")"
 check_not "CVGI reordered: two implications with the same literals and guards, in two orders, have one volition" "fn(vol, \[con(p_4)" "$(cat "$cvgi_tmp/reordered.out")"
@@ -7488,7 +7489,7 @@ check "The types of the values in the acts, by W6 and W8 of the Calculus: a wron
 plat_out=$(sh "$CVA/platform/test.sh" 2>&1; echo "exit $?")
 check "The programs of the contracts, compiled by Section 8 of IVMAT, run with no fault by its function of Section 4" "^exit 0$" "$plat_out"
 step_out=$(sh "$CVA/platform/steps.sh" 2>&1; echo "exit $?")
-check "Each step of a run of a compiled program is a ready implication of the printed contract, with the same state after it, and five planted faults are found (IVMAT, Sections 3 and 8)" "^exit 0$" "$step_out"
+check "Each step of a run of a compiled program is a ready implication of the printed contract, with the same state after it, and seven planted faults are found (IVMAT, Sections 3 and 8)" "^exit 0$" "$step_out"
 app_out=$(sh "$CVA/platform/app_test.sh" 2>&1; echo "exit $?")
 check "The apps of contracts, by Appendix B of IVMAT: persons press the buttons, and each act is committed or declined as the scene has it" "^exit 0$" "$app_out"
 exp_out=$(sh "$CVA/platform/expiry_test.sh" 2>&1; echo "exit $?")

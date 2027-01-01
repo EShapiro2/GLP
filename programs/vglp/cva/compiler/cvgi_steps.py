@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_steps.py TERM CONTRACT PROGRAM SHOWS ... --- is each step of a run of a compiled program a step of the printed contract?
 
-The paper: EShapiro2/IVMAT at 68a9a10, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
+The paper: EShapiro2/IVMAT at b02ed0b, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
 line.  CONTRACT is the printed contract, which the goal cvgi(SET, RECIPIENTS) of cvgi.glp prints of that set.  PROGRAM is the
 file self.glp that compile.sh makes of it.  Each SHOWS has what the program showed in a run, with the state of the agent goal
 after each input that it read and after each own act that it took: `now(Agent, State)` after `read(Agent, Input)` or
@@ -179,7 +179,7 @@ def orders(path, con):
     the clauses of the program have the names of the variables, and are to agree with this."""
     CON.update(con.of_volition)
     names = collections.defaultdict(set)
-    for f, args in re.findall(r'^[a-z_0-9]+\((\w+)\(([^()]*)\), ', open(path, encoding='utf-8').read(), re.M):
+    for f, args in re.findall(r'^sides_of\((\w+)\(([^()]*)\), ', open(path, encoding='utf-8').read(), re.M):
         names[f].add(tuple(args.split(', ')))
     cases = collections.defaultdict(list)
     for imp in con.imps:
@@ -280,6 +280,14 @@ def volition_of(con, g):
     for l in source['head']:
         b = ('f', 'undertook' if l[2] == 'undertake' else l[2], tuple(cvgi_run.image(t, env) for t in l[3]))
         lits.append(('f', 'not', (b,)) if l[1] else b)
+    for x in source['created']:                      # the line Source has no undertaking of an agent that the act creates
+        todo, seen = [con.contract_of[g[1]]], set()
+        while todo:
+            u = todo.pop()
+            if u not in seen:
+                seen.add(u)
+                lits.append(('f', 'undertook', (env[x], ('c', u))))
+                todo += con.supers.get(u, [])
     return ('f', 'vol', (('c', CON[g[1]]), ('f', 'set', tuple(sorted({env[y] for y in source['agents']}))), ('f', 'set', tuple(sorted(set(lits))))))
 
 
@@ -409,7 +417,7 @@ class Run:
         if f == 'took':
             if name == 'stays':
                 return None, None
-            acts = [y[1] for y in (x[2] if x[0] == 'f' else ()) if y[1] in ORDER]
+            acts = [y[1] for y in (x[2] if x[0] == 'f' and name != 'removes' else ()) if y[1] in ORDER]
             if name == 'meets':
                 q = x[2][0][1]
                 if (q, a) not in self.greets:
@@ -427,6 +435,9 @@ class Run:
                 return ('started', None) if (a, wire[2][0][1]) in self.starts else ('later', None)
             if wire[1] == 'declined':
                 return None, None
+            m = wire[2][0]
+            if m[1] == 'req':
+                self.asked_at[m[2][0][1], m[2][1]] = int(m[2][4][1])
             return ('Communicate', None) if self.senders(a, wire) else ('later', None)
         if name == 'report':
             new = [r for r in x[2][0] if r[1] == 'reach' and r[2][0] != ('c', 'no_change')]
@@ -485,6 +496,7 @@ class Run:
             else:
                 vol, act_name = what, None
         found, some = None, False
+        fresh = not approved or self.acts_taken[a, vol] == self.asked_at.get((approved[2][0][1], approved[2][1]))      # the proposer wills the act still, as far as the agent knows
         for imp in (s.index[rule, act_name] if act_name else [i for (r, _), l in s.index.items() if r == rule for i in l]):
             if rule in ('Willing', 'Withdraw'):
                 l = [l for l in imp['head'] if l[2] == 'willing'][0]
@@ -494,12 +506,14 @@ class Run:
                 start = [{g[0]: ('c', a)}]
             for env in start:
                 for e, head in s.envs(imp, w, env):
+                    if x[1] == 'cancels' and imp['case'] == 'giving up':
+                        continue                    # the deed is of an agent that is not ready
                     if approved and not any(l[2] == 'rec' and not l[1] and close(l[3][1], e) == approved for l in imp['body']):
                         continue                    # an approval is of Willing by its implication with the attempt
                     c = s.after(w, head)
                     some = True
                     if local(c.get(a, here)) == want and self.sent(a, head, rule, x):
-                        found = imp, head, c
+                        found, env_of = (imp, head, c), e
                         break
                 if found:
                     break
@@ -511,12 +525,18 @@ class Run:
                 if pred == 'maker':
                     self.starts[z, a] = True
             w.c.update(c)
+            if not fresh:
+                self.fault(a, step, 'a will by a request whose proposer has taken another number of acts')
+            if imp['case'] in ('commit', 'the transaction'):
+                g = cvgi_run.act_of(imp, env_of)
+                if a in [dict(zip(s.con.acts[g[1]]['tvars'], g[2]))[y][1] for y in s.con.source[g[1]]['guards']]:
+                    self.acts_taken[a, volition_of(s.con, g)] += 1
             s.rules[rule] += 1
             s.taken[imp['name']] += 1
             if rule in ('Willing', 'Withdraw') and [y for y in wills if y[1] != vol]:
                 self.fault(a, step, 'it shows another volition')
-        elif rule in ('Willing', 'Withdraw', 'Undertake') and local(here) == want and not (rule == 'Willing' and some and (vol,) not in here.get('willing', ())):
-            s.nothing['a person\'s answer that is not ready' if not some else 'a person\'s answer that alters nothing'] += 1
+        elif rule in ('Willing', 'Withdraw', 'Undertake') and local(here) == want and not (rule == 'Willing' and some and fresh and (vol,) not in here.get('willing', ())):
+            s.nothing['a person\'s answer that is not ready' if not some else 'a yes that came too late' if not fresh else 'a person\'s answer that alters nothing'] += 1
         else:
             self.fault(a, step, 'no ready implication of %s gives the state: %s' % (rule, differ(local(here), want)))
             self.follow(a, want)
@@ -539,15 +559,17 @@ class Run:
         self.w.c[a] = {p: set(t) for p, t in want.items()}
         self.w.c[a]['send'] = send
 
-    def found(self, head):
-        """Does the last report of the machine of the proposer show each atom of the act that a machine finds, and, for an act with no guard, does the machine reach each other voter?  An act is proposed only then."""
-        a, args = [(l[1], l[3]) for l in head if l[2] == 'prop'][0]
-        source = self.s.con.source[args[2][1]]
-        env = dict(zip(self.s.con.acts[args[2][1]]['tvars'], args[3][2]))
-        if not source['guards']:
+    def found(self, imp, e):
+        """Does the machine of the agent find the act, as the last report shows: each other voter is reached, and for an act with no guard and one voter each atom that the machine finds?  Ask of an act with no guard and Attempt are taken only then."""
+        g = cvgi_run.act_of(imp, e)
+        source, env = self.s.con.source[g[1]], dict(zip(self.s.con.acts[g[1]]['tvars'], g[2]))
+        if imp['rule'] == 'Ask' and source['guards']:
+            return True
+        a = [e[l[3][0][1]][1] for l in imp['head'] if l[2] == 'asked'][0]
+        others = {env[y][1] for y in self.s.con.acts[g[1]]['voters']} - {a}
+        if others or imp['rule'] == 'Attempt':
             there = {r[2][0][1] if r[2][0][0] == 'c' else r[2][0][2][0][1] for r in self.reports.get(a, ()) if r[1] == 'reach'}
-            if 'everyone' not in there and not {env[y][1] for y in self.s.con.acts[args[2][1]]['voters']} - {a} <= there:
-                return False
+            return 'everyone' in there or others <= there
         for l in source['head']:
             if not l[1] and l[2] in self.finds and env[l[3][0][1]] == ('c', a):
                 ts = [ground(t, env) for t in l[3][1:]]
@@ -574,7 +596,7 @@ class Run:
             if imp['guards'] or imp['rule'] == 'Communicate' or imp['case'] == 'giving up' or not self.w.possible(imp, seen):
                 continue
             for e, head in self.s.envs(imp, self.w, {}):
-                if imp['rule'] == 'Propose' and not self.found(head):
+                if (imp['rule'] == 'Ask' or imp['rule'] == 'Attempt' and imp['case'] == '') and not self.found(imp, e):
                     continue
                 self.s.faults.append('%s: at the end the implication %s is ready: %s' % (self.path, imp['name'], ', '.join('%s of %s' % (x, y[1]) for x, y in sorted(e.items()) if y[0] == 'c')))
                 break

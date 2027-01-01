@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term | --terms] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at 68a9a10, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at b02ed0b, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -200,6 +200,7 @@ class Mapping:
         names = [space['NM'].name_of(n) for n in names]
         self.contracts = names + sorted({s for n in names for s in space['supercontracts'](w, n)} - set(names))
         self.supers = {c: sorted(space['supercontracts'](w, c)) for c in self.contracts}
+        self.distinct()
         faults = []
         for c in self.contracts:
             if not any(d['contract'] == c for d in data):
@@ -747,6 +748,18 @@ class Mapping:
                     e[1][j] = e[1][j] or a in d['agentnames']
         return preds, derived, dplaces
 
+    def distinct(self):
+        """Two contracts that declare one predicate name have a common subcontract in the set or are a contract and its supercontract, so by C3 of the Calculus the name is of one predicate.  Otherwise the set is refused."""
+        names = {}
+        for c in self.contracts:
+            lex = self.w.lexicon(c)
+            names[c] = ({q for t, q, a in lex.basic + lex.roles} | lex.env_preds() | lex.env_preds('fn')) - {'person', 'undertake', 'undertook'} - self.syntax['NUM']
+        for p in sorted(set().union(*names.values())):
+            by = [c for c in self.contracts if p in names[c] and not any(p in names[s] for s in self.supers[c])]
+            for c, d in itertools.combinations(by, 2):
+                if not any({c, d} <= {e, *self.supers[e]} for e in self.contracts):
+                    sys.exit('cvgi.py: %s and %s, with no common subcontract, each declare %s' % (c, d, p))
+
     def depends(self, p):
         """The predicates on which the computable predicate p of a contract may depend.  A phrase of numbers depends on none.
         Each other depends, by the Calculus, only on the predicates of the contract that declares it, of itself or by
@@ -1019,6 +1032,18 @@ class TermMapping(Mapping):
             d['H'], d['B'] = list(dict.fromkeys(H)), list(dict.fromkeys(B))
             d['source'] = (d['H'], d['B'])
         self.mapped(['%s:%s' % tuple(r[1]) for r in recs])
+
+    def distinct(self):
+        """Two contracts that declare one predicate name have a common subcontract in the set or are a contract and its supercontract, so by C3 of the Calculus the name is of one predicate.  Otherwise the set is refused."""
+        names = {}
+        for c in self.contracts:
+            lex = self.w.lexicon(c)
+            names[c] = ({q for t, q, a in lex.basic + lex.roles} | lex.env_preds() | lex.env_preds('fn')) - {'person', 'undertake', 'undertook'} - self.syntax['NUM']
+        for p in sorted(set().union(*names.values())):
+            by = [c for c in self.contracts if p in names[c] and not any(p in names[s] for s in self.supers[c])]
+            for c, d in itertools.combinations(by, 2):
+                if not any({c, d} <= {e, *self.supers[e]} for e in self.contracts):
+                    sys.exit('cvgi.py: %s and %s, with no common subcontract, each declare %s' % (c, d, p))
 
     def depends(self, p):
         return sorted(self.given_by[p])
