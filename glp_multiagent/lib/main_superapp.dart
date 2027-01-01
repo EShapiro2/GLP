@@ -31,6 +31,7 @@ library;
 
 import 'app_cards.dart';
 import 'app_identity.dart' show installedApp;
+import 'background_save.dart';
 import 'package:flutter/material.dart';
 import 'package:glp_runtime/multiagent/agent_state_store.dart';
 import 'package:path_provider/path_provider.dart';
@@ -113,7 +114,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
   /// the state "saving it when the application goes to the background, which
   /// the platform announces before it may kill the application, and at no
   /// other time"): `AppLifecycleState.paused`.
-  AppLifecycleListener? _background;
+  BackgroundSave? _background;
 
   /// The person's screen, which a debuggable build reads as text.
   final GlobalKey _surface = GlobalKey();
@@ -253,26 +254,16 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
             ? 'Ready'
             : 'Ready, with neither Bluetooth nor the local network');
       });
-      // The agent's state is saved when the app goes to the background, and
-      // at no other time: a phone ends an application in the background with
+      // The agent's state is saved when the app is in the background, and at
+      // no other time: a phone ends an application in the background with
       // no notice, so the save there makes the end a graceful exit (IGLP
-      // eb40e65, Implementation Notes, "Persistence", When; [SuperAppHost.save]).
-      // A crash erases the local state: the agent restarts afresh, under the
-      // same key pair, in the next incarnation (Persistence, Restart).
-      _background = AppLifecycleListener(onStateChange: (state) {
-        if (state == AppLifecycleState.paused) {
-          host.save().catchError((Object e, StackTrace stack) {
-            _caught(e, stack);
-            return false;
-          });
-        } else if (state == AppLifecycleState.resumed) {
-          // The suspension ends: the agent takes events again, and the
-          // running mark is set (IGLP db0a117, Persistence, When).
-          host.resume().catchError((Object e, StackTrace stack) {
-            _caught(e, stack);
-          });
-        }
-      });
+      // eb40e65, Implementation Notes, "Persistence", When;
+      // [SuperAppHost.save], [BackgroundSave]).
+      final background = _background = BackgroundSave(
+          save: host.save,
+          resume: host.resume,
+          inBackground: platformInBackground,
+          onFault: _caught);
       try {
         await host.start();
       } finally {
@@ -281,6 +272,7 @@ class _GrassrootsScreenState extends State<GrassrootsScreen> {
         // Notes, "The contract"); no session was attested before it.
         await net.attestation.give(host.agent.runningApp);
       }
+      await background.started();
       if (mounted) setState(() {});
       _screenChanged();
     } on SavedIdentityRefused catch (e, stack) {
