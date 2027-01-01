@@ -19,7 +19,7 @@ program() {
   g=1; [ ${n%_acts} != children ] || g=            # Children has an algorithm for each of its computable predicates
   APP=${P:+1} OFFERS=$f ANY=$g DAY=4 sh "$D/compile.sh" "$t" "$O" "$D/network.test.txt" "$@" "$D/minutes.test.txt" > "$O.log" 2>&1 || { echo "FAIL $n: no program"; tail -5 "$O.log"; return 1; }
   # each show is printed, with the states
-  sed -e 's/^shows_state(_, Sh?, Sh)\.$/shows_state(S, [now(Me?, S1?)|Sh?], Sh) :- me_of(S?, Me, S1)./' -e '/^happened(\[took(/d' -e '/^happened(\[read(/d' -e '/^commits_shown(\[took(/d' \
+  sed -e 's/^shows_state(_, Sh?, Sh)\.$/shows_state(S, [now(Me?, S1?)|Sh?], Sh) :- me_of(S?, Me, S1)./' -e '/^happened(\[took(/d' -e '/^happened(\[read(/d' -e '/^commits_shown(\[took(/d' -e '/^commits_shown(\[read(/d' \
     -e 's/^happened(\[_|Xs\]) :- otherwise | .*/happened([X|Xs]) :- send_to_user([X?]), happened(Xs?)./' -e '/^deeds(\[took(/d' -e '/^deeds(\[read(/d' -e 's/^deeds(\[_|Xs\]) :- otherwise | .*/deeds([X|Xs]) :- send_to_user([X?]), deeds(Xs?)./' -e 's/^commits_shown(\[_|Sh\]) :- otherwise | .*/commits_shown([X|Sh]) :- send_to_user([X?]), commits_shown(Sh?)./' "$O/self.glp" > "$O.self" && mv "$O.self" "$O/self.glp"
   # The contract that cvgi.glp prints, with the recipients of the program.
   { echo "../programs/vglp/cva/compiler/cvgi.glp"; printf 'cvgi(%s,%s).\n' "$S" "$(sed -n 's/^%% The recipients of the acts: \(.*\)\.$/\1/p' "$O/self.glp")"; } | repl > "$O.contract" &
