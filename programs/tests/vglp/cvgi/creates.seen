@@ -1,0 +1,12 @@
+look('🎈', care)
+look('🎈', care)
+page_lines([pages([page('Children', '🎈'), page('Me', '👤')]), on('Children', [digital_children_16], [digital_children_4]), on('Me', [], ['Befriend', 'Person unfriend', 'Message', 'Close', 'Join', 'Remove', 'Leave', 'Post', 'Post own', 'Acquaint', 'Introduce', 'Of age', 'Undertake', 'Make guardian', 'Resign', 'End guardian', 'Guardian unfriend', 'Allow', 'Disallow', 'Child acquaint', 'Child befriend', 'Unfriend', 'Child unfriend', 'Children acquaint', 'Children befriend', 'Children of one guardian befriend', 'Child message', 'Child post', 'Child post own', 'Child create', 'Child close', 'Guardian close', 'Child join', 'Guardian join', 'Children join', 'Children of one guardian join', 'Child withdraw', 'Child leave', 'Child remove', 'Child end', 'Child add', 'I agreed to a guardian', 'Agree to guardian', 'Withdraw agreement to guardian', 'I agreed to an end', 'Agree to end', 'Withdraw agreement to end', 'Groups', 'Messages', 'Posts', 'Friends', 'Guardianships', 'Wards', 'Contacts']), help(digital_children_16)])
+page_lines([pages([page('Children', '🎈'), page('Me', '👤')]), on('Children', [digital_children_16], [digital_children_4]), on('Me', [], ['Befriend', 'Person unfriend', 'Message', 'Close', 'Join', 'Remove', 'Leave', 'Post', 'Post own', 'Acquaint', 'Introduce', 'Of age', 'Undertake', 'Make guardian', 'Resign', 'End guardian', 'Guardian unfriend', 'Allow', 'Disallow', 'Child acquaint', 'Child befriend', 'Unfriend', 'Child unfriend', 'Children acquaint', 'Children befriend', 'Children of one guardian befriend', 'Child message', 'Child post', 'Child post own', 'Child create', 'Child close', 'Guardian close', 'Child join', 'Guardian join', 'Children join', 'Children of one guardian join', 'Child withdraw', 'Child leave', 'Child remove', 'Child end', 'Child add', 'I agreed to a guardian', 'Agree to guardian', 'Withdraw agreement to guardian', 'I agreed to an end', 'Agree to end', 'Withdraw agreement to end', 'Groups', 'Messages', 'Posts', 'Friends', 'Guardianships', 'Wards', 'Contacts']), help(digital_children_16)])
+shows_text('Digital Children', [9, 5, 7, 9, 6, 6, 4, 7])
+shows_text('Digital Children', [9, 5, 7, 9, 6, 6, 4, 7])
+committed(alice, digital_identity_0(alice))
+committed(alice, digital_acquaintance_0(alice))
+committed(alice, digital_children_0(alice))
+committed(alice, digital_children_16(alice, wendy))
+committed(alice, digital_children_4(Club, alice))
+→ suspended

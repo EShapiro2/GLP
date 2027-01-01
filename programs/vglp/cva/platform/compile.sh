@@ -88,9 +88,15 @@ fi
 # The values of the contracts, with the terms of the types of ../algorithms/self.glp, and these types.
 sh "$D/types.sh" --value "$(grep '^Value ::=' "$W/tables" | sed "s/\. *\$/${PICKED:+ ; $PICKED}./")" "$TYPES" > "$W/values"
 { grep -v '^Value ::=' "$W/tables"; cat "$W/values"; } > "$W/t"; mv "$W/t" "$W/tables"
+# The names of the acts that several acts have, each with its contract before it, by which the steps of a test name them.
+: > "$W/named"
+if grep -q 'act_named(' "$@" /dev/null; then
+  { echo '%% act_named(N, I, A): the act of the implication I has the name N, which has its contract before it.'; echo 'procedure act_named(Constant?, Constant?, YesNo).'
+    if [ -f "$W/pragmas" ]; then sed -n 's/^named(\(.*\))\.*$/act_named(\1, yes)./p' "$W/pragmas"; fi; echo 'act_named(_, _, no) :- otherwise | true.'; } > "$W/named"
+fi
 mkdir "$O"
 printf '%%%% The recipients of the acts: %s.\n' "$RECS" > "$W/recipients"
-cat "$W/recipients" "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$D/conflicts.glp.txt" "$@" > "$O/self.glp"
+cat "$W/recipients" "$W/algorithms" "$W/tables" "$W/offers" "$W/buttons" "$D/agent.glp.txt" "$D/conflicts.glp.txt" "$W/named" "$@" > "$O/self.glp"
 TWO=$(sed -n 's/^\([A-Z][A-Za-z_0-9]*\) *::=.*/\1/p' "$O/self.glp" | sort | uniq -d | paste -sd' ' -)
 if [ -n "$TWO" ]; then echo "%% Wrong: two types of one name: $TWO." >&2; exit 1; fi
 if [ -n "$APP" ]; then sed 's/^procedure starts_up(/exported procedure starts_up(/' "$D/goal.glp.txt" | cat - "$D/questions.vglp.txt" > "$O/agents.vglp"; fi

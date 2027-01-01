@@ -1,0 +1,3 @@
+s/w('Groups'),p(':'),w('2'),s,w('Create')/w('Groups'),p(':'),w('3'),s,w('Create')/|digital_children: Groups:3 Create: no list and no button has the name.
+s/act('Ward:1 Create')/act('Ward:2 Create')/|digital_children: Ward:2 Create: the contract has no such act.
+s/at('Digital Children:1'),cites(/at('Digital Children:1'),from(/|digital_children: Create: several acts have the name, and the line has no contract before it, as Groups:2 Create Ward:1 Create.

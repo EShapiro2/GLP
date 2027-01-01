@@ -1,0 +1,1 @@
+scene([actor(alice,is_person,[clock(1),undertakes_it,new_key(wendy),press('Children:1 Create',[],[wendy]),has_atom(guardian,[wendy]),press('Groups:2 Create',[],['Club']),has_atom(leader,['Club'])]),actor(wendy,is_operated,[clock(1)])]).

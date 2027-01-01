@@ -643,28 +643,29 @@ procedure b_v_types_1(Integer?, PArgs).
 b_v_types_1(N, [in(var('Value')), in(var('Integer')), out(var('Bound'))]) :- N? =< 0 | true.
 b_v_types_1(N, [in(var('Value'))|As?]) :- N? > 0 | N1 := N? - 1, b_v_types_1(N1?, As).
 
-exported procedure buttons(XSet?, XRecs?, XSays?, GActsOf?, GOuts?, XExports?, Heirs?).
+exported procedure buttons(XSet?, XRecs?, XSays?, RActsOf?, GOuts?, XExports?, Heirs?).
 buttons(set(Ds, Cs), Rc, Sy, Ao, Us, Es, Hs) :- ground(Ds?), ground(Sy?), ground(Es?) | b_motion_preds(Sy?, Mo), algs_of(Ds?, Mo?, Es?, Hs?, no, As), g_decls(As?, Ds?, D1), buttons_1(set(D1?, Cs?), Rc?, Sy?, Ao?, Us?, Es?).
 procedure b_motion_preds(XSays?, XNames).
 b_motion_preds(says(Mo, _, _), Mo?).
-procedure buttons_1(XSet?, XRecs?, XSays?, GActsOf?, GOuts?, XExports?).
-buttons_1(set(Ds, Cs), Rc, Sy, acts(Os), Us, Es) :- ground(Ds?), ground(Cs?), ground(Us?) | own_decls(Ds?, D0), b_twice_d(D0?, D1, D2), alone(D2?, D3), sups(Cs?, Su), said(Sy?, S1), b_procs(Us?, [], Fs), b_given_items(Fs?, Es?, Us?, [], Im, Gi), items_app(Im?, [declared(given, [in(var('Constant')), in(var('Agent')), in(var('Values')), in(var('Integer')), in(var('Integer')), out(var('Bound'))])|Gi?], I0), b_print(D1?, D3?, Cs?, Su?, Rc?, S1?, Os?, Us?, I0?).
+procedure buttons_1(XSet?, XRecs?, XSays?, RActsOf?, GOuts?, XExports?).
+%% An act has the name of its contract in a title, and the name that the lines have it by in the text by which the app knows it.
+buttons_1(set(Ds, Cs), Rc, Sy, acts(Rs), Us, Es) :- ground(Ds?), ground(Cs?), ground(Us?), ground(Rs?) | g_doubles(Rs?, [], Db), g_renamed(Rs?, Db?, On), g_renamed(Rs?, [], Os), own_decls(Ds?, D0), b_twice_d(D0?, D1, D2), alone(D2?, D3), sups(Cs?, Su), said(Sy?, S1), b_procs(Us?, [], Fs), b_given_items(Fs?, Es?, Us?, [], Im, Gi), items_app(Im?, [declared(given, [in(var('Constant')), in(var('Agent')), in(var('Values')), in(var('Integer')), in(var('Integer')), out(var('Bound'))])|Gi?], I0), b_print(D1?, D3?, Cs?, Su?, Rc?, S1?, Os?, On?, Us?, I0?).
 procedure b_twice_d(XDecls?, XDecls, XDecls).
 b_twice_d(D, D?, D?) :- ground(D?) | true.
-procedure b_print(XDecls?, XDecls?, XContracts?, XSups?, XRecs?, XSays?, GOwners?, GOuts?, PItems?).
-b_print(D0, D1, Cs, Su, Rc, says(Mo, Fa, _), Os, Us, I0) :- ground(D1?), ground(Su?), ground(Cs?) |
-    acts_of(Cs?, Su?, Rc?, D1?, As, Ms), b_facts_with(Fa?, Us?, U1), b_print_1(As?, Ms?, D0?, D1?, Cs?, Su?, Mo?, Os?, U1?, I0?).
+procedure b_print(XDecls?, XDecls?, XContracts?, XSups?, XRecs?, XSays?, GOwners?, GOwners?, GOuts?, PItems?).
+b_print(D0, D1, Cs, Su, Rc, says(Mo, Fa, _), Os, On, Us, I0) :- ground(D1?), ground(Su?), ground(Cs?) |
+    acts_of(Cs?, Su?, Rc?, D1?, As, Ms), b_facts_with(Fa?, Us?, U1), b_print_1(As?, Ms?, D0?, D1?, Cs?, Su?, Mo?, Os?, On?, U1?, I0?).
 %% What the phone finds goes with what the reader printed.
 procedure b_facts_with(XNames?, GOuts?, GOuts).
 b_facts_with([], Us, Us?).
 b_facts_with([P|Ps], Us, [agreed(consent(facts, none, P?, []))|Vs?]) :- b_facts_with(Ps?, Us?, Vs).
-procedure b_print_1(XActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOuts?, PItems?).
-b_print_1(As, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(As?), ground(D1?) | voted(As?, Vs), suited(As?, Vs?, D1?, Bs, _), named_acts(Bs?, Ps), b_print_2(Ps?, Ms?, D0?, D1?, Cs?, Su?, Mo?, Os?, Us?, I0?).
-procedure b_print_2(PActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOuts?, PItems?).
-b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?), ground(Os?), ground(D0?) |
+procedure b_print_1(XActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOwners?, GOuts?, PItems?).
+b_print_1(As, Ms, D0, D1, Cs, Su, Mo, Os, On, Us, I0) :- ground(As?), ground(D1?) | voted(As?, Vs), suited(As?, Vs?, D1?, Bs, _), named_acts(Bs?, Ps), b_print_2(Ps?, Ms?, D0?, D1?, Cs?, Su?, Mo?, Os?, On?, Us?, I0?).
+procedure b_print_2(PActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOwners?, GOuts?, PItems?).
+b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, On, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?), ground(Os?), ground(D0?) |
     b_places(D0?, Pl),
     b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_phrases(Us?, Ph), b_lists(Us?, Li), b_sent_lists(Us?, Ps?, Si), b_sounds(Us?, Sa, Sq), b_names(Us?, Na, Nc), b_web_pages(Us?, Wp), b_look(Us?, Lk), b_pages(Us?, Pg),
-    b_act_texts(Ps?, Ms?, Os?, [declared(implied_acts, [in(var('Agent')), out(var('Shapes'))]), clause(implied_acts, [in(var('M_')), out(fn(list, Im?))], [], []), declared(implication, [in(var('Act')), out(var('Constant'))])|I1?], I0a), b_named_acts(Ps?, Ms?, Os?, [declared(act_text, [in(var('Act')), out(var('Act_text'))])|I0a?], I2),
+    b_act_texts(Ps?, Ms?, On?, [declared(implied_acts, [in(var('Agent')), out(var('Shapes'))]), clause(implied_acts, [in(var('M_')), out(fn(list, Im?))], [], []), declared(implication, [in(var('Act')), out(var('Constant'))])|I1?], I0a), b_named_acts(Ps?, Ms?, Os?, [declared(act_text, [in(var('Act')), out(var('Act_text'))])|I0a?], I2),
     b_asks_by(Ps?, Ms?, Os?, Us?, [declared(named_act, [in(var('Act')), out(var('Words'))])|I2?], I3), b_questions(Ps?, Ms?, Os?, Us?, [declared(asks_by, [in(var('Value')), out(var('Asks_by'))])|I3?], Is),
     p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(page_lines, [out(var('Page_lines'))]), clause(page_lines, [out(fn(list, Pg?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(phrases, [out(var('Phrases_of'))]), clause(phrases, [out(fn(list, Ph?))], [], []), declared(agent_places, [out(var('Places'))]), clause(agent_places, [out(fn(list, Pl?))], [], []), declared(lists, [out(var('Lists_of'))]), clause(lists, [out(fn(list, Li?))], [], []), declared(sent_lists, [out(var('Sents_in'))]), clause(sent_lists, [out(fn(list, Si?))], [], []), declared(sounds, [out(var('Lists_of')), out(var('Names'))]), clause(sounds, [out(fn(list, Sa?)), out(fn(list, Sq?))], [], []), declared(names_by, [out(var('Names_of')), out(var('Names_of'))]), clause(names_by, [out(fn(list, Na?)), out(fn(list, Nc?))], [], []), declared(web_page_names, [out(var('Names'))]), clause(web_page_names, [out(fn(list, Wp?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).
 %% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
