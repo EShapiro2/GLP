@@ -34,12 +34,15 @@ class SpherePhone {
   String get key => host.key;
   SphereScreenTerm get screen => view.screen ?? const SphereScreenTerm();
 
+  /// How long a phone waits before the test fails.
+  static Duration patience = const Duration(seconds: 30);
+
   /// Waits until [test] holds of what the person sees.
   Future<void> until(String what, bool Function() test) async {
     final clock = Stopwatch()..start();
     while (!test()) {
       if (errors.isNotEmpty) throw StateError('$name: ${errors.first}');
-      if (clock.elapsed > const Duration(seconds: 30)) {
+      if (clock.elapsed > patience) {
         throw StateError('$name waits for $what; buttons '
             '${[for (final b in screen.buttons) SphereView.keyOf(b)]}, '
             'lists ${[

@@ -230,6 +230,9 @@ Word Withdraw agreement to end: Take back my agreement to end a guardian
 Word End guardian: End a guardian
 Word Remove guardian: Remove a guardian
 Word Guardian set: Set the quiet hours
+Word Guardian resign: Stop being a guardian
+Word Guardian unfriend: Stop being a guardian and a friend
+Word Disallow: End what I allowed
 Word Set: Set my quiet hours
 Word Set alarm: Set
 Word Child unfriend: End a friendship

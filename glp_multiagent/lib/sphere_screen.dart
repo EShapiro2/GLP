@@ -197,24 +197,29 @@ class _SphereSurfaceState extends State<SphereSurface> {
                 : _page(context, s, tabs[at], first: at == 0),
             bottomNavigationBar: tabs.length < 2
                 ? null
-                : NavigationBar(
-                    selectedIndex: at,
-                    onDestinationSelected: (i) =>
-                        setState(() => _tab = tabs[i].name),
-                    destinations: [
-                      for (final (i, t) in tabs.indexed)
-                        NavigationDestination(
-                          key: Key('tab ${t.name}'),
-                          icon: Badge(
-                            isLabelVisible: i == 0 && waits > 0,
-                            label: Text('$waits'),
-                            child: Text(t.icon,
-                                style: const TextStyle(fontSize: 22)),
+                : DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: const BoxDecoration(
+                        border: Border(top: BorderSide(color: _rim))),
+                    child: NavigationBar(
+                      selectedIndex: at,
+                      labelTextStyle: _tabNames(context, tabs.length),
+                      onDestinationSelected: (i) =>
+                          setState(() => _tab = tabs[i].name),
+                      destinations: [
+                        for (final (i, t) in tabs.indexed)
+                          NavigationDestination(
+                            key: Key('tab ${t.name}'),
+                            icon: Badge(
+                              isLabelVisible: i == 0 && waits > 0,
+                              label: Text('$waits'),
+                              child: Text(t.icon,
+                                  style: const TextStyle(fontSize: 22)),
+                            ),
+                            label: t.name,
                           ),
-                          label: t.name,
-                        ),
-                    ],
-                  ),
+                      ],
+                    )),
           );
         },
       ));
@@ -241,7 +246,22 @@ class _SphereSurfaceState extends State<SphereSurface> {
 
   Widget _page(BuildContext context, SphereScreenTerm s, SphereTab tab,
       {required bool first}) {
-    final rows = _rows(s, tab.name);
+    // What has no page of its own, as a reason that a guardian wrote, stands as
+    // a line under the name of its list.
+    final told = <String, List<List<SphereWord>>>{};
+    for (final l in _listsOn(tab.name)) {
+      for (final r in _rowsOf(s, l)) {
+        final item = itemOf(view, r);
+        if (l != tab.name && item != null && !_opens(item)) {
+          (told[l] ??= []).add(r);
+        }
+      }
+    }
+    final lines = {for (final l in told.values) ...l};
+    final rows = [
+      for (final r in _rows(s, tab.name))
+        if (!lines.contains(r)) r
+    ];
     final byTitle = <String, List<SphereButton>>{};
     for (final b in _on(s, tab.name)) {
       (byTitle[b.title] ??= []).add(b);
@@ -283,6 +303,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
               // A tile grows with the size of the holder's letters.
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
+                  crossAxisSpacing: 8,
                   mainAxisExtent:
                       110 + MediaQuery.textScalerOf(context).scale(52)),
               shrinkWrap: true,
@@ -293,6 +314,10 @@ class _SphereSurfaceState extends State<SphereSurface> {
             )
           else
             for (final r in rows) _row(context, r, tab.icon),
+          for (final MapEntry(:key, :value) in told.entries) ...[
+            _heading(context, view.word(key)),
+            for (final r in value) _told(context, r),
+          ],
         ]),
       ),
       for (final e in byTitle.entries)
@@ -303,6 +328,27 @@ class _SphereSurfaceState extends State<SphereSurface> {
                     e.value.first != view.placeAct(open: false))))
           _Bottom(view: view, ways: e.value),
     ]);
+  }
+
+  bool _opens(GTerm item) =>
+      view.isPage(item) ||
+      view.isAgent(textOf(item)) ||
+      pageFor(view, sphere, item) != null;
+
+  /// A line that someone wrote of a thing: the thing, then who wrote what.
+  Widget _told(BuildContext context, List<SphereWord> words) {
+    final values = [
+      for (final w in words)
+        if (w.value case final v? when textOf(v) != view.me) v
+    ];
+    if (values case [final text, final who, final thing]
+        when view.isAgent(textOf(who))) {
+      return Card(
+          child: ListTile(
+              title: Text(view.show(thing)),
+              subtitle: _digits('${view.show(who)}: ${view.show(text)}')));
+    }
+    return Card(child: ListTile(title: Text(sentence(view, words))));
   }
 
   void _open(BuildContext context, GTerm item) => view.isPage(item)
@@ -328,7 +374,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
     return Card(
       child: ListTile(
         leading: _picture(item, icon, 40),
-        title: Text(view.show(item)),
+        title: _digits(view.show(item)),
         trailing: Icon(view.isPage(item) ? Icons.public : Icons.chevron_right),
         onTap: () => _open(context, item),
       ),
@@ -345,7 +391,8 @@ class _SphereSurfaceState extends State<SphereSurface> {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           _picture(item, icon, 58),
           const SizedBox(height: 8),
-          Text(view.show(item), style: Theme.of(context).textTheme.titleMedium),
+          _digits(view.show(item),
+              style: Theme.of(context).textTheme.titleMedium),
         ]),
       ),
     );
@@ -355,33 +402,121 @@ class _SphereSurfaceState extends State<SphereSurface> {
 /// The look of the sphere's pages: thin lines around the rows, the bar of a
 /// child's phone in the colour of the sphere, and names of tabs that fit.
 class _Look extends StatelessWidget {
-  final SphereView view;
+  /// Null before the phone has a person.
+  final SphereView? view;
   final Widget child;
-  const _Look({required this.view, required this.child});
+  const _Look({this.view, required this.child});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context), c = t.colorScheme;
+    const bold = FontWeight.w600;
+    final text = t.textTheme.copyWith(
+        titleMedium: t.textTheme.titleMedium?.copyWith(fontWeight: bold),
+        labelLarge: t.textTheme.labelLarge
+            ?.copyWith(fontWeight: bold, fontSize: 13.5, color: _muted));
+    final colour = view?.child ?? false;
+    final bar = colour ? c.primary : _ground;
+    final onBar = colour ? c.onPrimary : c.onSurface;
+    final press = t.textTheme.labelLarge?.copyWith(fontWeight: bold);
     return Theme(
       data: t.copyWith(
+        textTheme: text,
+        scaffoldBackgroundColor: _ground,
         cardTheme: t.cardTheme.copyWith(
-            color: c.surfaceContainerLowest,
+            color: Colors.white,
+            elevation: 0,
+            margin: const EdgeInsets.symmetric(vertical: 4),
             shape: RoundedRectangleBorder(
-                side: BorderSide(color: c.primary.withValues(alpha: .25)),
+                side: const BorderSide(color: _rim),
                 borderRadius: BorderRadius.circular(16))),
-        appBarTheme: view.child
-            ? t.appBarTheme.copyWith(
-                backgroundColor: c.primary, foregroundColor: c.onPrimary)
-            : t.appBarTheme,
+        listTileTheme: t.listTileTheme.copyWith(
+            titleTextStyle: text.titleMedium?.copyWith(color: c.onSurface),
+            subtitleTextStyle: text.bodyMedium?.copyWith(color: _muted)),
+        iconTheme: t.iconTheme.copyWith(color: _edge(c)),
+        appBarTheme: t.appBarTheme.copyWith(
+            backgroundColor: bar,
+            foregroundColor: onBar,
+            surfaceTintColor: Colors.transparent,
+            titleSpacing: 12,
+            titleTextStyle: t.textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700, color: onBar)),
+        filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+                textStyle: press,
+                disabledBackgroundColor: const Color(0xFFCFC4E8),
+                disabledForegroundColor: Colors.white)),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+                textStyle: press,
+                backgroundColor: Colors.white,
+                side: BorderSide(width: 1.5, color: _edge(c)))),
+        inputDecorationTheme: t.inputDecorationTheme.copyWith(
+            filled: true,
+            fillColor: Colors.white,
+            hintStyle: text.bodyLarge?.copyWith(color: _muted),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide:
+                    const BorderSide(width: 1.5, color: Color(0xFFBDB2D6)))),
+        bottomSheetTheme: t.bottomSheetTheme.copyWith(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent),
         navigationBarTheme: t.navigationBarTheme.copyWith(
-            labelTextStyle: WidgetStatePropertyAll(
-                (t.textTheme.labelMedium ?? const TextStyle())
-                    .copyWith(fontSize: 9.5, letterSpacing: 0))),
+            height: 68,
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            indicatorColor: const Color(0xFFE4D8FB)),
       ),
       child: child,
     );
   }
 }
+
+/// The ground of a page, the line around a row, and the words of less weight,
+/// as in the drawings that Udi approved (2026-12-31 13:23 UTC).
+const Color _ground = Color(0xFFFBF9FF);
+const Color _rim = Color(0xFFE4DEF0);
+const Color _muted = Color(0xFF6B6280);
+
+/// The line around a button and a question: the colour of the sphere, lighter.
+Color _edge(ColorScheme c) => Color.lerp(c.primary, Colors.white, .35)!;
+
+/// [t] with the digits of a key in small letters of one width.
+Widget _digits(String t, {TextStyle? style, Key? key}) {
+  final parts = <TextSpan>[];
+  var at = 0;
+  for (final m in RegExp(r'\b[0-9a-f]{4} [0-9a-f]{4}\b').allMatches(t)) {
+    parts
+      ..add(TextSpan(text: t.substring(at, m.start)))
+      ..add(TextSpan(
+          // The two halves stay on one line.
+          text: m[0]!.replaceAll(' ', '\u00A0'),
+          style: TextStyle(
+              fontFamily: 'monospace',
+              fontFamilyFallback: const ['Menlo', 'Courier'],
+              fontSize: (style?.fontSize ?? 16) * .8,
+              fontWeight: FontWeight.w400,
+              color: _muted)));
+    at = m.end;
+  }
+  if (parts.isEmpty) return Text(t, style: style, key: key);
+  return Text.rich(
+      TextSpan(children: [...parts, TextSpan(text: t.substring(at))]),
+      style: style,
+      key: key);
+}
+
+/// The names of [n] tabs, in letters with which each fits on one line.
+WidgetStateProperty<TextStyle> _tabNames(BuildContext context, int n) =>
+    WidgetStateProperty.resolveWith((on) {
+      final t = Theme.of(context), at = on.contains(WidgetState.selected);
+      return (t.textTheme.labelMedium ?? const TextStyle()).copyWith(
+          fontSize: n > 5 ? 9.5 : 11,
+          letterSpacing: 0,
+          fontWeight: at ? FontWeight.w600 : null,
+          color: at ? t.colorScheme.primary : _muted);
+    });
 
 PreferredSizeWidget _progress(SphereView view) => PreferredSize(
       preferredSize: const Size.fromHeight(3),
@@ -567,7 +702,7 @@ class _Question extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Asks(children: [
-        Text(sentence(view, question.words),
+        _digits(sentence(view, question.words),
             style: Theme.of(context).textTheme.titleMedium),
         for (final w in question.words)
           if (w.value case final v?)
@@ -606,7 +741,7 @@ class _Asks extends StatelessWidget {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
             side: BorderSide(
-                width: 2, color: Theme.of(context).colorScheme.primary)),
+                width: 2, color: _edge(Theme.of(context).colorScheme))),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -681,6 +816,8 @@ List<String> answersTo(SphereView view, GTerm vol) {
             args: [GStruct(:final functor, :final args), _, final x]
           )
           when functor == textOf(vol.args.first) &&
+              // A refusal of the owner's own phone is no answer of another.
+              textOf(x) != view.me &&
               agents.difference({for (final a in args) textOf(a)}).isEmpty)
         view.word('not now').replaceFirst('...', view.show(x)),
   }.toList();
@@ -738,7 +875,7 @@ class _Place extends StatelessWidget {
                 _Avatar(view, GAtom(k)),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: Text(view.show(GAtom(k)),
+                    child: _digits(view.show(GAtom(k)),
                         style: Theme.of(context).textTheme.titleMedium)),
                 for (final b in buttons)
                   FilledButton(
@@ -752,7 +889,7 @@ class _Place extends StatelessWidget {
         // By these digits the person beside knows this phone among others.
         Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('${view.word('you')}: ${SphereView.digits(view.me)}',
+            child: _digits('${view.word('you')}: ${SphereView.digits(view.me)}',
                 key: const Key('my key'))),
       ],
     ]);
@@ -767,24 +904,37 @@ class SphereKind extends StatelessWidget {
   const SphereKind({super.key, required this.sphere, required this.onKind});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => _Look(
+          child: Scaffold(
         appBar: AppBar(title: Text('${sphere.icon} ${sphere.name}'.trim())),
-        body: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FilledButton(
-                    key: const Key('person'),
-                    onPressed: () => onKind(isPerson),
-                    child: Text(sphere.word('person'))),
-                const SizedBox(height: 16),
-                OutlinedButton(
-                    key: const Key('new phone'),
-                    onPressed: () => onKind(isOperated),
-                    child: Text(sphere.word(sphere.newPhone!))),
-              ]),
+        body: SafeArea(
+          minimum: const EdgeInsets.all(16),
+          child: Column(children: [
+            _kind(context, const Key('person'), '🧑', 'person', isPerson),
+            const SizedBox(height: 12),
+            _kind(context, const Key('new phone'), sphere.icon,
+                sphere.newPhone!, isOperated),
+          ]),
+        ),
+      ));
+
+  Widget _kind(BuildContext context, Key key, String icon, String word,
+          String kind) =>
+      Expanded(
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            key: key,
+            style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(26))),
+            onPressed: () => onKind(kind),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(icon, style: const TextStyle(fontSize: 88)),
+              Text(sphere.word(word),
+                  style: Theme.of(context).textTheme.headlineSmall),
+            ]),
+          ),
         ),
       );
 }
@@ -858,7 +1008,7 @@ class _NewPhoneState extends State<_NewPhone> {
             key: Key('near $k'),
             child: ListTile(
               leading: _Avatar(view, GAtom(k)),
-              title: Text(SphereView.digits(k)),
+              title: _digits(SphereView.digits(k)),
               trailing: const Icon(Icons.chevron_right),
               onTap: view.busy != null ? null : () => view.choose(k),
             ),
@@ -1101,6 +1251,7 @@ class _HelpTiles extends StatelessWidget {
   Widget build(BuildContext context) => GridView(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
+            crossAxisSpacing: 8,
             mainAxisExtent: 110 + MediaQuery.textScalerOf(context).scale(52)),
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -1118,7 +1269,7 @@ class _HelpTiles extends StatelessWidget {
                       children: [
                         _Avatar(view, who, size: 58),
                         const SizedBox(height: 8),
-                        Text(view.show(who),
+                        _digits(view.show(who),
                             style: Theme.of(context).textTheme.titleMedium),
                       ]),
                 ),
@@ -1191,6 +1342,27 @@ class _ItemRow extends StatelessWidget {
     }
     final item = itemOf(view, words, besides);
     if (item == null || pageFor(view, sphere, item) == null) {
+      // A thing, and under it the agents that it is of: a timetable, and the
+      // teacher.
+      final values = [
+        for (final w in words)
+          if (w.value case final v?
+              when textOf(v) != view.me && _id(v) != _id(besides))
+            v
+      ];
+      final agents = [
+        for (final v in values)
+          if (view.isAgent(textOf(v))) view.show(v)
+      ];
+      if (agents.isNotEmpty &&
+          values.length == agents.length + 1 &&
+          words.every((w) => w.minute == null)) {
+        final thing = values.firstWhere((v) => !view.isAgent(textOf(v)));
+        return Card(
+            child: ListTile(
+                title: Text(view.show(thing)),
+                subtitle: _digits(agents.join(', '))));
+      }
       return Card(child: ListTile(title: Text(rowText(view, words, besides))));
     }
     final rest = {
@@ -1205,8 +1377,8 @@ class _ItemRow extends StatelessWidget {
     return Card(
       child: ListTile(
         leading: view.isAgent(textOf(item)) ? _Avatar(view, item) : null,
-        title: Text(view.show(item)),
-        subtitle: rest.isEmpty ? null : Text(rest.join(', ')),
+        title: _digits(view.show(item)),
+        subtitle: rest.isEmpty ? null : _digits(rest.join(', ')),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => _ItemPage(view: view, sphere: sphere, item: item))),
@@ -1307,6 +1479,17 @@ class _ItemPage extends StatelessWidget {
           ];
           final key = textOf(item);
           final agent = view.isAgent(key);
+          // A text too long for the bar, as a pupil's work, stands on the page,
+          // with who wrote it, and the bar has the name of its list.
+          final text = agent || own ? '' : view.show(item);
+          final of = text.length <= 26
+              ? null
+              : [
+                  for (final l in page?.of ?? const <String>[])
+                    for (final r in _rowsOf(s, l))
+                      if (r.any((w) => w.value != null && _id(w.value!) == id))
+                        (list: l, row: r)
+                ].firstOrNull;
           return Scaffold(
             appBar: AppBar(
               leading: IconButton(
@@ -1321,7 +1504,9 @@ class _ItemPage extends StatelessWidget {
                         ? '🆘 ${sphere.help ?? ''}'.trim()
                         : own
                             ? view.word('homepage')
-                            : view.show(item))),
+                            : of != null
+                                ? view.word(of.list)
+                                : view.show(item))),
               ]),
               actions: [
                 if (!help) _Help(view: view, sphere: sphere),
@@ -1341,6 +1526,27 @@ class _ItemPage extends StatelessWidget {
               Expanded(
                 child: ListView(padding: const EdgeInsets.all(12), children: [
                   if (view.notice != null) Text(view.notice!),
+                  if (of != null)
+                    Card(
+                        child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final w in of.row)
+                                    if (w.value case final v?
+                                        when textOf(v) != view.me &&
+                                            view.isAgent(textOf(v)))
+                                      _digits(view.show(v),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium),
+                                  const SizedBox(height: 8),
+                                  Text(text,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyLarge),
+                                ]))),
                   for (final q in s.questions)
                     if (q.words
                         .any((w) => w.value != null && _id(w.value!) == id))
@@ -1459,6 +1665,7 @@ class _ItemPage extends StatelessWidget {
     final t = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           for (final l in lists.entries)
@@ -1554,11 +1761,12 @@ class _Bubble extends StatelessWidget {
         constraints:
             BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .74),
         decoration: BoxDecoration(
-            color: mine ? colours.primary : colours.surfaceContainerHighest,
+            color: mine ? colours.primary : Colors.white,
+            border: mine ? null : Border.all(color: _rim),
             borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (!mine)
-            Text(view.show(message.from),
+            _digits(view.show(message.from),
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -1599,6 +1807,7 @@ Future<SphereButton?> _pick(BuildContext context, SphereView view,
   return showModalBottomSheet<SphereButton>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => SafeArea(
       child: ConstrainedBox(
         constraints:
@@ -1615,9 +1824,10 @@ Future<SphereButton?> _pick(BuildContext context, SphereView view,
                 case [final one, ...final more])
               ListTile(
                 leading: _Avatar(view, one),
-                title: Text(view.show(one)),
-                subtitle:
-                    more.isEmpty ? null : Text(more.map(view.show).join(', ')),
+                title: _digits(view.show(one)),
+                subtitle: more.isEmpty
+                    ? null
+                    : _digits(more.map(view.show).join(', ')),
                 onTap: () => Navigator.pop(context, w),
               ),
           ListTile(
@@ -1643,6 +1853,7 @@ Future<void> pressOne(
   final values = await showModalBottomSheet<List<GTerm>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _Form(view: view, button: b, text: text));
   if (values != null) view.press(b, values);
 }
@@ -2003,7 +2214,7 @@ class _FormState extends State<_Form> {
       for (final k in agents)
         ListTile(
           leading: _Avatar(view, GAtom(k)),
-          title: Text(view.show(GAtom(k))),
+          title: _digits(view.show(GAtom(k))),
           selected: e.pick == k,
           trailing: Icon(e.pick == k
               ? Icons.radio_button_checked
