@@ -3,7 +3,7 @@
 %% The phone of carol, which has the card of wendy, a ward, number 5.  Gu: the wards of carol.
 procedure test_carol(Keys_s?, Carding).
 test_carol(Gu, carding(carol, is_person, [], [], none, [], [card_of(wendy, '00', 'Wendy', 5, of_ward, [])], Gu?, [], [])).
-%% The phone sends bob, in turn, the messages As, each an attempt or a commit, of the act by which alice, bob and wendy know each other.  Tos: to whom it sends the card.
+%% The phone sends bob, in turn, the messages As, each a request or a commit, of the act by which alice, bob and wendy know each other.  Tos: to whom it sends the card.
 Test_as ::= [] ; [Sent_as | Test_as].
 exported procedure test_goes(Test_as?, Keys_s?, Keys_s).
 test_goes(As, Gu, Tos?) :- test_sends(As?, Es), test_carol(Gu?, S), cards(Es?, S?, Ps, Ns, Ls), test_tos(Ps?, Tos), test_tos(Ns?, _), test_told(Ls?, [], _).
@@ -18,9 +18,12 @@ procedure test_told(Stream(Telling)?, Known_ass?, Known_ass).
 test_told([], Ks, Ks?).
 test_told([tell(names(Ks))|Ls], _, Rs?) :- test_told(Ls?, Ks?, Rs).
 test_told([_|Ls], Ks, Rs?) :- otherwise | test_told(Ls?, Ks?, Rs).
-%% The answers to an attempt of bob send no card.  Es: the events of the cards by a yes, a no and an unwilling.
+%% The answers to an attempt of bob send no card.  Es: the events of the cards by a yes, a no and a ready.
 exported procedure test_answers(Stream(Card_ev)).
-test_answers(Es?) :- nets_carded([msg(bob, protocol(yes(e(bob, 1, 1), names_3(alice, bob, wendy), carol))), msg(bob, protocol(no(e(bob, 1, 1), names_3(alice, bob, wendy), carol))), msg(bob, protocol(unwilling(e(bob, 1, 1), carol)))], Ns, Es), test_nets(Ns?).
+test_answers(Es?) :- nets_carded([msg(bob, protocol(yes(e(bob, 1, 1), carol))), msg(bob, protocol(no(e(bob, 1, 1), carol))), msg(bob, protocol(ready(e(bob, 1, 1), carol)))], Ns, Es), test_nets(Ns?).
+%% The events by a request, its cancellation, an attempt and a commit.
+exported procedure test_acts(Stream(Card_ev)).
+test_acts(Es?) :- nets_carded([msg(bob, protocol(req(carol, 1, names_3(alice, bob, wendy), 1, 0))), msg(bob, protocol(cancel(carol, 1, names_3(alice, bob, wendy)))), msg(bob, protocol(att(e(carol, 1, 1), names_3(alice, bob, wendy)))), msg(bob, protocol(commit(e(carol, 1, 1), names_3(alice, bob, wendy))))], Ns, Es), test_nets(Ns?).
 procedure test_nets(Nets?).
 test_nets([]).
 test_nets([_|Ns]) :- test_nets(Ns?).
