@@ -1,0 +1,16 @@
+[package]
+name = "feeds_sim"
+version = "0.1.0"
+edition = "2021"
+
+# Standard library only (and the Mesh Feeds core, also standard library only): nothing to fetch.
+
+[dependencies]
+# the Mesh Feeds core (the act-level model in Rust): the mesh and Python's random generator
+mesh_core = { path = "../mesh-acts-rust" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

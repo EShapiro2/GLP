@@ -1,0 +1,677 @@
+[
+ {
+  "cell": "grid100x100_d25",
+  "family": "grid",
+  "graph_seed": 1,
+  "target": 0.25,
+  "pmille": 521,
+  "share": 0.0869,
+  "reached": false
+ },
+ {
+  "cell": "grid100x100_d50",
+  "family": "grid",
+  "graph_seed": 1,
+  "target": 0.5,
+  "pmille": 518,
+  "share": 0.5963,
+  "reached": false
+ },
+ {
+  "cell": "grid100x100_d75",
+  "family": "grid",
+  "graph_seed": 1,
+  "target": 0.75,
+  "pmille": 520,
+  "share": 0.7505,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d25",
+  "family": "grid",
+  "graph_seed": 2,
+  "target": 0.25,
+  "pmille": 537,
+  "share": 0.2116,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d50",
+  "family": "grid",
+  "graph_seed": 2,
+  "target": 0.5,
+  "pmille": 522,
+  "share": 0.6576,
+  "reached": false
+ },
+ {
+  "cell": "grid100x100_d75",
+  "family": "grid",
+  "graph_seed": 2,
+  "target": 0.75,
+  "pmille": 531,
+  "share": 0.7478,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d25",
+  "family": "grid",
+  "graph_seed": 3,
+  "target": 0.25,
+  "pmille": 495,
+  "share": 0.1853,
+  "reached": false
+ },
+ {
+  "cell": "grid100x100_d50",
+  "family": "grid",
+  "graph_seed": 3,
+  "target": 0.5,
+  "pmille": 499,
+  "share": 0.5264,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d75",
+  "family": "grid",
+  "graph_seed": 3,
+  "target": 0.75,
+  "pmille": 519,
+  "share": 0.7484,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d25",
+  "family": "grid",
+  "graph_seed": 4,
+  "target": 0.25,
+  "pmille": 516,
+  "share": 0.2699,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d50",
+  "family": "grid",
+  "graph_seed": 4,
+  "target": 0.5,
+  "pmille": 520,
+  "share": 0.4948,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d75",
+  "family": "grid",
+  "graph_seed": 4,
+  "target": 0.75,
+  "pmille": 528,
+  "share": 0.7338,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d25",
+  "family": "grid",
+  "graph_seed": 5,
+  "target": 0.25,
+  "pmille": 489,
+  "share": 0.2508,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d50",
+  "family": "grid",
+  "graph_seed": 5,
+  "target": 0.5,
+  "pmille": 506,
+  "share": 0.5192,
+  "reached": true
+ },
+ {
+  "cell": "grid100x100_d75",
+  "family": "grid",
+  "graph_seed": 5,
+  "target": 0.75,
+  "pmille": 522,
+  "share": 0.7501,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d25",
+  "family": "kleinberg",
+  "graph_seed": 1,
+  "target": 0.25,
+  "pmille": 274,
+  "share": 0.431,
+  "reached": false
+ },
+ {
+  "cell": "kleinberg100q1_d50",
+  "family": "kleinberg",
+  "graph_seed": 1,
+  "target": 0.5,
+  "pmille": 280,
+  "share": 0.5042,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d75",
+  "family": "kleinberg",
+  "graph_seed": 1,
+  "target": 0.75,
+  "pmille": 344,
+  "share": 0.7525,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d25",
+  "family": "kleinberg",
+  "graph_seed": 2,
+  "target": 0.25,
+  "pmille": 252,
+  "share": 0.2524,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d50",
+  "family": "kleinberg",
+  "graph_seed": 2,
+  "target": 0.5,
+  "pmille": 278,
+  "share": 0.5012,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d75",
+  "family": "kleinberg",
+  "graph_seed": 2,
+  "target": 0.75,
+  "pmille": 335,
+  "share": 0.7497,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d25",
+  "family": "kleinberg",
+  "graph_seed": 3,
+  "target": 0.25,
+  "pmille": 263,
+  "share": 0.3782,
+  "reached": false
+ },
+ {
+  "cell": "kleinberg100q1_d50",
+  "family": "kleinberg",
+  "graph_seed": 3,
+  "target": 0.5,
+  "pmille": 275,
+  "share": 0.497,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d75",
+  "family": "kleinberg",
+  "graph_seed": 3,
+  "target": 0.75,
+  "pmille": 334,
+  "share": 0.75,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d25",
+  "family": "kleinberg",
+  "graph_seed": 4,
+  "target": 0.25,
+  "pmille": 242,
+  "share": 0.2541,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d50",
+  "family": "kleinberg",
+  "graph_seed": 4,
+  "target": 0.5,
+  "pmille": 273,
+  "share": 0.5009,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d75",
+  "family": "kleinberg",
+  "graph_seed": 4,
+  "target": 0.75,
+  "pmille": 327,
+  "share": 0.7489,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d25",
+  "family": "kleinberg",
+  "graph_seed": 5,
+  "target": 0.25,
+  "pmille": 253,
+  "share": 0.2304,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d50",
+  "family": "kleinberg",
+  "graph_seed": 5,
+  "target": 0.5,
+  "pmille": 284,
+  "share": 0.5008,
+  "reached": true
+ },
+ {
+  "cell": "kleinberg100q1_d75",
+  "family": "kleinberg",
+  "graph_seed": 5,
+  "target": 0.75,
+  "pmille": 339,
+  "share": 0.7507,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d25",
+  "family": "ws",
+  "graph_seed": 1,
+  "target": 0.25,
+  "pmille": 295,
+  "share": 0.0016,
+  "reached": false
+ },
+ {
+  "cell": "ws10k_k6b01_d50",
+  "family": "ws",
+  "graph_seed": 1,
+  "target": 0.5,
+  "pmille": 343,
+  "share": 0.6671,
+  "reached": false
+ },
+ {
+  "cell": "ws10k_k6b01_d75",
+  "family": "ws",
+  "graph_seed": 1,
+  "target": 0.75,
+  "pmille": 357,
+  "share": 0.7524,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d25",
+  "family": "ws",
+  "graph_seed": 2,
+  "target": 0.25,
+  "pmille": 316,
+  "share": 0.0018,
+  "reached": false
+ },
+ {
+  "cell": "ws10k_k6b01_d50",
+  "family": "ws",
+  "graph_seed": 2,
+  "target": 0.5,
+  "pmille": 325,
+  "share": 0.6211,
+  "reached": false
+ },
+ {
+  "cell": "ws10k_k6b01_d75",
+  "family": "ws",
+  "graph_seed": 2,
+  "target": 0.75,
+  "pmille": 355,
+  "share": 0.7506,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d25",
+  "family": "ws",
+  "graph_seed": 3,
+  "target": 0.25,
+  "pmille": 290,
+  "share": 0.3184,
+  "reached": false
+ },
+ {
+  "cell": "ws10k_k6b01_d50",
+  "family": "ws",
+  "graph_seed": 3,
+  "target": 0.5,
+  "pmille": 304,
+  "share": 0.502,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d75",
+  "family": "ws",
+  "graph_seed": 3,
+  "target": 0.75,
+  "pmille": 350,
+  "share": 0.7491,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d25",
+  "family": "ws",
+  "graph_seed": 4,
+  "target": 0.25,
+  "pmille": 278,
+  "share": 0.2582,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d50",
+  "family": "ws",
+  "graph_seed": 4,
+  "target": 0.5,
+  "pmille": 303,
+  "share": 0.5035,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d75",
+  "family": "ws",
+  "graph_seed": 4,
+  "target": 0.75,
+  "pmille": 352,
+  "share": 0.7514,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d25",
+  "family": "ws",
+  "graph_seed": 5,
+  "target": 0.25,
+  "pmille": 286,
+  "share": 0.23,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d50",
+  "family": "ws",
+  "graph_seed": 5,
+  "target": 0.5,
+  "pmille": 309,
+  "share": 0.5016,
+  "reached": true
+ },
+ {
+  "cell": "ws10k_k6b01_d75",
+  "family": "ws",
+  "graph_seed": 5,
+  "target": 0.75,
+  "pmille": 354,
+  "share": 0.749,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d25",
+  "family": "ba",
+  "graph_seed": 1,
+  "target": 0.25,
+  "pmille": 146,
+  "share": 0.2471,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d50",
+  "family": "ba",
+  "graph_seed": 1,
+  "target": 0.5,
+  "pmille": 220,
+  "share": 0.4991,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d75",
+  "family": "ba",
+  "graph_seed": 1,
+  "target": 0.75,
+  "pmille": 333,
+  "share": 0.7504,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d25",
+  "family": "ba",
+  "graph_seed": 2,
+  "target": 0.25,
+  "pmille": 145,
+  "share": 0.2485,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d50",
+  "family": "ba",
+  "graph_seed": 2,
+  "target": 0.5,
+  "pmille": 221,
+  "share": 0.5016,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d75",
+  "family": "ba",
+  "graph_seed": 2,
+  "target": 0.75,
+  "pmille": 335,
+  "share": 0.7496,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d25",
+  "family": "ba",
+  "graph_seed": 3,
+  "target": 0.25,
+  "pmille": 142,
+  "share": 0.2513,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d50",
+  "family": "ba",
+  "graph_seed": 3,
+  "target": 0.5,
+  "pmille": 216,
+  "share": 0.4989,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d75",
+  "family": "ba",
+  "graph_seed": 3,
+  "target": 0.75,
+  "pmille": 329,
+  "share": 0.7498,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d25",
+  "family": "ba",
+  "graph_seed": 4,
+  "target": 0.25,
+  "pmille": 144,
+  "share": 0.2467,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d50",
+  "family": "ba",
+  "graph_seed": 4,
+  "target": 0.5,
+  "pmille": 214,
+  "share": 0.4987,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d75",
+  "family": "ba",
+  "graph_seed": 4,
+  "target": 0.75,
+  "pmille": 323,
+  "share": 0.7494,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d25",
+  "family": "ba",
+  "graph_seed": 5,
+  "target": 0.25,
+  "pmille": 146,
+  "share": 0.2458,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d50",
+  "family": "ba",
+  "graph_seed": 5,
+  "target": 0.5,
+  "pmille": 221,
+  "share": 0.5004,
+  "reached": true
+ },
+ {
+  "cell": "ba10k_m3_d75",
+  "family": "ba",
+  "graph_seed": 5,
+  "target": 0.75,
+  "pmille": 332,
+  "share": 0.7502,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d25",
+  "family": "expander",
+  "graph_seed": 1,
+  "target": 0.25,
+  "pmille": 207,
+  "share": 0.2489,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d50",
+  "family": "expander",
+  "graph_seed": 1,
+  "target": 0.5,
+  "pmille": 241,
+  "share": 0.5,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d75",
+  "family": "expander",
+  "graph_seed": 1,
+  "target": 0.75,
+  "pmille": 303,
+  "share": 0.7495,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d25",
+  "family": "expander",
+  "graph_seed": 2,
+  "target": 0.25,
+  "pmille": 205,
+  "share": 0.2526,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d50",
+  "family": "expander",
+  "graph_seed": 2,
+  "target": 0.5,
+  "pmille": 240,
+  "share": 0.5015,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d75",
+  "family": "expander",
+  "graph_seed": 2,
+  "target": 0.75,
+  "pmille": 300,
+  "share": 0.7494,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d25",
+  "family": "expander",
+  "graph_seed": 3,
+  "target": 0.25,
+  "pmille": 200,
+  "share": 0.2482,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d50",
+  "family": "expander",
+  "graph_seed": 3,
+  "target": 0.5,
+  "pmille": 236,
+  "share": 0.4999,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d75",
+  "family": "expander",
+  "graph_seed": 3,
+  "target": 0.75,
+  "pmille": 302,
+  "share": 0.7512,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d25",
+  "family": "expander",
+  "graph_seed": 4,
+  "target": 0.25,
+  "pmille": 199,
+  "share": 0.2492,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d50",
+  "family": "expander",
+  "graph_seed": 4,
+  "target": 0.5,
+  "pmille": 234,
+  "share": 0.5013,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d75",
+  "family": "expander",
+  "graph_seed": 4,
+  "target": 0.75,
+  "pmille": 295,
+  "share": 0.7499,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d25",
+  "family": "expander",
+  "graph_seed": 5,
+  "target": 0.25,
+  "pmille": 203,
+  "share": 0.2491,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d50",
+  "family": "expander",
+  "graph_seed": 5,
+  "target": 0.5,
+  "pmille": 241,
+  "share": 0.4993,
+  "reached": true
+ },
+ {
+  "cell": "exp10k_d3_d75",
+  "family": "expander",
+  "graph_seed": 5,
+  "target": 0.75,
+  "pmille": 304,
+  "share": 0.7515,
+  "reached": true
+ }
+]
