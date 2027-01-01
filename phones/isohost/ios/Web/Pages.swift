@@ -5,11 +5,11 @@ import WebKit
 /// The scheme grs: in the web view.  Every request goes to the App, over XPC.  p8: so do the messages of pages/shim.js.
 @MainActor final class AppScheme: NSObject, WKURLSchemeHandler, WKScriptMessageHandlerWithReply {
   let host: FetchSide, rewrite: Bool, shim: Bool; var live = Set<ObjectIdentifier>(), served = [[Any]](), notes = [[Any]](), kept = [String: (Data, Data)]()
-  let mode: String; static let every: Set = ["wide", "src", "workers", "workers-blob", "media"] // p10: src has shim-src's rewriting of addresses; media names what may play
+  let mode: String; static let every: Set = ["wide", "getters", "observer", "all", "src", "workers", "workers-blob", "media"] // p10: src has shim-src's rewriting of addresses; media names what may play
   init(host: FetchSide, rewrite: Bool, shim: Bool, mode: String) { self.host = host; self.rewrite = rewrite; self.shim = shim; self.mode = mode }
   /// p9: the App's policy, beside the page's own: a header, or a meta tag at the head's beginning.
   func policed(_ head: [String: String], _ data: Data) -> ([String: String], Data) {
-    let all = "connect-src 'none'; worker-src 'none'; webrtc 'block'", p = ["bare": all, "bare-meta": all, "policy": all, "meta": all, "connect": "connect-src 'none'", "wide": "connect-src grs: blob: data:; worker-src 'none'; webrtc 'block'", "src": "connect-src grs: blob: data:; worker-src 'none'; webrtc 'block'", "workers": "connect-src grs: blob: data:; worker-src 'self' grs:", "workers-blob": "connect-src grs: blob: data:; worker-src 'self' grs: blob:", "media": "connect-src grs: blob: data:; worker-src 'none'; media-src grs: blob:"][mode]
+    let all = "connect-src 'none'; worker-src 'none'; webrtc 'block'", p = ["bare": all, "bare-meta": all, "policy": all, "meta": all, "connect": "connect-src 'none'", "wide": "connect-src grs: blob: data:; worker-src 'none'; webrtc 'block'", "getters": "connect-src grs: blob: data:; worker-src 'none'", "observer": "connect-src grs: blob: data:; worker-src 'none'", "all": "connect-src grs: blob: data:; worker-src 'none'", "src": "connect-src grs: blob: data:; worker-src 'none'; webrtc 'block'", "workers": "connect-src grs: blob: data:; worker-src 'self' grs:", "workers-blob": "connect-src grs: blob: data:; worker-src 'self' grs: blob:", "media": "connect-src grs: blob: data:; worker-src 'none'; media-src grs: blob:"][mode]
     guard let p, Self.every.contains(mode) || (head.first { $0.key.lowercased() == "content-type" }?.value ?? "").contains("html") else { return (head, data) }
     var h = head
     if mode.hasSuffix("meta") {
@@ -71,7 +71,7 @@ import WebKit
   func show(_ mode: String, _ name: String, _ url: String, _ collect: String, _ shim: String, _ reply: @escaping (Data, Data) -> Void) async {
     let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent()
     let shimmed = mode.hasPrefix("shim") || ["policy", "meta"].contains(mode) || AppScheme.every.contains(mode); scheme = AppScheme(host: host!, rewrite: mode == "rewrite" || shimmed, shim: shimmed, mode: mode); c.setURLSchemeHandler(scheme, forURLScheme: "grs")
-    if shimmed { c.userContentController.addScriptMessageHandler(scheme!, contentWorld: .page, name: "grs"); c.userContentController.addUserScript(WKUserScript(source: (["shim-src", "src"].contains(mode) ? "window.__grsSrc = 1;" : "") + shim, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)) }
+    if shimmed { c.userContentController.addScriptMessageHandler(scheme!, contentWorld: .page, name: "grs"); c.userContentController.addUserScript(WKUserScript(source: (["getters", "observer", "all"].contains(mode) ? "window.__grsFrames = '\(mode)';" : "") + (["shim-src", "src"].contains(mode) ? "window.__grsSrc = 1;" : "") + shim, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page)) }
     if mode != "direct" {
       do { let l = try await WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "shut", encodedContentRuleList: "[" + (["^https?:"] + (mode == "shut-ws" || shimmed ? ["^wss?:"] : [])).map { #"{"trigger":{"url-filter":"\#($0)"},"action":{"type":"block"}}"# }.joined(separator: ",") + "]"); c.userContentController.add(l!) }
       catch { reply(json(["error": "the network was not shut: \(error)"]), Data()); return }

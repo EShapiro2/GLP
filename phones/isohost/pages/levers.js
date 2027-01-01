@@ -3,9 +3,9 @@
   var R = window.RESULTS = {}, out = document.getElementById('out'); function put(k, v) { if (k in R) return; R[k] = String(v).slice(0, 300); out.textContent = JSON.stringify(R, null, 1); }
   window.addEventListener('message', function (e) { if (Array.isArray(e.data)) put(e.data[0], e.data[1]); });
   document.addEventListener('securitypolicyviolation', function (e) { put('violation of ' + e.effectiveDirective + ', ' + e.blockedURI.slice(0, 60), e.originalPolicy.slice(0, 80)); });
-  function rtc(w, tag, put) {
+  function rtc(w, tag, put, at) {
     try { if (!w) return put(tag, 'no window'); if (!w.RTCPeerConnection) return put(tag, 'not there');
-      var c = new w.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }), kinds = {}; c.createDataChannel('d'); w['keep' + tag] = c;
+      var c = new w.RTCPeerConnection({ iceServers: [{ urls: 'stun:' + (at || 'stun.l.google.com') + ':19302' }] }), kinds = {}; c.createDataChannel('d'); w['keep' + tag] = c;
       var end = function (why) { put(tag, 'made; host ' + (kinds.host ? 'present' : 'absent') + ', srflx ' + (kinds.srflx ? 'present' : 'absent') + ' (' + why + ')'); c.close(); };
       c.onicecandidate = function (e) { if (!e.candidate) return end('gathering ended'); var m = / typ (\w+)/.exec(e.candidate.candidate); if (m) kinds[m[1]] = 1; };
       setTimeout(function () { end('after 12 s'); }, 12000); c.createOffer().then(function (o) { return c.setLocalDescription(o); }).catch(function (e) { put(tag, 'FAILED ' + e); });
@@ -21,6 +21,7 @@
     go('contentWindow, at once', function (t) { RTC(frame().contentWindow, t); });
     go('contentWindow, after 1 s', function (t) { var f = frame(); setTimeout(function () { RTC(f.contentWindow, t); }, 1000); });
     go('contentDocument.defaultView', function (t) { RTC(frame().contentDocument.defaultView, t); });
+    go('STUN server by its address', function (t) { rtc(frame().contentWindow, t, put, '74.125.250.129'); }); // no name to look up
     go('window[n], at once', function (t) { frame(); RTC(last(), t); });
     go('window[n], after 1 s', function (t) { frame(); var n = window.length - 1; setTimeout(function () { RTC(window[n], t); }, 1000); });
     go('window[name], at once', function (t) { frame(function (f) { f.name = 'named'; }); RTC(window.named, t); });
