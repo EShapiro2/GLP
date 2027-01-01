@@ -12,6 +12,7 @@ import 'package:glp_multiagent/sphere_screen.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 
 import 'fixture_term.dart';
+import 'helpers/sphere_file.dart';
 
 /// The screens of the fixture, by their place in it.
 final List<String> _screens = [
@@ -48,8 +49,7 @@ GTerm _with(int screen, List<String> near, List<String> known,
 }
 
 /// The sphere's own file, with the tabs and where the buttons stand.
-final SphereFile _sphere = SphereFile.parse(
-    File('../programs/spheres/childhood/sphere.txt').readAsStringSync());
+final SphereFile _sphere = childhoodSphere;
 
 Future<void> _pump(WidgetTester t, SphereView v) async {
   // A phone's screen.
@@ -591,6 +591,34 @@ void main() {
       expect(find.text('Create a group'), findsOneWidget);
       expect(find.text('Add my child'), findsNothing);
       expect(find.textContaining('digital_childhood'), findsNothing);
+    });
+
+    testWidgets('a guardian sees the friends and the sites of a child',
+        (t) async {
+      final (v, _) = told();
+      v
+        ..handle(fixtureTerm("page_lines([pages([page('Children', '🎈')]), "
+            "on('Children', ['Wards'], []), "
+            "one(['Wards'], ['Friends of my child', 'Sites of my child'], [])])"))
+        ..handle(GStruct('screens', [
+          fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], ["
+              "listed('$c', 'Wards', [[shown(wendy), word(' is a ward of '), "
+              "shown(alice), word(' '), minute(60)]]), "
+              "listed('$c', 'Friends of my child', [[shown(alice), "
+              "word(' sees the friend '), shown(will), word(' of '), "
+              "shown(wendy), word(' '), minute(60)]]), "
+              "listed('$c', 'Sites of my child', [[shown(alice), "
+              "word(' sees the site '), shown('foxes.example'), word(' of '), "
+              "shown(wendy), word(' '), minute(60)]])], "
+              "menus([], [wendy, will], []))")
+        ]));
+      await pump(t, v);
+      await t.tap(find.text('wendy'));
+      await t.pumpAndSettle();
+      expect(find.text('foxes.example'), findsOneWidget);
+      await t.tap(find.text('will'));
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'will'), findsOneWidget);
     });
 
     testWidgets('the minute of a fact orders the messages, and is no word',

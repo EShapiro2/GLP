@@ -17,6 +17,7 @@ import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_multiagent/zone_countries.dart';
 
 import 'fixture_term.dart';
+import 'helpers/sphere_file.dart';
 
 const _names = {
   'alice': 'Alice',
@@ -26,8 +27,7 @@ const _names = {
   'school': 'Our School',
 };
 
-final SphereFile _sphere = SphereFile.parse(
-    File('../programs/spheres/childhood/sphere.txt').readAsStringSync());
+final SphereFile _sphere = childhoodSphere;
 
 List<String> _of(String who) =>
     File('test/fixtures/sphere_pages/$who.txt').readAsLinesSync();
@@ -119,7 +119,7 @@ void main() {
     };
     for (final who in _names.keys) {
       final s = _view(who).screen!;
-      expect({for (final b in s.buttons) b.title}.difference(named), isEmpty,
+      expect({for (final b in s.buttons) b.entry}.difference(named), isEmpty,
           reason: who);
       expect(
           {for (final l in s.lists) l.name}
@@ -156,13 +156,13 @@ void main() {
             x.name == 'Orga' && !organisations.contains(textOf(x.value)))) {
           continue;
         }
-        all.add(b.title);
+        all.add(b.entry);
         if ({..._sphere.on.keys, ..._sphere.onMore.keys}.any((l) =>
-                (_sphere.on[l] ?? const []).contains(b.title) ||
-                (_sphere.onMore[l] ?? const []).contains(b.title)) ||
+                (_sphere.on[l] ?? const []).contains(b.entry) ||
+                (_sphere.onMore[l] ?? const []).contains(b.entry)) ||
             b.shown.any(
-                (x) => pageFor(v, _sphere, x.value)?.has(b.title) ?? false)) {
-          seen.add(b.title);
+                (x) => pageFor(v, _sphere, x.value)?.has(b.entry) ?? false)) {
+          seen.add(b.entry);
         }
       }
       for (final t in all.difference(seen)) {
