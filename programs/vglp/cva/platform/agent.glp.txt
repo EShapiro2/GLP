@@ -1456,6 +1456,9 @@ input_1(I, S0, S, S1?, Sh?, Sh1, T?) :- ground(S0?), ground(S?) | greetings(I?, 
 procedure new_wills(State?, State?, Shows, Shows?).
 new_wills(st(_, _, pr(Ws, _, _, _, _, _, _, _, _), _, _), st(who(Me, _, _), _, pr(Vs, _, _, _, _, _, _, _, _), _, _), Sh?, Sh1) :- ground(Ws?), ground(Vs?), ground(Me?) |
     more_wills(Vs?, Ws?, Me?, Sh, Sh2?), less_wills(Ws?, Vs?, Me?, Sh2, Sh1?).
+%% The volitions that the agent comes to be willing at an own act, by an answer that the agent goal kept.
+procedure late_willed(State?, State?, Shows, Shows?).
+late_willed(st(_, _, pr(Ws, _, _, _, _, _, _, _, _), _, _), st(who(Me, _, _), _, pr(Vs, _, _, _, _, _, _, _, _), _, _), Sh?, Sh1) :- more_wills(Vs?, Ws?, Me?, Sh, Sh1?).
 procedure more_wills(Vols?, Vols?, Agent?, Shows, Shows?).
 more_wills([], _, _, Sh?, Sh).
 more_wills([I|Is], Ws, Me, Sh?, Sh1) :- ground(I?), ground(Ws?), ground(Me?) | in(I?, Ws?, B), will_show(B?, wills(Me?, I?), Sh, Sh2?), more_wills(Is?, Ws?, Me?, Sh2, Sh1?).

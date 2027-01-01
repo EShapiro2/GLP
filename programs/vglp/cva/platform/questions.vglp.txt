@@ -4,7 +4,7 @@
 %% The person of the agent answers a request question: they undertake the contract, meet an agent, or request or cancel the volition of an act.
 exported procedure (Answer)*request(Agent?, Inputs).
 (A)*request(_, [person(R?)]) :- as_request(A?, R).
-%% The person answers an approval question on an attempt, or on the agent that sent hello.
+%% The person answers an approval question on a request, or on the agent that sent hello.
 exported procedure (YesNo)*approve(Agent?, About?, Inputs).
 (B)*approve(_, Q, [approval(Q?, B?)]).
 %% The person leaves the answer of this question to the machine.
