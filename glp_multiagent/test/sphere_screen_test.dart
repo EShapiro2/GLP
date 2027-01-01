@@ -229,7 +229,7 @@ void main() {
     expect(find.text('b27c 08e5'), findsOneWidget);
     expect(find.text('child'), findsOneWidget);
     expect(find.byKey(const Key('undertake')), findsNothing);
-    await t.tap(find.text('3f9a 61c2'));
+    await t.tap(find.text('3f9a\u00A061c2'));
     await t.pumpAndSettle();
     expect(sent, ["chooses('${'3f9a61c2' * 8}')"]);
     v.handle(GStruct('chose', [GAtom('3f9a61c2' * 8)]));

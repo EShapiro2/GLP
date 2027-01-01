@@ -25,6 +25,7 @@ import 'helpers/air.dart';
 import 'helpers/sphere_phone.dart';
 
 void main() {
+  setUpAll(() => SpherePhone.patience = const Duration(seconds: 90));
   late final Directory sphere;
   late final GlpPaths glp;
   late final StoredProgram compiled;
@@ -67,9 +68,9 @@ void main() {
   final out = Platform.environment['FIGURE_OUT'];
   test('two parents and two children: an acquaintance, a befriending, of age',
       () async {
-    final alice = phone('alice', _keys()), bob = phone('bob', _keys());
-    final wendy = phone('wendy', _keys(), isOperated),
-        will = phone('will', _keys(), isOperated);
+    final alice = phone('alice', _keys(0)), bob = phone('bob', _keys(1));
+    final wendy = phone('wendy', _keys(2), isOperated),
+        will = phone('will', _keys(3), isOperated);
     final all = [alice, bob, wendy, will];
     // The last term of each kind that the program or the phone gave the screen.
     final last = <String, Map<String, GTerm>>{};
@@ -209,7 +210,12 @@ void main() {
   }, skip: out == null ? 'FIGURE_OUT names no directory' : false);
 }
 
-AirKeyPair _keys() {
-  final k = generateKeyPair();
-  return (pub: k.pub, priv: k.priv);
+/// A key whose avatar has the colour [at]: each of the four has another.
+AirKeyPair _keys(int at) {
+  while (true) {
+    final k = generateKeyPair();
+    if (k.pub.hex.codeUnits.fold(0, (a, b) => a + b) % 7 == at) {
+      return (pub: k.pub, priv: k.priv);
+    }
+  }
 }

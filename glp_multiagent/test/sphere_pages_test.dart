@@ -45,14 +45,14 @@ SphereView _view(String who) =>
 
 /// Opens the app of [who], and taps each of [steps]: a tab, a key, or a word.
 Future<void> _open(WidgetTester t, String who, List<String> steps,
-    {ThemeData? theme}) async {
+    {ThemeData? theme, SphereView? view}) async {
   t.view.physicalSize = const Size(780, 1660);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   await t.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: theme,
-      home: SphereSurface(view: _view(who), sphere: _sphere)));
+      home: SphereSurface(view: view ?? _view(who), sphere: _sphere)));
   for (final s in ['', ...steps]) {
     if (s.isNotEmpty) {
       await t.tap(
@@ -235,6 +235,19 @@ void main() {
     expect(v.notice, startsWith('That is not a move of chess here.'));
     v.handle(fixtureTerm("no_value(digital_childhood_1, 'Day')"));
     expect(v.notice, 'There is no value for Day now.');
+  });
+
+  testWidgets('a long work stands whole on its page, with its author',
+      (t) async {
+    const work = 'My street has nine houses and one tree.';
+    final v = _view('bob')
+      ..handle(fixtureTerm(
+          _of('bob')[1].replaceAll('My street has nine houses.', work)));
+    await _open(t, 'bob', ['#tab Classes', 'Class 3B', work], view: v);
+    expect(find.text('Work'), findsOneWidget);
+    expect(find.text('Carol'), findsOneWidget);
+    expect(find.text(work), findsOneWidget);
+    expect(find.text('Return'), findsOneWidget);
   });
 
   testWidgets('a child reports a message, with a copy of it', (t) async {
