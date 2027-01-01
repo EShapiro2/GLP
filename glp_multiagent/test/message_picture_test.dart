@@ -34,13 +34,13 @@ GTerm _screen({String? message, String? asks}) {
   GStruct w(String t) => GStruct(word, [GString(t)]);
   final s = fixtureTerm("screen(yes, [], [button('Groups', 'Send', 'Send', "
       "[named('Bob', '$_bob')], [fld(message, value, message)])], [], [], [], "
-      "[], [], [named('$_bob', 'Bob')], [], [listed('Friends', 'Friends', "
+      "[], [named('$_bob', 'Bob')], [], [listed('Friends', 'Friends', "
       "[[shown('$_me'), word(' and '), shown('$_bob'), "
       "word(' are friends')]])])") as GStruct;
   final args = [...s.args];
   if (message != null) {
-    args[10] = GList([
-      ...(args[10] as GList).items,
+    args[9] = GList([
+      ...(args[9] as GList).items,
       GStruct('listed', [
         const GString('Groups'),
         const GString('Messages'),
@@ -53,7 +53,7 @@ GTerm _screen({String? message, String? asks}) {
     ]);
   }
   if (asks != null) {
-    args[6] = GList([
+    args[5] = GList([
       GStruct('open_q', [
         const GAtom('q'),
         const GAtom('post'),
