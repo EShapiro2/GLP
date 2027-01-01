@@ -36,12 +36,15 @@ RvServer ::= rendezvous(Key, String).
 %% permission as the friend sent it, perm(F, P), a permission the person
 %% gave, permission(Q, Me, P, Rv), each friendship ended, unfriended(F), a
 %% rendezvous server's punch(K, A) over the person's session with it,
-%% punch(Rv, K, A), each new public address of the person, address(A), and
+%% punch(Rv, K, A), what a person introduced sent by the introducer, its
+%% permission or its public address, introduced(K, S) (audit issue 397), each
+%% new public address of the person, address(A), and
 %% the peers the layer connects to and loses, connected(K) and lost(K) (the
 %% root's Reach).
 PermFact ::= permission(Key, Key, SignedTerm, Key).
 RcEvent  ::= perm(Key, SignedTerm) ; PermFact ; unfriended(Key)
-           ; punch(Key, Key, String) ; address(String) ; Reach.
+           ; punch(Key, Key, String) ; introduced(Key, SignedTerm)
+           ; address(String) ; Reach.
 
 %% A service the app is configured with, which the person's first act names
 %% (GSA paper, Appendix "The Operating System", "Boot", 1d430b6: "the
@@ -649,6 +652,40 @@ reconnect_on(K, P, connected, Net?) :-
 reconnect_on(K, P, lost_address, Net?) :-
     ground(K?) |
     reconnect # reconnect(K?, [], [perm(K?, P?), connected(K?), lost(K?), address("1.1.1.1:1"), address("2.2.2.2:2")], Net).
+
+%% play_introduced_permission/1: K, introduced, sends its permission by the introducer, and it is presented, the layer having not connected K; play_introduced_connected/1, the layer having connected K, it is not, and on K's loss it is; play_introduced_address/0: K's signed address is declared and punched towards, and an address signed by K that names another as its owner, and one that names another as its reader, are not; play_introduced_unsigned/1: a term no one signed does nothing (audit issue 397).
+exported procedure play_introduced_permission(NetOutStream).
+play_introduced_permission(Net?) :-
+    self_key(K),
+    own_permission(K?, K?, P),
+    reconnect # reconnect(K?, [], [introduced(K?, P?)], Net).
+
+exported procedure play_introduced_connected(Constant?, NetOutStream).
+play_introduced_connected(kept, Net?) :-
+    self_key(K),
+    own_permission(K?, K?, P),
+    reconnect # reconnect(K?, [], [connected(K?), introduced(K?, P?)], Net).
+play_introduced_connected(lost, Net?) :-
+    self_key(K),
+    own_permission(K?, K?, P),
+    reconnect # reconnect(K?, [], [connected(K?), introduced(K?, P?), lost(K?)], Net).
+
+exported procedure play_introduced_unsigned(NetOutStream).
+play_introduced_unsigned(Net?) :-
+    self_key(K),
+    reconnect # reconnect(K?, [], [introduced(bob, "sig_b")], Net).
+
+exported procedure play_introduced_address(NetOutStream).
+play_introduced_address(Net?) :-
+    self_key(K),
+    own_address(K?, K?, "4.4.4.4:4", A1),
+    own_address(bob, K?, "6.6.6.6:6", A2),
+    own_address(K?, bob, "3.3.3.3:3", A3),
+    reconnect # reconnect(K?, [], [introduced(bob, A2?), introduced(K?, A3?), introduced(K?, A1?)], Net).
+
+%% own_address(B, Q, Ad, P): the term address(B, Q, Ad), signed under this REPL's key.
+procedure own_address(Key?, Key?, String?, SignedTerm).
+own_address(B, Q, Ad, P?) :- ground(B?), ground(Q?), ground(Ad?) | self_key(K), sign(address(B?, Q?, Ad?), K?, P).
 
 %% answer_reach(Net): the server's answer to the one Reach on Net, the friend's key and an address.
 procedure answer_reach(NetOutStream?).

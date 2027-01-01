@@ -9756,9 +9756,14 @@ play_reconnect_address(N5).
 play_reconnect_connected(N6).
 play_reconnect_lost_address(N7).
 play_address_passed(E1).
+play_introduced_permission(N8).
+play_introduced_connected(kept, N9).
+play_introduced_connected(lost, N10).
+play_introduced_unsigned(N11).
 :trace
 play_reconnect_answered.
 play_reconnect_punched.
+play_introduced_address(N12).
 :quit
 HEREDOC
 2>&1)
@@ -9777,6 +9782,15 @@ check "SG reconnect: the server's punch over the person's session, for one the p
 check "SG reconnect: and punched towards" "^:punch_udp(5.6.7.8:9) :- true$" "$sg_rc"
 check "SG reconnect: a punch for one the person gave no permission does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*9\.9\.9\.9')"
 check "SG reconnect: a punch from a server at which the person gave that one no permission does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*1\.1\.1\.1')"
+# What a person introduced sends by the introducer, introduced(K, S): audit
+# issue 397, two introduced on different networks.
+check "SG introduction: the permission of a person introduced whom the layer has not connected is presented to the server it names" "^GLP> N8 = \\[msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\\]$" "$sg_rc"
+check "SG introduction: nothing is presented for a person introduced whom the layer has connected" "^GLP> N9 = \\[\\]$" "$sg_rc"
+check "SG introduction: the permission of a person introduced is held, and presented once the layer has lost that person" "^GLP> N10 = \\[msg(rv, reach('\{0,1\}[0-9a-f]*'\{0,1\}, '\{0,1\}[0-9a-f]*'\{0,1\}, X[0-9]*))\\]$" "$sg_rc"
+check "SG introduction: a term that no one signed is not held, and does nothing" "^GLP> N11 = \\[\\]$" "$sg_rc"
+check "SG introduction: the public address a person introduced signed for the person is declared to the layer" "^:declare(address([0-9a-f]*, 4.4.4.4:4)) :- true$" "$sg_rc"
+check "SG introduction: and is punched towards" "^:punch_udp(4.4.4.4:4) :- true$" "$sg_rc"
+check "SG introduction: an address signed by another than the one it names, or for another reader, does nothing" "^0$" "$(printf '%s\n' "$sg_rc" | grep -c '^:\(declare\|punch_udp\)(.*\(6\.6\.6\.6\|3\.3\.3\.3\)')"
 check_not "SG reconnect: no failed goal" "→ failed" "$sg_rc"
 
 # The person's listing with a directory (core/links.glp; GNA Section 7, "The
