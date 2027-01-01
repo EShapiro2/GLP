@@ -24,7 +24,7 @@ extension Fetcher {
     }
     if u.host() == "own.isohost.test" {
       let f = u.lastPathComponent as NSString; guard let b = Bundle.main.url(forResource: f.deletingPathExtension, withExtension: f.pathExtension), let d = try? Data(contentsOf: b) else { reply(json(["status": 404, "headers": [:]]), Data()); return }
-      let t = ["svg": "image/svg+xml", "js": "text/javascript", "css": "text/css", "png": "image/png", "json": "application/json"][f.pathExtension] ?? "text/html"; reply(json(["status": 200, "headers": ["Content-Type": t, "Content-Length": "\(d.count)"], "final": u.absoluteString]), d); return
+      let t = ["m3u8": "application/vnd.apple.mpegurl", "svg": "image/svg+xml", "js": "text/javascript", "css": "text/css", "png": "image/png", "json": "application/json"][f.pathExtension] ?? "text/html"; reply(json(["status": 200, "headers": ["Content-Type": t, "Content-Length": "\(d.count)"], "final": u.absoluteString]), d); return
     }
     var r = URLRequest(url: u, timeoutInterval: 20); r.httpMethod = method; r.httpBody = body?.isEmpty == true ? nil : body
     for (k, v) in q["headers"] as? [String: String] ?? [:] { r.setValue(v.replacingOccurrences(of: "grs://", with: "https://"), forHTTPHeaderField: k) }

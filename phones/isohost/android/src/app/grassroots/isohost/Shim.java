@@ -60,13 +60,13 @@ class Shim {
     } catch (JSONException e) { throw new RuntimeException(e); }
   }
 
-  Answer own(String f) throws IOException { Answer a = new Answer(); a.code = 200; a.at = "https://" + Fetch.OWN + "/" + f; a.type = f.endsWith(".svg") ? "image/svg+xml" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".png") ? "image/png" : f.endsWith(".json") ? "application/json" : "text/html"; a.head.put("Content-Type", a.type); a.body = host.getAssets().open(f).readAllBytes(); return a; }
+  Answer own(String f) throws IOException { Answer a = new Answer(); a.code = 200; a.at = "https://" + Fetch.OWN + "/" + f; a.type = f.endsWith(".m3u8") ? "application/vnd.apple.mpegurl" : f.endsWith(".svg") ? "image/svg+xml" : f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".png") ? "image/png" : f.endsWith(".json") ? "application/json" : "text/html"; a.head.put("Content-Type", a.type); a.body = host.getAssets().open(f).readAllBytes(); return a; }
 
   /** One request, by the App.  Redirects are followed here, so that no cookie on the way is lost; with `stop` the first is given back. */
   Answer fetch(String url, String method, Map<String, String> head, byte[] body, boolean cookies, boolean stop) throws IOException {
     boolean asked = false;
     for (int hop = 0; hop < 20; hop++) {
-      HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); c.setInstanceFollowRedirects(false); c.setRequestMethod(method); c.setConnectTimeout(10000); c.setReadTimeout(20000);
+      HttpURLConnection c = (HttpURLConnection) Fetch.open(url); c.setInstanceFollowRedirects(false); c.setRequestMethod(method); c.setConnectTimeout(10000); c.setReadTimeout(20000);
       for (Map.Entry<String, String> h : head.entrySet()) if (!h.getKey().equalsIgnoreCase("Accept-Encoding") && (body != null || !h.getKey().equalsIgnoreCase("Content-Type"))) c.setRequestProperty(h.getKey(), h.getValue());
       String k = cookies ? CookieManager.getInstance().getCookie(url) : null; if (k != null) c.setRequestProperty("Cookie", k);
       // httpbin's own dummy values, which are part of its address: the App's answer to a site that asks for a name and a password.

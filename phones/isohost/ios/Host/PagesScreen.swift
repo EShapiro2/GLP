@@ -13,7 +13,7 @@ final class Fetcher: NSObject, FetchSide, @unchecked Sendable {
     if let how = q["shim"] as? String, !how.isEmpty { shimmed(q, how, URL(string: url.replacingOccurrences(of: "grs://", with: "https://", options: .anchored))!, body, reply); return }
     if u.host() == "own.isohost.test" {
       let f = u.lastPathComponent as NSString; guard let b = Bundle.main.url(forResource: f.deletingPathExtension, withExtension: f.pathExtension), let d = try? Data(contentsOf: b) else { reply(json(["status": 404, "headers": [:]]), Data()); return }
-      let t = ["svg": "image/svg+xml", "js": "text/javascript", "css": "text/css", "png": "image/png", "json": "application/json"][f.pathExtension] ?? "text/html"; reply(json(["status": 200, "headers": ["Content-Type": t]]), d); return
+      let t = ["m3u8": "application/vnd.apple.mpegurl", "svg": "image/svg+xml", "js": "text/javascript", "css": "text/css", "png": "image/png", "json": "application/json"][f.pathExtension] ?? "text/html"; reply(json(["status": 200, "headers": ["Content-Type": t]]), d); return
     }
     var r = URLRequest(url: URL(string: url.replacingOccurrences(of: "grs://", with: "https://", options: .anchored))!, timeoutInterval: 20); r.httpMethod = q["method"] as? String; r.httpBody = body
     for (k, v) in q["headers"] as? [String: String] ?? [:] { r.setValue(v.replacingOccurrences(of: "grs://", with: "https://"), forHTTPHeaderField: k) }
@@ -64,8 +64,8 @@ struct PagesScreen: View {
   func run(_ p: PageSide) async {
     func text(_ n: String, _ e: String) -> Data { try! Data(contentsOf: Bundle.main.url(forResource: n, withExtension: e)!) }
     let pages = try! JSONSerialization.jsonObject(with: text("pages", "json")) as! [[String]], collect = String(decoding: text("collect", "js"), as: UTF8.self), shim = String(decoding: text("shim", "js"), as: UTF8.self)
-    let only = CommandLine.arguments.dropFirst(2).first // one page, where it is named
-    for q in pages where only == nil || only == q[0] { for mode in (["gaps", "ways", "reopen"].contains(q[0]) ? ["shut", "bare", "bare-meta", "connect", "shim", "policy", "meta", "wide"] : ["shim", "policy", "wide"]) {
+    let given = CommandLine.arguments.dropFirst(2).map { $0.split(separator: ",").map(String.init) }, only = given.first, modes = given.dropFirst().first // pages and modes, where they are named, with commas between
+    for q in pages where only == nil || only!.contains(q[0]) { for mode in (modes ?? (["gaps", "ways", "reopen"].contains(q[0]) ? ["shut", "bare", "bare-meta", "connect", "shim", "policy", "meta", "wide"] : ["shim", "policy", "wide"])) {
       now = "\(q[0]) \(mode)"; side.session = URLSession(configuration: .ephemeral); peak = 0; let c = usage().0
       let (d, picture) = await withCheckedContinuation { (k: CheckedContinuation<(Data, Data), Never>) in p.load(mode: mode, name: q[0], url: q[1], wait: Int(q[2])!, collect: collect, shim: shim) { k.resume(returning: ($0, $1)) } }
       var o = object(d); o["cpu"] = usage().0 - c; o["memory"] = peak

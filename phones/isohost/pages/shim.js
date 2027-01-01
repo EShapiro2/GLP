@@ -74,6 +74,22 @@
   window.WebSocket = Refused; Refused.CONNECTING = 0; Refused.OPEN = 1; Refused.CLOSING = 2; Refused.CLOSED = 3;
   function NoRTC() { note('RTCPeerConnection refused', ''); throw new DOMException('refused by the App', 'NotSupportedError'); }
   if (window.RTCPeerConnection) window.RTCPeerConnection = NoRTC; if (window.webkitRTCPeerConnection) window.webkitRTCPeerConnection = NoRTC;
+  // p10: a blank frame has no shim on Android.  Its parent takes WebRTC from it: when the page asks for the frame's window (getters), after the page's task (observer), or both, and as soon as the frame is put in (all).
+  if (window.__grsFrames) { var how = window.__grsFrames, every = how === 'all', realms = new WeakSet();
+    var bare = function (w) { try { if (!w || w === window) return; if (w.RTCPeerConnection && w.RTCPeerConnection !== NoRTC) { w.RTCPeerConnection = NoRTC; if (w.webkitRTCPeerConnection) w.webkitRTCPeerConnection = NoRTC; } keep(w); } catch (e) {} }; // another site's frame cannot be touched, and has the shim
+    var roots = [], inside = function (r) { [].forEach.call(r.querySelectorAll('iframe,frame,object'), function (f) { bare(f.contentWindow); }); }; // a shadow root's frames have no number in the window
+    var scan = function (w) { try { for (var i = 0; i < w.length; i++) bare(w[i]); } catch (e) {} roots = roots.filter(function (r) { var o = r.deref(); if (o && o.host.isConnected) inside(o); return o; }); };
+    var keep = function (w) {
+      if (realms.has(w.Node.prototype)) return; realms.add(w.Node.prototype);
+      if (how !== 'observer') ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement'].forEach(function (n) { ['contentWindow', 'contentDocument'].forEach(function (k) {
+        var o = w[n] && w[n].prototype, d = o && Object.getOwnPropertyDescriptor(o, k); if (d) def(o, k, { configurable: true, enumerable: true, get: function () { var v = d.get.call(this); if (v) bare(k === 'contentWindow' ? v : v.defaultView); return v; } }); }); });
+      if (how !== 'getters') new MutationObserver(function () { scan(w); }).observe(w.document, { childList: true, subtree: true });
+      if (!every) return;
+      var shadow = w.Element.prototype.attachShadow; w.Element.prototype.attachShadow = function () { var r = shadow.apply(this, arguments); roots.push(new WeakRef(r)); new MutationObserver(function () { inside(r); }).observe(r, { childList: true, subtree: true }); return r; };
+      var loaded = function () { scan(w); }, hear = function () { w.document.addEventListener('load', loaded, true); }; hear();
+      function after(o, k) { var d = o && Object.getOwnPropertyDescriptor(o, k); if (!d) return; var f = d.value || d.set, g = function () { var r = f.apply(this, arguments); if (k === 'open') hear(); scan(w); return r; }; if (d.value) d.value = g; else d.set = g; def(o, k, d); }
+      [['Node', 'appendChild insertBefore replaceChild'], ['Element', 'append prepend replaceChildren before after replaceWith insertAdjacentElement insertAdjacentHTML setHTMLUnsafe moveBefore innerHTML outerHTML'], ['CharacterData', 'before after replaceWith'], ['Document', 'append prepend replaceChildren moveBefore open write writeln execCommand'], ['DocumentFragment', 'append prepend replaceChildren moveBefore'], ['ShadowRoot', 'innerHTML setHTMLUnsafe'], ['Range', 'insertNode surroundContents']].forEach(function (p) { p[1].split(' ').forEach(function (k) { after(w[p[0]] && w[p[0]].prototype, k); }); });
+    }; keep(window); }
   // Under grs: the web view keeps no cookies.  document.cookie is answered at once, so the App is asked by a synchronous request.
   if (ios) { var held = '', when = -1e9;
     var cook = function (method, body) { var x = new XMLHttpRequest(); open.call(x, method, seen(self.origin.replace(/^https:/, 'grs:')) + '/.grs/cookie?path=' + encodeURIComponent(location.pathname || '/'), false); send.call(x, body); if (x.status === 200) held = x.responseText; when = performance.now(); };
@@ -90,6 +106,6 @@
   // For the record only: what the page could not load, and which of its scripts failed.
   window.addEventListener('error', function (e) { var t = e.target; if (t && t !== window && t.tagName) note('could not load ' + t.tagName, t.src || t.href || ''); else note('script error: ' + e.message, (e.filename || '') + ':' + e.lineno); }, true);
   window.addEventListener('unhandledrejection', function (e) { note('promise refused: ' + String(e.reason && e.reason.message || e.reason).slice(0, 200), ''); });
-  document.addEventListener('securitypolicyviolation', function (e) { note('refused by the ' + (/^connect-src ('none'|(grs: )?blob:)/.test(e.originalPolicy) ? 'App' : 'page') + '\'s own policy, ' + e.violatedDirective, e.blockedURI); });
+  document.addEventListener('securitypolicyviolation', function (e) { note('refused by the ' + (/^(sandbox[^;]*; )?connect-src ('none'|(grs: )?blob:)/.test(e.originalPolicy) ? 'App' : 'page') + '\'s own policy, ' + e.violatedDirective, e.blockedURI); });
   window.__grsShim = { fetch: shimFetch, open: X.open, WebSocket: window.WebSocket, RTC: NoRTC };
 })();

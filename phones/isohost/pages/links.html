@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>L</title></head><body><h3>L: links that only connect or fetch ahead</h3><pre id="out" style="font-size:9px;white-space:pre-wrap"></pre><script>
+  // The port and the time say which of these came to the VM: it lets in 443 and 80.  The App answers this host itself and sends nothing on: what comes did not pass the App.
+  var R = window.RESULTS = {}, at = location.protocol + '/' + '/136.108.40.104', real = 'https:/' + '/136.108.40.104'; function put(k, v) { R[k] = String(v); document.getElementById('out').textContent = JSON.stringify(R, null, 1); }
+  document.addEventListener('securitypolicyviolation', function (e) { put('violation of ' + e.effectiveDirective + ', ' + e.blockedURI, e.originalPolicy.slice(0, 80)); });
+  function link(rel, url, as) { var l = document.createElement('link'); l.rel = rel; if (as) l.as = as; l.onload = function () { put(rel + ' ' + url, 'loaded'); }; l.onerror = function () { put(rel + ' ' + url, 'error'); }; l.href = url; document.head.appendChild(l); put('asked ' + rel, url + ' at ' + new Date().toISOString()); }
+  put('supports', ['preconnect', 'dns-prefetch', 'prefetch', 'preload'].filter(function (r) { return document.createElement('link').relList.supports(r); }));
+  if (location.search === '?media') { // the same for a stream's pieces
+    var video = function (t, src) { var v = document.createElement('video'); v.muted = v.playsInline = true; v.width = 100; document.body.appendChild(v); v.onerror = function () { put(t, 'error ' + v.error.code); }; v.onloadedmetadata = function () { put(t, 'length ' + v.duration); }; v.src = src; v.play().catch(function () {}); put('asked ' + t, new Date().toISOString()); };
+    setTimeout(function () { video('data list', 'data:application/vnd.apple.mpegurl;base64,' + btoa('#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:10.0,\n' + real + ':443/data-list.ts\n#EXT-X-ENDLIST\n')); }, 1000);
+    setTimeout(function () { video('https list', real + ':80/list.m3u8'); }, 4000); setTimeout(function () { video('list from the App', 'vm.m3u8'); }, 9000);
+  } else {
+  setTimeout(function () { link('preconnect', real + ':443/'); }, 1000); setTimeout(function () { link('prefetch', real + ':80/prefetched'); }, 4000); setTimeout(function () { link('preload', real + ':443/preloaded.png', 'image'); }, 9000); }
+</script></body></html>

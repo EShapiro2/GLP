@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>V</title><style>video{width:30%}</style></head><body><h3>V: a stream</h3><div id="v"></div><pre id="out" style="font-size:9px;white-space:pre-wrap"></pre><script>
+  // The pieces carry the way's name in their address, so that the App's list shows which came to it.
+  var R = window.RESULTS = {}, s = 'ht' + 'tps:/' + '/', M = 'test-streams.mux.dev/x36xhzz/x36xhzz.m3u8'; function put(k, v) { if (k in R) return; R[k] = String(v).slice(0, 200); document.getElementById('out').textContent = JSON.stringify(R, null, 1); }
+  document.addEventListener('securitypolicyviolation', function (e) { put('violation of ' + e.effectiveDirective + ', ' + e.blockedURI.slice(0, 60), e.originalPolicy.slice(0, 80)); });
+  function video(t) { var v = document.createElement('video'), b = 0; v.muted = v.playsInline = true; v.disableRemotePlayback = true; document.getElementById('v').appendChild(v);
+    v.onloadedmetadata = function () { put(t + ' | length', v.duration.toFixed(0) + ' s, ' + v.videoWidth + ' by ' + v.videoHeight); }; v.onerror = function () { put(t + ' | error', v.error.code + ' ' + v.error.message); };
+    v.ontimeupdate = function () { if (!b && v.currentTime > 1) { b = 1; put(t + ' | played', 'past 1 s'); v.onseeked = function () { var c = v.currentTime; put(t + ' | sought', 'to ' + c.toFixed(1)); setTimeout(function () { put(t + ' | played on', v.currentTime > c); }, 4000); }; v.currentTime = 15; } }; return v; }
+  function native(t, src) { var v = video(t); v.src = src; v.play().catch(function (e) { put(t + ' | play', e); }); }
+  put('canPlayType', document.createElement('video').canPlayType('application/vnd.apple.mpegurl') || 'no'); put('MediaSource', !!(window.MediaSource || window.ManagedMediaSource));
+  native('native', location.protocol + '/' + '/' + M + '?via=native'); if (location.protocol !== 'https:') native('native-https', s + M + '?via=native-https');
+  native('app-list', 'list.m3u8'); // a list from the App, whose pieces have full addresses, as a site's own may
+  // A list that the page writes itself, whose pieces have real addresses.
+  fetch(s + M).then(function (r) { return r.text(); }).then(function (t) { var u = new URL(t.split('\n').filter(function (l) { return l && l[0] !== '#'; })[0], s + M).href; return fetch(u).then(function (r) { return r.text(); }).then(function (t) {
+    function list(via) { return t.split('\n').slice(0, 24).map(function (l) { return l && l[0] !== '#' ? new URL(l.trim(), u).href + '?via=' + via : l; }).join('\n') + '\n#EXT-X-ENDLIST\n'; }
+    put('list', list('x').split('\n').filter(function (l) { return /via=/.test(l); }).length + ' pieces');
+    native('data-list', 'data:application/vnd.apple.mpegurl;base64,' + btoa(list('data-list'))); native('blob-list', URL.createObjectURL(new Blob([list('blob-list')], { type: 'application/vnd.apple.mpegurl' }))); }); }).catch(function (e) { put('list', 'FAILED ' + e); });
+  var j = document.createElement('script'); j.src = location.protocol + '/' + '/cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'; j.onerror = function () { put('hls.js', 'did not load'); };
+  j.onload = function () { put('hls.js', Hls.version + ', supported ' + Hls.isSupported()); var v = video('hls.js'), h = new Hls(); h.on(Hls.Events.ERROR, function (_, d) { if (d.fatal) put('hls.js | fatal', d.type + ' ' + d.details); else put('hls.js | fault', d.details); }); h.loadSource(s + M + '?via=hls.js'); h.attachMedia(v); h.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function (e) { put('hls.js | play', e); }); }); }; document.head.appendChild(j);
+</script></body></html>

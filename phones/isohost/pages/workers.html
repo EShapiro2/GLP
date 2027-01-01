@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>W</title></head><body><h3>W: workers</h3><pre id="out" style="font-size:9px;white-space:pre-wrap"></pre><script src="probe.js"></script><script>
+(function () {
+  var R = window.RESULTS = {}, grs = location.protocol === 'grs:'; function put(k, v) { if (k in R) return; R[k] = String(v).slice(0, 300); document.getElementById('out').textContent = JSON.stringify(R, null, 1); }
+  document.addEventListener('securitypolicyviolation', function (e) { put('page | violation of ' + e.effectiveDirective + ', ' + e.blockedURI.slice(0, 60), e.originalPolicy.slice(0, 80)); });
+  function got(e) { put(e.data[0], e.data[1]); } function bad(t) { return function (e) { put(t, 'FAILED ' + (e.message || '')); }; }
+  function start(t, f) { try { f(); } catch (e) { put(t, 'THREW ' + e); } setTimeout(function () { if (!Object.keys(R).some(function (k) { return k.indexOf(t) === 0; })) put(t, 'silent'); }, 17000); }
+  function code(t, more) { return '(' + probe + ')(self, "' + t + '", ' + grs + ', function (k, v) { (self.port || self).postMessage([k, String(v)]); });' + (more || ''); }
+  function blob(s) { return URL.createObjectURL(new Blob([s], { type: 'text/javascript' })); }
+  start('address', function () { var k = new Worker('w.js?tag=address&nest=1'); k.onmessage = got; k.onerror = bad('address'); });
+  start('blob', function () { var k = new Worker(blob(code('blob', 'try { var n = new Worker(URL.createObjectURL(new Blob([' + JSON.stringify(code('nested-in-blob')) + '], { type: "text/javascript" }))); n.onmessage = function (e) { postMessage(e.data); }; n.onerror = function () { postMessage(["nested-in-blob", "FAILED"]); }; } catch (e) { postMessage(["nested-in-blob", "THREW " + e]); }'))); k.onmessage = got; k.onerror = bad('blob'); });
+  if (!window.SharedWorker) put('shared', 'SharedWorker is not there'); else {
+    start('shared-address', function () { var k = new SharedWorker('probe.js?tag=shared-address'); k.onerror = bad('shared-address'); k.port.onmessage = got; k.port.start(); });
+    start('shared-blob', function () { var k = new SharedWorker(blob('onconnect = function (e) { self.port = e.ports[0]; ' + code('shared-blob') + ' };')); k.onerror = bad('shared-blob'); k.port.onmessage = got; k.port.start(); }); }
+  if (!navigator.serviceWorker) put('service', 'navigator.serviceWorker is not there'); else start('service', function () {
+    navigator.serviceWorker.onmessage = got; navigator.serviceWorker.startMessages();
+    navigator.serviceWorker.register('w.js?tag=service').then(function () { return navigator.serviceWorker.ready; }).then(function (r) { put('service', 'registered'); r.active.postMessage('go');
+      setTimeout(function () { var i = new Image(); i.onload = function () { put('service | picture fetched by it', 'came'); }; i.onerror = function () { put('service | picture fetched by it', 'FAILED'); }; i.src = 'own.png?through-sw'; put('service | controls the page', !!navigator.serviceWorker.controller); }, 1500); }).catch(function (e) { put('service', 'FAILED ' + e); }); });
+})();
+</script></body></html>

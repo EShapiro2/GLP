@@ -2,12 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.grassroots.isohost" android:versionCode="1" android:versionName="1">
   <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="36"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <application android:label="IsoHost">
     <activity android:name=".Host" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
     <!-- p7: the App fetches every part of a page for its web view. -->
     <activity android:name=".Fetch" android:exported="true" android:configChanges="orientation|screenSize" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar"/>
+    <!-- p10: a VPN for this app alone, which gives every packet to nobody. -->
+    <service android:name=".Shut" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false"><intent-filter><action android:name="android.net.VpnService"/></intent-filter></service>
     <!-- A1 to A8: the process under test. -->
     <service android:name=".IsoService" android:isolatedProcess="true" android:process=":iso" android:exported="false"/>
     <!-- C2: the control, a second process under the app's own UID. -->
