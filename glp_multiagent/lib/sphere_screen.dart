@@ -1563,12 +1563,18 @@ class _ItemPage extends StatelessWidget {
                     ]
                         case final rows when rows.isNotEmpty) ...[
                       _heading(context, view.word(name)),
-                      for (final r in rows)
-                        _ItemRow(
-                            view: view,
-                            sphere: sphere,
-                            words: r,
-                            besides: item),
+                      if (agent && rows.every((r) => _isShort(r, own)))
+                        Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (final r in rows)
+                            _small(context, itemOf(view, r, item)!)
+                        ])
+                      else
+                        for (final r in rows)
+                          _ItemRow(
+                              view: view,
+                              sphere: sphere,
+                              words: r,
+                              besides: item),
                     ],
                   for (final g in _games(s))
                     Padding(
@@ -1616,6 +1622,54 @@ class _ItemPage extends StatelessWidget {
           );
         },
       ));
+
+  /// Whether [row] is no more than a person, or a thing of a short name, beside
+  /// the one of this page.  A name that the owner wrote is no thing.
+  bool _isShort(List<SphereWord> row, bool own) {
+    final values = [
+      for (final w in row)
+        if (w.value case final v?
+            when textOf(v) != view.me && _id(v) != _id(item))
+          v
+    ];
+    return values.length == 1 &&
+        row.every((w) => w.minute == null) &&
+        itemOf(view, row, item) != null &&
+        view.show(values.single).length <= 26 &&
+        (!own ||
+            view.isAgent(textOf(values.single)) ||
+            pageFor(view, sphere, values.single) != null);
+  }
+
+  /// A person or a thing that stands beside others of its list.
+  Widget _small(BuildContext context, GTerm of) {
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      constraints: const BoxConstraints(minHeight: 48),
+      decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: _rim),
+          borderRadius: BorderRadius.circular(14)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (view.isAgent(textOf(of))) ...[
+          _Avatar(view, of, size: 28),
+          const SizedBox(width: 8),
+        ],
+        Flexible(
+            child: _digits(view.show(of),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.w600))),
+      ]),
+    );
+    if (pageFor(view, sphere, of) == null) return chip;
+    return InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => _ItemPage(view: view, sphere: sphere, item: of))),
+        child: chip);
+  }
 
   /// What the person reads on the buttons [e], with the sign that tells them
   /// from others of their title.

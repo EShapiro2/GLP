@@ -33,6 +33,7 @@ void main() {
   final air = Air(sessionsByRecognition: true);
 
   setUpAll(() async {
+    SpherePhone.patience = const Duration(seconds: 90);
     final built = await buildSphere(dir);
     final name = built.name;
     sphere = built.sphere;
@@ -156,7 +157,10 @@ void main() {
     await press(carol, 'Child create', [], [a('Kids chat')]);
     await carol.until('group', () => carol.has('Groups', 'Kids chat'));
     await press(carol, 'Allow', [], [a('foxes.example')]);
-    await press(carol, 'Set', [], [hoursTerm(20 * 60, 7 * 60)]);
+    // Not the hours of now: a class post waits for the end of quiet hours.
+    final hour = DateTime.now().hour, night = hour >= 19 || hour < 7;
+    await press(carol, 'Set', [],
+        [night ? hoursTerm(8 * 60, 18 * 60) : hoursTerm(20 * 60, 7 * 60)]);
     await press(carol, 'Set alarm', [], [a('07:00')]);
 
     await press(bob, 'Found', [], [

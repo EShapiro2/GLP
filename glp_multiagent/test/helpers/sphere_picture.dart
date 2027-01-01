@@ -26,6 +26,7 @@ typedef Shot = ({
   List<String> steps
 });
 
+/// The file as the phone has it: the program tells the lines of the pages.
 final SphereFile childhood = SphereFile.parse(
     File('../programs/spheres/childhood/sphere.txt').readAsStringSync());
 

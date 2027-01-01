@@ -3,7 +3,6 @@
 // terms that they send, which are those that the program reads (organisation.glp,
 // quiet_hours.glp, `motion_term` of the compiled app).
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +13,7 @@ import 'package:glp_multiagent/sphere_screen.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 
 import 'fixture_term.dart';
+import 'helpers/sphere_file.dart';
 
 final _me = 'a' * 64, _will = 'b' * 64;
 String _hash(String s) => '${sha256.convert(utf8.encode(s))}';
@@ -36,11 +36,11 @@ Future<String> _sent(
   final sent = <String>[];
   final v = SphereView(
       me: _me,
-      sphere: SphereFile.parse(
-          File('../programs/spheres/childhood/sphere.txt').readAsStringSync()),
+      sphere: childhoodSphere,
       send: (act) async => sent.add(formatTerm(act)));
   v.handle(GStruct('screens', [
-    fixtureTerm("screen(yes, $store, [button(c, b, 'Propose', $shown, $fields)], "
+    fixtureTerm(
+        "screen(yes, $store, [button(c, b, 'Propose', $shown, $fields)], "
         "[], [], [], [], $_motions, [named('$_will', 'Will')], [], [], "
         "menus([], ['$_will'], ['${'c' * 64}']))")
   ]));
