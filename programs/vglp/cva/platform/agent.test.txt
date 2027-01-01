@@ -66,7 +66,19 @@ test_wish(S, S1?) :- vol_of(by_post(z, alice), I), test_read(person(request(I?))
 procedure test_unwish(State?, State).
 test_unwish(S, S1?) :- vol_of(by_post(z, alice), I), test_read(person(cancel(I?)), S?, S1).
 procedure test_cancels(State?, State).
-test_cancels(S, S1?) :- test_does(cancels(1, 0, by_post(z, alice)), S?, S1).
+test_cancels(S, S2?) :- test_does(cancels(1, 0, by_post(z, alice)), S?, S1), test_again(S1?, S2).
+%% The agent goal reads again what it kept, if it may.
+procedure test_again(State?, State).
+test_again(S, S2?) :- to_read_again(S?, S1, X), test_again_1(X?, S1?, S2).
+procedure test_again_1(Again?, State?, State).
+test_again_1(none, S, S?).
+test_again_1(again(I), S, S1?) :- test_read(I?, S?, S1).
+%% While the request of z is there, its person requests the act again, and then says yes to the request of alice, which alice cancels.  The request of the person stays: what z wills then, and what it wills in the other order of the two answers.
+exported procedure test_kept_request(Vols_s).
+test_kept_request([A?, B?]) :- test_own(z, T0), test_req(1, 1, 0, T0?, T1), copy(T1?, T2, T3), test_wish(T2?, U1), test_says(U1?, U2), test_gone(1, U2?, U3), test_cancels(U3?, U4), test_vols(U4?, A),
+    test_says(T3?, V1), test_wish(V1?, V2), test_gone(1, V2?, V3), test_cancels(V3?, V4), test_vols(V4?, B).
+procedure test_says(State?, State).
+test_says(S, S1?) :- test_read(approval(about(rq(alice, 1, by_post(z, alice)), 1), yes), S?, S1).
 Classes   ::= [] ; [Class | Classes].
 Classes_s ::= [] ; [Classes | Classes_s].
 %% What is put up of two attempts of acts that conflict: once both are in line, and once the first is aborted.

@@ -18,6 +18,7 @@ agent(In, Out?, Ms?, Sh?, S, turn([Q|Qs], An, U, T)) :- ground(S?) | me_of(S?, M
 agent(In, Out?, [merge([A?])|Ms?], Sh?, S, turn([], [A|An], U, T)) :- agent(In?, Out, Ms, Sh, S?, turn([], An?, U?, T?)).
 agent(In, Out?, [merge([own])|Ms?], Sh?, S, turn([], [], yes, T)) :- agent(In?, Out, Ms, Sh, S?, turn([], [], no, T?)).
 agent(In, Out?, Ms?, Sh?, S, turn([], [], no, one(O))) :- ground(S?), ground(O?) | dispatches(takes(O?), In?, Out, Ms, Sh, S?).
+agent(In, Out?, Ms?, Sh?, S, turn([], [], no, again(I))) :- ground(S?), ground(I?) | dispatches(I?, In?, Out, Ms, Sh, S?).
 agent([], [], [], [], _, turn([], [], no, none)).
 agent([person(R)|In], Out?, [merge(A?)|Ms?], Sh?, S, turn([], [], no, none)) :- ground(S?), ground(R?) | at_reading(S?, S1, Me), request(Me?, A), dispatches(person(R?), In?, Out, Ms, Sh, S1?).
 agent([approval(Q, B)|In], Out?, Ms?, Sh?, S, turn([], [], no, none)) :- ground(S?), ground(Q?), ground(B?) | at_reading(S?, S1, _), dispatches(approval(Q?, B?), In?, Out, Ms, Sh, S1?).
@@ -28,8 +29,8 @@ agent([own|In], Out?, Ms?, Sh?, S, turn([], [], no, none)) :- ground(S?) | at_re
 %% dispatches(Task, In, Out, Ms, Show, S): the task is an own act that the dispatch takes, or an input that the agent goal read.  Each clause calls the agent goal again, with the agent state and the turn that the helper goals compute.
 Task   ::= takes(Own) ; Input.
 procedure dispatches(Task?, Inputs?, Nets, Merged, Shows, State?).
-dispatches(takes(own(C, D)), In, Out?, Ms?, [took(Me?, D?)|Sh?], S) :- ground(D?), ground(S?) |
-    me_of(S?, Me, S1), counted(C?, S1?, S2), do(D?, S2?, S3, Out, Out1?), copy(S3?, S4, S8), late_willed(S?, S8?, Sh, Sh2?), turn_of([], S4?, S5, T), copy(S5?, S6, S7), shows_state(S6?, Sh2, Sh1?), agent(In?, Out1, Ms, Sh1, S7?, T?).
+dispatches(takes(own(C, D)), In, Out?, Ms?, [took(Me?, D?)|Sh?], S) :- ground(D?) |
+    me_of(S?, Me, S1), counted(C?, S1?, S2), do(D?, S2?, S4, Out, Out1?), turn_of([], S4?, S5, T), copy(S5?, S6, S7), shows_state(S6?, Sh, Sh1?), agent(In?, Out1, Ms, Sh1, S7?, T?).
 dispatches(person(R), In, Out?, Ms?, Sh?, S) :- ground(R?), ground(S?) | input(person(R?), S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).
 dispatches(approval(Q, B), In, Out?, Ms?, Sh?, S) :- ground(Q?), ground(B?), ground(S?) | input(approval(Q?, B?), S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).
 dispatches(net(M), In, Out?, Ms?, Sh?, S) :- ground(M?), ground(S?) | input(net(M?), S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).

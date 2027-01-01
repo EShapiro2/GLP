@@ -822,8 +822,13 @@ by_app(unseen(_, _), _, _, no).
 procedure screen_of(App?, Table?, Screen).
 screen_of(app(S, ph(Ne, Ks, _, _, Nm), _, Qs, sents(_, Ac, _)), T, Sc?) :- ground(S?) | vols_of(S?, Ws), vols_twice(Ws?, Ws1, Ws2), declines_of(S?, Ws1?, De), screen_with(S?, Ws2?, De?, Ne?, Ks?, Nm?, Qs?, Ac?, T?, Sc).
 procedure screen_with(State?, Vols?, Decs?, Agents?, Agents?, Nameds?, Askeds?, Had_acts?, Table?, Screen).
-screen_with(st(who(Me, Kd, U), St, _, _, _), Ws, De, Ne, Ks, Nm, Qs, Ac, table(Rs, Mn, Ph, Li), screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, As?, Ls?, menus(Ne?, Ag?, Ks?))) :- ground(Me?), ground(Kd?), ground(St?), ground(Mn?), ground(Ph?) |
-    agent_places(Pl), agents_in(St?, Pl?, Me?, Ag), offered(Rs?, Me?, Kd?, St?, Bs), all_rows(St?, Rs1), rows_twice([[Me?]|Rs1?], Kn, Kn1), open_words(Qs?, Me?, Kn?, Mn?, Os), with_person(Kd?, St?, St1), says_with(Me?, Kn1?, Mn?, Ph?, Li?, St1?, Ac?, As, Ls).
+screen_with(st(who(Me, Kd, U), St, _, _, _), Ws0, De, Ne, Ks, Nm, Qs, Ac, table(Rs, Mn, Ph, Li), screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, As?, Ls?, menus(Ne?, Ag?, Ks?))) :- ground(Me?), ground(Kd?), ground(St?), ground(Mn?), ground(Ph?) |
+    vols_twice(Ws0?, Ws, Ws1), unwilled(Qs?, Ws1?, Q1), agent_places(Pl), agents_in(St?, Pl?, Me?, Ag), offered(Rs?, Me?, Kd?, St?, Bs), all_rows(St?, Rs1), rows_twice([[Me?]|Rs1?], Kn, Kn1), open_words(Q1?, Me?, Kn?, Mn?, Os), with_person(Kd?, St?, St1), says_with(Me?, Kn1?, Mn?, Ph?, Li?, St1?, Ac?, As, Ls).
+%% A question on a request is on the screen while the person is not willing its volition.
+procedure unwilled(Askeds?, Vols?, Askeds).
+unwilled([], _, []).
+unwilled([about(rq(P, K, G), N)|Qs], Ws, Rs?) :- ground(G?), ground(Ws?) | vol_of(G?, I), in(I?, Ws?, A), opposite(A?, B), kept_q(B?, about(rq(P?, K?, G?), N?), R1?, Rs), unwilled(Qs?, Ws?, R1).
+unwilled([Q|Qs], Ws, [Q?|Rs?]) :- otherwise | unwilled(Qs?, Ws?, Rs).
 %% The persons who declined a request of the agent with one of the volitions, each once for a volition.
 procedure declines_of(State?, Vols?, Decs).
 declines_of(st(_, _, _, asks(_, _, Nt, _, _, _), _), Ws, De?) :- decs_in(Nt?, Ws?, De).
