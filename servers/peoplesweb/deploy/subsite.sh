@@ -11,6 +11,8 @@
 set -e
 NAME=$1
 [ -n "$NAME" ] || { echo "usage: subsite.sh <Name>" >&2; exit 2; }
+# The Childhood Sphere stays as the server has it, whatever is pushed to EShapiro2/Children, while Udi reviews its paper in Overleaf, which has the main branch (Udi, 2026-12-31 15:16 UTC).  Delete this line to follow the repository again.
+[ "$NAME" != Children ] || exit 0
 low=${2:-$(printf '%s' "$NAME" | tr 'A-Z' 'a-z')}
 OLD=$3
 up=$(printf '%s' "$NAME" | tr 'a-z' 'A-Z')

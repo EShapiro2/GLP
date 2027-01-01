@@ -67,6 +67,8 @@ SOURCES = {
     'GNA': {'repo': 'GLP-Networking-API', 'main': 'main.tex'},
     'GO': {'repo': 'GO-Grassroots-Organisations', 'main': 'main_characterisation_ArXiv.tex'},
 }
+# The commit that a paper's PDF is built from while Udi reviews its revision in Overleaf, which has the main branch (Udi, 2026-12-31 15:16 UTC).  Delete the entry to follow the main branch again.
+HOLD = {'CSSN': '47caa759b593f6a8b98c5b7c805330fd61ccaf2c'}
 # Papers built only when asked by name (tools/papers_sync.py, PAPERS_ONLY), not by the hourly sweep of the live site's papers: the Villagers paper, which deploy/villagers.sh builds for peoplesweb.org/villagers.
 ONLY_SOURCES = {'Villagers': {'repo': 'Villagers', 'main': 'main.tex'}, 'Children': {'repo': 'Children', 'main': 'main.tex'}}
 # Built from a copy with these replacements, the repository left as it is:
