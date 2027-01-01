@@ -31,8 +31,10 @@ Source p_1: p; knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) 
 Implication p_1: p_1  of p; t(Alice:Agent,Bob:Agent); voters Alice, Bob; recipients none.
 Source p_2: p; coin(Alice,Alice,Sum) <- person(Alice) guarded by Alice.
 Implication p_2: p_2  of p; t(Alice:Agent,Sum); voters Alice; recipients none.
+Types p_2: Sum, number.
 Source p_3: p; ~coin(Alice,Carol,Sum), coin(Bob,Carol,Sum) <- knows(Alice,Bob), knows(Bob,Alice), coin(Alice,Carol,Sum) guarded by Alice.
 Implication p_3: p_3  of p; t(Alice:Agent,Bob:Agent,Carol:Agent,Sum); voters Alice, Bob; recipients none.
+Types p_3: Sum, number.
 Possibly one p_3: Alice=Carol, Bob=Carol.
 Source p_4: p; ~coin(Alice,Bob,_) <- knows(Alice,Bob), knows(Bob,Alice), coin(Alice,Bob,_) guarded by Alice, Bob.
 Implication p_4: p_4  of p; t(Alice:Agent,Bob:Agent); voters Alice, Bob; recipients none.
@@ -40,6 +42,7 @@ Source p_5: p; of_contracts_asked(Bob,Alice) <- knows(Alice,Bob), knows(Bob,Alic
 Implication p_5: p_5  of p; t(Bob:Agent,Alice:Agent); voters Bob, Alice; recipients none.
 Source p_6: p; ~coin(Alice,Carol,Sum), coin(Bob,Carol,Sum), of_contracts_asked(Bob,Alice) <- knows(Alice,Bob), knows(Bob,Alice), coin(Alice,Carol,Sum), ~of_contracts_asked(Bob,Alice).
 Implication p_6: p_6  of p; t(Alice:Agent,Bob:Agent,Carol:Agent,Sum); voters Alice, Bob; recipients none.
+Types p_6: Sum, number.
 Possibly one p_6: Alice=Carol, Bob=Carol.
 Source p_0: p; undertake(Alice,p) <- person(Alice) guarded by Alice.
 Implication p_0: p_0  of p; t(Alice:Agent); voters Alice; recipients none.
