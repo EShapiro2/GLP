@@ -8,7 +8,7 @@
 %% Reads has for each computable and each derived predicate the primitive predicates that it reads, as reads_of/2 of algorithms.glp.txt, and Acts the names of the acts, the fifth line of a term (term.sh).
 WVar    ::= v(Constant, Constant).
 WVars   ::= [] ; [WVar | WVars].
-WFrom   ::= from(Constant, Integer).
+WFrom   ::= from(Constant, Integer) ; cites(Constant, Integer) ; at(Constant).
 WFroms  ::= [] ; [WFrom | WFroms].
 WAct    ::= act(Integer, Constant, Constant, WVars, WFroms).
 WActs   ::= [] ; [WAct | WActs].
