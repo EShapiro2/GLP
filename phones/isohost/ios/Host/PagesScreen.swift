@@ -10,6 +10,7 @@ final class Fetcher: NSObject, FetchSide, @unchecked Sendable {
   func tapped(_ t: String) { say("S4 tap over the channel of \(label): \(t)") }
   func fetch(_ request: Data, body: Data?, reply: @escaping (Data, Data) -> Void) {
     nonisolated(unsafe) let reply = reply; let q = object(request), url = q["url"] as! String, rewrite = q["rewrite"] as! Bool, u = URL(string: url)!
+    if let how = q["shim"] as? String, !how.isEmpty { shimmed(q, how, URL(string: url.replacingOccurrences(of: "grs://", with: "https://", options: .anchored))!, body, reply); return }
     if u.host() == "own.isohost.test" {
       let f = u.lastPathComponent as NSString; guard let b = Bundle.main.url(forResource: f.deletingPathExtension, withExtension: f.pathExtension), let d = try? Data(contentsOf: b) else { reply(json(["status": 404, "headers": [:]]), Data()); return }
       let t = ["js": "text/javascript", "css": "text/css", "png": "image/png", "json": "application/json"][f.pathExtension] ?? "text/html"; reply(json(["status": 200, "headers": ["Content-Type": t]]), d); return
@@ -62,11 +63,11 @@ struct PagesScreen: View {
   }
   func run(_ p: PageSide) async {
     func text(_ n: String, _ e: String) -> Data { try! Data(contentsOf: Bundle.main.url(forResource: n, withExtension: e)!) }
-    let pages = try! JSONSerialization.jsonObject(with: text("pages", "json")) as! [[String]], collect = String(decoding: text("collect", "js"), as: UTF8.self)
+    let pages = try! JSONSerialization.jsonObject(with: text("pages", "json")) as! [[String]], collect = String(decoding: text("collect", "js"), as: UTF8.self), shim = String(decoding: text("shim", "js"), as: UTF8.self)
     let only = CommandLine.arguments.dropFirst(2).first // one page, where it is named
-    for q in pages where only == nil || only == q[0] { for mode in ["direct", "shut", "rewrite"] + (q[0] == "own" ? ["shut-ws"] : []) {
+    for q in pages where only == nil || only == q[0] { for mode in ["direct", "shut", "rewrite", "shim"] + (q[0] == "own" ? ["shut-ws"] : []) + (["wikipedia", "news", "app"].contains(q[0]) ? ["shim-src"] : []) {
       now = "\(q[0]) \(mode)"; side.session = URLSession(configuration: .ephemeral); peak = 0; let c = usage().0
-      let (d, picture) = await withCheckedContinuation { (k: CheckedContinuation<(Data, Data), Never>) in p.load(mode: mode, name: q[0], url: q[1], collect: collect) { k.resume(returning: ($0, $1)) } }
+      let (d, picture) = await withCheckedContinuation { (k: CheckedContinuation<(Data, Data), Never>) in p.load(mode: mode, name: q[0], url: q[1], wait: Int(q[2])!, collect: collect, shim: shim) { k.resume(returning: ($0, $1)) } }
       var o = object(d); o["cpu"] = usage().0 - c; o["memory"] = peak
       try! json(o).write(to: .documentsDirectory.appending(path: "\(q[0])-\(mode).json")); try! picture.write(to: .documentsDirectory.appending(path: "\(q[0])-\(mode).jpg")); Model.it.add("\(q[0]) \(mode) done")
     } }

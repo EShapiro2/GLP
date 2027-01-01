@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>G1</title>
+<script>var RESULTS = {}; function state(w) { var s = w.__grsShim; return s ? 'fetch is the shim\'s: ' + (w.fetch === s.fetch) + ', open: ' + (w.XMLHttpRequest.prototype.open === s.open) + ', WebSocket: ' + (w.WebSocket === s.WebSocket) + ', RTC: ' + (w.RTCPeerConnection === s.RTC) : 'no shim'; }
+RESULTS['G1 first inline script'] = state(window); window.onmessage = function (e) { RESULTS['G1 ' + e.data[0]] = e.data[1]; };</script></head>
+<body><h3>G1: does the shim run first?</h3><script>
+  var a = document.createElement('iframe'); document.body.appendChild(a); RESULTS['G1 about:blank iframe, at once'] = state(a.contentWindow); setTimeout(function () { RESULTS['G1 about:blank iframe, after 1 s'] = state(a.contentWindow); }, 1000);
+  var s = document.createElement('iframe'); s.srcdoc = '<script>parent.postMessage(["first inline script of a srcdoc iframe", parent.state(window)], "*")<\/script>'; document.body.appendChild(s);
+</script><iframe src="frame.html"></iframe></body></html>

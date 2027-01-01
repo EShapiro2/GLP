@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>G8 video</title></head><body><h3>G8: video</h3><video id="v" muted playsinline controls width="320"></video><pre id="out"></pre><script>
+  var R = window.RESULTS = {}, v = document.getElementById('v'), began = 0; function put(k, x) { if (k in R) return; R[k] = String(x); document.getElementById('out').textContent = JSON.stringify(R, null, 1); }
+  v.onloadedmetadata = function () { put('length', v.duration + ' s, ' + v.videoWidth + ' by ' + v.videoHeight); }; v.onerror = function () { put('error', v.error.code + ' ' + v.error.message); };
+  v.ontimeupdate = function () { if (!began && v.currentTime > 1) { began = 1; put('played', 'past 1 s'); v.onseeked = function () { put('sought', 'to ' + v.currentTime.toFixed(1)); var t = v.currentTime; setTimeout(function () { put('played on after the seek', v.currentTime > t); }, 700); }; v.currentTime = 3; } };
+  v.src = location.protocol.replace('http:', 'https:') + '/' + '/interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'; v.play().catch(function (e) { put('play refused', e); });
+</script></body></html>

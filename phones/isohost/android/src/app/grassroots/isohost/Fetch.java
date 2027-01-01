@@ -13,11 +13,12 @@ import java.net.*;
 import java.util.*;
 import org.json.*;
 
-/** p7: loads each page directly, and then with the web view's own network shut and the App answering its requests. */
+/** p7: loads each page directly, and then with the web view's own network shut and the App answering its requests.  p8: and with pages/shim.js in every frame as well. */
 public class Fetch extends Activity {
+  static final String[] MODES = {"direct", "shut", "shim"};
   static final String OWN = "own.isohost.test";
   final Handler main = new Handler(Looper.getMainLooper());
-  JSONArray pages; int at = -1, finished; boolean shut, collected; String mode, name; WebView web; File dir; long began, cpu, peak;
+  JSONArray pages; int at = -1, finished; boolean shut, collected; Shim shim; int wait; String only, mode, name; WebView web; File dir; long began, cpu, peak;
   final List<JSONArray> served = Collections.synchronizedList(new ArrayList<>()), failed = Collections.synchronizedList(new ArrayList<>());
 
   void log(String s) { Log.i("ISOFETCH", s); }
@@ -27,15 +28,18 @@ public class Fetch extends Activity {
     super.onCreate(b); getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); dir = getExternalFilesDir(null);
     WebView.setWebContentsDebuggingEnabled(true);
     log("pid " + Process.myPid() + " " + Build.MODEL + " Android " + Build.VERSION.RELEASE + " WebView " + WebView.getCurrentWebViewPackage().versionName);
+    only = getIntent().getStringExtra("only"); // one page, where it is named
+    try { log("features " + Arrays.toString(Shim.factory().getSupportedFeatures())); } catch (Exception e) { log("no support library in this WebView: " + e); }
     try { pages = new JSONArray(asset("pages.json")); } catch (Exception e) { throw new RuntimeException(e); }
     sample(); next();
   }
   void sample() { peak = Math.max(peak, Debug.getPss()); main.postDelayed(this::sample, 500); }
 
   void next() {
-    at++; if (at >= 2 * pages.length()) { log("ALL DONE"); return; }
-    shut = at % 2 == 1; mode = shut ? "shut" : "direct"; String url;
-    try { name = pages.getJSONArray(at / 2).getString(0); url = pages.getJSONArray(at / 2).getString(1); } catch (JSONException e) { throw new RuntimeException(e); }
+    at++; if (at >= 3 * pages.length()) { log("ALL DONE"); return; }
+    mode = MODES[at % 3]; shut = at % 3 > 0; shim = null; String url;
+    try { name = pages.getJSONArray(at / 3).getString(0); url = pages.getJSONArray(at / 3).getString(1); wait = 1000 * Integer.parseInt(pages.getJSONArray(at / 3).getString(2)); } catch (JSONException e) { throw new RuntimeException(e); }
+    if (only != null && !only.equals(name)) { next(); return; }
     if (web != null) web.destroy();
     served.clear(); failed.clear(); finished = 0; collected = false;
     CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData();
@@ -43,13 +47,18 @@ public class Fetch extends Activity {
     WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setBlockNetworkLoads(shut); s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true);
     ServiceWorkerController c = ServiceWorkerController.getInstance(); c.getServiceWorkerWebSettings().setBlockNetworkLoads(shut);
     c.setServiceWorkerClient(new ServiceWorkerClient() { @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return answer(r, " (service worker)"); } });
-    final WebView mine = web; final boolean form = name.equals("form");
+    final WebView mine = web; final boolean form = name.equals("form"), click = name.equals("click");
+    if (mode.equals("shim")) try { shim = new Shim(this, asset("shim.js"), served); shim.into(web); } catch (Exception e) { log("no shim: " + e); throw new RuntimeException(e); }
+    web.setDownloadListener((u, agent, put, mime, length) -> { failed.add(new JSONArray(Arrays.asList(u, "offered as a download: " + put + ", " + length + " bytes"))); main.postDelayed(() -> collect(mine), 2000); });
+    if (name.equals("download")) main.postDelayed(() -> collect(mine), 9000);
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return v == web ? answer(r, "") : null; }
+      @Override public void onReceivedHttpAuthRequest(WebView v, HttpAuthHandler h, String host, String realm) { failed.add(new JSONArray(Arrays.asList(host, "asked for a name and a password"))); if (host.equals("httpbin.org")) h.proceed("user", "passwd"); else h.cancel(); }
       @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { failed.add(new JSONArray(Arrays.asList("" + r.getUrl(), e.getErrorCode() + " " + e.getDescription()))); }
       @Override public void onPageFinished(WebView v, String u) { if (v != web) return; finished++;
         if (form && finished == 1) { v.evaluateJavascript("document.querySelector('[name=custname]').value='dummy name';document.querySelector('[name=comments]').value='dummy comment';document.querySelector('form').submit();", null); return; }
-        main.postDelayed(() -> collect(mine), name.equals("own") ? 9000 : 5000); }
+        if (click && finished == 1) { v.evaluateJavascript("document.querySelector('[name=custname]').value='dummy name';document.querySelector('form button').click();", null); return; }
+        main.postDelayed(() -> collect(mine), wait); }
     });
     began = SystemClock.elapsedRealtime(); cpu = Process.getElapsedCpuTime(); peak = 0; web.loadUrl(url); main.postDelayed(() -> collect(mine), 35000);
   }
@@ -58,6 +67,7 @@ public class Fetch extends Activity {
   WebResourceResponse answer(WebResourceRequest r, String from) {
     String url = "" + r.getUrl(), host = r.getUrl().getHost(); long t = SystemClock.elapsedRealtime(); boolean own = OWN.equals(host);
     if (!own && (!shut || !url.startsWith("http"))) { served.add(new JSONArray(Arrays.asList(url, r.getMethod() + from, "left to the web view", 0, 0))); return null; }
+    if (shim != null) return shim.answer(r, from);
     try {
       if (own) { String f = r.getUrl().getLastPathSegment(); byte[] b = getAssets().open(f).readAllBytes(); served.add(new JSONArray(Arrays.asList(url, r.getMethod() + from, 200, b.length, 0)));
         return new WebResourceResponse(f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".png") ? "image/png" : f.endsWith(".json") ? "application/json" : "text/html", "utf-8", new ByteArrayInputStream(b)); }
@@ -79,7 +89,7 @@ public class Fetch extends Activity {
     if (w != web || collected) return; collected = true; long took = SystemClock.elapsedRealtime() - began, used = Process.getElapsedCpuTime() - cpu, pss = peak; String id = name + "-" + mode;
     try { w.evaluateJavascript(asset("collect.js"), v -> {
       try {
-        JSONObject o = new JSONObject((String) new JSONTokener(v).nextValue()); o.put("page", name); o.put("mode", mode); o.put("finished", finished); o.put("took", took); o.put("cpu", used); o.put("pss", pss);
+        JSONObject o = new JSONObject((String) new JSONTokener(v).nextValue()); o.put("page", name); o.put("mode", mode); o.put("finished", finished); o.put("took", took); o.put("cpu", used); o.put("pss", pss); if (shim != null) o.put("notes", new JSONArray(shim.notes));
         synchronized (served) { o.put("served", new JSONArray(served)); } synchronized (failed) { o.put("failed", new JSONArray(failed)); }
         try (FileWriter f = new FileWriter(new File(dir, id + ".json"))) { f.write(o.toString()); }
       } catch (Exception e) { log(id + " collect failed: " + e + " " + v); }
