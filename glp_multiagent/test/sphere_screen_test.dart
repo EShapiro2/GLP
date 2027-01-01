@@ -107,7 +107,7 @@ void main() {
     v.handle(GStruct('screens', [
       fixtureTerm("screen(yes, [], [button('$c', 1, 'Open place', [], [], ''), "
           "button('$c', 2, 'Acquaint', [], [fld(bob, met, person)], '')], "
-          "[], [], [], [], [], [], [], "
+          "[], [], [], [], [], [], "
           "[listed('$c', 'Contacts', [[shown(bob)]])])")
     ]));
     await _pump(t, v);
@@ -215,7 +215,7 @@ void main() {
     expect(find.text('Alice asks that you and dave befriend.'), findsOneWidget);
     await t.tap(find.text('yes'));
     await t.pumpAndSettle();
-    expect(sent.single, matches(r'^answers\(attempt\(.*\), yes\)$'));
+    expect(sent.single, matches(r'^answers\(about\(.*\), yes\)$'));
   });
 
   testWidgets('the holder of a new phone chooses a person who is near',
@@ -378,7 +378,7 @@ void main() {
       () {
     final (v, _) = _view('alice', 2);
     v.handle(GStruct('screens', [
-      fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
+      fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], "
           "[listed('Whereabouts', 'Where she is', [[word('It is at '), "
           "shown(place(575195, 0, 0, 0)), word(' since '), "
           "minute(29978733), word(', of '), day(20818)]])])")
@@ -396,7 +396,7 @@ void main() {
     final (v, _) = _view('alice', 2);
     v.handle(fixtureTerm("names([named('key of carol', 'Carol')])"));
     v.handle(GStruct('screens', [
-      fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
+      fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], "
           "[listed('Quiet', 'Quiet', [[word('Quiet from '), of_day(1230), "
           "word(' with '), agents(['key of carol', "
           "'${hashOfKey('alice')}'])]])])")
@@ -415,7 +415,7 @@ void main() {
     expect(at(0, 0), '🧭', reason: 'the phone has no place yet');
     v.handle(GStruct('screens', [
       fixtureTerm("screen(yes, [rel(is_at, [[place(h, 32000000, 34800000, "
-          "100), 5]])], [], [], [], [], [], [], [], [], [])")
+          "100), 5]])], [], [], [], [], [], [], [], [])")
     ]));
     expect(at(32000000, 34800000), '🧭 here');
     expect(at(32000300, 34800000), '🧭 here');
@@ -433,7 +433,7 @@ void main() {
       fixtureTerm("screen(yes, [rel(friend, [[bob]])], "
           "[button('$b', 1, 'Unfriend', [named('Bob', bob)], [], 'Friends'), "
           "button('$b', 2, 'Block', [named('Bob', bob)], [], 'Safety')], "
-          "[], [], [], [], [], [], [], "
+          "[], [], [], [], [], [], "
           "[listed('$b', 'Friends', [[shown(bob)]])])")
     ]));
     expect(
@@ -463,7 +463,7 @@ void main() {
         "[], '')";
     v.handle(GStruct('screens', [
       fixtureTerm("screen(yes, [], [${button(1, 'carol')}, "
-          "${button(2, 'dave')}], [], [], [], [], [], [], [], "
+          "${button(2, 'dave')}], [], [], [], [], [], [], "
           "[listed('$c', 'I agreed to a guardian', [[word('Agree to guardian '), "
           "shown(alice), shown(bob), shown(carol)]])])")
     ]));
@@ -478,7 +478,7 @@ void main() {
         fixtureTerm("screen(yes, [], ["
             "button('$c', 1, 'Propose', [], [fld(act, value, motion)], ''), "
             "button('$c', 2, 'Vote', [], [fld(act, value, motion)], '')], "
-            "[], [], [], [], $standing, [], [], [])")
+            "[], [], [], $standing, [], [], [])")
       ]));
       return [for (final b in v.screen!.buttons) b.title];
     }
@@ -493,7 +493,7 @@ void main() {
     final (v, _) = _view('alice', 2);
     String row(String words, [String item = 'alice']) {
       v.handle(GStruct('screens', [
-        fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
+        fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], "
             "[listed('c', 'l', [[$words]])])")
       ]));
       return rowText(v, v.screen!.lists.single.rows.single, GAtom(item));
@@ -541,7 +541,7 @@ void main() {
               "[fld(child, typed, text)], ''), "
               "button('$c', digital_childhood_9, 'Message', "
               "[named(to, wendy)], [fld(text, typed, message)], '')], "
-              "[], [], [], [], [], [], [], ["
+              "[], [], [], [], [], [], ["
               "listed('$c', 'Wards', [[shown(wendy), word(' is a ward of '), "
               "shown(alice), word(' '), minute(60)]]), "
               "listed('$c', 'I sent', [[word('Message '), shown('Third.'), "
@@ -601,7 +601,7 @@ void main() {
             "on('Children', ['Wards'], []), "
             "one(['Wards'], ['Friends of my child', 'Sites of my child'], [])])"))
         ..handle(GStruct('screens', [
-          fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], ["
+          fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], ["
               "listed('$c', 'Wards', [[shown(wendy), word(' is a ward of '), "
               "shown(alice), word(' '), minute(60)]]), "
               "listed('$c', 'Friends of my child', [[shown(alice), "

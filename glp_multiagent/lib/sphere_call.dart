@@ -155,9 +155,9 @@ class SphereCalls extends ChangeNotifier {
 
   static String _plain(String t) => t.replaceAll('_', ' ').toLowerCase();
 
-  /// The key of the agent who asks [q]: `attempt(e(P, K, A), G)`, P the agent.
+  /// The key of the agent who asks [q]: `about(rq(P, K, G), N)`, P the agent.
   static GTerm? callerOf(SphereQuestion q) => switch (q.asked) {
-        GStruct(functor: 'attempt', args: [GStruct(args: [final p, ...]), ...]) =>
+        GStruct(functor: 'about', args: [GStruct(args: [final p, ...]), ...]) =>
           p,
         _ => null,
       };

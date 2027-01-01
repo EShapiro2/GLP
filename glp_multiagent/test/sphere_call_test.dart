@@ -20,8 +20,8 @@ final _alice = 'a' * 64, _bob = 'b' * 64, _eve = 'e' * 64;
 final _sphere = SphereFile.parse('Name: Childhood\nPages: Friends 🤝\n'
     'Ring: Call, Guardian call\nIn call: In a call\nOn In a call: End call\n');
 
-String _attempt(String from, String act) =>
-    "attempt(e('$from', 3, 4), $act('$from', '$_bob'))";
+String _about(String from, String act) =>
+    "about(rq('$from', 3, $act('$from', '$_bob')), 1)";
 
 GTerm _screen(String me, {String? asks, String act = 'call', String? with_,
         bool ends = false}) =>
@@ -29,7 +29,7 @@ GTerm _screen(String me, {String? asks, String act = 'call', String? with_,
       fixtureTerm("screen(yes, [], [${with_ == null ? '' : "button('Calls', "
               "'End call', 'End call', [named('Bob', '$with_')], [])"}], "
           "[${ends ? "vol('end_call', ['$me', '$with_'], 1)" : ''}], "
-          "[], [], [${asks == null ? '' : "open_q(${_attempt(asks, act)}, "
+          "[], [${asks == null ? '' : "open_q(${_about(asks, act)}, "
               "'$act', [shown('$asks'), word(' is calling you.')])"}], [], "
           "[named('$_alice', 'Alice'), named('$_bob', 'Bob')], [], "
           "[listed('Calls', 'In a call', [${with_ == null ? '' : "[shown('$me'), "

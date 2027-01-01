@@ -214,7 +214,7 @@ class SphereScreenTerm {
 
   /// The volitions that wait, each as the program wrote it.
   final List<GTerm> waiting;
-  final List<GTerm> declined, refused;
+  final List<GTerm> declined;
   final List<SphereQuestion> questions;
 
   /// The motions that a field may take, and those that the state has.
@@ -239,7 +239,6 @@ class SphereScreenTerm {
     this.buttons = const [],
     this.waiting = const [],
     this.declined = const [],
-    this.refused = const [],
     this.questions = const [],
     this.motions = const [],
     this.standing = const [],
@@ -254,7 +253,7 @@ class SphereScreenTerm {
   /// one the program adds stops nothing.
   factory SphereScreenTerm.of(GStruct s) {
     GTerm at(int i) => i < s.args.length ? s.args[i] : const GList([]);
-    final menus = switch (at(11)) {
+    final menus = switch (at(10)) {
       GStruct(functor: 'menus', args: final a) => [
           for (final m in a) [for (final k in _items(m)) textOf(k)]
         ],
@@ -262,7 +261,7 @@ class SphereScreenTerm {
     };
     List<String> menu(int i) => i < menus.length ? menus[i] : const [];
     final motions = [
-      for (final m in _items(at(7)))
+      for (final m in _items(at(6)))
         if (m
             case GStruct(
               functor: 'motion',
@@ -338,9 +337,8 @@ class SphereScreenTerm {
       ],
       waiting: _items(at(3)),
       declined: _items(at(4)),
-      refused: _items(at(5)),
       questions: [
-        for (final q in _items(at(6)))
+        for (final q in _items(at(5)))
           if (q
               case GStruct(
                 functor: 'open_q',
@@ -351,12 +349,12 @@ class SphereScreenTerm {
       motions: motions,
       standing: [...standing.values],
       names: {
-        for (final n in _items(at(8)))
+        for (final n in _items(at(7)))
           if (n case GStruct(functor: 'named', args: [final k, final v]))
             textOf(k): textOf(v),
       },
       lists: [
-        for (final l in _items(at(10)))
+        for (final l in _items(at(9)))
           if (l
               case GStruct(
                 functor: 'listed',
@@ -1025,7 +1023,6 @@ class SphereFile {
     'here': 'here',
     'help waits': 'It waits until the phone of ... is on.',
     'said no': '... said no.',
-    'not now': 'It can not be done with ... now.',
   };
 
   /// The lists and the buttons of the page of the phone's own agent.

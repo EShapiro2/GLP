@@ -794,31 +794,16 @@ String volText(SphereView view, GTerm vol) {
   ].join(': ');
 }
 
-/// What the others answered to a volition that waits, in plain words: a decline
-/// is of a person who said no, and a refusal is of an agent on whose phone the
-/// act can not be taken now, as one with a guardian that is not theirs.
-/// `declined(V, Act, Attempt, X)` names the volition, and `refused(Act, Attempt,
-/// X)` only its act.
+/// The persons who said no to a volition that waits, in plain words:
+/// `declined(V, X)` has the volition and the person.
 List<String> answersTo(SphereView view, GTerm vol) {
   final s = view.screen;
   if (s == null || vol is! GStruct || vol.args.length < 2) return const [];
-  final agents = {for (final a in _agentsOf(vol)) textOf(a)};
   return {
     for (final d in s.declined)
-      if (d case GStruct(functor: 'declined', args: [final v, _, _, final x])
+      if (d case GStruct(functor: 'declined', args: [final v, final x])
           when formatTerm(v) == formatTerm(vol))
         view.word('said no').replaceFirst('...', view.show(x)),
-    for (final d in s.refused)
-      if (d
-          case GStruct(
-            functor: 'refused',
-            args: [GStruct(:final functor, :final args), _, final x]
-          )
-          when functor == textOf(vol.args.first) &&
-              // A refusal of the owner's own phone is no answer of another.
-              textOf(x) != view.me &&
-              agents.difference({for (final a in args) textOf(a)}).isEmpty)
-        view.word('not now').replaceFirst('...', view.show(x)),
   }.toList();
 }
 

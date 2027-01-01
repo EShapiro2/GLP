@@ -280,9 +280,7 @@ void main() {
     args[3] = fixtureTerm("[vol(befriend, ['$alice', '$bob'], []), "
         "vol(acquaint, ['$alice', '$carol', '$dave'], [])]");
     args[4] = fixtureTerm("[declined(vol(befriend, ['$alice', '$bob'], []), "
-        "befriend('$bob', '$alice'), e('$alice', 1, 1), '$bob')]");
-    args[5] = fixtureTerm("[refused(acquaint('$carol', '$dave', '$alice'), "
-        "e('$alice', 2, 1), '$dave')]");
+        "'$bob')]");
     v.handle(GStruct(s.functor, [GStruct(one.functor, args), ...rest]));
     t.view.physicalSize = const Size(780, 1660);
     t.view.devicePixelRatio = 2;
@@ -290,13 +288,11 @@ void main() {
     await t
         .pumpWidget(MaterialApp(home: SphereSurface(view: v, sphere: _sphere)));
     expect(find.text('Bob said no.'), findsOneWidget);
-    expect(find.text('It can not be done with Dave now.'), findsOneWidget);
     await t.tap(find.text('Carol').last);
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
     expect(find.text('Bob said no.'), findsNothing);
-    expect(find.text('It can not be done with Dave now.'), findsOneWidget);
     expect(find.text('cancel'), findsOneWidget);
   });
 

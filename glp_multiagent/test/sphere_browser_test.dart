@@ -26,7 +26,7 @@ GTerm _screen() => GStruct('screens', [
         const GAtom('yes'),
         const GList([]),
         GList([_button('Allow', 'site'), _button('Report', 'text')]),
-        for (var i = 3; i < 10; i++) const GList([]),
+        for (var i = 3; i < 9; i++) const GList([]),
         GList([
           GStruct('listed', [
             const GAtom('c'),

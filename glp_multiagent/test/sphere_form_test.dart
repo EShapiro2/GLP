@@ -41,7 +41,7 @@ Future<String> _sent(
   v.handle(GStruct('screens', [
     fixtureTerm(
         "screen(yes, $store, [button(c, b, 'Propose', $shown, $fields)], "
-        "[], [], [], [], $_motions, [named('$_will', 'Will')], [], [], "
+        "[], [], [], $_motions, [named('$_will', 'Will')], [], [], "
         "menus([], ['$_will'], ['${'c' * 64}']))")
   ]));
   t.view.physicalSize = const Size(412, 915);
