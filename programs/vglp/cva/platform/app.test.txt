@@ -56,6 +56,8 @@ actor(Tl, Ss, M, Os, [of(Q, St)|Ls], Xs?) :- other_now(Os?, Q?, St?, O1), goes_o
 actor(Tl, Ss, tapped(S), Os, [own(no_value(N, X))|Ls], Xs?) :- ground(Os?) | term_to_string(no_value(N?, X?), T), send_to_user([T?]), goes(Ss?, last(S?), Os?, S0, M1, Xs, X1?), steps_twice(S0?, S1, S2), tells(Tl?, S1?, T1), actor(T1?, S2?, M1?, Os?, Ls?, X1).
 actor(Tl, Ss, M, Os, [own(no_value(N, X))|Ls], Xs?) :- otherwise | term_to_string(no_value(N?, X?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(name_taken(N))|Ls], Xs?) :- term_to_string(name_taken(N?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
+actor(Tl, Ss, M, Os, [own(page_lines([P|Ps]))|Ls], Xs?) :- term_to_string(page_lines([P?|Ps?]), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
+actor(Tl, Ss, M, Os, [own(starts(K, N))|Ls], Xs?) :- term_to_string(starts(K?, N?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(names(Ks))|Ls], Xs?) :- term_to_string(names(Ks?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(card(N))|Ls], Xs?) :- term_to_string(card(N?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
 actor(Tl, Ss, M, Os, [own(web_pages(Vs))|Ls], Xs?) :- term_to_string(web_pages(Vs?), T), send_to_user([T?]), actor(Tl?, Ss?, M?, Os?, Ls?, Xs).
@@ -254,10 +256,13 @@ procedure as_many(Fields?, Values?, YesNo).
 as_many([], [], yes).
 as_many([_|Fs], [_|Vs], A?) :- as_many(Fs?, Vs?, A).
 as_many(_, _, no) :- otherwise | true.
+%% A step names a button by its title, and one of several acts of one name by the act with its contract before it, as 'Children:1 Create'.
+procedure titled(Constant?, Constant?, Constant?, YesNo).
+titled(T, _, U, yes) :- T? =?= U? | true.
+titled(T, N, U, A?) :- T? =?\= U? | act_named(U?, N?, A).
 procedure button_with(Buttons?, Constant?, Values?, Values?, Press).
 button_with([], _, _, _, no_button).
-button_with([button(_, N, T, Nv, Fd, _)|Bs], U, Sh, Fs, P?) :- T? =?= U?, ground(Sh?), ground(Fs?) | values_named(Nv?, V0), ground_twice(V0?, Vs, V1), shows_each(Sh?, V1?, A0), as_many(Fd?, Fs?, A1), both(A0?, A1?, A), button_with_1(A?, N?, Vs?, Bs?, U?, Sh?, Fs?, P).
-button_with([_|Bs], U, Sh, Fs, P?) :- otherwise | button_with(Bs?, U?, Sh?, Fs?, P).
+button_with([button(_, N, T, Nv, Fd, _)|Bs], U, Sh, Fs, P?) :- ground(U?), ground(N?), ground(Sh?), ground(Fs?) | titled(T?, N?, U?, A2), values_named(Nv?, V0), ground_twice(V0?, Vs, V1), shows_each(Sh?, V1?, A0), as_many(Fd?, Fs?, A1), both(A0?, A1?, A3), both(A2?, A3?, A), button_with_1(A?, N?, Vs?, Bs?, U?, Sh?, Fs?, P).
 procedure row_among(Values?, Rows?, YesNo).
 row_among(_, [], no).
 row_among(Vs, [R|_], yes) :- Vs? =?= R? | true.
@@ -278,8 +283,7 @@ has_field([fld(F, _, _)|_], G, yes) :- F? =?= G? | true.
 has_field([_|Fs], G, B?) :- otherwise | has_field(Fs?, G?, B).
 procedure button_as(Buttons?, Constant?, Nameds?, Values?, Press).
 button_as([], _, _, _, no_button).
-button_as([button(_, N, T, Nv, _, _)|Bs], U, Sh, Fs, P?) :- T? =?= U?, ground(Sh?), ground(Nv?) | has_named(Sh?, Nv?, A), values_named(Nv?, Vs), button_as_1(A?, N?, Vs?, Bs?, U?, Sh?, Fs?, P).
-button_as([_|Bs], U, Sh, Fs, P?) :- otherwise | button_as(Bs?, U?, Sh?, Fs?, P).
+button_as([button(_, N, T, Nv, _, _)|Bs], U, Sh, Fs, P?) :- ground(U?), ground(N?), ground(Sh?), ground(Nv?) | titled(T?, N?, U?, A0), has_named(Sh?, Nv?, A1), both(A0?, A1?, A), values_named(Nv?, Vs), button_as_1(A?, N?, Vs?, Bs?, U?, Sh?, Fs?, P).
 procedure button_as_1(YesNo?, Constant?, Values?, Buttons?, Constant?, Nameds?, Values?, Press).
 button_as_1(yes, N, Vs, _, _, _, Fs, tap(presses(N?, Vs?, Fs?))).
 button_as_1(no, _, _, Bs, U, Sh, Fs, P?) :- button_as(Bs?, U?, Sh?, Fs?, P).

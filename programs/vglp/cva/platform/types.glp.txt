@@ -16,13 +16,13 @@ TOut    ::= t_wrong(Constant, Constant, String, Constant).
 TOuts   ::= [] ; [TOut | TOuts].
 TReach  ::= reach(XB, XB).
 
-exported procedure types(XSet?, GActsOf?, Heirs?, TMaps?, TDefs?, XNames?, XNames?, GOuts?).
+exported procedure types(XSet?, RActsOf?, Heirs?, TMaps?, TDefs?, XNames?, XNames?, GOuts?).
 types(set(Ds, Cs), acts(Os), Hs, Ms, Ts, Mo, Fr, Mf) :- ground(Ts?), ground(Os?), ground(Cs?), ground(Hs?), ground(Ms?) |
     own_decls(Ds?, D1), ty_owners(Os?, Cs?, D1?, Hs?, Ms?, Ts?, Us), own_names(Mo?, M1), ty_ims(Os?, Cs?, Is), ty_kinds(Is?, M1?, Mf?, Ms?, Hs?, Ks), ty_prints(Us?, Ts?, Ks?, Fr?).
-procedure ty_owners(GOwners?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts).
+procedure ty_owners(ROwners?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts).
 ty_owners([], _, _, _, _, _, []).
 ty_owners([of(C, _, As)|Os], Cs, Ds, Hs, Ms, Ts, Us?) :- ground(Cs?), ground(Ds?), ground(Hs?), ground(Ms?), ground(Ts?) | ty_owners(Os?, Cs?, Ds?, Hs?, Ms?, Ts?, U0), ty_acts(As?, C?, Cs?, Ds?, Hs?, Ms?, Ts?, U0?, Us).
-procedure ty_acts(GActs?, Constant?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts?, TOuts).
+procedure ty_acts(RActs?, Constant?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts?, TOuts).
 ty_acts([], _, _, _, _, _, _, Us, Us?).
 ty_acts([act(_, N, S, Vs, _)|As], C, Cs, Ds, Hs, Ms, Ts, U0, Us?) :- ground(C?), ground(Cs?), ground(Ds?), ground(Hs?), ground(Ms?), ground(Ts?) |
     b_imp(Cs?, N?, I), ty_act(I?, C?, S?, Vs?, Ds?, Hs?, Ms?, Ts?, U1?, Us), ty_acts(As?, C?, Cs?, Ds?, Hs?, Ms?, Ts?, U0?, U1).
@@ -91,10 +91,10 @@ ty_alts_names([a_term(_, Ms)|As], Ns?) :- ty_alts_names(As?, N1), n_union(Ms?, N
 %% An implication with its literals and the types of its variables, and whether it has a guard.
 TIm     ::= im(Constant, XLits, GVars, XB).
 TIms    ::= [] ; [TIm | TIms].
-procedure ty_ims(GOwners?, XContracts?, TIms).
+procedure ty_ims(ROwners?, XContracts?, TIms).
 ty_ims([], _, []).
 ty_ims([of(_, _, As)|Os], Cs, Is?) :- ground(Cs?) | ty_ims(Os?, Cs?, I0), ty_ims_in(As?, Cs?, I0?, Is).
-procedure ty_ims_in(GActs?, XContracts?, TIms?, TIms).
+procedure ty_ims_in(RActs?, XContracts?, TIms?, TIms).
 ty_ims_in([], _, Is, Is?).
 ty_ims_in([act(_, N, _, Vs, _)|As], Cs, I0, Is?) :- ground(N?), ground(Cs?) | b_imp(Cs?, N?, I), ty_im(I?, N?, Vs?, I1?, Is), ty_ims_in(As?, Cs?, I0?, I1).
 procedure ty_im(BImp?, Constant?, GVars?, TIms?, TIms).

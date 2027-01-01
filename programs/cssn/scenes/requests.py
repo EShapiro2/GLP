@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """requests.py [NAME] --- the requests of the persons in the play NAME, village if there is none, and the acts that were taken by them (CSSN, Section 4.6).
 From the root of a clone: python3 -I programs/cssn/scenes/requests.py
-A request is a button that a person presses in NAME.scene, by press or press_as.  An act that was taken is a line of NAME.seen, and children.term has its title.
+A request is a button that a person presses in NAME.scene, by press or press_as.  An act that was taken is a line of NAME.seen, and Children.term has its title.
 Two acts with one head have one volition, and the app writes the first of them: Leave for Child leave, Remove for Child remove, and Child post for Child post own.
 The acts that no person requests, as those by which a machine delivers a post, are not counted.  Exit 1 if a request has no act."""
 import re, sys
@@ -9,8 +9,8 @@ from collections import Counter
 from pathlib import Path
 here = Path(__file__).resolve().parent
 name = sys.argv[1] if len(sys.argv) > 1 else 'village'
-one = {'Child leave': 'Leave', 'Child remove': 'Remove', 'Child post own': 'Child post'}
-term = (here.parents[1] / 'tests/vglp/cvgi/children.term').read_text(encoding='utf-8')
+one = {}
+term = (here.parent / 'Children.term').read_text(encoding='utf-8')
 title = {n: t for n, t in re.findall(r"act\(\d+,'([a-z_0-9]+)','([^']+)'", term)}
 asked, agents = Counter(), 0
 for a in re.split(r'actor\(', (here / (name + '.scene')).read_text(encoding='utf-8'))[1:]:
