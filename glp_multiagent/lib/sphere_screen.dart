@@ -974,7 +974,8 @@ class _NewPhoneState extends State<_NewPhone> {
                 key: const Key('next'),
                 tooltip: view.word('next'),
                 iconSize: 40,
-                icon: const Icon(Icons.chevron_right),
+                icon: Icon(Icons.chevron_right,
+                    color: Theme.of(context).colorScheme.onPrimary),
                 onPressed: () => setState(() => _read = true))),
       ]);
     }
