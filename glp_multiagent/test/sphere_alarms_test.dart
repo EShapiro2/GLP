@@ -23,7 +23,7 @@ GTerm _screen(List<String> hours, {String list = 'Alarms'}) =>
     GStruct('screens', [
       fixtureTerm("screen(yes, [rel(child, [args(['$_me'])])], "
           "[button('Quiet Hours', 'Set alarm', 'Set alarm', [], "
-          "[fld(hour, value, 'time of day')])], [], [], [], [], [], [], [], "
+          "[fld(hour, value, 'time of day')])], [], [], [], [], [], [], "
           "[listed('Quiet Hours', '$list', "
           "[${[
         for (final h in hours)

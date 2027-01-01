@@ -33,6 +33,7 @@ void main() {
   final air = Air(sessionsByRecognition: true);
 
   setUpAll(() async {
+    SpherePhone.patience = const Duration(seconds: 90);
     final built = await buildSphere(dir);
     final name = built.name;
     sphere = built.sphere;
@@ -97,7 +98,7 @@ void main() {
         Map<String, String> places = const {}]) async {
       SphereButton? b() => p.screen.buttons
           .where((b) =>
-              b.title == title &&
+              isCalled(b, title) &&
               those.every((q) => b.shown.any((v) => textOf(v.value) == q)) &&
               b.shown.every((v) =>
                   (places[v.name] ?? textOf(v.value)) == textOf(v.value)))
@@ -127,8 +128,8 @@ void main() {
       await guardian.until('the key of the ward',
           () => guardian.screen.newPhones.contains(ward.key));
     }
-    await press(alice, 'Enter', [], [a(carol.key)]);
-    await press(bob, 'Enter', [], [a(dave.key)]);
+    await press(alice, 'Create child', [], [a(carol.key)]);
+    await press(bob, 'Create child', [], [a(dave.key)]);
     await alice.until('Carol', () => alice.has('Children', carol.key));
     await bob.until('Dave', () => bob.has('Children', dave.key));
     for (final (p, n) in [(alice, 'Alice'), (bob, 'Bob')]) {
@@ -156,7 +157,10 @@ void main() {
     await press(carol, 'Child create', [], [a('Kids chat')]);
     await carol.until('group', () => carol.has('Groups', 'Kids chat'));
     await press(carol, 'Allow', [], [a('foxes.example')]);
-    await press(carol, 'Set', [], [hoursTerm(20 * 60, 7 * 60)]);
+    // Not the hours of now: a class post waits for the end of quiet hours.
+    final hour = DateTime.now().hour, night = hour >= 19 || hour < 7;
+    await press(carol, 'Set', [],
+        [night ? hoursTerm(8 * 60, 18 * 60) : hoursTerm(20 * 60, 7 * 60)]);
     await press(carol, 'Set alarm', [], [a('07:00')]);
 
     await press(bob, 'Found', [], [

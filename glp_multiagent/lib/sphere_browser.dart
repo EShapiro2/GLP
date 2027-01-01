@@ -20,9 +20,10 @@ import 'sphere_screen.dart';
 class SphereBrowser {
   static const channel = MethodChannel('grassroots/browser');
   final SphereView _view;
-  final SphereFile _file;
+  final SphereFile _own;
+  SphereFile get _file => _view.told(_own);
   final BuildContext? Function() _context;
-  SphereBrowser(this._view, this._file, this._context);
+  SphereBrowser(this._view, this._own, this._context);
 
   /// Joins the Browser to the view, where the phone has it, and gives whether
   /// it does.
@@ -49,7 +50,7 @@ class SphereBrowser {
 
   List<SphereButton> _ways(String? title) => [
         for (final b in _view.screen?.buttons ?? const <SphereButton>[])
-          if (b.title == title) b
+          if (b.entry == title) b
       ];
 
   Future<void> _open(String site) => channel.invokeMethod<bool>('open', {

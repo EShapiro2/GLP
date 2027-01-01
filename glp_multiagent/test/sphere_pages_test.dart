@@ -17,6 +17,7 @@ import 'package:glp_multiagent/ui_runtime/term.dart';
 import 'package:glp_multiagent/zone_countries.dart';
 
 import 'fixture_term.dart';
+import 'helpers/sphere_file.dart';
 
 const _names = {
   'alice': 'Alice',
@@ -26,8 +27,7 @@ const _names = {
   'school': 'Our School',
 };
 
-final SphereFile _sphere = SphereFile.parse(
-    File('../programs/spheres/childhood/sphere.txt').readAsStringSync());
+final SphereFile _sphere = childhoodSphere;
 
 List<String> _of(String who) =>
     File('test/fixtures/sphere_pages/$who.txt').readAsLinesSync();
@@ -45,14 +45,14 @@ SphereView _view(String who) =>
 
 /// Opens the app of [who], and taps each of [steps]: a tab, a key, or a word.
 Future<void> _open(WidgetTester t, String who, List<String> steps,
-    {ThemeData? theme}) async {
+    {ThemeData? theme, SphereView? view}) async {
   t.view.physicalSize = const Size(780, 1660);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   await t.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: theme,
-      home: SphereSurface(view: _view(who), sphere: _sphere)));
+      home: SphereSurface(view: view ?? _view(who), sphere: _sphere)));
   for (final s in ['', ...steps]) {
     if (s.isNotEmpty) {
       await t.tap(
@@ -119,7 +119,7 @@ void main() {
     };
     for (final who in _names.keys) {
       final s = _view(who).screen!;
-      expect({for (final b in s.buttons) b.title}.difference(named), isEmpty,
+      expect({for (final b in s.buttons) b.entry}.difference(named), isEmpty,
           reason: who);
       expect(
           {for (final l in s.lists) l.name}
@@ -156,13 +156,13 @@ void main() {
             x.name == 'Orga' && !organisations.contains(textOf(x.value)))) {
           continue;
         }
-        all.add(b.title);
+        all.add(b.entry);
         if ({..._sphere.on.keys, ..._sphere.onMore.keys}.any((l) =>
-                (_sphere.on[l] ?? const []).contains(b.title) ||
-                (_sphere.onMore[l] ?? const []).contains(b.title)) ||
+                (_sphere.on[l] ?? const []).contains(b.entry) ||
+                (_sphere.onMore[l] ?? const []).contains(b.entry)) ||
             b.shown.any(
-                (x) => pageFor(v, _sphere, x.value)?.has(b.title) ?? false)) {
-          seen.add(b.title);
+                (x) => pageFor(v, _sphere, x.value)?.has(b.entry) ?? false)) {
+          seen.add(b.entry);
         }
       }
       for (final t in all.difference(seen)) {
@@ -181,16 +181,18 @@ void main() {
   testWidgets('the page of a school has its own buttons, and one field',
       (t) async {
     await _open(t, 'bob', ['#tab Organisations', 'Our School']);
-    for (final b in ['Propose', 'Vote', 'Enrol', 'Open']) {
+    for (final b in ['Propose', 'Open a class']) {
       expect(find.text(b), findsOneWidget, reason: b);
     }
-    for (final b in ['Write child', 'Guardian call', 'Start as black']) {
+    // No motion stands, so there is nothing to vote on.
+    for (final b in ['Write the names', 'Vote', 'Enrol']) {
       expect(find.text(b), findsNothing, reason: b);
     }
     expect(find.byType(TextField), findsOneWidget);
     await t.tap(find.byKey(const Key('ends')));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Appoint'), findsOneWidget);
+    expect(find.text('Enrol'), findsOneWidget);
+    expect(find.text('Appoint'), findsNothing);
     expect(find.text('Of age'), findsNothing);
   });
 
@@ -198,10 +200,13 @@ void main() {
       'a guardian allows an act on the page of the child, and the '
       'phone of an adult has no tab of sites', (t) async {
     await _open(t, 'alice', ['Carol']);
-    expect(find.text('Allow'), findsOneWidget);
-    expect(find.text('Where she is'), findsOneWidget);
+    expect(find.text('Allow an act'), findsNothing);
+    expect(find.text('Where the child is'), findsOneWidget);
     expect(find.text('I am at school.'), findsOneWidget);
     expect(find.byKey(const Key('help')), findsNothing);
+    await t.tap(find.byKey(const Key('ends')));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Allow an act'), findsOneWidget);
     await _open(t, 'alice', []);
     expect(find.byKey(const Key('tab Sites')), findsNothing);
   });
@@ -210,6 +215,7 @@ void main() {
       (t) async {
     await _open(t, 'carol', ['#tab Friends', 'Dave']);
     expect(find.text('Yes, at four.'), findsOneWidget);
+    expect(find.text('♟️ Play chess'), findsOneWidget);
     expect(find.text('Do you come to the park?'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     await t.tap(find.byKey(const Key('help')));
@@ -229,6 +235,19 @@ void main() {
     expect(v.notice, startsWith('That is not a move of chess here.'));
     v.handle(fixtureTerm("no_value(digital_childhood_1, 'Day')"));
     expect(v.notice, 'There is no value for Day now.');
+  });
+
+  testWidgets('a long work stands whole on its page, with its author',
+      (t) async {
+    const work = 'My street has nine houses and one tree.';
+    final v = _view('bob')
+      ..handle(fixtureTerm(
+          _of('bob')[1].replaceAll('My street has nine houses.', work)));
+    await _open(t, 'bob', ['#tab Classes', 'Class 3B', work], view: v);
+    expect(find.text('Work'), findsOneWidget);
+    expect(find.text('Carol'), findsOneWidget);
+    expect(find.text(work), findsOneWidget);
+    expect(find.text('Return'), findsOneWidget);
   });
 
   testWidgets('a child reports a message, with a copy of it', (t) async {
@@ -261,9 +280,7 @@ void main() {
     args[3] = fixtureTerm("[vol(befriend, ['$alice', '$bob'], []), "
         "vol(acquaint, ['$alice', '$carol', '$dave'], [])]");
     args[4] = fixtureTerm("[declined(vol(befriend, ['$alice', '$bob'], []), "
-        "befriend('$bob', '$alice'), e('$alice', 1, 1), '$bob')]");
-    args[5] = fixtureTerm("[refused(acquaint('$carol', '$dave', '$alice'), "
-        "e('$alice', 2, 1), '$dave')]");
+        "'$bob')]");
     v.handle(GStruct(s.functor, [GStruct(one.functor, args), ...rest]));
     t.view.physicalSize = const Size(780, 1660);
     t.view.devicePixelRatio = 2;
@@ -271,13 +288,11 @@ void main() {
     await t
         .pumpWidget(MaterialApp(home: SphereSurface(view: v, sphere: _sphere)));
     expect(find.text('Bob said no.'), findsOneWidget);
-    expect(find.text('It can not be done with Dave now.'), findsOneWidget);
     await t.tap(find.text('Carol').last);
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
     expect(find.text('Bob said no.'), findsNothing);
-    expect(find.text('It can not be done with Dave now.'), findsOneWidget);
     expect(find.text('cancel'), findsOneWidget);
   });
 

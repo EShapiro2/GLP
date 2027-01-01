@@ -18,6 +18,7 @@ agent(In, Out?, Ms?, Sh?, S, turn([Q|Qs], An, U, T)) :- ground(S?) | me_of(S?, M
 agent(In, Out?, [merge([A?])|Ms?], Sh?, S, turn([], [A|An], U, T)) :- agent(In?, Out, Ms, Sh, S?, turn([], An?, U?, T?)).
 agent(In, Out?, [merge([own])|Ms?], Sh?, S, turn([], [], yes, T)) :- agent(In?, Out, Ms, Sh, S?, turn([], [], no, T?)).
 agent(In, Out?, Ms?, Sh?, S, turn([], [], no, one(O))) :- ground(S?), ground(O?) | dispatches(takes(O?), In?, Out, Ms, Sh, S?).
+agent(In, Out?, Ms?, Sh?, S, turn([], [], no, again(I))) :- ground(S?), ground(I?) | dispatches(I?, In?, Out, Ms, Sh, S?).
 agent([], [], [], [], _, turn([], [], no, none)).
 agent([person(R)|In], Out?, [merge(A?)|Ms?], Sh?, S, turn([], [], no, none)) :- ground(S?), ground(R?) | at_reading(S?, S1, Me), request(Me?, A), dispatches(person(R?), In?, Out, Ms, Sh, S1?).
 agent([approval(Q, B)|In], Out?, Ms?, Sh?, S, turn([], [], no, none)) :- ground(S?), ground(Q?), ground(B?) | at_reading(S?, S1, _), dispatches(approval(Q?, B?), In?, Out, Ms, Sh, S1?).

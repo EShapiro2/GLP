@@ -330,7 +330,7 @@ class _Phone {
     if (f == 'names') seen.addAll(names);
     if (f == 'name_taken' || f == 'no_value') notices.add(_text(t));
     if (f == 'screens') {
-      for (final q in _items(_screen(6))) {
+      for (final q in _items(_screen(5))) {
         final asked = _args(q)[0];
         if (_answered.add(_text(asked))) {
           unawaited(act(StructTerm('answers', [asked, _s('yes')])));
@@ -349,14 +349,14 @@ class _Phone {
         _ => ConstTerm(nil),
       };
   bool get undertaken => _text(_screen(0)) == 'yes';
-  List<String> menu(int i) => _args(_screen(11)).isEmpty
+  List<String> menu(int i) => _args(_screen(10)).isEmpty
       ? const []
-      : _items(_args(_screen(11))[i]).map(_text).toList();
+      : _items(_args(_screen(10))[i]).map(_text).toList();
   List<Term> get buttons => _items(_screen(2));
 
   /// The rows of the list [n].
   List<String> list(String n) => [
-        for (final l in _items(_screen(10)))
+        for (final l in _items(_screen(9)))
           if (_text(_args(l)[1]) == n) ..._items(_args(l)[2]).map(_text)
       ];
 
@@ -367,8 +367,8 @@ class _Phone {
     return c.future.timeout(const Duration(seconds: 20),
         onTimeout: () => throw StateError('$name waits for $what; $errors; '
             'told ${told.keys}; buttons ${buttons.map(_text).toList()}; '
-            'menus ${_text(_screen(11))}; waiting ${_text(_screen(3))}; '
-            'lists ${_text(_screen(10))}'));
+            'menus ${_text(_screen(10))}; waiting ${_text(_screen(3))}; '
+            'lists ${_text(_screen(9))}'));
   }
 
   /// The button with the title [n] that shows the agents [with_], in turn, and
@@ -376,7 +376,10 @@ class _Phone {
   Term? button(String n, List<_Phone> with_, [List<String> and = const []]) =>
       buttons
       .where((b) =>
-          _text(_args(b)[2]) == n &&
+          // `Create child`: of two acts of one title, the one with that field.
+          (_text(_args(b)[2]) == n ||
+              _items(_args(b)[4])
+                  .any((f) => '${_text(_args(b)[2])} ${_text(_args(f)[0])}' == n)) &&
           _items(_args(b)[3]).map((v) => _text(_args(v)[1])).join(' ') ==
               [for (final p in with_) p.key, ...and].join(' '))
       .firstOrNull;
@@ -471,8 +474,8 @@ void main() {
     await bob.until('the new phone', () => bob.menu(2).contains(dave.key));
     expect(bob.menu(2), [dave.key]);
     expect(carol.net.open, isEmpty);
-    await alice.press('Enter', values: [_s(carol.key)]);
-    await bob.press('Enter', values: [_s(dave.key)]);
+    await alice.press('Create child', values: [_s(carol.key)]);
+    await bob.press('Create child', values: [_s(dave.key)]);
     await alice.until('the menu empty', () => alice.menu(2).isEmpty);
 
     await alice.press('Befriend', with_: [bob]);

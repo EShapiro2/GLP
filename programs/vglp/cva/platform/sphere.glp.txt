@@ -99,7 +99,7 @@ here_events([X|Xs], [X?|Ys?]) :- here_events(Xs?, Ys).
 Named_at     ::= names(Values, Values).
 procedure names_places(Deeds_a?, Named_at?, Deeds_a, Stream(Here_ev)).
 names_places([], _, [], []).
-names_places([screens(screen(U, St, Bs, Ws, Dw, Rw, Os, Mn, Nm, As, Ls, Me))|Ds], Vs, [screens(screen(U?, St?, Bs?, Ws?, Dw?, Rw?, Os?, Mn?, Nm?, As?, Ls?, Me?))|Es?], Xs?) :- ground(St?) | places_in(St?, [], V1), guardians_in(St?, Gs), names_if(names(V1?, Gs?), Vs?, V2, Xs, X1?), names_places(Ds?, V2?, Es, X1).
+names_places([screens(screen(U, St, Bs, Ws, Dw, Os, Mn, Nm, As, Ls, Me))|Ds], Vs, [screens(screen(U?, St?, Bs?, Ws?, Dw?, Os?, Mn?, Nm?, As?, Ls?, Me?))|Es?], Xs?) :- ground(St?) | places_in(St?, [], V1), guardians_in(St?, Gs), names_if(names(V1?, Gs?), Vs?, V2, Xs, X1?), names_places(Ds?, V2?, Es, X1).
 names_places([D|Ds], Vs, [D?|Es?], Xs?) :- otherwise | names_places(Ds?, Vs?, Es, Xs).
 procedure names_if(Named_at?, Named_at?, Named_at, Stream(Here_ev), Stream(Here_ev)?).
 names_if(Vs, Us, Us?, Xs?, Xs) :- Vs? =?= Us? | true.
@@ -423,7 +423,9 @@ may_pass(differs, _, drops).
 may_pass(new, msg(_, protocol(L)), B?) :- new_may(L?, B).
 may_pass(_, _, waits) :- otherwise | true.
 procedure new_may(Msg?, Passing).
-new_may(att(_, _, _), waits).
+new_may(req(_, _, _, _, _), waits).
+new_may(cancel(_, _, _), waits).
+new_may(att(_, _), waits).
 new_may(commit(_, _), waits).
 new_may(_, passes) :- otherwise | true.
 procedure passes(Passing?, Key?, Net?, Helds?, Helds, Nets, Nets?).
@@ -490,14 +492,14 @@ undertook_in(who(_, Kd, _), St, B?) :- Kd? =?\= is_person | rows(undertook, St?,
 
 %% --- The cards ---------------------------------------------------------------
 %% The card of an agent is card(K, Name, N, W), which the agent signed: its key, its public name by the line "Card" of the implementation pragmas, a number, the largest of its latest card, and whether it is a ward.
-%% A person's phone sends its card to the phones that it meets, and each phone to the other agents of each act that the agent takes.  With the attempt and the commit of an act that names another agent the phone sends the card that it has of that agent; with an attempt that of a ward only if the person is a guardian of the ward.
+%% A person's phone sends its card to the phones that it meets, and each phone to the other agents of each act that the agent takes.  With the request, the attempt and the commit of an act that names another agent the phone sends the card that it has of that agent; with a request or an attempt that of a ward only if the person is a guardian of the ward.
 %% A new card of the person goes to the other agents of its acts at once, and to a phone that was only near when the two meet again.
 Whose        ::= of_person ; of_ward.
 May_card     ::= none ; has(SignedTerm, Constant, Integer, Whose).
 %% The card of the agent K, and the agents to which the phone sent it.
 Card_of      ::= card_of(Key, SignedTerm, Constant, Integer, Whose, Keys_s).
 Cards_of     ::= [] ; [Card_of | Cards_of].
-Sent_as      ::= attempt ; commit.
+Sent_as      ::= request ; commit.
 Card_ev      ::= meets(Key) ; parts(Key) ; came(SignedTerm) ; card(Constant) ; names(Known_ass) ; sends(Key, Sent_as, Act) ; takes(Act) ; guards(Keys_s).
 %% carding(Me, Kind, Near, Met, Card, Due, Cards, Guards, Named, Told): the phones that are near, those that got the card for being near, the card of the agent, the other agents of its acts, the cards of others, its wards, the names by the lines "Shown as", and the names that the person was told.
 Carding      ::= carding(Key, Kind, Keys_s, Keys_s, May_card, Keys_s, Cards_of, Keys_s, Known_ass, Known_ass).
@@ -519,7 +521,8 @@ deeds_carded([card(N)|Ds], Rs?, [card(N?)|Es?]) :- deeds_carded(Ds?, Rs, Es).
 deeds_carded([D|Ds], [D?|Rs?], Es?) :- otherwise | deeds_carded(Ds?, Rs, Es).
 procedure nets_carded(Nets?, Nets, Stream(Card_ev)).
 nets_carded([], [], []).
-nets_carded([msg(Q, protocol(att(E, G, N)))|Ms], [msg(Q?, protocol(att(E?, G?, N?)))|Ns?], [sends(Q?, attempt, G?)|Es?]) :- string(Q?), ground(G?) | nets_carded(Ms?, Ns, Es).
+nets_carded([msg(Q, protocol(req(P, K, G, N, M)))|Ms], [msg(Q?, protocol(req(P?, K?, G?, N?, M?)))|Ns?], [sends(Q?, request, G?)|Es?]) :- string(Q?), ground(G?) | nets_carded(Ms?, Ns, Es).
+nets_carded([msg(Q, protocol(att(E, G)))|Ms], [msg(Q?, protocol(att(E?, G?)))|Ns?], [sends(Q?, request, G?)|Es?]) :- string(Q?), ground(G?) | nets_carded(Ms?, Ns, Es).
 nets_carded([msg(Q, protocol(commit(E, G)))|Ms], [msg(Q?, protocol(commit(E?, G?)))|Ns?], [sends(Q?, commit, G?)|Es?]) :- string(Q?), ground(G?) | nets_carded(Ms?, Ns, Es).
 nets_carded([M|Ms], [M?|Ns?], Es?) :- otherwise | nets_carded(Ms?, Ns, Es).
 procedure shows_carded(Shows?, Stream(Card_ev)).
@@ -598,7 +601,7 @@ card_due([K|Ks], C, Mt, Du, C1?, M1?, D1?, Os?, O1) :- ground(K?), ground(C?), g
 procedure card_unless(YesNo?, Key?, May_card?, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
 card_unless(yes, _, _, Os?, Os).
 card_unless(no, K, C, Os?, O1) :- cards_each([K?], C?, Os, O1?).
-%% cards_with(Cs, Q, A, Ws, Gu, C1, Os, O1): the message with an act of the words Ws, an attempt or a commit, goes to Q, and with it each card of an agent that the act names and that Q has not got.
+%% cards_with(Cs, Q, A, Ws, Gu, C1, Os, O1): the message with an act of the words Ws, a request or an attempt, A = request, or a commit, goes to Q, and with it each card of an agent that the act names and that Q has not got.
 procedure cards_with(Cards_of?, Key?, Sent_as?, Words?, Keys_s?, Cards_of, Stream(NetMsg(Talk)), Stream(NetMsg(Talk))?).
 cards_with([], _, _, _, _, [], Os?, Os).
 cards_with([card_of(K, P, N, T, W, Se)|Cs], Q, A, Ws, Gu, [card_of(K?, P?, N?, T?, W?, S1?)|C1?], Os?, O1) :- ground(K?), ground(P?), ground(W?), ground(Se?), ground(Q?), ground(A?), ground(Ws?), ground(Gu?) |
@@ -608,7 +611,7 @@ shows_key([], _, no).
 shows_key([shown(V)|_], K, yes) :- V? =?= K? | true.
 shows_key([_|Ws], K, B?) :- otherwise | shows_key(Ws?, K?, B).
 procedure may_go(Whose?, Sent_as?, YesNo?, YesNo).
-may_go(of_ward, attempt, B, B?).
+may_go(of_ward, request, B, B?).
 may_go(_, _, _, yes) :- otherwise | true.
 procedure card_goes(YesNo?, YesNo?, YesNo?, YesNo).
 card_goes(yes, no, yes, yes).
@@ -861,7 +864,7 @@ deeds_shown([starts(K, N)|Ds], Kd, [tell(starts(K?, N?))|Ls?], Fs?) :- deeds_sho
 deeds_shown([screens(S)|Ds], Kd, [tell(screens(S?))|Ls?], [names(As?)|Fs?]) :- ground(S?) | named_in(S?, As), deeds_shown(Ds?, Kd?, Ls, Fs).
 %% The agents that the state of the agent names.
 procedure named_in(Screen?, Keys_s).
-named_in(screen(_, _, _, _, _, _, _, _, _, _, _, menus(_, As, _)), Ks?) :- keys_of(As?, Ks).
+named_in(screen(_, _, _, _, _, _, _, _, _, _, menus(_, As, _)), Ks?) :- keys_of(As?, Ks).
 procedure keys_of(Agents?, Keys_s).
 keys_of([], []).
 keys_of([A|As], [A?|Ks?]) :- string(A?) | keys_of(As?, Ks).
@@ -879,8 +882,8 @@ told_last(page_lines(Ps), last(M, K, P, C, X, W, Sc, Nm, Ot), last(M?, K1?, P?, 
 told_last(place(P), last(M, K, _, C, X, W, Sc, Nm, Ot), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?, Ot?)).
 told_last(chose(Q), last(M, K, P, _, X, W, Sc, Nm, Ot), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?, Nm?, Ot?)).
 told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc, Nm, Ot), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?, Nm?, Ot?)).
-told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, _, W, _, Nm, Ot), last(M?, K?, P?, C?, [], W?, [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?, Ot?)).
-told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, J, N)), last(M, K, P, C, X, W, _, Nm, Ot), last(M?, K?, P?, C?, X?, W?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, J?, N?))], Nm?, Ot?)).
+told_last(screens(screen(yes, A, B, C1, D, E, F, G, H, I, N)), last(M, K, P, C, _, W, _, Nm, Ot), last(M?, K?, P?, C?, [], W?, [screens(screen(yes, A?, B?, C1?, D?, E?, F?, G?, H?, I?, N?))], Nm?, Ot?)).
+told_last(screens(screen(no, A, B, C1, D, E, F, G, H, I, N)), last(M, K, P, C, X, W, _, Nm, Ot), last(M?, K?, P?, C?, X?, W?, [screens(screen(no, A?, B?, C1?, D?, E?, F?, G?, H?, I?, N?))], Nm?, Ot?)).
 told_last(web_pages(Vs), last(M, K, P, C, X, _, Sc, Nm, Ot), last(M?, K?, P?, C?, X?, [web_pages(Vs?)], Sc?, Nm?, Ot?)).
 told_last(names(Ks), last(M, K, P, C, X, W, Sc, _, Ot), last(M?, K?, P?, C?, X?, W?, Sc?, [names(Ks?)], Ot?)).
 told_last(other_contracts(Ks), last(M, K, P, C, X, W, Sc, Nm, _), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?, [other_contracts(Ks?)])).

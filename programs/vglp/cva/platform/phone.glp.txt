@@ -12,7 +12,7 @@ Shown_s  ::= [] ; [Shown | Shown_s].
 Handed   ::= Question ; Deed_a ; reports(Shown).
 Handeds  ::= [Handed | Handeds].
 Answers_q ::= [] ; [Answer | Answers_q].
-%% The place of the answer of a question that is open; for an approval question, with the attempt or the agent that it is on.
+%% The place of the answer of a question that is open; for an approval question, with the request or the agent that it is on.
 Open_r   ::= none ; place(Answer?).
 Open_m   ::= none ; place(Shown?).
 Open_a   ::= open_a(Asked, YesNo?).
@@ -43,13 +43,13 @@ answer_last([B|Bs], A, [B?|Cs?]) :- answer_last(Bs?, A?, Cs).
 procedure report_last(Shown_s?, Shown?, Shown_s).
 report_last([], S, [S?]).
 report_last([R|Rs], S, [R?|Ts?]) :- report_last(Rs?, S?, Ts).
-%% An attempt is by its three numbers.
+%% A request is by its proposer and its number.
 procedure asked_by(Asked?, Asked).
-asked_by(attempt(E, _), of(E?)).
-asked_by(of(E), of(E?)).
+asked_by(about(R, N), unseen(R?, N?)).
+asked_by(unseen(R, N), unseen(R?, N?)).
 asked_by(greeting(Q), greeting(Q?)).
 procedure asked_about(About?, Asked).
-asked_about(attempt(E, _, _), of(E?)).
+asked_about(about(R, N), unseen(R?, N?)).
 asked_about(greeting(Q), greeting(Q?)).
 procedure asked_twice(Asked?, Asked, Asked).
 asked_twice(E, E?, E?) :- ground(E?) | true.
@@ -85,9 +85,15 @@ deeds_twice([D|Ds], [D?|Es?], [D?|Fs?]) :- ground(D?) | deeds_twice(Ds?, Es, Fs)
 procedure shows_twice(Shows?, Shows, Shows).
 shows_twice([], [], []).
 shows_twice([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | shows_twice(Xs?, Ys, Zs).
-%% The app reads the states of the agent goal and the acts that it takes.
+%% The app reads the states of the agent goal and the acts that it takes; and each yes and each request that the agent goal read, after the state that follows it.
 procedure seen_by_app(Shows?, Events).
 seen_by_app([], []).
 seen_by_app([now(Me, S)|Sh], [sees(now(Me?, S?))|Xs?]) :- seen_by_app(Sh?, Xs).
 seen_by_app([took(Me, D)|Sh], [sees(took(Me?, D?))|Xs?]) :- seen_by_app(Sh?, Xs).
+seen_by_app([read(Me, person(request(I)))|Sh], Xs?) :- seen_after(Sh?, read(Me?, person(request(I?))), Xs).
+seen_by_app([read(Me, approval(about(R, N), yes))|Sh], Xs?) :- seen_after(Sh?, read(Me?, approval(about(R?, N?), yes)), Xs).
 seen_by_app([_|Sh], Xs?) :- otherwise | seen_by_app(Sh?, Xs).
+procedure seen_after(Shows?, Show?, Events).
+seen_after([], _, []).
+seen_after([now(Me, S)|Sh], X, [sees(now(Me?, S?)), sees(X?)|Xs?]) :- seen_by_app(Sh?, Xs).
+seen_after([_|Sh], X, Xs?) :- otherwise | seen_after(Sh?, X?, Xs).

@@ -2,10 +2,10 @@
 %% ============================================================================
 %% A test of the app: persons who press buttons, by a list of steps, on phones that meet.
 %% ============================================================================
-%% A step waits until the screen has what it is for: a button with the title, that shows each of the values, pressed with the values of its fields; an open question on an act of the implication, or of any; a button Cancel.  press_motion(T, Vs, P, Us) presses with a motion as the value of the one field: the phrase P with the values Us, where the app puts the hash of each agent.  press_as has each value with the name of its variable.  has_atom(P, Vs) waits until the agent has the atom of P with the values Vs, and lacks_atom(P, Vs) until it does not have it.  looks(Q, P, Vs) and looks_gone(Q, P, Vs) wait for the same on the phone of the agent Q, as that of a child, at which the person looks.  yes_to_all is the first step of a person who answers yes to each question as it comes, and does the other steps meanwhile.  say_to(Ws, B) waits until an open question has the words Ws, and answers it.  wills_some waits until the agent has a volition, and wills_none until it has none: the two after a press wait until the request is committed.  declined_some waits until a person declined a request of the agent, and refused_by(G, Y) until the agent Y refused the act G that the agent requests.  note(T) prints noted(T): the steps before it are done.  till(P) waits until the agent has an atom of P, and gone(P) until it has none; lacks_button(T) goes on only if there is no button T.  clock(M) is the minute M of the phone, which its machine reports.  buttons_of waits until the screen has that number of buttons with the title.
+%% A step waits until the screen has what it is for: a button with the title, that shows each of the values, pressed with the values of its fields; an open question on an act of the implication, or of any; a button Cancel.  press_motion(T, Vs, P, Us) presses with a motion as the value of the one field: the phrase P with the values Us, where the app puts the hash of each agent.  press_as has each value with the name of its variable.  has_atom(P, Vs) waits until the agent has the atom of P with the values Vs, and lacks_atom(P, Vs) until it does not have it.  looks(Q, P, Vs) and looks_gone(Q, P, Vs) wait for the same on the phone of the agent Q, as that of a child, at which the person looks.  yes_to_all is the first step of a person who answers yes to each question as it comes, and does the other steps meanwhile.  say_to(Ws, B) waits until an open question has the words Ws, and answers it.  wills_some waits until the agent has a volition, and wills_none until it has none: the two after a press wait until the request is committed.  declined_some waits until a person declined a request of the agent.  note(T) prints noted(T): the steps before it are done.  till(P) waits until the agent has an atom of P, and gone(P) until it has none; lacks_button(T) goes on only if there is no button T.  clock(M) is the minute M of the phone, which its machine reports.  buttons_of waits until the screen has that number of buttons with the title.
 %% A person answers a question once, though a screen that the app made before the answer still has the question: after an answer each later step say(N, B) is say_new(N, B, Qs), for a question that is not in Qs.
 %% says_atom(T) waits until an atom is on the screen in the words T, and says_list(H, Ts) until the list H has the atoms in the words Ts, in turn; the test prints what was seen.
-Step   ::= says_atom(String) ; naming(Agent, Constant) ; named_so(Agent, Constant) ; menus_are(Agents, Agents, Agents) ; says_list(Constant, Strings) ; undertakes_it ; buttons_of(Constant, Integer) ; press(Constant, Values, Values) ; press_motion(Constant, Values, Constant, Values) ; press_as(Constant, Nameds, Values) ; press_for(Constant, Constant, Nameds, Values) ; has_atom(Constant, Values) ; lacks_atom(Constant, Values) ; looks(Agent, Constant, Values) ; looks_gone(Agent, Constant, Values) ; wills_some ; wills_none ; declined_some ; refused_by(Act, Agent) ; yes_to_all ; say(Constant, YesNo) ; say_new(Constant, YesNo, Askeds) ; say_to(Words, YesNo) ; cancel_one ; till(Constant) ; gone(Constant) ; lacks_button(Constant) ; clock(Integer) ; finding(Constant, Values) ; leaving(Agent) ; meeting(Agent) ; new_key(Agent) ; note(Constant).
+Step   ::= says_atom(String) ; naming(Agent, Constant) ; named_so(Agent, Constant) ; menus_are(Agents, Agents, Agents) ; says_list(Constant, Strings) ; undertakes_it ; buttons_of(Constant, Integer) ; press(Constant, Values, Values) ; press_motion(Constant, Values, Constant, Values) ; press_as(Constant, Nameds, Values) ; press_for(Constant, Constant, Nameds, Values) ; has_atom(Constant, Values) ; lacks_atom(Constant, Values) ; looks(Agent, Constant, Values) ; looks_gone(Agent, Constant, Values) ; wills_some ; wills_none ; declined_some ; yes_to_all ; say(Constant, YesNo) ; say_new(Constant, YesNo, Askeds) ; say_to(Words, YesNo) ; cancel_one ; till(Constant) ; gone(Constant) ; lacks_button(Constant) ; clock(Integer) ; finding(Constant, Values) ; leaving(Agent) ; meeting(Agent) ; new_key(Agent) ; note(Constant).
 Steps  ::= [] ; [Step | Steps].
 Strings ::= [] ; [String | Strings].
 Actor  ::= actor(Agent, Kind, Steps).
@@ -27,7 +27,7 @@ with_motions([S|Ss], [S?|Us?]) :- otherwise | with_motions(Ss?, Us).
 %% says_yes(Ls, Qs, Xs): Qs are the questions that have the answer.
 procedure says_yes(Glances?, Askeds?, Events).
 says_yes([], _, []).
-says_yes([own(screens(screen(_, _, _, _, _, _, Os, _, _, _, _, _)))|Ls], Qs, Xs?) :- yes_each(Os?, Qs?, Q1, Xs, X1?), says_yes(Ls?, Q1?, X1).
+says_yes([own(screens(screen(_, _, _, _, _, Os, _, _, _, _, _)))|Ls], Qs, Xs?) :- yes_each(Os?, Qs?, Q1, Xs, X1?), says_yes(Ls?, Q1?, X1).
 says_yes([_|Ls], Qs, Xs?) :- otherwise | says_yes(Ls?, Qs?, Xs).
 procedure yes_each(Open_qs?, Askeds?, Askeds, Events, Events?).
 yes_each([], Qs, Qs?, Xs?, Xs).
@@ -120,7 +120,6 @@ holds_after(lacks_atom(_, _), M, M?).
 holds_after(wills_some, M, M?).
 holds_after(wills_none, M, M?).
 holds_after(declined_some, M, M?).
-holds_after(refused_by(_, _), M, M?).
 holds_after(note(_), M, M?).
 holds_after(named_so(_, _), M, M?).
 holds_after(menus_are(_, _, _), M, M?).
@@ -133,34 +132,33 @@ on_phone([_|Os], Q, P, Vs, B?) :- otherwise | on_phone(Os?, Q?, P?, Vs?, B).
 procedure acts_on(Steps?, Screen?, Steps, Events, Events?).
 acts_on([], _, [], Xs?, Xs).
 acts_on([undertakes_it|Ss], _, Ss?, [taps(undertakes)|Xs?], Xs).
-acts_on([till(P)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(St?) | rows(P?, St?, Rs), some_row(Rs?, B), acts_if(B?, till(P?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([gone(P)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(St?) | rows(P?, St?, Rs), some_row(Rs?, A), opposite(A?, B), acts_if(B?, gone(P?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([says_atom(T)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(T?), ground(Wo?) | texts_in(Wo?, Ts), text_among(T?, Ts?, B0), as_seen(B0?, shown(T?), B), acts_if(B?, says_atom(T?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([says_list(H, Ts)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(H?), ground(Ts?), ground(Li?) | list_has(Li?, H?, Ts?, B0), as_seen(B0?, shown_in(H?, Ts?), B), acts_if(B?, says_list(H?, Ts?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([wills_some|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(Ws?) | no_vol(Ws?, A), opposite(A?, B), acts_if(B?, wills_some, Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([wills_none|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(Ws?) | no_vol(Ws?, B), acts_if(B?, wills_none, Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([declined_some|Ss], screen(U, St, Bs, Ws, [D|De], Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- acts_on(Ss?, screen(U?, St?, Bs?, Ws?, [D?|De?], Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([till(P)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(St?) | rows(P?, St?, Rs), some_row(Rs?, B), acts_if(B?, till(P?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([gone(P)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(St?) | rows(P?, St?, Rs), some_row(Rs?, A), opposite(A?, B), acts_if(B?, gone(P?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([says_atom(T)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(T?), ground(Wo?) | texts_in(Wo?, Ts), text_among(T?, Ts?, B0), as_seen(B0?, shown(T?), B), acts_if(B?, says_atom(T?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([says_list(H, Ts)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(H?), ground(Ts?), ground(Li?) | list_has(Li?, H?, Ts?, B0), as_seen(B0?, shown_in(H?, Ts?), B), acts_if(B?, says_list(H?, Ts?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([wills_some|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(Ws?) | no_vol(Ws?, A), opposite(A?, B), acts_if(B?, wills_some, Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([wills_none|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(Ws?) | no_vol(Ws?, B), acts_if(B?, wills_none, Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([declined_some|Ss], screen(U, St, Bs, Ws, [D|De], Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- acts_on(Ss?, screen(U?, St?, Bs?, Ws?, [D?|De?], Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
 acts_on([note(N)|Ss], S, S1?, Xs?, X1) :- term_to_string(noted(N?), T), send_to_user([T?]), acts_on(Ss?, S?, S1, Xs, X1?).
-acts_on([refused_by(G, Y)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(G?), ground(Y?), ground(Rf?) | among_refused(G?, Y?, Rf?, B), acts_if(B?, refused_by(G?, Y?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([has_atom(P, Vs)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(Vs?), ground(St?) | rows(P?, St?, Rs), row_among(Vs?, Rs?, B), acts_if(B?, has_atom(P?, Vs?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([lacks_atom(P, Vs)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(Vs?), ground(St?) | rows(P?, St?, Rs), row_among(Vs?, Rs?, A), opposite(A?, B), acts_if(B?, lacks_atom(P?, Vs?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([press_for(F, T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _, _, _, _, _), S1?, Xs?, X1) :- ground(F?), ground(T?), ground(Sh?), ground(Fs?) | with_field(Bs?, F?, Cs), button_as(Cs?, T?, Sh?, Fs?, P), acts_press(P?, press_for(F?, T?, Sh?, Fs?), Ss?, S1, Xs, X1?).
-acts_on([press_as(T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _, _, _, _, _), S1?, Xs?, X1) :- ground(T?), ground(Sh?), ground(Fs?) | button_as(Bs?, T?, Sh?, Fs?, P), acts_press(P?, press_as(T?, Sh?, Fs?), Ss?, S1, Xs, X1?).
-acts_on([lacks_button(T)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(T?), ground(Bs?) | no_title(Bs?, T?, B), acts_if(B?, lacks_button(T?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([buttons_of(T, K)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(T?), ground(Bs?), ground(K?) | titled(Bs?, T?, N), same_number(N?, K?, B), acts_if(B?, buttons_of(T?, K?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([has_atom(P, Vs)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(Vs?), ground(St?) | rows(P?, St?, Rs), row_among(Vs?, Rs?, B), acts_if(B?, has_atom(P?, Vs?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([lacks_atom(P, Vs)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(P?), ground(Vs?), ground(St?) | rows(P?, St?, Rs), row_among(Vs?, Rs?, A), opposite(A?, B), acts_if(B?, lacks_atom(P?, Vs?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([press_for(F, T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _, _, _, _), S1?, Xs?, X1) :- ground(F?), ground(T?), ground(Sh?), ground(Fs?) | with_field(Bs?, F?, Cs), button_as(Cs?, T?, Sh?, Fs?, P), acts_press(P?, press_for(F?, T?, Sh?, Fs?), Ss?, S1, Xs, X1?).
+acts_on([press_as(T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _, _, _, _), S1?, Xs?, X1) :- ground(T?), ground(Sh?), ground(Fs?) | button_as(Bs?, T?, Sh?, Fs?, P), acts_press(P?, press_as(T?, Sh?, Fs?), Ss?, S1, Xs, X1?).
+acts_on([lacks_button(T)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(T?), ground(Bs?) | no_title(Bs?, T?, B), acts_if(B?, lacks_button(T?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([buttons_of(T, K)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(T?), ground(Bs?), ground(K?) | titled(Bs?, T?, N), same_number(N?, K?, B), acts_if(B?, buttons_of(T?, K?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
 acts_on([clock(M)|Ss], _, Ss?, [minute(M?)|Xs?], Xs).
 acts_on([finding(P, Vs)|Ss], _, Ss?, [finds(P?, Vs?)|Xs?], Xs).
 acts_on([meeting(Q)|Ss], _, Ss?, [meets(Q?)|Xs?], Xs).
-acts_on([named_so(Q, N)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(Q?), ground(N?), ground(Nm?) | in(named(Q?, N?), Nm?, B), acts_if(B?, named_so(Q?, N?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
-acts_on([menus_are(As, Bs1, Cs)|Ss], screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(As?), ground(Bs1?), ground(Cs?), ground(Mu?) | one_menu(Mu?, menus(As?, Bs1?, Cs?), B), acts_if(B?, menus_are(As?, Bs1?, Cs?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([named_so(Q, N)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(Q?), ground(N?), ground(Nm?) | in(named(Q?, N?), Nm?, B), acts_if(B?, named_so(Q?, N?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
+acts_on([menus_are(As, Bs1, Cs)|Ss], screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu), S1?, Xs?, X1) :- ground(As?), ground(Bs1?), ground(Cs?), ground(Mu?) | one_menu(Mu?, menus(As?, Bs1?, Cs?), B), acts_if(B?, menus_are(As?, Bs1?, Cs?), Ss?, screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?), S1, Xs, X1?).
 acts_on([naming(Q, N)|Ss], _, Ss?, [taps(names(Q?, N?))|Xs?], Xs).
 acts_on([new_key(K)|Ss], _, Ss?, [key(K?)|Xs?], Xs).
 acts_on([leaving(Q)|Ss], _, Ss?, [parts(Q?)|Xs?], Xs).
-acts_on([say(N, B)|Ss], screen(_, _, _, _, _, _, Os, _, _, _, _, _), S1?, Xs?, X1) :- ground(N?) | acts_on([say_new(N?, B?, [])|Ss?], screen(no, [], [], [], [], [], Os?, [], [], [], [], menus([], [], [])), S1, Xs, X1?).
-acts_on([say_new(N, B, An)|Ss], screen(_, _, _, _, _, _, Os, _, _, _, _, _), S1?, Xs?, X1) :- ground(N?), ground(An?) | not_answered(Os?, An?, O1), asked_on(O1?, N?, Q), acts_say(Q?, say_new(N?, B?, An?), Ss?, S1, Xs, X1?).
-acts_on([say_to(Vs, B)|Ss], screen(_, _, _, _, _, _, Os, _, _, _, _, _), S1?, Xs?, X1) :- ground(Vs?), ground(B?) | with_words(Os?, Vs?, Q), acts_say_to(Q?, Vs?, B?, Ss?, S1, Xs, X1?).
-acts_on([cancel_one|Ss], screen(_, _, _, [I|_], _, _, _, _, _, _, _, _), Ss?, [taps(cancels(I?))|Xs?], Xs).
-acts_on([press(T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _, _, _, _, _), S1?, Xs?, X1) :- ground(T?), ground(Sh?), ground(Fs?) | button_with(Bs?, T?, Sh?, Fs?, P), acts_press(P?, press(T?, Sh?, Fs?), Ss?, S1, Xs, X1?).
+acts_on([say(N, B)|Ss], screen(_, _, _, _, _, Os, _, _, _, _, _), S1?, Xs?, X1) :- ground(N?) | acts_on([say_new(N?, B?, [])|Ss?], screen(no, [], [], [], [], Os?, [], [], [], [], menus([], [], [])), S1, Xs, X1?).
+acts_on([say_new(N, B, An)|Ss], screen(_, _, _, _, _, Os, _, _, _, _, _), S1?, Xs?, X1) :- ground(N?), ground(An?) | not_answered(Os?, An?, O1), asked_on(O1?, N?, Q), acts_say(Q?, say_new(N?, B?, An?), Ss?, S1, Xs, X1?).
+acts_on([say_to(Vs, B)|Ss], screen(_, _, _, _, _, Os, _, _, _, _, _), S1?, Xs?, X1) :- ground(Vs?), ground(B?) | with_words(Os?, Vs?, Q), acts_say_to(Q?, Vs?, B?, Ss?, S1, Xs, X1?).
+acts_on([cancel_one|Ss], screen(_, _, _, [I|_], _, _, _, _, _, _, _), Ss?, [taps(cancels(I?))|Xs?], Xs).
+acts_on([press(T, Sh, Fs)|Ss], screen(_, _, Bs, _, _, _, _, _, _, _, _), S1?, Xs?, X1) :- ground(T?), ground(Sh?), ground(Fs?) | button_with(Bs?, T?, Sh?, Fs?, P), acts_press(P?, press(T?, Sh?, Fs?), Ss?, S1, Xs, X1?).
 acts_on(Ss, _, Ss?, Xs?, Xs) :- otherwise | true.
 %% What the step waited for is printed once it is on the screen.
 Seen_at ::= shown(String) ; shown_in(Constant, Strings).
@@ -197,18 +195,13 @@ list_has([_|Li], K, Ts, B?) :- otherwise | list_has(Li?, K?, Ts?, B).
 procedure same_texts(Strings?, Strings?, YesNo).
 same_texts(Us, Ts, yes) :- Us? =?= Ts? | true.
 same_texts(_, _, no) :- otherwise | true.
-%% The agent Y refused the act G.
-procedure among_refused(Act?, Agent?, Refs?, YesNo).
-among_refused(_, _, [], no).
-among_refused(G, Y, [refused(H, _, Z)|_], yes) :- G? =?= H?, Y? =?= Z? | true.
-among_refused(G, Y, [_|Rs], B?) :- otherwise | among_refused(G?, Y?, Rs?, B).
 Noted  ::= noted(Constant).
 procedure no_vol(Vols?, YesNo).
 no_vol([], yes).
 no_vol([_|_], no).
 procedure asked_on(Open_qs?, Constant?, Askeds).
 asked_on([], _, []).
-asked_on([open_q(attempt(E, G), _, _)|_], any, [attempt(E?, G?)]).
+asked_on([open_q(about(R, N), _, _)|_], any, [about(R?, N?)]).
 asked_on([open_q(Q, M, _)|_], N, [Q?]) :- M? =?= N? | true.
 asked_on([_|Os], N, Qs?) :- otherwise | asked_on(Os?, N?, Qs).
 procedure not_answered(Open_qs?, Askeds?, Open_qs).
@@ -310,7 +303,7 @@ cast([actor(A, K, Ss)|Cs], As, N, Ls, Ws?, Se?, [port(A?, In)|Ps?], Sh?) :- grou
 %% What the app shows is on the own phone, and the atoms of each screen are there for each person who looks at it.
 procedure looked_at(Deeds_a?, Agent?, Glances, Glances).
 looked_at([], _, [], []).
-looked_at([screens(screen(U, St, Bs, Ws, De, Rf, Os, Mn, Nm, Wo, Li, Mu))|Ds], A, [own(screens(screen(U?, St?, Bs?, Ws?, De?, Rf?, Os?, Mn?, Nm?, Wo?, Li?, Mu?)))|Ls?], [of(A?, St?)|Vs?]) :- ground(St?), ground(A?) | looked_at(Ds?, A?, Ls, Vs).
+looked_at([screens(screen(U, St, Bs, Ws, De, Os, Mn, Nm, Wo, Li, Mu))|Ds], A, [own(screens(screen(U?, St?, Bs?, Ws?, De?, Os?, Mn?, Nm?, Wo?, Li?, Mu?)))|Ls?], [of(A?, St?)|Vs?]) :- ground(St?), ground(A?) | looked_at(Ds?, A?, Ls, Vs).
 looked_at([D|Ds], A, [own(D?)|Ls?], Vs?) :- otherwise | looked_at(Ds?, A?, Ls, Vs).
 procedure looks_twice(Glances?, Glances, Glances).
 looks_twice([], [], []).
@@ -333,5 +326,5 @@ Line   ::= committed(Agent, Act) ; declined(Agent, Act, Agent).
 procedure commits_shown(Shows?).
 commits_shown([]).
 commits_shown([took(Me, commits(_, G))|Sh]) :- send_to_user([committed(Me?, G?)]), commits_shown(Sh?).
-commits_shown([took(Me, decline(_, G, Q))|Sh]) :- send_to_user([declined(Me?, G?, Q?)]), commits_shown(Sh?).
+commits_shown([read(Me, net(msg(_, declined(Q, rq(_, _, G)))))|Sh]) :- send_to_user([declined(Me?, G?, Q?)]), commits_shown(Sh?).
 commits_shown([_|Sh]) :- otherwise | commits_shown(Sh?).

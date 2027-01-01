@@ -160,7 +160,7 @@ void main() {
 
     // A group of the two, and a post of each, which both read.
     const chat = GAtom('Chat');
-    await alice.press('Create', values: [chat]);
+    await alice.press('Create name', values: [chat]);
     await alice.press('Join', with_: bob.key);
     await bob.yes();
     await alice.until('Bob in', () => alice.button('Remove', bob.key) != null);
@@ -209,8 +209,8 @@ void main() {
         'the new phone', () => alice.screen.newPhones.contains(carol.key));
     expect(carol.view.chosen, alice.key);
 
-    expect(alice.button('Enter')!.fields.single.from, 'new_phone');
-    await alice.press('Enter', values: [GAtom(carol.key)]);
+    expect(alice.button('Create child')!.fields.single.from, 'new_phone');
+    await alice.press('Create child', values: [GAtom(carol.key)]);
     await alice.until('the child', () => alice.has('Children', carol.key));
     await carol.until('the agent', () => carol.view.child);
     expect(carol.view.isNew, isFalse);
@@ -235,6 +235,47 @@ void main() {
     expect([...alice.errors, ...carol.errors], isEmpty);
     alice.host.dispose();
     carol.host.dispose();
+  });
+
+  // Create of a child and Create of a group are two acts of one title.
+  test('a person creates a child, a child in care and a group', () async {
+    final alice = phone('alice3', _keys());
+    final carol = phone('carol3', _keys(), isOperated),
+        dana = phone('dana3', _keys(), isOperated);
+    final all = [alice, carol, dana];
+    for (final p in all) {
+      await p.host.start();
+      await p.until('the screen', () => p.view.screen != null);
+    }
+    await alice.view.undertake();
+    await alice.until('undertaken', () => alice.screen.undertaken);
+    await alice.view.place(open: true);
+    for (final (ward, act) in [
+      (carol, 'Create child'),
+      (dana, 'Create in care')
+    ]) {
+      await ward.until(
+          'Alice near', () => ward.screen.near.contains(alice.key));
+      await ward.view.choose(alice.key);
+      await alice.until('the key of the ward',
+          () => alice.screen.newPhones.contains(ward.key));
+      await alice.press(act, values: [GAtom(ward.key)]);
+      await alice.until('the child', () => alice.has('Children', ward.key));
+      await ward.until('the agent', () => ward.view.child);
+      expect(ward.has('Guardians', alice.key), isTrue);
+    }
+    await alice.until('the care', () => alice.has('In care', dana.key));
+    expect(alice.has('In care', carol.key), isFalse);
+    expect(alice.has('Groups', 'Chat'), isFalse);
+
+    await alice.press('Create name', values: [const GAtom('Chat')]);
+    await alice.until('the group', () => alice.has('Groups', 'Chat'));
+    expect(alice.screen.lists.firstWhere((l) => l.name == 'Children').rows,
+        hasLength(2));
+    for (final p in all) {
+      expect(p.errors, isEmpty);
+      p.host.dispose();
+    }
   });
 
   // The steps are those of a guardian, a pupil and an officer of a school; the
@@ -274,7 +315,7 @@ void main() {
       await guardian.until('the key of the ward',
           () => guardian.screen.newPhones.contains(ward.key));
     }
-    await alice.press('Enter', values: [GAtom(wendy.key)]);
+    await alice.press('Create child', values: [GAtom(wendy.key)]);
     await alice.until('the child', () => alice.has('Children', wendy.key));
 
     expect(bob.button('Found')!.fields.first.from, 'new_phone');

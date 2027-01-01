@@ -7,4 +7,5 @@ test_refused(Refused).
 test_yes(Willing).
 test_fulfilled(Fulfilled).
 test_kept(Kept).
+test_kept_request(Stays).
 test_line(Line).

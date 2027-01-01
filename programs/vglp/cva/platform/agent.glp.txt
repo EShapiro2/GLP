@@ -97,8 +97,8 @@ Proto  ::= pr(Vols, Agents, Agents, Agents, Integer, Own_reqs, Msgs, Marks, Inte
 %% What the agent is; whether it has undertaken the contract of the protocol.
 Kind   ::= is_person ; is_operated ; is_other.
 Owner    ::= who(Agent, Kind, YesNo).
-%% What the agent goal has of a request, by its proposer and its number: the person is asked to approve it; and a guard declined a request of the agent.
-Note   ::= is_asked(Agent, Integer) ; is_declined(Agent, Integer, Agent, Act).
+%% What the agent goal has of a request, by its proposer and its number: the person is asked to approve it, with its volition; and a guard declined a request of the agent.
+Note   ::= is_asked(Agent, Integer, Vol) ; is_declined(Agent, Integer, Agent, Act).
 Notes  ::= [] ; [Note | Notes].
 %% The requests that the person refused: each of one proposer with one volition and the number of times that the proposer became willing it.
 Refusal  ::= refuses(Agent, Vol, Integer).
@@ -952,8 +952,8 @@ do(closes(e(P, K, A), G), st(who(Me, Kd, U), St, pr(Ws, M, S, Ma, N, Rq, Rc, Mk,
     changes(G?, Me?, Hs), change(Hs?, St?, St1), unwill(G?, Ws?, Ws1), without(commit(e(P?, K?, A?), G?), Rc?, Rc1), no_messages(Rc1?, P?, K?, Rc2), marks_closed(Mk?, e(P?, K?, A?), Mk1), forgotten(As?, P?, K?, As2), counts_act(G?, Me?, As2?, As1).
 do(closes_cancel(P, K, G), st(W, St, pr(Ws, M, S, Ma, N, Rq, Rc, Mk, T), As, C), st(W?, St?, pr(Ws?, M?, S?, Ma?, N?, Rq?, Rc2?, Mk1?, T?), As1?, C?), O?, O) :- ground(P?), ground(K?) |
     without(cancel(P?, K?, G?), Rc?, Rc1), no_messages(Rc1?, P?, K?, Rc2), no_again(Mk?, P?, K?, Mk1), forgotten(As?, P?, K?, As1).
-do(cancels(K, A, G), S, S2?, O?, O2) :- ground(G?) | cancelled_own(K?, A?, G?, S?, S1, O, O1?), vol_of(G?, I), takes_kept(I?, S1?, S2, O1, O2?).
-do(gives_up(K, A, G), S, S2?, O?, O2) :- ground(G?) | cancelled_own(K?, A?, G?, S?, S1, O, O1?), vol_of(G?, I), takes_kept(I?, S1?, S2, O1, O2?).
+do(cancels(K, A, G), S, S1?, O?, O1) :- cancelled_own(K?, A?, G?, S?, S1, O, O1?).
+do(gives_up(K, A, G), S, S1?, O?, O1) :- cancelled_own(K?, A?, G?, S?, S1, O, O1?).
 do(D, st(who(Me, Kd, U), St, P, A, C), st(who(Me?, Kd?, U?), St?, P1?, A?, C?), O?, O1) :- otherwise, ground(Me?) | acts(D?, Me?, P?, P1, O, O1?).
 
 %% acts(Deed, Me, Proto, Proto1, Out, Out1): an act that changes only the atoms of the protocol.
@@ -1077,7 +1077,7 @@ procedure forgotten(Asks?, Agent?, Integer?, Asks).
 forgotten(asks(Sn, Rv, Nt, Rf, Si, Wn), P, K, asks(Sn?, Rv?, Nt1?, Rf?, Si?, Wn?)) :- no_notes(Nt?, P?, K?, Nt1).
 procedure no_notes(Notes?, Agent?, Integer?, Notes).
 no_notes([], _, _, []).
-no_notes([is_asked(Q, J)|Nt], P, K, Ns?) :- P? =?= Q?, K? =?= J? | no_notes(Nt?, P?, K?, Ns).
+no_notes([is_asked(Q, J, _)|Nt], P, K, Ns?) :- P? =?= Q?, K? =?= J? | no_notes(Nt?, P?, K?, Ns).
 no_notes([is_declined(Q, J, _, _)|Nt], P, K, Ns?) :- P? =?= Q?, K? =?= J? | no_notes(Nt?, P?, K?, Ns).
 no_notes([X|Nt], P, K, [X?|Ns?]) :- otherwise | no_notes(Nt?, P?, K?, Ns).
 %% The volitions without that of the act: the transaction fulfils the will of each agent that wills it, guard or not.
@@ -1171,7 +1171,7 @@ read(person(meet(Q)), st(who(Me, is_person, yes), St, P, asks(Sn, Rv, Nt, Rf, Si
     Q? =?\= Me? | greets(Me?, Q?, Sn?, Sn1, O, O1?).
 read(person(request(I)), S, S1?, O?, O1) :- ground(I?) | may_change(I?, S?, S0, B), requested(B?, I?, S0?, S1, O, O1?).
 read(person(cancel(I)), S, S1?, O?, O) :- withdraws(I?, S?, S1).
-read(approval(about(rq(P, K, G), N), B), S, S1?, O?, O1) :- ground(P?), ground(K?) | answered_ask(S?, P?, K?, S0), approved(B?, rq(P?, K?, G?), N?, S0?, S1, O, O1?).
+read(approval(about(rq(P, K, G), N), B), S, S1?, O?, O1) :- ground(P?), ground(K?), ground(G?) | vol_of(G?, I), answered_ask(S?, is_asked(P?, K?, I?), S0), approved(B?, rq(P?, K?, G?), N?, S0?, S1, O, O1?).
 read(approval(greeting(Q), yes), st(who(Me, Kd, U), St, P, asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(who(Me?, Kd?, U?), St?, P?, asks(Sn1?, Rv?, Nt?, Rf?, Si?, Wn?), C?), O?, O1) :- ground(Me?) | greets(Me?, Q?, Sn?, Sn1, O, O1?).
 read(report(Rp), st(who(Me, Kd, U1), St, P, A, sched(N, Ws, L, U, Sd, Ro, Kc)), st(who(Me?, Kd?, U1?), St?, P?, A?, sched(N?, Ws?, L?, U?, Sd?, Rq?, Kc?)), O?, O) :- ground(Me?), ground(St?) | report_after(Ro?, Rp?, R1), dues(Du), with_dues(R1?, Du?, Me?, St?, Rq).
 read(net(msg(_, hello(Q))), st(W, St, P, asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(W?, St?, P?, asks(Sn?, Rv1?, Nt?, Rf?, Si?, Wn?), C?), O?, O) :- with(Q?, Rv?, Rv1).
@@ -1197,8 +1197,8 @@ has_number_of([asked(J, _, _)|_], K, yes) :- K? =?= J? | true.
 has_number_of([_|Rq], K, B?) :- otherwise | has_number_of(Rq?, K?, B).
 
 %% The answer to an approval question on a request.  Yes: Willing by the implication with the request, if it is ready and the proposer wills the act still, as far as the agent knows.  No: a refusal, of each request of the proposer with the volition and the number, also if the request is gone.
-procedure answered_ask(State?, Agent?, Integer?, State).
-answered_ask(st(W, St, P0, asks(Sn, Rv, Nt, Rf, Si, Wn), C), P, K, st(W?, St?, P0?, asks(Sn?, Rv?, Nt1?, Rf?, Si?, Wn?), C?)) :- without(is_asked(P?, K?), Nt?, Nt1).
+procedure answered_ask(State?, Note?, State).
+answered_ask(st(W, St, P0, asks(Sn, Rv, Nt, Rf, Si, Wn), C), A, st(W?, St?, P0?, asks(Sn?, Rv?, Nt1?, Rf?, Si?, Wn?), C?)) :- without(A?, Nt?, Nt1).
 procedure approved(YesNo?, Rqst?, Integer?, State?, State, Nets, Nets?).
 approved(yes, rq(P, K, G), N, S, S1?, O?, O) :- ground(P?), ground(K?), ground(G?) | vol_of(G?, I), may_change(I?, S?, S0, B), approves_it(B?, rq(P?, K?, G?), N?, S0?, S1).
 approved(no, rq(P, K, G), N, st(who(Me, Kd, U), St, P0, asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(who(Me?, Kd?, U?), St?, P0?, asks(Sn?, Rv?, Nt?, Rf1?, Si?, Wn?), C?), [msg(P?, declined(Me?, rq(P?, K?, G?)))|O?], O) :- ground(Me?), ground(P?), ground(G?) |
@@ -1218,25 +1218,32 @@ may_change_1(no, [asked(_, _, G)|Rq], I, B?) :- ground(I?) | vol_of(G?, J), same
 procedure may_change_2(YesNo?, Own_reqs?, Vol?, Change).
 may_change_2(yes, _, _, later).
 may_change_2(no, Rq, I, B?) :- may_change_1(no, Rq?, I?, B).
+%% An answer that is kept: a request of the person stays when a yes comes, and another answer is in place of the one that is there.
 procedure keeps(Late_will?, State?, State).
-keeps(wants(I, X), st(W, St, P, asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(W?, St?, P?, asks(Sn?, Rv?, Nt?, Rf?, Si?, [wants(I?, X?)|Wn1?]), C?)) :- ground(I?) | no_want(Wn?, I?, Wn1).
-%% Once the request is cancelled, the agent goal takes the answer that it kept, unless another request with the volition is there.
-procedure takes_kept(Vol?, State?, State, Nets, Nets?).
-takes_kept(I, st(W, St, P, asks(Sn, Rv, Nt, Rf, Si, Wn), C), S1?, O?, O1) :- ground(I?) |
-    may_change(I?, st(W?, St?, P?, asks(Sn?, Rv?, Nt?, Rf?, Si?, Wn?), C?), S0, B), takes_kept_1(B?, I?, S0?, S1, O, O1?).
-procedure takes_kept_1(Change?, Vol?, State?, State, Nets, Nets?).
-takes_kept_1(now, I, st(W, St, P, asks(Sn, Rv, Nt, Rf, Si, Wn), C), S1?, O?, O1) :- ground(I?), ground(Wn?) | kept_answer(Wn?, I?, X), no_want(Wn?, I?, Wn1), takes_kept_2(X?, I?, st(W?, St?, P?, asks(Sn?, Rv?, Nt?, Rf?, Si?, Wn1?), C?), S1, O, O1?).
-takes_kept_1(later, _, S, S?, O?, O).
-takes_kept_1(never, _, S, S?, O?, O).
+keeps(W, st(Ow, St, P, asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(Ow?, St?, P?, asks(Sn?, Rv?, Nt?, Rf?, Si?, Wn1?), C?)) :- late_with(Wn?, W?, Wn1).
+procedure late_with(Late_wills?, Late_will?, Late_wills).
+late_with([], W, [W?]).
+late_with([wants(I, asks_it)|Wn], wants(J, _), [wants(I?, asks_it)|Wn?]) :- I? =?= J?, ground(I?) | true.
+late_with([wants(I, approves(_, _))|Wn], wants(J, X), [wants(J?, X?)|Wn?]) :- I? =?= J?, ground(J?) | true.
+late_with([W|Wn], V, [W?|Wn1?]) :- otherwise | late_with(Wn?, V?, Wn1).
+%% Once no request with its volition is there, the agent goal reads the answer that it kept, before its next input, and keeps it no more.
+Again  ::= none ; again(Input).
+procedure to_read_again(State?, State, Again).
+to_read_again(st(W, St, pr(Ws, M, Sd, Ma, N, Rq, Rc, Mk, T), asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(W?, St?, pr(Ws?, M?, Sd?, Ma?, N?, Rq?, Rc?, Mk?, T?), asks(Sn?, Rv?, Nt?, Rf?, Si?, Wn1?), C?), X?) :- ground(Ws?), ground(Rq?) |
+    again_in(Wn?, Ws?, Rq?, Wn1, X).
+procedure again_in(Late_wills?, Vols?, Own_reqs?, Late_wills, Again).
+again_in([], _, _, [], none).
+again_in([wants(I, A)|Wn], Ws, Rq, Wn2?, X?) :- ground(I?), ground(Ws?), ground(Rq?) | in(I?, Ws?, B1), may_change_1(B1?, Rq?, I?, B), again_one(B?, wants(I?, A?), Wn?, Ws?, Rq?, Wn2, X).
+procedure again_one(Change?, Late_will?, Late_wills?, Vols?, Own_reqs?, Late_wills, Again).
+again_one(now, wants(I, asks_it), Wn, _, _, Wn?, again(person(request(I?)))).
+again_one(now, wants(_, approves(R, N)), Wn, _, _, Wn?, again(approval(about(R?, N?), yes))).
+again_one(later, W, Wn, Ws, Rq, [W?|Wn1?], X?) :- again_in(Wn?, Ws?, Rq?, Wn1, X).
+again_one(never, W, Wn, Ws, Rq, [W?|Wn1?], X?) :- again_in(Wn?, Ws?, Rq?, Wn1, X).
 Kept_answer ::= no_answer ; the(Late_answer).
 procedure kept_answer(Late_wills?, Vol?, Kept_answer).
 kept_answer([], _, no_answer).
 kept_answer([wants(J, X)|_], I, the(X?)) :- I? =?= J? | true.
 kept_answer([_|Wn], I, X?) :- otherwise | kept_answer(Wn?, I?, X).
-procedure takes_kept_2(Kept_answer?, Vol?, State?, State, Nets, Nets?).
-takes_kept_2(no_answer, _, S, S?, O?, O).
-takes_kept_2(the(asks_it), I, S, S1?, O?, O1) :- requested(now, I?, S?, S1, O, O1?).
-takes_kept_2(the(approves(R, N)), _, S, S1?, O?, O) :- approves_it(now, R?, N?, S?, S1).
 %% The person requests an act with the volition.
 procedure requested(Change?, Vol?, State?, State, Nets, Nets?).
 requested(now, I, S, S1?, O?, O1) :- ground(I?), ground(S?) | wills(S?, I?, W), wills_1(W?, I?, S?, S1, O, O1?).
@@ -1352,10 +1359,17 @@ unasked([], S, S?, [], []).
 unasked([req(P, K, G, N, M)|Rc], S, S2?, Qs?, An?) :- ground(P?), ground(K?), ground(G?), ground(N?), ground(S?) |
     is_unasked(S?, P?, K?, G?, N?, M?, B), how_asked(B?, S?, G?, H), unasked_1(H?, about(rq(P?, K?, G?), N?), S?, S1, Q1?, Qs, A1?, An), unasked(Rc?, S1?, S2, Q1, A1).
 unasked([_|Rc], S, S1?, Qs?, An?) :- otherwise | unasked(Rc?, S?, S1, Qs, An).
-%% The agent guards the act of the request and is not willing its volition, nor keeps an answer by which it will be; its person has not refused the request with its number, and is not asked to approve it; and no act fulfilled the will of its proposer.  The conditions of the act are tested last.
+%% The agent guards the act of the request and is not willing its volition, nor keeps an answer by which it will be; its person has not refused the request with its number, and is not asked to approve it or another request of the proposer with the volition; and no act fulfilled the will of its proposer.  The conditions of the act are tested last.
 procedure is_unasked(State?, Agent?, Integer?, Act?, Integer?, Integer?, YesNo).
 is_unasked(st(who(Me, _, _), _, pr(Ws, _, _, _, _, _, _, _, _), asks(_, _, Nt, Rf, Si, Wn), _), P, K, G, N, M, B?) :- ground(P?), ground(K?), ground(G?) |
-    willing_for(Me?, G?, Ws?, A), in(is_asked(P?, K?), Nt?, C), is_wanted(Wn?, G?, D), is_refused(Rf?, P?, G?, N?, E), none_of(A?, C?, D?, E?, B1), is_due(G?, M?, Si?, B2), both(B1?, B2?, B).
+    willing_for(Me?, G?, Ws?, A), asked_for(Nt?, P?, G?, C), is_wanted(Wn?, G?, D), is_refused(Rf?, P?, G?, N?, E), none_of(A?, C?, D?, E?, B1), is_due(G?, M?, Si?, B2), both(B1?, B2?, B).
+procedure asked_for(Notes?, Agent?, Act?, YesNo).
+asked_for([], _, _, no).
+asked_for([N|Nt], P, G, B?) :- vol_of(G?, I), asked_vol([N?|Nt?], P?, I?, B).
+procedure asked_vol(Notes?, Agent?, Vol?, YesNo).
+asked_vol([], _, _, no).
+asked_vol([is_asked(Q, _, J)|_], P, I, yes) :- P? =?= Q?, I? =?= J? | true.
+asked_vol([_|Nt], P, I, B?) :- otherwise | asked_vol(Nt?, P?, I?, B).
 procedure is_wanted(Late_wills?, Act?, YesNo).
 is_wanted([], _, no).
 is_wanted([W|Wn], G, B?) :- ground(G?) | vol_of(G?, I), kept_answer([W?|Wn?], I?, X), is_kept(X?, B).
@@ -1384,7 +1398,7 @@ unasked_1(no_ask, _, S, S?, Qs, Qs?, An, An?).
 unasked_1(ask(asks), Q, S, S1?, Qs, [Q?|Qs?], An, An?) :- ground(Q?) | now_asked(Q?, S?, S1).
 unasked_1(ask(by(_, _)), Q, S, S1?, Qs, Qs?, An, [approval(Q?, yes)|An?]) :- ground(Q?) | now_asked(Q?, S?, S1).
 procedure now_asked(About?, State?, State).
-now_asked(about(rq(P, K, _), _), st(W, St, P0, asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(W?, St?, P0?, asks(Sn?, Rv?, [is_asked(P?, K?)|Nt?], Rf?, Si?, Wn?), C?)).
+now_asked(about(rq(P, K, G), _), st(W, St, P0, asks(Sn, Rv, Nt, Rf, Si, Wn), C), st(W?, St?, P0?, asks(Sn?, Rv?, [is_asked(P?, K?, I?)|Nt?], Rf?, Si?, Wn?), C?)) :- vol_of(G?, I).
 now_asked(greeting(_), S, S?).
 %% The hellos to ask about: that which was read, and at the undertaking each that came before it.
 procedure greetings(Input?, State?, State?, Abouts).
@@ -1398,11 +1412,15 @@ procedure each_greeting(Agents?, Abouts).
 each_greeting([], []).
 each_greeting([Q|Qs], [greeting(Q?)|As?]) :- each_greeting(Qs?, As).
 %% --- The turn of the agent goal ---------------------------------------------
-%% What the agent goal does before it reads its next input: the approval questions that it asks, the answers that it writes in place of its person, whether it writes an own input, and the own act that the dispatch takes, if any.  Helper goals find it from the agent state.
-Turn   ::= turn(Abouts, Inputs, YesNo, Taken).
+%% What the agent goal does before it reads its next input: the approval questions that it asks, the answers that it writes in place of its person, whether it writes an own input, and the own act that the dispatch takes, if any, or the kept answer that it reads again.  Helper goals find it from the agent state.
+Next_step ::= none ; one(Own) ; again(Input).
+Turn   ::= turn(Abouts, Inputs, YesNo, Next_step).
 %% turn_of(Qs, S, S1, T): the turn with the questions Qs before the others, and the state with what is asked, the waits of the classes and the seed.
 procedure turn_of(Abouts?, State?, State, Turn).
-turn_of(Qs, S, S2?, T?) :- keeps_cands(S?, S5), copy(S5?, S3, S4), put_up(S3?, Os), choose(Os?, S4?, S1, Tk, U), turn_with(Tk?, U?, Qs?, S1?, S2, T).
+turn_of(Qs, S, S2?, T?) :- keeps_cands(S?, S5), to_read_again(S5?, S6, X), turn_again(X?, Qs?, S6?, S2, T).
+procedure turn_again(Again?, Abouts?, State?, State, Turn).
+turn_again(again(I), Qs, S, S?, turn(Qs?, [], no, again(I?))).
+turn_again(none, Qs, S, S2?, T?) :- copy(S?, S3, S4), put_up(S3?, Os), choose(Os?, S4?, S1, Tk, U), turn_with(Tk?, U?, Qs?, S1?, S2, T).
 %% The approval questions of the attempts wait until no own act is taken.
 procedure turn_with(Taken?, YesNo?, Abouts?, State?, State, Turn).
 turn_with(one(O), U, Qs, S, S?, turn(Qs?, [], U?, one(O?))).
