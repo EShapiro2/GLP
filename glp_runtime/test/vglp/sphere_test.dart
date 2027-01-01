@@ -376,7 +376,10 @@ class _Phone {
   Term? button(String n, List<_Phone> with_, [List<String> and = const []]) =>
       buttons
       .where((b) =>
-          _text(_args(b)[2]) == n &&
+          // `Create child`: of two acts of one title, the one with that field.
+          (_text(_args(b)[2]) == n ||
+              _items(_args(b)[4])
+                  .any((f) => '${_text(_args(b)[2])} ${_text(_args(f)[0])}' == n)) &&
           _items(_args(b)[3]).map((v) => _text(_args(v)[1])).join(' ') ==
               [for (final p in with_) p.key, ...and].join(' '))
       .firstOrNull;
@@ -471,8 +474,8 @@ void main() {
     await bob.until('the new phone', () => bob.menu(2).contains(dave.key));
     expect(bob.menu(2), [dave.key]);
     expect(carol.net.open, isEmpty);
-    await alice.press('Enter', values: [_s(carol.key)]);
-    await bob.press('Enter', values: [_s(dave.key)]);
+    await alice.press('Create child', values: [_s(carol.key)]);
+    await bob.press('Create child', values: [_s(dave.key)]);
     await alice.until('the menu empty', () => alice.menu(2).isEmpty);
 
     await alice.press('Befriend', with_: [bob]);

@@ -1,6 +1,7 @@
 // The screens of a Sphere App (lib/sphere_screen.dart), drawn from screens
 // that the app of Digital Children printed in the play figure
 // (programs/cssn/scenes), and the terms that the person's taps send.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:glp_multiagent/sphere_screen.dart';
 import 'package:glp_multiagent/ui_runtime/term.dart';
 
 import 'fixture_term.dart';
+import 'helpers/sphere_file.dart';
 
 /// The screens of the fixture, by their place in it.
 final List<String> _screens = [
@@ -47,8 +49,7 @@ GTerm _with(int screen, List<String> near, List<String> known,
 }
 
 /// The sphere's own file, with the tabs and where the buttons stand.
-final SphereFile _sphere = SphereFile.parse(
-    File('../programs/spheres/childhood/sphere.txt').readAsStringSync());
+final SphereFile _sphere = childhoodSphere;
 
 Future<void> _pump(WidgetTester t, SphereView v) async {
   // A phone's screen.
@@ -126,7 +127,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'dave'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Befriend'));
+    await t.tap(find.text('Become friends'));
     await t.pumpAndSettle();
     expect(sent, ['presses(digital_children_1, [dave], [])']);
   });
@@ -150,11 +151,11 @@ void main() {
       ])
     ]));
     await _pump(t, v);
-    expect(find.text('Write'), findsNothing);
+    expect(find.text('Write my names'), findsNothing);
     await t.tap(find.byKey(const Key('me')));
     await t.pumpAndSettle();
     expect(find.text('homepage'), findsOneWidget);
-    expect(find.text('Write'), findsWidgets);
+    expect(find.text('Write my names'), findsWidgets);
     expect(sent, isEmpty);
   });
 
@@ -162,7 +163,9 @@ void main() {
     final (v, sent) = _view('alice', 2);
     await _pump(t, v);
     await _open(t, 'Children', 'Carol');
-    await t.tap(find.text('Child acquaint'));
+    await t.tap(find.byKey(const Key('ends')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Introduce to a grown-up'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ListTile, 'dave').last);
     await t.pumpAndSettle();
@@ -173,10 +176,10 @@ void main() {
     final (v, sent) = _view('alice', 2);
     await _pump(t, v);
     await _open(t, 'Friends', 'bob');
-    expect(find.text('Person unfriend'), findsNothing);
+    expect(find.text('End the friendship'), findsNothing);
     await t.tap(find.byKey(const Key('ends')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Person unfriend'));
+    await t.tap(find.text('End the friendship'));
     await t.pumpAndSettle();
     expect(sent, ['presses(digital_children_2, [bob], [])']);
   });
@@ -227,7 +230,7 @@ void main() {
     expect(find.text('b27c 08e5'), findsOneWidget);
     expect(find.text('child'), findsOneWidget);
     expect(find.byKey(const Key('undertake')), findsNothing);
-    await t.tap(find.text('3f9a 61c2'));
+    await t.tap(find.text('3f9a\u00A061c2'));
     await t.pumpAndSettle();
     expect(sent, ["chooses('${'3f9a61c2' * 8}')"]);
     v.handle(GStruct('chose', [GAtom('3f9a61c2' * 8)]));
@@ -446,7 +449,9 @@ void main() {
         w.data
     ];
     expect(
-        shown, containsAllInOrder(['Friends', 'Unfriend', 'Safety', 'Block']));
+        shown,
+        containsAllInOrder(
+            ['Friends', 'End the friendship', 'Safety', 'Block']));
   });
 
   test('a guardian may withdraw an agreement only where the guardian agreed',
@@ -463,5 +468,171 @@ void main() {
           "shown(alice), shown(bob), shown(carol)]])])")
     ]));
     expect([for (final b in v.screen!.buttons) b.name], ['1']);
+  });
+
+  test('a button that asks for a motion stands only while there is one', () {
+    const c = 'Digital Organisation';
+    final v = SphereView(me: 'alice', send: (_) async {}, sphere: _sphere);
+    List<String> titles(String standing) {
+      v.handle(GStruct('screens', [
+        fixtureTerm("screen(yes, [], ["
+            "button('$c', 1, 'Propose', [], [fld(act, value, motion)], ''), "
+            "button('$c', 2, 'Vote', [], [fld(act, value, motion)], '')], "
+            "[], [], [], [], $standing, [], [], [])")
+      ]));
+      return [for (final b in v.screen!.buttons) b.title];
+    }
+
+    expect(titles('[]'), ['Propose']);
+    expect(titles('[motion(to_admit, [word(\'admit\')], [])]'),
+        isNot(contains('Vote')),
+        reason: 'a motion that a field offers is none of the state');
+  });
+
+  test('a row says its value under the heading of its list', () {
+    final (v, _) = _view('alice', 2);
+    String row(String words, [String item = 'alice']) {
+      v.handle(GStruct('screens', [
+        fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], "
+            "[listed('c', 'l', [[$words]])])")
+      ]));
+      return rowText(v, v.screen!.lists.single.rows.single, GAtom(item));
+    }
+
+    expect(row("shown(alice), word(' has the public name '), shown('Ali')"),
+        'Ali');
+    expect(
+        row(
+            "shown(alice), word(' has the assignment '), shown('Read.'), "
+                "word(' in '), shown('3B')",
+            '3B'),
+        'Read.');
+    expect(
+        row(
+            "shown(alice), word(' sees '), shown(carol), word(' at '), "
+                "shown(place(p, 0, 0, 0)), word(' since '), minute(5)",
+            'carol'),
+        '🧭, ${minuteOf(5)}');
+    expect(row("shown(bob), word(' told '), shown(carol)"), 'Bob told carol');
+  });
+
+  group('the lines of the pages that the program tells', () {
+    const c = 'Digital Childhood';
+    final file = SphereFile.parse('Name: Childhood\nPages: Old 🎈.\n'
+        'On Old: Create.\nOn Help: Report.\nWord Create: Create a group\n'
+        'Word Create child: Add my child\nBefore: old');
+    (SphereView, List<String>) told() {
+      final sent = <String>[];
+      final v = SphereView(
+          me: 'alice',
+          send: (act) async => sent.add(formatTerm(act)),
+          sphere: file)
+        ..handle(fixtureTerm("page_lines([pages([page('Children', '🎈'), "
+            "page('Groups', '💬'), page('Me', '👤')]), "
+            "on('Children', ['Wards', digital_childhood_16], []), "
+            "on('Groups', [digital_childhood_4], ['Roll']), "
+            "one(['Wards'], ['Messages', 'I sent', 'Message'], ['Of age']), "
+            "before('new'), help('Report'), links('Allow')])"))
+        ..handle(GStruct('screens', [
+          fixtureTerm("screen(yes, [], ["
+              "button('$c', digital_childhood_4, 'Create', [], "
+              "[fld(group, typed, text)], ''), "
+              "button('$c', digital_childhood_16, 'Create', [], "
+              "[fld(child, typed, text)], ''), "
+              "button('$c', digital_childhood_9, 'Message', "
+              "[named(to, wendy)], [fld(text, typed, message)], '')], "
+              "[], [], [], [], [], [], [], ["
+              "listed('$c', 'Wards', [[shown(wendy), word(' is a ward of '), "
+              "shown(alice), word(' '), minute(60)]]), "
+              "listed('$c', 'I sent', [[word('Message '), shown('Third.'), "
+              "word(' '), shown(wendy), word(' '), minute(180)], "
+              "[word('Message '), shown('First.'), word(' '), shown(wendy), "
+              "word(' '), minute(60)]]), "
+              "listed('$c', 'Messages', [[shown(alice), "
+              "word(' has the message '), shown('Second.'), word(' from '), "
+              "shown(wendy), word(' '), minute(120)]])], "
+              "menus([], [wendy], []))")
+        ]));
+      return (v, sent);
+    }
+
+    Future<void> pump(WidgetTester t, SphereView v) async {
+      t.view.physicalSize = const Size(412, 915);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t
+          .pumpWidget(MaterialApp(home: SphereSurface(view: v, sphere: file)));
+    }
+
+    test('they stand in place of those of the file', () {
+      final s = told().$1.sphere;
+      expect(s.tabs.map((t) => '${t.name} ${t.icon}'),
+          ['Children 🎈', 'Groups 💬']);
+      expect(s.pages.single.more, ['Of age']);
+      expect(s.before, ['new']);
+      expect((s.help, s.ask), ('Report', 'Allow'));
+      expect(s.on['Help'], ['Report']);
+      expect(s.labelOf(told().$1.screen!.buttons.first), 'Create a group');
+    });
+
+    testWidgets('two acts of one title stand each on its own page', (t) async {
+      final (v, sent) = told();
+      await pump(t, v);
+      expect(find.text('Create a group'), findsNothing);
+      expect(find.text('Add my child'), findsOneWidget);
+      unawaited(v.press(
+          v.screen!.buttons
+              .firstWhere((b) => v.sphere.labelOf(b) == 'Add my child'),
+          const [GAtom('dana')]));
+      await t.pumpAndSettle();
+      expect(sent.single, startsWith('presses(digital_childhood_16'));
+      await t.tap(find.byKey(const Key('tab Groups')));
+      await t.pumpAndSettle();
+      expect(find.text('Create a group'), findsOneWidget);
+      expect(find.text('Add my child'), findsNothing);
+      expect(find.textContaining('digital_childhood'), findsNothing);
+    });
+
+    testWidgets('a guardian sees the friends and the sites of a child',
+        (t) async {
+      final (v, _) = told();
+      v
+        ..handle(fixtureTerm("page_lines([pages([page('Children', '🎈')]), "
+            "on('Children', ['Wards'], []), "
+            "one(['Wards'], ['Friends of my child', 'Sites of my child'], [])])"))
+        ..handle(GStruct('screens', [
+          fixtureTerm("screen(yes, [], [], [], [], [], [], [], [], [], ["
+              "listed('$c', 'Wards', [[shown(wendy), word(' is a ward of '), "
+              "shown(alice), word(' '), minute(60)]]), "
+              "listed('$c', 'Friends of my child', [[shown(alice), "
+              "word(' sees the friend '), shown(will), word(' of '), "
+              "shown(wendy), word(' '), minute(60)]]), "
+              "listed('$c', 'Sites of my child', [[shown(alice), "
+              "word(' sees the site '), shown('foxes.example'), word(' of '), "
+              "shown(wendy), word(' '), minute(60)]])], "
+              "menus([], [wendy, will], []))")
+        ]));
+      await pump(t, v);
+      await t.tap(find.text('wendy'));
+      await t.pumpAndSettle();
+      expect(find.text('foxes.example'), findsOneWidget);
+      await t.tap(find.text('will'));
+      await t.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'will'), findsOneWidget);
+    });
+
+    testWidgets('the minute of a fact orders the messages, and is no word',
+        (t) async {
+      final (v, _) = told();
+      expect(v.screen!.lists.first.rows.single, hasLength(3));
+      expect(v.screen!.lists.first.since, [60]);
+      await pump(t, v);
+      await t.tap(find.text('wendy'));
+      await t.pumpAndSettle();
+      double y(String x) => t.getTopLeft(find.text(x)).dy;
+      expect(y('First.'), lessThan(y('Second.')));
+      expect(y('Second.'), lessThan(y('Third.')));
+      expect(find.text(minuteOf(120)), findsOneWidget);
+    });
   });
 }

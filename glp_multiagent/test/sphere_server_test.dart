@@ -164,7 +164,7 @@ void main() {
     await wendy.$1.view.choose(bob.$1.key);
     await bob.$1.until('the child\'s key',
         () => bob.$1.screen.newPhones.contains(wendy.$1.key));
-    await bob.$1.press('Enter', values: [GAtom(wendy.$1.key)]);
+    await bob.$1.press('Create child', values: [GAtom(wendy.$1.key)]);
     await bob.$1.until('the child', () => bob.$1.has('Children', wendy.$1.key));
     // Bob's phone tells Wendy's of the server, and hers gives Bob a permission
     // that names it (Digital Whereabouts, clause 1).
