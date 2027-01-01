@@ -12,17 +12,18 @@ Section 3, conflicts by its Definition "Conflict", and for each step it finds an
 
   an input    net, a message of the protocol: Communicate, of a message that was sent and not read yet
               person, undertake: Undertake;  request: Willing;  cancel: Withdraw
-              approval yes, of an attempt: Willing, by an implication with the attempt in the record
-              each other input alters no atom of the protocol
-  an own act  meets: Meet;  proposes: Propose;  attempts: Attempt;  drops: Drop;  votes: Vote;  commits, and an abort of the
-              proposer: Decide, by which it also gives up an act with no guard;  closes: Close;  wounds: Wound;  retracts, unrefuse, undecline: Retract
-              removes, of a vote that came late: Decide, with no such attempt in the record
+              approval yes, of a request: Willing, by an implication with that request in the record
+              each other input alters no atom of the protocol, as a message that a person declined a request
+  an own act  meets: Meet;  asks_for: Ask;  consents, consents_again: Consent;  attempts, passes: Attempt;  cancels, gives_up: Cancel
+              lines_up: Line up;  votes_yes, votes_no: Vote;  commits, aborts: Decide;  closes and its other forms: Close
+              removes, of an answer or a vote that is late: Remove
 
 The act of the implication must be ready (R1 to R4 of the Calculus), and the local state of the agent after it must be the
 state that the program shows, atom by atom.  An answer that alters nothing must have no ready implication of Willing that
 alters something.  An agent that a Willing starts has its two atoms once it reads the message `started`.  At the end no message is
-on its way, and no implication without a guard is ready but Propose of an act that the last report
-of the machine does not show, or one with no guard and a voter that the machine does not reach, and the giving up of an act with no guard, which an agent may leave.  The program prints the number of the steps by each rule, the
+on its way, and no implication without a guard is ready but Ask of an act with no guard that the last report
+of the machine does not show, Ask of such an act and Attempt of any act with a voter that the machine does not reach, and the giving up of an act, which an agent may leave.
+A yes to a request is a will only if the person has taken as many acts with that volition as the proposer had when it made the request (Section 8, "Approvals"); the program counts them.  The program prints the number of the steps by each rule, the
 implications that the runs took, by the contract's name, and each fault; and it fails if there is one.
 """
 import collections, os, re, sys, tempfile
@@ -35,9 +36,9 @@ import cvgi_compare
 
 sys.setrecursionlimit(100000)
 
-RULES = {'meets': 'Meet', 'proposes': 'Propose', 'attempts': 'Attempt', 'drops': 'Drop', 'drops_refused': 'Drop', 'votes_yes': 'Vote', 'votes_no': 'Vote',
-         'votes_unwilling': 'Vote', 'commits': 'Decide', 'refusal': 'Decide', 'decline': 'Decide', 'withdrawal': 'Decide', 'wounded': 'Decide', 'closes': 'Close',
-         'closes_abort': 'Close', 'closes_voted': 'Close', 'gives_up': 'Decide', 'wounds': 'Wound', 'retracts': 'Retract', 'unrefuse': 'Retract', 'undecline': 'Retract', 'removes': 'Decide'}
+RULES = {'meets': 'Meet', 'asks_for': 'Ask', 'consents': 'Consent', 'consents_again': 'Consent', 'attempts': 'Attempt', 'passes': 'Attempt', 'cancels': 'Cancel', 'gives_up': 'Cancel',
+         'lines_up': 'Line up', 'votes_yes': 'Vote', 'votes_no': 'Vote', 'commits': 'Decide', 'aborts': 'Decide', 'closes': 'Close', 'closes_abort': 'Close', 'closes_retry': 'Close',
+         'closes_cancel': 'Close', 'removes': 'Remove'}
 
 
 # ---- the computable predicates of the contracts of the test, by their sentences, on the local state c of the agent a
@@ -161,19 +162,15 @@ def value(t):
     return ('f', t[1], tuple(value(a) for a in t[2])) if t[0] == 'f' else t
 
 
-def attempt(t):
-    return ('f', 'r', tuple(t[2]))
-
-
 CON = {}            # of each implication, the one by which a volition names it
 ORDER = {}          # of each act of the program, its name in the contract, and its tuple with the place in the term of the program of each variable, and with each constant
 
 
 def act(t):
-    """The name and the tuple of an act."""
+    """The term of an act: its name and its tuple."""
     args = tuple(value(a) for a in t[2]) if t[0] == 'f' else ()
     n, places = ORDER[t[1]]
-    return ('c', n), ('f', 't', tuple(args[k] if isinstance(k, int) else k for k in places))
+    return ('f', n, tuple(args[k] if isinstance(k, int) else k for k in places))
 
 
 def orders(path, con):
@@ -186,12 +183,13 @@ def orders(path, con):
         names[f].add(tuple(args.split(', ')))
     cases = collections.defaultdict(list)
     for imp in con.imps:
-        if imp['rule'] == 'Attempt':
+        if imp['rule'] == 'Ask':
             for l in imp['head']:
-                if l[2] == 'prop' and not l[1]:
-                    t = tuple(plain(x) for x in l[3][4][2])
-                    if t not in cases[l[3][3][1].strip("'")]:
-                        cases[l[3][3][1].strip("'")].append(t)
+                if l[2] == 'asked':
+                    _, n, t = l[3][3]
+                    t = tuple(plain(x) for x in t)
+                    if t not in cases[n]:
+                        cases[n].append(t)
     for n, ts in cases.items():
         for k, t in enumerate(ts, 1):
             f = n if len(ts) == 1 else '%s_case_%d' % (n, k)
@@ -256,10 +254,11 @@ def contract(term_path, path):
 
 
 def message(t):
+    """A message of the protocol.  A request has two numbers more in the program, which are not of the contract."""
     f, a = t[1], t[2]
-    if f in ('att', 'commit', 'yes', 'no'):
-        return ('f', f, (attempt(a[0]),) + act(a[1]) + (tuple(a[2:]) if f in ('yes', 'no') else ()))
-    return ('f', f, (attempt(a[0]),) + tuple(a[1:]))
+    if f in ('req', 'cancel'):
+        return ('f', f, (a[0], a[1], act(a[2])))
+    return ('f', f, (a[0], act(a[1])) if f in ('att', 'commit') else tuple(a))
 
 
 def volition(t):
@@ -272,37 +271,50 @@ def volition(t):
     return ('f', 'vol', (('c', CON[ORDER[first[1]][0]]), ('f', 'set', tuple(sorted(agents))), ('f', 'set', tuple(sorted(lits)))))
 
 
-def atoms(state):
+def volition_of(con, g):
+    """The volition of the act g, or none if it has no guard: what the program does not write in a request of the agent."""
+    source = con.source[g[1]]
+    if not source['guards']:
+        return ('c', 'none')
+    env, lits = dict(zip(con.acts[g[1]]['tvars'], g[2])), []
+    for l in source['head']:
+        b = ('f', 'undertook' if l[2] == 'undertake' else l[2], tuple(cvgi_run.image(t, env) for t in l[3]))
+        lits.append(('f', 'not', (b,)) if l[1] else b)
+    return ('f', 'vol', (('c', CON[g[1]]), ('f', 'set', tuple(sorted({env[y] for y in source['agents']}))), ('f', 'set', tuple(sorted(set(lits))))))
+
+
+def atoms(state, con):
     """The atoms of the state of an agent goal, by their predicates; and whether it is of a person."""
     (_, kind, undertook), store, proto, _, _ = [x[2] if isinstance(x, tuple) and x[0] == 'f' else x for x in state[2]]
-    c = {}
+    c = collections.defaultdict(set)
     for r in store:
         c[r[2][0][1]] = {tuple(value(v) for v in row) for row in r[2][1]}
-    vols, met, started, maker, count, props, rec, busy, voted, heard, refused, declined = proto
+    vols, met, started, maker, count, requests, rec, marks, tick = proto
     c['willing'] = {(volition(v),) for v in vols}
     c['met'], c['started'], c['maker'] = ({(a,) for a in l} for l in (met, started, maker))
-    c['count'] = {(count,)} if count != ('c', '0') else set()
-    c['prop'] = {p[2][:2] + act(p[2][2]) for p in props}
+    c['count'], c['tick'] = ({(n,)} if n != ('c', '0') else set() for n in (count, tick))
+    c['asked'] = {(k, a, act(g), volition_of(con, act(g))) for _, _, (k, a, g) in requests}
     c['rec'] = {(message(m),) for m in rec}
-    c['busy'] = {(attempt(e),) for e in busy}
-    c['voted'] = {(attempt(e),) for e in voted}
-    c['heard'] = {(attempt(h[2][0]),) + act(h[2][1]) for h in heard}
-    c['refused'] = {act(r[2][0]) + (attempt(r[2][1]), r[2][2]) for r in refused if r[1] == 'refused'}
-    c['unchanged'] = {(attempt(r[2][0]),) for r in refused if r[1] == 'unchanged'}
-    c['declined'] = {(volition(d[2][0]),) + act(d[2][1]) + (attempt(d[2][2]), d[2][3]) for d in declined}
+    for _, p, (e, x, *more) in marks:
+        if p in ('sent', 'waits'):
+            c[p].add((e, x))
+        elif p == 'busy':
+            c[p].add((e, act(x), more[0] if more[0][0] == 'c' else volition(more[0][2][0])))
+        else:
+            c[p].add((e, act(x), *more))
     c['undertake'] = {(('c', 'vgtpc'),)} if undertook == ('c', 'yes') else set()
     return {p: s for p, s in c.items() if s}, kind == ('c', 'is_person')
 
 
 # ---- the printed contract
 
-def constants(t, out):
+def functors(t, out):
+    """The functors of the terms of t."""
     if isinstance(t, (list, tuple)):
-        if len(t) == 2 and t[0] == 'c' and isinstance(t[1], str):
+        if len(t) == 3 and t[0] == 'f':
             out.add(t[1])
-        else:
-            for a in t:
-                constants(a, out)
+        for a in t:
+            functors(a, out)
     return out
 
 
@@ -314,7 +326,7 @@ class Steps:
         con.reads = {p: set(filter(None, qs.split(', '))) for p, qs in re.findall(r'^reads_of\((\w+), \[(.*?)\]\)\.', open(program, encoding='utf-8').read(), re.M)}
         self.index = collections.defaultdict(list)
         for imp in con.imps:
-            names = constants(imp['head'] + imp['body'], set()) & set(con.acts)
+            names = functors(imp['head'] + imp['body'], set()) & set(con.acts)
             for n in names or {None}:
                 self.index[imp['rule'], n].append(imp)
         self.rules, self.taken, self.faults, self.nothing = collections.Counter(), collections.Counter(), [], collections.Counter()
@@ -361,6 +373,7 @@ class Run:
         self.s, self.path = steps, path
         self.todo, self.wants, self.greets, self.starts = collections.OrderedDict(), collections.defaultdict(set), set(), {}
         self.reports, self.finds = {}, set()         # the last report of the machine of each agent, and the predicates of all reports
+        self.acts_taken, self.asked_at = collections.Counter(), {}      # the number of the acts of each volition that each agent has taken; and the same number of its proposer with which each request came
         persons, others, shown = [], [], {}
         for n, line in enumerate(open(path, encoding='utf-8'), 1):
             line = re.sub(r'^(GLP> )+', '', line.rstrip('\n'))
@@ -374,7 +387,7 @@ class Run:
                 shown[a] = [n, f, x, []]
             elif f == 'now':
                 step = shown.pop(a)
-                c, person = atoms(x)
+                c, person = atoms(x, steps.con)
                 if a not in self.todo:
                     self.todo[a] = collections.deque()
                     (persons if person else others).append(a)
@@ -403,8 +416,6 @@ class Run:
                     return 'later', None
                 if q not in self.wants[a]:
                     self.fault(a, step, 'the person is not willing to meet')
-            if name == 'gives_up' and not any(m[1] == 'att' and m[2][0] == attempt(x[2][0]) for (m,) in self.w.c[a].get('rec', ())):
-                return 'Drop', ORDER[acts[0]][0]            # its proposal has no attempt
             return RULES[name], ORDER[acts[0]][0] if acts else None
         if name == 'net':
             to, wire = x[2][0][2]
@@ -414,9 +425,15 @@ class Run:
                 return ('hello', None) if a in self.wants[wire[2][0][1]] else ('later', None)
             if wire[1] == 'started':
                 return ('started', None) if (a, wire[2][0][1]) in self.starts else ('later', None)
+            if wire[1] == 'declined':
+                return None, None
             return ('Communicate', None) if self.senders(a, wire) else ('later', None)
         if name == 'report':
-            self.reports[a] = x[2][0] + [r for r in self.reports.get(a, ()) if r[1] == 'reach']   # no run of steps.sh loses a session
+            new = [r for r in x[2][0] if r[1] == 'reach' and r[2][0] != ('c', 'no_change')]
+            lost = [('f', 'reach', (('f', 'reaches', r[2][0][2]),)) for r in new if r[2][0][1] == 'loses']
+            # a report of who is reached alters that, and any other one the atoms too; `everyone' stays until a whole report without it
+            keep = [r for r in self.reports.get(a, ()) if (r[1] == 'reach' or [q for q in new if q[2][0][1] != 'everyone']) and r not in lost]
+            self.reports[a] = x[2][0] + keep
             self.finds |= {r[2][0][1] for r in x[2][0] if r[1] != 'reach'}
         if name == 'person':
             r = x[2][0]
@@ -429,7 +446,7 @@ class Run:
             q, b = x[2]
             if q[1] == 'greeting':
                 return ('greets', q[2][0][1]) if b == ('c', 'yes') else (None, None)
-            return ('Willing', q[2][1] if q[2][1][0] == 'f' else ('f', q[2][1][1], ())) if b == ('c', 'yes') else (None, None)
+            return ('Willing', q[2][0]) if b == ('c', 'yes') else (None, None)
         return None, None
 
     def step(self, a, step):
@@ -462,16 +479,9 @@ class Run:
         # the implications of the rule, and those of the act where the step names one
         vol, act_name, approved = None, what, None
         if rule in ('Willing', 'Withdraw'):
-            if isinstance(what, tuple) and what[1] != 'vol':
-                act_name = ORDER[what[1]][0]
-                approved = ('f', 'att', (attempt(x[2][0][2][0]),) + act(what))
-                env = dict(zip(s.con.acts[act_name]['tvars'], act(what)[1][2]))
-                head = [l for l in s.con.source[act_name]['head']]
-                lits = []
-                for l in head:
-                    b = ('f', 'undertook' if l[2] == 'undertake' else l[2], tuple(cvgi_run.image(t, env) for t in l[3]))
-                    lits.append(('f', 'not', (b,)) if l[1] else b)
-                vol = ('f', 'vol', (('c', CON[act_name]), ('f', 'set', tuple(sorted({env[y] for y in s.con.source[act_name]['agents']}))), ('f', 'set', tuple(sorted(set(lits))))))
+            if isinstance(what, tuple) and what[1] == 'rq':
+                g = act(what[2][2])
+                act_name, approved, vol = g[1], ('f', 'req', (what[2][0], what[2][1], g)), volition_of(s.con, g)
             else:
                 vol, act_name = what, None
         found, some = None, False
