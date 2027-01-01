@@ -209,8 +209,8 @@ Word Start game: ♟️ Play chess
 Word Start as black: ♟️ Play chess as black
 Word Start work: Start a work
 Word Shelve: Put a thing on my shelf
-Word Enter: Add my child
-Word Enter in care: Add a child in my care
+Word Create child: Add my child
+Word Create in care: Add a child in my care
 Word Write: Write my names
 Word Write child: Write the names
 Word Children acquaint: Introduce to a child

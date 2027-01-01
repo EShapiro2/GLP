@@ -107,7 +107,7 @@ class _Day {
     final names = [for (final q in those) q.key, ...things];
     SphereButton? b() => p.screen.buttons
         .where((b) =>
-            b.title == title &&
+            isCalled(b, title) &&
             names.every((q) => b.shown.any((v) => textOf(v.value) == q)) &&
             b.shown.every((v) =>
                 (places[v.name]?.key ?? textOf(v.value)) == textOf(v.value)))
@@ -155,7 +155,7 @@ class _Day {
   Future<void> child(SpherePhone ward, SpherePhone guardian, String name,
       {String? moment}) async {
     await chosen(ward, guardian);
-    await press(guardian, 'Enter', [], values: [ward.key]);
+    await press(guardian, 'Create child', [], values: [ward.key]);
     await guardian.until('the child', () => guardian.has('Children', ward.key));
     Future<void> write() =>
         press(guardian, 'Write child', [ward], values: [name, name]);

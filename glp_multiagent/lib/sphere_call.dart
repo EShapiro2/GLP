@@ -482,7 +482,7 @@ class _Call extends StatelessWidget {
     final view = calls.view, name = view.show(person), id = formatTerm(person);
     final buttons = [
       for (final b in view.screen?.buttons ?? const <SphereButton>[])
-        if (view.sphere.tabOf(b.title) == view.sphere.inCall &&
+        if (view.sphere.tabOf(b.entry) == view.sphere.inCall &&
             b.shown.any((v) => formatTerm(v.value) == id))
           b
     ];

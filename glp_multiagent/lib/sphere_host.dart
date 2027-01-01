@@ -165,21 +165,47 @@ class SphereButton {
 
   /// The heading of its line in the contract, or an empty text.
   final String heading;
-  const SphereButton(
-      this.contract, this.name, this.title, this.shown, this.fields,
+  SphereButton(this.contract, this.name, this.title, this.shown, this.fields,
       [this.heading = '']);
+
+  /// What the lines of the pages call it: its title, or the name of its act
+  /// where several acts have the title, as Create of a child and of a group.
+  late String entry = title;
 }
 
 /// An open question: the term that names it, its words, and the name of the act
 /// that it is on.
 typedef SphereQuestion = ({GTerm asked, String act, List<SphereWord> words});
 
-/// A list of the sphere: its contract, its name and its rows.
+/// A list of the sphere: its contract, its name and its rows, and for each row
+/// of a phrase the minute since which the agent has the fact.
 typedef SphereList = ({
   String contract,
   String name,
-  List<List<SphereWord>> rows
+  List<List<SphereWord>> rows,
+  List<int?> since
 });
+
+/// The minute at the end of [row], where it is a phrase, which starts with a
+/// value: the program tells it beside the words.  In the row of an act it is
+/// that of the act, and is of the words.
+int? _sinceOf(List<SphereWord> row) =>
+    row.length > 2 && row.first.text == null && row[row.length - 2].text == ' '
+        ? row.last.minute
+        : null;
+
+SphereList _listOf(String contract, String name, List<List<SphereWord>> rows) {
+  final since = [for (final r in rows) _sinceOf(r)];
+  return (
+    contract: contract,
+    name: name,
+    rows: [
+      for (final (i, r) in rows.indexed)
+        since[i] == null ? r : r.sublist(0, r.length - 2)
+    ],
+    since: since,
+  );
+}
 
 /// The screen of the program (app.glp.txt, `Screen`).
 class SphereScreenTerm {
@@ -336,11 +362,8 @@ class SphereScreenTerm {
                 functor: 'listed',
                 args: [final c, final n, final rows]
               ))
-            (
-              contract: textOf(c),
-              name: textOf(n),
-              rows: [for (final r in _items(rows)) _words(r)]
-            ),
+            _listOf(textOf(c), textOf(n),
+                [for (final r in _items(rows)) _words(r)]),
       ],
       near: menu(0),
       known: menu(1),
@@ -463,8 +486,21 @@ class SphereView extends ChangeNotifier {
   /// Hands an act of the person to the agent.
   final Future<void> Function(GTerm act) send;
 
-  /// The sphere's own file, whose words the app shows.
-  final SphereFile sphere;
+  /// The sphere's own file, whose words the app shows, with the lines of the
+  /// pages that the program told.
+  SphereFile sphere;
+
+  /// The lines of the pages that the program told, `page_lines(Lines)`.
+  GTerm? _lines;
+  SphereFile? _from, _told;
+
+  /// [file] with the lines of the pages that the program told.
+  SphereFile told(SphereFile file) {
+    final lines = _lines;
+    if (lines == null || identical(file, sphere)) return file;
+    if (!identical(file, _from)) _told = (_from = file).withLines(lines);
+    return _told!;
+  }
 
   /// Has the person take or choose a picture for a message.
   final Future<Uint8List?> Function({required bool camera}) pickPicture;
@@ -556,6 +592,11 @@ class SphereView extends ChangeNotifier {
       case GStruct(functor: 'look', args: [final i, final f]):
         icon = textOf(i);
         family = textOf(f);
+      case GStruct(functor: 'page_lines', args: [final ls]):
+        final file = sphere;
+        _lines = ls;
+        _from = file;
+        sphere = _told = file.withLines(ls);
       case GStruct(functor: 'asks_to_undertake', args: [final ts]):
         texts = [
           for (final x in _items(ts))
@@ -577,6 +618,10 @@ class SphereView extends ChangeNotifier {
       case final GStruct s when s.functor == 'screens' && s.args.length == 1:
         if (s.args.single case final GStruct screen) {
           final now = this.screen = SphereScreenTerm.of(screen);
+          for (final b in now.buttons) {
+            b.entry = sphere.entryOf(b);
+            if (b.entry == sphere.help) _helpTitle = b.title;
+          }
           now.buttons.removeWhere((b) => !sphere.stands(now, b));
           final waiting = {for (final v in now.waiting) formatTerm(v)};
           _titles.removeWhere((k, _) => !waiting.contains(k));
@@ -637,7 +682,7 @@ class SphereView extends ChangeNotifier {
 
   /// Presses [b] with the values of its fields, in turn.
   Future<void> press(SphereButton b, List<GTerm> values) {
-    _pressed = b.title;
+    _pressed = b;
     onPress?.call(b);
     for (final (i, f) in b.fields.indexed) {
       if (f.type != 'motion' || i >= values.length) continue;
@@ -809,9 +854,17 @@ class SphereView extends ChangeNotifier {
   /// The title of the button that the person pressed for a volition that waits.
   /// The screen names a volition by its act alone, so this is the act pressed
   /// last before the volition was first there.
-  final Map<String, String> _titles = {};
-  String? _pressed;
-  String? titleOf(GTerm vol) => _titles[formatTerm(vol)];
+  final Map<String, SphereButton> _titles = {};
+  SphereButton? _pressed;
+  String? titleOf(GTerm vol) => _titles[formatTerm(vol)]?.title;
+
+  /// The title of the button for help, which a line may name by its act.
+  String get helpTitle => _helpTitle ?? sphere.help ?? '';
+  String? _helpTitle;
+
+  /// Whether [vol] is of the button for help.
+  bool isHelp(GTerm vol) =>
+      sphere.help != null && _titles[formatTerm(vol)]?.entry == sphere.help;
 
   /// Whether [t] is the key of an agent.
   static bool isKey(String t) => RegExp(r'^[0-9a-f]{64}$').hasMatch(t);
@@ -851,7 +904,8 @@ class SpherePage {
 /// What the sphere's own file, `sphere.txt`, says of its app.
 ///
 /// Its pages are in the forms of Interface pragmas of the sphere's contract
-/// (Distributed #21, 2026-12-31 13:27 UTC, for IVMAT, Appendix B):
+/// (IVMAT, Appendix B, "Pages").  Where the contract has such lines the program
+/// tells them, and they stand in place of these ([withLines]):
 ///
 /// - `Pages: Children 🎈, Friends 🤝, Me 👤.`: a page for each list, in this
 ///   order, with its sign.  `Me` is the page of the phone's own agent, which
@@ -980,6 +1034,63 @@ class SphereFile {
   /// Whether a line gives the buttons of the title [title] their place.
   bool places(String title) =>
       title == help || tabOf(title) != null || pages.any((p) => p.has(title));
+
+  /// What the lines of the pages call [b] ([SphereButton.entry]).
+  String entryOf(SphereButton b) => places(b.name) ? b.name : b.title;
+
+  /// This file with the lines of the pages that the program read in the
+  /// contract (app.glp.txt, `Page_line`), in place of its own.  Its lines of
+  /// pages that the contract has not, as `On Help`, stay.
+  SphereFile withLines(GTerm lines) {
+    List<String> names(GTerm t) => [for (final x in _items(t)) textOf(x)];
+    var tabs = this.tabs, help = this.help, ask = this.ask;
+    final on = {...this.on}, onMore = {...this.onMore};
+    final pages = <SpherePage>[], before = <String>[];
+    for (final l in _items(lines)) {
+      switch (l) {
+        case GStruct(functor: 'pages', args: [final ps]):
+          tabs = [
+            for (final p in _items(ps))
+              if (p case GStruct(functor: 'page', args: [final n, final i])
+                  when textOf(n) != 'Me')
+                (name: textOf(n), icon: textOf(i))
+          ];
+        case GStruct(functor: 'on', args: [final h, final xs, final ys]):
+          on[textOf(h)] = names(xs);
+          onMore[textOf(h)] = names(ys);
+        case GStruct(functor: 'one', args: [final hs, final xs, final ys]):
+          pages.add(SpherePage(names(hs), names(xs), names(ys)));
+        case GStruct(functor: 'before', args: [final t]):
+          before.add(textOf(t));
+        case GStruct(functor: 'help', args: [final n]):
+          help = textOf(n);
+        case GStruct(functor: 'links', args: [final n]):
+          ask = textOf(n);
+        default:
+      }
+    }
+    return SphereFile(
+        name: name,
+        icon: icon,
+        tabs: tabs,
+        on: on,
+        onMore: onMore,
+        onlyOn: onlyOn,
+        notYet: notYet,
+        newMotion: newMotion,
+        newPhone: newPhone,
+        before: before.isEmpty ? this.before : before,
+        pages: pages.isEmpty ? this.pages : pages,
+        words: words,
+        help: help,
+        ask: ask,
+        alarms: alarms,
+        rings: rings,
+        inCall: inCall,
+        signs: signs,
+        choices: choices,
+        helplines: helplines);
+  }
 
   /// Whether [b] may stand on the screen [s], by the lines `Only on` and
   /// `Not yet`.
