@@ -181,7 +181,7 @@ Helpline AE: 800111, DFWAC Helpline
 Choice freedom: Acquaintances 👋, Friendships 🤝, Groups 💬
 Choice role: Teacher 📚, Safeguarder 🦺, Moderator ⚖️, Head 🏫
 Before: 🧒 Write to friends and play. Learn with your class.
-Before: 👪 Your grown-up must agree to new friends, groups and sites, and sees who they are.
+Before: 👪 Your grown-up sees your friends, groups and sites. They must agree to each new one, or let you choose friends and groups.
 Before: 🆘 Does someone scare or hurt you? Tap 🆘 to tell a grown-up.
 Before: 👋 You can say no, leave groups, and end friendships, but not with your grown-up.
 Word Message: Send
