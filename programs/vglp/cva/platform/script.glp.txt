@@ -3,17 +3,66 @@
 %% A test by a script: each line is what one agent has on its input, and is read once nothing else is left to do.
 %% ============================================================================
 %% A line: an agent, and a request of its person, or a report of its machine; or an agent and an act whose volition its person requests; or the same with a number K, and the person cancels the request K inputs later.
-Line   ::= by(Agent, Input) ; wills(Agent, Act) ; cancels(Agent, Act, Integer).
+%% off(A, K): the phone of the agent A stops, so no message is read there; with a K other than all, it stops before it reads the next message of the protocol whose functor is K.  late(A): each message started to A is late.  on(A): the phone starts again, and reads what it was sent, in the order of the sending, and then what is late.
+Line   ::= by(Agent, Input) ; wills(Agent, Act) ; cancels(Agent, Act, Integer) ; off(Agent, Constant) ; late(Agent) ; on(Agent).
 Script ::= [] ; [Line | Script].
 %% The inputs of the agents.
 Hand   ::= hand(Agent, Inputs?).
 Hands  ::= [] ; [Hand | Hands].
 %% The next line is read when nothing else is left to do; the end closes each input.
-procedure reads(Script?, Hands?, Done).
-reads([], Hs, done) :- when_idle | close_hands(Hs?).
-reads([by(A, I)|Ls], Hs, D?) :- when_idle | handed(Hs?, A?, I?, Hs1), reads(Ls?, Hs1?, D).
-reads([wills(A, G)|Ls], Hs, D?) :- when_idle | vol_of(G?, V), handed(Hs?, A?, person(request(V?)), Hs1), reads(Ls?, Hs1?, D).
-reads([cancels(A, G, K)|Ls], Hs, D?) :- when_idle | vol_of(G?, V), until_cancel(K?, V?, Is), all_handed(Is?, Hs?, A?, Hs1), reads(Ls?, Hs1?, D).
+procedure reads(Script?, Hands?, Switches, Done).
+reads([], Hs, [], done) :- when_idle | close_hands(Hs?).
+reads([by(A, I)|Ls], Hs, Sw?, D?) :- when_idle | handed(Hs?, A?, I?, Hs1), reads(Ls?, Hs1?, Sw, D).
+reads([wills(A, G)|Ls], Hs, Sw?, D?) :- when_idle | vol_of(G?, V), handed(Hs?, A?, person(request(V?)), Hs1), reads(Ls?, Hs1?, Sw, D).
+reads([cancels(A, G, K)|Ls], Hs, Sw?, D?) :- when_idle | vol_of(G?, V), until_cancel(K?, V?, Is), all_handed(Is?, Hs?, A?, Hs1), reads(Ls?, Hs1?, Sw, D).
+reads([off(A, K)|Ls], Hs, [off(A?, K?)|Sw?], D?) :- when_idle | reads(Ls?, Hs?, Sw, D).
+reads([late(A)|Ls], Hs, [late(A?)|Sw?], D?) :- when_idle | reads(Ls?, Hs?, Sw, D).
+reads([on(A)|Ls], Hs, [on(A?)|Sw?], D?) :- when_idle | reads(Ls?, Hs?, Sw, D).
+%% The network with the phones that are stopped: gate(A, K, Ms) has the messages Ms that A is sent and has not read, in order.  With K not all, A still reads, and stops before the next message K.  A phone that stops first reads what it was sent before.  slow(A, Ms) has the messages started that are late.
+Switch   ::= off(Agent, Constant) ; late(Agent) ; on(Agent).
+Switches ::= [] ; [Switch | Switches].
+Gate     ::= gate(Agent, Constant, Nets) ; slow(Agent, Nets).
+Gates    ::= [] ; [Gate | Gates].
+procedure gated(Nets?, Switches?, Gates?, Ports?).
+gated([], _, _, Ps) :- close_all(Ps?).
+gated([msg(Q, W)|Ms], Sw, Gs, Ps) :- ground(Q?), ground(W?) | kept_at(Gs?, msg(Q?, W?), Gs1, Os), delivered(Os?, Ps?, Ps1), gated(Ms?, Sw?, Gs1?, Ps1?).
+gated(Ms, [off(A, K)|Sw], Gs, Ps) :- ground(A?) | opened(Gs?, A?, Gs1, Os), nets(Os?, Ms?, Ns), gated(Ns?, Sw?, [gate(A?, K?, [])|Gs1?], Ps?).
+gated(Ms, [late(A)|Sw], Gs, Ps) :- gated(Ms?, Sw?, [slow(A?, [])|Gs?], Ps?).
+gated(Ms, [on(A)|Sw], Gs, Ps) :- opened(Gs?, A?, Gs1, Os), delivered(Os?, Ps?, Ps1), gated(Ms?, Sw?, Gs1?, Ps1?).
+%% What of a message is delivered: nothing, if its receiver is stopped.
+procedure kept_at(Gates?, Net?, Gates, Nets).
+kept_at([], M, [], [M?]).
+kept_at([gate(A, all, Ms)|Gs], msg(Q, W), [gate(A?, all, Ns?)|Gs?], []) :- A? =?= Q? | last_net(Ms?, msg(Q?, W?), Ns).
+kept_at([gate(A, K, Ms)|Gs], msg(Q, protocol(M)), [gate(A?, K1?, Ns?)|Gs?], Os?) :- A? =?= Q?, K? =?\= all, ground(M?), ground(K?) | kind_of(M?, J), stops_at(J?, K?, msg(Q?, protocol(M?)), Ms?, K1, Ns, Os).
+kept_at([slow(A, Ms)|Gs], msg(Q, started(P)), [slow(A?, Ns?)|Gs?], []) :- A? =?= Q? | last_net(Ms?, msg(Q?, started(P?)), Ns).
+kept_at([G|Gs], M, [G?|Hs?], Os?) :- otherwise | kept_at(Gs?, M?, Hs, Os).
+procedure stops_at(Constant?, Constant?, Net?, Nets?, Constant, Nets, Nets).
+stops_at(J, K, M, _, all, [M?], []) :- J? =?= K? | true.
+stops_at(_, K, M, Ms, K?, Ms?, [M?]) :- otherwise | true.
+procedure last_net(Nets?, Net?, Nets).
+last_net([], M, [M?]).
+last_net([N|Ns], M, [N?|Os?]) :- last_net(Ns?, M?, Os).
+procedure opened(Gates?, Agent?, Gates, Nets).
+opened([], _, [], []).
+opened([gate(A, _, Ms)|Gs], B, Hs?, Ns?) :- A? =?= B?, ground(B?) | opened(Gs?, B?, Hs, Os), nets(Ms?, Os?, Ns).
+opened([slow(A, Ms)|Gs], B, Hs?, Ns?) :- A? =?= B?, ground(B?) | opened(Gs?, B?, Hs, Os), nets(Ms?, Os?, Ns).
+opened([G|Gs], B, [G?|Hs?], Ms?) :- otherwise | opened(Gs?, B?, Hs, Ms).
+procedure nets(Nets?, Nets?, Nets).
+nets([], Ns, Ns?).
+nets([M|Ms], Ns, [M?|Os?]) :- nets(Ms?, Ns?, Os).
+procedure delivered(Nets?, Ports?, Ports).
+delivered([], Ps, Ps?).
+delivered([msg(Q, W)|Ms], Ps, Qs?) :- deliver(Ps?, Q?, W?, P1), delivered(Ms?, P1?, Qs).
+procedure kind_of(Msg?, Constant).
+kind_of(req(_, _, _, _, _), req).
+kind_of(cancel(_, _, _), cancel).
+kind_of(ready(_, _), ready).
+kind_of(att(_, _), att).
+kind_of(yes(_, _), yes).
+kind_of(no(_, _), no).
+kind_of(abort(_), abort).
+kind_of(retry(_), retry).
+kind_of(commit(_, _), commit).
 %% A request, K inputs that change nothing, and its cancel.
 procedure until_cancel(Integer?, Vol?, Inputs).
 until_cancel(K, V, [person(request(V?))|Is?]) :- ground(V?) | idle_inputs(K?, V?, Is).
@@ -41,22 +90,37 @@ scripted_agents([], _, [], [], [], [], []).
 scripted_agents([player(A, K)|As], Sd, [hand(A?, Rq)|Hs?], Ss?, Sh?, [port(A?, In)|Ps?], [ab(A?, K?, [], [], [], [])|Cs?]) :- ground(A?), ground(K?) |
     split_random_seed(Sd?, S1, S2), agent_of(A?, K?, S1?, Rq?, In?, T, Sa),
     scripted_agents(As?, S2?, Hs, T1, Sb, Ps, Cs), merge(T?, T1?, Ss), merge(Sa?, Sb?, Sh).
-%% A run by the script: each act that is committed and each answer on an attempt, of a person or by the consent at an earlier act, in their order, and then the number of the acts and the faults.
+%% A run by the script: each act that is committed and each answer on a request, of a person or by the consent at an earlier act, in their order, and then the number of the acts and the faults.
 exported procedure script(Agents?, Script?, Integer?).
 script(As, Ls, Sd) :- script_of(As?, [], Ls?, Sd?).
 %% The same with operated agents, each of which an act of the script creates.
 exported procedure script_of(Agents?, Agents?, Script?, Integer?).
-script_of(As, Os, Ls, Sd) :- players(Os?, is_operated, [], P1), players(As?, is_person, P1?, P2), scripted_agents(P2?, Sd?, Hs, Ss, Sh, Ps, Cs), reads(Ls?, Hs?, D), switch(Ss?, Ps?), two_shows(Sh?, Sh1, Sh2),
+script_of(As, Os, Ls, Sd) :- players(Os?, is_operated, [], P1), players(As?, is_person, P1?, P2), scripted_agents(P2?, Sd?, Hs, Ss, Sh, Ps, Cs), all_reach(Hs?, H1), reads(Ls?, H1?, Sw, D), gated(Ss?, Sw?, [], Ps?), two_shows(Sh?, Sh1, Sh2),
     check(Sh1?, D?, ck(Cs?, [], 0, []), C), happened(Sh2?), ended(C?).
+%% A run with phones that stop.  The reports of the machines are in the script, and each own act is printed but those of Line up and Meet.
+exported procedure phones(Agents?, Agents?, Script?, Integer?).
+phones(As, Os, Ls, Sd) :- players(Os?, is_operated, [], P1), players(As?, is_person, P1?, P2), scripted_agents(P2?, Sd?, Hs, Ss, Sh, Ps, Cs), reads(Ls?, Hs?, Sw, D), gated(Ss?, Sw?, [], Ps?), two_shows(Sh?, Sh1, Sh2),
+    check(Sh1?, D?, ck(Cs?, [], 0, []), C), deeds(Sh2?), ended(C?).
+procedure deeds(Shows?).
+deeds([]).
+deeds([took(_, lines_up(_, _))|Xs]) :- deeds(Xs?).
+deeds([took(_, meets(_))|Xs]) :- deeds(Xs?).
+deeds([took(A, D)|Xs]) :- otherwise | send_to_user([took(A?, D?)]), deeds(Xs?).
+deeds([read(A, approval(about(rq(P, K, G), N), B))|Xs]) :- send_to_user([answered(A?, B?, P?, K?, N?, G?)]), deeds(Xs?).
+deeds([_|Xs]) :- otherwise | deeds(Xs?).
+%% The machine of each agent first reports that it reaches every other.
+procedure all_reach(Hands?, Hands).
+all_reach([], []).
+all_reach([hand(A, [report([reach(everyone)])|In?])|Hs], [hand(A?, In)|Js?]) :- all_reach(Hs?, Js).
 procedure two_shows(Shows?, Shows, Shows).
 two_shows([], [], []).
 two_shows([X|Xs], [X?|Ys?], [X?|Zs?]) :- ground(X?) | two_shows(Xs?, Ys, Zs).
 procedure happened(Shows?).
 happened([]).
 happened([took(_, commits(_, G))|Xs]) :- send_to_user([G?]), happened(Xs?).
-happened([read(A, approval(attempt(_, G, _), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
+happened([read(A, approval(about(rq(_, _, G), _), B))|Xs]) :- send_to_user([answered(A?, B?, G?)]), happened(Xs?).
 happened([_|Xs]) :- otherwise | happened(Xs?).
 %% What a person answered, and what the run ends with.
-Event  ::= answered(Agent, YesNo, Act) ; ended(Integer, Faults).
+Event  ::= answered(Agent, YesNo, Act) ; answered(Agent, YesNo, Agent, Integer, Integer, Act) ; took(Agent, Deed) ; ended(Integer, Faults).
 procedure ended(Check?).
 ended(ck(_, _, N, Fs)) :- send_to_user([ended(N?, Fs?)]).
