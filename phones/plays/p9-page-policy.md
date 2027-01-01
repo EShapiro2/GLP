@@ -100,6 +100,8 @@ On Android the shim is missing from the `javascript:` frame and the written one,
 
 **iPad, with the shim and the policy on every answer, `grs:` allowed: nothing tried here gets past the App, and the policy breaks nothing in these pages.**
 
+**Added from p10:** on the iPad WebRTC does get past, from a `javascript:` frame that runs its own code; the `javascript:` frame tried here was patched in time.  And on Android a VPN of the App's own stops WebRTC.  See `p10-remaining-gaps.md`.
+
 **For question 2:** on iOS the App can be the boundary for every way tried; what it lacks is pages that work, as p8 found.  On Android it is closed but for WebRTC, so it still cannot be called a boundary.
 
 ## What follows for an App that does this
