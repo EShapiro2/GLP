@@ -70,8 +70,8 @@ Probe Twice:1 ■ Book: booking(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by A
 Probe Twice:1 ■ Hold: on_hold(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
 Probe Twice:2 ■ Cancel: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot) guarded by Alice.
 Probe Twice:2 ■ Cancel: ~on_hold(Alice,Bob,Slot) <- on_hold(Alice,Bob,Slot), ~booking(Alice,Bob,Slot) guarded by Alice.
-Probe Twice:3 ■ Undo: ~booking(Bob,Alice,Slot) <- booking(Bob,Alice,Slot) guarded by Bob.
-Probe Twice:3 ■ Undo: ~on_hold(Bob,Alice,Slot) <- on_hold(Bob,Alice,Slot) guarded by Bob.
+Probe Twice:3 ■ Undo: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot) guarded by Alice.
+Probe Twice:3 ■ Undo: ~on_hold(Alice,Bob,Slot) <- on_hold(Alice,Bob,Slot) guarded by Alice.
 --- sasx/Probe-Under.txt
 Probe Under (expanded schemas)
 Probe Under:0 - | Alice and Bob are persons, Slot a slot.
@@ -128,8 +128,8 @@ reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), 
  sas(hold, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(on_hold, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
  sas(cancel, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(booking, ['Alice', 'Bob', const('Slot')])], true, ['Alice']),
  sas(cancel_2, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')]))], true, ['Alice']),
- sas(undo, ['Bob', 'Alice'], ['Alice', 'Slot'], [not(atom(booking, ['Bob', 'Alice', const('Slot')]))], [atom(identity, ['Bob']), atom(booking, ['Bob', 'Alice', const('Slot')])], true, ['Bob']),
- sas(undo_2, ['Bob', 'Alice'], ['Alice', 'Slot'], [not(atom(on_hold, ['Bob', 'Alice', const('Slot')]))], [atom(identity, ['Bob']), atom(on_hold, ['Bob', 'Alice', const('Slot')])], true, ['Bob'])])
+ sas(undo, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(booking, ['Alice', 'Bob', const('Slot')])], true, ['Alice']),
+ sas(undo_2, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(on_hold, ['Alice', 'Bob', const('Slot')])], true, ['Alice'])])
 origin cancel_2: Probe Twice
 origin undo_2: Probe Twice
 --- term Probe-Under
@@ -154,7 +154,7 @@ no fault
 --- syntax Probe-Late
 no fault
 --- syntax Probe-Twice
-Probe Twice:3 Undo: C3, it is one implication with Probe Twice:2 Cancel, up to the names of the variables
+Probe Twice:3 Undo: C3, it is one implication with Probe Twice:2 Cancel
 --- syntax Probe-Under
 no fault
 --- syntax Probe-Value

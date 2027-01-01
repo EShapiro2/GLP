@@ -96,7 +96,7 @@ no fault
 --- syntax Identity
 no fault
 --- syntax Probe-Again
-Probe Again:1 Greet: C3, it is one implication with Acquaintance:1 Acquaint, up to the names of the variables
+Probe Again:1 Greet: C3, it is one implication with Acquaintance:1 Acquaint
 --- syntax Probe-Card
 no fault
 --- syntax Probe-Heir
@@ -108,9 +108,9 @@ Probe Again:1+Probe Late:1 Greet: C3, the act or its origin is introductory, and
 --- syntax Probe-Meet
 Acquaintance:1+Probe Meet:1 Meet: C3, the act or its origin is introductory, and the act has additions
 --- syntax Probe-Pair
-Probe Pair:1 Greet: C3, it is one implication with Acquaintance:1 Acquaint, up to the names of the variables
-Probe Pair:1 Tell: C3, it is one implication with Acquaintance:2 Introduce, up to the names of the variables
+Probe Pair:1 Greet: C3, it is one implication with Acquaintance:1 Acquaint
+Probe Pair:1 Tell: C3, it is one implication with Acquaintance:2 Introduce
 --- syntax Probe-Pure
-Probe Pure:2 Greet: C3, it is one implication with Acquaintance:1+Probe Pure:1 Meet, up to the names of the variables
+Probe Pure:2 Greet: C3, it is one implication with Acquaintance:1+Probe Pure:1 Meet
 --- syntax Probe-Twin
-Probe Pair:1+Probe Twin:1 Meet: C3, it is one implication with Acquaintance:1 Acquaint, up to the names of the variables
+Probe Pair:1+Probe Twin:1 Meet: C3, it is one implication with Acquaintance:1 Acquaint

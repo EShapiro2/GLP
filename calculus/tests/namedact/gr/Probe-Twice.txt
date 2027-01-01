@@ -3,7 +3,7 @@ Probe Twice inherits from Acquaintance.
 Alice and Bob are persons, Slot a slot.
 1. ■ Booking. Book: Alice may book Slot with Bob, provided Alice knows Bob. Hold: Alice may hold Slot with Bob, provided Alice knows Bob.
 2. ■ Cancel: Alice may cancel the booking of Slot with Bob, provided Alice has a booking of Slot with Bob. Cancel: Alice may cancel the hold of Slot with Bob, provided Alice has Slot on hold with Bob and not Alice has a booking of Slot with Bob.
-3. ■ Undo: Bob may cancel the booking of Slot with Alice, provided Bob has a booking of Slot with Alice. Undo: Bob may cancel the hold of Slot with Alice, provided Bob has Slot on hold with Alice.
+3. ■ Undo: Alice may cancel the booking of Slot with Bob, provided Alice has a booking of Slot with Bob. Undo: Alice may cancel the hold of Slot with Bob, provided Alice has Slot on hold with Bob.
 Logic pragmas.
 Vocabulary: x has a booking of s with y = booking(x,y,s); x has s on hold with y = on_hold(x,y,s).
 After x books s with y: x has a booking of s with y.
