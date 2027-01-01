@@ -110,3 +110,8 @@ The App's memory stayed under 43 MB and the extension's under 18 MB.  The BBC fa
 
 - The App's rewriting changed an inline script whose checksum GitHub's own policy names, so the web view refused it and GitHub's scripts did not start.  The App now puts the new checksum into the policy, in *shim* and *shim-src*.  The mode *rewrite*, as in p7, still has the fault.
 - `collect.js` read `document.cookie` on the web view's own error pages, where that throws.
+
+## Added 2027-01-01, from p9
+
+- The BBC's POSTs that came without the shim are its `blob:` worker's: with workers forbidden there are none.
+- A policy header of the App's own does stop WebTransport, and the worker's WebSocket, on both platforms; on Android WebRTC from a blank frame remains.  See `p9-page-policy.md`.
