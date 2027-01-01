@@ -1277,14 +1277,45 @@ procedure o_app(XOuts?, XOuts?, XOuts).
 o_app([], Os, Os?).
 o_app([O|Os], Ps, [O?|Qs?]) :- o_app(Os?, Ps?, Qs).
 
-%% The proposers: each guard, or, with no guard, the first initiator that is a voter and whose conditions name each other agent.
+%% The proposers: each guard, or, with no guard, an initiator that is a voter and whose conditions name each other agent.
 procedure proposers(XNames?, XNames?, XAct?, XSups?, XDecls?, XNames).
 proposers([Y|Ys], _, _, _, _, [Y?|Ys?]).
-proposers([], In, act(_, G, H, B, _, Ag, Cr, _, _, _, _, _, Vt, _, _, _, _), Us, Ds, Ps?) :-
-    naming(In?, Ag?, G?, H?, B?, Cr?, Us?, Ds?, Is), n_both(Is?, Vt?, I1), n_first(I1?, Ps).
-procedure n_first(XNames?, XNames).
-n_first([], []).
-n_first([X|_], [X?]).
+proposers([], In, act(_, G, H, B, _, Ag, Cr, _, _, _, _, _, Vt, _, _, _, _), Us, Ds, Ps?) :- ground(B?) |
+    naming(In?, Ag?, G?, H?, B?, Cr?, Us?, Ds?, Is), n_both(Is?, Vt?, I1), n_first_of(I1?, B?, Ps).
+%% The proposer is one of the initiators whose conditions B have no atom with the anonymous variable, by which the assumption of Section 3, "The proposer", may fail; or of all the initiators I, if each has one.
+%% Of these it is the one with the most conditions, and the first of those with as many.  An act that a voter refuses is proposed again after a change of the voter, so the agent whose state tells the most whether the act may be taken proposes it, as the child who is of age, and not each of her friends.
+procedure n_first_of(XNames?, XLits?, XNames).
+n_first_of(I, B, Ps?) :- ground(I?), ground(B?) | n_sure(I?, B?, S), n_sure_or(S?, I?, C), n_most(C?, B?, Ps).
+procedure n_sure(XNames?, XLits?, XNames).
+n_sure([], _, []).
+n_sure([X|Xs], B, Ss?) :- ground(X?), ground(B?) | ls_at(B?, X?, L), ls_any(L?, A), n_sure(Xs?, B?, S1), n_sure_1(A?, X?, S1?, Ss).
+procedure n_sure_1(XB?, Constant?, XNames?, XNames).
+n_sure_1(no, X, Ss, [X?|Ss?]).
+n_sure_1(yes, _, Ss, Ss?).
+procedure n_sure_or(XNames?, XNames?, XNames).
+n_sure_or([X|Xs], _, [X?|Xs?]).
+n_sure_or([], I, I?).
+procedure n_most(XNames?, XLits?, XNames).
+n_most([], _, []).
+n_most([X|Xs], B, [P?]) :- ground(X?), ground(B?) | ls_at(B?, X?, L), n_most_1(Xs?, B?, X?, L?, P).
+%% n_most_1(Xs, B, X, L, P): X is the best so far, with the conditions L.
+procedure n_most_1(XNames?, XLits?, Constant?, XLits?, Constant).
+n_most_1([], _, X, _, X?).
+n_most_1([Y|Ys], B, X, L, P?) :- ground(Y?), ground(B?), ground(L?) | ls_at(B?, Y?, M), ls_more(M?, L?, A, M1), n_most_2(A?, Ys?, B?, X?, L?, Y?, M1?, P).
+procedure n_most_2(XB?, XNames?, XLits?, Constant?, XLits?, Constant?, XLits?, Constant).
+n_most_2(yes, Ys, B, _, _, Y, M, P?) :- n_most_1(Ys?, B?, Y?, M?, P).
+n_most_2(no, Ys, B, X, L, _, _, P?) :- n_most_1(Ys?, B?, X?, L?, P).
+%% Whether the first list is the longer; and the first list again.
+procedure ls_more(XLits?, XLits?, XB, XLits).
+ls_more(M, L, A?, M?) :- ground(M?) | ls_longer(M?, L?, A).
+procedure ls_longer(XLits?, XLits?, XB).
+ls_longer([], _, no).
+ls_longer([_|_], [], yes).
+ls_longer([_|Ms], [_|Ls], A?) :- ls_longer(Ms?, Ls?, A).
+procedure ls_any(XLits?, XB).
+ls_any([], no).
+ls_any([pos(at(_, _, Ts))|Ls], R?) :- ts_any(Ts?, A), ls_any(Ls?, B), b_or(A?, B?, R).
+ls_any([neg(_)|Ls], R?) :- ls_any(Ls?, R).
 %% Of the initiators of an implication with no guard, those whose conditions name each other agent.
 procedure naming(XNames?, XNames?, Constant?, XLits?, XLits?, XNames?, XSups?, XDecls?, XNames).
 naming([], _, _, _, _, _, _, _, []).

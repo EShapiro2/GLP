@@ -97,7 +97,7 @@ void main() {
         Map<String, String> places = const {}]) async {
       SphereButton? b() => p.screen.buttons
           .where((b) =>
-              b.title == title &&
+              isCalled(b, title) &&
               those.every((q) => b.shown.any((v) => textOf(v.value) == q)) &&
               b.shown.every((v) =>
                   (places[v.name] ?? textOf(v.value)) == textOf(v.value)))
@@ -127,8 +127,8 @@ void main() {
       await guardian.until('the key of the ward',
           () => guardian.screen.newPhones.contains(ward.key));
     }
-    await press(alice, 'Enter', [], [a(carol.key)]);
-    await press(bob, 'Enter', [], [a(dave.key)]);
+    await press(alice, 'Create child', [], [a(carol.key)]);
+    await press(bob, 'Create child', [], [a(dave.key)]);
     await alice.until('Carol', () => alice.has('Children', carol.key));
     await bob.until('Dave', () => bob.has('Children', dave.key));
     for (final (p, n) in [(alice, 'Alice'), (bob, 'Bob')]) {

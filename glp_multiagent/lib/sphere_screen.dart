@@ -110,7 +110,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
   String? _tab;
 
   SphereView get view => widget.view;
-  SphereFile get sphere => widget.sphere;
+  SphereFile get sphere => view.told(widget.sphere);
 
   /// The tabs: those of the sphere's file, or a tab for each list where it
   /// names none.  One with no row and no button on it is not drawn.
@@ -264,13 +264,13 @@ class _SphereSurfaceState extends State<SphereSurface> {
     ];
     final byTitle = <String, List<SphereButton>>{};
     for (final b in _on(s, tab.name)) {
-      (byTitle[b.title] ??= []).add(b);
+      (byTitle[b.entry] ??= []).add(b);
     }
     // The buttons that no tab, person or thing leads to stand on the first.
     if (first) {
       for (final b in s.buttons) {
-        if (b.shown.isEmpty && !sphere.places(b.title)) {
-          (byTitle[b.title] ??= []).add(b);
+        if (b.shown.isEmpty && !sphere.places(b.entry)) {
+          (byTitle[b.entry] ??= []).add(b);
         }
       }
     }
@@ -293,8 +293,7 @@ class _SphereSurfaceState extends State<SphereSurface> {
             // One that asked for help shows only behind its sign: another may
             // look at the phone.
             for (final v in s.waiting)
-              if (sphere.help == null || view.titleOf(v) != sphere.help)
-                _Waiting(view: view, vol: v),
+              if (!view.isHelp(v)) _Waiting(view: view, vol: v),
           ],
           if (met.isNotEmpty) _Place(view: view, screen: s, buttons: met),
           if (rows.isNotEmpty) _heading(context, tab.name),
@@ -576,12 +575,12 @@ List<SphereButton> _buttonsOn(
   final named = [...?sphere.on[name], ...?sphere.onMore[name]];
   final all = [
     for (final b in s.buttons)
-      if (named.contains(b.title)) b
+      if (named.contains(b.entry)) b
   ];
   final elsewhere = {
     for (final b in all)
       if (b.shown
-          .any((v) => pageFor(view, sphere, v.value)?.has(b.title) ?? false))
+          .any((v) => pageFor(view, sphere, v.value)?.has(b.entry) ?? false))
         b.name
   };
   return [
@@ -1215,13 +1214,13 @@ class _Help extends StatelessWidget {
   Widget build(BuildContext context) {
     final ways = [
       for (final b in view.screen?.buttons ?? const <SphereButton>[])
-        if (b.title == sphere.help) b
+        if (b.entry == sphere.help) b
     ];
     final page = sphere.on['Help'] != null;
     if (!view.child || (ways.isEmpty && !page)) return const SizedBox.shrink();
     return IconButton(
         key: const Key('help'),
-        tooltip: sphere.help,
+        tooltip: view.helpTitle,
         icon: Text('🆘',
             style: TextStyle(
                 fontSize: 24,
@@ -1329,18 +1328,6 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // What the owner sent, `Message Alice T Bob 2026-12-31 14:05`: the text and
-    // the time.
-    if (words.first.text != null) {
-      final text = itemOf(view, words, besides);
-      return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        if (text != null)
-          _Bubble(
-              view: view, message: (from: GAtom(view.me), text: textOf(text))),
-        Text(words.last.text ?? '',
-            style: Theme.of(context).textTheme.bodySmall),
-      ]);
-    }
     final item = itemOf(view, words, besides);
     if (item == null || pageFor(view, sphere, item) == null) {
       // A thing, and under it the agents that it is of: a timetable, and the
@@ -1425,27 +1412,27 @@ class _ItemPage extends StatelessWidget {
               : [
                   for (final b in s.buttons)
                     if (b.shown.any((v) => _id(v.value) == id))
-                      if ((page?.has(b.title) ?? false) ||
-                          !sphere.places(b.title))
+                      if ((page?.has(b.entry) ?? false) ||
+                          !sphere.places(b.entry))
                         b
                 ];
-          int at(SphereButton b) => switch (order.indexOf(b.title)) {
+          int at(SphereButton b) => switch (order.indexOf(b.entry)) {
                 -1 => order.length,
                 final i => i,
               };
           final signs = <String, Set<String>>{};
           for (final b in all) {
-            (signs[b.title] ??= {}).add(sphere.signOf(b));
+            (signs[b.entry] ??= {}).add(sphere.signOf(b));
           }
           final here = <String, List<SphereButton>>{};
           final menu = <String, List<SphereButton>>{};
           for (final b in _sortedBy(all, at)) {
             if (signs.containsKey(_sameAs[b.title])) continue;
-            final key = signs[b.title]!.length > 1
-                ? '${sphere.signOf(b)} ${b.title}'.trim()
-                : b.title;
+            final key = signs[b.entry]!.length > 1
+                ? '${sphere.signOf(b)} ${b.entry}'.trim()
+                : b.entry;
             final stands =
-                page == null && !own ? !_ends(b) : order.contains(b.title);
+                page == null && !own ? !_ends(b) : order.contains(b.entry);
             ((stands ? here : menu)[key] ??= []).add(b);
           }
           // One field on a page: that of the first button in the order whose
@@ -1502,7 +1489,7 @@ class _ItemPage extends StatelessWidget {
                 if (agent) ...[_Avatar(view, item), const SizedBox(width: 12)],
                 Expanded(
                     child: Text(help
-                        ? '🆘 ${sphere.help ?? ''}'.trim()
+                        ? '🆘 ${view.helpTitle}'.trim()
                         : own
                             ? view.word('homepage')
                             : of != null
@@ -1555,7 +1542,7 @@ class _ItemPage extends StatelessWidget {
                   // What the person asked of the one of this page waits.
                   if (!own)
                     for (final v in s.waiting)
-                      if (view.titleOf(v) != sphere.help &&
+                      if (!view.isHelp(v) &&
                           _agentsOf(v).any((a) => _id(a) == id))
                         _Waiting(view: view, vol: v),
                   // A report that waits for a phone that is off.
@@ -1566,14 +1553,16 @@ class _ItemPage extends StatelessWidget {
                         text: about),
                   if (help)
                     for (final v in s.waiting)
-                      if (view.titleOf(v) == sphere.help)
+                      if (view.isHelp(v))
                         _Waiting(view: view, vol: v, help: true),
                   if (help) _Helplines(sphere),
                   for (final name in order)
-                    if (rowsOf(name) case final rows when rows.isNotEmpty) ...[
-                      // What the owner sent stands with the messages.
-                      if (rows.any((r) => r.first.text == null))
-                        _heading(context, view.word(name)),
+                    if ([
+                      for (final r in rowsOf(name))
+                        if (r.first.text == null) r
+                    ]
+                        case final rows when rows.isNotEmpty) ...[
+                      _heading(context, view.word(name)),
                       for (final r in rows)
                         _ItemRow(
                             view: view,
@@ -1586,12 +1575,24 @@ class _ItemPage extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: ChessBoard(position: g.position, mine: g.mine),
                     ),
-                  for (final m in messagesOf(s, item))
+                  // What the owner sent stands with what came, by the minute.
+                  for (final (:message, :last) in _talk([
+                    for (final name in order)
+                      for (final r in rowsOf(name).reversed)
+                        if (r.first.text != null)
+                          if (itemOf(view, r, item) case final v?)
+                            (
+                              from: GAtom(view.me),
+                              text: textOf(v),
+                              since: r.last.minute
+                            ),
+                  ], messagesOf(s, item)))
                     _Bubble(
                         view: view,
-                        message: m,
-                        report: s.buttons.any((b) => b.title == sphere.help)
-                            ? () => _report(context, m)
+                        message: message,
+                        time: last,
+                        report: s.buttons.any((b) => b.entry == sphere.help)
+                            ? () => _report(context, message)
                             : null),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 4, children: [
@@ -1621,7 +1622,7 @@ class _ItemPage extends StatelessWidget {
   String _label(MapEntry<String, List<SphereButton>> e) {
     final b = e.value.first;
     final label = sphere.labelOf(b);
-    return e.key == b.title ? label : '${sphere.signOf(b)} $label'.trim();
+    return e.key == b.entry ? label : '${sphere.signOf(b)} $label'.trim();
   }
 
   /// The position of the game that the item is, with the owner's side: a
@@ -1704,8 +1705,9 @@ class _ItemPage extends StatelessWidget {
 String? _position(Iterable<GTerm> values) =>
     values.map(textOf).where((t) => ChessPosition.of(t) != null).firstOrNull;
 
-/// A message on the page of a person or a group: who sent it, and its text.
-typedef SphereMessage = ({GTerm from, String text});
+/// A message on the page of a person or a group: who sent it, its text,
+/// and the minute since which the phone has it, if the program told it.
+typedef SphereMessage = ({GTerm from, String text, int? since});
 
 /// The messages of the state that are of [item], the oldest first: the rows of
 /// a list whose phrase is `X has the message T from Y`, on the page of Y, or
@@ -1714,15 +1716,38 @@ List<SphereMessage> messagesOf(SphereScreenTerm s, GTerm item) {
   final id = _id(item);
   final found = <SphereMessage>[];
   for (final l in s.lists) {
-    for (final r in l.rows) {
+    for (final (i, r) in l.rows.indexed) {
       if (_message(r) case (:final from, :final text, :final into)
           when _id(into ?? from) == id) {
-        found.add((from: from, text: text));
+        found.add((from: from, text: text, since: l.since[i]));
       }
     }
   }
   // The state has the newest first.
   return found.reversed.toList();
+}
+
+/// The messages [sent] and [came], each the oldest first, in one order by the
+/// minute, and whether each is the last of its minute and its sender.
+List<({SphereMessage message, bool last})> _talk(
+    List<SphereMessage> sent, List<SphereMessage> came) {
+  final all = [...sent, ...came];
+  if (all.every((m) => m.since != null)) {
+    final at = {for (final (i, m) in all.indexed) m: i};
+    all.sort((a, b) => switch (a.since!.compareTo(b.since!)) {
+          0 => at[a]!.compareTo(at[b]!),
+          final c => c,
+        });
+  }
+  return [
+    for (final (i, m) in all.indexed)
+      (
+        message: m,
+        last: i + 1 == all.length ||
+            all[i + 1].since != m.since ||
+            _id(all[i + 1].from) != _id(m.from)
+      )
+  ];
 }
 
 /// The message of a row, `X has the message T from Y` or `X has the message T of
@@ -1750,7 +1775,14 @@ class _Bubble extends StatelessWidget {
 
   /// Has the person report the message, or null where they may not.
   final VoidCallback? report;
-  const _Bubble({required this.view, required this.message, this.report});
+
+  /// Whether the time of the message stands under it.
+  final bool time;
+  const _Bubble(
+      {required this.view,
+      required this.message,
+      this.report,
+      this.time = false});
 
   @override
   Widget build(BuildContext context) {
@@ -1783,6 +1815,19 @@ class _Bubble extends StatelessWidget {
                 child: Text(t,
                     style: TextStyle(color: mine ? colours.onPrimary : null))),
         ]));
+    final since = message.since;
+    return Column(
+        crossAxisAlignment:
+            mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          _row(context, bubble, mine),
+          if (time && since != null)
+            Text(minuteOf(since), style: Theme.of(context).textTheme.bodySmall),
+        ]);
+  }
+
+  Widget _row(BuildContext context, Widget bubble, bool mine) {
+    final colours = Theme.of(context).colorScheme;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: mine || report == null
@@ -1790,7 +1835,7 @@ class _Bubble extends StatelessWidget {
           : Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(child: bubble),
               IconButton(
-                  tooltip: view.sphere.help,
+                  tooltip: view.helpTitle,
                   icon: Icon(Icons.flag_outlined,
                       size: 20, color: colours.onSurfaceVariant),
                   onPressed: view.busy != null ? null : report),

@@ -59,7 +59,7 @@ class SpherePhone {
 
   SphereButton? button(String title, [String? with_]) => screen.buttons
       .where((b) =>
-          b.title == title &&
+          isCalled(b, title) &&
           (with_ == null || b.shown.any((v) => textOf(v.value) == with_)))
       .firstOrNull;
 
@@ -79,6 +79,12 @@ class SpherePhone {
       l.rows.any(
           (r) => r.any((w) => w.value != null && textOf(w.value!) == who)));
 }
+
+/// Whether [b] is the button [title], or, where several acts have its title,
+/// `Create child`, the one of them with that field, as the lines `Word` of a
+/// sphere name it.
+bool isCalled(SphereButton b, String title) =>
+    b.title == title || b.fields.any((f) => '${b.title} ${f.name}' == title);
 
 /// The Childhood Sphere App built for a test under a name of its own.
 typedef SphereBuild = ({

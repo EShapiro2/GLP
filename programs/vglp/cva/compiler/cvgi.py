@@ -437,10 +437,10 @@ class Mapping:
         """The proposers of the implication: each guard; with no guard, an initiator that is a voter, whose conditions name each other agent."""
         if d['Q']:
             return list(d['Q'])
-        for p in d['inits']:
-            if p in d['voters'] and set(d['ags']) - {p} <= self.named(d, p):
-                return [p]
-        return []
+        ps = [p for p in d['inits'] if p in d['voters'] and set(d['ags']) - {p} <= self.named(d, p)]
+        # One whose conditions have no atom with the anonymous variable, by which the assumption of Section 3, "The proposer", may fail, if there is one; of these the first with the most conditions.
+        sure = [p for p in ps if not any(not l[0] and l[2][0] == p and ANON.search(a) for l in d['B'] for a in l[2])]
+        return sorted(sure or ps, key=lambda p: -sum(l[2][0] == p for l in d['B']))[:1]
 
     def named(self, d, x):
         """The names in the primitive atoms of B_x: the agents among them are those that the conditions on x name."""
@@ -873,7 +873,8 @@ class Mapping:
         """acts([of(C, Parents, Acts), ...]): each contract of the set, and each whose lines of the pragmas they may have (Appendix B,
         "Pragmas"), with those that it inherits from and its acts.  An act is act(K, N, Name, Vars, Froms): its place in C, the
         name of its implication, or none if C is not in the set, its name in C, its variables, each v(X, T) with the type T that the
-        contract gives it, in the order in which they first occur in its text, and the acts of other contracts, each from(C1, K1), that it is, by a citation or by inheritance."""
+        contract gives it, in the order in which they first occur in its text, and what it is: first at(P) for each place P of its label,
+        the first that of its origin, and then the acts of other contracts that it is, each cites(C1, K1) if a clause of C has the act, and from(C1, K1) if C inherits it."""
         g, q = self.syntax['gcsas'], lambda x: "'%s'" % x.replace('\\', '\\\\').replace("'", "\\'")
         acts, kinds, out, todo = {}, {}, [], list(self.contracts)
 
@@ -884,7 +885,10 @@ class Mapping:
                         self.syntax['check'](c, self.w)
                 acts[c] = [d for d in self.data if d['contract'] == c]
             return acts[c]
-        parts = lambda d: set(re.split(r'\+|, ', d['label']))
+        places = lambda d: re.split(r'\+|, ', d['label'])
+        parts = lambda d: set(places(d))
+        # Digital X has the pragmas that X is written with, and they name the places of X.
+        named = lambda d: list(dict.fromkeys(y for x in places(d) for y in (re.sub('^Digital ', '', x), x)))
 
         def words(c, d):
             """The text of the act in the full text of its contract, as tools/gcsas.py writes it in gx."""
@@ -915,8 +919,8 @@ class Mapping:
                 # A contract may cite two acts of one name, of two contracts: each is that of the place that its label has.
                 e, froms = None, []
                 if any(x.startswith(c + ':') for x in parts(d)):
-                    named = [x for x in own if x['name'] == d['name']]
-                    e = next((x for x in named if x['kind'] == 'cite' and x['target'] in parts(d)), None) or next((x for x in named if x['kind'] == 'act'), None) or (named or [None])[-1]
+                    alike = [x for x in own if x['name'] == d['name']]
+                    e = next((x for x in alike if x['kind'] == 'cite' and x['target'] in parts(d)), None) or next((x for x in alike if x['kind'] == 'act'), None) or (alike or [None])[-1]
                 if e is None:
                     froms = [(p, j) for p in up for j, x in enumerate(of(p), 1) if x['name'] == d['name'] and parts(x) <= parts(d)]
                 elif e['kind'] == 'cite':
@@ -926,7 +930,8 @@ class Mapping:
                     sys.exit('cvgi.py: %s of %s is an act of %d contracts' % (d['name'], c, len(froms)))
                 todo += [p for p, _ in froms if p not in todo]
                 rows.append('act(%d,%s,%s,[%s],[%s])' % (k, q('%s_%d' % (self.text[c], k)) if c in self.text else 'none', q(d['name']),
-                            ','.join('v(%s,%s)' % (q(x), q(typed(c, d, x))) for x in vars_of(words(c, d)) if any(x in vars_of(l[2]) for l in d['H'] + d['B'])), ','.join('from(%s,%d)' % (q(const(p)), j) for p, j in froms)))
+                            ','.join('v(%s,%s)' % (q(x), q(typed(c, d, x))) for x in vars_of(words(c, d)) if any(x in vars_of(l[2]) for l in d['H'] + d['B'])),
+                            ','.join(['at(%s)' % q(x) for x in named(d)] + ['%s(%s,%d)' % ('from' if e is None else 'cites', q(const(p)), j) for p, j in froms])))
             todo += [p for p in up if p not in todo]
             out.append('of(%s,[%s],[%s])' % (q(const(c)), ','.join(q(const(p)) for p in up), ','.join(rows)))
         return 'acts([%s])' % ','.join(out)

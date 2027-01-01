@@ -41,4 +41,5 @@ committed dating_45(KEY)
 committed dating_45(KEY)
 committed(wendy, dating_46(kc, ka, carol, alice, wendy))
 committed dating_4(KEY)
+starts(wendy, 'Wendy')
 → suspended

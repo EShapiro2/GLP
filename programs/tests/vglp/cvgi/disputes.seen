@@ -30,4 +30,5 @@ committed digital_disputes_27(KEY)
 shown('orga has to warn bob proposed')
 committed digital_disputes_28(KEY)
 committed digital_disputes_39(KEY)
+starts(orga, 'Orga')
 → suspended

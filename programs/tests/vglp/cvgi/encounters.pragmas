@@ -1,4 +1,11 @@
 %% What the pragmas say.
+paged(pages([page('Contacts', '👋'), page('Me', '👤')]))
+paged(on('Contacts', ['Encountered', 'Acquaint'], []))
+paged(one(['Contacts', 'Encountered'], ['Introduce'], ['Acquaint']))
+paged(on('Me', ['Open place'], ['Close place']))
+paged(before('👋 Say where you are. Meet a friend.'))
+paged(help('Introduce'))
+paged(links('Acquaint'))
 button(digital_encounters, digital_encounters_1, 'Alice', [field(person, 'Bob', met, person)], [ask('Bob', [w('Alice'), s, w(wishes), s, w(that), s, w(you), s, w(know), s, w(each), s, w(other), p('.')])], 'Acquaint')
 button(digital_encounters, digital_encounters_2, 'Alice', [], [ask('Bob', [w('Alice'), s, w(asks), s, w(to), s, w(introduce), s, w('Carol'), s, w(to), s, w(you), p('.')])], 'Introduce')
 found_by(digital_encounters_3)
