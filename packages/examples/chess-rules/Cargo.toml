@@ -1,0 +1,9 @@
+[package]
+name = "chess-rules"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "The rules of chess (FIDE's Laws), over the text of positions and moves: the one source of the chess logic package and the chess-board UI package."
+
+[lib]
+path = "src/lib.rs"

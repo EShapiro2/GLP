@@ -1,0 +1,17 @@
+{
+  "name": "tictactoe-board",
+  "version": "1.0.0",
+  "kind": "ui",
+  "language": "wasm",
+  "draws": "tictactoe.Board",
+  "picks": "Integer",
+  "requires": [
+    {
+      "name": "tictactoe",
+      "min": "1.0.0"
+    }
+  ],
+  "interfaces": [
+    "canvas"
+  ]
+}

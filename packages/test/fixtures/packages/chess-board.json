@@ -1,0 +1,10 @@
+{
+  "name": "chess-board",
+  "version": "1.0.0",
+  "kind": "ui",
+  "language": "wasm",
+  "draws": "chess.Position",
+  "picks": "chess.Move",
+  "requires": [{"name": "chess", "min": "1.0.0"}],
+  "interfaces": ["canvas"]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "vectors",
+  "version": "1.0.0",
+  "kind": "logic",
+  "language": "wasm",
+  "types": ["Vector"],
+  "functions": [
+    {"name": "norm", "params": ["Vector"], "results": ["Real"]},
+    {"name": "dot", "params": ["Vector", "Vector"], "results": ["Integer"]},
+    {"name": "scale", "params": ["Vector", "Integer"], "results": ["Vector"]},
+    {"name": "add", "params": ["Vector", "Vector"], "results": ["Vector"]}
+  ]
+}

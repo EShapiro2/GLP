@@ -1,0 +1,18 @@
+[package]
+name = "chess"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+gpm-rt = { path = "../gpm-rt", features = ["alloc"] }
+chess-rules = { path = "../chess-rules" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"

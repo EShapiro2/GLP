@@ -1,0 +1,18 @@
+[package]
+name = "vectors"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+gpm-rt = { path = "../gpm-rt" }
+libm = "=0.2.11"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"

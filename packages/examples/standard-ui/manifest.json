@@ -1,0 +1,10 @@
+{
+  "name": "standard-ui",
+  "version": "1.0.0",
+  "kind": "ui",
+  "language": "wasm",
+  "draws": "Screen",
+  "interfaces": [
+    "canvas"
+  ]
+}
