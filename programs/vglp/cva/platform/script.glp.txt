@@ -2,9 +2,9 @@
 %% ============================================================================
 %% A test by a script: each line is what one agent has on its input, and is read once nothing else is left to do.
 %% ============================================================================
-%% A line: an agent, and a request of its person, or a report of its machine; or an agent and an act whose volition its person requests; or the same with a number K, and the person cancels the request K inputs later.
+%% A line: an agent, and a request of its person, or a report of its machine; or an agent and an act whose volition its person requests; or the same with a number K, and the person cancels the request K inputs later.  again(A, G, K): the phone of A starts again, and at once its person requests the volition of G, after K inputs that change nothing.
 %% off(A, K): the phone of the agent A stops, so no message is read there; with a K other than all, it stops before it reads the next message of the protocol whose functor is K.  late(A): each message started to A is late.  on(A): the phone starts again, and reads what it was sent, in the order of the sending, and then what is late.
-Line   ::= by(Agent, Input) ; wills(Agent, Act) ; cancels(Agent, Act, Integer) ; off(Agent, Constant) ; late(Agent) ; on(Agent).
+Line   ::= by(Agent, Input) ; wills(Agent, Act) ; cancels(Agent, Act, Integer) ; again(Agent, Act, Integer) ; off(Agent, Constant) ; late(Agent) ; on(Agent).
 Script ::= [] ; [Line | Script].
 %% The inputs of the agents.
 Hand   ::= hand(Agent, Inputs?).
@@ -15,6 +15,7 @@ reads([], Hs, [], done) :- when_idle | close_hands(Hs?).
 reads([by(A, I)|Ls], Hs, Sw?, D?) :- when_idle | handed(Hs?, A?, I?, Hs1), reads(Ls?, Hs1?, Sw, D).
 reads([wills(A, G)|Ls], Hs, Sw?, D?) :- when_idle | vol_of(G?, V), handed(Hs?, A?, person(request(V?)), Hs1), reads(Ls?, Hs1?, Sw, D).
 reads([cancels(A, G, K)|Ls], Hs, Sw?, D?) :- when_idle | vol_of(G?, V), until_cancel(K?, V?, Is), all_handed(Is?, Hs?, A?, Hs1), reads(Ls?, Hs1?, Sw, D).
+reads([again(A, G, K)|Ls], Hs, [on(A?)|Sw?], D?) :- when_idle, ground(A?) | vol_of(G?, V), again_inputs(K?, V?, Is), all_handed(Is?, Hs?, A?, Hs1), reads(Ls?, Hs1?, Sw, D).
 reads([off(A, K)|Ls], Hs, [off(A?, K?)|Sw?], D?) :- when_idle | reads(Ls?, Hs?, Sw, D).
 reads([late(A)|Ls], Hs, [late(A?)|Sw?], D?) :- when_idle | reads(Ls?, Hs?, Sw, D).
 reads([on(A)|Ls], Hs, [on(A?)|Sw?], D?) :- when_idle | reads(Ls?, Hs?, Sw, D).
@@ -69,6 +70,9 @@ until_cancel(K, V, [person(request(V?))|Is?]) :- ground(V?) | idle_inputs(K?, V?
 procedure idle_inputs(Integer?, Vol?, Inputs).
 idle_inputs(0, V, [person(cancel(V?))]).
 idle_inputs(K, V, [approval(greeting(nobody), no)|Is?]) :- K? > 0 | K1 := K? - 1, idle_inputs(K1?, V?, Is).
+procedure again_inputs(Integer?, Vol?, Inputs).
+again_inputs(0, V, [person(request(V?))]).
+again_inputs(K, V, [approval(greeting(nobody), no)|Is?]) :- K? > 0 | K1 := K? - 1, again_inputs(K1?, V?, Is).
 procedure all_handed(Inputs?, Hands?, Agent?, Hands).
 all_handed([], Hs, _, Hs?).
 all_handed([I|Is], Hs, A, Js?) :- ground(A?) | handed(Hs?, A?, I?, H1), all_handed(Is?, H1?, A?, Js).

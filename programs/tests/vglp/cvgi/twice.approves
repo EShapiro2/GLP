@@ -1,0 +1,5 @@
+%% A person says yes to each hello and to each request but one of the act p_4, which the script answers.
+procedure approve(Agent?, About?, Inputs).
+approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
+approve(_, about(rq(_, _, p_4(_, _)), _), []).
+approve(_, about(R, N), [approval(about(R?, N?), yes)]) :- otherwise | true.

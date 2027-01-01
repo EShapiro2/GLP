@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_check.py FILE --- is each implication that cvgi.py printed a communicating volition-guarded implication?
 
-The paper: EShapiro2/IVMAT at 68a9a10, Section 3, Definition "Communicating Volition-Guarded Implications": a well-formed
+The paper: EShapiro2/IVMAT at b02ed0b, Section 3, Definition "Communicating Volition-Guarded Implications": a well-formed
 implication of the Calculus that is local, a communication or a meeting.  Well-formed is by Definition "Well-formed implication" of the
 Calculus (EShapiro2/GCC-Grassroots-Contracts-Calculus at 465894fd, sections/01b-contract-object.tex), W1 to W9.
 
@@ -152,34 +152,32 @@ def wild(t):
 # ---- which variables are over agents
 
 class Types:
-    MESSAGE = {'att': ('Attempt', 'Name', 'Tuple'), 'yes': ('Attempt', 'Name', 'Tuple', 'Agent'), 'no': ('Attempt', 'Name', 'Tuple', 'Agent'), 'unwilling': ('Attempt', 'Agent'),
-               'wound': ('Attempt', 'Agent'), 'retract': ('Attempt', 'Agent'), 'abort': ('Attempt',), 'commit': ('Attempt', 'Name', 'Tuple')}
+    # the types of the arguments of the messages, of an attempt and of the voters in their order
+    TERMS = {'req': ('Agent', 'Number', 'Act'), 'cancel': ('Agent', 'Number', 'Act'), 'att': ('Attempt', 'Act'), 'abort': ('Attempt',), 'retry': ('Attempt',), 'commit': ('Attempt', 'Act'),
+             'ready': ('Attempt', 'Agent'), 'yes': ('Attempt', 'Agent'), 'no': ('Attempt', 'Agent')}
 
     def __init__(self, decl, acts):
         self.decl, self.acts = decl, acts
 
     def args(self, ts, types, out):
-        name = None
         for a, ty in zip(ts, types):
-            if ty == 'Name':
-                name = a[1] if a[0] == 'c' else None
-            self.walk(a, ty, out, name)
+            self.walk(a, ty, out)
 
-    def walk(self, t, ty, out, name=None):
+    def walk(self, t, ty, out):
         if t[0] == 'v':
             if ty == 'Agent':
                 out.add(t[1])
         elif t[0] == 'f':
-            if ty == 'Attempt' and t[1] == 'r':
-                self.walk(t[2][0], 'Agent', out)
-            elif ty == 'Message' and t[1] in self.MESSAGE:
-                self.args(t[2], self.MESSAGE[t[1]], out)
-            elif ty == 'Tuple' and name in self.acts:
-                for a, ag in zip(t[2], self.acts[name]['agent']):
-                    self.walk(a, 'Agent' if ag else 'Any', out)
+            if ty == 'Attempt' and t[1] == 'e':
+                self.args(t[2], ('Agent', 'Number', 'Number'), out)
+            elif ty == 'Message' and t[1] in self.TERMS:
+                self.args(t[2], self.TERMS[t[1]], out)
+            elif ty == 'Act' and t[1] in self.acts:
+                self.args(t[2], ['Agent' if ag else 'Any' for ag in self.acts[t[1]]['agent']], out)
+            elif ty == 'Keys' and t[1] == 'keys':
+                self.args(t[2], ['Agent'] * len(t[2]), out)
             elif ty == 'Volition' and t[1] == 'vol':
-                for a in t[2][1][2]:
-                    self.walk(a, 'Agent', out)
+                self.args(t[2][1][2], ['Agent'] * len(t[2][1][2]), out)
                 for a in t[2][2][2]:
                     a = a[2][0] if a[1] == 'not' else a
                     self.atom(a[1], a[2], out)

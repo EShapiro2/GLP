@@ -12,7 +12,7 @@ import collections, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cvgi_check
 
-TOKEN = re.compile(r"'[^']*'|[^\s,()\[\]]+|[,()\[\]]")
+TOKEN = re.compile(r"'[^']*'|[^\s,()\[\]][^,()\[\]]*|[,()\[\]]")     # the REPL prints a constant with a space, as Line up, with no quotes
 
 
 def parse(s):
