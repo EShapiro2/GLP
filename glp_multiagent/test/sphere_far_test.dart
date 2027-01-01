@@ -190,10 +190,10 @@ void main() {
       expect(await toBob(), isEmpty);
       await alice
           .press('Message', with_: bob.key, values: [const GAtom('From afar')]);
-      // The runtime gives the message to the layer, which keeps it.
-      while ((await toBob()).isEmpty) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
+      // The request waits until the phone reaches Bob's (IVMAT, Section 8).
+      await alice.until(
+          'the message that waits', () => alice.screen.waiting.isNotEmpty);
+      expect(await toBob(), isEmpty);
       expect(await alice.host.save(), isTrue);
       alice.host.dispose();
       await a.dispose();
