@@ -311,7 +311,7 @@ Y? ..= X :- compound(X?) | '_tuple_to_list'(X?, Y).
 **Usage**:
 ```glp
 % Decompose a structure
-procedure parts(_?, Stream(_)).
+procedure parts(Term?, Stream(Term)).
 parts(T, L?) :- L ..= T?.
 
 % Compose a structure from its functor and arguments

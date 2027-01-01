@@ -18,7 +18,7 @@ app_child(Id, Es, Ui, Convs) :-
     adult # dispatch(Asks?, Ui?, MCh),
     show_screen(MCh?, Screen?).
 
-procedure show_screen(Channel(Stream(_), Stream(Output))?, Stream(ScreenMsg)?).
+procedure show_screen(Channel(Stream(Term), Stream(Output))?, Stream(ScreenMsg)?).
 show_screen(ch(_, Out?), Screen) :- relay(Screen?, Out).
 
 procedure relay(Stream(ScreenMsg)?, Stream(Output)).

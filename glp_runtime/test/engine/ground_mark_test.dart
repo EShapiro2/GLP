@@ -31,12 +31,19 @@
 /// 7. A ground test that meets an unassigned writer fails and keeps nothing,
 ///    and one that waits keeps nothing it found through a binding a clause
 ///    tried and abandoned.
+/// 8. A goal that waits until a list that grows is ground is not searched
+///    whole for the readers it waits on ([goalSearchObserver]): each search
+///    examines two structures at most, whatever the length of the list (IVMAT
+///    T3, 2026-12-30 05:09 UTC).
+/// 9. A goal that a ground test left waiting on a term, and another goal that
+///    compares the term, both wait on the reader deep in it, and both go on
+///    when it is assigned.
 library;
 
 import 'dart:io';
 
 import 'package:glp_runtime/bytecode/runner.dart'
-    show CallEnv, groundTestObserver;
+    show CallEnv, goalSearchObserver, groundTestObserver;
 import 'package:glp_runtime/compiler/compiler.dart';
 import 'package:glp_runtime/engine/glp_engine.dart';
 import 'package:glp_runtime/engine_v2/code_image.dart';
@@ -85,6 +92,12 @@ tq(R?) :- q(f(W?), W, R).
 procedure q2(Box?, Integer, Integer?, Constant).
 q2(T, 5, _, yes) :- ground(T?), 1 > 2 | true.
 q2(T, W?, N, no) :- ground(N?) | five(W), box(T?).
+
+exported procedure wait_grow(Integer?, Integer).
+wait_grow(N, R?) :- grow(N?, Xs), g_ground(Xs?, R).
+procedure grow(Integer?, Stream(Integer)).
+grow(0, []).
+grow(N, [N?|Xs?]) :- N? > 0 | N1 := N? - 1, grow(N1?, Xs).
 
 procedure box(Box?).
 box(T) :- ground(T?) | true.
@@ -300,6 +313,68 @@ void main() {
     expect(r.error, isNull);
     expect(r.status, ExecutionStatus.succeeded);
     expect('${r.bindings['R']}', 'Const(no)');
+  });
+
+  test('a goal that waits until a list that grows is ground is not searched '
+      'whole at each new element', () async {
+    for (final n in [50, 2000]) {
+      final searches = <int>[];
+      goalSearchObserver = searches.add;
+      try {
+        final (r, counts) = await _run('wait_grow($n, R)');
+        expect(r.error, isNull);
+        expect(r.status, ExecutionStatus.succeeded);
+        expect('${r.bindings['R']}', 'Const(1)');
+        expect(counts.length, greaterThan(n ~/ 2),
+            reason: 'the goal is tried as the list grows');
+        expect(searches, everyElement(lessThanOrEqualTo(2)));
+      } finally {
+        goalSearchObserver = null;
+      }
+    }
+  });
+
+  test('two goals wait on a reader deep in one term, one by a ground test and '
+      'one by a comparison', () {
+    final rt = GlpRuntime();
+    final image = codeImageFromProgram(GlpCompiler().compile(
+        'g(T) :- ground(T?) | true.\n'
+        'e(T, U) :- T? =?= U? | true.\n'));
+    final sched = Scheduler(rt: rt, runner: ByteRunner(image));
+    VarRef bound(Term value) {
+      final (writer, reader) = rt.heap.allocateVariable();
+      rt.heap.bindWriter(writer, value);
+      return VarRef(reader);
+    }
+
+    void goal(String name, List<Term> args) {
+      final id = rt.nextGoalId++;
+      rt.setGoalEnv(id, CallEnv(args: {
+        for (var i = 0; i < args.length; i++) i: args[i],
+      }));
+      rt.gq.enqueue(GoalRef(id, image.entryOffsetOf(name)!));
+    }
+
+    Term list(Term tail) {
+      for (var i = 0; i < 100; i++) {
+        tail = StructTerm('.', [ConstTerm(i), tail]);
+      }
+      return tail;
+    }
+
+    final (open, openReader) = rt.heap.allocateVariable();
+    final term = list(VarRef(openReader));
+    final arg = bound(term);
+    goal('g/1', [arg]);
+    expect(sched.drainWithStatus().status, ExecutionStatus.suspended);
+    expect((term as StructTerm).groundWait!.readers, [openReader]);
+    // The comparison finds the reader through what the ground test kept.
+    goal('e/2', [VarRef(arg.addr), bound(list(ConstTerm(nil)))]);
+    expect(sched.drainWithStatus().status, ExecutionStatus.suspended);
+    final woken = rt.heap.bindWriter(open, ConstTerm(nil));
+    expect(woken, hasLength(2));
+    woken.forEach(rt.enqueueReactivatedGoal);
+    expect(sched.drainWithStatus().status, ExecutionStatus.succeeded);
   });
 }
 

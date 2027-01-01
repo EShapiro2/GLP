@@ -30,7 +30,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."           # glp_multiagent/
 SRC=../programs
-OUT=assets/glp
+# A test may stage elsewhere, by GLP_ASSETS_OUT.
+OUT=${GLP_ASSETS_OUT:-assets/glp}
 DST=$OUT/programs
 # The trees the app loads: GlpPaths's directories, with the root self.glp.
 TREES="social/graph cssn currencies/bonds"
@@ -39,10 +40,19 @@ TREES="social/graph cssn currencies/bonds"
 # programs/phones/harness, staged too.  The default bundle, the released
 # app's and the one the suite stages, has none of it
 # (test/glp_sources_platform_test.dart).
+#
+# With --sphere NAME, the bundle of a Grassroots Sphere App (lib/main_sphere.dart;
+# phones/tools/build-sphere.sh): of programs/spheres/NAME its program compiled,
+# NAME/app.program, sphere.txt, and the modules that the root self.glp exposes,
+# since the runtime reads the scope of the root where it posts the first goal;
+# and none of the Grassroots App's trees or certified mini-apps.
+SPHERE=
 case "${1:-}" in
   "") ;;
   --tester) TREES="$TREES phones/harness" ;;
-  *) echo "usage: sync_glp_assets.sh [--tester]" >&2; exit 2 ;;
+  --sphere) SPHERE=${2:?the name of a sphere}; TREES=
+    [ -f "$SRC/spheres/$SPHERE/app.program" ] || { echo "sync_glp_assets: no programs/spheres/$SPHERE/app.program; phones/tools/build-sphere.sh makes it" >&2; exit 1; } ;;
+  *) echo "usage: sync_glp_assets.sh [--tester | --sphere NAME]" >&2; exit 2 ;;
 esac
 rm -rf "$OUT"
 mkdir -p "$DST"
@@ -74,6 +84,17 @@ done
 # configuration is a file of the repository the app reads when it is built"),
 # beside the program; SuperAppHost reads it (readServices).
 stage social/graph/core/services.json
+if [ -n "$SPHERE" ]; then stage "spheres/$SPHERE/sphere.txt"; stage "spheres/$SPHERE/app.program"
+  for m in $(sed -n 's/^-expose(\([a-z0-9_#]*\)).*/\1/p' "$SRC/self.glp" | tr '#' '/'); do
+    stage "$m.glp"
+    d=$(dirname "$m")
+    while [ "$d" != "." ]; do
+      if [ -f "$SRC/$d/self.glp" ]; then stage "$d/self.glp"; fi
+      d=$(dirname "$d")
+    done
+  done
+fi
+if [ -z "$SPHERE" ]; then
 # The drawing programs of the UI language (lib/ui_runtime/pictures.dart): GLP programs the device runs
 # for a screen, each loading on its own.
 for f in "$SRC"/gce/ui/pictures/*.glp; do
@@ -84,6 +105,7 @@ done
 for f in "$SRC"/gce/ui/apps.json "$SRC"/gce/ui/*.ui.json; do
   stage "${f#"$SRC"/}"
 done
+fi
 # The look of each app, read where the site's build reads it
 # (lib/ui_runtime/look.dart; GSA #2, 2026-11-09): each family's colours,
 # apps/look.json; each contract's NAME.txt, whose interface pragmas open with
@@ -103,6 +125,7 @@ if [ -n "$(find "$DST" -name '*.vglp')" ]; then
   stage vglp/views.glp
 fi
 
+if [ -z "$SPHERE" ]; then
 # The certified mini-apps the super-app installs reach the phone as artefacts,
 # not as sources: the agent's load_file/2 resolves a name only within its own
 # directory, and what it reads there is a certified compiled program. A .glpw
@@ -120,11 +143,16 @@ fi
     printf ':artefact %s %s\n:quit\n' \
       "$prog" "../glp_multiagent/$DST/social/graph/core" | bin/glpc
   done ) | grep -E '(✓ Wrote|Artefact failed|Error:)' || true
+fi
 
 # The staged tree laid out flat, with its manifest (above): written before the
 # artefacts are asserted, so that a missing one leaves the rest of the bundle.
 mkdir -p "$OUT/bundle"
-: > "$OUT/manifest.txt"
+# The first line names the content of the bundle, a digest of its files and
+# their paths: a phone that has copied it once copies it no more
+# (lib/glp_sources.dart).
+sum256() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -d ' ' -f 1; }
+printf '# %s\n' "$(cd "$OUT" && find programs servers -type f | sort | while read -r p; do printf '%s\n' "$p"; cat "$p"; done | sum256)" > "$OUT/manifest.txt"
 n=0
 while read -r p; do
   n=$((n + 1))
@@ -134,7 +162,7 @@ while read -r p; do
 done < <(cd "$OUT" && find programs servers -type f | sort)
 
 for a in pingapp currency denominated dated gsg gsn; do
-  test -s "$DST/social/graph/core/$a.glpw" \
+  [ -n "$SPHERE" ] || test -s "$DST/social/graph/core/$a.glpw" \
     || { echo "sync_glp_assets: $a.glpw was not written" >&2; exit 1; }
 done
 

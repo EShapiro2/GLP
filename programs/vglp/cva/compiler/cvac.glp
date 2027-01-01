@@ -211,7 +211,7 @@ marks_items([], []).
 marks_items([M|Ms], [mark(M?)|Ks?]) :- marks_items(Ms?, Ks).
 
 procedure compile1(Lines?, Constant?, Contract?, Preds?, Preds?, NumInfos?, Words?, Sames?).
-compile1([], Nm, C, Rf, E, Nt, W, Mk) :- ground(C?) |
+compile1([], Nm, C, Rf, E, Nt, W, Mk) :- ground(C?), ground(Nm?) |
     names_lines(C?, Nm?, L1),
     compile2(L1?, Nm?, C?, Rf?, E?, Nt?, W?, Mk?).
 compile1([L|Ls], _, _, _, _, _, _, _) :-
@@ -2361,9 +2361,9 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     worded_lx(W?, Lxc),
     contract_cmps(C?, Lxc?, Cs),
     cmps_any(Cs?, Kc, Cs1),
-    ct_name(Kc?, Ct1),
-    ct_name(Kc?, Ct2),
-    ct_name(Kc?, Ct3),
+    ct_name(Kc_1?, Ct1),
+    ct_name(Kc_2?, Ct2),
+    ct_name(Kc_3?, Ct3),
     class_lines(Ci?, Ct1?, L1),
     text # fixed_text(Fxc),
     creates_of(C?, Ct0),
@@ -2390,7 +2390,7 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     worded_fns(W?, Wfn0),
     fns_any(Wfn0?, Kf),
     fn_lines_in(Fx01f?, Kf?, Fx01s),
-    cmp_lines(Fx01s?, Kc?, Fx01),
+    cmp_lines(Fx01s?, Kc_4?, Fx01),
     worded_phone(W?, Ph0),
     phone_found(Ph0?, Fd),
     env_any(Fd?, Fy),
@@ -2409,17 +2409,17 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
     proved_rules(C?, Rl),
     worded_lx(W?, Lx7),
     real_heads(C?, Lx7?, Ch),
-    widget_lines(W?, C?, Ch?, Ps?, Nt?, ctx(Rf?, Rl?, Kc?), Lw0),
+    widget_lines(W?, C?, Ch?, Ps?, Nt?, ctx(Rf?, Rl?, Kc_5?), Lw0),
     worded_lx(W?, Lx11),
     lx_sets(Lx11?, Ks1),
     menu_lines(Lw0?, Ks1?, Lw1),
     calc_acts(W?, Wa),
     calc_any(Wa?, Ps?, Nt?, C?, Kq),
     calc_lines(Lw1?, Kq?, Lwv),
-    value_lines(Lwv?, Kc?, Lw),
+    value_lines(Lwv?, Kc_6?, Lw),
     lapp(Lr0?, Lw?, Lr),
     worded_lx(W?, Lx3),
-    atom_parts(C?, Nt?, Lx3?, Kc?, La00),
+    atom_parts(C?, Nt?, Lx3?, Kc_7?, La00),
     cval_lines(Cs1?, Lcv),
     lapp(La00?, Lcv?, La0),
     worded_env(W?, Ev1),
@@ -2535,7 +2535,7 @@ module_lines0(Nm, C, Ci, Rf, E, Nt, W, Ps, Ls?) :- ground(Nm?), ground(C?), grou
          '%% The contract',
          '%% ===========================================================================',
          '',
-         'Class ::='|L1x?], ['%% compile end'], Ls).
+         'Class ::='|L1x?], ['%% compile end'], Ls), yesno_two(Kc?, Kc_1, Kc_r1), yesno_two(Kc_r1?, Kc_2, Kc_r2), yesno_two(Kc_r2?, Kc_3, Kc_r3), yesno_two(Kc_r3?, Kc_4, Kc_r4), yesno_two(Kc_r4?, Kc_5, Kc_r5), yesno_two(Kc_r5?, Kc_6, Kc_7).
 
 %% Class ::= the schemas' alternatives, separated by ;.
 procedure class_lines(Contract?, String?, Lines).
@@ -2856,7 +2856,7 @@ merge_in(sig(F, Ks), [sig(F1, Js)|Gs], R?) :- F? =?= F1?, ground(F?), ground(Ks?
 merge_in(G, [H|Gs], [H?|R?]) :- otherwise | merge_in(G?, Gs?, R).
 procedure merge_at(YesNo?, Constant?, Kinds?, Kinds?, Sigs?, Sigs).
 merge_at(yes, F, Ks, Js, Gs, [sig(F?, Ls?)|Gs?]) :- join_kinds(Js?, Ks?, Ls).
-merge_at(no, F, Ks, Js, Gs, [sig(F?, Js?)|R?]) :- merge_in(sig(F?, Ks?), Gs?, R).
+merge_at(no, F, Ks, Js, Gs, [sig(F?, Js?)|R?]) :- ground(F?) | merge_in(sig(F?, Ks?), Gs?, R).
 procedure join_kinds(Kinds?, Kinds?, Kinds).
 join_kinds([], _, []).
 join_kinds([J|Js], [K|Ks], [L?|Ls?]) :- kind_join(J?, K?, L), join_kinds(Js?, Ks?, Ls).
@@ -3174,12 +3174,12 @@ list_args([I|Is], Vs, S, [A?|As?], P?) :- integer(I?), ground(Vs?), ground(S?) |
 procedure list_arg(Arg?, String?, Constant?, String, String).
 list_arg(ilist(K, _), Q, S, A?, P?) :- integer(K?), ground(Q?), ground(S?) |
     term_to_string(K?, Kt),
-    string_concat(['Ik', Kt?], J),
-    string_concat(['Ik', Kt?, '?'], Jq),
+    string_concat(['Ik', Kt_1?], J),
+    string_concat(['Ik', Kt_2?, '?'], Jq),
     ix_name('inst_in_', S?, K?, I),
     call_text(I?, [Q?, J?], P0),
     string_concat([P0?, ', '], P),
-    call_text(ins, [Jq?], A).
+    call_text(ins, [Jq?], A), text_two(Kt?, Kt_1, Kt_2).
 list_arg(V, Q, _, A?, '') :- otherwise, ground(V?), ground(Q?) | call_text(ppl, [Q?], A).
 procedure bind_terms_skip(Args?, Integer?, Ints?, Strings).
 bind_terms_skip([], _, _, []).
@@ -3285,12 +3285,12 @@ procedure list_goal(Arg?, Integer?, String?, Constant?, String).
 list_goal(ilist(K, _), _, N, S, G?) :- integer(K?), ground(N?), ground(S?) |
     term_to_string(K?, Kt),
     term_to_string(S?, St),
-    string_concat(['Jk', Kt?], J),
-    string_concat(['Jk', Kt?, '?'], Jq),
+    string_concat(['Jk', Kt_1?], J),
+    string_concat(['Jk', Kt_2?, '?'], Jq),
     ix_name('inst_out_', S?, K?, O),
-    call_text(inst_list, [St?, 'B?', Kt?, J?], G1),
+    call_text(inst_list, [St?, 'B?', Kt_3?, J?], G1),
     call_text(O?, [Jq?, N?], G2),
-    string_concat([G1?, ', ', G2?], G).
+    string_concat([G1?, ', ', G2?], G), text_two(Kt?, Kt_1, Kt_r1), text_two(Kt_r1?, Kt_2, Kt_3).
 list_goal(V, I, N, _, G?) :- otherwise, ground(V?), integer(I?), ground(N?) | term_to_string(I?, It), call_text(copies_of, ['B?', It?, N?], G).
 procedure val_goal(Arg?, String?, String).
 val_goal(svar(X), N, G?) :- ground(X?), ground(N?) | term_to_string(svar(X?), Vt), call_text(val_speech, [Vt?, 'B?', 'D?', N?], G).
@@ -3515,15 +3515,15 @@ inst_conv_lines([ix(S, K, _, Xs, _, _, _, _)|Lx], L?) :- ground(S?), integer(K?)
     ix_type(S?, K?, Xs?, T),
     inst_vals_text(Xs?, 1, Vi, Vo),
     inst_term_text(Xs?, Wi, Wo),
-    string_concat(['procedure ', O?, '(Insts?, List(', T?, ')).'], P1),
-    string_concat([O?, '([], []).'], C1),
-    string_concat([O?, '([', Vi?, '|Is], [', Wo?, '|Os?]) :- ', O?, '(Is?, Os).'], C2),
-    string_concat([O?, '([_|Is], Os?) :- otherwise | ', O?, '(Is?, Os).'], C3),
-    string_concat(['procedure ', I?, '(List(', T?, ')?, Insts).'], P2),
-    string_concat([I?, '([], []).'], C4),
-    string_concat([I?, '([', Wi?, '|Os], [', Vo?, '|Is?]) :- ', I?, '(Os?, Is).'], C5),
+    string_concat(['procedure ', O_1?, '(Insts?, List(', T_1?, ')).'], P1),
+    string_concat([O_2?, '([], []).'], C1),
+    string_concat([O_3?, '([', Vi?, '|Is], [', Wo?, '|Os?]) :- ', O_4?, '(Is?, Os).'], C2),
+    string_concat([O_5?, '([_|Is], Os?) :- otherwise | ', O_6?, '(Is?, Os).'], C3),
+    string_concat(['procedure ', I_1?, '(List(', T_2?, ')?, Insts).'], P2),
+    string_concat([I_2?, '([], []).'], C4),
+    string_concat([I_3?, '([', Wi?, '|Os], [', Vo?, '|Is?]) :- ', I_4?, '(Os?, Is).'], C5),
     inst_conv_lines(Lx?, L1),
-    lapp(['', P1?, C1?, C2?, C3?, '', P2?, C4?, C5?], L1?, L).
+    lapp(['', P1?, C1?, C2?, C3?, '', P2?, C4?, C5?], L1?, L), text_two(O?, O_1, O_r1), text_two(O_r1?, O_2, O_r2), text_two(O_r2?, O_3, O_r3), text_two(O_r3?, O_4, O_r4), text_two(O_r4?, O_5, O_6), text_two(T?, T_1, T_2), text_two(I?, I_1, I_r1), text_two(I_r1?, I_2, I_r2), text_two(I_r2?, I_3, I_4).
 inst_conv_lines([_|Lx], L?) :- otherwise | inst_conv_lines(Lx?, L).
 %% The list of the values of an instance, [p(V1), s(V2), ...] as read and [p(V1?), s(V2?), ...] as written.
 procedure inst_vals_text(Args?, Integer?, String, String).
@@ -3537,10 +3537,10 @@ val_texts([X|Xs], J, [A?|As?], [B?|Bs?]) :- ground(X?), integer(J?) |
     kind_wrap(X?, W),
     vname(J?, F),
     name_of(F?, N, Q),
-    call_text(W?, [N?], A),
-    call_text(W?, [Q?], B),
+    call_text(W_1?, [N?], A),
+    call_text(W_2?, [Q?], B),
     J1 := J? + 1,
-    val_texts(Xs?, J1?, As, Bs).
+    val_texts(Xs?, J1?, As, Bs), text_two(W?, W_1, W_2).
 %% The class term's form of an instance: its one value, V1, or i(V1, ..., Vn); as read and as written.
 procedure inst_term_text(Args?, String, String).
 inst_term_text([], 'V1', 'V1?').
@@ -4510,7 +4510,13 @@ schema_acts(yes, sfound(Hd, Rs), sfound(Hh, _), S, Fs, Ft, Q, By, Ni, Rf, Ws?) :
     field_places(Hd?, Rs?, Fp),
     meeting_schema(Rs?, Mt),
     ctx_cval(Rf?, Cv),
-    act_fields(Fp?, Fs?, 1, Ft?, Us?, Mt?, Cv?, Fd),
+    act_fields(Fp?, Fs?, 1, Ft?, Us?, Mt?, Cv?, Fd0),
+    guard_count(Rs?, Gn),
+    created_roles(Rs?, Gn?, 1, Crs),
+    schema_vars(Rs?, Hh?, Uk0),
+    listed_ixs(Rs?, 1, Lis5),
+    drop_listed(Uk0?, Lis5?, Uk),
+    created_keys(Fd0?, Crs?, Uk?, Fd),
     guard_roles(Rs?, 1, Gr0),
     proposer_roles(By?, Gr0?, Gr),
     same_places(By?, Sm0),
@@ -4682,12 +4688,12 @@ complete_line2(Ns, Qs, Cc, Ccs, S, T1?, T2?, T3?, T4?) :- ground(Ns?), ground(Qs
     term_to_string(S?, Sn),
     string_concat(['complete_', Sn?], Cn),
     ground_guards(Qs?, Gs),
-    string_concat(['complete(', Hd?, ', C?) :- ', Gs?, ' | binding_of(', Hq?, ', _, B), ', Cn?, '(B?, ', Hq?, ', C).'], T1),
-    string_concat(['procedure ', Cn?, '(Binding?, Proposal?, Proposal).'], T2),
-    string_concat([Cn?, '(_, C, C?) :- otherwise | true.'], T4),
+    string_concat(['complete(', Hd_1?, ', C?) :- ', Gs_1?, ' | binding_of(', Hq_1?, ', _, B), ', Cn_1?, '(B?, ', Hq_2?, ', C).'], T1),
+    string_concat(['procedure ', Cn_2?, '(Binding?, Proposal?, Proposal).'], T2),
+    string_concat([Cn_3?, '(_, C, C?) :- otherwise | true.'], T4),
     cmp_calls(Cc?, Ccs?, Ns?, Qs?, Cl, Ws),
     named_call(S?, Ws?, Hw),
-    string_concat([Cn?, '(B, ', Hd?, ', C?) :- ground(B?), ', Gs?, ' | ', Cl?, 'C = ', Hw?, '.'], T3).
+    string_concat([Cn_4?, '(B, ', Hd_2?, ', C?) :- ground(B?), ', Gs_2?, ' | ', Cl?, 'C = ', Hw?, '.'], T3), text_two(Hd?, Hd_1, Hd_2), text_two(Gs?, Gs_1, Gs_2), text_two(Hq?, Hq_1, Hq_2), text_two(Cn?, Cn_1, Cn_r1), text_two(Cn_r1?, Cn_2, Cn_r2), text_two(Cn_r2?, Cn_3, Cn_4).
 procedure ground_guards(Strings?, String).
 ground_guards(Qs, G?) :- ground(Qs?) | ground_list(Qs?, Gl), joined(Gl?, ', ', G).
 procedure ground_list(Strings?, Strings).
@@ -4811,6 +4817,20 @@ act_fields([I|Is], [F|Fs], K, Ft, Vs, Mt, Cv, [field(I?, F?, T?)|Fd?]) :- otherw
     ftype_of(Ft?, K?, T0?, T),
     K1 := K? + 1,
     act_fields(Is?, Fs?, K1?, Ft?, Vs?, Mt?, Cv?, Fd).
+%% A field for the agent that the act creates takes its key: nobody knows the agent yet, so it is picked among no persons the viewer knows (CSSN T23, IVMAT_inbox.md, 2026-12-27 06:21 UTC).
+procedure created_keys(WFields?, Ints?, Args?, WFields).
+created_keys(Fd, [], _, Fd?).
+created_keys([], [_|_], _, []).
+created_keys([field(I, F, T)|Fs], [J|Js], Vs, [field(I?, F?, T1?)|Fs1?]) :- integer(I?), ground(Js?), integer(J?), ground(Vs?) |
+    nth_arg(I?, Vs?, A),
+    created_key(A?, [J?|Js?], T?, T1),
+    created_keys(Fs?, [J?|Js?], Vs?, Fs1).
+procedure created_key(Arg?, Ints?, FieldType?, FieldType).
+created_key(role(J), Js, T, T1?) :- mem(J?, Js?, B), created_key1(B?, T?, T1).
+created_key(_, _, T, T?) :- otherwise | true.
+procedure created_key1(YesNo?, FieldType?, FieldType).
+created_key1(yes, person, key).
+created_key1(_, T, T?) :- otherwise | true.
 %% The kind of the K-th field: the type its schema gives its speech-act variable, ft(K, T), where it gives one, as email or name, which constrains nothing and which the field's widget is told (vGLP 37fe038, Section 5.4); else its kind by its variable (field_type).
 procedure ftype_of(FTypes?, Integer?, FieldType?, FieldType).
 ftype_of([], _, T, T?).
@@ -4844,16 +4864,16 @@ field_type(ilist(_, _), _, text).
 %% An act for each guarding role G at which it is proposed: its proposer's place M, its precondition there (condition_places) and the places that precondition binds.
 procedure role_acts(Ints?, Constant?, Args?, RoleSpecs?, DrawCtx?, WFields?, Preconds?, FWords?, WActs).
 role_acts([], _, _, _, _, _, _, _, []).
-role_acts([G|Gs], S, Vs, Rs, Rf, Fd, Sm, Tx, [act(S?, M?, Rp?, Pre?, Bd?, Fd?, Sm?, Tx?)|Ws?]) :- integer(G?), ground(S?), ground(Vs?), ground(Rs?), ground(Rf?), ground(Fd?), ground(Sm?), ground(Tx?) |
+role_acts([G|Gs], S, Vs, Rs, Rf, Fd, Sm, Tx, [act(S?, M_1?, Rp?, Pre?, Bd?, Fd?, Sm?, Tx?)|Ws?]) :- integer(G?), ground(S?), ground(Vs?), ground(Rs?), ground(Rf?), ground(Fd?), ground(Sm?), ground(Tx?) |
     place_of(role(G?), Vs?, 1, M),
     role_places(Vs?, 1, Rp),
     condition_places(G?, Rs?, Vs?, Rf?, Pre0),
     role_field_places(Fd?, Pk),
     field_proved(Pre0?, Pk?, Pre),
     condition_places(G?, Rs?, Vs?, Rf?, Pre1),
-    bound_places(Pre1?, M?, Bd0),
+    bound_places(Pre1?, M_2?, Bd0),
     dedup(Bd0?, Bd),
-    role_acts(Gs?, S?, Vs?, Rs?, Rf?, Fd?, Sm?, Tx?, Ws).
+    role_acts(Gs?, S?, Vs?, Rs?, Rf?, Fd?, Sm?, Tx?, Ws), place_two(M?, M_1, M_2).
 %% What the schemas prove of a person is printed for a field that takes a person in a role, and for no other place (vGLP, Section 6.2: "A field that takes a person in a role offers the persons the viewer knows ... and, where that person's role requires an atom that the schemas prove of a person from the viewer's records, as above, only a person so proved").
 procedure role_field_places(WFields?, Ints).
 role_field_places([], []).
@@ -5224,7 +5244,7 @@ unless_entry(yes, P, N, I, K, [unless(P?, As?)]) :- K? > 0 | unless_args(1, N?, 
 unless_entry(yes, _, _, _, 0, []).
 procedure unless_args(Integer?, Integer?, Integer?, Integer?, CondArgs).
 unless_args(J, N, _, _, []) :- J? > N? | true.
-unless_args(J, N, I, K, [at(K?)|As?]) :- J? =< N?, J? =:= I? | J1 := J? + 1, unless_args(J1?, N?, I?, K?, As).
+unless_args(J, N, I, K, [at(K?)|As?]) :- J? =< N?, J? =:= I?, ground(K?) | J1 := J? + 1, unless_args(J1?, N?, I?, K?, As).
 unless_args(J, N, I, K, [any|As?]) :- J? =< N?, J? =\= I? | J1 := J? + 1, unless_args(J1?, N?, I?, K?, As).
 %% The proved entries of an act at the viewer's role G (vGLP 3ec07a2, Section 6.2, "The words a platform shows": "where the place's role requires an atom that the schemas prove of a person from the viewer's records, as above, only a person so proved is offered"): for each other role s of it, at its place K, each atom pat(Q, Ws) it requires or deletes at s that a rule proves of the person at s, its arguments s and G read x and v, and each rule rule(P, N, I, pat(Q, Ws)) proving it, proved(Q, Ws, P, As), As at(K) at argument I and any elsewhere: the place K offers only a person x for whom, for each such atom, the viewer holds an atom matching some entry of it.
 procedure proved_places(RoleSpecs?, Integer?, Integer?, Args?, Rules?, Preconds).
@@ -5822,14 +5842,14 @@ procedure stand_meet_names(Preds?, Lines).
 stand_meet_names([], []).
 stand_meet_names([S|Ss], [L?|Ls?]) :- ground(S?) |
     term_to_string(S?, T),
-    string_concat(['stand_meet_name(', T?, ', A, B, meetname(', T?, '(A?, B?))).'], L),
-    stand_meet_names(Ss?, Ls).
+    string_concat(['stand_meet_name(', T_1?, ', A, B, meetname(', T_2?, '(A?, B?))).'], L),
+    stand_meet_names(Ss?, Ls), text_two(T?, T_1, T_2).
 procedure meet_standings(Preds?, Lines).
 meet_standings([], []).
 meet_standings([S|Ss], [L?|Ls?]) :- ground(S?) |
     term_to_string(S?, T),
-    string_concat(['meet_standing(', T?, '(_, _), standing_of(', T?, ')).'], L),
-    meet_standings(Ss?, Ls).
+    string_concat(['meet_standing(', T_1?, '(_, _), standing_of(', T_2?, ')).'], L),
+    meet_standings(Ss?, Ls), text_two(T?, T_1, T_2).
 %% Whether a schema is an acquaintance schema, an atom the phone finds left out of what each role requires (vGLP, Section 5.4: "requires at neither role an atom naming the other, but for an atom the phone finds").
 procedure meeting_schema_f(RoleSpecs?, Preds?, YesNo).
 meeting_schema_f([rs(G1, A1, D1, K1, F1), rs(G2, A2, D2, K2, F2)], Fd, B?) :- ground(K1?), ground(K2?), ground(Fd?) |
@@ -5908,3 +5928,12 @@ lapp([X|Xs], Ys, [X?|Zs?]) :- lapp(Xs?, Ys?, Zs).
 procedure sapp(Strings?, Strings?, Strings).
 sapp([], Ys, Ys?).
 sapp([X|Xs], Ys, [X?|Zs?]) :- sapp(Xs?, Ys?, Zs).
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure place_two(Integer?, Integer, Integer).
+place_two(X, X?, X?) :- ground(X?) | true.
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure text_two(String?, String, String).
+text_two(X, X?, X?) :- ground(X?) | true.
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure yesno_two(YesNo?, YesNo, YesNo).
+yesno_two(X, X?, X?) :- ground(X?) | true.

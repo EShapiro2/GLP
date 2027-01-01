@@ -1,0 +1,22 @@
+%% The test of whereabouts.glp: the agent of the test signs, with its own key, the permission of a guardian for the server rv.
+imported procedure whereabouts#guardian_permission(Value?, Value?, Agent?, Store?, Bound).
+imported procedure rendezvous#permission_of(Value?, Value?, Value?, YesNo).
+
+%% The serial of the permission for the guardian Y at the server D, after one for alice at rv and one for bob at rv ended.
+exported procedure permission_serial(Value?, Value?, Integer).
+permission_serial(Y, D, S?) :- self_key(K), whereabouts # guardian_permission(Y?, D?, K?, [rel(guardian_ended, [["alice", "p", "rv"], ["bob", "q", "rv"]])], N), serial_of(N?, S).
+procedure serial_of(Bound?, Integer).
+serial_of(bound(N), S?) :- signature(N?, G), serial_in(G?, S).
+serial_of(unbound, -1).
+procedure serial_in(Signature?, Integer).
+serial_in(signed(K, _, guardian_permission(X, _, _, S)), S?) :- K? =?= X?, integer(S?) | true.
+serial_in(_, -2) :- otherwise | true.
+
+%% Whether Rendezvous reads the permission of a guardian as a permission of the child.
+exported procedure read_by_rendezvous(YesNo).
+read_by_rendezvous(B?) :- self_key(K), of_child(K?, B).
+procedure of_child(Key?, YesNo).
+of_child(K, B?) :- ground(K?) | whereabouts # guardian_permission("alice", "rv", K?, [], N), read(N?, K?, B).
+procedure read(Bound?, Key?, YesNo).
+read(bound(N), K, B?) :- rendezvous # permission_of(N?, K?, "rv", B).
+read(unbound, _, no).

@@ -1,0 +1,20 @@
+%% The algorithms of the computable phrases of Ads (GO; IVMAT, Appendix B, "Computable phrases", kind 1).  An ad is ad(Message, Profile, Currency, Budget, View, Click, Cap): a text; the profile it is for; the denomination of the community coins; the budget; the coins for a view and for a click; and the most that one member may earn from it.
+%% The phrase "x sees that d is for the profile of x" has none yet, since no atom of x has the profile of x (GO-Grassroots-Organisations, docs/open-faults-2026-12-29.md).
+%% "x reads in d the currency c", "the budget n", "the price n of a view", "the price n of a click" and "the cap n".
+%% Type: ad = Ad.
+%% Type: profile = Profile.
+exported procedure ad_currency(Value?, Bound).
+ad_currency(ad(_, _, N, _, _, _, _), bound(N?)) :- constant(N?) | true.
+ad_currency(_, unbound) :- otherwise | true.
+exported procedure ad_budget(Value?, Bound).
+ad_budget(ad(_, _, _, N, _, _, _), bound(N?)) :- integer(N?), N? >= 1 | true.
+ad_budget(_, unbound) :- otherwise | true.
+exported procedure view_price(Value?, Bound).
+view_price(ad(_, _, _, _, N, _, _), bound(N?)) :- integer(N?), N? >= 1 | true.
+view_price(_, unbound) :- otherwise | true.
+exported procedure click_price(Value?, Bound).
+click_price(ad(_, _, _, _, _, N, _), bound(N?)) :- integer(N?), N? >= 1 | true.
+click_price(_, unbound) :- otherwise | true.
+exported procedure ad_cap(Value?, Bound).
+ad_cap(ad(_, _, _, _, _, _, N), bound(N?)) :- integer(N?), N? >= 1 | true.
+ad_cap(_, unbound) :- otherwise | true.

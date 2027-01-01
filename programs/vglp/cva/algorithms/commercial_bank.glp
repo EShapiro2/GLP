@@ -1,0 +1,13 @@
+%% The algorithms of the computable phrases of Commercial Bank (GO; IVMAT, Appendix B, "Computable phrases", kind 2).
+imported procedure organisation#most_holders(Value?, Constant?, Values?, Store?, YesNo).
+imported procedure organisation#each_holder(Value?, Value?, Store?, YesNo).
+
+%% "z sees that every director of z voted for m".
+exported procedure all_directors(Value?, Agent?, Store?, YesNo).
+all_directors(M, _, St, B?) :- organisation # each_holder('Director', M?, St?, B).
+%% "More than half of the directors of z voted to lend y n z-coins due e".
+exported procedure directors_lend(Value?, Value?, Value?, Agent?, Store?, YesNo).
+directors_lend(Y, N, E, _, St, B?) :- organisation # most_holders('Director', director_vote_lend, [Y?, N?, E?], St?, B).
+%% "More than half of the directors of z voted to set the lending limit of x at n".
+exported procedure majority_limit(Value?, Value?, Agent?, Store?, YesNo).
+majority_limit(X, N, _, St, B?) :- organisation # most_holders('Director', vote_limit, [X?, N?], St?, B).

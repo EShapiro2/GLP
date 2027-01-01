@@ -1,0 +1,3 @@
+%% The hash of the text of the contracts, for a test of the program of a sphere without sphere.sh, which prints it.
+procedure contract_texts(Hashes).
+contract_texts([none]).

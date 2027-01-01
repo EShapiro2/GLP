@@ -265,7 +265,7 @@ class Artefact {
   Certificate get certificate {
     final c = _certificate;
     if (c != null) return c;
-    final hBin = compiledIdentityOfBody(bodyBytes());
+    final hBin = bodyIdentity;
     final signer = _signer;
     final made = signer == null
         ? Certificate.refused(hSrc: _hSrc, hBin: hBin)
@@ -288,12 +288,19 @@ class Artefact {
   String? get certificateRefusal {
     final cert = certificate;
     if (cert.isRefused) return _noCertificate;
-    if (!bytesEqual(compiledIdentityOfBody(bodyBytes()), cert.hBin)) {
-      return _bodyMismatch;
-    }
-    if (!cert.verifies()) return _signatureFails;
-    return null;
+    return bodyRefusal ?? (cert.verifies() ? null : _signatureFails);
   }
+
+  /// Why the body this artefact holds is not the one its compiled identity
+  /// names, or null where it is: what holds of a module refused a certificate
+  /// too, whose identities stand under no signature.
+  String? get bodyRefusal =>
+      bytesEqual(bodyIdentity, certificate.hBin) ? null : _bodyMismatch;
+
+  /// SHA-256 of the body that this artefact holds and would run, whatever its
+  /// certificate names: computed once, the body being what it is from the
+  /// artefact's construction.
+  late final Uint8List bodyIdentity = compiledIdentityOfBody(bodyBytes());
 
   /// Why a module is no certified compiled program: [certificateRefusal]'s
   /// reasons and [certify]'s.

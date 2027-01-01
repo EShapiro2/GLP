@@ -1,0 +1,48 @@
+
+%% ============================================================================
+%% The goal of an agent (Section 8, "The agent goal"), which calls the helper goals of agent.glp.txt.  It asks the questions, goals of request, approve and machine.
+%% ============================================================================
+%% The input stream is the fair multiway merge, mwm/2, of the network input stream, the answers to the questions and the own inputs.  There is one goal of mwm/2 for the life of the agent goal, so no input that has arrived waits for ever.  The agent goal has the input of that merge as an output, and it appends to it the stream of each answer and of each own input.
+Merged ::= MwmInput(Input).
+%% Each question is a goal of a volitional procedure, whose clause writes the answer, on a stream of its own.
+%% ask(Qs, Me, Ms, Ms1): the streams Ms1 are those of the answers to the questions Qs, and then Ms.
+procedure ask(Abouts?, Agent?, Merged?, Merged).
+ask([], _, Ms, Ms?).
+ask([Q|Qs], Me, Ms, [merge(A?)|Ms1?]) :- ground(Me?) | approve(Me?, Q?, A), ask(Qs?, Me?, Ms?, Ms1).
+
+
+%% --- The agent goal ---------------------------------------------------------
+%% agent(In, Out, Ms, Show, S, T): the input stream, the network output, the input of the merge, what it shows, the agent state, and its turn.  Once the turn is over the agent goal reads the input at the head of the stream, by a clause for each form of input, and calls the dispatch.
+procedure agent(Inputs?, Nets, Merged, Shows, State?, Turn?).
+agent(In, Out?, Ms?, Sh?, S, turn([Q|Qs], An, U, T)) :- ground(S?) | me_of(S?, Me, S1), ask([Q?|Qs?], Me?, Ms1?, Ms), agent(In?, Out, Ms1, Sh, S1?, turn([], An?, U?, T?)).
+agent(In, Out?, [merge([A?])|Ms?], Sh?, S, turn([], [A|An], U, T)) :- agent(In?, Out, Ms, Sh, S?, turn([], An?, U?, T?)).
+agent(In, Out?, [merge([own])|Ms?], Sh?, S, turn([], [], yes, T)) :- agent(In?, Out, Ms, Sh, S?, turn([], [], no, T?)).
+agent(In, Out?, Ms?, Sh?, S, turn([], [], no, one(O))) :- ground(S?), ground(O?) | dispatches(takes(O?), In?, Out, Ms, Sh, S?).
+agent(In, Out?, Ms?, Sh?, S, turn([], [], no, again(I))) :- ground(S?), ground(I?) | dispatches(I?, In?, Out, Ms, Sh, S?).
+agent([], [], [], [], _, turn([], [], no, none)).
+agent([person(R)|In], Out?, [merge(A?)|Ms?], Sh?, S, turn([], [], no, none)) :- ground(S?), ground(R?) | at_reading(S?, S1, Me), request(Me?, A), dispatches(person(R?), In?, Out, Ms, Sh, S1?).
+agent([approval(Q, B)|In], Out?, Ms?, Sh?, S, turn([], [], no, none)) :- ground(S?), ground(Q?), ground(B?) | at_reading(S?, S1, _), dispatches(approval(Q?, B?), In?, Out, Ms, Sh, S1?).
+agent([net(M)|In], Out?, Ms?, Sh?, S, turn([], [], no, none)) :- ground(S?), ground(M?) | at_reading(S?, S1, _), dispatches(net(M?), In?, Out, Ms, Sh, S1?).
+agent([report(R)|In], Out?, [merge(A?)|Ms?], Sh?, S, turn([], [], no, none)) :- ground(S?), ground(R?) | at_reading(S?, S1, Me), machine(Me?, A), dispatches(report(R?), In?, Out, Ms, Sh, S1?).
+agent([own|In], Out?, Ms?, Sh?, S, turn([], [], no, none)) :- ground(S?) | at_reading(S?, S1, _), all_read(S1?, S2), dispatches(own, In?, Out, Ms, Sh, S2?).
+
+%% dispatches(Task, In, Out, Ms, Show, S): the task is an own act that the dispatch takes, or an input that the agent goal read.  Each clause calls the agent goal again, with the agent state and the turn that the helper goals compute.
+Task   ::= takes(Own) ; Input.
+procedure dispatches(Task?, Inputs?, Nets, Merged, Shows, State?).
+dispatches(takes(own(C, D)), In, Out?, Ms?, [took(Me?, D?)|Sh?], S) :- ground(D?) |
+    me_of(S?, Me, S1), counted(C?, S1?, S2), do(D?, S2?, S4, Out, Out1?), turn_of([], S4?, S5, T), copy(S5?, S6, S7), shows_state(S6?, Sh, Sh1?), agent(In?, Out1, Ms, Sh1, S7?, T?).
+dispatches(person(R), In, Out?, Ms?, Sh?, S) :- ground(R?), ground(S?) | input(person(R?), S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).
+dispatches(approval(Q, B), In, Out?, Ms?, Sh?, S) :- ground(Q?), ground(B?), ground(S?) | input(approval(Q?, B?), S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).
+dispatches(net(M), In, Out?, Ms?, Sh?, S) :- ground(M?), ground(S?) | input(net(M?), S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).
+dispatches(report(R), In, Out?, Ms?, Sh?, S) :- ground(R?), ground(S?) | input(report(R?), S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).
+dispatches(own, In, Out?, Ms?, Sh?, S) :- ground(S?) | input(own, S?, S1, Sh, Sh1?, Out, Out1?, T), agent(In?, Out1, Ms, Sh1, S1?, T?).
+
+%% The agent goal of an agent, when it starts: it asks its person the first request question, and its machine the first question.
+procedure starts_up(Agent?, Kind?, Integer?, Inputs?, Nets, Shows).
+starts_up(Me, Kd, Sd, NetIn, Out?, Sh?) :- ground(Me?) |
+    first_question(Kd?, Kd1, Me?, A), machine(Me?, B), mwm([merge(NetIn?), merge(A?), merge(B?)|Ms?], In),
+    first_state(Me?, Kd1?, Sd?, S), agent(In?, Out, Ms, Sh, S?, turn([], [], no, none)).
+%% The agent goal of an agent that is a person, or operated, asks for a request when it starts.
+procedure first_question(Kind?, Kind, Agent?, Inputs).
+first_question(is_other, is_other, _, []).
+first_question(K, K?, Me, A?) :- otherwise, ground(K?) | request(Me?, A).

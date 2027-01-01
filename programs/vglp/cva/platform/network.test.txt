@@ -1,0 +1,14 @@
+
+%% The network, by Cold-call of the GLP paper: the message msg(q, T) of an agent comes to the agent q as it is, so an agent reads its own name there, and the sender only if T has it.
+Port   ::= port(Agent, Nets?).
+Ports  ::= [] ; [Port | Ports].
+procedure switch(Nets?, Ports?).
+switch([], Ps) :- close_all(Ps?).
+switch([msg(Q, W)|Ms], Ps) :- deliver(Ps?, Q?, W?, Ps1), switch(Ms?, Ps1?).
+procedure close_all(Ports?).
+close_all([]).
+close_all([port(_, [])|Ps]) :- close_all(Ps?).
+procedure deliver(Ports?, Agent?, Wire?, Ports).
+deliver([], _, _, []).
+deliver([port(X, [msg(Q?, W?)|O?])|Ps], Q, W, [port(X?, O)|Ps?]) :- X? =?= Q? | true.
+deliver([port(X, O?)|Ps], Q, W, [port(X?, O)|Qs?]) :- otherwise | deliver(Ps?, Q?, W?, Qs).

@@ -1,5 +1,5 @@
 %% User list type has wildcard elements - SHOULD PASS
-MyList ::= [] ; [_ | MyList].
+MyList ::= [] ; [Term | MyList].
 procedure append(MyList?, MyList?, MyList).
 append([], Ys, Ys?).
 append([X|Xs], Ys, [X?|Zs?]) :- append(Xs?, Ys?, Zs).

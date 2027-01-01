@@ -2,9 +2,9 @@
 %% substitute(X,Y,TreeX,TreeY) :- TreeY is the result of replacing all X in TreeX by Y.
 
 %% Type definitions
-Tree ::= void ; tree(_, Tree, Tree).
+Tree ::= void ; tree(Term, Tree, Tree).
 
-procedure substitute(_?, _?, Tree?, Tree).
+procedure substitute(Term?, Term?, Tree?, Tree).
 substitute(_, _, void, void).
 substitute(X, Y, tree(Leaf, Left, Right), tree(Leaf1?, Left1?, Right1?)) :-
     ground(X?), ground(Y?) |
@@ -12,6 +12,6 @@ substitute(X, Y, tree(Leaf, Left, Right), tree(Leaf1?, Left1?, Right1?)) :-
     substitute(X?, Y?, Left?, Left1),
     substitute(X?, Y?, Right?, Right1).
 
-procedure replace(_?, _?, _?, _).
+procedure replace(Term?, Term?, Term?, Term).
 replace(X, Y, Z, Y?) :- ground(X?), X? =?= Z? | true.
 replace(X, _, Z, Z?) :- ground(X?), X? =?\= Z? | true.

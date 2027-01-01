@@ -1,7 +1,10 @@
-%% POSITIVE: Universal type _ should accept any term including procedure calls
-%% This tests that procedure reduce(_?, _) can accept structured terms
-%% BUG: Type checker fails with "No transition for X(n,m):↓ from state _?"
+%% POSITIVE: a goal and its body held as terms, whose arguments are each at the
+%% mode of the other end: the caller gives the values of X and Y at the second
+%% argument, and has them back at the first.
 
-procedure reduce(_?, _).
+Foo ::= foo(Term?, Term?).
+Bar ::= bar(Term?, Term?).
+
+procedure reduce(Foo?, Bar).
 
 reduce(foo(X?, Y?), bar(X, Y)).

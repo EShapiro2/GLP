@@ -1,0 +1,6 @@
+p_0(alice)
+prepare(alice)
+create(z, alice)
+mark(alice)
+raise(z)
+ended(5, [])

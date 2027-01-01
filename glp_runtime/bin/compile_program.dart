@@ -6,7 +6,7 @@
 /// whose certificate's key the host accepts; the agent runs it and compiles
 /// nothing").
 ///
-///   dart run bin/compile_program.dart <program> <out> <seed>
+///   dart run bin/compile_program.dart [--own] <program> <out> <seed>
 ///
 /// <program> is a directory with a self.glp or a self-contained module file;
 /// <out> is the file the bytes are written to ([StoredProgram.toBytes]),
@@ -16,7 +16,10 @@
 /// fresh random bytes where the file does not exist.  The root self.glp is
 /// `programs/self.glp`, found from the working directory, `glp_runtime`, or
 /// given by GLP_ROOT_SELF.  A program refused a certificate is refused here,
-/// the compiler naming the call that refuses it, and nothing is written.
+/// the compiler naming the call that refuses it, and nothing is written.  With
+/// --own the program is the host's own, which the build of an app compiles and
+/// ships with it: it may lack a certificate, and the host gives it with
+/// `AgentRuntime(compiled: ..., compiledIsHostsOwn: true)`.
 library;
 
 import 'dart:io';
@@ -26,10 +29,12 @@ import 'dart:typed_data';
 import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/stored_program.dart';
 
-void main(List<String> args) {
+void main(List<String> arguments) {
+  final own = arguments.contains('--own');
+  final args = [for (final a in arguments) if (a != '--own') a];
   if (args.length != 3) {
     stderr.writeln('usage: dart run bin/compile_program.dart '
-        '<program> <out> <seed>');
+        '[--own] <program> <out> <seed>');
     exit(2);
   }
   final [program, out, seedPath] = args;
@@ -50,7 +55,8 @@ void main(List<String> args) {
   final StoredProgram compiled;
   try {
     compiled = StoredProgram.compile(program,
-        rootSelfGlpPath: root, host: PersonIdentity.fromSeed(seed));
+        rootSelfGlpPath: root, host: PersonIdentity.fromSeed(seed),
+        hostsOwn: own);
   } on StateError catch (e) {
     stderr.writeln(e.message);
     exit(1);

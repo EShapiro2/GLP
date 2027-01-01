@@ -1,0 +1,14 @@
+red_giving(ann, coin, usd, 0, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R1). %% yes
+red_giving_one(ann, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R2). %% no
+red_giving_one(orga, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R3). %% yes
+red_giving_coin(ben, usd, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R4). %% no
+red_giving_coins(orga, usd, 70, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R5). %% yes
+red_redeeming(ben, usd, cat, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R6). %% yes
+red_redeeming(ben, usd, orga, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R7). %% no
+red_swapping(ann, coin, usd, 5, cat, coin, 5, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R8). %% yes
+red_swapping(ann, coin, usd, 5, cat, coin, 4, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R9). %% no
+red_swapping(ann, coin, usd, 5, cat, bond(9), 5, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R10). %% no
+red_swapping(ben, other, usd, 5, cat, coin, 5, ann, [rel(first_counted,[[usd,900]]), rel(notes_counted,[[coin,usd,600],[other,usd,50]]), rel(participant,[[orga]]), rel(note,[[ann,coin,usd,300],[ben,coin,usd,200],[orga,coin,usd,70],[ben,other,usd,40]])], R11). %% yes
+red_giving_coins(ann, usd, 2000, orga, [rel(organisation,[[]])], R12). %% yes
+red_giving_coins(ann, usd, 1000, ann, [], R13). %% yes
+red_giving_coins(ann, usd, 1001, ann, [], R14). %% no

@@ -205,6 +205,18 @@ class AgentRuntime {
   Uint8List? _code;
   rt.ModuleTerm? _appModule;
 
+  /// The compiled program the agent runs, where it was given one or the store
+  /// kept it; null where the agent compiled its program.
+  StoredProgram? _ran;
+
+  /// The program that the store keeps, as [initialize] read it; null where it
+  /// keeps none, or none that can be read, and after another is kept.
+  StoredProgram? _keptProgram;
+
+  /// Whether [compiled] passed the loader's checks: by [_verifyCompiled] at
+  /// this start, or at the one at which the store took it ([_checkedBefore]).
+  bool _compiledChecked = false;
+
 
   /// The program the agent runs is a new version the store does not keep yet: an update was taken ([_restoreSaved]), and the new version is kept with the first state saved under it ([save]), so that a state the store holds is always of the program it keeps, or of the one [program] compiles to.
   bool _programToKeep = false;
@@ -239,6 +251,13 @@ class AgentRuntime {
   /// A cycle is being taken, or one is scheduled to be.
   bool _pumping = false;
 
+  /// Whether the agent's local state stands, its start's own event the first
+  /// taken ([_begin]).  Until then no event is taken and no save is made: the
+  /// layer delivers the messages it kept as soon as the runtime listens to it,
+  /// while the saved state is still being read, and a message applied before
+  /// the state stands is applied to nothing, and acknowledged.
+  bool _begun = false;
+
   GlpRuntime? _runtime;
   MadContext? _ctx;
   Scheduler? _scheduler;
@@ -251,12 +270,6 @@ class AgentRuntime {
   int heapVars = 0;
   int wpSize = 0;
   int mpSize = 0;
-
-  /// The safety net on one event's reduction: how many goals it may run before
-  /// the runtime declares the program non-quiescent and stops. It is not a
-  /// budget an event may quietly exceed — reaching it is reported as an error
-  /// and leaves the queue non-empty — and no program that quiesces reaches it.
-  int maxQuiescenceCycles = 200000;
 
   /// Whether set_clock/1 may set this agent's clock (the GLP paper,
   /// appendix-guards, "Clock access (now/1, set_clock/1)"): not on a
@@ -274,6 +287,16 @@ class AgentRuntime {
   /// ([_verifyCompiled]).  Null where the agent compiles [program].
   final StoredProgram? compiled;
 
+  /// Whether [compiled] is the host's own program: "The host's own program may
+  /// have no certificate, since it may call an OS-privileged predicate.  That
+  /// program is compiled when the host is built, and is a part of the host, as
+  /// the runtime is.  The loader verifies only that the program's body hashes
+  /// to the compiled identity" (IGLP, Implementation Notes, Boot).  A host sets
+  /// it only for a program of the package it was installed as, never for one
+  /// that came over the network or from a file a person chose: such a program
+  /// runs only under a certificate that verifies.
+  final bool compiledIsHostsOwn;
+
   AgentRuntime({
     required this.agentId,
     required this.program,
@@ -288,6 +311,7 @@ class AgentRuntime {
     this.installedApp,
     this.clockSettable = false,
     this.compiled,
+    this.compiledIsHostsOwn = false,
   })  : directory = directory ?? NetworkDirectory(),
         givenNetwork = network {
     if (network == null) return;
@@ -464,6 +488,7 @@ class AgentRuntime {
     // save, so "a start that finds the mark set follows a crash" (IGLP
     // 3923073, Persistence, When and Restart).
     final crashed = store != null && await store.loadRunning();
+    await _readKeptProgram(store);
     _setUpProgram();
     if (crashed) {
       await _restartAfterCrash(store, saved);
@@ -472,6 +497,7 @@ class AgentRuntime {
       // after a crash" (IGLP 3923073, Persistence, Failure).
       await _restartAfterCrash(store, null);
     } else if (saved != null) {
+      _keptProgram = null; // compared, and of no use to a running agent
       _log('INIT: restored the state saved at termination '
           '(${saved.length} bytes), GQ=${_runtime!.gq.length}');
       // The layer starts empty at every launch, and at a restart the runtime
@@ -491,7 +517,7 @@ class AgentRuntime {
       _output('[INIT] Restored the agent\'s saved state');
       await store!.saveIncarnation(_ctx!.incarnation);
       await store.saveRunning(true);
-      await _submit(const _Resume());
+      await _begin(const _Resume());
       // The person's screen is not part of the local state: at a restart the
       // runtime grants refresh, an Input addressed to no construct, in the
       // person's place, once, and the dispatcher has every construct draw
@@ -519,7 +545,7 @@ class AgentRuntime {
       await store.saveIncarnation(_ctx!.incarnation);
       await store.saveRunning(true);
     }
-    await _submit(const _Boot());
+    await _begin(const _Boot());
     _firstStart = true;
     _initialized = true;
     updateStats();
@@ -598,28 +624,67 @@ class AgentRuntime {
   /// compilation.
   void _setUpProgram() {
     final given = compiled;
-    if (given != null) _verifyCompiled(given);
+    if (given != null && !_compiledChecked) {
+      if (_checkedBefore(given)) {
+        _log('INIT: the compiled program the host gave is the one the store '
+            'keeps, and was checked before the store took it');
+      } else {
+        _verifyCompiled(given, hostsOwn: compiledIsHostsOwn);
+      }
+      _compiledChecked = true;
+    }
     _setUp(stored: given);
+  }
+
+  /// Read the program that [store] keeps, where the host gave one to compare
+  /// with it.  One that cannot be read is no program here, and the restore
+  /// says so ([_restoreSaved]).
+  Future<void> _readKeptProgram(AgentStateStore? store) async {
+    if (store == null || compiled == null) return;
+    try {
+      final bytes = await store.loadProgram();
+      if (bytes != null) _keptProgram = StoredProgram.fromBytes(bytes);
+    } on Object catch (e) {
+      _log('INIT: the program the store keeps cannot be read: $e');
+    }
+  }
+
+  /// Whether [given] is byte for byte the program that the store keeps.  The
+  /// store takes a program only once it passed the loader's checks
+  /// ([_verifyCompiled]), and it is as safe as the key pair and the state that
+  /// the store keeps, so the checks are not made again.  One with no
+  /// certificate was let through as the host's own, and is checked, and so
+  /// refused, where the host no longer says so.
+  bool _checkedBefore(StoredProgram given) {
+    final kept = _keptProgram;
+    return kept != null &&
+        given.hasProgramOf(kept) &&
+        (compiledIsHostsOwn ||
+            !(given.module!.artefact as Artefact).certificate.isRefused);
   }
 
   /// The loader's first step on the module of a compiled program the host
   /// gave (IGLP, Code Format, "Loader"): the body hashes to the certificate's
   /// compiled identity, and the certificate's signature verifies under the
   /// key it carries ([Artefact.certificateRefusal], as run/2 and run/3 ask
-  /// it).  And the code the agent runs is that module's code linked with the
+  /// it).  A program with no certificate is refused, unless it is the host's
+  /// own ([compiledIsHostsOwn]); its body hashes to its compiled identity all
+  /// the same.  And the code the agent runs is that module's code linked with the
   /// root's, as every program's is ([GlpEngine.combinedProgram]): each
   /// procedure the module compiles is compiled there to the same
   /// instructions, encoded with the procedures they call by name, the two codes
   /// differing only in where the root's procedures and the kernels stand in
   /// the table of symbols.
-  static void _verifyCompiled(StoredProgram given) {
+  static void _verifyCompiled(StoredProgram given, {required bool hostsOwn}) {
     final module = given.module;
     if (module == null) {
       throw ArgumentError('the compiled program given holds no module, so '
           'there is no certificate to verify');
     }
     final artefact = module.artefact as Artefact;
-    final refusal = artefact.certificateRefusal;
+    final refusal = hostsOwn && artefact.certificate.isRefused
+        ? artefact.bodyRefusal
+        : artefact.certificateRefusal;
     if (refusal != null) {
       throw ArgumentError('the compiled program given is not run: $refusal');
     }
@@ -670,7 +735,9 @@ class AgentRuntime {
 
     // Use GlpEngine — the ONE way to run GLP programs.
     final engine = GlpEngine(
-        rootSelfGlpPath: rootSelfGlpPath, identity: LayerSigner(network));
+        rootSelfGlpPath: rootSelfGlpPath,
+        identity: LayerSigner(network),
+        rootAtFirstUse: stored != null);
     _engine = engine;
 
     // Enable madGLP mode (creates the MadContext)
@@ -687,6 +754,7 @@ class AgentRuntime {
     // Notes, "The scope a boot source is checked in"): until 2026-10-07 it
     // was, and on this fresh engine that scope holds the chain without the
     // procedures it exposes (programs/tests/post_goal/exposed).
+    _ran = stored;
     if (stored != null) {
       _code = stored.code;
       _image = stored.image;
@@ -725,7 +793,7 @@ class AgentRuntime {
       _image = CodeImage.fromArtefactBytes(_code!);
       _appModule = engine.appModule;
     }
-    _programIdentity = codeIdentityOf(_image!);
+    _programIdentity = stored?.identity ?? codeIdentityOf(_image!);
 
     _runtime = engine.runtime;
     _runtime!.selfApps = (
@@ -895,18 +963,26 @@ class AgentRuntime {
   /// the kept version, and its goals' procedures are compared
   /// ([_compareVersions]); where each is defined in the new version with the
   /// same type identity, the state is restored again under the new version,
-  /// each goal's program counter the entry of its procedure there, the state
-  /// saved, and then the new version kept; otherwise the agent runs the kept
-  /// version, and [updateRefusal] says why.  The program is kept after the
-  /// state, so that a termination between the two saves leaves a state the
-  /// next restart restores under the code [program] compiles to.  Throws
+  /// each goal's program counter the entry of its procedure there, and the
+  /// next save keeps the state and the new version in one step
+  /// ([AgentStateStore.saveWithProgram]); otherwise the agent runs the kept
+  /// version, and [updateRefusal] says why.  Throws
   /// where the state is another agent's, of another key, or saved under code
   /// that is neither [program]'s compilation nor the program the store keeps.
   Future<void> _restoreSaved(AgentStateStore store, Uint8List saved) async {
     final savedUnder = StateReader(saved).programIdentity;
-    final keptBytes = await store.loadProgram();
-    final kept =
-        keptBytes == null ? null : StoredProgram.fromBytes(keptBytes);
+    var kept = _keptProgram;
+    if (kept == null) {
+      final keptBytes = await store.loadProgram();
+      kept = keptBytes == null ? null : StoredProgram.fromBytes(keptBytes);
+    }
+    // The same bytes of code have one identity, which is hashed once.
+    final ran = _ran;
+    final keptIdentity = kept == null
+        ? null
+        : ran != null && ran.hasCodeOf(kept)
+            ? ran.identity
+            : kept.identity;
     // The same program is the same code and the same module: a new version
     // that changes a type and not the code has the code's identity and
     // another module, and is an update, compared by type identity (IGLP,
@@ -915,16 +991,17 @@ class AgentRuntime {
     // program the state was saved under, whose restore then threw on the
     // module (Cloud #10, Code_inbox 2026-11-09 14:39 UTC, point 3).
     final sameModule = kept == null ||
-        !bytesEqual(kept.identity, savedUnder) ||
+        !bytesEqual(keptIdentity!, savedUnder) ||
+        (_ran?.hasModuleOf(kept) ?? false) ||
         _sameAppModule(kept.module, _appModule);
     if (bytesEqual(savedUnder, _programIdentity!) && sameModule) {
       _restore(saved);
-      if (kept == null || !bytesEqual(kept.identity, _programIdentity!)) {
+      if (kept == null || !bytesEqual(keptIdentity!, _programIdentity!)) {
         await _keepProgram(store);
       }
       return;
     }
-    if (kept == null || !bytesEqual(kept.identity, savedUnder)) {
+    if (kept == null || !bytesEqual(keptIdentity!, savedUnder)) {
       throw StateError('the saved state is of another program than $program '
           'compiles to, and the store keeps no compiled program it was saved '
           'under: the program counters of its goals index code the agent '
@@ -959,8 +1036,7 @@ class AgentRuntime {
         savedUnder: savedUnder,
         savedAppModule: savedApp == null
             ? null
-            : Artefact.compiledIdentityOf(
-                (savedApp.artefact as Artefact).toBytes()),
+            : (savedApp.artefact as Artefact).bodyIdentity,
         programCounter: (goal, pc) {
           if (goal == null) return pc; // a disarmed record is never woken
           final key = programs[goal];
@@ -975,9 +1051,9 @@ class AgentRuntime {
     _updated = true;
     _log('INIT: the state is restored under the new version');
     _output('[INIT] The agent\'s program is updated');
-    // The new version is kept only once a state restored under it is saved
-    // ([save]): until then the store holds a state saved under the version it
-    // keeps, which a restart restores under it again and compares again.
+    // The new version is kept with the first state saved under it
+    // ([_saveNow]): until then the store holds a state saved under the version
+    // it keeps, which a restart restores under it again and compares again.
     _programToKeep = true;
   }
 
@@ -986,9 +1062,8 @@ class AgentRuntime {
   /// are equal, or neither is.
   static bool _sameAppModule(rt.ModuleTerm? kept, rt.ModuleTerm? current) {
     if (kept == null || current == null) return kept == current;
-    return bytesEqual(
-        Artefact.compiledIdentityOf((kept.artefact as Artefact).toBytes()),
-        Artefact.compiledIdentityOf((current.artefact as Artefact).toBytes()));
+    return bytesEqual((kept.artefact as Artefact).bodyIdentity,
+        (current.artefact as Artefact).bodyIdentity);
   }
 
   /// The procedures the goals of the resolvent [goals] call in [kept], the
@@ -1073,12 +1148,20 @@ class AgentRuntime {
   /// IGLP 61f3283, Implementation Notes, "Persistence": "the agent's key
   /// pair, the compiled program it runs").
   Future<void> _keepProgram(AgentStateStore store) async {
-    await store.saveProgram(
-        StoredProgram.compiled(_code!, _appModule,
-                app: installedApp,
-                files: StoredProgram.filesOf(_appModule?.directory))
-            .toBytes());
+    await store.saveProgram(_programBytes());
+    _keptProgram = null;
     _log('INIT: the store keeps the compiled program the agent runs');
+  }
+
+  /// The bytes of the compiled program the agent runs ([StoredProgram]).
+  Uint8List _programBytes() {
+    final ran = _ran;
+    return (ran != null
+            ? ran.ofApp(installedApp)
+            : StoredProgram.compiled(_code!, _appModule,
+                app: installedApp,
+                files: StoredProgram.filesOf(_appModule?.directory)))
+        .toBytes();
   }
 
   /// Go on from the saved state [bytes] under the program [_setUp] set up:
@@ -1165,13 +1248,34 @@ class AgentRuntime {
     return done.future;
   }
 
+  /// Take the start's own [event], the boot or the restart, ahead of the
+  /// events that came while the agent's local state was made or restored, and
+  /// those after it.
+  Future<void> _begin(_AgentEvent event) {
+    final done = Completer<void>();
+    _events.addFirst((event, done));
+    _begun = true;
+    _startPump();
+    return done.future;
+  }
+
   /// Submit [request] of the host, taken after the cycle in hand and the
   /// requests before it; completes when it is taken.
   Future<void> _submitRequest(_HostRequest request) {
     final done = Completer<void>();
     _hostRequests.add((request, done));
+    _wakeRun();
     _startPump();
     return done.future;
+  }
+
+  /// Completed at the next host request, or when the agent ends, where a run
+  /// waits for the agent to resume ([_turn]).
+  Completer<void>? _runWaits;
+
+  void _wakeRun() {
+    _runWaits?.complete();
+    _runWaits = null;
   }
 
   void _startPump() {
@@ -1184,35 +1288,73 @@ class AgentRuntime {
     while (true) {
       final next = _takeRequest() ?? _takeEvent();
       if (next == null) break;
-      final (event, done) = next;
-      if (_disposed) {
-        _log('DISPOSED: $event is not taken');
-        done.complete();
-        continue;
-      }
-      try {
-        await _cycle(event);
-        done.complete();
-      } catch (e, st) {
-        _log('CYCLE ERROR: $e\n$st');
-        done.completeError(e, st);
-      }
+      await _take(next);
     }
     _pumping = false;
   }
 
+  Future<void> _take((_AgentEvent, Completer<void>) next) async {
+    final (event, done) = next;
+    if (_disposed) {
+      _log('DISPOSED: $event is not taken');
+      done.complete();
+      return;
+    }
+    try {
+      await _cycle(event);
+      done.complete();
+    } catch (e, st) {
+      _log('CYCLE ERROR: $e\n$st');
+      done.completeError(e, st);
+    }
+  }
+
+  /// The turn a run gives the host's event loop ([Scheduler.drainAndSend]),
+  /// [goalsRun] goals into it; false where the agent has ended, and the run
+  /// with it.
+  ///
+  /// The agent takes no event in it.  A save the host asked for is made here,
+  /// for the application may end before the run does: the goals still to be
+  /// reduced are in the state saved, and the run goes on when the agent
+  /// resumes, or after the restart ([_Resume]).
+  Future<bool> _turn(int goalsRun) async {
+    if (goalsRun >= _goalsToLog) {
+      _log('RUN: $goalsRun goals so far, GQ=${_runtime!.gq.length}');
+      _goalsToLog *= 2;
+    }
+    await Future<void>.delayed(Duration.zero);
+    while (true) {
+      final request = _takeRequest();
+      if (request != null) {
+        await _take(request);
+      } else if (_disposed) {
+        return false;
+      } else if (!_suspended) {
+        return true;
+      } else {
+        await (_runWaits ??= Completer<void>()).future;
+      }
+    }
+  }
+
+  /// The goals after which a run in progress is next logged.
+  int _goalsToLog = _goalsToLogFirst;
+  static const _goalsToLogFirst = 200000;
+
   /// Take the host's next request, or null where none waits, or where the
-  /// initial start still waits: there is no state to save before it.
+  /// agent's local state does not stand ([_begun]) or its initial start still
+  /// waits: there is no state to save before it.
   (_AgentEvent, Completer<void>)? _takeRequest() {
-    if (_hostRequests.isEmpty) return null;
+    if (_hostRequests.isEmpty || (!_begun && !_disposed)) return null;
     if (!_disposed && _events.any((entry) => entry.$1 is _Boot)) return null;
     return _hostRequests.removeFirst();
   }
 
-  /// Take the next event, or null where none waits, or where the agent is
-  /// suspended and takes none: what arrived waits for [resume].
+  /// Take the next event, or null where none waits, where the agent's local
+  /// state does not stand yet ([_begun]), or where the agent is suspended and
+  /// takes none: what arrived waits for [resume].
   (_AgentEvent, Completer<void>)? _takeEvent() {
-    if (_events.isEmpty || (_suspended && !_disposed)) return null;
+    if (_events.isEmpty || ((!_begun || _suspended) && !_disposed)) return null;
     return _events.removeFirst();
   }
 
@@ -1286,7 +1428,7 @@ class AgentRuntime {
     }
   }
 
-  /// Save the agent's local state in its store: the host's one call, made at a graceful exit of the application --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP f0baae5, Implementation Notes, "Persistence", When: "The host saves the state at a graceful exit of the application (Definition Graceful Exit, Crash), and at no other time.  A phone ends an application in the background with no notice, so on a phone the host saves the state when the application goes to the background").  Taken as a cycle of the agent's, after the cycle in hand and ahead of the events that wait, so that the state saved is one between cycles, every Send of the last cycle handed over; what those events deliver that is not delivered again is bound first ([_bindWaiting]).  True where the state is kept.  False where the save fails --- the running mark stays set, so the next start follows a crash, and the failure is reported on [onLog], as `[ERROR]` (Failure: "If a save fails, the running mark stays set, so the next start follows a crash; the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it ([_keepProgram]).
+  /// Save the agent's local state in its store: the host's one call, made at a graceful exit of the application --- the phone app when it goes to the background, `AppLifecycleState.paused`; a headless host, the directory and the rendezvous server, at its termination signal --- and at no other time (IGLP f0baae5, Implementation Notes, "Persistence", When: "The host saves the state at a graceful exit of the application (Definition Graceful Exit, Crash), and at no other time.  A phone ends an application in the background with no notice, so on a phone the host saves the state when the application goes to the background").  Taken as a cycle of the agent's, after the cycle in hand and ahead of the events that wait, so that the state saved is one between cycles, every Send of the last cycle handed over; what those events deliver that is not delivered again is bound first ([_bindWaiting]).  True where the state is kept.  False where the save fails --- the running mark stays set, so the next start follows a crash, and the failure is reported on [onLog], as `[ERROR]` (Failure: "If a save fails, the running mark stays set, so the next start follows a crash; the runtime reports the failure") --- where the agent has no [stateStore], and where it is disposed.  What is saved is the whole state the Persistence note lists ([_snapshot]); the key pair is kept at the first start ([keptKeyPair]) and the compiled program at the first start and, after an update is taken, with the first save under it, in one step ([AgentStateStore.saveWithProgram]).
   ///
   /// The save suspends the agent until [resume]: it takes no event, and a
   /// save asked for again while it is suspended is taken, the state saved
@@ -1359,22 +1501,21 @@ class AgentRuntime {
     if (store == null || _disposed) return false;
     final bytes = _snapshot();
     try {
-      await store.save(bytes);
+      // The first state of a new version is kept with the version, in one
+      // step, so the store has the program of its state at every moment.
+      if (_programToKeep) {
+        await store.saveWithProgram(bytes, _programBytes());
+        _keptProgram = null;
+        _programToKeep = false;
+      } else {
+        await store.save(bytes);
+      }
     } catch (e) {
       _log('[ERROR] the agent\'s state was not saved: $e; the running mark '
           'stays set, so the next start follows a crash');
       return false;
     }
     _log('SAVED: the agent\'s state (${bytes.length} bytes)');
-    if (_programToKeep) {
-      try {
-        await _keepProgram(store);
-        _programToKeep = false;
-      } catch (e) {
-        _log('[ERROR] the program the agent runs was not kept: $e; it is kept '
-            'with the next save');
-      }
-    }
     return true;
   }
 
@@ -1719,12 +1860,13 @@ class AgentRuntime {
   /// [_runAndSend] drains, then performs the Sends and waits for the layer's answer to each, and again while a goal waits on when_idle ([Scheduler.drainAndSend]): "the runtime waits for its answer and, on a refusal, keeps the message and sends it again later" (IGLP b014a9e, Implementation Notes, "Networking Seam", The contract).
   Future<String?> _runAndSend() async {
     if (!_runStarts()) return null;
+    _goalsToLog = _goalsToLogFirst;
     try {
       var messagesFlushed = 0;
       final result = await _scheduler!.drainAndSend(() {
         messagesFlushed += _ctx!.flushMessages();
         return _ctx!.answered();
-      }, maxCycles: maxQuiescenceCycles, debug: _tracing);
+      }, turn: _turn, debug: _tracing);
       return _runDone(result, messagesFlushed);
     } catch (e, st) {
       _log('RUN ERROR: $e\n$st');
@@ -1744,23 +1886,12 @@ class AgentRuntime {
   String _runDone(DrainResult result, int messagesFlushed) {
     _log('RUN: status=${result.status}, goals=${result.goalsRun}');
     goalCount += result.goalsRun;
-    if (result.status == ExecutionStatus.capped) {
-      _reportCapped(result.goalsRun);
-    }
     if (messagesFlushed > 0) {
       _log('RUN: flushed $messagesFlushed messages');
     }
     updateStats();
     _log('RUN: done (status=${result.status.name})');
     return result.status.name;
-  }
-
-  /// The net caught something, which for a program that quiesces it never does: the run stopped after [goalsRun] goals.  Say so where the person and the log both see it, and say what is left standing: a run stopped here is half a run, and nothing that follows it means what it says.
-  void _reportCapped(int goalsRun) {
-    _output('[ERROR] The program did not quiesce: stopped after '
-        '$goalsRun goals with ${_runtime!.gq.length} '
-        'still queued (the limit is $maxQuiescenceCycles).');
-    _log('RUN: CAPPED after $goalsRun goals, GQ=${_runtime!.gq.length}');
   }
 
   // =========================================================================
@@ -1803,6 +1934,7 @@ class AgentRuntime {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _wakeRun();
     _log('DISPOSED: the agent takes no event and saves nothing');
     final network = _ctx?.network;
     if (network != null) {

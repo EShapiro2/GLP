@@ -1,0 +1,21 @@
+
+%% A scene in which Alice signs a link of her ward's server: her name is the key of the agent of the test, with which alone the runtime signs.
+exported procedure signs_a_link.
+signs_a_link :- self_key(K), key_name(K?, A), signs_a_link_1(A?).
+procedure key_name(Key?, Agent).
+key_name(K, K?).
+procedure signs_a_link_1(Agent?).
+signs_a_link_1(A) :- ground(A?) | scene([actor(A?, is_person, [clock(1), undertakes_it, press('Acquaint', [], [bob]), new_key(wendy), press('Create', [], ['Wendy']), press('Open server', [wendy], []), press('Sign link', [wendy], []), press('Invite by link', [wendy], [])]), actor(bob, is_person, [clock(1), undertakes_it, say(any, yes)]), actor(wendy, is_operated, [clock(1)])]).
+%% A scene in which Alice registers a link and presents it herself, which the server does not take: her request waits until she cancels it.  Bob then presents it, and the server gives Alice and Bob the address of each other by it.  Bob and Carol present it again, and the requests wait until they cancel them, since the link is spent.  The test makes the link by link_at, with the serial and the minute that Alice's app has: the signature of a term by a key is always the same.
+imported procedure rendezvous#link_at(PeerAddress?, Agent?, Value?, Value?, Integer?, Bound).
+exported procedure uses_a_link.
+uses_a_link :- self_key(K), key_name(K?, A), uses_a_link_1(A?).
+procedure uses_a_link_1(Agent?).
+uses_a_link_1(A) :- ground(A?) | rendezvous # link_at(address('192.0.2.1:4000'), A?, wendy, 7, 1, L), uses_a_link_2(L?, A?).
+procedure uses_a_link_2(Bound?, Agent?).
+uses_a_link_2(unbound, _).
+uses_a_link_2(bound(L), A) :- ground(L?), ground(A?) | scene([
+    actor(A?, is_person, [clock(1), undertakes_it, press('Acquaint', [], [bob]), press('Acquaint', [], [carol]), new_key(wendy), press('Create', [], ['Wendy']), press('Ward acquaint', [bob, wendy], []), press('Ward acquaint', [carol, wendy], []), press('Open server', [wendy], []), press('Sign link', [wendy], []), press('Invite by link', [wendy], []), looks(wendy, registered, [L?, A?]), press('Use link', [wendy], [L?]), wills_some, note('Wendy does not take the link from Alice, who made it'), cancel_one, wills_none, press('Befriend', [bob], []), has_atom(address, [bob, L?]), note('Alice has the address of Bob by the link'), say(any, yes)]),
+    actor(bob, is_person, [clock(1), undertakes_it, say(any, yes), say(any, yes), say(any, yes), till(friend), press('Use link', [wendy], [L?]), has_atom(address, [A?, L?]), note('Bob has the address of Alice by the link'), looks(wendy, spent, [L?, A?]), looks_gone(wendy, registered, [L?, A?]), looks_gone(wendy, link_received, [L?, bob]), note('Wendy holds the link spent, and neither registered nor received'), press('Use link', [wendy], [L?]), wills_some, note('Wendy does not take the spent link from Bob'), cancel_one, wills_none, press('Unfriend', [A?], [])]),
+    actor(carol, is_person, [clock(1), undertakes_it, say(any, yes), say(any, yes), looks(wendy, spent, [L?, A?]), press('Use link', [wendy], [L?]), wills_some, looks_gone(wendy, registered, [L?, A?]), looks_gone(wendy, link_received, [L?, carol]), note('Wendy does not take the spent link from Carol'), cancel_one, wills_none, press('Befriend', [A?], [])]),
+    actor(wendy, is_operated, [clock(1)])]).

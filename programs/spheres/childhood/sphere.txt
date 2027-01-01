@@ -1,0 +1,259 @@
+Name: Childhood
+Icon: 🧒
+Only on I agreed to a guardian: Withdraw agreement to guardian.
+Only on I agreed to an end: Withdraw agreement to end.
+Not yet: Call, Guardian call.
+New motion: Propose.
+On In a call: End call.
+On Help: Report, Open reports, Replies, Referrals.
+New phone: child
+Alarm: Alarms
+Ring: Call, Guardian call
+In call: In a call
+Helpline BJ: 138, Ligne d'Assistance aux Enfants
+Helpline BW: 11611, Childline Botswana
+Helpline BF: 116, Allo 116
+Helpline BI: 116, Yaga Ndakumva
+Helpline CV: 800 10 20, Linha Disque Denúncia
+Helpline CM: 116, Lignes Vertes Cameroun
+Helpline CI: 116, Allo 116 Enfant en Détresse
+Helpline CD: 117, Tukinge Watoto
+Helpline SZ: 116, Eswatini Child Helpline
+Helpline SZ: 951, SWAGAA
+Helpline ET: 919, ECFA Child Helpline
+Helpline GH: 267, GISF Child Helpline
+Helpline GN: 116, AGUIAS 116
+Helpline KE: 116, Childline Kenya
+Helpline LS: 116, Child Helpline Lesotho
+Helpline LR: +231886521443, My Voice, My Safety
+Helpline MG: 147, Ligne Verte 147
+Helpline MW: 116, Tithandizane Helpline
+Helpline MR: 80001010, LATEF
+Helpline MU: 214 2451, Child Helpline Mauritius
+Helpline MZ: 116, Linha Fala Criança
+Helpline NA: 116, LifeLine/ChildLine Namibia
+Helpline NG: 0800 800 8001, Cece Yara Child Helpline
+Helpline NG: 0808 0551 376, HDI Nigeria Child Helpline
+Helpline SN: 116, Centre GINDDI
+Helpline SO: 116, National Child Helpline
+Helpline SO: 334, WAAPO Child Hotline
+Helpline ZA: 116, Childline South Africa
+Helpline TZ: 116, Tanzania National Child Helpline
+Helpline TG: 1011, Allo 1011
+Helpline UG: 116, Sauti 116
+Helpline ZM: 116, Childline Zambia
+Helpline ZW: 116, Childline Zimbabwe
+Helpline AR: 102, Línea 102
+Helpline AW: 131, Telefon Pa Hubentud
+Helpline BO: 156, Línea 156
+Helpline CA: 1 800 668 6868, Kids Help Phone
+Helpline CL: 800 200 818, Fonoinfancia
+Helpline CL: 1515, Línea Libre
+Helpline CO: 141, Línea 141
+Helpline CO: 106, Línea 106
+Helpline CR: 1147, Línea 1147
+Helpline CW: 918, Ayudo pa mucha i hoben
+Helpline DO: 809 636 3507, Línea Familiar CONTIGO
+Helpline GD: 473 800 4444, Sweet Water Foundation Child Helpline
+Helpline JM: 888 723 3776, SafeSpot
+Helpline NI: 133, Línea 133
+Helpline PY: 147, Fono Ayuda
+Helpline SR: 123, KJT Mi Lijn
+Helpline TT: 131, ChildLine
+Helpline US: 1 800 422 4453, National Child Abuse Hotline
+Helpline US: 1 800 448 3000, Boys Town National Hotline
+Helpline UY: 0800 5050, Línea Azul
+Helpline AU: 1800 55 1800, Kids Helpline
+Helpline BD: 1098, Bangladesh Child Helpline
+Helpline BD: 13219, 13219 Helpline
+Helpline BN: 121, Talian ANAK
+Helpline KH: 1280, Child Helpline Cambodia
+Helpline CN: 029 8109 1733, Child Emergency Hotline
+Helpline FJ: 1325, Child Helpline Fiji
+Helpline HK: 2755 1122, Parent-Child Support Line
+Helpline IN: 1098, Childline India
+Helpline ID: 1500771, TePSA
+Helpline JP: 0120 99 7777, Childline Japan
+Helpline KZ: 150, Balaga Komek
+Helpline KG: 111, Helpline for Children
+Helpline MV: 1412, Child Help Line
+Helpline MN: 108, Child Helpline 108
+Helpline NP: 1098, Child Helpline Nepal
+Helpline NZ: 0800 942 8787, What's Up?
+Helpline NZ: 0800 376 633, Youthline
+Helpline PK: 1098, Madadgaar National Helpline
+Helpline PG: 71508000, 1-Tok Kaunselin Helpim Lain
+Helpline PH: 163, Bantay Bata
+Helpline SG: 1800 2744 788, Tinkle Friend Helpline
+Helpline LK: 1929, Childline Sri Lanka
+Helpline TH: 1387, Childline Thailand
+Helpline VU: 087777, Vanuatu Youth Helpline
+Helpline VN: 111, National Hotline for Child Protection
+Helpline AL: 116 111, ALO 116 Albania
+Helpline AM: 0800 61 111, Child Protection Center
+Helpline AT: 147, Rat auf Draht
+Helpline AZ: 116 111, Azerbaijan Child Helpline
+Helpline BE: 102, Awel
+Helpline BA: 080 050 305, Plavi telefon
+Helpline BG: 116 111, National Telephone Line for Children
+Helpline HR: 116 111, Hrabri telefon
+Helpline CY: 116 111, Call 116111 Cyprus
+Helpline CZ: 116 111, Linka bezpečí
+Helpline DK: 116 111, BørneTelefonen
+Helpline EE: 116 111, Lasteabi
+Helpline FO: 116 111, Tú & Eg Ráðgevingin
+Helpline FI: 116 111, Lasten ja nuorten puhelin
+Helpline FR: 119, Allô Enfance en Danger
+Helpline FR: 3018, e-Enfance
+Helpline DE: 116 111, Kinder- und Jugendtelefon
+Helpline GI: 8008, Childline Gibraltar
+Helpline GR: 1056, The Smile of the Child
+Helpline HU: 116 111, Lelkisegély-vonal
+Helpline IS: 1717, Red Cross Helpline
+Helpline IE: 1800 66 66 66, Childline Ireland
+Helpline IL: 105, The 105 hotline
+Helpline IL: 1201, ERAN
+Helpline IT: 19696, Telefono Azzurro
+Helpline LV: 116 111, Bērnu un pusaudžu uzticības tālrunis
+Helpline LT: 116 111, Vaikų linija
+Helpline LU: 116 111, Kanner Jugendtelefon
+Helpline MT: 116 111, Support Line 179
+Helpline MD: 116 111, Telefonul Copilului
+Helpline ME: 116 111, National Child Helpline of Montenegro
+Helpline NL: 0800 0432, De Kindertelefoon
+Helpline MK: +38970390632, Alo Bushavko
+Helpline NO: 116 111, Alarmtelefonen for barn og unge
+Helpline NO: 800 333 21, Kors på halsen
+Helpline PL: 116 111, Telefon Zaufania
+Helpline PT: 116 111, SOS Criança e Jovem
+Helpline RO: 116 111, Telefonul Copilului
+Helpline RS: 116 111, NADEL
+Helpline SK: 116 111, Linka detskej istoty
+Helpline SI: 116 111, TOM
+Helpline ES: 116 111, Teléfono ANAR
+Helpline SE: 116 111, BRIS
+Helpline CH: 147, Pro Juventute
+Helpline LI: 147, Pro Juventute
+Helpline UA: 116 111, National Hotline for Children and Youth
+Helpline GB: 0800 1111, Childline
+Helpline DZ: 3033, Je t'écoute
+Helpline BH: 998, Child Helpline 998
+Helpline EG: 16000, Child Helpline Egypt
+Helpline IQ: 116, Child Helpline, Kurdistan Region
+Helpline JO: 110, JRF 110 Helpline
+Helpline KW: 147, Help Hotline
+Helpline LB: 78965304, Naba'a
+Helpline MA: +212624405889, Espace Maroc Cyberconfiance
+Helpline PS: 164, Sawa
+Helpline QA: 919, Hotline 919
+Helpline SA: 116 111, Saudi Child Helpline
+Helpline SD: 9696, Child Helpline 9696
+Helpline AE: 800700, Child Helpline, Sharjah
+Helpline AE: 800111, DFWAC Helpline
+Choice freedom: Acquaintances 👋, Friendships 🤝, Groups 💬
+Choice role: Teacher 📚, Safeguarder 🦺, Moderator ⚖️, Head 🏫
+Word Message: Send
+Word Child message: Send
+Word Guardian message: Send in the quiet hours
+Word Post: Send
+Word Post own: Send
+Word Child post: Send
+Word Child post own: Send
+Word Class post: Send
+Word Child class post: Send
+Word Speak: Send
+Word Message showing: Show a message of another
+Word Post showing: Show a message of another
+Word Class post showing: Show a message of another
+Word Speak showing: Show a message of another
+Word Acquaint: Get to know
+Word Befriend: Become friends
+Word Free befriend: Become friends
+Word Unfriend: End the friendship
+Word Person unfriend: End the friendship
+Word Child end: End the friendship
+Word Invite: Invite to play
+Word Start game: ♟️ Play chess
+Word Start as black: ♟️ Play chess as black
+Word Start work: Start a work
+Word Shelve: Put a thing on my shelf
+Word Create child: Add my child
+Word Create in care: Add a child in my care
+Word Write: Write my names
+Word Write child: Write the names
+Word Children acquaint: Introduce to a child
+Word Children befriend: Befriend a child
+Word Children of one guardian befriend: Befriend another child of mine
+Word Child acquaint: Introduce to a grown-up
+Word Child befriend: Befriend a grown-up
+Word Children join: Join a child's group
+Word Guardian join: Join a group
+Word Child create: Create a group
+Word Create: Create a group
+Word Make guardian: Add a guardian
+Word Agree to guardian: Agree to a new guardian
+Word Withdraw agreement to guardian: Take back my agreement to a guardian
+Word Agree to end: Agree to end a guardian
+Word Withdraw agreement to end: Take back my agreement to end a guardian
+Word End guardian: End a guardian
+Word Remove guardian: Remove a guardian
+Word Guardian set: Set the quiet hours
+Word Guardian resign: Stop being a guardian
+Word Guardian unfriend: Stop being a guardian and a friend
+Word Disallow: End what I allowed
+Word Set: Set my quiet hours
+Word Set alarm: Set
+Word Child unfriend: End a friendship
+Word Child withdraw: Leave a group for the child
+Word School withdraw: Leave a school for the child
+Word Site disallow: End a site
+Word Allow act: Allow an act
+Word Allow site: Ask for a site
+Word Grant acquaintances: Let the child choose whom to know
+Word Grant friendships: Let the child choose friends
+Word Grant groups: Let the child choose groups
+Word Withdraw acquaintances: Choose again whom the child knows
+Word Withdraw friendships: Choose again the friends of the child
+Word Withdraw groups: Choose again the groups of the child
+Word Undertake contract: Undertake a contract for the child
+Word Declare safe: This place is safe
+Word Guardian close: This place is no longer safe
+Word Found: Found an organisation
+Word Open: Open a class
+Word Act: Carry out a decision
+Word Organisation acquaint: Introduce to a person
+Word Organisation befriend: Befriend a person
+Word Assign: Set a task
+Word Set timetable: Set the timetable
+Word Admit: Add a person
+Word Admit child: Add a child
+Word Where she is: Where the child is
+Word Friends of my child: Friends
+Word Groups of my child: Groups
+Word Organisations of my child: Organisations
+Word Sites of my child: Sites
+Word Who sees my ties: Who sees my friends, groups and sites
+Word Group close: Close a group
+Word Guardian decline: Say no to a playdate
+Word Guardian call off: Call off a playdate
+Word Playdate withdraw: Leave a playdate for the child
+Word Name for friends: name for friends
+Word Public name: name for anyone
+Word person: person
+Word child: child
+Word Undertake: Undertake
+Word yes: yes
+Word no: no
+Word cancel: cancel
+Word Open place: Open place
+Word Close place: Close place
+Word nobody: Nobody is near yet.
+Word you: you
+Word new: Something new
+Word no value: There is no value for ... now.
+Word no value next: That is not a move of chess here. Look at the board again.
+Word menu: more
+Word back: back
+Word next: next
+Word homepage: my homepage
+Digital Childhood

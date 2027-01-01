@@ -33,31 +33,31 @@
 Answer   ::= Constant ; Pay ; Request.
 Output   ::= got(Constant, Answer).
 
-imported procedure widgets#inputs(Channel(Stream(_), Stream(Output))?,
+imported procedure widgets#inputs(Channel(Stream(Term), Stream(Output))?,
     Stream(Ask(Question))).
-imported procedure widgets#forms(Channel(Stream(_), Stream(Output))?,
+imported procedure widgets#forms(Channel(Stream(Term), Stream(Output))?,
     Stream(Ask(Question))).
-imported procedure widgets#cards(Channel(Stream(_), Stream(Output))?,
+imported procedure widgets#cards(Channel(Stream(Term), Stream(Output))?,
     Stream(Ask(Question))).
 imported procedure widgets#dispatch(Stream(Ask(Question))?,
     PersonChannel(Drawn)?, Channel(Stream(Input(Drawn)), Stream(Output))).
 
 %% The primitive and constant questions.
-exported procedure inputs_init(Constant?, PersonIn(Drawn)?, Stream(_)?).
+exported procedure inputs_init(Constant?, PersonIn(Drawn)?, Stream(Term)?).
 inputs_init(_, Gs, _) :-
     widgets # inputs(MCh?, Asks),
     widgets # dispatch(Asks?, ch(Gs?, Ds), MCh),
     send_to_user(Ds?).
 
 %% The structured questions.
-exported procedure forms_init(Constant?, PersonIn(Drawn)?, Stream(_)?).
+exported procedure forms_init(Constant?, PersonIn(Drawn)?, Stream(Term)?).
 forms_init(_, Gs, _) :-
     widgets # forms(MCh?, Asks),
     widgets # dispatch(Asks?, ch(Gs?, Ds), MCh),
     send_to_user(Ds?).
 
 %% Two cards open at once.
-exported procedure cards_init(Constant?, PersonIn(Drawn)?, Stream(_)?).
+exported procedure cards_init(Constant?, PersonIn(Drawn)?, Stream(Term)?).
 cards_init(_, Gs, _) :-
     widgets # cards(MCh?, Asks),
     widgets # dispatch(Asks?, ch(Gs?, Ds), MCh),

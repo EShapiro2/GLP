@@ -1,0 +1,18 @@
+Each change of this file starts a run of .github/workflows/browser-iphone.yml.
+1: 2026-12-31, the Browser and its link on a simulator
+2: 2026-12-31, why the simulator does not take the app; a friend's website
+3: 2026-12-31, the extension's own file
+4: 2026-12-31, the same, since no Mac was free
+5: 2026-12-31, the extension point written in the plist
+6: 2026-12-31, probe: which way of giving a friend's page shows it
+7: 2026-12-31, probe: why a friend's page stays white on an iPhone
+8: 2026-12-31, why the Browser breaks at a friend's page: only testAFriendsWebsite
+9: 2026-12-31, the same, since no Mac was free: only testAFriendsWebsite
+10: 2026-12-31, probe of a friend's page: only testAFriendsWebsite
+11: 2026-12-31, the same, since no Mac was free: only testAFriendsWebsite
+12: 2026-12-31, probe of a friend's page, with its logs: only testAFriendsWebsite
+13: 2026-12-31, probe of a friend's page, on the image macos-15: only testAFriendsWebsite
+14: 2026-12-31, probe of a friend's page, with another look at whether the web is up: only testAFriendsWebsite
+15: 2026-12-31, probe of a friend's page, only its own logs: only testAFriendsWebsite
+16: 2026-12-31, the whole test: the test's app took the PATH of the shell for the path of the friend's page
+17: 2026-12-31, a friend's page and its press, with a certificate by a configuration of the test: only testAFriendsWebsite

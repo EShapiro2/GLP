@@ -27,6 +27,7 @@ dependencies:
     path: ../networking/glue
   redux: ^5.0.0
   cryptography: ^2.7.0
+  crypto: ^3.0.0
   sodium_libs: ^3.4.0
   # The layer's core, whose diagnostics a debuggable build reports through its
   # assignable debugPrint, and the native strings the device's model is read
@@ -37,6 +38,22 @@ dependencies:
   qr: ^4.0.1
   mobile_scanner: ^7.5.0
   share_plus: ^13.3.1
+  # The sound and the notice of a Sphere App (lib/sphere_notices.dart), as
+  # the layer's own test app has it.
+  flutter_local_notifications: ^19.5.0
+  # The alarms of a Sphere App (lib/sphere_alarms.dart): the time zone of the
+  # phone, and the alarms of an iPhone from iOS 26.
+  timezone: ^0.10.1
+  flutter_timezone: ^5.1.1
+  flutter_alarmkit: ^0.5.0
+  record: ^7.2.0
+  camera: ^0.12.2
+  wakelock_plus: ^1.8.0
+  image: ^4.15.1
+  flutter_soloud: ^5.6.1
+  image_picker: ^1.2.4
+  # The call to a child helpline (lib/helpline.dart), by the phone's own calls.
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

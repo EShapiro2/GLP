@@ -1,0 +1,29 @@
+# The tests of the Browser for the iPhone (browser/iphone), on a simulator.  A run
+# starts only when browser/iphone/run.txt changes.  It never ends as failed: the result is in its log.
+name: Browser on the iPhone
+on:
+  push:
+    branches: [claude/project-thread-qggw9l]
+    paths: ['browser/iphone/run.txt']
+permissions:
+  contents: read
+concurrency:
+  group: browser-iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    # The image macos-26 had no free machine three times on 2026-12-31.  This one
+    # has Xcode 26 and the simulators of iOS 26 too.
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
+    continue-on-error: true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: command -v xcodegen || brew install xcodegen
+      - name: Build and run
+        run: bash browser/iphone/test.sh | tee result.txt
+      # The page of the run shows this line.  The green mark of the run says nothing.
+      - if: always()
+        run: if grep -qx PASSED result.txt; then echo "::notice title=PASSED::The tests pass."; else echo "::error title=FAILED::The tests do not pass."; fi

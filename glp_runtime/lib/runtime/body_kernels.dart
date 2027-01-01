@@ -2132,20 +2132,7 @@ BodyKernelResult stringToTermKernel(GlpRuntime rt, List<Object?> args) {
   final text = s.value == nil ? '[]' : s.value as String;
   final ast.Term read;
   try {
-    final m = Parser(Lexer('w($text).').tokenize()).parseModule();
-    if (m.procedures.length != 1 || m.procedures.single.clauses.length != 1) {
-      throw const FormatException('not one term');
-    }
-    final c = m.procedures.single.clauses.single;
-    if (c.head.functor != 'w' ||
-        c.head.args.length != 1 ||
-        (c.guards ?? const []).isNotEmpty ||
-        (c.body ?? const []).isNotEmpty ||
-        c.volitionGuard != null ||
-        c.elseBranch != null) {
-      throw const FormatException('not one term');
-    }
-    read = c.head.args.single;
+    read = Parser(Lexer(text).tokenize()).parseWholeTerm();
   } on Object {
     return kernelAbort(
         "[ABORT] '_string_to_term'/2: the text is not one term: $text");

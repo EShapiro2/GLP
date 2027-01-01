@@ -1,0 +1,8 @@
+few_pointers(carol, alice, [], F1). %% yes
+few_pointers(carol, alice, [rel(pointer, [])], F2). %% yes
+few_pointers(carol, alice, [rel(friend, [[bob]]), rel(pointer, [[bob, carol], [dan, carol]])], F3). %% yes
+few_pointers(carol, alice, [rel(pointer, [[bob, carol], [dan, carol], [eve, carol]])], F4). %% no
+few_pointers(carol, alice, [rel(pointer, [[bob, carol], [dan, carol], [eve, carol], [fay, carol]])], F5). %% no
+few_pointers(carol, alice, [rel(pointer, [[bob, carol], [dan, bob], [eve, dan], [dan, carol], [fay, fay]])], F6). %% yes
+few_pointers(carol, alice, [rel(pointer, [[carol, carol], [bob, carol], [dan, carol]])], F7). %% no
+few_pointers(dan, alice, [rel(pointer, [[bob, carol], [eve, carol], [fay, carol], [bob, dan]])], F8). %% yes

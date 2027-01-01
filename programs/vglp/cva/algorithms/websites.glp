@@ -1,0 +1,26 @@
+%% The algorithms of the computable phrases of Websites, whose owner is GW (IVMAT, Appendix B, "Computable phrases").  The first is of kind 1, and the second of kind 2, since its text has the agent, who signs it.
+
+%% "x reads p as the empty path": p is the text with no character.
+exported procedure empty_path(Value?, YesNo).
+empty_path(P, yes) :- P? =?= "" | true.
+empty_path(_, no) :- otherwise | true.
+
+%% "x has as a first homepage t": Open of Websites has "a public page that says "Alice's homepage"", and a page is "a text that a person signs", so t is the text signed by x.  The agent is in the text by its key, and the app shows a key by the name of its agent (vGLP T42 and IVMAT T3, 2026-12-29).  Only the agent x can compute it, since sign/3 takes only the key of the agent that calls it.
+exported procedure first_homepage(Agent?, Store?, Bound).
+first_homepage(X, _, B?) :- string(X?) | homepage_text(X?, T), signed_text(T?, X?, B).
+first_homepage(_, _, unbound) :- otherwise | true.
+
+exported procedure homepage_text(String?, String).
+homepage_text(X, T?) :- string(X?) | string_concat([X?, "'s homepage"], T).
+
+%% Given by the app: Page of Publish, by signed_page from <page>; Page of Supersede, by new_version from <page>; Page of Supersede homepage, by new_homepage from <page>.  Alice writes the text T in the field <page>, and Page is the text that she signs.  The other values of the request, the path, the visibility and the page that is replaced, are not used.
+exported procedure signed_page(Agent?, Value?, Value?, String?, Value?, Integer?, Bound).
+signed_page(X, _, _, T, _, _, B?) :- signed_text(T?, X?, B).
+exported procedure new_version(Agent?, Value?, Value?, Value?, String?, Value?, Integer?, Bound).
+new_version(X, _, _, _, T, _, _, B?) :- signed_text(T?, X?, B).
+exported procedure new_homepage(Agent?, Value?, String?, Value?, Integer?, Bound).
+new_homepage(X, _, T, _, _, B?) :- signed_text(T?, X?, B).
+
+procedure signed_text(String?, Agent?, Bound).
+signed_text(T, X, bound(S?)) :- string(X?) | sign(T?, X?, S).
+signed_text(_, _, unbound) :- otherwise | true.

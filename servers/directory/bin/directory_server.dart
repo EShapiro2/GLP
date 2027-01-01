@@ -86,6 +86,18 @@ Future<void> main(List<String> argv) async {
   final service = DirectoryService(Store(file: File(env['DATA'] ?? 'directory.json')),
       smtp == null ? LogMailer() : SmtpMailer(smtp), base);
 
+  // The server listens for the termination signal before it says READY, so
+  // that a signal at any time after READY has the agent's state saved.
+  final done = Completer<void>();
+  void shutDown(ProcessSignal _) {
+    if (!done.isCompleted) done.complete();
+  }
+
+  final subscriptions = [
+    ProcessSignal.sigint.watch().listen(shutDown),
+    ProcessSignal.sigterm.watch().listen(shutDown),
+  ];
+
   final agent = await DirectoryAgent.start(
     service: service,
     identity: await loadOrCreateIdentity(args['identity'] as String),
@@ -111,15 +123,6 @@ Future<void> main(List<String> argv) async {
   stdout.writeln('directory at $base/directory, listening on $host:$port, mail ${smtp == null ? 'logged, not sent' : 'through ${smtp.host}:${smtp.port}'}');
   stdout.writeln('READY ${agent.boundPort} ${agent.key.hex} $base/directory');
 
-  final done = Completer<void>();
-  void shutDown(ProcessSignal _) {
-    if (!done.isCompleted) done.complete();
-  }
-
-  final subscriptions = [
-    ProcessSignal.sigint.watch().listen(shutDown),
-    ProcessSignal.sigterm.watch().listen(shutDown),
-  ];
   await done.future;
   for (final s in subscriptions) {
     await s.cancel();

@@ -1,0 +1,3 @@
+AppStore
+Implementation pragmas.
+Open store: the store's page shows its key, its owner and its listings, each program with its contract, the checker's verdict and the artefacts of its cascade; Dave answers anyone who asks for a listed program.

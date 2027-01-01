@@ -1,0 +1,157 @@
+
+%% ============================================================================
+%% The atoms of the proposer (IVMAT, Section 3, "The proposer").
+%% ============================================================================
+%% The paper assumes, of each atom a by which the proposer p has the variables that are not in the volition, and of each two acts that change the state of p and do not conflict at p: a is true at p after the second alone, if it is true before the two, after the first, and after both.
+%% An atom that has all its values, or of which only the value of a functional predicate is open, passes: two acts that change it conflict.
+%% What is left is an atom of a computable or a derived predicate, and an atom with the anonymous variable.  proposer(Set, Recipients, Reads, Acts) names each of these that some acts of the set may change, with these acts, for the person who writes the algorithm or the contract.
+%% Reads has for each computable and each derived predicate the primitive predicates that it reads, as reads_of/2 of algorithms.glp.txt, and Acts the names of the acts, the fifth line of a term (term.sh).
+WVar    ::= v(Constant, Constant).
+WVars   ::= [] ; [WVar | WVars].
+WFrom   ::= from(Constant, Integer) ; cites(Constant, Integer) ; at(Constant).
+WFroms  ::= [] ; [WFrom | WFroms].
+WAct    ::= act(Integer, Constant, Constant, WVars, WFroms).
+WActs   ::= [] ; [WAct | WActs].
+WOwner  ::= of(Constant, XNames, WActs).
+WOwners ::= [] ; [WOwner | WOwners].
+WActsOf ::= acts(WOwners).
+%% changes(N, X, Ad, Rm): the implication N adds at its agent X atoms of the predicates Ad, and removes atoms of the predicates Rm.
+WChange  ::= changes(Constant, Constant, XNames, XNames).
+WChanges ::= [] ; [WChange | WChanges].
+%% warned(N, P): the implication N has an atom of the predicate P at its proposer.  Its cases, with one agent in place of several, and a second such atom give no second line.
+WWarned  ::= warned(Constant, Constant).
+WWarneds ::= [] ; [WWarned | WWarneds].
+WStrs   ::= [] ; [String | WStrs].
+
+exported procedure proposer(XSet?, XRecs?, XOfs?, WActsOf?).
+proposer(set(Ds, Cs), Rc, Rs, acts(Ow)) :- ground(Ds?), ground(Cs?) |
+    own_decls(Ds?, D1), sups(Cs?, Us), w_acts(D1?, Cs?, Us?, Rc?, Rs?, Ow?, Ls), string_concat(Ls?, S), send_to_user([S?]).
+procedure w_acts(XDecls?, XContracts?, XSups?, XRecs?, XOfs?, WOwners?, WStrs).
+w_acts(Ds, Cs, Us, Rc, Rs, Ow, Ls?) :- ground(Ds?), ground(Us?) |
+    acts_of(Cs?, Us?, Rc?, Ds?, As, _), w_voted(As?, Ds?, Bs, Hs), w_each(Bs?, Us?, Ds?, Rs?, Hs?, Ow?, [], Ls).
+procedure w_voted(XActs?, XDecls?, XActs, WChanges).
+w_voted(As, Ds, Bs?, Hs?) :- ground(As?), ground(Ds?) | voted(As?, Vs), suited(As?, Vs?, Ds?, Bs, _), w_changes(As?, Hs).
+procedure w_changes(XActs?, WChanges).
+w_changes([], []).
+w_changes([act(N, _, H, _, _, Ag, _, _, _, _, _, _, _, _, _, _, _)|As], Hs?) :- w_changes(As?, H1), w_changes_at(Ag?, N?, H?, H1?, Hs).
+procedure w_changes_at(XNames?, Constant?, XLits?, WChanges?, WChanges).
+w_changes_at([], _, _, Hs, Hs?).
+w_changes_at([X|Xs], N, H, Hs, [changes(N?, X?, Ad?, Rm?)|H1?]) :- ground(H?), ground(X?), ground(N?) |
+    ls_at(H?, X?, L), w_preds(L?, Ad, Rm), w_changes_at(Xs?, N?, H?, Hs?, H1).
+procedure w_preds(XLits?, XNames, XNames).
+w_preds([], [], []).
+w_preds([pos(at(_, P, _))|Ls], [P?|Ad?], Rm?) :- w_preds(Ls?, Ad, Rm).
+w_preds([neg(at(_, P, _))|Ls], Ad?, [P?|Rm?]) :- w_preds(Ls?, Ad, Rm).
+
+%% Each act, with the atoms that are named already.
+procedure w_each(XActs?, XSups?, XDecls?, XOfs?, WChanges?, WOwners?, WWarneds?, WStrs).
+w_each([], _, _, _, _, _, _, []).
+w_each([A|As], Us, Ds, Rs, Hs, Ow, Wd, Ls?) :- ground(Us?), ground(Ds?), ground(Rs?), ground(Hs?), ground(Ow?) |
+    w_act(A?, Us?, Ds?, Rs?, Hs?, Ow?, Wd?, W1, L2?, Ls), w_each(As?, Us?, Ds?, Rs?, Hs?, Ow?, W1?, L2).
+procedure w_act(XAct?, XSups?, XDecls?, XOfs?, WChanges?, WOwners?, WWarneds?, WWarneds, WStrs?, WStrs).
+w_act(act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rc, I, Iv, Of), Us, Ds, Rs, Hs, Ow, Wd, W1?, L0, Ls?) :-
+    ground(N?), ground(G?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(In?), ground(Us?), ground(Ds?) |
+    proposers(Q?, In?, act(N?, G?, H?, B?, Q?, Ag?, Cr?, Av?, Vs1?, T?, Nm?, In?, Vt?, Rc?, I?, [], Of?), Us?, Ds?, Ps), n_twice(Vs?, Vs1, Vs2),
+    n_both(Ps?, In?, P1), w_known(Q?, Iv?, I1), w_atoms(P1?, G?, H?, B?, Q?, Cr?, Us?, Ds?, Vs2?, I1?, C), w_lits(C?, N?, Ds?, Rs?, Hs?, Ow?, Wd?, W1, L0?, Ls).
+%% The variables that the volition gives; an act with no guard has none.
+procedure w_known(XNames?, XNames?, XNames).
+w_known([], _, []).
+w_known([_|_], Iv, Iv?).
+%% The atoms by which the proposers have the other variables.
+procedure w_atoms(XNames?, Constant?, XLits?, XLits?, XNames?, XNames?, XSups?, XDecls?, XNames?, XNames?, XLits).
+w_atoms([], _, _, _, _, _, _, _, _, _, []).
+w_atoms([P|Ps], G, H, B, Q, Cr, Us, Ds, Vs, Iv, C?) :- ground(P?), ground(G?), ground(H?), ground(B?), ground(Q?), ground(Cr?), ground(Us?), ground(Ds?), ground(Vs?), ground(Iv?) |
+    conditions(P?, G?, H?, B?, Q?, Cr?, Us?, B1), having(P?, B1?, Vs?, Iv?, Ds?, C1),
+    w_atoms(Ps?, G?, H?, B?, Q?, Cr?, Us?, Ds?, Vs?, Iv?, C2), l_app(C1?, C2?, C).
+procedure w_lits(XLits?, Constant?, XDecls?, XOfs?, WChanges?, WOwners?, WWarneds?, WWarneds, WStrs?, WStrs).
+w_lits([], _, _, _, _, _, Wd, Wd?, Ls, Ls?).
+w_lits([L|Ls], N, Ds, Rs, Hs, Ow, Wd, W2?, S0, S2?) :- ground(L?), ground(N?), ground(Ds?), ground(Rs?), ground(Hs?), ground(Ow?), ground(Wd?) |
+    l_pred(L?, P), l_pred(L?, P1), w_has(Wd?, N?, P?, A), kind_of(P1?, Ds?, K), w_by(K?, L?, Ds?, Rs?, Hs?, By), w_warn(A?, By?, N?, L?, Ow?, Wd?, W1, S1?, S2),
+    w_lits(Ls?, N?, Ds?, Rs?, Hs?, Ow?, W1?, W2, S0?, S1).
+procedure w_has(WWarneds?, Constant?, Constant?, XB).
+w_has([], _, _, no).
+w_has([warned(M, Q)|_], N, P, yes) :- M? =?= N?, Q? =?= P? | true.
+w_has([_|Wd], N, P, A?) :- otherwise | w_has(Wd?, N?, P?, A).
+
+%% The acts by which the atom may break the assumption.
+procedure w_by(XKind?, XLit?, XDecls?, XOfs?, WChanges?, XNames).
+w_by(plain, L, _, _, Hs, By?) :- ground(L?) | l_open(L?, A), l_pred(L?, P), w_added_removed(A?, P?, Hs?, By).
+w_by(counted, L, _, _, Hs, By?) :- ground(L?) | l_open(L?, A), l_pred(L?, P), w_added_removed(A?, P?, Hs?, By).
+w_by(functional, L, _, _, Hs, By?) :- ground(L?) | l_args(L?, Ts), ts_but_last(Ts?, T1), ts_open(T1?, A), l_pred(L?, P), w_added_removed(A?, P?, Hs?, By).
+w_by(_, L, Ds, Rs, Hs, By?) :- otherwise | l_pred(L?, P), w_reads(Rs?, P?, Ps), n_twice(Ps?, P1, P2), w_one_atom(P1?, Ds?, A), w_changing(A?, P2?, Hs?, By).
+%% An atom with the anonymous variable breaks it only by an act that adds an instance of it and one that removes one.
+procedure w_added_removed(XB?, Constant?, WChanges?, XNames).
+w_added_removed(no, _, _, []).
+w_added_removed(yes, P, Hs, By?) :- ground(P?), ground(Hs?) | w_adders(Hs?, P?, Ad), w_removers(Hs?, P?, Rm), w_two(Ad?, Rm?, By).
+procedure w_two(XNames?, XNames?, XNames).
+w_two([], _, []).
+w_two([_|_], [], []).
+w_two([X|Xs], [Y|Ys], Zs?) :- n_union([X?|Xs?], [Y?|Ys?], Zs).
+procedure w_adders(WChanges?, Constant?, XNames).
+w_adders([], _, []).
+w_adders([changes(N, _, Ad, _)|Hs], P, Ns?) :- ground(P?) | n_in(P?, Ad?, A), w_adders(Hs?, P?, N1), n_with(A?, N?, N1?, Ns).
+procedure w_removers(WChanges?, Constant?, XNames).
+w_removers([], _, []).
+w_removers([changes(N, _, _, Rm)|Hs], P, Ns?) :- ground(P?) | n_in(P?, Rm?, A), w_removers(Hs?, P?, N1), n_with(A?, N?, N1?, Ns).
+%% The name before those of a list that has it not, if the answer is yes.
+procedure n_with(XB?, Constant?, XNames?, XNames).
+n_with(no, _, Ns, Ns?).
+n_with(yes, N, Ns, Ms?) :- n_union([N?], Ns?, Ms).
+%% The last term is the value of a functional predicate.
+procedure ts_but_last(XTerms?, XTerms).
+ts_but_last([], []).
+ts_but_last([_], []).
+ts_but_last([T, U|Ts], [T?|Us?]) :- ts_but_last([U?|Ts?], Us).
+procedure w_reads(XOfs?, Constant?, XNames).
+w_reads([], _, []).
+w_reads([of(P, Ps)|_], Q, Ps?) :- P? =?= Q? | true.
+w_reads([_|Rs], Q, Ps?) :- otherwise | w_reads(Rs?, Q?, Ps).
+%% An agent has at most one atom of these predicates: they are one, functional, with no argument but its value.
+procedure w_one_atom(XNames?, XDecls?, XB).
+w_one_atom([P], Ds, A?) :- w_single(Ds?, P?, A).
+w_one_atom(_, _, no) :- otherwise | true.
+procedure w_single(XDecls?, Constant?, XB).
+w_single([], _, no).
+w_single([primitive(P, Ms, [_])|_], Q, A?) :- P? =?= Q? | n_in(functional, Ms?, A).
+w_single([_|Ds], Q, A?) :- otherwise | w_single(Ds?, Q?, A).
+procedure w_changing(XB?, XNames?, WChanges?, XNames).
+w_changing(yes, _, _, []).
+w_changing(no, _, [], []).
+w_changing(no, Ps, [changes(N, _, Ad, Rm)|Hs], Ns?) :- ground(Ps?) |
+    n_union(Ad?, Rm?, Ch), n_both(Ps?, Ch?, X), n_some(X?, A), w_changing(no, Ps?, Hs?, N1), n_with(A?, N?, N1?, Ns).
+
+%% The line of a warning.
+procedure w_warn(XB?, XNames?, Constant?, XLit?, WOwners?, WWarneds?, WWarneds, WStrs?, WStrs).
+w_warn(yes, _, _, _, _, Wd, Wd?, Ls, Ls?).
+w_warn(no, [], _, _, _, Wd, Wd?, Ls, Ls?).
+w_warn(no, [M|Ms], N, L, Ow, Wd, [warned(N?, P?)|Wd?], Ls, ['%% Warning: '|S1?]) :- ground(N?), ground(L?), ground(Ow?) |
+    l_pred(L?, P),
+    w_title(Ow?, N?, [': the proposer reads '|S2?], S1), w_lit(L?, [', which these acts may change: '|S3?], S2), w_titles([M?|Ms?], Ow?, ['.\n'|Ls?], S3).
+procedure w_titles(XNames?, WOwners?, WStrs?, WStrs).
+w_titles([], _, S, S?).
+w_titles([N], Ow, S, S1?) :- w_title(Ow?, N?, S?, S1).
+w_titles([N, M|Ns], Ow, S, S1?) :- ground(Ow?) | w_titles([M?|Ns?], Ow?, S?, S2), w_title(Ow?, N?, [', '|S2?], S1).
+%% The name of the act of the implication N, with N.
+procedure w_title(WOwners?, Constant?, WStrs?, WStrs).
+w_title([], N, S, [T?|S?]) :- term_to_string(N?, T).
+w_title([of(_, _, As)|Ow], N, S, S1?) :- ground(N?) | w_name(As?, N?, F), w_title_1(F?, Ow?, N?, S?, S1).
+procedure w_name(WActs?, Constant?, XNames).
+w_name([], _, []).
+w_name([act(_, M, T, _, _)|_], N, [T?]) :- M? =?= N? | true.
+w_name([_|As], N, T?) :- otherwise | w_name(As?, N?, T).
+procedure w_title_1(XNames?, WOwners?, Constant?, WStrs?, WStrs).
+w_title_1([], Ow, N, S, S1?) :- w_title(Ow?, N?, S?, S1).
+w_title_1([T|_], _, N, S, [A?, ' (', M?, ')'|S?]) :- term_to_string(T?, A), term_to_string(N?, M).
+procedure w_lit(XLit?, WStrs?, WStrs).
+w_lit(pos(at(X, P, Ts)), S, [A?, ':', Q?, '('|S1?]) :- term_to_string(X?, A), term_to_string(P?, Q), w_terms(Ts?, [')'|S?], S1).
+w_lit(neg(at(X, P, Ts)), S, ['not ', A?, ':', Q?, '('|S1?]) :- term_to_string(X?, A), term_to_string(P?, Q), w_terms(Ts?, [')'|S?], S1).
+procedure w_terms(XTerms?, WStrs?, WStrs).
+w_terms([], S, S?).
+w_terms([T], S, S1?) :- w_term(T?, S?, S1).
+w_terms([T, U|Ts], S, S1?) :- w_terms([U?|Ts?], S?, S2), w_term(T?, [', '|S2?], S1).
+procedure w_term(XTerm?, WStrs?, WStrs).
+w_term(var(X), S, [T?|S?]) :- term_to_string(X?, T).
+w_term(con(C), S, [T?|S?]) :- term_to_string(C?, T).
+w_term(new(X), S, [T?|S?]) :- term_to_string(X?, T).
+w_term(any, S, ['_'|S?]).
+w_term(fn(F, Ts), S, [T?, '('|S1?]) :- term_to_string(F?, T), w_terms(Ts?, [')'|S?], S1).

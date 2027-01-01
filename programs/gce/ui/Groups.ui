@@ -9,6 +9,7 @@ SCREEN Chats ABOUT Alice:
     Acquaint: Alice and Bob may jointly come to know each other, Bob TYPED
     Create: Alice may create Hikers, Hikers TYPED, THEN IT
     Close: Alice may close Hikers by leaving it, Hikers FROM leader
+    LIST Names I have used: "Alice has named a group Hikers"
 
 SCREEN Chat ABOUT Bob:
     QUESTIONS

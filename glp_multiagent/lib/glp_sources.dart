@@ -52,6 +52,19 @@ class GlpPaths {
   /// programs/phones/harness/self.glp).  Derived from the root self.glp, as
   /// [bondsDir] is.
   String get testerDir => '${File(rootSelfGlp).parent.path}/phones/harness';
+
+  /// The directory of a sphere, programs/spheres/NAME, and the program that
+  /// IVMAT's compiler prints of its contracts into it
+  /// (programs/vglp/cva/platform/sphere.sh), which a Sphere App runs in place
+  /// of [coreDir] (main_sphere.dart).
+  String sphereDir(String name) =>
+      '${File(rootSelfGlp).parent.path}/spheres/$name';
+  String sphereProgram(String name) => '${sphereDir(name)}/app';
+
+  /// The same program compiled, which the build of a Sphere App makes with the
+  /// app (phones/tools/build-sphere.sh) and its bundle has in place of the
+  /// source.
+  String sphereCompiled(String name) => '${sphereDir(name)}/app.program';
 }
 
 /// The bundle's manifest, generated with the bundle by tool/sync_glp_assets.sh
@@ -115,10 +128,28 @@ Future<GlpPaths> resolveGlpPaths({bool? sandboxed}) async {
   return _fromBundle();
 }
 
-/// Copy the bundled assets into Documents and point the engine at that tree.
+/// Copy the bundled assets into Documents, unless they are there already, and
+/// point the engine at that tree.  The file `glp/copied` has the first line of
+/// the manifest, the digest of the bundle's files, and is written after the
+/// last of them, so a copy that did not end is made again.
 Future<GlpPaths> _fromBundle() async {
   final docs = await getApplicationDocumentsDirectory();
   final base = '${docs.path}/glp/programs';
+  final paths = GlpPaths('$base/social/graph', '$base/cssn', '$base/self.glp');
+  final digest = (await rootBundle.loadString(_manifest, cache: false))
+      .split('\n')
+      .first;
+  final copied = File('${docs.path}/glp/copied');
+  if (digest.startsWith('# ') &&
+      await copied.exists() &&
+      await copied.readAsString() == digest) {
+    return paths;
+  }
+  if (await copied.exists()) await copied.delete();
+  // The program of a sphere is printed anew for each build: a module that the
+  // last build had and this one has not is not to stay beside it.
+  final spheres = Directory('$base/spheres');
+  if (spheres.existsSync()) await spheres.delete(recursive: true);
   for (final e in (await bundledGlp()).entries) {
     // Byte-for-byte, not as text: a `.glpw` opens with the magic `GLPW` and
     // fixed-width little-endian fields and is not UTF-8, so loadString fails
@@ -130,5 +161,16 @@ Future<GlpPaths> _fromBundle() async {
     await out.writeAsBytes(data.buffer
         .asUint8List(data.offsetInBytes, data.lengthInBytes));
   }
-  return GlpPaths('$base/social/graph', '$base/cssn', '$base/self.glp');
+  if (digest.startsWith('# ')) {
+    await copied.parent.create(recursive: true);
+    await copied.writeAsString(digest, flush: true);
+  }
+  return paths;
+}
+
+/// The text of a sphere's own file, `sphere.txt` in [dir]; empty where there
+/// is none.
+String readSphereFile(String dir) {
+  final f = File('$dir/sphere.txt');
+  return f.existsSync() ? f.readAsStringSync() : '';
 }

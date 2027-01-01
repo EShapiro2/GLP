@@ -1,0 +1,6 @@
+s/w('until'),s,act('Close place')/w('until'),s,act('Shut place')/|digital_encounters: Shut place: the contract has no such act.
+s/w('Look'),p(':'),s,w('📶')/w('Lok'),p(':'),s,w('📶')/|digital_encounters: Look: the app has lines from several contracts digital_acquaintance digital_place.
+s/,p(','),s,w('more'),p(':'),s,w('Close'),s,w('place'),p('.')/,p('.')/|digital_encounters: Close place: no line of the pages has the list or the button.
+s/w('Encountered'),p(':'),s,w('Introduce'),p(',')/w('Encountered'),p(':'),s,w('Introduces'),p(',')/|digital_encounters: Introduces: no list and no button has the name.
+s/w('On'),s,w('Me'),p(':')/w('On'),s,w('Contacts'),p(':')/|digital_encounters: On Contacts: two different lines for one thing of the pages.
+s/w('Help'),p(':'),s,act('Introduce')/w('Help'),p(':'),s,act('Shout')/|digital_encounters: Shout: the contract has no such act.

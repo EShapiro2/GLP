@@ -1,0 +1,3 @@
+reads_of(share, [friend]).
+reads_of(after, [at]).
+reads_of(_, []) :- otherwise | true.

@@ -335,26 +335,6 @@
    "Join: Bob [Join]"
   ]
  ],
- "Labelled Overlay": [
-  [
-   "Labeled point friend: Alice [Labeled point]\nLabeled unpoint: Alice [Labeled unpoint]",
-   "Labeled point friend: Alice [Labeled point friend]\nLabeled point transitive: Alice [Labeled point transitive] [Labeled point transitive friend]\nLabeled unpoint: Alice [Labeled unpoint] [Labeled unpoint self]"
-  ],
-  [
-   "Pointing: those Alice has pointers to, each with the labels of the pointers.",
-   "Pointing: Alice has a Dave-pointer to Bob."
-  ]
- ],
- "Overlay": [
-  [
-   "Point friend: Alice [Point]",
-   "Point friend: Alice [Point friend]\nPoint transitive: Alice [Point transitive]"
-  ],
-  [
-   "Pointing: the persons Alice points to.",
-   "Pointing: Alice points to Bob."
-  ]
- ],
  "Partnership": [
   [
    "Join: Bob [Join] <act>",
@@ -447,12 +427,6 @@
    "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
   ]
  ],
- "Booking": [
-  [
-   "Book: Alice [Book] <resource> <slot>",
-   "Book: Alice [Book] <slot> <resource>"
-  ]
- ],
  "Coins": [
   [
    "Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>",
@@ -491,36 +465,6 @@
    "Swap: Alice [Swap] <amount given> <amount wanted> <type wanted>"
   ]
  ],
- "Trading Company": [
-  [
-   "Buy: Alice [Buy] <denomination> <amount> <good>",
-   "Buy: Alice [Buy] <amount> <denomination> <good>"
-  ],
-  [
-   "Sell: Carol [Sell] <denomination> <amount> <good>",
-   "Sell: Carol [Sell] <amount> <denomination> <good>"
-  ],
-  [
-   "Goods: the goods sold to Alice.",
-   "Goods: Orga has sold Ware to Bob."
-  ]
- ],
- "Websites": [
-  [
-   "Pages: Alice [Publish] <path> <page> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]",
-   "Pages: Alice [Publish] <path> <vis> [Supersede] [Supersede homepage] [Retract]"
-  ],
-  [
-   "Website: the pages Alice published.",
-   "Website: Alice has the page Page under Path as Vis."
-  ]
- ],
- "Workers' Cooperative": [
-  [
-   "Pay for work: Alice [Pay for work] <denomination> <amount>",
-   "Pay for work: Alice [Pay for work] <amount> <denomination>"
-  ]
- ],
  "Tennis Courts": [
   [
    "Book: Alice [Book] <court> <slot>",
@@ -531,6 +475,30 @@
   [
    "  Carol [Arbitrate] <denomination> <to customer> [Arbitrate for the customer] <denomination> [Arbitrate for the provider] <denomination> [Arbitrate without fee] <denomination> <to customer> [Arbitrate for the customer without fee] <denomination> [Arbitrate for the provider without fee] <denomination> [Arbitrate for the fee] <denomination>",
    "  Carol [Arbitrate] <to customer> [Arbitrate for the customer] [Arbitrate for the provider] [Arbitrate without fee] <to customer> [Arbitrate for the customer without fee] [Arbitrate for the provider without fee] [Arbitrate for the fee]"
+  ]
+ ],
+ "Labelled Overlay": [
+  [
+   "Pointing: those Alice has pointers to, each with the labels of the pointers.",
+   "Pointing: Alice has a Dave-pointer to Bob."
+  ]
+ ],
+ "Overlay": [
+  [
+   "Pointing: the persons Alice points to.",
+   "Pointing: Alice points to Bob."
+  ]
+ ],
+ "Trading Company": [
+  [
+   "Goods: the goods sold to Alice.",
+   "Goods: Orga has sold Ware to Bob."
+  ]
+ ],
+ "Websites": [
+  [
+   "Website: the pages Alice published.",
+   "Website: Alice has the page Page under Path as Vis."
   ]
  ],
  "AppStore": [

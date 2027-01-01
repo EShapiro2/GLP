@@ -427,6 +427,44 @@ void main() {
     expect(out2, ['< drawn(none)']);
   });
 
+  test('a state and its program are saved in one step: an end of the '
+      'application at any point leaves the two earlier ones or the two new '
+      'ones', () async {
+    Uint8List b(String s) => Uint8List.fromList(s.codeUnits);
+    final path = '${dir.path}/step/u.state';
+    // The files as each step of the save leaves them (agent_state_store.dart,
+    // [FileAgentStateStore]), and which two the next start finds.
+    for (final (name, files, found) in [
+      ('the state half written', {'.next': 'ne'}, 'old'),
+      (
+        'the program half written',
+        {'.next': 'new', '.program.next': 'n'},
+        'old'
+      ),
+      ('the program whole', {'.next': 'new', '.program.new': 'new'}, 'new'),
+      ('the state in its place', {'': 'new', '.program.new': 'new'}, 'new'),
+    ]) {
+      final d = Directory('${dir.path}/step');
+      if (d.existsSync()) d.deleteSync(recursive: true);
+      final before = FileAgentStateStore(path);
+      await before.saveWithProgram(b('old'), b('old'));
+      files.forEach((s, text) => File('$path$s').writeAsStringSync(text));
+      final after = FileAgentStateStore(path);
+      expect(await after.loadProgram(), b(found), reason: name);
+      expect(await after.load(), b(found), reason: name);
+      await after.save(b('later'));
+      final last = FileAgentStateStore(path);
+      expect(await last.load(), b('later'), reason: name);
+      expect(await last.loadProgram(), b(found), reason: name);
+      await last.saveWithProgram(b('new'), b('new'));
+      expect(await last.load(), b('new'), reason: name);
+      expect(await last.loadProgram(), b('new'), reason: name);
+      expect([for (final f in d.listSync()) f.path.split('/').last]..sort(),
+          ['u.state', 'u.state.program'],
+          reason: name);
+    }
+  });
+
   test('a saved state of code the store keeps no program of cannot be read, '
       'and is lost: reported, and the agent starts afresh under its key pair',
       () async {

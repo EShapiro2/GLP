@@ -18,8 +18,12 @@ count1(N?, count(N), []).
 
 %% notes(Ns, Os): the counts and the notes, the ask streams merged.
 exported procedure notes(Stream(Integer), Stream(Output), Stream(Ask)).
-notes([N1?, N2?], [note(N1?), note(9)], D?) :-
-    count(N1, D1), again(N1?, N2, D2), merge(D1?, D2?, D).
+notes([N1?, N2?], [note(M1?), note(9)], D?) :-
+    count(N, D1), copies(N?, N1, M1, K1), again(K1?, N2, D2), merge(D1?, D2?, D).
+
+%% copies(N?, A, B, C): once N is there, three copies of it.
+procedure copies(Integer?, Integer, Integer, Integer).
+copies(N, N?, N?, N?) :- integer(N?) | true.
 
 %% again(N1?, N2): once N1 is answered, the second count N2 asked.
 procedure again(Integer?, Integer, Stream(Ask)).

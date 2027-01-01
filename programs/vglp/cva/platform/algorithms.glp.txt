@@ -1,0 +1,191 @@
+
+%% ============================================================================
+%% The algorithms of the computable phrases (IVMAT, Appendix B, "Computable phrases"): decides/5 and finds/5 of the program, which call the modules of ../algorithms.
+%% ============================================================================
+%% export(M, P, K): the module M exports the procedure P of K arguments.
+XExport  ::= export(Constant, Constant, Integer).
+XExports ::= [] ; [XExport | XExports].
+%% heir(M, Ms): the contract of the module M, which the set has or a contract of the set inherits from, and the contracts Ms that it inherits from, each by the name of its module.
+Heir     ::= heir(Constant, XNames).
+Heirs    ::= [] ; [Heir | Heirs].
+%% alg(P, Q, M, W, Ts, F): the computable predicate P has the procedure Q of the module M, whose arguments W says, args for the terms of the atom, and state for these with the agent and its atoms; Ts are the terms that it reads, and F is yes if it is functional.  A predicate with no algorithm has none, or, for a test, any.  One of which several contracts have an algorithm, and none of them inherits from each of the others, has many.
+Alg      ::= alg(Constant, Constant, Constant, Reads, XTerms, XB) ; none(Constant) ; many(Constant) ; any(Constant, XB).
+Algs     ::= [] ; [Alg | Algs].
+Reads    ::= args ; state.
+
+%% cand(M, W, Ms): the module M has a procedure for the predicate, W says its arguments, and its contract inherits from those of Ms.
+Cand     ::= cand(Constant, Reads, XNames).
+Cands    ::= [] ; [Cand | Cands].
+
+%% algorithms(Set, Says, Exports, Heirs, Codes, Any) prints them, and reads_of/2, which conflicts.glp.txt uses.  Codes has what the text of each procedure of the modules has (reads.sh).  Any is yes for a test, in which a phrase with no algorithm is true, and a functional one has the value 1.  Otherwise such a phrase is named, by a line "No algorithm" (Appendix B, "Well-formed pragmas", 6).
+exported procedure algorithms(XSet?, XSays?, XExports?, Heirs?, Codes?, XB?).
+algorithms(set(Ds, _), says(Ms, Fa, _), Es, Hs, Co, B) :- ground(Es?), ground(Hs?), ground(Ds?) | finders_of(Fa?, Es?, Hs?, Fs), finder_items(Fs?, I0), algs_of(Ds?, Ms?, Es?, Hs?, B?, As), algs_five(As?, A1, A2, A3, A4, A5), reads_items(Ds?, A5?, Co?, I00),
+    alg_items(A4?, finds, yes, [clause(finds, [in(any), in(any), in(any), in(any), out(con(unbound))], [other], [])|I01?], I1), items_app(I00?, I0?, I01),
+    alg_items(A3?, decides, no, [clause(decides, [in(any), in(any), in(any), in(any), out(con(no))], [other], []), declared(finds, [in(var('Constant')), in(var('Values')), in(var('Agent')), in(var('Store')), out(var('Bound'))])|I1?], I2),
+    missing_items(A2?, [declared(decides, [in(var('Constant')), in(var('Values')), in(var('Agent')), in(var('Store')), out(var('YesNo'))])|I2?], I3),
+    import_items(A1?, I3?, I4), p_items([heading('The algorithms of the computable phrases.')|I4?], Ss), send_to_user(Ss?).
+%% finder(P, Q, M): the machine finds the atoms of the predicate P that are due by the procedure Q of the module M, which is finds_P: Q(Agent?, Store?, Integer?, Rows), with the minute of the clock, and the terms of each atom that is due and that the agent does not have.
+%% An atom that an event of the phone brings, as the time, has none.  If several contracts have one for a predicate, the machine finds the atoms of each.
+Finder   ::= finder(Constant, Constant, Constant).
+Finders  ::= [] ; [Finder | Finders].
+procedure finders_of(XNames?, XExports?, Heirs?, Finders).
+finders_of([], _, _, []).
+finders_of([P|Ps], Es, Hs, Fs?) :- ground(P?), ground(Es?), ground(Hs?) | own_name(P?, P1), term_to_string(P1?, S), string_concat(['finds_', S?], Q), finders_in(Es?, Hs?, P1?, Q?, F1?, Fs), finders_of(Ps?, Es?, Hs?, F1).
+procedure finders_in(XExports?, Heirs?, Constant?, Constant?, Finders?, Finders).
+finders_in([], _, _, _, Fs, Fs?).
+finders_in([export(M, Q, 5)|Es], Hs, P, R, F0, Fs?) :- Q? =?= R?, ground(Hs?), ground(P?) | heir_of(Hs?, M?, A, M1, _), finder_add(A?, P?, Q?, M1?, F1?, Fs), finders_in(Es?, Hs?, P?, R?, F0?, F1).
+finders_in([_|Es], Hs, P, R, F0, Fs?) :- otherwise | finders_in(Es?, Hs?, P?, R?, F0?, Fs).
+procedure finder_add(XB?, Constant?, Constant?, Constant?, Finders?, Finders).
+finder_add(yes, P, Q, M, Fs, [finder(P?, Q?, M?)|Fs?]).
+finder_add(no, _, _, _, Fs, Fs?).
+%% The table of the finders, dues/1, and due_rows/7, which calls each.
+procedure finder_items(Finders?, PItems).
+finder_items(Fs, Js?) :- ground(Fs?) | finder_imports(Fs?, [declared(dues, [out(var('Dues'))]), clause(dues, [out(fn(list, Ts?))], [], []), declared(due_rows, [in(var('Constant')), in(var('Constant')), in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows')), out(var('Bound'))])|Is?], Js), finder_terms(Fs?, Ts), finder_clauses(Fs?, Is).
+procedure finder_imports(Finders?, PItems?, PItems).
+finder_imports([], Is, Is?).
+finder_imports([finder(_, Q, M)|Fs], Is, [imported(M?, Q?, [in(var('Agent')), in(var('Store')), in(var('Integer')), out(var('Rows')), out(var('Bound'))])|Js?]) :- finder_imports(Fs?, Is?, Js).
+procedure finder_terms(Finders?, XTerms).
+finder_terms([], []).
+finder_terms([finder(P, _, M)|Fs], [fn(due, [con(P?), con(M?)])|Ts?]) :- finder_terms(Fs?, Ts).
+procedure finder_clauses(Finders?, PItems).
+finder_clauses([], [clause(due_rows, [in(any), in(any), in(any), in(any), in(any), out(fn(list, [])), out(con(unbound))], [other], [])]).
+finder_clauses([finder(P, Q, M)|Fs], [clause(due_rows, [in(con(P?)), in(con(M?)), in(var('Me')), in(var('St')), in(var('N')), out(var('Rs')), out(var('U'))], [], [call(M?, Q?, [in(var('Me')), in(var('St')), in(var('N')), out(var('Rs')), out(var('U'))])])|Is?]) :- ground(M?) | finder_clauses(Fs?, Is).
+procedure algs_five(Algs?, Algs, Algs, Algs, Algs, Algs).
+algs_five(X, X?, X?, X?, X?, X?) :- ground(X?) | true.
+
+%% The algorithm of each computable predicate that is not of a motion phrase.
+procedure algs_of(XDecls?, XNames?, XExports?, Heirs?, XB?, Algs).
+algs_of([], _, _, _, _, []).
+algs_of([computable(P, Ms, Ts, _)|Ds], Mo, Es, Hs, B, As?) :- ground(P?), ground(Mo?), ground(Es?), ground(Hs?), ground(B?) |
+    n_in(P?, Mo?, A), n_in(functional, Ms?, F), alg_read(F?, Ts?, F1, Us), numbered(Us?, 'A_', 1, Vs), alg_of(A?, Es?, Hs?, P?, F1?, Vs?, B?, A1?, As), algs_of(Ds?, Mo?, Es?, Hs?, B?, A1).
+algs_of([_|Ds], Mo, Es, Hs, B, As?) :- otherwise | algs_of(Ds?, Mo?, Es?, Hs?, B?, As).
+%% A functional predicate does not read its last argument.
+procedure alg_read(XB?, XNames?, XB, XTerms).
+alg_read(no, Ts, no, Us?) :- vars_of(Ts?, Us).
+alg_read(yes, [], yes, []).
+alg_read(yes, [_|Ts], yes, Us?) :- vars_of(Ts?, Us).
+procedure alg_of(XB?, XExports?, Heirs?, Constant?, XB?, XTerms?, XB?, Algs?, Algs).
+alg_of(yes, _, _, _, _, _, _, As, As?).
+alg_of(no, Es, Hs, P, F, Vs, B, As, [A?|As?]) :- ground(Vs?), ground(P?) | t_count(Vs?, K), cands(Es?, Hs?, P?, K?, Cs), own_name(P?, P1), alg_in(Cs?, P?, P1?, F?, Vs?, B?, A).
+procedure t_count(XTerms?, Integer).
+t_count([], 0).
+t_count([_|Ts], K?) :- t_count(Ts?, N), next_int(N?, K).
+procedure next_int(Integer?, Integer).
+next_int(N, K?) :- integer(N?) | K := N? + 1.
+%% The modules that have a procedure for the predicate, by its name and the number of its arguments, of the contracts of the set and of those that they inherit from, and the module of the developer.
+procedure cands(XExports?, Heirs?, Constant?, Integer?, Cands).
+cands([], _, _, _, []).
+cands([export(M, Q, N)|Es], Hs, P, K, Cs?) :- ground(Hs?), ground(P?), Q? =?= P?, N? =:= K? + 1 | heir_of(Hs?, M?, A, M1, Ms), cand_add(A?, M1?, args, Ms?, C1?, Cs), cands(Es?, Hs?, P?, K?, C1).
+cands([export(M, Q, N)|Es], Hs, P, K, Cs?) :- ground(Hs?), ground(P?), Q? =?= P?, N? =:= K? + 3 | heir_of(Hs?, M?, A, M1, Ms), cand_add(A?, M1?, state, Ms?, C1?, Cs), cands(Es?, Hs?, P?, K?, C1).
+cands([_|Es], Hs, P, K, Cs?) :- otherwise | cands(Es?, Hs?, P?, K?, Cs).
+procedure cand_add(XB?, Constant?, Reads?, XNames?, Cands?, Cands).
+cand_add(yes, M, W, Ms, Cs, [cand(M?, W?, Ms?)|Cs?]).
+cand_add(no, _, _, _, Cs, Cs?).
+procedure heir_of(Heirs?, Constant?, XB, Constant, XNames).
+heir_of(_, developer, yes, developer, []).
+heir_of([heir(H, Ms)|_], M, yes, M?, Ms?) :- H? =?= M? | true.
+heir_of([_|Hs], M, A?, M1?, Ms?) :- otherwise | heir_of(Hs?, M?, A, M1, Ms).
+heir_of([], M, no, M?, []) :- otherwise | true.
+%% The algorithm is of the one of these contracts that inherits from each of the others.
+procedure alg_in(Cands?, Constant?, Constant?, XB?, XTerms?, XB?, Alg).
+alg_in([], _, P, _, _, no, none(P?)).
+alg_in([], _, P, F, _, yes, any(P?, F?)).
+alg_in([C|Cs], Q, P, F, Vs, _, A?) :- ground(C?), ground(Cs?) | cand_names([C?|Cs?], Ns), alg_top([C?|Cs?], Ns?, Q?, P?, F?, Vs?, A).
+procedure cand_names(Cands?, XNames).
+cand_names([], []).
+cand_names([cand(M, _, _)|Cs], [M?|Ns?]) :- cand_names(Cs?, Ns).
+procedure alg_top(Cands?, XNames?, Constant?, Constant?, XB?, XTerms?, Alg).
+alg_top([], _, _, P, _, _, many(P?)).
+alg_top([cand(M, W, Ms)|Cs], Ns, Q, P, F, Vs, A?) :- ground(M?), ground(Ns?) | n_within(Ns?, [M?|Ms?], B), alg_top1(B?, M?, W?, Cs?, Ns?, Q?, P?, F?, Vs?, A).
+procedure alg_top1(XB?, Constant?, Reads?, Cands?, XNames?, Constant?, Constant?, XB?, XTerms?, Alg).
+alg_top1(yes, M, W, _, _, Q, P, F, Vs, alg(P?, Q?, M?, W?, Vs?, F?)).
+alg_top1(no, _, _, Cs, Ns, Q, P, F, Vs, A?) :- alg_top(Cs?, Ns?, Q?, P?, F?, Vs?, A).
+
+%% What is printed.
+procedure import_items(Algs?, PItems?, PItems).
+import_items([], Is, Is?).
+import_items([alg(_, Q, M, W, Vs, F)|As], I0, [imported(M?, Q?, Bs?)|Is?]) :- values_each(Vs?, Ts), answer_type(F?, T), alg_args(W?, Ts?, var('Agent'), var('Store'), T?, Bs), import_items(As?, I0?, Is).
+import_items([_|As], I0, Is?) :- otherwise | import_items(As?, I0?, Is).
+procedure answer_type(XB?, XTerm).
+answer_type(yes, var('Bound')).
+answer_type(no, var('YesNo')).
+procedure missing_items(Algs?, PItems?, PItems).
+missing_items([], Is, Is?).
+missing_items([none(P)|As], I0, [heading(S?)|Is?]) :- term_to_string(P?, T), string_concat(['No algorithm: ', T?], S), missing_items(As?, I0?, Is).
+missing_items([many(P)|As], I0, [heading(S?)|Is?]) :- term_to_string(P?, T), string_concat(['No algorithm: ', T?, ' has more than one, and none of their contracts inherits from each of the others'], S), missing_items(As?, I0?, Is).
+missing_items([_|As], I0, Is?) :- otherwise | missing_items(As?, I0?, Is).
+%% The clauses of decides, of the predicates that are not functional, or of finds, of those that are.
+procedure alg_items(Algs?, Constant?, XB?, PItems?, PItems).
+alg_items([], _, _, Is, Is?).
+alg_items([alg(P, Q, M, W, Vs, F)|As], D, G, I0, [clause(D?, [in(con(P?)), in(fn(list, Vs?)), in(var('Me')), in(var('St')), out(var('B'))], [], [call(M?, Q?, Bs?)])|Is?]) :- ground(D?), ground(G?), ground(Vs?), F? =?= G? |
+    alg_args(W?, Vs?, var('Me'), var('St'), var('B'), Bs), alg_items(As?, D?, G?, I0?, Is).
+alg_items([any(P, no)|As], D, no, I0, [clause(D?, [in(con(P?)), in(any), in(any), in(any), out(con(yes))], [], [])|Is?]) :- ground(D?) | alg_items(As?, D?, no, I0?, Is).
+alg_items([any(P, yes)|As], D, yes, I0, [clause(D?, [in(con(P?)), in(any), in(any), in(any), out(fn(bound, [con(1)]))], [], [])|Is?]) :- ground(D?) | alg_items(As?, D?, yes, I0?, Is).
+alg_items([_|As], D, G, I0, Is?) :- otherwise | alg_items(As?, D?, G?, I0?, Is).
+procedure alg_args(Reads?, XTerms?, XTerm?, XTerm?, XTerm?, PArgs).
+alg_args(args, [], _, _, B, [out(B?)]).
+alg_args(state, [], X, St, B, [in(X?), in(St?), out(B?)]).
+alg_args(W, [T|Ts], X, St, B, [in(T?)|As?]) :- alg_args(W?, Ts?, X?, St?, B?, As).
+
+%% --- What the algorithms read ----------------------------------------------
+%% code(M, P, Ps, Qs, Cs, A): the procedure P of the module M reads the atoms of the predicates Ps, and calls the procedures Qs.  A is yes if it reads the atoms of a predicate that a variable has, and Cs are its constants.
+Code     ::= code(Constant, Constant, XNames, XOnes, XNames, XB).
+Codes    ::= [] ; [Code | Codes].
+%% What the procedures read that are reached so far: the predicates, the constants, and whether one of them has a predicate by a variable.
+Seen     ::= seen(XNames, XNames, XB).
+
+%% reads_of(P): the primitive predicates whose atoms the algorithm of the computable predicate P reads, none if it has only the values of the phrase, or, for a derived predicate P, those of its clause and of the algorithms of its clause.
+procedure reads_items(XDecls?, Algs?, Codes?, PItems).
+reads_items(Ds, As, Co, [heading('The primitive predicates that the algorithm of a computable phrase reads, and those that a derived one has by its clause.'), declared(reads_of, [in(var('Constant')), out(var('Preds'))])|Is?]) :-
+    own_decls(Ds?, D0), decls_two(D0?, D1, D2), prims(D1?, Ps), names_two(Ps?, P1, P2), reads_each(As?, Co?, P1?, Rs), clauses_read(D2?, P2?, Rs?, R1), reads_clauses(R1?, no, Is).
+procedure decls_two(XDecls?, XDecls, XDecls).
+decls_two(X, X?, X?) :- ground(X?) | true.
+procedure prims(XDecls?, XNames).
+prims([], []).
+prims([primitive(P, _, _)|Ds], [P?|Ps?]) :- prims(Ds?, Ps).
+prims([_|Ds], Ps?) :- otherwise | prims(Ds?, Ps).
+procedure reads_each(Algs?, Codes?, XNames?, XOfs).
+reads_each([], _, _, []).
+reads_each([alg(P, Q, M, state, _, _)|As], Co, Pr, [of(P1?, Ps?)|Rs?]) :- ground(Co?), ground(Pr?) | own_name(P?, P1), reached([one(M?, Q?)], [], Co?, seen([], [], no), S), seen_preds(S?, Pr?, Ps), reads_each(As?, Co?, Pr?, Rs).
+reads_each([alg(P, _, _, args, _, _)|As], Co, Pr, [of(P1?, [])|Rs?]) :- own_name(P?, P1), reads_each(As?, Co?, Pr?, Rs).
+reads_each([_|As], Co, Pr, Rs?) :- otherwise | reads_each(As?, Co?, Pr?, Rs).
+%% The procedures that the first reaches: those to follow, and those that are done.
+procedure reached(XOnes?, XOnes?, Codes?, Seen?, Seen).
+reached([], _, _, S, S?).
+reached([O|Os], Dn, Co, S, S1?) :- ground(O?), ground(Dn?) | one_in(O?, Dn?, A), reached_1(A?, O?, Os?, Dn?, Co?, S?, S1).
+procedure reached_1(XB?, XOne?, XOnes?, XOnes?, Codes?, Seen?, Seen).
+reached_1(yes, _, Os, Dn, Co, S, S1?) :- reached(Os?, Dn?, Co?, S?, S1).
+reached_1(no, O, Os, Dn, Co, S, S1?) :- ground(O?), ground(Co?) | code_of(Co?, O?, S?, S2, Qs), ones_app(Qs?, Os?, O1), reached(O1?, [O?|Dn?], Co?, S2?, S1).
+procedure one_in(XOne?, XOnes?, XB).
+one_in(_, [], no).
+one_in(O, [Q|_], yes) :- O? =?= Q? | true.
+one_in(O, [_|Os], A?) :- otherwise | one_in(O?, Os?, A).
+procedure ones_app(XOnes?, XOnes?, XOnes).
+ones_app([], Os, Os?).
+ones_app([Q|Qs], Os, [Q?|Rs?]) :- ones_app(Qs?, Os?, Rs).
+procedure code_of(Codes?, XOne?, Seen?, Seen, XOnes).
+code_of([], _, S, S?, []).
+code_of([code(M, P, Ps, Qs, Cs, A)|_], one(N, Q), seen(P0, C0, A0), seen(P1?, C1?, A1?), Qs?) :- M? =?= N?, P? =?= Q? | n_union(Ps?, P0?, P1), n_union(Cs?, C0?, C1), b_or(A?, A0?, A1).
+code_of([_|Co], O, S, S1?, Qs?) :- otherwise | code_of(Co?, O?, S?, S1, Qs).
+%% A predicate that a variable has is one of the constants of the procedures that are reached.
+procedure seen_preds(Seen?, XNames?, XNames).
+seen_preds(seen(Ps, _, no), Pr, Qs?) :- n_both(Pr?, Ps?, Qs).
+seen_preds(seen(Ps, Cs, yes), Pr, Qs?) :- n_union(Ps?, Cs?, Rs), n_both(Pr?, Rs?, Qs).
+%% Those of the clause of each derived predicate, after those of the algorithms.
+procedure clauses_read(XDecls?, XNames?, XOfs?, XOfs).
+clauses_read([], _, Rs, Rs?).
+clauses_read([derived(P, _, _, _, B)|Ds], Pr, Rs, [of(P?, Ps?)|Qs?]) :- ground(Pr?), ground(Rs?) | lits_read(B?, Pr?, Rs?, [], Ps), clauses_read(Ds?, Pr?, Rs?, Qs).
+clauses_read([_|Ds], Pr, Rs, Qs?) :- otherwise | clauses_read(Ds?, Pr?, Rs?, Qs).
+procedure lits_read(XLits?, XNames?, XOfs?, XNames?, XNames).
+lits_read([], _, _, Ps, Ps?).
+lits_read([L|Ls], Pr, Rs, P0, Ps?) :- ground(Pr?), ground(Rs?) | l_pred(L?, P), constants_two(P?, X, Y), reads_at(Rs?, X?, Q1), n_both(Pr?, [Y?], Q0), n_union(Q0?, P0?, P1), n_union(Q1?, P1?, P2), lits_read(Ls?, Pr?, Rs?, P2?, Ps).
+procedure reads_at(XOfs?, Constant?, XNames).
+reads_at([], _, []).
+reads_at([of(P, Ps)|_], Q, Ps?) :- P? =?= Q? | true.
+reads_at([_|Rs], Q, Ps?) :- otherwise | reads_at(Rs?, Q?, Ps).
+procedure reads_clauses(XOfs?, XB?, PItems).
+reads_clauses([], A, [clause(reads_of, [in(any), out(fn(list, []))], G?, [])]) :- b_not(A?, B), last_other(B?, G).
+reads_clauses([of(P, Ps)|Rs], _, [clause(reads_of, [in(con(P?)), out(fn(list, Ts?))], [], [])|Is?]) :- con_terms(Ps?, Ts), reads_clauses(Rs?, yes, Is).
+procedure con_terms(XNames?, XTerms).
+con_terms([], []).
+con_terms([P|Ps], [con(P?)|Ts?]) :- con_terms(Ps?, Ts).

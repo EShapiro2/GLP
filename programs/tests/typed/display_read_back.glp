@@ -11,25 +11,25 @@
 %% bash 3.2 pairs single quotes regardless of the backslash; GlpPrinter's test
 %% reads it back (glp_runtime/test/compiler/glp_printer_test.dart).
 
-procedure names(_).
+procedure names(Term).
 names(T?) :- T = ['G', '+', 'mod', '42', 'a b', '_x', procedure, [], "str"].
 
-procedure same_names(_?, Constant).
+procedure same_names(Term?, Constant).
 same_names(T, R?) :-
     T? =?= ['G', '+', 'mod', '42', 'a b', '_x', procedure, [], "str"] |
     R = yes.
 same_names(_, R?) :- otherwise | R = no.
 
-procedure terms(_).
+procedure terms(Term).
 terms(T?) :- T = w('G'(a), f('=..', 'X'), '+'(1), =?=(a, b)).
 
-procedure same_terms(_?, Constant).
+procedure same_terms(Term?, Constant).
 same_terms(T, R?) :- T? =?= w('G'(a), f('=..', 'X'), '+'(1), =?=(a, b)) | R = yes.
 same_terms(_, R?) :- otherwise | R = no.
 
-procedure apostrophe(_).
+procedure apostrophe(Term).
 apostrophe(T?) :- T = 'it\'s'.
 
 %% A list with a constant tail, shown with its tail.
-procedure tails(_).
+procedure tails(Term).
 tails(T?) :- T = [[a | b], [a, 'B' | 'C']].

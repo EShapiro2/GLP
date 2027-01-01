@@ -1,0 +1,3 @@
+Digital Programs
+Implementation pragmas.
+Install: before installing a program, Alice's app checks that its developer is one she trusts, that its schemas pass the checker, and that its compiler's certificate matches its code; the code is type-checked when activated.

@@ -10,6 +10,7 @@
 @Timeout.none
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -21,6 +22,7 @@ import 'package:glp_runtime/multiagent/identity.dart' show PersonIdentity;
 import 'package:glp_runtime/multiagent/stored_program.dart';
 import 'package:glp_runtime/multiagent/simulation_network.dart';
 import 'package:glp_runtime/runtime/terms.dart';
+import 'package:glp_runtime/wire/artefact.dart' show Artefact;
 
 /// An agent that renders to its person itself: it calls send_to_user/1, an
 /// OS-privileged predicate, and its compilation is refused a certificate.
@@ -40,6 +42,30 @@ echo([go | In], [went | Out?]) :- echo(In?, Out).
 echo([], []).
 ''';
 
+/// The program of [_echo] that also renders to its person itself, as the
+/// program of an app does.
+final String _own = _echo.replaceFirst(
+    ':- echo(In?, Out).', ':- echo(In?, Out), send_to_user([hello]).');
+
+/// The bytes [program] of a compiled program with the module's name changed, in
+/// the header of its artefact.
+Uint8List _broken(Uint8List program) {
+  int find(List<int> what, List<int> within) {
+    var at = 0;
+    while (!what.indexed.every((e) => within[at + e.$1] == e.$2)) {
+      at++;
+    }
+    return at;
+  }
+
+  final module = StoredProgram.fromBytes(program).module!;
+  final artefact = (module.artefact as Artefact).toBytes();
+  final broken = Uint8List.fromList(program);
+  broken[find(artefact, program) + find(utf8.encode(module.name), artefact)] ^=
+      1;
+  return broken;
+}
+
 void main() {
   late String root;
   late Directory dir;
@@ -51,6 +77,10 @@ void main() {
     echo = '${dir.path}/echo.glp';
     File(echo).writeAsStringSync(_echo);
     File('${dir.path}/privileged.glp').writeAsStringSync(_privileged);
+    File('${dir.path}/own_app/self.glp')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(_own);
+    File('${dir.path}/own_app/data.txt').writeAsStringSync('data');
     File('${dir.path}/gone.glp')
         .writeAsStringSync(_echo.replaceAll('went', 'gone'));
     root = File('../programs/self.glp').absolute.path;
@@ -60,7 +90,7 @@ void main() {
 
   AgentRuntime host(String id, String program, AgentStateStore store,
       ({PubKey pub, Uint8List priv}) kp,
-      {StoredProgram? compiled, Application? installed}) {
+      {StoredProgram? compiled, bool own = false, Application? installed}) {
     final agent = AgentRuntime(
       agentId: id,
       program: program,
@@ -68,6 +98,7 @@ void main() {
       keyPair: kp,
       stateStore: store,
       compiled: compiled,
+      compiledIsHostsOwn: own,
       installedApp: installed,
     );
     agent.onOutput = out.putIfAbsent(id, () => []).add;
@@ -203,5 +234,128 @@ void main() {
         throwsA(isA<StateError>().having((e) => e.message, 'message',
             contains('cannot be given compiled'))));
   });
-}
 
+  group('the host\'s own program, which calls an OS-privileged predicate and '
+      'so has no certificate', () {
+    late Uint8List bytes;
+    setUpAll(() => bytes = StoredProgram.compile('${dir.path}/own_app',
+            rootSelfGlpPath: root,
+            host: PersonIdentity.generate(),
+            hostsOwn: true)
+        .toBytes());
+
+    test('is run at a first start and at a restart, and nothing is compiled',
+        () async {
+      final kp = generateKeyPair();
+      final store = MemoryAgentStateStore();
+      final a1 = host('a', '${dir.path}/no_such_source.glp', store, kp,
+          compiled: StoredProgram.fromBytes(bytes), own: true);
+      await a1.initialize();
+      await a1.injectUserInput(ConstTerm('go'));
+      expect(out['a']!.join('\n'), contains('< went'));
+      expect(await a1.save(), isTrue);
+      a1.dispose();
+      // The store keeps the program as it was given, the files of its
+      // directory with it, though that directory is not on this device.
+      final given = StoredProgram.fromBytes(bytes);
+      final kept = StoredProgram.fromBytes((await store.loadProgram())!);
+      expect(kept.identity, given.identity);
+      expect(kept.files.keys, unorderedEquals(['self.glp', 'data.txt']));
+      final from = out['a']!.length;
+      final a2 = host('a', '${dir.path}/no_such_source.glp', store, kp,
+          compiled: StoredProgram.fromBytes(bytes), own: true);
+      await a2.initialize();
+      expect(out['a']!.sublist(from).join('\n'),
+          contains('Restored the agent\'s saved state'));
+      expect(a2.updateRefusal, isNull);
+      a2.dispose();
+    });
+
+    group('at a restart, by the bytes the store keeps', () {
+      final checked = contains('was checked before the store took it');
+      final log = <String>[];
+      late AgentStateStore store;
+      late ({PubKey pub, Uint8List priv}) kp;
+      setUp(() async {
+        log.clear();
+        kp = generateKeyPair();
+        store = MemoryAgentStateStore();
+        final a1 = host('a', '${dir.path}/no_such_source.glp', store, kp,
+            compiled: StoredProgram.fromBytes(bytes), own: true)
+          ..onLog = (_, line) => log.add(line);
+        await a1.initialize();
+        expect(log.join('\n'), isNot(checked));
+        expect(await a1.save(), isTrue);
+        a1.dispose();
+        log.clear();
+      });
+      AgentRuntime again(Uint8List program, {bool own = true}) =>
+          host('a', '${dir.path}/no_such_source.glp', store, kp,
+              compiled: StoredProgram.fromBytes(program), own: own)
+            ..onLog = (_, line) => log.add(line);
+
+      test('the same bytes are not checked again', () async {
+        final a2 = again(bytes);
+        await a2.initialize();
+        expect(log.join('\n'), checked);
+        expect(a2.firstStart, isFalse);
+        expect(out['a']!.join('\n'),
+            contains('Restored the agent\'s saved state'));
+        a2.dispose();
+      });
+
+      test('they are refused where the host no longer says that the program '
+          'is its own', () async {
+        final a2 = again(bytes, own: false);
+        await expectLater(
+            a2.initialize(),
+            throwsA(isA<ArgumentError>().having((e) => '${e.message}',
+                'message', contains('it carries no certificate'))));
+        a2.dispose();
+      });
+
+      test('other bytes are checked, and refused where the body is not the one '
+          'its identity names', () async {
+        final a2 = again(_broken(bytes));
+        await expectLater(
+            a2.initialize(),
+            throwsA(isA<ArgumentError>().having((e) => '${e.message}',
+                'message', contains('does not hash to the compiled identity'))));
+        expect(log.join('\n'), isNot(checked));
+        a2.dispose();
+      });
+
+      test('the program is checked where the store\'s is damaged', () async {
+        await store.saveProgram(_broken(bytes));
+        final a2 = again(bytes);
+        await a2.initialize();
+        expect(log.join('\n'), isNot(checked));
+        a2.dispose();
+      });
+    });
+
+    test('is refused where the host does not say that it is its own',
+        () async {
+      final a = host('a', '${dir.path}/no_such_source.glp',
+          MemoryAgentStateStore(), generateKeyPair(),
+          compiled: StoredProgram.fromBytes(bytes));
+      await expectLater(
+          a.initialize(),
+          throwsA(isA<ArgumentError>().having((e) => '${e.message}', 'message',
+              contains('it carries no certificate'))));
+      a.dispose();
+    });
+
+    test('is refused where its body is not the one its identity names',
+        () async {
+      final a = host('a', '${dir.path}/no_such_source.glp',
+          MemoryAgentStateStore(), generateKeyPair(),
+          compiled: StoredProgram.fromBytes(_broken(bytes)), own: true);
+      await expectLater(
+          a.initialize(),
+          throwsA(isA<ArgumentError>().having((e) => '${e.message}', 'message',
+              contains('does not hash to the compiled identity'))));
+      a.dispose();
+    });
+  });
+}

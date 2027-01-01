@@ -1,0 +1,5 @@
+all_agreed_freedom(carol, 'Groups', wendy, [rel(has_guardian, [[carol]])], A1). %% yes
+all_agreed_freedom(carol, 'Groups', wendy, [rel(has_guardian, [[carol], [alice]])], A2). %% no
+all_agreed_freedom(carol, 'Groups', wendy, [rel(has_guardian, [[carol], [alice]]), rel(agreed_freedom, [[alice, 'Groups']])], A3). %% yes
+all_agreed_freedom(carol, 'Groups', wendy, [rel(has_guardian, [[carol], [alice]]), rel(agreed_freedom, [[alice, 'Friendships']])], A4). %% no
+all_agreed_freedom(carol, 'Groups', wendy, [rel(has_guardian, [[carol], [alice], [dan]]), rel(agreed_freedom, [[alice, 'Groups'], [carol, 'Groups']])], A5). %% no

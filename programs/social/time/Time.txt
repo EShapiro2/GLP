@@ -1,0 +1,29 @@
+% Time --- the contract, the one copy, its owner's (organisation/claude.md, "Sessions").
+% Owner: GSA (Udi, 2026-12-29 22:32 UTC, "yes", to the question whether GSA owns Time and Place, reported by Maths #53).
+% Sphere: abstract.
+% Paper: Grassroots Contracts Calculus, whose record has its text, docs/time-and-place-2026-12-29.md; no paper prints its box yet.
+% Extends: it is a subcontract of Identity.
+% Defines: time and current date, in the box after the first line.  Party is defined with Identity.
+% Last changed: 2026-12-29, GSA T15: first written here, the text of the spheres, GLP branch spheres at 5d31920cf, as Udi approved it, 2026-12-29 20:19 UTC (Calculus record item 349); its Implementation pragma is that of Digital Time there.
+% Schemas: Time.glp beside this file, the full schemas, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.  The algorithms of its computable phrases are programs/vglp/cva/algorithms/time.glp.
+Time
+Time is a subcontract of Identity.
+A *time* is a number of minutes, counted from one first minute, the same for all. The *current date* of a party is the date of the party's current time.
+Alice is a party.
+1. ■ The current time: The current time of Alice is the first minute, and after each minute it is the next.
+2. ○ A true time. Alice will keep her current time true.
+Logic pragmas
+Time is a subcontract of Identity.
+A *time* is a number of minutes, counted from one *first minute*, the same for all. The *current date* of a party is the date of the party's current time.
+Alice is a party, Now and Next times.
+1. ■ The current time. First time: Alice starts at the time Now, provided Alice sees that the first minute is Now. Next time: Alice passes from the time Now to the time Next, provided Alice sees that the minute after Now is Next.
+Logic pragmas.
+Vocabulary: x has the current time t = time(x,t); x sees that the current date is e = today(x,e); x sees that the first minute is t = first_minute(x,t); x sees that the minute after t is u = next_minute(x,t,u); x sees that n is more than m = gt(x,n,m); x sees that n is at most m = le(x,n,m); x sees that m plus k is n = sum(x,m,k,n); x sees that m times k is n = product(x,m,k,n).
+Computable: x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that n is more than m; x sees that n is at most m; x sees that m plus k is n; x sees that m times k is n.
+Functional: x has the current time t; x sees that the current date is e; x sees that the first minute is t; x sees that the minute after t is u; x sees that m plus k is n; x sees that m times k is n.
+After x starts at the time t, which requires that x does not have the current time any: x has the current time t.
+After x passes from the time t to the time u, which requires that x has the current time t and x does not have the current time u: no longer x has the current time any and x has the current time u.
+Interface pragmas
+Look: 🕰️, identity
+Implementation pragmas
+Kept by the phone: x has the current time t.

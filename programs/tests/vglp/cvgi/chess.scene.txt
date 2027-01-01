@@ -1,0 +1,18 @@
+
+%% A game in which the screen gives the squares of a move, picked(B, move(F, T, K)), and the app computes the position after it.  Alice first picks a move that is not legal, from e2 to e5, and is told that it has no position.  Then e2 to e4, Bob d7 to d5, Alice takes the pawn, and resigns.
+exported procedure plays_chess.
+plays_chess :- chess # first(B), chess_1(B?).
+procedure chess_1(Bound?).
+chess_1(bound(B)) :- ground(B?) | chess # after(B?, 12, 28, 0, C), chess_2(B?, C?).
+chess_1(unbound).
+procedure chess_2(Value?, Bound?).
+chess_2(B, bound(C)) :- ground(C?) | chess # after(C?, 51, 35, 0, D), chess_3(B?, C?, D?).
+chess_2(_, unbound).
+procedure chess_3(Value?, Value?, Bound?).
+chess_3(B, C, bound(D)) :- ground(B?), ground(C?), ground(D?) | chess # after(D?, 28, 35, 0, E), chess_4(B?, C?, D?, E?).
+chess_3(_, _, unbound).
+procedure chess_4(Value?, Value?, Value?, Bound?).
+chess_4(B, C, D, bound(E)) :- ground(B?), ground(C?), ground(D?), ground(E?) |
+    scene([actor(alice, is_person, [yes_to_all, clock(1), undertakes_it, press('Acquaint', [], [bob]), press('Befriend', [bob], []), press('Start', [bob], [game, 5]), press('Move', [B?], [picked(B?, move(12, 36, 0))]), press('Move', [B?], [picked(B?, move(12, 28, 0))]), press('Move', [D?], [picked(D?, move(28, 35, 0))]), press('Resign', [E?], [])]),
+           actor(bob, is_person, [yes_to_all, clock(1), undertakes_it, press('Move', [C?], [picked(C?, move(51, 35, 0))]), till(won)])]).
+chess_4(_, _, _, unbound).

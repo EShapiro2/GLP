@@ -11,7 +11,12 @@
 %% observed control stream; last two arguments: a difference-list on which
 %% the dump is accumulated in a distributed way.
 
-procedure run(_?, Stream(Constant)?, _?, _).
+%% A goal of the object program, held as a term: each argument has the mode of
+%% the caller's end (TGLP, Module System, "Procedure declarations").
+Goal ::= true ; (Goal, Goal)
+      ; merge(Stream(Constant), Stream(Constant), Stream(Constant)?).
+
+procedure run(Goal?, Stream(Constant)?, Stream(Goal)?, Stream(Goal)).
 run(true, _, L, L?).                                           % halt and close the dump
 run((A, B), Cs, L, R?) :-                                      % fork
     distribute(Cs?, Cs1, Cs2),
@@ -24,7 +29,7 @@ run(A, [suspend|Cs], L, R?) :-                                 % suspend
 run(A, [], L, R?) :- known(A?) |                               % control closed: run freely
     reduce(A?, B), run(B?, [], L?, R).
 
-procedure suspended_run(_?, Stream(Constant)?, _?, _).
+procedure suspended_run(Goal?, Stream(Constant)?, Stream(Goal)?, Stream(Goal)).
 suspended_run(A, [resume|Cs], L, R?) :- run(A?, Cs?, L?, R).   % resume
 suspended_run(A, [C|Cs], L, R?) :- otherwise |                 % forward other commands
     run(A?, [C?|Cs?], L?, R).
@@ -36,7 +41,9 @@ distribute([X|Xs], [X?|Ys1?], [X?|Ys2?]) :- ground(X?) | distribute(Xs?, Ys1, Ys
 distribute([], [], []).
 
 %% Object program: merge
-procedure reduce(_?, _).
+procedure reduce(Goal?, Goal).
+reduce(true, true).
+reduce((A, B), (A?, B?)).
 reduce(merge([X|Xs], Ys, [X?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge(Xs, [Y|Ys], [Y?|Zs?]), merge(Xs?, Ys?, Zs)).
 reduce(merge([], [], []), true).

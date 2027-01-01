@@ -1436,6 +1436,53 @@ void main() {
       await sight('rotated');
       expect(hostApi.calls, contains('connect:rotated'));
     });
+
+    test('a stranger that answered nothing is dialed again once this side '
+        'opens to strangers anew', () async {
+      // Each of two devices dialed the other while the other was closed. The
+      // one that opens last is the only one to know that both are open now.
+      await start(TargetPlatform.android);
+      Future<void> trust(ColdCallTrustLevel level) async {
+        store.dispatch(
+            SetColdCallTrustLevelAction(ProximityUnderlay.pan, level));
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      final stranger = await _makeIdentity();
+      Future<void> sight(String remoteId) async {
+        callbacks.pushAdvertisement(BleAdvertisement(
+          remoteId: remoteId,
+          serviceUuids: [stranger.bleServiceUuid],
+          rssi: -60,
+          connectable: true,
+        ));
+        await Future<void>.delayed(Duration.zero);
+      }
+
+      await trust(ColdCallTrustLevel.open);
+      await sight('stranger');
+      await legUp();
+      sweep();
+      callbacks.pushPath(BlePath(
+        pathId: legId,
+        role: BleRole.central,
+        state: BlePathState.disconnected,
+        rssi: null,
+        mtu: 515,
+        canSend: false,
+      ));
+      await Future<void>.delayed(Duration.zero);
+      hostApi.calls.clear();
+
+      await trust(ColdCallTrustLevel.closed);
+      await sight('rotated');
+      expect(hostApi.calls.where((c) => c.startsWith('connect:')), isEmpty,
+          reason: 'closed: no stranger is dialed');
+
+      await trust(ColdCallTrustLevel.open);
+      await sight('rotated');
+      expect(hostApi.calls, contains('connect:rotated'));
+    });
   });
 
   group('BleTransportService — symmetric connection invariants', () {

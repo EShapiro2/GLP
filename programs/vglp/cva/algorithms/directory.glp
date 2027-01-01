@@ -1,0 +1,32 @@
+%% The algorithm of the judgement of Directory (GNA), and its value "Given by the app".  The form is in ../compiler/README.md, "The algorithms of the computable phrases".
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#among(Value?, Values?, YesNo).
+imported procedure rendezvous#links_expired(Rows?, Rows?, Integer?, Rows, Bound).
+
+%% d judges by k to list x by e under m: x has asked d to verify the email address e by a code, and d has received that code from e.
+exported procedure judges_list(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+judges_list(_, X, E, _, _, St, B?) :- ground(E?), ground(St?) | atoms # rows(asked_to_verify, St?, As), codes_of(As?, X?, E?, Cs), atoms # rows(code_received, St?, Rs), one_received(Rs?, Cs?, E?, B).
+
+%% The codes by which X has asked to verify E.
+procedure codes_of(Rows?, Value?, Value?, Values).
+codes_of([], _, _, []).
+codes_of([[X1, E1, C]|As], X, E, [C?|Cs?]) :- X1? =?= X?, ground(X?), E1? =?= E?, ground(E?) | codes_of(As?, X?, E?, Cs).
+codes_of([_|As], X, E, Cs?) :- otherwise | codes_of(As?, X?, E?, Cs).
+
+%% One of the codes Cs is received from E.
+procedure one_received(Rows?, Values?, Value?, YesNo).
+one_received([], _, _, no).
+one_received([[C, E1]|Rs], Cs, E, B?) :- E1? =?= E?, ground(E?), ground(Cs?) | atoms # among(C?, Cs?, A), received_next(A?, Rs?, Cs?, E?, B).
+one_received([_|Rs], Cs, E, B?) :- otherwise | one_received(Rs?, Cs?, E?, B).
+procedure received_next(YesNo?, Rows?, Values?, Value?, YesNo).
+received_next(yes, _, _, _, yes).
+received_next(no, Rs, Cs, E, B?) :- one_received(Rs?, Cs?, E?, B).
+
+%% Given by the app: Code of Ask to verify, by new_code.  The code is the term verify(Alice, Dora, Mail, Serial) that Alice signs, so no two requests of any persons have one code.
+exported procedure new_code(Agent?, Value?, Value?, Value?, Integer?, Bound).
+new_code(X, D, E, S, _, bound(C?)) :- string(X?), ground(D?), ground(E?), ground(S?) | sign(verify(X?, D?, E?, S?), X?, C).
+new_code(_, _, _, _, _, unbound) :- otherwise | true.
+
+%% Kept by the phone: d holds n expired.  The machine of d finds it of each link that d holds supplied, once its clock is after the expiry of the link, as rendezvous.glp has it, at the time T of the clock in milliseconds.
+exported procedure finds_expired(Agent?, Store?, Integer?, Rows, Bound).
+finds_expired(_, St, T, Ns?, U?) :- ground(St?) | atoms # rows(supplied, St?, Rs), atoms # rows(expired, St?, Xs), rendezvous # links_expired(Rs?, Xs?, T?, Ns, U).

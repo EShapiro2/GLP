@@ -1,0 +1,4 @@
+%% A person says yes to each question.
+procedure approve(Agent?, About?, Inputs).
+approve(_, greeting(Q), [approval(greeting(Q?), yes)]).
+approve(_, about(R, N), [approval(about(R?, N?), yes)]).

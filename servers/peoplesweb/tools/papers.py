@@ -37,6 +37,9 @@ BY_DIR = {
     # The one paper of the Villagers site, peoplesweb.org/villagers
     # (deploy/villagers.sh; Udi, 2026-11-25); title and author as its main file has them.
     'Villagers': {'title': 'Villagers: A Grassroots Contract for Village Digital Life', 'authors': 'Anonymous', 'pdf': 'Villagers'},
+    # LWG, Nimrod Talmon's project and paper, in preparation, no PDF served
+    # yet (Udi, 2026-11-19: Nimrod owns a paper as Udi does).
+    'LWG': {'title': 'From Laws and Whitepapers to GrassApps', 'authors': 'Nimrod Talmon'},
     # The one paper of the Children site, peoplesweb.org/children (deploy/subsite.sh
     # Children; Udi, 2026-11-29), written by the CSSN Cowork session; its title is
     # its main file's, which tools/papers_sync.py records, this one standing until then.
@@ -107,6 +110,8 @@ SOURCES.update({
 })
 # Papers whose PDF is published only with anonymous authors: tools/papers_sync.py builds none from a main file that is not anonymous.
 ANONYMOUS_ONLY = {'Digital', 'IVMAT'}
+# Papers that the auditors read on the branch papers: tools/papers_publish.py puts the text of each one's PDF beside it, <NAME>.txt, since they cannot open a PDF there (Audit T13, 2026-12-29 23:03 UTC).
+TEXT_TOO = {'Calculus', 'Digital'}
 # Papers whose PDF is on the branch papers of GLP and not on the site: tools/build.py leaves them out.
 BRANCH_ONLY = {'Digital', 'IVMAT'}
 for _d, _p in {'GSC': 'GSC', 'GC': 'GC', 'GB': 'GB', 'SGC': 'SGC'}.items():

@@ -1,0 +1,132 @@
+%% The algorithms of the computable phrases of Organisation (GO; IVMAT, Appendix B, "Computable phrases", kind 2).  The form is in ../compiler/README.md.
+%% "The bylaws ... name the roles and the organs of an organisation and say who decides each of its acts and how, for example any officer, all its officers or an organ, their own amendment included."
+%%
+%% THE BYLAWS are bylaws(Purpose, E1, ..., E16), with the purpose of the organisation, a text, and 16 entries, each of them none or one of these:
+%%   rule(Act, Who, Votes)   the rule of an act.  Act is the name of the motion phrase of the act: to_do of "z is to do t by m", to_have_bylaws of an amendment, to_admit, to_expel, to_appoint, to_make_organ, to_end_office, to_found, and in an heir also its own, as to_pay and to_set_stake.  One act has no motion: to_propose is to propose a motion.
+%%                           The rule of other is that of each act with no rule.  If there is none, no one is entitled to the act.
+%%     Who                   those who vote on the act and may take it: participant, each participant; officer, each officer; role(R), each holder of the role R; or organ(H), the organ whose public key has the hash H, as hash/2 gives it.
+%%     Votes                 any, each of them decides alone; majority, more than half of them; all; or at_least(N), at least N of them.
+%%   number(Name, N) and resource(Name, From, Length, Slots), which an heir names, as Booking.
+%% Type: text = Text.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#among(Value?, Values?, YesNo).
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+imported procedure atoms#count_among(Values?, Values?, Integer).
+imported procedure atoms#more_than_half(Values?, Values?, YesNo).
+
+%% --- The bylaws ---------------------------------------------------------------
+procedure bylaws_of(Store?, Bound).
+bylaws_of(St, T?) :- atoms # rows(bylaws, St?, Rs), first_value(Rs?, T).
+procedure first_value(Rows?, Bound).
+first_value([[T]|_], bound(T?)).
+first_value(_, unbound) :- otherwise | true.
+%% The purpose in the bylaws T, and in those that z has.
+exported procedure purpose(Bound?, Bound).
+purpose(bound(bylaws(P, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _)), bound(P?)).
+purpose(_, unbound) :- otherwise | true.
+exported procedure own_purpose(Store?, Bound).
+own_purpose(St, P?) :- bylaws_of(St?, T), purpose(T?, P).
+%% The entries of the bylaws T, and of those that z has.
+exported procedure entries(Bound?, Entries).
+entries(bound(bylaws(_, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, E12, E13, E14, E15, E16)), [E1?, E2?, E3?, E4?, E5?, E6?, E7?, E8?, E9?, E10?, E11?, E12?, E13?, E14?, E15?, E16?]).
+entries(_, []) :- otherwise | true.
+exported procedure own_entries(Store?, Entries).
+own_entries(St, Es?) :- bylaws_of(St?, T), entries(T?, Es).
+
+%% The bylaws t of the motion "z is to have the bylaws t by m".
+exported procedure amendment(Value?, Bound).
+amendment(to_have_bylaws(T), bound(T?)).
+amendment(_, unbound) :- otherwise | true.
+
+%% The rule of an act.
+Rule ::= norule ; rule(Who, Votes).
+procedure rule_of(Constant?, Store?, Rule).
+rule_of(K, St, R?) :- own_entries(St?, Es), rule_in(K?, Es?, norule, R).
+%% The rule of the act K among the entries, and that of other, the first one so far, if K has none.
+procedure rule_in(Constant?, Entries?, Rule?, Rule).
+rule_in(_, [], O, O?).
+rule_in(K, [rule(F, W, N)|_], _, rule(W?, N?)) :- K? =?= F? | true.
+rule_in(K, [rule(other, W, N)|Es], norule, R?) :- K? =?\= other | rule_in(K?, Es?, rule(W?, N?), R).
+rule_in(K, [_|Es], O, R?) :- otherwise | rule_in(K?, Es?, O?, R).
+
+%% The persons, or the organ, that a rule names.
+procedure named(Who?, Store?, Values).
+named(participant, St, Xs?) :- atoms # rows(has_participant, St?, Rs), atoms # firsts(Rs?, [], Xs).
+named(officer, St, Xs?) :- atoms # rows(has_officer, St?, Rs), atoms # firsts(Rs?, [], Xs).
+named(role(R), St, Xs?) :- holders(R?, St?, Xs).
+named(organ(H), St, Xs?) :- atoms # rows(has_guardian, St?, Rs), atoms # firsts(Rs?, [], Gs), with_hash(H?, Gs?, Xs).
+%% The agent among Xs whose public key has the hash H, or no agent.  No one finds an agent from a hash; whoever knows the agent sees that the hash is of its key.
+exported procedure with_hash(Constant?, Values?, Values).
+with_hash(_, [], []).
+with_hash(H, [X|Xs], Ys?) :- string(X?) | hash(X?, K), if_hash(H?, K?, X?, Xs?, Ys).
+with_hash(H, [_|Xs], Ys?) :- otherwise | with_hash(H?, Xs?, Ys).
+procedure if_hash(Constant?, Constant?, Value?, Values?, Values).
+if_hash(H, K, X, _, [X?]) :- H? =?= K? | true.
+if_hash(H, _, _, Xs, Ys?) :- otherwise | with_hash(H?, Xs?, Ys).
+%% The holders of a role.
+procedure holders(Value?, Store?, Values).
+holders(R, St, Xs?) :- atoms # rows(has_role, St?, Rs), atoms # firsts(Rs?, [R?], Xs).
+
+%% --- The phrases --------------------------------------------------------------
+%% "z sees that the votes decide m according to the bylaws of z": by the votes on m of those whom the rule of m names.
+exported procedure decided(Value?, Agent?, Store?, YesNo).
+decided(M, _, St, B?) :- decides(M?, St?, B).
+procedure decides(Value?, Store?, YesNo).
+decides(M, St, B?) :- ground(M?), ground(St?) | act_of(M?, K, _), rule_of(K?, St?, R), decides_by(R?, M?, St?, B).
+procedure decides_by(Rule?, Value?, Store?, YesNo).
+decides_by(norule, _, _, no).
+decides_by(rule(W, N), M, St, B?) :- ground(St?) | named(W?, St?, Ys), voters_on(M?, St?, Xs), enough(N?, Ys?, Xs?, B).
+procedure voters_on(Value?, Store?, Values).
+voters_on(M, St, Xs?) :- atoms # rows(vote, St?, Rs), atoms # firsts(Rs?, [M?], Xs).
+procedure enough(Votes?, Values?, Values?, YesNo).
+enough(any, _, _, yes).
+enough(all, Ys, Xs, B?) :- atoms # each_among(Ys?, Xs?, B).
+enough(majority, Ys, Xs, B?) :- atoms # more_than_half(Ys?, Xs?, B).
+enough(at_least(N), Ys, Xs, B?) :- integer(N?), N? > 0 | atoms # count_among(Ys?, Xs?, K), at_least(K?, N?, B).
+enough(_, _, _, no) :- otherwise | true.
+procedure at_least(Integer?, Integer?, YesNo).
+at_least(K, N, yes) :- K? >= N? | true.
+at_least(_, _, no) :- otherwise | true.
+
+%% "The bylaws of z entitle x to propose motions", "to vote on m" and "to take m": the rule names x.
+exported procedure proposer(Value?, Agent?, Store?, YesNo).
+proposer(X, _, St, B?) :- ground(St?) | rule_of(to_propose, St?, R), names(R?, X?, St?, B).
+exported procedure voter(Value?, Value?, Agent?, Store?, YesNo).
+voter(X, M, _, St, B?) :- ground(St?) | act_of(M?, K, _), rule_of(K?, St?, R), names(R?, X?, St?, B).
+exported procedure taker(Value?, Value?, Agent?, Store?, YesNo).
+taker(X, M, Me, St, B?) :- voter(X?, M?, Me?, St?, B).
+procedure names(Rule?, Value?, Store?, YesNo).
+names(norule, _, _, no).
+names(rule(W, _), X, St, B?) :- named(W?, St?, Ys), atoms # among(X?, Ys?, B).
+%% "The bylaws of z entitle x to amend them as m says": the rule names x, and the votes decide m.
+exported procedure amender(Value?, Value?, Agent?, Store?, YesNo).
+amender(X, M, Me, St, B?) :- ground(M?), ground(St?) | taker(X?, M?, Me?, St?, A), decides(M?, St?, D), both(A?, D?, B).
+procedure both(YesNo?, YesNo?, YesNo).
+both(yes, B, B?).
+both(no, _, no).
+
+%% The act of a motion is the name of its phrase, and what it is on is its first value.
+Subject ::= nothing ; on(Term).
+procedure act_of(Term?, Constant, Subject).
+act_of(M, K?, S?) :- compound(M?) | L ..= M?, act_and_first(L?, K, S).
+act_of(_, other, nothing) :- otherwise | true.
+procedure act_and_first(Stream(Term)?, Constant, Subject).
+act_and_first([F, S|_], F?, on(S?)) :- constant(F?) | true.
+act_and_first([F], F?, nothing) :- constant(F?) | true.
+act_and_first(_, other, nothing) :- otherwise | true.
+
+%% --- For the heirs ------------------------------------------------------------
+%% More than half of the holders of the role R, or of the participants, have their votes, the atoms of P with the values Vs after the voter.
+exported procedure most_holders(Value?, Constant?, Values?, Store?, YesNo).
+most_holders(R, P, Vs, St, B?) :- ground(St?) | holders(R?, St?, Ys), votes(P?, Vs?, St?, Xs), atoms # more_than_half(Ys?, Xs?, B).
+exported procedure most_participants(Constant?, Values?, Store?, YesNo).
+most_participants(P, Vs, St, B?) :- ground(St?) | named(participant, St?, Ys), votes(P?, Vs?, St?, Xs), atoms # more_than_half(Ys?, Xs?, B).
+procedure votes(Constant?, Values?, Store?, Values).
+votes(P, Vs, St, Xs?) :- atoms # rows(P?, St?, Rs), atoms # firsts(Rs?, Vs?, Xs).
+%% Each holder of the role R voted for the motion M.
+exported procedure each_holder(Value?, Value?, Store?, YesNo).
+each_holder(R, M, St, B?) :- ground(St?) | holders(R?, St?, Ys), voters_on(M?, St?, Xs), atoms # each_among(Ys?, Xs?, B).
+%% The participants.
+exported procedure participants(Store?, Values).
+participants(St, Xs?) :- named(participant, St?, Xs).

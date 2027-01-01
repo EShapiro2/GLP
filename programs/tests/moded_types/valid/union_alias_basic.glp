@@ -11,8 +11,8 @@
 %% 
 %% Expected: Type check passes
 
-NetMsg ::= msg(Constant, Constant, _).
-UserMsg ::= sent(Constant, _) ; received(Constant, _).
+NetMsg ::= msg(Constant, Constant, Term).
+UserMsg ::= sent(Constant, Term) ; received(Constant, Term).
 Msg ::= NetMsg ; UserMsg.
 
 procedure handle(Msg?).

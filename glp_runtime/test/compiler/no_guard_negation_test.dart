@@ -48,7 +48,7 @@ void main() {
           () => GlpCompiler().compile('''
 procedure d(Integer?).
 d(1).
-procedure use(Integer?, _).
+procedure use(Integer?, Term).
 use(X, R?) :- ~d(X?) | R = no.
 '''),
           throwsA(predicate(

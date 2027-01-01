@@ -144,7 +144,7 @@ RULES = [
     ('Promoted Gossip', 'logic-pragmas.txt', '2. ■ Tell: Gossip:2, and then no longer Alice holds Part Orga-coins for Post, Bob holds Part Orga-coins for Post and Bob has a part of Post to take.', '2. ■ Tell: Gossip:2, and then no longer Alice holds Part Dollar-denominated Orga-coins for Post, Bob holds Part Dollar-denominated Orga-coins for Post and Bob has a part of the budget Part for Post to take.'),
     ('Promoted Gossip', 'logic-pragmas.txt', '3. ■ Keep: Alice may take Kept Orga-coins of Post, provided Alice holds the post Post and the gossip protocol leaves Alice Kept of Post.', '3. ■ Keep: Alice may take Kept Dollar-denominated Orga-coins of the budget Budget for Post, provided Alice holds the post Post and Alice sees that the gossip protocol leaves Kept of the budget Budget.'),
     ('Promoted Gossip', 'logic-pragmas.txt', 'Vocabulary: x holds n z-coins for p = post_coins(x,p,z,*n); x has a part of p to take = part_due(x,p); the gossip protocol leaves x n of p = leaves(x,p,n).\nAfter x takes n z-coins of p: no longer x has a part of p to take, no longer x holds n z-coins for p and x holds n z-coins.\nEnvironment: the gossip protocol leaves x n of p.', 'Vocabulary: x holds n c-denominated z-coins for p = post_coins(x,p,z,c,n); x has k parts of the budget n for p to take = part_due(x,p,n,k); x sees that the gossip protocol leaves m of the budget n = leaves(x,n,m).\nx has a part of the budget n for p to take: x has 1 parts of the budget n for p to take.\nAfter x takes m c-denominated z-coins of the budget n for p: no longer x has a part of the budget n for p to take, no longer x holds m c-denominated z-coins for p and x holds m c-denominated z-coins.\nComputable: x sees that the gossip protocol leaves m of the budget n.\nFunctional: x sees that the gossip protocol leaves m of the budget n.\nCounted: x holds n c-denominated z-coins for p; x has k parts of the budget n for p to take.'),
-    # GO T18, 2026-12-19, for Definition Well-formed implication (spheres/review-2026-12-19/GO/syntax/fix.md, Section 1; Backed Community Bank:1 is Currencies T27's, GO agreeing)
+    # GO T18, 2026-12-19, for Definition Syntax (spheres/review-2026-12-19/GO/syntax/fix.md, Section 1; Backed Community Bank:1 is Currencies T27's, GO agreeing)
     ('Commercial Bank', 'logic-pragmas.txt', 'Vocabulary: z has the lending limit of x at the number n = lending_limit(z,x,n);', 'Vocabulary: z holds the lending limit of x at the number n = lending_limit(z,x,n); x has the lending limit at the number n in z = own_lending_limit(x,z,n);'),
     ('Commercial Bank', 'logic-pragmas.txt', 'the earlier lending limit of x in z has ended: z has the lending limit of x at no number.', 'z has the lending limit of x at the number n: z holds the lending limit of x at the number n and x has the lending limit at the number n in z.\nthe earlier lending limit of x in z has ended: z holds the lending limit of x at no number and x has the lending limit at no number in z.'),
     ('Community Network', 'logic-pragmas.txt', 'x has n f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n); y has n f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n)', 'x has n and m f-denominated c-coins locked in z on k as the customer of y = customer_lock(x,y,z,k,c,f,n,m); y has n and m f-denominated c-coins locked in z on k as the provider of x = provider_lock(y,x,z,k,c,f,n,m)'),
@@ -459,7 +459,7 @@ RULES = [
      'z has c as its community = community(z,c); x has w as an arbiter of z = arbiter_of(x,w,z); z has sent its arbiter w to y = arbiter_sent(z,w,y); w serves y as an arbiter of z = serves(w,y,z); x has n'),
     ('Community Network', 'logic-pragmas.txt', "has sent its current stake to y.\nAfter x raises to w x's dispute",
      "has sent its current stake to y.\nAfter the arbiter w of z goes to y, which requires z has not sent its arbiter w to y: y has w as an arbiter of z, w serves y as an arbiter of z and z has sent its arbiter w to y.\nAfter x raises to w x's dispute"),
-    # GO T20, 2026-12-29: a majority of votes is a phrase, as that of Shareholding Corporation's shares is, in place of the count by Votes and Double, which gave no computed value to the guard (Definition Well-formed implication, W7; GO-Grassroots-Organisations docs/decisions.md, item 63)
+    # GO T20, 2026-12-29: a majority of votes is a phrase, as that of Shareholding Corporation's shares is, in place of the count by Votes and Double, which gave no computed value to the guard (Definition Syntax, W7; GO-Grassroots-Organisations docs/decisions.md, item 63)
     ('Central Bank', 'logic-pragmas.txt', ', Orga holds the votes of at least Votes persons to set the policy rate for Term at Rate, Double is Votes times 2 and Orga has fewer than Double persons in the role Committee', ' and more than half of the committee members of Orga voted to set the policy rate for Term at Rate'),
     ('Central Bank', 'logic-pragmas.txt', 'Orga holds the votes of at least Votes persons to lend Bob Sum Orga-coins due Term, Double is Votes times 2, Orga has fewer than Double persons in the role Governor', 'more than half of the governors of Orga voted to lend Bob Sum Orga-coins due Term'),
     ('Central Bank', 'logic-pragmas.txt', 'Rate, Sum, Interest, Total, Votes and Double numbers.', 'Rate, Sum, Interest and Total numbers.'),
@@ -598,12 +598,12 @@ RULES_DIG = [
     ('AI Agents', 'logic-pragmas.txt', 'Agent sign: Alf may create Item by signing it, provided Alf is an AI agent, Alf holds the attestation Proof and Alf has Alice as a guardian. Agent forward: Alf may forward Item to Bob, adding its signature to the signatures Item carries, provided Alf is an AI agent, Alf holds the attestation Proof, Alf has Alice as a guardian, Alf holds the item Item and Alf and Bob are friends.',
      'Agent sign: Warded Signing:1 Ward sign, only if Alf holds the attestation Proof. Agent forward: Warded Signing:2 Ward forward, only if Alf holds the attestation Proof. Forward to an AI agent: Warded Signing:3 Forward to a ward.'),      # GAI T18, 2026-12-19: Alice takes Forward to an AI agent, not Alf
     ('AI Agents', 'logic-pragmas.txt', 'Renaming of Guardians:', 'Renaming of Warded Signing:'),
-    # GAI T18, 2026-12-19, for Definition Well-formed implication, W7: Alice, the guardian, holds both records, and is the initiator
+    # GAI T18, 2026-12-19, for Definition Syntax W7: Alice, the guardian, holds both records, and is the initiator
     ('AI Agents', 'logic-pragmas.txt', 'AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
      "AI agents befriend: Guardians:4 Wards befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
     ('AI Agents', 'logic-pragmas.txt', 'AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof and Will holds the attestation Seal.',
      "AI agents of one guardian befriend: Guardians:4 Wards of one guardian befriend, only if Alf holds the attestation Proof, Will holds the attestation Seal, Alice holds a record of Alf's attestation Proof and Alice holds a record of Will's attestation Seal."),
-    # GSA T13, 2026-12-19, for Definition Well-formed implication, W7: Bob holds the link by Mail under Name (GNA's box: "by her email address and name if not")
+    # GSA T13, 2026-12-19, for Definition Syntax W7: Bob holds the link by Mail under Name (GNA's box: "by her email address and name if not")
     ('Directory', 'logic-pragmas.txt', "Bob may look Alice up on Dora's page, provided", "Bob may look Alice up on Dora's page by Mail under Name, provided"),
     ('Directory', 'logic-pragmas.txt', 'Bob may look Alice up with Dora by address, provided', 'Bob may look Alice up with Dora by Mail under Name by address, provided'),
     ('Directory', 'logic-pragmas.txt', 'y holds an invitation link of x from d = holds_link(y,x,d).', 'y holds an invitation link of x from d by e under m = holds_link(y,x,d,e,m).'),
@@ -649,8 +649,6 @@ RULES_DIG = [
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'provided Alice holds the one-time key Key,', 'provided Alice holds the meeting key Key,'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'x holds the one-time key k = one_time_key(x,k)', 'x holds the meeting key k = meeting_key(x,k)'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', ': x holds the one-time key k;', ': x holds the meeting key k;'),
-    # the two acts of the Logic pragmas (file 121 of the Calculus, for Udi's yes)
-    ('Anonymous Rendezvous', 'contract.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make a meeting key. Learn key: Alice may record the public key of a meeting key. Present:'),
     # the two phrases of keys are facts, which Make key and Learn key record (GSA T15, 2026-12-30): neither is computed from the terms or from the state of the person
     ('Anonymous Rendezvous', 'logic-pragmas.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make the meeting key Key, provided Alice is a person. Key is a new key pair. Learn key: Alice may record the public key of Pair, provided Alice is a person. Present:'),
     ('Anonymous Rendezvous', 'logic-pragmas.txt', 'After x presents to d the keys', 'After x makes the meeting key k, which requires x does not hold the meeting key k: x holds the meeting key k.\nAfter x records the public key of k, which requires x does not know the public key of k: x knows the public key of k.\nAfter x presents to d the keys'),
@@ -790,6 +788,8 @@ RULES_DIG = [
     ('Tennis Courts', 'logic-pragmas.txt', 'Slot of Court', 'Slot of Res'),
     ('Tennis Courts', 'logic-pragmas.txt', 'Club', 'Orga'),
     ('Tennis Courts', 'logic-pragmas.txt', '1. ■ Book: Booking:1, only if', '1. ■ Book: Booking:1 Book, only if'),     # Booking:1 has Slot passed too (Calculus T33, 2026-12-31)
+    # the two acts of the Logic pragmas (file 121 of the Calculus, for Udi's yes)
+    ('Anonymous Rendezvous', 'contract.txt', '1. ■ Meet. Present:', '1. ■ Meet. Make key: Alice may make a meeting key. Learn key: Alice may record the public key of a meeting key. Present:'),
     # file 122 of the Calculus, for Udi's yes
     ('Anonymous Matching', 'contract.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
     ('Anonymous Matching', 'logic-pragmas.txt', 'Each post carries the public key of a meeting key of its maker, and names a rendezvous server.', 'Each post carries the public key of a new meeting key of its maker, and names a rendezvous server that its maker knows.'),
@@ -1003,7 +1003,7 @@ def plan():
         for p in parents(digital[n]['contract.txt'] or ''):
             if p not in digital:
                 raise SystemExit("spheres.py: %s of the digital sphere inherits from %s, which is not of it" % (n, p))
-    for sph in (abstract, digital):      # a type has no parameter (Definition Predicates and types, "answer type"): 'an act', 'a condition' (IVMAT T3, 2026-12-29 14:47 UTC, item 3)
+    for sph in (abstract, digital):      # a type has no parameter (Definition Syntax, W6, "answer type"): 'an act', 'a condition' (IVMAT T3, 2026-12-29 14:47 UTC, item 3)
         for fs in sph.values():
             t = fs.get('logic-pragmas.txt')
             if t:
@@ -1062,44 +1062,9 @@ LOOK = {'Time': '\U0001f570\ufe0f, identity', 'Place': '\U0001f4cd, network', 'I
 IFP_NONE = {'Time', 'Place', 'Identity', 'AI Agents'}     # AI Agents: its acts are those of Digital Guardians and Digital Warded Signing (GAI T18, Udi 2026-12-21 15:18 UTC)
 #     # Identity: no act since Acquaintance has Acquaint and Introduce (Maths #42, item 3)
 IFP_RULES = {
-    'Local Overlay': [('Pointing: the persons Alice points to.', 'Pointing: the persons Alice points to.\nShare location: Alice [Share] [Stop sharing]')],     # clause 4 (GRH T5, 79b1f5a)
-    'Auction': [('Bid: Bob [Bid]', 'Bid: Bob [Bid] <bid>')],     # no condition binds the bid (GRH T5, 2026-12-29)
-        # an act renamed in a sphere (Maths #37's file 68, item 19)
-    'Agora': [('  Alice [Withdraw own]', None), ('  Alice [Offer own] [Want own] <description>', None),     # Offer and Want have the keeper too (Calculus T33, 2026-12-31)
-              ('Swap, Escrow: Alice [Swap item for coin] <issuer wanted> <amount wanted> [Swap item for bond] <issuer wanted> <maturity wanted> <amount wanted> [Swap items] <item wanted>',
-               'Swap, Escrow: Alice [Swap item for coin] <amount wanted> [Swap item for bond] <maturity wanted> <amount wanted> [Swap items] <item wanted>')],     # the same, 20:43 UTC
-    # a line begins with the title of its clause, which the sphere's contract may have anew (IVMAT T2, 2026-12-27 02:59 UTC)
-    'Encounters': [('Nearby: those nearby.', 'Encountered: those encountered.')],     # Alice has no fact of who is nearby (GSA T15, 2026-12-29 20:52 UTC)
-    'Warded Groups': [('  Wendy [Wards join] <guardian>', '  Alice [Wards join] <group>'), ('  Will: Wendy asks you to join the group.', "  Wendy: Alice asks that Will join your group.\n  Will: Alice asks you to join Wendy's group."),
-                      ('  Alice: Wendy asks that Will join the group.', None), ('  Bob: Wendy asks that your ward Will join the group.', "  Bob: Alice asks that your ward Will join Wendy's group."),     # the button is of an initiator (CSSN T24, 2026-12-29 20:53 UTC)
-                      ('  Alice [Ward withdraw] <leader> <group>', '  Alice [Ward withdraw] <group>'),     # CSSN T24, 2026-12-28 19:35 UTC
-                      ('Ward join: Bob [Ward join]', "A ward's memberships: Bob [Ward join]"), ('  Wendy: Bob asks you to join the group.', None),
-                      ('  Alice: Bob asks that your ward Wendy join the group.', '  Alice: Bob asks that your ward Wendy join the group.\n  Alice [Guardian join]')],     # CSSN T24, 2026-12-29 14:31 UTC; a ward does not guard Ward join (IVMAT T2, 06:39 UTC)
-    # its four acts; the count of none is over every denomination, so no field (GO T19, 2026-12-27 10:34 UTC)
-    'Mutual Credit': [('Leave: Bob [Leave owed nothing] <denomination> [Officer leave owed nothing] <denomination>', 'Leave: Bob [Leave] [Leave owed nothing] [Officer leave] [Officer leave owed nothing]')],
-    'Shareholding Corporation': [('Officers: Decider [Appoint] <person> <role>', 'Officers and organs: Decider [Appoint] <person> <role>')],
-    'Distrust': [('Propagate: Alice [Propagate] <person>', None)],     # record item 334
-    'Guardians': [('  Wendy [Ward end]', None), ('Enter: Alice [Enter] <name>', 'Create: Alice [Create] <name>'),     # Ward end is by judgement, with no button (GAI T18, 19:14 UTC)
-                  ('  Wendy: Alice asks to be your guardian.', None),
-                  ('  Bob [Resign] [Guardian unfriend]', '  Bob [Resign] [Guardian unfriend]\n  Decider [Allow] <act> [Disallow] <act>')],     # Allow and Disallow of Guardians:2 (GAI T18, 18:55 UTC)     # Guardians:1 is Create, which asks no one (GW T4 through Spheres T1, 18:49 UTC)
-    'Public Websites': [('  Mira: Alice asks you to hold a copy of her public pages.', None), ('  Mira [Drop]', None)],     # GW T4, 18:49 UTC: Mira consents and drops by its judgement (file 68, item 16)
-    'Constitution': [('Join: Bob [Join] <organisation> <officer> <votes>', 'Join: Bob [Join] <votes>'), ('  Proposer [Proposal of Orga for Join] <person>', '  Proposer [Proposal of Orga for Join]'), ('Leave, Expel: Decider [Expel] <person> <votes>', 'Leave, Expel: Decider [Expel] <votes>'), ('  Proposer [Proposal of Orga for Expel] <person>', '  Proposer [Proposal of Orga for Expel]'), ('  Decider [Officer expel] <person> <votes>', '  Decider [Officer expel] <votes>'), ('  Proposer [Proposal of Orga for Officer expel] <person>', '  Proposer [Proposal of Orga for Officer expel]'), ('  Proposer [Proposal of Orga for Amend] <amender> <amendment>', '  Proposer [Proposal of Orga for Amend] <amendment>')],
-    # a name that a condition binds has no field (GO T20's branch at de967a3e5, 2026-12-28 19:45 UTC; IVMAT T3, 19:48 UTC)
-    'Trading Company': [('Buy: Alice [Buy] <issuer> <denomination> <amount> <good>', 'Buy: Alice [Buy] <denomination> <amount> <good>'), ('Sell: Carol [Sell] <issuer> <denomination> <amount> <good>', 'Sell: Carol [Sell] <denomination> <amount> <good>')],
-    "Workers' Cooperative": [('Pay for work: Alice [Pay for work] <member> <issuer> <denomination> <amount> <votes>', 'Pay for work: Alice [Pay for work] <denomination> <amount> <votes>'), ('  Carol [Vote to pay] <member> <issuer> <amount>', '  Carol [Vote to pay] <amount>'),
-                             ('Distribute: Alice [Distribute] <member> <issuer> <denomination> <votes>', 'Distribute: Alice [Distribute] <denomination> <votes>'), ('  Carol [Vote to distribute] <member> <issuer>', '  Carol [Vote to distribute]')],
-    'Labelled Overlay': [('Labeled point friend: Alice [Labeled point] <label>', 'Labeled point friend: Alice [Labeled point]')],
-    'Coins': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem] <issuer wanted>', 'Redeem: Alice [Redeem]\nAsk: Alice [Ask]')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
-    'Bonds': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('Redeem: Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', 'Redeem: Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
-    'Denominated Currencies': [('Swap, Redeem, Escrow: Alice [Swap] <issuer wanted> <amount given> <type wanted> <amount wanted>', 'Swap, Redeem, Escrow: Alice [Swap] <amount given> <type wanted> <amount wanted>'), ('  Alice [Redeem] <issuer wanted>', '  Alice [Redeem]'), ('  Alice [Redeem coin against bond] <issuer wanted> <maturity wanted> [Redeem bond] <issuer wanted> [Redeem bond against bond] <issuer wanted> <maturity wanted>', '  Alice [Redeem coin against bond] <maturity wanted> [Redeem bond] [Redeem bond against bond] <maturity wanted>')],     # Alice knows the issuer wanted in each swap and redeeming (Currencies T29, 2026-12-28)
+    'Agora': [('Withdraw: Carol [Withdraw] [Withdraw wanted]', 'Withdraw: Carol [Withdraw]'), ('  Alice [Withdraw own] [Withdraw own wanted]', None), ('  Alice [Offer own] [Want own] <description>', None)],     # Offer, Want and Withdraw have the keeper too (Calculus T33, 2026-12-31)
     'Notes': [('Swap: Alice [Swap] <amount given> <issuer wanted> <type wanted> <amount wanted>', 'Swap: Alice [Swap] <amount given> <type wanted> <amount wanted>')],
-    'AppStore': [('Listing: Carol [List] [Delist] <prog> <bob>', 'Listing: Carol [List] [Delist] <prog>'), ('Install from store: Alice [Install from store] <prog> <bob>', 'Install from store: Alice [Install from store] <prog>')],     # GSA T14, the same; GSA T15, 2026-12-28 19:12 UTC
-    'Community Market': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],     # Send listing, the sender's act (GO T18, 16:11 UTC)
-    'Lodging': [('Listing: Bob [Post] <listing>', 'Listing: Bob [Post listing] <listing>\n  Bob [Send listing]')],
-    'Gigs': [('Job: Alice [Post] <job>', 'Job: Alice [Post job] <job>\n  Alice [Send job]')],
 }
-for _n, _rs in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'interface-rules-go.json'), encoding='utf-8')).items():     # the buttons of GO's contracts without a field for a name that a condition binds: GO T20's GLP branch claude/project-thread-1qhwaq at 07d348204 (2026-12-28 20:14 UTC)
-    IFP_RULES[_n] = IFP_RULES.get(_n, []) + [tuple(r) for r in _rs]
 NO_ACT = {'Identity': ['Establish'], 'Acquaintance': ['Establish']}     # Interface pragmas of an act the sphere's contract does not have: Identity has no Establish (vGLP T40, OSPM item 8)
 
 
@@ -1187,80 +1152,23 @@ def interfaces(abstract, digital, dname):
 
 
 IMP = 'implementation-pragmas.txt'
-# Implementation pragmas of the owner's text on GLP main, carried into the digital contract, with the owner's changes:
-# GSA T13's items 2 and 3 (GLP claude/project-thread-jbh2z8 0ae457c4c, docs/gsa-spheres-2026-12-20/pragmas.txt), Udi's yes 2026-12-20 17:58 UTC (Calculus record item 298)
-IMP_RULES = {
-    # Directory:2 Ask to verify and Verify (GSA T15, 2026-12-29 23:56 UTC, GSG-Grassroots-Social-Graph docs/pending-2026-12-29/directory; the condition of Verify by Maths #53, 2026-12-30 00:20 UTC)
-    'Directory': [("Listing: the directory verifies an email address by sending it a message with a link, which Alice opens.",
-                   "Listing: once Alice asks Dora to verify an email address, Dora sends it a message with a link that has the code, and Dora receives the code from the address when the link is opened."),
-                  (None, 'Given by the app: Code of Ask to verify, by new_code.'),
-                  (None, "Supply: Alice's app supplies Dora only with links that it made for Dora, and puts none of them on the clipboard."),     # Maths #54, 2026-12-31 09:58 UTC, item 4
-                  (None, 'Lookup: Dora holds Link expired once the clock of her machine is after the expiry that Link names.'),     # as Use link of Rendezvous
-                  (None, 'Kept by the phone: d has received the code c from e.')],
-    'Rendezvous': [('Use link: an environment predicate, expired(Dave, Link), the links whose expiry has passed, which Dave keeps current.',
-                    "Use link: Dave holds Link expired once the clock of his machine is after the expiry that Link names."),
-                   ("Use link, Reconnection: the address of a person is the one at which the server's networking layer observes them, read by peer_address/2; a person given an address punches towards it by punch_udp/1, and the smaller key initiates.  A permission of Bob's is the term permission(Bob, Alice, Dave, DaveAddress, Serial) that he signs by sign/3, the serial a whole number he uses once, so that a permission he gives again differs from one he withdrew; Bob gives a permission for each rendezvous server he uses, and Alice presents each permission of Bob's she holds.",
-                    "Use link, Reconnection: the address of a party is the one at which the server's networking layer observes them, read by peer_address/2; a party given an address punches towards it by punch_udp/1, and the smaller key initiates.  A permission of Bob's is the term permission(Bob, Alice, Dave, DaveAddress, Serial) that he signs by sign/3, the serial a whole number he uses once, so that a permission he gives again differs from one he withdrew; Bob gives a permission for each rendezvous server he uses, and Alice presents each permission of Bob's she holds."),
-                   (None, "Kept by the phone: d holds n expired."),     # a service has no current time: its machine finds that a link has expired (Calculus T33, 2026-12-31)
-                   # Appendix B of the IVMAT paper, "Requests", item 2 (GSA T15, 2026-12-29, answering vGLP T42 of 22:35 UTC): the app gives the link, the permission and the request
-                   (None, "Given by the app: Link of Sign link, by new_link."),
-                   (None, "Given by the app: Perm of Permit, by new_permission."),
-                   (None, "Given by the app: Req of Reach, a new serial."),
-                   (None, "Reconnection: permission_of(Alice, Perm, Bob, Dave), permission_of(Dave, Perm, Bob, Dave) and recipient(Alice, Perm) read the term Perm: it is permission(Bob, Alice, Dave, DaveAddress, Serial), and its signature is Bob's."),     # GSA T14, 2026-12-27 20:27 UTC, item 2
-                   ("Invite by link: Alice's app makes the link with its serial and its expiry, and signs and registers it at one tap of Alice's.",
-                    "Invite by link: Alice's app makes the link with its serial and its expiry, and signs it.\nInvite by link: serial(Dave, Link, Serial) reads the serial of the signed term Link; Dave keeps serial_reserved(Dave, Serial, Alice) for each link he registers, and keeps it after the link is spent or expires.")],     # GSA T13, audit 301
-    # `x is nearby y' is no phrase of Encounters since Place: `nearby each other at p' is of the places of the two (Udi, 2026-12-29 20:19 UTC; vGLP T42, 20:41 UTC, item 6)
-    'Digital Encounters': [("Encounter: Alice stands on [Open place] until [Close place]; the two phones exchange keys (GNA, open trust).",
-                            "Encounter: Alice stands on [Open place] until [Close place].\nEncounter: the two phones exchange keys (GNA, open trust)."),     # a standing act has a line of its own (IVMAT, Appendix B; vGLP T42, 22:36 UTC)
-                           ("Nearby: an environment predicate, nearby(Alice, Bob), the persons the networking layer reports nearby, which Alice's app keeps current.", None),
-                           ("Found by the phone: x is nearby y.", None),
-                           (None, "Encounter: each person's app consents for her while her place is open, by her standing request made at Open place."),
-                           (None, 'Encounter: let Alice and Bob have declared their places open, and let their phones reach each other by Bluetooth or the local network.  Each phone tells the other the place of its person, and whether a contract of that person names one of the two places.  If no contract of Bob names the place where he is or the place where Alice is, his phone takes the place where Alice is.  If this holds of both, the one with the smaller key stays.  Two parties at two places are not nearby, though their phones reach each other.'),
-                           (None, "Encounter: Alice's phone takes the place of another such person only while it reaches the phone of each such person at that place."),
-                           (None, "Encounter: if Alice's phone reaches several such persons with smaller keys, it takes the places of those she has not met, one after the other, and stays at each until the two have met or their phones no longer reach each other.  It then stays where it is."),
-                           (None, 'Encounter: let Alice have met each such person with a smaller key that her phone reaches, and each such person at her place that it reaches.  If a person with a larger key whom she has not met cannot take her place, since their phone does not reach another person there, her phone makes a new place at her position.')],
-    # how a phone finds a place, and how persons meet in turn: vGLP T42, 2026-12-29 21:02, 21:05 and 21:52 UTC, with GSA T15 (21:54 UTC), GRH T5 and GO T20
-    # the facts that the phone finds (IVMAT, Appendix B, Answers that the app gives, item 2; vGLP T42, 2026-12-29 22:36 UTC)
-    # Alice writes the text of a page, and her app signs it (IVMAT, Appendix B, Buttons, item 2; GW T7, GLP ab42d288e)
-    'Digital Websites': [('Open: an environment predicate, first_homepage(Alice, Page): Page is the public page with the text "Alice\'s homepage", with Alice\'s name, which Alice\'s app writes and she signs.', 'Open: a computable predicate, first_homepage(Alice, Page): Page is the public page with the text "Alice\'s homepage", with Alice named by her key, which the app shows by her name; Alice\'s app writes it and she signs it.  Its algorithm is first_homepage of programs/vglp/cva/algorithms/websites.glp.'),
-                         ('Pages: an environment predicate, empty_path(Alice, Path): Path is the empty path.', 'Pages: a computable predicate, empty_path(Alice, Path): Path is the empty path.  Its algorithm is empty_path of the same file.'),
-                         (None, 'Given by the app: Page of Publish, by signed_page from <page>.'),
-                         (None, 'Given by the app: Page of Supersede, by new_version from <page>.'),
-                         (None, 'Given by the app: Page of Supersede homepage, by new_homepage from <page>.')],
-    'Digital Homepages': [],     # the owner's lines as they are
-    'Digital Organisation Homepages': [],
-    'Digital Time': [(None, 'Kept by the phone: x has the current time t.')],
-    'Digital Local Overlay': [(None, 'Send location: Alice stands on [Share] until [Stop sharing].')],     # clause 4 (GRH T5, 79b1f5a)
-    # GM T5, 2026-12-30: the app makes the meeting key and the post (IVMAT, branch revision at c424c48, Appendix B, "Buttons", item 2); the lines and their check: GM-Grassroots-Matching docs/pending-2026-12-30/app-lines/lines.md
-    'Anonymous Matching': [(None, 'Given by the app: Key of Post, a new key pair.')],
-    'Dating': [(None, 'Given by the app: Post of Post, by new_profile from <rendezvous server> <who you are> <whom you seek>.')],
-    'Jobs': [(None, 'Given by the app: Post of Post, by new_job_post from <rendezvous server> <vacancy or candidacy> <the work> <the person>.')],
-    'Help': [(None, 'Given by the app: Post of Post, by new_help_post from <rendezvous server> <service or need> <the work>.')],
-    'Lending': [(None, 'Given by the app: Post of Post, by new_lending_post from <rendezvous server> <loan, gift or wish> <the thing>.')],
-    'Lost and Found': [(None, 'Given by the app: Post of Post, by new_loss_post from <rendezvous server> <loss or find> <the thing>.')],
-    'Carpool': [(None, 'Given by the app: Post of Post, by new_commute from <rendezvous server> <route> <times> <drive, ride or either>.')],
-    'Home Exchange': [(None, 'Given by the app: Post of Post, by new_home from <rendezvous server> <your home> <when it is free> <where you seek one> <when you seek one>.')],
-    'Partners': [(None, 'Given by the app: Post of Post, by new_plan from <rendezvous server> <activity> <place> <time> <who you are> <whom you seek>.')],
-    # an organisation has no current time: its machine finds that a slot has passed, as Expire of Rendezvous:3 (vGLP T43, 2026-12-31 08:37 UTC; Calculus T33)
-    'Digital Booking': [(None, 'Book: Orga holds Slot of Res passed once the clock of its machine is after the end of Slot.'),
-                        (None, 'Book: a booking is outstanding while Orga does not hold its slot passed.'),
-                        (None, 'Kept by the phone: z holds s of r passed.')],
-    'Tennis Courts': [(None, 'Given by the app: Post of Post, by new_tennis_plan from <rendezvous server> <club> <slot> <who you are> <whom you seek>.')],
-    'Rehearsal Rooms': [(None, 'Given by the app: Post of Post, by new_music_plan from <rendezvous server> <studio> <slot> <who you are> <whom you seek>.')],
-    'Promoted Community Market': [(None, 'Given by the app: Post of Post offer, by new_offer from <rendezvous server> <good> <words to find it by> <delivery> <price> <deposit> <fee> <cancellation>.'),
-                                  (None, 'Given by the app: Post of Post request, by new_request from <rendezvous server> <good> <price>.'),
-                                  (None, 'Given by the app: Key of Post offer, a new key pair.'),
-                                  (None, 'Given by the app: Key of Post request, a new key pair.')],
-    # fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
-    # whoever sets up the machine of a service gives it, as the app of a rider is given (Maths #54, 2026-12-30 16:59 UTC)
-    'Services': [(None, 'Given by the developer: x is a service.')],
-    'Provenance Groups': [(None, 'Given by the developer: x is an AI agent.')],
-    'Digital Auction': [(None, 'Given by the developer: x is a rider.'), (None, 'Given by the developer: x is a driver.')],
-    'Digital Place': [(None, 'Kept by the phone: x is at the place p since t.'),
-                      (None, 'Where a party is: a place has a position and a size.  Alice is at a place when her phone is within it.  Her phone takes first a place that a contract of hers names, as a pickup point, and makes a new place at her position if there is none.'),
-                      (None, 'Where a party is: if two places that contracts of hers name have her position, and Alice requests an act that needs one of them, her phone takes that one.'),
-                      (None, 'Where a party is: when Alice names a place in an act, and its position is within a place that a contract of hers names, her phone offers that place.')],
-}
+# The Implementation pragmas of a digital contract are those of its owner's text (GW T7, 2026-12-30 06:57 UTC), and these lines,
+# fixed when the app is made (IVMAT, Appendix B; GRH T5, 2026-12-30 03:42 UTC): the app of a driver and the app of a rider are two
+# and whoever sets up the machine of a service gives that it is one (Maths #54, 2026-12-30 16:59 UTC)
+# A pair is a line of the owner's and the line in its place (Calculus T33, 2026-12-31): a service and an organisation have no current time, so their
+# machines find that a link has expired or that a slot has passed (Expire of Rendezvous:3, Expire supplied of Directory:3, Slot passed of Booking:1)
+IMP_ADDED = {'Directory': ["Supply: Alice's app supplies Dora only with links that it made for Dora, and puts none of them on the clipboard.",
+                           'Lookup: Dora holds Link expired once the clock of her machine is after the expiry that Link names.'],
+             'Rendezvous': [('Use link: Dave holds Link expired if his current time is after the expiry that Link names.', 'Use link: Dave holds Link expired once the clock of his machine is after the expiry that Link names.'),
+                            ("Use link, Reconnection: the address of a person is the one at which the server's networking layer observes them, read by peer_address/2; a person given an address punches towards it by punch_udp/1, and the smaller key initiates.  A permission of Bob's is the term permission(Bob, Alice, Dave, DaveAddress, Serial) that he signs by sign/3, the serial a whole number he uses once, so that a permission he gives again differs from one he withdrew; Bob gives a permission for each rendezvous server he uses, and Alice presents each permission of Bob's she holds.",
+                             "Use link, Reconnection: the address of a party is the one at which the server's networking layer observes them, read by peer_address/2; a party given an address punches towards it by punch_udp/1, and the smaller key initiates.  A permission of Bob's is the term permission(Bob, Alice, Dave, DaveAddress, Serial) that he signs by sign/3, the serial a whole number he uses once, so that a permission he gives again differs from one he withdrew; Bob gives a permission for each rendezvous server he uses, and Alice presents each permission of Bob's she holds."),
+                            'Kept by the phone: d holds n expired.'],
+             'Digital Booking': ['Book: Orga holds Slot of Res passed once the clock of its machine is after the end of Slot.',
+                                 'Book: a booking is outstanding while Orga does not hold its slot passed.',
+                                 'Kept by the phone: z holds s of r passed.'],
+             'Services': ['Given by the developer: x is a service.'],
+             'Provenance Groups': ['Given by the developer: x is an AI agent.'],
+             'Digital Auction': ['Given by the developer: x is a rider.', 'Given by the developer: x is a driver.']}
 
 
 def implementation_of(text):
@@ -1281,23 +1189,19 @@ def implementations(digital):
     if not owners.GLP:
         raise SystemExit("spheres.py: no clone of GLP for the owners' Interface pragmas: set GLP_DIR")
     files = owners.owner_files(REF)
-    for n, rules in IMP_RULES.items():
+    for n, fs in digital.items():
         x = n[len('Digital '):] if n.startswith('Digital ') else n
         f = files.get(NM.file_of(x)) or files.get(NM.glp_name(x)) or files.get(x)
-        if not f and any(old for old, _ in rules):      # a contract new in the spheres, as Place, has no owner's text on main yet
-            raise SystemExit("spheres.py: no text of %s on GLP main for its Implementation pragmas" % n)
         ls = implementation_of(f[2]) if f else []
-        for old, new in rules:
-            if old is None:
-                if new not in ls:      # the owner's text on main may have it already
-                    ls.append(new)
-            elif old not in ls:
-                raise SystemExit("spheres.py: the Implementation rule of %s does not apply: %r" % (n, old[:60]))
-            elif new is None:
-                ls.remove(old)
-            else:
-                ls[ls.index(old)] = new
-        digital[n][IMP] = '\n'.join([n, 'Implementation pragmas.'] + ls) + '\n'
+        for l in IMP_ADDED.get(n, []):
+            if isinstance(l, tuple):
+                if ls.count(l[0]) != 1:
+                    raise SystemExit("spheres.py: the line of %s does not apply once: %r" % (n, l[0]))
+                ls[ls.index(l[0])] = l[1]
+            elif l not in ls:
+                ls.append(l)
+        if ls:
+            fs[IMP] = '\n'.join([n, 'Implementation pragmas.'] + ls) + '\n'
 
 
 def spheres_txt(how):

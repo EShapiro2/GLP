@@ -1,0 +1,8 @@
+majority_pay(bob, iris, 7, orga, [rel(has_participant,[[a],[b],[bob]]), rel(vote_pay,[[a,bob,iris,7],[b,bob,iris,7]])], R1). %% yes
+majority_pay(bob, iris, 7, orga, [rel(has_participant,[[a],[b],[bob]]), rel(vote_pay,[[a,bob,iris,7],[b,bob,iris,8]])], R2). %% no
+majority_distribute(bob, iris, orga, [rel(has_participant,[[a],[bob]]), rel(vote_distribute,[[a,bob,iris],[bob,bob,iris]])], R3). %% yes
+majority_distribute(bob, iris, orga, [rel(has_participant,[[a],[bob]]), rel(vote_distribute,[[a,bob,iris]])], R4). %% no
+least_share(bob, orga, [rel(has_participant,[[a],[bob]]), rel(distributed,[[a,2],[bob,2]])], R5). %% yes
+least_share(bob, orga, [rel(has_participant,[[a],[bob]]), rel(distributed,[[a,1],[bob,2]])], R6). %% no
+least_share(bob, orga, [rel(has_participant,[[a],[bob]]), rel(distributed,[[bob,1]])], R7). %% no
+least_share(bob, orga, [rel(has_participant,[[a],[bob]]), rel(distributed,[[a,1],[c,0]])], R8). %% yes

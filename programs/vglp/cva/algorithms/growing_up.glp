@@ -1,0 +1,9 @@
+%% The algorithm of the computable phrase of Growing Up (CSSN; Childhood, "Growing Up", clause 1; IVMAT, Appendix B, "Types and algorithms").  The form is in ../compiler/README.md.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+imported procedure atoms#firsts(Rows?, Values?, Values).
+imported procedure atoms#each_among(Values?, Values?, YesNo).
+
+%% "z sees that every guardian of z other than x agreed to the freedom f of z".
+exported procedure all_agreed_freedom(Value?, Value?, Agent?, Store?, YesNo).
+all_agreed_freedom(X, F, _, St, B?) :- ground(St?) |
+    atoms # rows(has_guardian, St?, Gs), atoms # firsts(Gs?, [], Ys), atoms # rows(agreed_freedom, St?, As), atoms # firsts(As?, [F?], Xs), atoms # each_among(Ys?, [X?|Xs?], B).

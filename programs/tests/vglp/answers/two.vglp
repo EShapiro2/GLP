@@ -1,0 +1,4 @@
+%% A volitional procedure of the same name as that of one.vglp, with another answer type and no input.
+exported procedure (Colour)*ask(Integer).
+(red)*ask(1).
+(shade(N))*ask(N?).

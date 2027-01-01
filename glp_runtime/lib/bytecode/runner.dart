@@ -124,7 +124,8 @@ class CallEnv {
 }
 
 /// A register file indexed from 0, growing as it is written: the argument
-/// registers a body goal is built in ([RunnerContext.argSlots]).  Reading a
+/// registers a body goal is built in ([RunnerContext.argSlots]).  It doubles
+/// when it grows, so N registers written in order take time N.  Reading a
 /// register never written gives null.  [clear] empties the registers written
 /// since the last clear and nothing more.
 class RegisterFile {
@@ -135,7 +136,7 @@ class RegisterFile {
 
   void operator []=(int i, Term? v) {
     if (i >= _r.length) {
-      _r.length = i + 8;
+      _r.length = 2 * i + 8;
     }
     _r[i] = v;
     if (i >= _hi) _hi = i + 1;
@@ -155,7 +156,8 @@ class RegisterFile {
 /// The clause's variable registers by index ([RunnerContext.clauseVars]):
 /// codegen's clause variables and temp registers from 0 upwards, and the
 /// structure sentinels -1 and -2 and the anonymous variables from -3 down
-/// ([RunnerContext.freshVoidVar]) below.  Two arrays, one each way; a
+/// ([RunnerContext.freshVoidVar]) below.  Two arrays, one each way, each
+/// doubling when it grows; a
 /// register never written, or removed, reads null.
 class ClauseVars {
   List<Object?> _pos = List<Object?>.filled(16, null, growable: true);
@@ -171,12 +173,12 @@ class ClauseVars {
 
   void operator []=(int i, Object? v) {
     if (i >= 0) {
-      if (i >= _pos.length) _pos.length = i + 16;
+      if (i >= _pos.length) _pos.length = 2 * i + 16;
       _pos[i] = v;
       if (i >= _hiPos) _hiPos = i + 1;
     } else {
       final j = -1 - i;
-      if (j >= _neg.length) _neg.length = j + 8;
+      if (j >= _neg.length) _neg.length = 2 * j + 8;
       _neg[j] = v;
       if (j >= _hiNeg) _hiNeg = j + 1;
     }
@@ -887,6 +889,11 @@ class _TermVariables {
 /// null otherwise.
 void Function(int structures)? groundTestObserver;
 
+/// Called, where set, with the number of structures each search of a goal for
+/// the readers it holds examined ([_readersOfGoal]).  For tests of the ground
+/// mark; null otherwise.
+void Function(int structures)? goalSearchObserver;
+
 /// A structure being walked by [_termVariables]: [args], its arguments, the
 /// next to examine at [next]; [struct], the structure to mark, null for a
 /// tentative structure, which is never marked; [ground], whether every
@@ -1339,9 +1346,24 @@ Set<Object> _readersOfGoal(RunnerContext cx, Set<Object> variables) {
       // were: a goal waiting on a ground guard over a term in the making
       // searched the whole of its arguments at each try, and the checker of
       // speech-act schemas ran past an hour on a contract of 550 schemas.
-      if (!t.groundMark && seenStructs.add(t)) pending.addAll(t.args);
+      // Of a structure a ground test suspended on, only what its kept readers
+      // ([StructTerm.groundWait]) are assigned holds a variable, so they are
+      // searched in place of its arguments.  Until 2026-12-30 its arguments
+      // were: a goal waiting until a list that grows is ground searched the
+      // whole list at each new element, the reader it waits on at the list's
+      // end (IVMAT T3, 2026-12-30 05:09 UTC).
+      if (!seenStructs.add(t) || t.groundMark) continue;
+      final wait = t.groundWait;
+      if (wait == null) {
+        pending.addAll(t.args);
+      } else {
+        for (final r in wait.readers) {
+          pending.add(VarRef(r));
+        }
+      }
     }
   }
+  goalSearchObserver?.call(seenStructs.length);
   return found;
 }
 
@@ -1951,8 +1973,10 @@ GuardResult _evaluateGuard(String predicateName, List<Object?> args, RunnerConte
       if (duration == null) return blockedOrFail();
       if (duration <= 0) return GuardResult.success;
       // A wait that has begun keeps the time it ends at, on the machine's
-      // clock; the time given here is used only where it begins.
-      return _waitOnTimer(cx, cx.rt.machineNow + duration.toInt());
+      // clock; the time given here is used only where it begins.  The clock
+      // reads whole milliseconds, so it reads [duration] more than now when
+      // it reads the next whole one: wait(0.5) waits for one.
+      return _waitOnTimer(cx, cx.rt.machineNow + duration.ceil());
 
     case 'wait_until':
       // wait_until(Timestamp) - Suspend until absolute time has passed
@@ -3155,40 +3179,7 @@ mixin OpExecutors {
       return StepOutcome.nextClause; // unexpected clauseVar type
     }
 
-    // Regular argument handling
-    if (arg == null) return StepOutcome.advance;
-    if (arg is VarRef && cx.rt.heap.isValue(arg.addr)) {
-      final value = cx.rt.heap.getValue(arg.addr);
-      return (value is ConstTerm && value.value == nil)
-          ? StepOutcome.advance
-          : StepOutcome.nextClause;
-    }
-    if (arg is VarRef && cx.rt.heap.isWriter(arg.addr)) {
-      if (cx.rt.heap.isFullyBound(arg.addr)) {
-        final value = cx.rt.heap.getValue(arg.addr);
-        if (value is ConstTerm && value.value != nil) {
-          return StepOutcome.nextClause;
-        } else if (value is StructTerm) {
-          return StepOutcome.nextClause;
-        }
-      } else {
-        cx.sigmaHat[arg.addr] = ConstTerm(nil);
-      }
-    } else if (arg is VarRef && cx.rt.heap.isReader(arg.addr)) {
-      final bound = cx.rt.heap.isReaderBound(arg.addr);
-      final value = bound ? cx.rt.heap.getReaderValue(arg.addr) : null;
-      if (!bound) {
-        cx.Si.add(_finalUnboundVar(cx, arg.addr));
-        return StepOutcome.advance;
-      } else {
-        if (value is ConstTerm && value.value == nil) {
-          // match
-        } else {
-          return StepOutcome.nextClause;
-        }
-      }
-    }
-    return StepOutcome.advance;
+    return execHeadConstant(cx, nil, argSlot);
   }
 
   /// `head_variable` (read/write): in WRITE mode place the clause var (new
@@ -3297,11 +3288,19 @@ mixin OpExecutors {
 
   /// `head_constant` (match arg against a constant). Writer: bind tentatively
   /// in σ̂w if unbound (else compare deref); reader: suspend (Si) if unbound,
-  /// else compare; mismatch → next clause.
+  /// else compare; mismatch → next clause.  A value that is no constant, a
+  /// structure, a module or a mutual reference, matches no constant (until
+  /// 2026-12-31 a module and a mutual reference matched every one).
   StepOutcome execHeadConstant(RunnerContext cx, Object? opValue, int argSlot) {
     final arg = _getArg(cx, argSlot);
     if (arg == null) return StepOutcome.advance;
 
+    if (arg is VarRef && cx.rt.heap.isValue(arg.addr)) {
+      final value = cx.rt.heap.getValue(arg.addr);
+      return value is ConstTerm && value.value == opValue
+          ? StepOutcome.advance
+          : StepOutcome.nextClause;
+    }
     if (arg is VarRef && cx.rt.heap.isWriter(arg.addr)) {
       if (cx.rt.heap.isFullyBound(arg.addr)) {
         final value =
@@ -3314,9 +3313,7 @@ mixin OpExecutors {
           } else {
             cx.sigmaHat[arg.addr] = ConstTerm(opValue);
           }
-        } else if (value is ConstTerm && value.value != opValue) {
-          return StepOutcome.nextClause;
-        } else if (value is StructTerm) {
+        } else if (value is! ConstTerm || value.value != opValue) {
           return StepOutcome.nextClause;
         }
       } else {
@@ -3328,10 +3325,7 @@ mixin OpExecutors {
         cx.Si.add(_finalUnboundVar(cx, arg.addr));
         return StepOutcome.advance;
       } else if (deref is Term) {
-        final value = deref;
-        if (value is ConstTerm && value.value != opValue) {
-          return StepOutcome.nextClause;
-        } else if (value is StructTerm) {
+        if (deref is! ConstTerm || deref.value != opValue) {
           return StepOutcome.nextClause;
         }
       }

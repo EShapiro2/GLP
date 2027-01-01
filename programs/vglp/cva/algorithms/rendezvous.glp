@@ -1,0 +1,65 @@
+%% The algorithms of the computable phrases of the contract Rendezvous (GNA), and its values "Given by the app".  The form is in ../compiler/README.md, "The algorithms of the computable phrases".
+%% The two terms are of GNA, Section 6.  A link is invitation(I, Rv, RvAddr, Serial, Expiry): the inviter's key, the key and the address of a rendezvous server, a whole number used once, and an expiry in milliseconds, the unit of now/1; the inviter signs it.  A permission is permission(B, A, Rv, RvAddr, Serial): the key of its giver, the key of the person it names, the key and the address of a rendezvous server, and a whole number used once; its giver signs it.
+imported procedure atoms#rows(Constant?, Store?, Rows).
+
+%% Kept by the phone: d holds n expired.  The machine of d finds it of each link that d has registered for a person, once its clock is after the expiry of the link.  T is the time of the clock in milliseconds, and the last argument is the first time after it at which another link will have expired.
+exported procedure finds_expired(Agent?, Store?, Integer?, Rows, Bound).
+finds_expired(_, St, T, Ns?, U?) :- ground(St?) | atoms # rows(registered, St?, Rs), atoms # rows(expired, St?, Xs), links_expired(Rs?, Xs?, T?, Ns, U).
+%% The links that rows begin with, each once, that are expired at the time T and are not among those that are found, Xs, and the first time after T at which another will be.
+exported procedure links_expired(Rows?, Rows?, Integer?, Rows, Bound).
+links_expired([], _, _, [], unbound).
+links_expired([[N|_]|Rs], Xs, T, Ns?, U?) :- ground(N?), ground(Xs?) | among_rows([N?], Xs?, A), link_left(A?, N?, Rs?, Xs?, T?, Ns, U).
+links_expired([_|Rs], Xs, T, Ns?, U?) :- otherwise | links_expired(Rs?, Xs?, T?, Ns, U).
+procedure link_left(YesNo?, Value?, Rows?, Rows?, Integer?, Rows, Bound).
+link_left(yes, _, Rs, Xs, T, Ns?, U?) :- links_expired(Rs?, Xs?, T?, Ns, U).
+link_left(no, N, Rs, Xs, T, Ns?, U?) :- ground(N?) | signature(N?, G), expiry_in(G?, E), link_due(E?, N?, Rs?, Xs?, T?, Ns, U).
+%% The expiry that the link names.  A term that no inviter signed has none.
+procedure expiry_in(Signature?, Bound).
+expiry_in(signed(K, _, invitation(I, _, _, _, E)), bound(E?)) :- K? =?= I?, integer(E?) | true.
+expiry_in(_, unbound) :- otherwise | true.
+procedure link_due(Bound?, Value?, Rows?, Rows?, Integer?, Rows, Bound).
+link_due(bound(E), N, Rs, Xs, T, [[N?]|Ns?], U?) :- integer(E?), integer(T?), T? > E?, ground(N?) | links_expired(Rs?, [[N?]|Xs?], T?, Ns, U).
+link_due(bound(E), _, Rs, Xs, T, Ns?, U?) :- integer(E?), integer(T?), T? =< E? | U1 := E? + 1, links_expired(Rs?, Xs?, T?, Ns, U2), sooner(U1?, U2?, U).
+link_due(_, _, Rs, Xs, T, Ns?, U?) :- otherwise | links_expired(Rs?, Xs?, T?, Ns, U).
+procedure sooner(Integer?, Bound?, Bound).
+sooner(A, bound(B), bound(B?)) :- integer(A?), integer(B?), B? < A? | true.
+sooner(A, _, bound(A?)) :- otherwise | true.
+procedure among_rows(Values?, Rows?, YesNo).
+among_rows(_, [], no).
+among_rows(V, [U|_], yes) :- V? =?= U? | true.
+among_rows(V, [_|Us], B?) :- otherwise | among_rows(V?, Us?, B).
+
+%% d reads s as the serial of n.
+exported procedure serial(Value?, Bound).
+serial(N, S?) :- signature(N?, G), serial_in(G?, S).
+procedure serial_in(Signature?, Bound).
+serial_in(signed(K, _, invitation(I, _, _, S, _)), bound(S?)) :- K? =?= I?, integer(S?) | true.
+serial_in(_, unbound) :- otherwise | true.
+
+%% z reads n as a permission of y at d.
+exported procedure permission_of(Value?, Value?, Value?, YesNo).
+permission_of(N, Y, D, B?) :- signature(N?, G), permission_in(G?, Y?, D?, B).
+procedure permission_in(Signature?, Value?, Value?, YesNo).
+permission_in(signed(K, _, permission(B, _, D1, _, _)), Y, D, yes) :- K? =?= B?, B? =?= Y?, D1? =?= D? | true.
+permission_in(_, _, _, no) :- otherwise | true.
+
+%% x is the recipient of n.
+exported procedure recipient(Value?, Agent?, Store?, YesNo).
+recipient(N, X, _, B?) :- signature(N?, G), recipient_in(G?, X?, B).
+procedure recipient_in(Signature?, Agent?, YesNo).
+recipient_in(signed(K, _, permission(B, A, _, _, _)), X, yes) :- K? =?= B?, A? =?= X? | true.
+recipient_in(_, _, no) :- otherwise | true.
+
+%% Given by the app: Link of Sign link, by new_link.  Alice signs a link that names Dave, with a new serial, and it expires an hour after it is made.  The address of Dave is the one at which her networking layer observes him; if it observes none there is no link.
+exported procedure new_link(Agent?, Value?, Value?, Integer?, Bound).
+new_link(X, D, S, M, V?) :- string(D?) | peer_address(D?, A), link_at(A?, X?, D?, S?, M?, V).
+exported procedure link_at(PeerAddress?, Agent?, Value?, Value?, Integer?, Bound).
+link_at(address(A), X, D, S, M, bound(L?)) :- string(X?), string(D?), integer(S?), integer(M?) | E := (M? + 60) * 60000, sign(invitation(X?, D?, A?, S?, E?), X?, L).
+link_at(_, _, _, _, _, unbound) :- otherwise | true.
+
+%% Given by the app: Perm of Permit, by new_permission.  Bob signs a permission that names Alice and Dave, with a new serial.
+exported procedure new_permission(Agent?, Value?, Value?, Value?, Integer?, Bound).
+new_permission(X, Y, D, S, _, V?) :- string(D?) | peer_address(D?, A), permission_at(A?, X?, Y?, D?, S?, V).
+exported procedure permission_at(PeerAddress?, Agent?, Value?, Value?, Value?, Bound).
+permission_at(address(A), X, Y, D, S, bound(P?)) :- string(X?), string(Y?), string(D?), integer(S?) | sign(permission(X?, Y?, D?, A?, S?), X?, P).
+permission_at(_, _, _, _, _, unbound) :- otherwise | true.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The phone's signs at the top are dark, since the bar under them is light. -->
+    <style name="Browser" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#F1ECFB</item>
+        <!-- The App stays "visible" under the Browser.  Android freezes an app that is
+             not visible after ten seconds, and then it answers for no page. -->
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

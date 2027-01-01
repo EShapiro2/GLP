@@ -1,38 +1,39 @@
 % Public Websites --- the contract, the one copy, its owner's (claude.md, "Sessions").
 % Owner: GW, Grassroots and the Web (Udi, 2026-12-07 12:24 UTC: "yes" to the coordinator's proposal that GW own Websites and Public Websites); GSA until then (Udi, 2026-12-05 17:23 UTC, to GSA #4: "yes" to "Shall GSA own Public Websites, as it owns Websites?").  GW's paper, in the repo EShapiro2/GPW-Grassroots-Personal-Websites, is to print it in its box.
 % Paper: GW, Grassroots and the Web, in preparation (repo EShapiro2/GPW-Grassroots-Personal-Websites)
-% Inherits from: Websites (Websites.txt beside this file) and Services, GNA's (programs/examples/rendezvous/Services.txt).
+% Inherits from: Digital Websites, the digital form of Websites (Websites.txt beside this file; calculus/digital/Digital-Websites), and Services, GNA's (programs/examples/rendezvous/Services.txt).
+% Sphere: digital.
 % Defines: mirroring server and web address, in the box after the first line.
-% Last changed: first written 2026-12-05, the text Udi approved (Udi, 2026-12-05 17:21 UTC, to GSA #4: "yes" to "Do you approve the contract?"; GSA docs/design-decisions.md, "GSA #4, the Cowork session, 2026-12-05", item 8); Logic pragmas by the Calculus; Interface pragmas by GSA T11.  2026-12-28, GW T7: Adopt, Push and Abandon require that Alice knows Mira (W7 of the Calculus, its record item 331), and their buttons have no field for Mira, whom that condition binds.  2026-12-29, GW T7, the pragmas only: Alice has the web address and the copy that Mira holds for her, so that she knows what Push replaces and what Abandon ends; the copy is her public pages, which her app supplies; she has one web address with Mira, as the definition says.
+% Last changed: first written 2026-12-05, the text Udi approved (Udi, 2026-12-05 17:21 UTC, to GSA #4: "yes" to "Do you approve the contract?"; GSA docs/design-decisions.md, "GSA #4, the Cowork session, 2026-12-05", item 8); Logic pragmas by the Calculus; Interface pragmas by GSA T11.  2026-12-28, GW T7: Adopt, Push and Abandon require that Alice knows Mira (W7 of the Calculus, its record item 331), and their buttons have no field for Mira, whom that condition binds.  2026-12-29, GW T7, the pragmas only: Alice has the web address and the copy that Mira holds for her, so that she knows what Push replaces and what Abandon ends; the copy is her public pages, which her app supplies; she has one web address with Mira, as the definition says.  The same day: the text is that of the spheres, GLP branch spheres at 21359fb16, calculus/digital/Public-Websites; clause 2, by which Mira consents and ends the adoption by its judgement, is item 16 of the Calculus's docs/marked-changes-68-2026-12-19.md, which Udi approved (2026-12-19 15:30 UTC, "ok, apply all changes", to "Q: Do you approve the 21 items of marked-changes-68 and the 12 items of marked-changes-67?"; its record item 283).  2026-12-30, GW T8, the pragmas only: Push requires that Alice has not sent Mira the copy, since by the clause she sends her public pages "after she changed them".  The same day: Open mirror requires that Mira is a service, as the clause has it and as the sphere has it since 8bc4e47c1 of calculus-new-cascade (Calculus T33).  The same day: in Drop the guardian of Mira is a party, Dave, since the clause names no guardian, and by Digital Guardians a guardian may be a ward; the pragmas only.
 % Schemas: Public-Websites.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Public Websites
-Public Websites inherits from Websites and Services (GNA, GLP Networking API and Services, in preparation).
+Public Websites inherits from Digital Websites and Services (GNA, GLP Networking API and Services, in preparation).
 A *mirroring server* is a service that holds a copy of the public pages of each person who adopted it, which anyone may read on the web at the *web address* of that person with it.
 Alice and Carol are persons, Mira a service.
 1. ■ Open mirror: Carol may make her service Mira a mirroring server.
-2. ■ Mirroring. Adopt: Alice, who has opened her website, may adopt Mira, with the consent of Mira, under a web address that is free with Mira; Mira then holds a copy of her public pages. Push: Alice may send Mira her public pages after she changed them; Mira then holds them. Abandon: Either Alice or Mira may end the adoption; Mira then holds no copy of her pages, and the web address is free.
+2. ■ Mirroring. Adopt: Alice, who has opened her website and knows Mira, may adopt Mira, with the consent of Mira, under a web address that is free with Mira. Mira consents by its judgement, when allowed (Digital Guardians:2 Allow); Mira then holds a copy of her public pages. Push: Alice may send Mira her public pages after she changed them; Mira then holds them. Abandon: Alice may end the adoption, and so may Mira, when allowed, by its judgement; Mira then holds no copy of her pages, and the web address is free.
 Logic pragmas
-Public Websites unites Websites and Services, and extends the union.
+Public Websites inherits from Digital Websites and Services (GNA, GLP Networking API and Services, in preparation).
 A *mirroring server* is a service that holds a copy of the public pages of each person who adopted it, which anyone may read on the web at the *web address* of that person with it.
-Alice and Carol are persons, Mira a service, Addr a web address, Pages and Earlier copies.
-1. ■ Open mirror: Carol may make Mira a mirroring server, provided Carol is a person and Carol is a guardian of Mira.
-2. ■ Mirroring. Adopt: Alice may adopt Mira under Addr with Pages, with the consent of Mira, provided Alice is a person, Alice has opened her website, Alice has Pages as public pages, Alice knows Mira and Mira is a mirroring server. Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person, Alice has Pages as public pages and Alice knows Mira. Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person and Alice knows Mira. Drop: Mira may drop Alice under Addr with Pages.
+Alice and Carol are persons, Dave a party, Mira a service, Addr a web address, Pages and Earlier copies.
+1. ■ Open mirror: Carol may make Mira a mirroring server, provided Carol is a person, Carol is a guardian of Mira and Mira is a service.
+2. ■ Mirroring. Adopt: Alice may adopt Mira under Addr with Pages, provided Alice is a person, Alice has opened her website, Alice has as public pages Pages, Alice knows Mira, Mira is a mirroring server, Mira is not retired, Mira is allowed the act Adopt and Mira judges by Adopt to adopt Alice under Addr. Push: Alice may send Mira Pages in place of Earlier, provided Alice is a person, Alice has as public pages Pages and Alice knows Mira. Abandon: Alice may abandon Mira under Addr with Pages, provided Alice is a person and Alice knows Mira. Drop: Mira drops Alice under Addr with Pages by judgement, provided Mira is not retired, Mira has Dave as a guardian, Mira is allowed the act Drop and Mira judges by Drop to drop Alice under Addr.
 Logic pragmas.
-Vocabulary: d is a mirroring server = mirroring_server(d); d holds w for x = web_address(d,w,x); d holds the copy s of x = mirror_copy(d,x,s); x has adopted d under w = adopted(x,d,w); x has sent the copy s to d = sent_copy(x,d,s); x has s as public pages = public_pages(x,s).
-w is free with d: d holds w for no one.
-x has not adopted d: x has adopted d under no one.
-After x makes d a mirroring server, which requires d is not a mirroring server: d is a mirroring server.
-After x adopts d under w with s, which requires w is free with d and x has not adopted d: d holds w for x, d holds the copy s of x, x has adopted d under w and x has sent the copy s to d.
-After x sends d s in place of r: no longer d holds the copy r of x, no longer x has sent the copy r to d, d holds the copy s of x and x has sent the copy s to d.
+Vocabulary: d is a mirroring server = mirroring_server(d); d holds w for x = web_address(d,w,x); d holds the copy s of x = mirror_copy(d,x,s); x has adopted d under w = adopted(x,d,w); x has sent the copy s to d = sent_copy(x,d,s); x has as public pages s = public_pages(x,s); d judges by m to adopt x under w = judges_adopt(d,m,x,w); d judges by m to drop x under w = judges_drop(d,m,x,w).
+Computable: x has as public pages s; d judges by m to adopt x under w; d judges by m to drop x under w.
+w is free with d: d does not hold w for any.
+x has not adopted d: x has not adopted d under any.
+After x makes d a mirroring server, which requires that d is not a mirroring server: d is a mirroring server.
+After x adopts d under w with s, which requires that w is free with d and x has not adopted d: d holds w for x, d holds the copy s of x, x has adopted d under w and x has sent the copy s to d.
+After x sends d s in place of r, which requires that x has not sent the copy s to d: no longer d holds the copy r of x, no longer x has sent the copy r to d, d holds the copy s of x and x has sent the copy s to d.
 After x abandons d under w with s: no longer d holds w for x, no longer d holds the copy s of x, no longer x has adopted d under w and no longer x has sent the copy s to d.
-After d drops x under w with s: no longer d holds w for x, no longer d holds the copy s of x, no longer x has adopted d under w and no longer x has sent the copy s to d.
-Environment: x has s as public pages.
+After d drops x under w with s by judgement: no longer d holds w for x, no longer d holds the copy s of x, no longer x has adopted d under w and no longer x has sent the copy s to d.
+Functional: x has as public pages s.
 Interface pragmas
 Look: 🌍, network
 Open mirror: Carol [Open mirror]
 Mirroring: Alice [Adopt] <addr>
-  Mira: Alice asks you to hold a copy of her public pages.
   Alice [Push] [Abandon]
-  Mira [Drop]
 Implementation pragmas
-Mirroring: an environment predicate, public_pages(Alice, Pages): Pages is the list of the public pages of Alice's website, each with its path, the homepage with the empty path, which Alice's app keeps current.
+Mirroring: a computable predicate, public_pages(Alice, Pages): Pages is one text, the public pages of Alice's website, each with its path, in the order of their paths, the homepage first, with the empty path, which Alice's app keeps current.  Its algorithm is public_pages of programs/vglp/cva/algorithms/public_websites.glp.
+Mirroring: two computable predicates, the judgements of Mira, which are its code.  judges_adopt(Mira, Adopt, Alice, Addr): Addr is a name that the web can have, one label of a host name, as alice, in the domain of Mira: 1 to 63 characters, each a small letter, a digit or a hyphen, and neither the first nor the last a hyphen.  judges_drop(Mira, Drop, Alice, Addr): Mira drops nobody.  Carol may give Mira another code.  The two algorithms are in the same file.

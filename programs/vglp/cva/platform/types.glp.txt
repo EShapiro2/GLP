@@ -1,0 +1,295 @@
+
+%% ============================================================================
+%% The types of the values in the acts of the contracts (IVMAT, Sections 7 and 8, "answer type"; the Calculus, W6 and W8).
+%% ============================================================================
+%% types(Set, Acts, Heirs, Maps, Defs, Motions, Froms, Fields) prints the values of a type of ../algorithms/self.glp in an answer, or a line "Wrong" for each variable of the head of an implication with a guard whose type has recursion, or has an agent though the value is new in the act.
+%% Then it prints kinds(As, Fs), the kind of each value of an answer, for tables.glp.txt.  Motions are the predicates of the motion phrases, and Fields has motion(P, Ws, Fs) for each that no act has, by the pragmas.
+%% Maps has map(M, T, N) for each line "%% Type: T = N." of a module M of ../algorithms: the type T of the contract is the GLP type N.  Defs has the definitions of ../algorithms/self.glp.  A type with no such line is Constant.
+TAlt    ::= a_term(Constant, XNames) ; a_name(Constant).
+TAlts   ::= [] ; [TAlt | TAlts].
+TDef    ::= tdef(Constant, TAlts).
+TDefs   ::= [] ; [TDef | TDefs].
+TMap    ::= map(Constant, Constant, Constant).
+TMaps   ::= [] ; [TMap | TMaps].
+%% A fault, by the contract, the act and its text.
+TOut    ::= t_wrong(Constant, Constant, String, Constant).
+TOuts   ::= [] ; [TOut | TOuts].
+TReach  ::= reach(XB, XB).
+
+exported procedure types(XSet?, RActsOf?, Heirs?, TMaps?, TDefs?, XNames?, XNames?, GOuts?).
+types(set(Ds, Cs), acts(Os), Hs, Ms, Ts, Mo, Fr, Mf) :- ground(Ts?), ground(Os?), ground(Cs?), ground(Hs?), ground(Ms?) |
+    own_decls(Ds?, D1), ty_owners(Os?, Cs?, D1?, Hs?, Ms?, Ts?, Us), own_names(Mo?, M1), ty_ims(Os?, Cs?, Is), ty_kinds(Is?, M1?, Mf?, Ms?, Hs?, Ks), ty_prints(Us?, Ts?, Ks?, Fr?).
+procedure ty_owners(ROwners?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts).
+ty_owners([], _, _, _, _, _, []).
+ty_owners([of(C, _, As)|Os], Cs, Ds, Hs, Ms, Ts, Us?) :- ground(Cs?), ground(Ds?), ground(Hs?), ground(Ms?), ground(Ts?) | ty_owners(Os?, Cs?, Ds?, Hs?, Ms?, Ts?, U0), ty_acts(As?, C?, Cs?, Ds?, Hs?, Ms?, Ts?, U0?, Us).
+procedure ty_acts(RActs?, Constant?, XContracts?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts?, TOuts).
+ty_acts([], _, _, _, _, _, _, Us, Us?).
+ty_acts([act(_, N, S, Vs, _)|As], C, Cs, Ds, Hs, Ms, Ts, U0, Us?) :- ground(C?), ground(Cs?), ground(Ds?), ground(Hs?), ground(Ms?), ground(Ts?) |
+    b_imp(Cs?, N?, I), ty_act(I?, C?, S?, Vs?, Ds?, Hs?, Ms?, Ts?, U1?, Us), ty_acts(As?, C?, Cs?, Ds?, Hs?, Ms?, Ts?, U0?, U1).
+%% The variables of the head that are over no agents; Old are those in a primitive body atom that is not negated.
+procedure ty_act(BImp?, Constant?, Constant?, GVars?, XDecls?, Heirs?, TMaps?, TDefs?, TOuts?, TOuts).
+ty_act(bimp(_, H, B, [_|_], _, Av), C, S, Vs, Ds, Hs, Ms, Ts, U0, Us?) :- ls_vars(H?, [], V1), n_minus(V1?, Av?, V2), l_apart(B?, Ds?, L1), ls_vars(L1?, [], Old), ty_vars(V2?, Old?, C?, S?, Vs?, Hs?, Ms?, Ts?, U0?, Us).
+ty_act(_, _, _, _, _, _, _, _, Us, Us?) :- otherwise | true.
+procedure ty_vars(XNames?, XNames?, Constant?, Constant?, GVars?, Heirs?, TMaps?, TDefs?, TOuts?, TOuts).
+ty_vars([], _, _, _, _, _, _, _, Us, Us?).
+ty_vars([X|Xs], Old, C, S, Vs, Hs, Ms, Ts, U0, Us?) :- ground(X?), ground(Old?), ground(C?), ground(S?), ground(Vs?), ground(Hs?), ground(Ms?), ground(Ts?) |
+    g_type(Vs?, X?, T), ty_cands(Ms?, T?, Hs?, Ks), ty_of(Ks?, K), n_in(X?, Old?, A), ty_var(K?, A?, X?, C?, S?, Ts?, U1?, Us), ty_vars(Xs?, Old?, C?, S?, Vs?, Hs?, Ms?, Ts?, U0?, U1).
+
+%% The definition is that of the contract that inherits from each of the others that have one.
+TCand   ::= tc(Constant, XNames, Constant).
+TCands  ::= [] ; [TCand | TCands].
+TFound  ::= t_none ; t_many ; t_is(Constant).
+procedure ty_cands(TMaps?, Constant?, Heirs?, TCands).
+ty_cands([], _, _, []).
+ty_cands([map(M, T, N)|Ms], U, Hs, Ks?) :- T? =?= U?, ground(U?), ground(Hs?) | heir_of(Hs?, M?, A, M1, Ns), ty_cands(Ms?, U?, Hs?, K0), ty_cand(A?, M1?, Ns?, N?, K0?, Ks).
+ty_cands([_|Ms], U, Hs, Ks?) :- otherwise | ty_cands(Ms?, U?, Hs?, Ks).
+procedure ty_cand(XB?, Constant?, XNames?, Constant?, TCands?, TCands).
+ty_cand(yes, M, Ns, N, Ks, [tc(M?, Ns?, N?)|Ks?]).
+ty_cand(no, _, _, _, Ks, Ks?).
+procedure ty_of(TCands?, TFound).
+ty_of(Ks, K?) :- ground(Ks?) | ty_names(Ks?, Ns), ty_top(Ks?, Ns?, K).
+procedure ty_names(TCands?, XNames).
+ty_names([], []).
+ty_names([tc(M, _, _)|Ks], [M?|Ns?]) :- ty_names(Ks?, Ns).
+procedure ty_top(TCands?, XNames?, TFound).
+ty_top([], [], t_none).
+ty_top([], [_|_], t_many).
+ty_top([tc(M, Hs, N)|Ks], Ns, K?) :- ground(Ns?) | n_within(Ns?, [M?|Hs?], A), ty_top_1(A?, N?, Ks?, Ns?, K).
+procedure ty_top_1(XB?, Constant?, TCands?, XNames?, TFound).
+ty_top_1(yes, N, _, _, t_is(N?)).
+ty_top_1(no, _, Ks, Ns, K?) :- ty_top(Ks?, Ns?, K).
+
+procedure ty_var(TFound?, XB?, Constant?, Constant?, Constant?, TDefs?, TOuts?, TOuts).
+ty_var(t_none, _, _, _, _, _, Us, Us?).
+ty_var(t_many, _, X, C, S, _, Us, [t_wrong(C?, S?, 'several contracts have a definition of the type of the variable, and none of them inherits from each of the others', X?)|Us?]).
+ty_var(t_is(N), Old, X, C, S, Ts, U0, Us?) :- ground(N?) | ty_reach([N?], [], Ts?, R), ty_var_1(R?, Old?, X?, C?, S?, U0?, Us).
+procedure ty_var_1(TReach?, XB?, Constant?, Constant?, Constant?, TOuts?, TOuts).
+ty_var_1(reach(yes, _), _, X, C, S, Us, [t_wrong(C?, S?, 'the type of the variable has recursion, and so is no answer type (W6)', X?)|Us?]).
+ty_var_1(reach(no, yes), no, X, C, S, Us, [t_wrong(C?, S?, 'the type of the variable has an agent, and the value is new in the act (W8)', X?)|Us?]).
+ty_var_1(reach(no, _), _, _, _, _, Us, Us?) :- otherwise | true.
+
+%% ty_reach(Names, Path, Defs, reach(R, A)): R whether a type is in its own definition, and A whether an agent is in one.
+procedure ty_reach(XNames?, XNames?, TDefs?, TReach).
+ty_reach([], _, _, reach(no, no)).
+ty_reach(['Agent'|Ns], Ps, Ts, R?) :- ty_reach(Ns?, Ps?, Ts?, R1), ty_joined(reach(no, yes), R1?, R).
+ty_reach([N|Ns], Ps, Ts, R?) :- N? =?\= 'Agent', ground(N?), ground(Ps?), ground(Ts?) | n_in(N?, Ps?, A), ty_def(Ts?, N?, As), ty_reach_1(A?, N?, As?, Ps?, Ts?, R1), ty_reach(Ns?, Ps?, Ts?, R2), ty_joined(R1?, R2?, R).
+procedure ty_reach_1(XB?, Constant?, TAlts?, XNames?, TDefs?, TReach).
+ty_reach_1(yes, _, _, _, _, reach(yes, no)).
+ty_reach_1(no, N, As, Ps, Ts, R?) :- ty_alts_names(As?, Ns), ty_reach(Ns?, [N?|Ps?], Ts?, R).
+procedure ty_joined(TReach?, TReach?, TReach).
+ty_joined(reach(R, A), reach(R1, A1), reach(R2?, A2?)) :- b_or(R?, R1?, R2), b_or(A?, A1?, A2).
+procedure ty_def(TDefs?, Constant?, TAlts).
+ty_def([], _, []).
+ty_def([tdef(N, As)|_], M, As?) :- N? =?= M? | true.
+ty_def([_|Ts], M, As?) :- otherwise | ty_def(Ts?, M?, As).
+procedure ty_alts_names(TAlts?, XNames).
+ty_alts_names([], []).
+ty_alts_names([a_name(N)|As], [N?|Ns?]) :- ty_alts_names(As?, Ns).
+ty_alts_names([a_term(_, Ms)|As], Ns?) :- ty_alts_names(As?, N1), n_union(Ms?, N1?, Ns).
+
+%% --- The kind of a value ---------------------------------------------------
+%% An implication with its literals and the types of its variables, and whether it has a guard.
+TIm     ::= im(Constant, XLits, GVars, XB).
+TIms    ::= [] ; [TIm | TIms].
+procedure ty_ims(ROwners?, XContracts?, TIms).
+ty_ims([], _, []).
+ty_ims([of(_, _, As)|Os], Cs, Is?) :- ground(Cs?) | ty_ims(Os?, Cs?, I0), ty_ims_in(As?, Cs?, I0?, Is).
+procedure ty_ims_in(RActs?, XContracts?, TIms?, TIms).
+ty_ims_in([], _, Is, Is?).
+ty_ims_in([act(_, N, _, Vs, _)|As], Cs, I0, Is?) :- ground(N?), ground(Cs?) | b_imp(Cs?, N?, I), ty_im(I?, N?, Vs?, I1?, Is), ty_ims_in(As?, Cs?, I0?, I1).
+procedure ty_im(BImp?, Constant?, GVars?, TIms?, TIms).
+ty_im(no_imp, _, _, Is, Is?).
+ty_im(bimp(_, H, B, Q, _, _), N, Vs, Is, [im(N?, Ls?, Vs?, A?)|Is?]) :- ty_lits(H?, B?, Ls), ty_some(Q?, A).
+procedure ty_lits(XLits?, XLits?, XLits).
+ty_lits([], Ls, Ls?).
+ty_lits([L|Ls], Ks, [L?|Ms?]) :- ty_lits(Ls?, Ks?, Ms).
+procedure ty_some(XNames?, XB).
+ty_some([], no).
+ty_some([_|_], yes).
+
+%% ty_kinds: the kind of each type of the contracts first, Ks, by its name; then the kinds of the variables of each implication with a guard, and those of the arguments of each term.
+procedure ty_kinds(TIms?, XNames?, GOuts?, TMaps?, Heirs?, PKinds).
+ty_kinds(Is, Mo, Mf, Ms, Hs, kinds(As?, Fs?)) :- ground(Is?), ground(Mo?), ground(Mf?) | ty_motion_types(Is?, Mo?, [], Mt), ty_with_motions(Mf?, Is?, J1), ty_names_of(J1?, [], Ns), ty_kinds_of(Ns?, Mt?, Ms?, Hs?, Ks), ty_with_motions(Mf?, Is?, J2), ty_kinds_1(J2?, Mo?, Ks?, As, Fs).
+%% With an implication with no guard for each motion phrase that no act has, which has its atom.
+procedure ty_with_motions(GOuts?, TIms?, TIms).
+ty_with_motions([], Is, Is?).
+ty_with_motions([motion(P, _, Fs)|Us], Is, [im(P1?, [pos(at(z, P2?, [any|Ts?]))], Vs?, no)|Js?]) :- g_const_two(P?, P1, P2), ty_field_vars(Fs?, Ts, Vs), ty_with_motions(Us?, Is?, Js).
+ty_with_motions([_|Us], Is, Js?) :- otherwise | ty_with_motions(Us?, Is?, Js).
+procedure ty_field_vars(GFields?, XTerms, GVars).
+ty_field_vars([], [], []).
+ty_field_vars([field(_, X, _, T)|Fs], [var(X1?)|Ts?], [v(X2?, T?)|Vs?]) :- g_const_two(X?, X1, X2), ty_field_vars(Fs?, Ts, Vs).
+procedure ty_kinds_1(TIms?, XNames?, PVks?, PAks, PFks).
+ty_kinds_1(Is, Mo, Ks, As?, Fs?) :- ground(Is?), ground(Ks?) | ty_acts_kinds(Is?, Ks?, As), ty_forms_kinds(Is?, Mo?, Ks?, [], Fs).
+%% The types of the variables that have a motion.
+procedure ty_motion_types(TIms?, XNames?, XNames?, XNames).
+ty_motion_types([], _, Ts, Ts?).
+ty_motion_types([im(_, Ls, Vs, _)|Is], Mo, T0, Ts?) :- ground(Mo?) | ty_motions_in(Ls?, Vs?, Mo?, T0?, T1), ty_motion_types(Is?, Mo?, T1?, Ts).
+procedure ty_motions_in(XLits?, GVars?, XNames?, XNames?, XNames).
+ty_motions_in([], _, _, Ts, Ts?).
+ty_motions_in([pos(at(_, P, [var(M)|_]))|Ls], Vs, Mo, T0, Ts?) :- ground(Vs?), ground(Mo?) | n_in(P?, Mo?, A), g_type(Vs?, M?, T), ty_added(A?, T?, T0?, T1), ty_motions_in(Ls?, Vs?, Mo?, T1?, Ts).
+ty_motions_in([_|Ls], Vs, Mo, T0, Ts?) :- otherwise | ty_motions_in(Ls?, Vs?, Mo?, T0?, Ts).
+procedure ty_added(XB?, Constant?, XNames?, XNames).
+ty_added(yes, T, Ts, Us?) :- n_add(T?, Ts?, Us).
+ty_added(no, _, Ts, Ts?).
+%% The names of the types.
+procedure ty_names_of(TIms?, XNames?, XNames).
+ty_names_of([], Ns, Ns?).
+ty_names_of([im(_, _, Vs, _)|Is], N0, Ns?) :- ty_names_in(Vs?, N0?, N1), ty_names_of(Is?, N1?, Ns).
+procedure ty_names_in(GVars?, XNames?, XNames).
+ty_names_in([], Ns, Ns?).
+ty_names_in([v(_, T)|Vs], N0, Ns?) :- n_add(T?, N0?, N1), ty_names_in(Vs?, N1?, Ns).
+procedure ty_kinds_of(XNames?, XNames?, TMaps?, Heirs?, PVks).
+ty_kinds_of([], _, _, _, []).
+ty_kinds_of([T|Ts], Mt, Ms, Hs, [vk(T?, K?)|Ks?]) :- ground(T?), ground(Mt?), ground(Ms?), ground(Hs?) | n_in(T?, Mt?, A), ty_cands(Ms?, T?, Hs?, Cs), ty_of(Cs?, F), ty_kind(A?, F?, K), ty_kinds_of(Ts?, Mt?, Ms?, Hs?, Ks).
+procedure ty_kind(XB?, TFound?, Constant).
+ty_kind(yes, _, motion).
+ty_kind(no, t_is(N), N?).
+ty_kind(no, t_none, plain).
+ty_kind(no, t_many, plain).
+%% The kind of a variable, by its type.
+procedure ty_kind_of(XTerm?, GVars?, PVks?, Constant).
+ty_kind_of(var(X), Vs, Ks, K?) :- g_type(Vs?, X?, T), ty_kind_in(Ks?, T?, K).
+ty_kind_of(_, _, _, plain) :- otherwise | true.
+procedure ty_kind_in(PVks?, Constant?, Constant).
+ty_kind_in([], _, plain).
+ty_kind_in([vk(T, K)|_], U, K?) :- T? =?= U? | true.
+ty_kind_in([_|Ks], U, K?) :- otherwise | ty_kind_in(Ks?, U?, K).
+procedure ty_acts_kinds(TIms?, PVks?, PAks).
+ty_acts_kinds([], _, []).
+ty_acts_kinds([im(N, _, Vs, yes)|Is], Ks, [ak(N?, Us?)|As?]) :- ground(Ks?) | ty_vars_kinds(Vs?, Ks?, Us), ty_acts_kinds(Is?, Ks?, As).
+ty_acts_kinds([im(_, _, _, no)|Is], Ks, As?) :- ty_acts_kinds(Is?, Ks?, As).
+procedure ty_vars_kinds(GVars?, PVks?, PVks).
+ty_vars_kinds([], _, []).
+ty_vars_kinds([v(X, T)|Vs], Ks, Us?) :- ground(Ks?) | ty_kind_in(Ks?, T?, K), ty_vars_kinds(Vs?, Ks?, U0), ty_var_kind(K?, X?, U0?, Us).
+procedure ty_var_kind(Constant?, Constant?, PVks?, PVks).
+ty_var_kind(plain, _, Us, Us?).
+ty_var_kind(K, X, Us, [vk(X?, K?)|Us?]) :- otherwise | true.
+%% The kinds of the arguments of a motion, by the atom of its predicate, and of another term, by its variables.  An argument has the kind that is not plain in one of its places.
+procedure ty_forms_kinds(TIms?, XNames?, PVks?, PFks?, PFks).
+ty_forms_kinds([], _, _, Fs, Fs?).
+ty_forms_kinds([im(_, Ls, Vs, _)|Is], Mo, Ks, F0, Fs?) :- ground(Mo?), ground(Ks?) | ty_forms_in(Ls?, Vs?, Mo?, Ks?, F0?, F1), ty_forms_kinds(Is?, Mo?, Ks?, F1?, Fs).
+procedure ty_forms_in(XLits?, GVars?, XNames?, PVks?, PFks?, PFks).
+ty_forms_in([], _, _, _, Fs, Fs?).
+ty_forms_in([pos(at(_, P, [_|Ts]))|Ls], Vs, Mo, Ks, F0, Fs?) :- ground(P?), ground(Ts?), ground(Vs?), ground(Mo?), ground(Ks?) | n_in(P?, Mo?, A), ty_motion_kinds(A?, P?, Ts?, Vs?, Ks?, F0?, F1), ty_terms_kinds(Ts?, Vs?, Ks?, F1?, F2), ty_forms_in(Ls?, Vs?, Mo?, Ks?, F2?, Fs).
+ty_forms_in([L|Ls], Vs, Mo, Ks, F0, Fs?) :- otherwise, ground(Vs?), ground(Ks?) | l_args(L?, Ts), ty_terms_kinds(Ts?, Vs?, Ks?, F0?, F1), ty_forms_in(Ls?, Vs?, Mo?, Ks?, F1?, Fs).
+procedure ty_motion_kinds(XB?, Constant?, XTerms?, GVars?, PVks?, PFks?, PFks).
+ty_motion_kinds(no, _, _, _, _, Fs, Fs?).
+ty_motion_kinds(yes, P, Ts, Vs, Ks, F0, Fs?) :- ty_each_kind(Ts?, Vs?, Ks?, Us), ty_form_kinds(F0?, P?, Us?, Fs).
+procedure ty_each_kind(XTerms?, GVars?, PVks?, XNames).
+ty_each_kind([], _, _, []).
+ty_each_kind([T|Ts], Vs, Ks, [K?|Us?]) :- ground(Vs?), ground(Ks?) | ty_kind_of(T?, Vs?, Ks?, K0), ty_inner(K0?, K), ty_each_kind(Ts?, Vs?, Ks?, Us).
+%% A motion has no motion in it, by W6.
+procedure ty_inner(Constant?, Constant).
+ty_inner(motion, plain).
+ty_inner(K, K?) :- otherwise | true.
+procedure ty_terms_kinds(XTerms?, GVars?, PVks?, PFks?, PFks).
+ty_terms_kinds([], _, _, Fs, Fs?).
+ty_terms_kinds([fn(F, Us)|Ts], Vs, Ks, F0, Fs?) :- ground(Us?), ground(Vs?), ground(Ks?) | ty_each_kind(Us?, Vs?, Ks?, Ns), ty_form_kinds(F0?, F?, Ns?, F1), ty_terms_kinds(Us?, Vs?, Ks?, F1?, F2), ty_terms_kinds(Ts?, Vs?, Ks?, F2?, Fs).
+ty_terms_kinds([_|Ts], Vs, Ks, F0, Fs?) :- otherwise | ty_terms_kinds(Ts?, Vs?, Ks?, F0?, Fs).
+procedure ty_form_kinds(PFks?, Constant?, XNames?, PFks).
+ty_form_kinds([], F, Ns, [fk(F?, Ns?)]).
+ty_form_kinds([fk(G, Ms)|Fs], F, Ns, [fk(G?, Ks?)|Fs?]) :- G? =?= F? | ty_kinds_both(Ms?, Ns?, Ks).
+ty_form_kinds([K|Fs], F, Ns, [K?|Gs?]) :- otherwise | ty_form_kinds(Fs?, F?, Ns?, Gs).
+procedure ty_kinds_both(XNames?, XNames?, XNames).
+ty_kinds_both([plain|Ms], [N|Ns], [N?|Ks?]) :- ty_kinds_both(Ms?, Ns?, Ks).
+ty_kinds_both([M|Ms], [_|Ns], [M?|Ks?]) :- otherwise | ty_kinds_both(Ms?, Ns?, Ks).
+ty_kinds_both([], _, []).
+ty_kinds_both(Ms, [], Ms?) :- otherwise | true.
+%% The types that the kinds name.
+procedure ty_defs_of(PKinds?, XNames).
+ty_defs_of(kinds(As, Fs), Ns?) :- ty_defs_acts(As?, [], N1), ty_defs_forms(Fs?, N1?, Ns).
+procedure ty_defs_acts(PAks?, XNames?, XNames).
+ty_defs_acts([], Ns, Ns?).
+ty_defs_acts([ak(_, Vs)|As], N0, Ns?) :- ty_defs_vars(Vs?, N0?, N1), ty_defs_acts(As?, N1?, Ns).
+procedure ty_defs_vars(PVks?, XNames?, XNames).
+ty_defs_vars([], Ns, Ns?).
+ty_defs_vars([vk(_, K)|Vs], N0, Ns?) :- ty_def_add(K?, N0?, N1), ty_defs_vars(Vs?, N1?, Ns).
+procedure ty_defs_forms(PFks?, XNames?, XNames).
+ty_defs_forms([], Ns, Ns?).
+ty_defs_forms([fk(_, Ks)|Fs], N0, Ns?) :- ty_defs_names(Ks?, N0?, N1), ty_defs_forms(Fs?, N1?, Ns).
+procedure ty_defs_names(XNames?, XNames?, XNames).
+ty_defs_names([], Ns, Ns?).
+ty_defs_names([K|Ks], N0, Ns?) :- ty_def_add(K?, N0?, N1), ty_defs_names(Ks?, N1?, Ns).
+procedure ty_def_add(Constant?, XNames?, XNames).
+ty_def_add(plain, Ns, Ns?).
+ty_def_add(motion, Ns, Ns?).
+ty_def_add(K, Ns, Ms?) :- otherwise | n_add(K?, Ns?, Ms).
+
+%% --- What is printed --------------------------------------------------------
+procedure ty_prints(TOuts?, TDefs?, PKinds?, XNames?).
+ty_prints(Us, Ts, Ks, Fr) :- ground(Ks?) | ty_wrongs(Us?, Ws), ty_defs_of(Ks?, N1), n_minus(Fr?, ['Agent', 'Constant', 'Integer', 'String', 'Value', 'Bound'], N2), n_union(N1?, N2?, Ns), term_to_string(Ks?, K), ty_prints_1(Ns?, Ts?, Is, As), p_items([heading('The types of the values in an answer.'), type('Tagged', [fn(a_plain, [var('Ans')]), fn(a_motion, [var('Ans_motion')]), fn(a_con, [var('Constant')]), fn(a_Integer, [var('Integer')]), fn(a_String, [var('String')]), fn(a_Value, [var('Value')])|As?])|Is?], Ss), ty_sent(Ws?, Ss?, K?).
+procedure ty_prints_1(XNames?, TDefs?, PItems, XTerms).
+ty_prints_1(Ns, Ts, [declared(tag_constant, [in(var('Constant')), in(var('Constant')), out(var('May_tag'))]), clause(tag_constant, [in(con(plain)), in(var('A_')), out(fn(may_tag, [fn(a_plain, [var('A_')])]))], [], []), clause(tag_constant, [in(con(motion)), in(var('A_')), out(fn(may_tag, [fn(a_motion, [var('A_')])]))], [], []), clause(tag_constant, [in(con(con)), in(var('A_')), out(fn(may_tag, [fn(a_con, [var('A_')])]))], [], [])|Is?], As?) :-
+    ground(Ns?), ground(Ts?) | ty_tags(Ns?, As), ty_constant_items(Ns?, Ts?, [clause(tag_constant, [in(any), in(any), out(con(no_tag))], [other], []), declared(as_def, [in(var('Constant')), in(var('Value')), out(var('May_tag'))])|I1?], Is), ty_def_items(Ns?, Ts?, I1).
+%% The value of the type N has the functor a_N.
+procedure ty_tag(Constant?, Constant).
+ty_tag(N, T?) :- string(N?) | string_concat(['a_', N?], T).
+procedure ty_tags(XNames?, XTerms).
+ty_tags([], []).
+ty_tags([N|Ns], [fn(T?, [var(N?)])|Ts?]) :- ground(N?) | ty_tag(N?, T), ty_tags(Ns?, Ts).
+procedure ty_sent(PStrs?, PStrs?, String?).
+ty_sent([], Ss, K) :- ty_last(Ss?, K?, S1), send_to_user(S1?).
+ty_sent([W|Ws], _, _) :- send_to_user(['%% The types of the values in an answer.', W?|Ws?]).
+procedure ty_wrongs(TOuts?, PStrs).
+ty_wrongs([], []).
+ty_wrongs([t_wrong(C, S, Tx, X)|Us], [T?|Ss?]) :- string(C?), string(S?), string(X?) | string_concat(['%% Wrong: ', C?, ': ', S?, ': ', Tx?, ': ', X?, '.'], T), ty_wrongs(Us?, Ss).
+procedure ty_last(PStrs?, String?, PStrs).
+ty_last([], K, [K?]).
+ty_last([S|Ss], K, [S?|Ts?]) :- ty_last(Ss?, K?, Ts).
+%% The terms that a value of these types is, each functor once.  A constant is a Constant.
+procedure ty_forms(XNames?, TDefs?, TAlts?, TAlts).
+ty_forms([], _, Fs, Fs?).
+ty_forms([N|Ns], Ts, F0, Fs?) :- ground(Ts?) | ty_def(Ts?, N?, As), ty_forms_1(As?, Ts?, F0?, F1), ty_forms(Ns?, Ts?, F1?, Fs).
+procedure ty_forms_1(TAlts?, TDefs?, TAlts?, TAlts).
+ty_forms_1([], _, Fs, Fs?).
+ty_forms_1([a_name(N)|As], Ts, F0, Fs?) :- ground(Ts?) | ty_forms([N?], Ts?, F0?, F1), ty_forms_1(As?, Ts?, F1?, Fs).
+ty_forms_1([a_term(_, [])|As], Ts, F0, Fs?) :- ty_forms_1(As?, Ts?, F0?, Fs).
+ty_forms_1([a_term(F, [N|Ns])|As], Ts, F0, Fs?) :- ground(F?), ground(F0?) | ty_form_in(F0?, F?, A), ty_form_add(A?, a_term(F?, [N?|Ns?]), F0?, F1), ty_forms_1(As?, Ts?, F1?, Fs).
+procedure ty_form_in(TAlts?, Constant?, XB).
+ty_form_in([], _, no).
+ty_form_in([a_term(G, _)|_], F, yes) :- G? =?= F? | true.
+ty_form_in([_|As], F, A?) :- otherwise | ty_form_in(As?, F?, A).
+procedure ty_form_add(XB?, TAlt?, TAlts?, TAlts).
+ty_form_add(yes, _, As, As?).
+ty_form_add(no, A, As, [A?|As?]).
+%% A constant of a type: any, or one that the type names.
+procedure ty_constant_items(XNames?, TDefs?, PItems?, PItems).
+ty_constant_items([], _, Is, Is?).
+ty_constant_items([N|Ns], Ts, I0, Is?) :- ground(N?), ground(Ts?) | ty_tag(N?, T), ty_reaches([N?], [], Ts?, A), ty_names_constants([N?], [], Ts?, Cs), ty_constants(Cs?, N?, T_1?, I2?, Is), ty_any_constant(A?, N?, T_2?, I1?, I2), ty_constant_items(Ns?, Ts?, I0?, I1), ty_twice(T?, T_1, T_2).
+procedure ty_any_constant(XB?, Constant?, Constant?, PItems?, PItems).
+ty_any_constant(no, _, _, Is, Is?).
+ty_any_constant(yes, N, T, Is, [clause(tag_constant, [in(con(N?)), in(var('A_')), out(fn(may_tag, [fn(T?, [var('A_')])]))], [], [])|Is?]).
+procedure ty_constants(XNames?, Constant?, Constant?, PItems?, PItems).
+ty_constants([], _, _, Is, Is?).
+ty_constants([C|Cs], N, T, I0, [clause(tag_constant, [in(con(N?)), in(con(C?)), out(fn(may_tag, [fn(T?, [con(C?)])]))], [], [])|Is?]) :- ground(C?), ground(N?), ground(T?) | ty_constants(Cs?, N?, T?, I0?, Is).
+%% Whether a value of the type may be any constant: the alternatives of the type, and those of the types that are alternatives of it.
+procedure ty_reaches(XNames?, XNames?, TDefs?, XB).
+ty_reaches([], _, _, no).
+ty_reaches([N|Ns], Ps, Ts, A?) :- ground(N?), ground(Ps?), ground(Ts?) | n_in(N?, ['Constant', 'Agent'], B), ty_def(Ts?, N?, As), ty_alts_types(As?, Ms), n_minus(Ms?, [N?|Ps?], M1), ty_reaches(M1?, [N?|Ps?], Ts?, C), ty_reaches(Ns?, Ps?, Ts?, D), b_or(B?, C?, E), b_or(E?, D?, A).
+procedure ty_alts_types(TAlts?, XNames).
+ty_alts_types([], []).
+ty_alts_types([a_name(N)|As], [N?|Ns?]) :- ty_alts_types(As?, Ns).
+ty_alts_types([a_term(_, _)|As], Ns?) :- ty_alts_types(As?, Ns).
+%% The constants that the alternatives of a type are.
+procedure ty_names_constants(XNames?, XNames?, TDefs?, XNames).
+ty_names_constants([], _, _, []).
+ty_names_constants([N|Ns], Ps, Ts, Cs?) :- ground(N?), ground(Ps?), ground(Ts?) | ty_def(Ts?, N?, As), ty_consts(As?, C1, Ms), n_minus(Ms?, [N?|Ps?], M1), ty_names_constants(M1?, [N?|Ps?], Ts?, C2), ty_names_constants(Ns?, Ps?, Ts?, C3), n_union(C1?, C2?, C4), n_union(C4?, C3?, Cs).
+procedure ty_consts(TAlts?, XNames, XNames).
+ty_consts([], [], []).
+ty_consts([a_name(N)|As], Cs?, [N?|Ns?]) :- ty_consts(As?, Cs, Ns).
+ty_consts([a_term(F, [])|As], [F?|Cs?], Ns?) :- ty_consts(As?, Cs, Ns).
+ty_consts([a_term(_, [_|_])|As], Cs?, Ns?) :- ty_consts(As?, Cs, Ns).
+%% A term of a type, by its functor.
+procedure ty_def_items(XNames?, TDefs?, PItems).
+ty_def_items([], _, [clause(as_def, [in(any), in(any), out(con(no_tag))], [other], [])]).
+ty_def_items([N|Ns], Ts, Is?) :- ground(N?), ground(Ts?) | ty_tag(N?, T), ty_forms([N?], Ts?, [], Fs), ty_def_items(Ns?, Ts?, I0), ty_form_items(Fs?, N?, T?, I0?, Is).
+procedure ty_form_items(TAlts?, Constant?, Constant?, PItems?, PItems).
+ty_form_items([], _, _, Is, Is?).
+ty_form_items([a_term(F, Ns)|As], N, T, I0, [clause(as_def, [in(con(N?)), in(fn(F?, V1?)), out(fn(may_tag, [fn(T?, [fn(F?, V2?)])]))], [], [])|Is?]) :- ground(F?), ground(N?), ground(T?) | ty_each_var(Ns?, Us), numbered(Us?, 'A_', 1, Vs), terms_two(Vs?, V1, V2), ty_form_items(As?, N?, T?, I0?, Is).
+ty_form_items([a_name(_)|As], N, T, I0, Is?) :- ty_form_items(As?, N?, T?, I0?, Is).
+procedure ty_each_var(XNames?, XTerms).
+ty_each_var([], []).
+ty_each_var([N|Ns], [var(N?)|Us?]) :- ty_each_var(Ns?, Us).
+%% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
+procedure ty_twice(Constant?, Constant, Constant).
+ty_twice(X, X?, X?) :- ground(X?) | true.

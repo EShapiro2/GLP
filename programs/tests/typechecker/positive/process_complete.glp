@@ -3,7 +3,7 @@
 % description: POSITIVE control for missing_coverage.glp
 % Complete coverage of all input alternatives
 
-MyList ::= [] ; [_|MyList].
+MyList ::= [] ; [Term|MyList].
 
 procedure process(MyList?, MyList).
 

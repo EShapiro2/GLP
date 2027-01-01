@@ -1,0 +1,2 @@
+%% Warning: 'Tell' (p_3): the proposer reads 'Alice':share('Post', 'Part'), which these acts may change: 'Befriend' (p_1), 'Unfriend' (p_2).
+%% Warning: 'Forget told' (p_6): the proposer reads 'Alice':told('Post', _), which these acts may change: 'Post' (p_4), 'Delete' (p_7).

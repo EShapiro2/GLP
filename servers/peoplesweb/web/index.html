@@ -37,6 +37,15 @@ main{max-width:1120px;margin:0 auto;padding:28px 24px 80px}
 .sh span{color:var(--mute);font-size:14px}
 .sh .hq{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:max-content;margin-left:auto}.sh .hq img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
 @media (max-width:640px){.sh .hq{align-items:flex-end}.sh .hq img{width:84px}}
+/* the little spheres of the home page, one for each sphere of the site */
+#little:empty{display:none}
+#little{display:flex;gap:22px;margin:0 0 26px}
+#little>*{display:flex;flex-direction:column;align-items:center;width:104px;color:var(--mute);font-size:15px;font-weight:500;line-height:1.3;text-align:center;text-decoration:none}
+#little svg{width:88px;height:88px;border-radius:50%;margin-bottom:8px;transition:transform .15s}
+#little a:hover svg{transform:scale(1.06)}#little a:hover{color:var(--ink)}
+#little .on{color:var(--ink);font-weight:700}#little .on svg{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
+#little .off svg{opacity:.38}#little small{font-size:12.5px;font-weight:400;color:var(--mute)}
+@media (max-width:640px){.sh>div:has(#little){flex:1 0 100%}#little{gap:6px;justify-content:space-between}#little>*{width:auto;flex:1 1 0;min-width:0;font-size:13.5px}#little svg{width:60px;height:60px}#little small{font-size:11.5px}}
 .card{background:var(--card);border-radius:20px;box-shadow:var(--shadow)}
 #mapcard{position:relative;overflow:hidden;padding:6px}
 #graph{display:block;width:100%;height:auto;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -248,22 +257,22 @@ table.roles td.r{font-family:var(--mono);white-space:nowrap}
       <h1>Social contracts that run.</h1>
       <p>Apps owned and run by the people who use them, on their own phones: no company, server or blockchain in the middle. Each app starts as a contract, a few rules in plain English saying who may do what, with whose agreement. Any group can start an app on its own, and separate groups can later join into one. Programs turn the contract into the app, and a theorem guarantees that every app built this way can grow like that, from the bottom up.</p>
     </div>
-    <div class="sh"><h2 id="sphere">Grassroots Sphere</h2><span class="hq"><a href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="84" height="84"></a><span id="hint">drag to turn the sphere, scroll to zoom</span></span></div>
-    <div class="card" id="mapcard"><svg id="graph"></svg><div id="zoom"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="zout" aria-label="Zoom out" title="Zoom out">−</button></div><div id="tip"></div></div>
+    <div class="sh"><div><nav id="little" aria-label="Spheres"></nav><h2 id="sphere">Grassroots Sphere</h2></div><span class="hq"><a href="qr.svg" target="_blank" rel="noopener" title="Scan to open peoplesweb.org"><img src="qr.svg" alt="QR code of peoplesweb.org" width="84" height="84"></a><span id="hint">drag to turn the sphere, scroll to zoom</span></span></div>
+    <div class="card" id="mapcard"><svg id="graph"></svg><div id="zoom"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="zout" aria-label="Zoom out" title="Zoom out">−</button></div><div id="tip" data-notr></div></div>
     <p class="small" style="text-align:center;margin-top:28px">The content of this site is derived from the GLP repository, <a href="https://github.com/EShapiro2/GLP" target="_blank" rel="noopener">https://github.com/EShapiro2/GLP</a>.</p>
   </section>
   <section id="tab-contracts" class="tab">
-    <div class="pt"><h1>Contracts</h1><p id="ccount"></p></div>
+    <div class="pt"><h1>Contracts</h1><p id="ccount" data-notr></p></div>
     <div id="shelves"></div>
   </section>
   <section id="tab-papers" class="tab">
     <div class="pt"><h1>Papers</h1><p>The papers of each project, and after them the earlier papers the projects build on.</p></div>
-    <div id="plist"></div>
+    <div id="plist" data-notr></div>
   </section>
   <section id="tab-projects" class="tab">
     <div class="pt"><h1>Projects</h1><p>Each project with code, its papers, and under each paper its contracts and its directories in the <a href="https://github.com/EShapiro2/GLP" target="_blank" rel="noopener" style="color:var(--blue)">GLP repository</a>. A directory with no paper is under Code.</p></div>
     <div class="ptools"><button class="pill" id="pexp">Expand all</button><button class="pill ghost" id="pcol">Collapse all</button></div>
-    <div id="ptree"></div>
+    <div id="ptree" data-notr></div>
   </section>
   <section id="view"></section>
 </main>
@@ -273,6 +282,22 @@ table.roles td.r{font-family:var(--mono);white-space:nowrap}
 <script>
 const D = window.DATA, C = {};
 D.contracts.forEach(c => C[c.id] = c);
+// The little spheres (tools/build.py, spheres_home; Udi, 2026-12-29): a tap on
+// one opens its sphere, the one shown is marked, and one in revision says so
+// and opens nothing.  A page below the site's own directory, as digital/, has
+// the others beside it.
+if (D.spheres){
+  const up = new RegExp('/(' + D.spheres.map(s => s.path).join('|') + ')/[^/]*$').test(location.pathname) ? '../' : './';
+  const HUE = {abstract: '#4f7bd9', digital: '#2bb3a0', childhood: '#f0a030', villagers: '#9b7bd4'};
+  const ball = (p, h) => `<svg viewBox="0 0 88 88" aria-hidden="true"><defs><radialGradient id="lg-${p}" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${h}" stop-opacity=".55"/><stop offset="1" stop-color="${h}"/></radialGradient></defs>
+    <circle cx="44" cy="44" r="43" fill="url(#lg-${p})"/><g fill="none" stroke="#fff" stroke-opacity=".6"><ellipse cx="44" cy="19" rx="34" ry="7"/><ellipse cx="44" cy="44" rx="43" ry="10"/><ellipse cx="44" cy="69" rx="34" ry="7"/></g>
+    <g stroke="#1d1d1f" stroke-opacity=".5" fill="none"><path d="M44 12Q30 20 24 34M44 12Q60 20 64 38M24 34Q24 50 38 60M64 38Q60 52 38 60"/></g><g fill="#fff" stroke="#1d1d1f" stroke-opacity=".55"><ellipse cx="44" cy="12" rx="8" ry="3.4"/><ellipse cx="24" cy="34" rx="7" ry="3.6"/><ellipse cx="64" cy="38" rx="7" ry="3.6"/><ellipse cx="38" cy="60" rx="8" ry="4"/></g></svg>`;
+  document.getElementById('little').innerHTML = D.spheres.map((s, i) => {
+    const t = ball(s.path, HUE[s.path]) + `<span>${s.name}</span>`;
+    return s.state ? `<span class="off" data-s="${s.path}">${t}<small>${s.state}</small></span>`
+      : `<a href="${up}${i ? s.path + '/' : ''}" data-s="${s.path}"${s.path === D.here ? ' class="on" aria-current="page"' : ''}>${t}</a>`;
+  }).join('');
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 // The families' colours and names, from programs/apps/look.json, as the build
@@ -367,12 +392,17 @@ function citeHtml(P){
 // is hidden.
 // The contract at the pole, the one written from no other: GKK, Knowledge
 // by the names of calculus/NAMES.txt.
-const ROOT = (D.contracts.find(c => !c.extends.some(p => C[p])) || D.contracts[0]).id;
+// Where several contracts are written from no other, the one that most are
+// written from, through any number of others, is at the pole, and the others
+// are on the first ring, with no arrow (2026-12-30).
+const TOPS = D.contracts.filter(c => !c.extends.some(p => C[p])).map(c => c.id);
+const FROM = {}; const from = id => FROM[id] || (FROM[id] = new Set(C[id].extends.filter(p => C[p]).flatMap(p => [p, ...from(p)])));
+const ROOT = TOPS.length > 1 ? TOPS.map(t => [t, D.contracts.filter(c => from(c.id).has(t)).length]).reduce((a, b) => b[1] > a[1] ? b : a)[0] : TOPS[0] || D.contracts[0].id;
 const DEPTH = {}, PHI = {}, KIDS = {}, LAT = {}, RING = [], WAY = {}, TAIL = {};
 function depthOf(id){
   if (DEPTH[id] !== undefined) return DEPTH[id];
   const ps = C[id].extends.filter(p => C[p]);
-  return DEPTH[id] = ps.length ? 1 + Math.max(...ps.map(depthOf)) : 0;
+  return DEPTH[id] = ps.length ? 1 + Math.max(...ps.map(depthOf)) : id === ROOT ? 0 : 1;
 }
 // Two layouts are made, the tree under each contract's first parent and the
 // tree under its parent on the ring next above, and the one whose arrows reach
@@ -403,6 +433,7 @@ function layoutWith(rule, probe){
   // Where to start: each contract in the range of its first parent, the range
   // shared among its children by how many leaves each has below it.
   D.contracts.forEach(c => { const p = rule ? c.extends.filter(x => C[x]).sort((x, y) => DEPTH[y] - DEPTH[x])[0] : c.extends.find(x => C[x]); if (p) (KIDS[p] = KIDS[p] || []).push(c.id); });
+  TOPS.forEach(t => { if (t !== ROOT) (KIDS[ROOT] = KIDS[ROOT] || []).push(t); });
   const leaves = id => (KIDS[id] || []).reduce((n, k) => n + leaves(k), 0) || 1;
   (function place(id, lo, hi){
     PHI[id] = (lo + hi) / 2;
@@ -801,7 +832,7 @@ function drawGlobe(){
   // Every operation a colour of its own, no two alike, so the key tells them
   // apart (Udi, 2026-11-25: "the arrow legend arrow should reflect operation
   // names", and that it "is dated").
-  const RELCOL = {extends: '#3b7dd8', unites: '#e39a2d', augments: '#2e7d32', weakens: '#d64550', renames: '#8e24aa', lifts: '#00897b', strengthens: '#7cb342', restricts: '#455a64', relaxes: '#17a5b8', instantiates: '#3949ab', composes: '#6d4c41', inherits: '#c2185b', implements: '#6b7785', amends: '#8d6e63'};
+  const RELCOL = {extends: '#3b7dd8', unites: '#e39a2d', augments: '#2e7d32', weakens: '#d64550', renames: '#8e24aa', lifts: '#00897b', strengthens: '#7cb342', restricts: '#455a64', relaxes: '#17a5b8', instantiates: '#3949ab', composes: '#6d4c41', inherits: '#c2185b', implements: '#6b7785', amends: '#8d6e63', 'is a subcontract of': '#212121'};
   const SOLID = {extends: [0.4, 4.2, 7.5], restricts: [4.2, 0.4, 2.8], strengthens: [3.4, 3.4, 7.5], amends: [2.2, 2.2, 6.5]};
   const solids = rs => rs.length > 1 && rs.every(r => SOLID[r]);
   // The key's arrows, drawn flat in its corner, each a straight shaft and head:
@@ -1135,7 +1166,7 @@ function drawShelves(){
         <span class="minis">${cs.map(c => `<span class="mini" style="background:${grad(c)}">${c.icon}</span>`).join('')}</span>
         <span class="cnt">${cs.length}</span><span class="chev">›</span></button>
       <div class="card shelf">${cs.map(c => `<div class="app" data-id="${c.id}">${icon(c)}
-        <div class="t"><div class="nm">${esc(c.label)}</div>${c.about === c.title + '.' ? '' : `<div class="ab">${esc(c.about)}</div>`}</div><a class="pill ghost" href="#${c.id}">About</a>${openBtn(c)}</div>`).join('')}</div></div>`;
+        <div class="t"><div class="nm" data-notr>${esc(c.label)}</div>${c.about === c.title + '.' ? '' : `<div class="ab">${esc(c.about)}</div>`}</div><a class="pill ghost" href="#${c.id}">About</a>${openBtn(c)}</div>`).join('')}</div></div>`;
   }).join('');
   document.querySelectorAll('.grp').forEach(g => g.querySelector('.tog').onclick = () => {
     const i = +g.dataset.g; OPEN.has(i) ? OPEN.delete(i) : OPEN.add(i);
@@ -1227,7 +1258,7 @@ function page(c, hood){
   $('#view').innerHTML = `
     <span class="crumbs" data-go="">‹ All contracts</span>
     <div class="prod">${icon(c)}
-      <div><h1>${esc(c.label)}</h1>${c.about === c.title + '.' ? '' : `<div class="sub">${esc(c.about)}</div>`}
+      <div><h1 data-notr>${esc(c.label)}</h1>${c.about === c.title + '.' ? '' : `<div class="sub">${esc(c.about)}</div>`}
       <div class="acts">${c.live ? `<a class="btn blue" href="${appUrl(c)}" target="_blank" rel="noopener">Open app</a>` : ''}</div></div></div>
     <div class="stats">
       <div class="stat"><div class="k">Rules</div><div class="v">${c.clauses.length}</div><div class="s">in English</div></div>
@@ -1237,9 +1268,9 @@ function page(c, hood){
     </div>
     ${stripHtml(c)}
     <div class="sec"><div class="sh"><h2>The Grassroots Contract${Q('contract')}</h2>${c.calculus && c.calculus.hasFull ? `<span class="seg" id="tf"><button class="on" data-f="">Terse</button><button data-f="1">Full</button></span>` : ''}</div>
-      ${c.clauses.length || c.preamble ? `<div class="card rules" id="cbox">${boxHtml(c, false)}</div>` : `<p class="small">No text in force.</p>`}
+      ${c.clauses.length || c.preamble ? `<div class="card rules" id="cbox" data-notr>${boxHtml(c, false)}</div>` : `<p class="small">No text in force.</p>`}
       ${calcHtml(c)}
-      ${c.pragmas ? `<details class="fullc" id="prag"><summary class="btn grey">Pragmas</summary><div class="card rules txt">Loading…</div></details>` : ''}
+      ${c.pragmas ? `<details class="fullc" id="prag"><summary class="btn grey">Pragmas</summary><div class="card rules txt" data-notr>Loading…</div></details>` : ''}
       ${c.source === 'example' ? '<p class="small">An example contract, written for GAS.</p>' : ''}
       ${c.dir ? `<p class="small">In the repository: <a href="https://github.com/EShapiro2/GLP/tree/main/${esc(c.dir)}" target="_blank" rel="noopener"><code>${esc(c.dir)}</code></a>.</p>` : ''}
     </div>
@@ -1326,14 +1357,14 @@ const clauseHead = cl => (cl.sep || '.') === ':' ? `<b>${esc(cl.name)}:</b>` : `
 function boxHtml(c, full){
   const x = full || c;
   return `${!full && c.noteBefore ? `<p class="note">${esc(c.noteBefore)}</p>` : ''}
-      <div class="pre">${term(x.preamble)}</div>
+      <div class="pre">${c.textOf && !full ? term(x.preamble).replace(` inherits ${esc(c.textOfName)}`, ` inherits <a href="../abstract/#${encodeURIComponent(c.textOf)}">${esc(c.textOfName)}</a>`) : term(x.preamble)}</div>
       <ol class="cl${full ? ' full' : ''}">${x.clauses.map(cl => `<li><span class="n">${cl.n}</span><span title="${({'■':'enforced','◆':'attested','○':'simply undertaken'})[cl.mod]}">${cl.mod}</span><span>${clauseHead(cl)} ${clauseText(cl.text)}</span></li>`).join('')}</ol>`;
 }
 function calcHtml(c){
   const k = c.calculus; if (!k) return '';
   const yn = b => b ? 'yes' : 'no';
   const br = `https://github.com/EShapiro2/GLP/tree/Calculus/calculus/${encodeURIComponent(c.id)}`;
-  const full = k.full ? `<details class="fullc" data-full="${esc(k.full)}"><summary class="btn grey">Full contract</summary><div class="card rules txt">Loading…</div></details>` : '';
+  const full = k.full ? `<details class="fullc" data-full="${esc(k.full)}"><summary class="btn grey">Full contract</summary><div class="card rules txt" data-notr>Loading…</div></details>` : '';
   if (k.adopted) return k.hasFull ? '' : full;
   return `<div class="sh" style="margin-top:22px"><h2>Proposed by the Calculus</h2></div>
       <p class="small">The text of ${esc(NM(c.id))} in the Calculus, published on the <a href="${br}" target="_blank" rel="noopener">branch Calculus</a> of GLP; ${k.owner && k.owner !== 'none' ? `its owner, ${esc(k.owner)}, has not adopted it yet` : 'it has no owner yet'} (<a href="https://github.com/EShapiro2/GLP/blob/Calculus/calculus/MIGRATION.md" target="_blank" rel="noopener">the migration plan</a>).  Certified by GLP's checker: ${yn(k.certified)}.  Compiled to GLP: ${yn(k.compiled)}.</p>
@@ -1352,7 +1383,7 @@ function hoodHtml(c, schemas){
     <div class="stack">
     <div class="card layer">${n(1)}<h3>The Grassroots Contract</h3><p class="sum">${c.clauses.length} rules${c.extends.length ? ', on top of ' + c.extends.map(NM).join(' and ') : ''}, above.</p></div>
     <div class="card layer">${n(2)}<h3>Parametric Acts${Q('acts')}</h3>
-      <p class="sum">${own.length} of its own${inh.length ? `, and ${inh.length} from ${[...new Set(inh.map(s => NM(s.from)))].join(', ')}` : ''}.</p>
+      <p class="sum">${!c.record && !schemas.length ? 'Not yet printed from this text' : `${own.length} of its own`}${inh.length ? `, and ${inh.length} from ${[...new Set(inh.map(s => NM(s.from)))].join(', ')}` : ''}.</p>
       ${own.map(s => schemaHtml(s, true)).join('')}
       ${inh.length ? `<p class="more" id="mt">Show the ${inh.length} inherited acts</p><div id="inh" style="display:none">${inh.map(s => schemaHtml(s, false)).join('')}</div>` : ''}
     </div>
@@ -1545,7 +1576,7 @@ $('#pcol').onclick = () => document.querySelectorAll('.proj').forEach(d => d.ope
 // From a project's papers to the project in the tree, which route opens once
 // it shows the tree.
 document.querySelectorAll('#plist [data-proj]').forEach(a => a.onclick = () => { TOPROJ = a.dataset.proj; });
-$('#ccount').textContent = `${D.contracts.length} contracts, by family. ${D.contracts.filter(c => c.live).length} run as apps on this site.`;
+$('#ccount').textContent = T('{n} contracts, by family. {m} run as apps on this site.', {n: D.contracts.length, m: D.contracts.filter(c => c.live).length});
 // A search another page sent here, index.html?q=...#contracts (nav.js).
 $('#q').value = new URLSearchParams(location.search).get('q') || '';
 V.zoom = BASEZ();

@@ -1,43 +1,48 @@
 % Websites --- the contract, the one copy, its owner's (claude.md, "Sessions").
 % Owner: GW, Grassroots and the Web (Udi, 2026-12-07 12:24 UTC: "yes" to the coordinator's proposal that GW own Websites and Public Websites); GSA until then (Udi, 2026-12-05 17:23 UTC, to GSA #4: "yes" to "Shall GSA own Public Websites, as it owns Websites?").  GW's paper, in the repo EShapiro2/GPW-Grassroots-Personal-Websites, is to print it in its box.
 % Paper: GW, Grassroots and the Web, in preparation (repo EShapiro2/GPW-Grassroots-Personal-Websites)
-% Inherits from: Friendship, GSC's (programs/gsc/Friendship.txt).
+% Subcontract of: Friendship, GSC's (programs/gsc/Friendship.txt).
+% Sphere: abstract.
 % Defines: page, path, public, private, website and homepage, in the box after the first line.
-% Last changed: first written 2026-12-05, the text Udi approved (Udi, 2026-12-05 17:03 UTC, to GSA #4: "ok" to "Do you approve the contract with this clause 3?"; GSA docs/design-decisions.md, "GSA #4, the Cowork session, 2026-12-05", item 6); Logic pragmas by the Calculus; Interface pragmas by GSA T11.  2026-12-29, GW T7, the pragmas only, no clause of the text: Bob asks by naming a path, or for the homepage, and Alice's agent sends the page, since Bob does not know the page before he has it (IVMAT, docs/issues-of-the-implementation.md, item 13: the proposer of an act knows each value of it; the form is of Coins:4, Ask); the first homepage is written by the app; no page is published under the empty path, which is the homepage's.
+% Last changed: first written 2026-12-05, the text Udi approved (Udi, 2026-12-05 17:03 UTC, to GSA #4: "ok" to "Do you approve the contract with this clause 3?"; GSA docs/design-decisions.md, "GSA #4, the Cowork session, 2026-12-05", item 6); Logic pragmas by the Calculus; Interface pragmas by GSA T11.  2026-12-29, GW T7, the pragmas only, no clause of the text: Bob asks by naming a path, or for the homepage, and Alice's agent sends the page, since Bob does not know the page before he has it (IVMAT, docs/issues-of-the-implementation.md, item 13: the proposer of an act knows each value of it; the form is of Coins:4, Ask); the first homepage is written by the app; no page is published under the empty path, which is the homepage's.  The same day: the first line is as Udi approved it, 2026-12-20 17:40 UTC (the Calculus's record item 296), and the Logic pragmas are those of the spheres, GLP branch spheres at 5d31920cf.  2026-12-30, GW T8, the pragmas only: Read and Read homepage require that Alice is a person, since a page is a text that a person signs (Calculus T33, persons-for-owners, 2026-12-30).
 % Schemas: Websites.glp beside this file, printed from the Logic pragmas by calculus/tools/adopt.py and never written by hand.
 Websites
-Websites inherits from Friendship.
+Websites is a subcontract of Friendship.
 A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
 Alice and Bob are persons.
 1. ■ Open: Alice may open her website, once; it then has her homepage, a public page that says "Alice's homepage".
 2. ■ Pages. Publish: Alice, who has opened her website, may publish a page, public or private, under a new path, by signing it. Supersede: Alice may replace a page of her website by a new version, under the same path. Retract: Alice may remove from her website a page other than her homepage.
 3. ■ Read: Bob, a friend of Alice, may read her homepage, or another page of her website by naming its path, and receives it from her.
 Logic pragmas
-Websites extends Friendship.
+Websites is a subcontract of Friendship.
 A *page* is a text that a person signs, under a *path*; it is *public* or *private*. The pages that Alice publishes are her *website*, and its page under the empty path is her *homepage*.
 Alice and Bob are persons, Page and Old pages, Path a path, Vis a visibility.
-1. ■ Open: Alice may open her website with the homepage Page, provided Alice is a person and Alice has Page as a first homepage.
+1. ■ Open: Alice may open her website with the homepage Page, provided Alice is a person and Alice has as a first homepage Page.
 2. ■ Pages. Publish: Alice may publish Page under Path as Vis, provided Alice is a person, Alice has opened her website and Alice does not read Path as the empty path. Supersede: Alice may replace Old under Path as Vis by Page, provided Alice is a person. Supersede homepage: Alice may replace her homepage Old by Page, provided Alice is a person. Retract: Alice may retract Page under Path as Vis, provided Alice is a person.
-3. ■ Read: Bob may ask Alice for the page under Path, provided Bob is a person and Alice and Bob are friends. Send: Alice sends Bob Page under Path, provided Alice and Bob are friends, Alice has the request of Bob for the page under Path and Alice has the page Page under Path as Vis. Read homepage: Bob may ask for the homepage of Alice, provided Bob is a person and Alice and Bob are friends. Send homepage: Alice sends Bob the homepage Page, provided Alice and Bob are friends, Alice has the homepage request of Bob and Alice has the homepage Page.
+3. ■ Read: Bob may ask Alice for the page under Path, provided Alice is a person, Bob is a person and Alice and Bob are friends. Send: Alice sends Bob Page under Path, provided Alice and Bob are friends, Alice has the request of Bob for the page under Path and Alice has the page Page under Path as Vis. Read homepage: Bob may ask for the homepage of Alice, provided Alice is a person, Bob is a person and Alice and Bob are friends. Send homepage: Alice sends Bob the homepage Page, provided Alice and Bob are friends, Alice has the homepage request of Bob and Alice has the homepage Page.
 Logic pragmas.
-Vocabulary: x has opened x's website = website(x); x has the homepage t = homepage(x,t); x has the page t under p as v = page(x,p,t,v); y has received t under p from x = read_page(y,x,p,t); y has received the homepage t of x = read_homepage(y,x,t); x has the request of y for the page under p = page_request(x,y,p); x has the homepage request of y = homepage_request(x,y); x has t as a first homepage = first_homepage(x,t); x reads p as the empty path = empty_path(x,p).
-p is unused by x: x has the page no one under p as anyone.
-After x opens x's website with the homepage t, which requires x has not opened x's website: x has opened x's website and x has the homepage t.
-After x publishes t under p as v, which requires p is unused by x: x has the page t under p as v.
+Vocabulary: x has opened x's website = website(x); x has the homepage t = homepage(x,t); x has the page t under p as v = page(x,t,p,v); y has received t under p from x = read_page(y,x,p,t); y has received the homepage t of x = read_homepage(y,x,t); x has the request of y for the page under p = page_request(x,y,p); x has the homepage request of y = homepage_request(x,y); x has as a first homepage t = first_homepage(x,t); x reads p as the empty path = empty_path(x,p).
+p is unused by x: x does not have the page any under p as any.
+After x opens x's website with the homepage t, which requires that x has not opened x's website: x has opened x's website and x has the homepage t.
+After x publishes t under p as v, which requires that p is unused by x: x has the page t under p as v.
 After x replaces s under p as v by t: no longer x has the page s under p as v and x has the page t under p as v.
 After x replaces x's homepage s by t: no longer x has the homepage s and x has the homepage t.
 After x retracts t under p as v: no longer x has the page t under p as v.
-After y asks x for the page under p, which requires x does not have the request of y for the page under p: x has the request of y for the page under p.
+After y asks x for the page under p, which requires that x does not have the request of y for the page under p: x has the request of y for the page under p.
 After x sends y t under p: no longer x has the request of y for the page under p and y has received t under p from x.
-After y asks for the homepage of x, which requires x does not have the homepage request of y: x has the homepage request of y.
+After y asks for the homepage of x, which requires that x does not have the homepage request of y: x has the homepage request of y.
 After x sends y the homepage t: no longer x has the homepage request of y and y has received the homepage t of x.
-Environment: x has t as a first homepage; x reads p as the empty path.
+Computable: x has as a first homepage t; x reads p as the empty path.
+Functional: x has as a first homepage t.
 Interface pragmas
 Look: 📄, social
 Website: the pages Alice published.
 Open: Alice [Open]
-Pages: Alice [Publish] <path> <page> <vis> [Supersede] <page> [Supersede homepage] <page> [Retract]
+Pages: Alice [Publish] <path> <vis> [Supersede] [Supersede homepage] [Retract]
 Read: Bob [Read] <path> [Read homepage]
 Implementation pragmas
-Open: an environment predicate, first_homepage(Alice, Page): Page is the public page with the text "Alice's homepage", with Alice's name, which Alice's app writes and she signs.
-Pages: an environment predicate, empty_path(Alice, Path): Path is the empty path.
+Open: a computable predicate, first_homepage(Alice, Page): Page is the public page with the text "Alice's homepage", with Alice named by her key, which the app shows by her name; Alice's app writes it and she signs it.  Its algorithm is first_homepage of programs/vglp/cva/algorithms/websites.glp.
+Pages: a computable predicate, empty_path(Alice, Path): Path is the empty path.  Its algorithm is empty_path of the same file.
+Given by the app: Page of Publish, by signed_page from <page>.
+Given by the app: Page of Supersede, by new_version from <page>.
+Given by the app: Page of Supersede homepage, by new_homepage from <page>.

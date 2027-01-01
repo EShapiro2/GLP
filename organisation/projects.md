@@ -58,6 +58,7 @@ Every project and paper of Grassroots, with its repo and its record (Udi, 2026-1
 | Optimiser | | none | | | /mnt/project-files/optimiser/ |
 | Website | peoplesweb.org | GLP, servers/peoplesweb; /next from branch Website-site | | | servers/peoplesweb/docs/decisions.md |
 | Phones | the phones, no paper (GSA and GNA are its specification) | GLP, phones/ | | | phones/CLAUDE.md; phones/docs/STATE.md |
+| GCE | Grassroots Contract Examples, Nimrod Talmon's contracts, no paper; each contract's `% Owner` line names the paper that is responsible for it | GLP, programs/gce, without ui | | | programs/gce/HANDOVER-GCE.md |
 | GUI | The Grassroots UI Layer, Nimrod Talmon's, on his Overleaf; GLP pull request 237 has a copy of 2026-12-17, 46013fb38, not merged, and the paper has no repo yet | GLP, programs/gce/ui | | | programs/gce/ui/docs/decisions.md |
 
 Shared repos: GLP, the code and these rules; Grassroots-Mail, private, the mail; Bib-Grassroots, the bibliography.  `danbachar/grassroots-networking` is Dan Bachar's.

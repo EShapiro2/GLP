@@ -119,11 +119,12 @@ procedure (Stream(Request)?)*agent(Peer?, Stream(String)).
     });
 
     for (final anon in ['_', '_?', '_Reqs', '_Reqs?']) {
-      test('the interactive term "$anon" is refused, T in writer mode', () {
-        expect(
-            () => parse('procedure (Card)*p(Offer?).\n'
-                '($anon)*p(offer(From)) :- ground(From?) | true.'),
-            refusedWith('anonymous variable'));
+      test('the term "$anon" is read, T in writer mode: T may be an answer '
+          'type (IVMAT, Section 7), which its definition tells', () {
+        final c = parse('procedure (Card)*p(Offer?).\n'
+                '($anon)*p(offer(From)) :- ground(From?) | true.')
+            .procedures.single.clauses.single;
+        expect('${c.interactiveTerm}', anon);
       });
       test('the interactive term "$anon" is refused, T in reader mode', () {
         expect(

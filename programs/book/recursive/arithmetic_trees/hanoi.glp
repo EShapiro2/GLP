@@ -2,10 +2,11 @@
 %% Source: Standard GLP examples
 
 %% Type definitions
-Move ::= move(_, _).
+Peg ::= a ; b ; c.
+Move ::= move(Peg, Peg).
 MoveList ::= [] ; [Move | MoveList].
 
-exported procedure hanoi(Number?, _?, _?, MoveList).
+exported procedure hanoi(Number?, Peg?, Peg?, MoveList).
 hanoi(0, _, _, []).
 hanoi(N, From, To, Moves?) :-
     number(N?), N? > 0, string(From?), string(To?) |
@@ -15,13 +16,13 @@ hanoi(N, From, To, Moves?) :-
     append(M1?, [move(From?,To?)|M2?], Moves).
 
 %% Helper to make two recursive hanoi calls
-exported procedure hanoi_two(Number?, _?, _?, _?, MoveList, MoveList).
+exported procedure hanoi_two(Number?, Peg?, Peg?, Peg?, MoveList, MoveList).
 hanoi_two(N, From, To, Via, M1?, M2?) :-
     number(N?), string(From?), string(To?), string(Via?) |
     hanoi(N?, From?, Via?, M1),
     hanoi(N?, Via?, To?, M2).
 
-exported procedure other(_?, _?, _).
+exported procedure other(Peg?, Peg?, Peg).
 other(a, b, c). other(a, c, b).
 other(b, a, c). other(b, c, a).
 other(c, a, b). other(c, b, a).
