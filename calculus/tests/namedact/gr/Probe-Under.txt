@@ -1,0 +1,6 @@
+Probe Under
+Probe Under is a subcontract of Probe Desk.
+Alice and Bob are persons, Slot a slot.
+1. ■ Note and cancel: Probe Desk:2 Cancel, and then Bob has noted Alice.
+Logic pragmas.
+Vocabulary: y has noted x = noted(y,x).

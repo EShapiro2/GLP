@@ -141,7 +141,7 @@ def run_case(case):
             for f in sorted(os.listdir(sx)) if os.path.isdir(sx) else []:
                 fs = syntax.check(NM.name_of(f[:-4]), w)
                 out += ['--- syntax ' + f[:-4]] + (fs or ['no fault'])
-                if os.path.exists(os.path.join(d, 'goal')):      # what syntax/3 of programs/gsc reads, with functional and derived (toglp.py)
+                if os.path.exists(os.path.join(d, 'goal')):      # what syntax/3 of programs/gsc reads, with functional and defined (toglp.py)
                     out.append('goal: %s' % toglp.syntax_goal(NM.name_of(f[:-4])))
         finally:
             os.chdir(cwd)

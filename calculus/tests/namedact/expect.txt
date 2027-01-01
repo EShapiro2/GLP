@@ -1,0 +1,138 @@
+Identity   commute yes; return yes; recover same
+Acquaintance commute yes; return yes; recover same
+Probe Apart ERROR Probe Apart: two acts have the name Keep, of Probe Apart:1 and of Probe Apart:2
+Probe Desk commute yes; return equivalent; recover equivalent
+Probe Late commute yes; return equivalent; recover same
+Probe Heir commute yes; return equivalent; recover equivalent
+Probe Made ERROR Probe Made:1: the sentences of Add create other agents: Wendy, and none
+Probe Others ERROR Probe Others:1: the sentences of Keep have other agents: Alice, and Alice, Bob
+Probe Under commute yes; return equivalent; recover same
+Probe Value commute yes; return yes; recover same
+names: 0 names of two kinds neither of which is under the other
+10 contracts, 3 with a fault
+--- sasx/Acquaintance.txt
+Acquaintance (expanded schemas)
+Acquaintance:0 - | Alice, Bob and Carol are persons.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+--- sasx/Identity.txt
+Identity (expanded schemas)
+Identity:0 - | An *identity* is unique, and its party is known by it.
+Identity:0 - | A *person* has identity and will, and can create wards, each with identity and no will. A *party* to a contract is whoever has undertaken it.
+Identity:0 - | Alice is a person.
+Identity:1 ○ | Accountability.
+Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Desk.txt
+Probe Desk (expanded schemas)
+Probe Desk:0 - | Alice, Bob and Carol are persons, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Desk:1 ■ | Booking.
+Probe Desk:1 ■ Book: booking(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Desk:1 ■ Hold: on_hold(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Desk:2 ■ Cancel: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot) guarded by Alice.
+Probe Desk:2 ■ Cancel: ~on_hold(Alice,Bob,Slot) <- on_hold(Alice,Bob,Slot), ~booking(Alice,Bob,Slot) guarded by Alice.
+--- sasx/Probe-Heir.txt
+Probe Heir (expanded schemas)
+Probe Heir:0 - | Alice, Bob and Carol are persons, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Desk:1 ■ | Booking.
+Probe Desk:1 ■ Book: booking(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Desk:1 ■ Hold: on_hold(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Desk:2+Probe Late:1+Probe Heir:1 ■ Call off: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot), allows(Bob,Alice), knows(Alice,Bob) guarded by Alice, Bob.
+Probe Desk:2+Probe Late:1+Probe Heir:1 ■ Call off: ~on_hold(Alice,Bob,Slot) <- on_hold(Alice,Bob,Slot), ~booking(Alice,Bob,Slot), allows(Bob,Alice), knows(Alice,Bob) guarded by Alice, Bob.
+Probe Late:2 ■ Allow: allows(Bob,Alice) <- knows(Bob,Alice) guarded by Bob.
+--- sasx/Probe-Late.txt
+Probe Late (expanded schemas)
+Probe Late:0 - | Alice, Bob and Carol are persons, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Desk:1 ■ | Booking.
+Probe Desk:1 ■ Book: booking(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Desk:1 ■ Hold: on_hold(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Desk:2+Probe Late:1 ■ Call off: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot), allows(Bob,Alice) guarded by Alice, Bob.
+Probe Desk:2+Probe Late:1 ■ Call off: ~on_hold(Alice,Bob,Slot) <- on_hold(Alice,Bob,Slot), ~booking(Alice,Bob,Slot), allows(Bob,Alice) guarded by Alice, Bob.
+Probe Late:2 ■ Allow: allows(Bob,Alice) <- knows(Bob,Alice) guarded by Bob.
+--- sasx/Probe-Under.txt
+Probe Under (expanded schemas)
+Probe Under:0 - | Alice and Bob are persons, Slot a slot.
+Probe Desk:2+Probe Under:1 ■ Note and cancel: ~booking(Alice,Bob,Slot), noted(Bob,Alice) <- booking(Alice,Bob,Slot) guarded by Alice.
+Probe Desk:2+Probe Under:1 ■ Note and cancel: ~on_hold(Alice,Bob,Slot), noted(Bob,Alice) <- on_hold(Alice,Bob,Slot), ~booking(Alice,Bob,Slot) guarded by Alice.
+--- sasx/Probe-Value.txt
+Probe Value (expanded schemas)
+Probe Value:0 - | Alice, Bob and Carol are persons, Slot and Next slots.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Value:1 ■ Ask: asks(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Value:1 ■ Ask: asks(Alice,Bob,Next), asks_at(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+--- term Acquaintance
+reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob'])])
+--- term Identity
+[]
+--- term Probe-Desk
+reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(book, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(booking, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(hold, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(on_hold, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(cancel, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(booking, ['Alice', 'Bob', const('Slot')])], true, ['Alice']),
+ sas(cancel_2, ['Alice', 'Bob'], ['Bob', 'Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')]))], true, ['Alice'])])
+origin cancel_2: Probe Desk
+--- term Probe-Heir
+reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(book, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(booking, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(hold, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(on_hold, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(call_off, ['Alice', 'Bob'], ['Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(booking, ['Alice', 'Bob', const('Slot')]), atom(allows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice', 'Bob']),
+ sas(call_off_2, ['Alice', 'Bob'], ['Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')])), atom(allows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice', 'Bob']),
+ sas(allow, ['Bob', 'Alice'], ['Alice'], [atom(allows, ['Bob', 'Alice'])], [atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Bob'])])
+origin call_off_2: Probe Desk, Probe Late, Probe Heir
+--- term Probe-Late
+reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(book, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(booking, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(hold, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(on_hold, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(call_off, ['Alice', 'Bob'], ['Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(booking, ['Alice', 'Bob', const('Slot')]), atom(allows, ['Bob', 'Alice'])], true, ['Alice', 'Bob']),
+ sas(call_off_2, ['Alice', 'Bob'], ['Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')])), atom(allows, ['Bob', 'Alice'])], true, ['Alice', 'Bob']),
+ sas(allow, ['Bob', 'Alice'], ['Alice'], [atom(allows, ['Bob', 'Alice'])], [atom(identity, ['Bob']), atom(knows, ['Bob', 'Alice'])], true, ['Bob'])])
+origin call_off_2: Probe Desk, Probe Late
+--- term Probe-Under
+reflexive([knows], [sas(note_and_cancel, ['Alice', 'Bob'], ['Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')])), atom(noted, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(booking, ['Alice', 'Bob', const('Slot')])], true, ['Alice']),
+ sas(note_and_cancel_2, ['Alice', 'Bob'], ['Slot'], [not(atom(on_hold, ['Alice', 'Bob', const('Slot')])), atom(noted, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(on_hold, ['Alice', 'Bob', const('Slot')]), not(atom(booking, ['Alice', 'Bob', const('Slot')]))], true, ['Alice'])])
+origin note_and_cancel_2: Probe Desk, Probe Under
+--- term Probe-Value
+reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(ask, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(asks, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(ask_2, ['Alice', 'Bob'], ['Bob', 'Next', 'Slot'], [atom(asks, ['Alice', 'Bob', const('Next')]), atom(asks_at, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice'])])
+origin ask_2: Probe Value
+--- syntax Acquaintance
+no fault
+--- syntax Identity
+no fault
+--- syntax Probe-Desk
+no fault
+--- syntax Probe-Heir
+no fault
+--- syntax Probe-Late
+no fault
+--- syntax Probe-Under
+no fault
+--- syntax Probe-Value
+Probe Value:1 Ask: C3, it does not have Next, which the head of another implication of Ask has
+--- relations.py
+Probe Desk inherits from Acquaintance: holds
+Probe Heir inherits from Probe Late: holds
+Probe Late inherits from Probe Desk: holds
+Probe Value inherits from Acquaintance: holds

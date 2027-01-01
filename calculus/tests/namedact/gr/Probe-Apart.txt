@@ -1,0 +1,8 @@
+Probe Apart
+Probe Apart inherits from Acquaintance.
+Alice and Bob are persons, Slot a slot.
+1. ■ Keep: Alice may keep Slot, provided Alice knows Bob.
+2. ■ Keep: Alice may keep Slot, provided Alice is a person.
+Logic pragmas.
+Vocabulary: x keeps s = keeps(x,s).
+After x keeps s: x keeps s.

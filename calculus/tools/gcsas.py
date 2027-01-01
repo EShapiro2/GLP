@@ -81,7 +81,7 @@ PUT = re.compile(r", ([A-Z][a-z]+) in place of ([A-Z][a-z]+)(?=[,.]|$)")      # 
 OPL = "Operated: "   # 'Operated: z is a child.': an agent of which the state holds is operated by a person, and an act that it guards is taken by its own will (Calculus 319a897, Definition Operational semantics, rule Will)
 OPD = re.compile(r"An? \*([a-z]+)\* is a ward that an? [^.;]*?\boperates\b")   # 'A *child* is a ward that a minor operates, ...': the definition says it, with no line 'Operated' (Calculus T32, 2026-12-29 17:40 UTC; CSSN T24)
 CMPL = "Computable: "   # the Calculus at 218883b, Section 2.2: 'Computable: phrase, ...' declares each phrase computable; read as ENVL
-DERL = re.compile(r"^([b-z][ ',].*?) if ([^:]+)\.$")      # 'x points beyond y if x points to z and x is further from z than from y.': the phrase before 'if' is derived, its clause the facts after it (the Calculus, Section 2.2; Udi, 2026-12-28 20:28 UTC, record item 339)
+DERL = re.compile(r"^([b-z][ ',].*?) if ([^:]+)\.$")      # 'x points beyond y if x points to z and x is further from z than from y.': the phrase before 'if' is defined, its clause the facts after it (the Calculus, Section 2.2; Udi, 2026-12-28 20:28 UTC, record item 339)
 ENVL = "Environment: "   # 'Environment: x is nearby y.': a state the platform gives, an environment predicate of the term; no act adds or ends it
 KNDL = "Kind of note: "   # 'Kind of note: bond, y-bonds due Day for y-notes.': a kind of Notes's notes (Udi, 2026-11-16: special cases, not instances); see kind_forms
 KINDL = re.compile(r"^Kind of note: ([a-z]+), (.+?) for ([b-z])-notes(; its acts keep their names)?\.$")
@@ -330,7 +330,7 @@ class Lex:
         self.op = []      # basic states declared operated: 'Operated: z is a child.'
         self.fn = []      # basic states declared functions: 'Functions: n is the root of m.', the first place the value
         self.env = []     # basic states declared environment predicates: 'Environment: x is nearby y.', given by the platform
-        self.der = {}     # basic state declared derived -> the facts of its clause: 'x points beyond y if x points to z and ...'
+        self.der = {}     # basic state declared defined -> the facts of its clause: 'x points beyond y if x points to z and ...'
         self.par = []     # basic states declared parameters: 'Parameters: x is entitled to propose m in z.'
         self.one = set()  # role predicates any one of whom decides: 'any guardian of z = any_guardian(z), any one listed by z has y as a guardian ...'
         self.dflt = {}    # a parameter -> the state it takes where no first line binds it: 'Default: x is an officer of z for x is entitled to vote on m in z.'
@@ -377,7 +377,7 @@ class Lex:
         return out
 
     def der_clauses(self):
-        """{predicate: (args, literals)}, the clause of each derived predicate, x:p(args) <- literals, by its phrase."""
+        """{predicate: (args, literals)}, the clause of each defined predicate, x:p(args) <- literals, by its phrase."""
         out = {}
         norm = lambda t: t.replace(",", "")
         for t, r in self.der.items():
@@ -2164,16 +2164,39 @@ def instantiate_schemas(entries, items):
     return entries
 
 
+def agents_by(e):
+    """The agents of the act e of schemas, and those of them that it creates (the Calculus, Definition Syntax)."""
+    lits = [l for l in e["head"] + e["body"] if l[2]]
+    guards = {g for g in e["guards"] if "(" not in g}
+    agents = {l[2][0].lstrip(MARK) for l in lits} | guards
+    return agents, {x for x in agents - guards if e["guards"] and not any(x in re.findall(NAME, a) for l in e["body"] for a in l[2])}
+
+
 def distinct(n, own):
-    """The names of the parametric acts that n adds are different (the Calculus, Definition Acts and citations of a
-    contract, item 1), so that the contract and the name of an act are its origin.  Two citations may have one name."""
-    seen = {}
+    """The sentences of n with one name are one named act, of one clause, with the same agents and the
+    same pairs of names possibly one, and they create the same agents (the Calculus, Definition Acts and citations of a
+    contract, item 1, and C3; syntax.py has the last condition of C3, on the variables of the heads).  Each but the first has its number, 'nth', so that the contract, the name and the number
+    of an act are its origin (key).  Two citations may have one name."""
+    seen, out = {}, []
     for e in own:
         if e["kind"] == "act" and not e.get("voteact"):
-            if e["name"] in seen:
-                raise Err("%s: two acts have the name %s, of %s and of %s" % (n, e["name"], seen[e["name"]], e["label"]))
-            seen[e["name"]] = e["label"]
-    return own
+            es = seen.setdefault(e["name"], [])
+            if es and es[0]["label"] != e["label"]:
+                raise Err("%s: two acts have the name %s, of %s and of %s" % (n, e["name"], es[0]["label"], e["label"]))
+            if es and (e.get("votes") or es[0].get("votes")):
+                raise Err("%s: %s is decided on votes, and has one sentence" % (e["label"], e["name"]))
+            if es and "head" in e:
+                for k, what in enumerate(("have other agents", "create other agents")):
+                    a, b = (", ".join(sorted(agents_by(x)[k])) or "none" for x in (es[0], e))
+                    if a != b:
+                        raise Err("%s: the sentences of %s %s: %s, and %s" % (e["label"], e["name"], what, a, b))
+                if set(e.get("same") or ()) != set(es[0].get("same") or ()):
+                    raise Err("%s: the sentences of %s have other names possibly one" % (e["label"], e["name"]))
+            es.append(e)
+            if len(es) > 1:
+                e = dict(e, nth=len(es))
+        out.append(e)
+    return out
 
 
 def one_act(w, n, own):
@@ -2235,22 +2258,32 @@ def one_act(w, n, own):
                     raise Err("%s: a fact of %s %s from %s is %s by %s and %s by %s" % (n, k[0], k[1], f[0], show(y), q, show(put(n, x)), p))
 
 
+def sentence(name, e):
+    """The name of the act e at its origin, with the number of the sentence that e is of its named act, if it is not the first."""
+    return "%s, sentence %d" % (name, e["nth"]) if e.get("nth", 1) > 1 else name
+
+
+def named_act(e):
+    """The named act of e (the Calculus, C3): its key without the number of the sentence."""
+    return key(dict(e, nth=1))
+
+
 def key(e):
     """An act by the clause it comes from and its name there: two paths to one act, each renaming it at a citation of
     its own (Community Currency's Appoint, Make officer of Organisation:4 by instantiation, Appoint again of Backed
-    Currency:1), are one act (Calculus #9, 2026-11-19)."""
+    Currency:1), are one act (Calculus #9, 2026-11-19).  The name of a sentence of a named act has its number."""
     first = e["label"].split("+")[0]
-    return (first, e.get("names", {}).get(first) or e.get("oname", e.get("name")), e.get("text"), e.get("kinds"), e.get("via") or e.get("viau"))
+    return (first, sentence(e.get("names", {}).get(first) or e.get("oname", e.get("name")), e), e.get("text"), e.get("kinds"), e.get("via") or e.get("viau"))
 
 
 def origin(w, e):
-    """The origin of the act e: its contract and clause, and its name there, whatever name e has (the Calculus,
-    Definition Full text, item 4); None if that contract has no such act, or several."""
+    """The origin of the act e: its contract and clause, and its name there, whatever name e has, with the number of the
+    sentence that e is (the Calculus, Definition Full text); None if that contract has no such act, or several."""
     of = lambda x: key(x)[:2]
     clause = of(e)[0]
     t = clause.rsplit(":", 1)[0]
     xs = [x["name"] for x in expand_schemas(w, t) if x["kind"] == "act" and of(x) == of(e)]
-    return (clause, xs[0]) if len(xs) == 1 else None
+    return (clause, sentence(xs[0], e)) if len(xs) == 1 else None
 
 
 def more(a, b):
@@ -2728,9 +2761,10 @@ def expand_schemas(w, n):
                 hit = own_acts(entries, hit)
                 if len(hit) != 1:
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
-            one = len(own_acts(entries, hit)) == 1
-            if not one:      # the Calculus, Definition Acts and citations of a contract, item 2 (its file 120)
-                raise Err("%s: a citation is of one act, and %s%s is of %d" % (e["label"], e["target"], " " + e["tname"] if e["tname"] else "", len(own_acts(entries, hit))))
+            acts = {named_act(entries[i]) for i in own_acts(entries, hit)}
+            one = len(acts) == 1
+            if not one:      # the Calculus, Definition Acts and citations of a contract, item 2 (its file 120): one named act, each sentence of it
+                raise Err("%s: a citation is of one act, and %s%s is of %d" % (e["label"], e["target"], " " + e["tname"] if e["tname"] else "", len(acts)))
             for i in hit:
                 name = cite_name.get(key(entries[i]))
                 o = put_in(dict(entries[i]), e)
@@ -3737,7 +3771,7 @@ def expand_text(w, n, own):
                 hit = own_acts(entries, hit)
                 if len(hit) != 1:
                     raise Err("%s: a citation taken for a party or on votes names one act, and %s has %d" % (e["label"], e["target"], len(hit)))
-            one = len(own_acts(entries, hit)) == 1
+            one = len({named_act(entries[i]) for i in own_acts(entries, hit)}) == 1
             for i in hit:
                 name = cite_name.get(key(entries[i]))
                 o = put_in(dict(entries[i]), e, True)
@@ -4001,7 +4035,7 @@ def pattern(text, lex, actor=None):
 
 
 def fold_states(lits, lex, actor=None):
-    """Literals as a list of states, defined phrases in place of their definitions where they fit; a state whose
+    """Literals as a list of states, abbreviations in place of their definitions where they fit; a state whose
     holder is the first of those who act is written without it, where its vocabulary says so."""
     ib, _ = inv_basic(lex)
 
@@ -4483,25 +4517,35 @@ def marks_given(acts):
     return given - else_
 
 
+def numbered(acts):
+    """[((label, name, k), act)], the act the k-th of its label and its name: two sentences of a named act have one
+    label and one name."""
+    seen, out = {}, []
+    for e in acts:
+        k = seen[e["label"], e["name"]] = seen.get((e["label"], e["name"]), 0) + 1
+        out.append(((e["label"], e["name"], k), e))
+    return out
+
+
 def untakable(w, n, acts):
-    """{(label, act): why} of the acts of n, entries as read_schema_line reads them, that require of one name both
+    """{(label, act, k): why} (numbered) of the acts of n, entries as read_schema_line reads them, that require of one name both
     that it is a person and that it bears a mark of a ward of the contract (child, ward, organisation, ai_agent:
     marks_of), which no agent is at once (GnW: a person or a ward).  A name is required a person where the act
     requires person(X), or where X decides it and the act's own contract declares X a person.  Such an act no agent
     can take: it is in none of sasx/, flat/, gx/ (main), and toglp.py has none to leave out of the term.  Where no act
     gives a person (marks_given), a name is required a person only where the act requires person(X).  Nor can an agent
     take an act that requires a fact and its absence."""
-    out = {}
+    out, at = {}, {id(e): k for k, e in numbered(acts)}
     for e in acts:      # a fact and its absence (ChatGPT, pull request 363 of the audit, 2026-12-31 09:13 UTC)
         for l in e['body']:
             if l[0] and any(not m[0] and m[1] == l[1] and len(m[2]) == len(l[2]) and all(x in ('_', y) for x, y in zip(l[2], m[2])) for m in e['body']):
-                out[(e['label'], e['name'])] = 'it requires %s(%s) and its absence' % (l[1], ','.join(l[2]))
+                out[at[id(e)]] = 'it requires %s(%s) and its absence' % (l[1], ','.join(l[2]))
     given = marks_given(acts)
     for e in acts if given else []:
         req = {(l[1], l[2][0]) for l in e['body'] if not l[0] and len(l[2]) == 1}
         both = sorted((x, m) for m, x in req if m in given and ('person', x) in req)
         if both:
-            out[(e['label'], e['name'])] = 'it requires person(%s) and %s(%s), and no agent is both' % (both[0][0], both[0][1], both[0][0])
+            out[at[id(e)]] = 'it requires person(%s) and %s(%s), and no agent is both' % (both[0][0], both[0][1], both[0][0])
     if given:
         return out
     marks = marks_of(acts) if any(l[1] == 'person' for e in acts for l in e['head']) else {}
@@ -4521,7 +4565,7 @@ def untakable(w, n, acts):
                                           and not any(has(m, x) and has(u, x) for m, u in marks.items()))
             ward = [m for m in marks if has(m, x)]
             if person and ward:
-                out[(e['label'], e['name'])] = 'it requires person(%s) and %s(%s), and no agent is both' % (x, ward[0], x)
+                out[at[id(e)]] = 'it requires person(%s) and %s(%s), and no agent is both' % (x, ward[0], x)
                 break
     return out
 
@@ -4581,11 +4625,11 @@ def main():
                 put("sasx-all", n, [w.contract(n).title + " (expanded schemas, the acts no agent can take kept)"] + [schema_line(e) for e in sx])
             elif os.path.exists(keep):
                 os.remove(keep)
-            sx = [e for e in sx if (e["label"], e.get("name")) not in gone]
-            flat = [e for e in flat if (e["label"], e.get("name")) not in gone]
+            takable = lambda es: [e for e in es if e["kind"] != "act" or id(e) not in {id(x) for k, x in numbered([x for x in es if x["kind"] == "act"]) if k in gone}]
+            sx, flat = takable(sx), takable(flat)
             put("flat", n, [w.contract(n).title + " (flat text)"] + [flat_line(e) for e in flat])
             UNTAKABLE.update({(n,) + k: v for k, v in gone.items()})
-            res += ["ERROR %s %s: %s" % (l, nm, why) for (l, nm), why in sorted(gone.items()) if not excluded(w, n, l, nm)]
+            res += ["ERROR %s %s: %s" % (l, nm, why) for (l, nm, _), why in sorted(gone.items()) if not excluded(w, n, l, nm)]
             put("sasx", n, [w.contract(n).title + " (expanded schemas)"] + [schema_line(e) for e in sx])
             put("origins", n, ["%s %s: %s %s" % ((e["label"], e["name"]) + o) for e in sx if e["kind"] == "act" for o in [origin(w, e)] if o])
             w.sasx[n] = sx
@@ -4622,7 +4666,7 @@ def main():
         for (c, l, nm), (kl, kn) in sorted(REMOVED.items()):
             if c == n:
                 print("%-10s removed %s %s, made redundant by %s %s" % (n, l, nm, kl, kn))
-        for (c, l, nm), why in sorted(UNTAKABLE.items()):
+        for (c, l, nm, _), why in sorted(UNTAKABLE.items()):
             if c == n:
                 print("%-10s untakable %s %s: %s" % (n, l, nm, why))
         print("%-10s %s" % (n, "; ".join(res)))

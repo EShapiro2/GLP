@@ -1,0 +1,8 @@
+Probe Late
+Probe Late inherits from Probe Desk.
+Alice and Bob are persons, Slot a slot.
+1. ■ Call off: Probe Desk:2 Cancel, only if Bob allows Alice, with the consent of Bob.
+2. ■ Allow: Bob may allow Alice, provided Bob knows Alice.
+Logic pragmas.
+Vocabulary: y allows x = allows(y,x).
+After y allows x: y allows x.

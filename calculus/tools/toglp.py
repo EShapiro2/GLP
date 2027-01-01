@@ -59,14 +59,15 @@ def schemas(n, agents=False):
     if not agents:
         es = [dict(e, **{k: [gcsas.bare_number(l) for l in e[k]] for k in ('head', 'body') if e.get(k)}) for e in es]
     out = unenabled(n, [e for e in es if e['kind'] == 'act'])
-    return [e for e in es if not (e['kind'] == 'act' and (e['label'], e['name']) in out)]
+    gone = {id(e) for k, e in gcsas.numbered([e for e in es if e['kind'] == 'act']) if k in out}
+    return [e for e in es if id(e) not in gone]
 
 
 _UNENABLED = {}
 
 
 def unenabled(n, acts):
-    """{(label, act): why} of the acts of n that no agent can take (gcsas.untakable, the one test): gcsas.py leaves
+    """{(label, act, k): why} of the acts of n that no agent can take (gcsas.untakable, the one test): gcsas.py leaves
     each out of sasx/, so none is ever found here, and main says so if one is."""
     key = (ROOT, n)
     if key not in _UNENABLED:
@@ -702,7 +703,7 @@ def with_identity(acts):
 
 
 def contract_term(n, syn=False):
-    """The term of n, its schemas and its roles; syn, as syntax/3 reads it, with functional and derived (programs/gsc/README.md)."""
+    """The term of n, its schemas and its roles; syn, as syntax/3 reads it, with functional and defined (programs/gsc/README.md)."""
     acts = with_identity([e for e in schemas(n) if e['kind'] == 'act'])
     known = set(NM.names_in(os.path.join(ROOT, 'gr')))
     prefs = {}
@@ -771,12 +772,12 @@ def contract_term(n, syn=False):
             ORIGINS[n].append((re.match(r"\w+\(('[^']*'|\w+)", t).group(1), e['name'], list(dict.fromkeys(p.split(':')[0] for p in e['label'].split('+')))))
     body = '[' + ',\n '.join(out) + ']'
     body = 'reflexive([%s], %s)' % (', '.join(refl), body) if refl else body
-    # A derived predicate (the Calculus, Definition Predicates and types) has a form in the term for syntax/3 only: derived([clause(P,
+    # A defined predicate (the Calculus, Definition Predicates and types) has a form in the term for syntax/3 only: derived([clause(P,
     # [X1, ..., Xk], Atoms), ...], C); the term for check/2, whose language is GSC's, has none.
     lits = [l for e in acts for l in e['head'] + e['body']]
     der = {p: c for p, c in w.lexicon(n).der_clauses().items() if any(l[1] == p for l in lits)}
     if der and not syn:
-        raise gcsas.Err('%s: the term has no form for the derived predicate %s' % (n, ', '.join(sorted(der))))
+        raise gcsas.Err('%s: the term has no form for the defined predicate %s' % (n, ', '.join(sorted(der))))
     lits += [l for _, ls in der.values() for l in ls]
     # The environment predicates: today, and those the Logic pragmas declare, 'Environment: x is nearby y.' (GSC's
     # appendix "Values in Speech-Act Schemas"; vGLP compiler README, 6 and 10), where an act of the contract has them.
@@ -866,7 +867,7 @@ def main():
     lines, bad = [], 0
     for n in [NM.name_of(a) for a in args] or allnames:
         t, acts, roles = contract_term(n, '--syntax' in sys.argv)
-        for (lb, a), why in sorted(unenabled(n, []).items()):      # filled by schemas(n), which contract_term read
+        for (lb, a, _), why in sorted(unenabled(n, []).items()):      # filled by schemas(n), which contract_term read
             print('%-10s left out of the term: %s (%s), %s' % (NM.file_of(n), a, lb, why), flush=True)
         p = os.path.join(ROOT, 'glp', NM.file_of(n) + '.glp.txt')
         if roles:                   # no term is written, and none of an earlier run is left in its place

@@ -1,0 +1,8 @@
+Probe Value
+Probe Value inherits from Acquaintance.
+Alice and Bob are persons, Slot a slot, Next a slot.
+1. ■ Ask: Alice may ask Bob for Slot, provided Alice knows Bob. Ask: Alice may ask Bob for Next at Slot, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x asks y for s = asks(x,y,s); x asks y at s = asks_at(x,y,s).
+After x asks y for s: x asks y for s.
+After x asks y for s at r: x asks y for s and x asks y at r.

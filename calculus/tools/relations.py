@@ -165,15 +165,16 @@ def _schemas(n, d):
                     'mark': m.group(2), 'name': name, 'head': Counter(split_top(head)),
                     'body': Counter(split_top(body)), 'guards': set(split_top(g)), 'src': [n]})
     at = at_origin(n)
-    for a in out:
-        o = at.get((a['label'], a['name']))
+    for k, a in gcsas_numbered(out):
+        o, a['nth'] = at.get(k, (None, 1))
         if o and not DERIVED.match(a['name']):
             a['of'] = o
     return out
 
 
 def at_origin(n):
-    """{(label, name): the name at the origin with the kinds of note and the copy, as gcsas.py's key} of the acts of n.
+    """{(label, name, k): (the name at the origin with the kinds of note and the copy, as gcsas.py's key, and the number of
+    the sentence)} of the acts of n, the k-th of its label and its name (gcsas.numbered).
     None in a publication directory, which has no sas/."""
     if published() or not os.path.exists(os.path.join(ROOT, 'sas', NM.file_of(n) + '.txt')):
         return {}
@@ -184,12 +185,18 @@ def at_origin(n):
         es = gcsas.expand_schemas(w, n)
     finally:
         gcsas.ROOT = saved
-    return {(e['label'], e['name']): repr(gcsas.key(e)[1:]) for e in es if e.get('kind') == 'act'}
+    return {k: (repr(gcsas.key(e)[1:]), e.get('nth', 1)) for k, e in gcsas.numbered([e for e in es if e.get('kind') == 'act' and not e.get('generic')])}
+
+
+def gcsas_numbered(acts):
+    import gcsas
+    return gcsas.numbered(acts)
 
 
 def one_act(x, y):
-    """Whether x and y are of one act: of one first label, and of one name, or of one name at the origin."""
-    return x['first'] == y['first'] and (x['name'] == y['name'] or bool(x.get('of')) and x.get('of') == y.get('of'))
+    """Whether x and y are of one act: of one first label, and of one name, or of one name at the origin, and the same
+    sentence of a named act."""
+    return x['first'] == y['first'] and x.get('nth', 1) == y.get('nth', 1) and (x['name'] == y['name'] or bool(x.get('of')) and x.get('of') == y.get('of'))
 
 
 def pred(lit):
@@ -652,7 +659,7 @@ def verdicts(n):
     seen = Counter((a['first'], a['name']) for a in mine)
     SEEN.clear(); SEEN.update(seen)
     TWICE.clear()
-    TWICE.update(k for k, c in seen.items() if c > 1)
+    TWICE.update(k[:2] for k, c in Counter((a['first'], a['name'], a.get('nth', 1)) for a in mine).items() if c > 1)
     # An act the contract has twice, one of the two named anew beside the other (gcsas.py, unclash): an act of the very
     # clauses of an act of a contract of the first line, under another name, beside an act of that clause and name.
     named, of = {}, set()

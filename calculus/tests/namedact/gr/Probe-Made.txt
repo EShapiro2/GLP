@@ -1,0 +1,7 @@
+Probe Made
+Probe Made inherits from Acquaintance.
+Alice and Bob are persons, Wendy a ward.
+1. ■ Add: Alice may add Wendy. Add: Alice may add Wendy, provided Wendy is free.
+Logic pragmas.
+Vocabulary: x has z = has(x,z); z is of x = of(z,x); z is free = free(z).
+After x adds z: x has z and z is of x.

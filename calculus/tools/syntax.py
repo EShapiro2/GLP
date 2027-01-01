@@ -15,7 +15,7 @@ origin, the act of origins/ that gcsas.py writes.  The checks, by the names of t
     W3 Functional  for a head atom x:phi(t..., v) of a functional phi ('Functional: ...'), no other atom of phi at x in
                    the head, and ~x:phi(t..., _) in the body or the head if the implication does not create x; and no two
                    head atoms, or negations of two, of a counted phi at one agent that may be of one count
-    W4 Computable  no computable atom has an anonymous variable, and a derived atom, 'x points beyond y if x points to z
+    W4 Computable  no computable atom has an anonymous variable, and a defined atom, 'x points beyond y if x points to z
                    and x is further from z than from y' of the Logic pragmas, has one only in a place that a primitive
                    atom of its clause has (the Calculus at 75ecfe1; Udi, 2026-12-28 20:28 UTC)
     W5 No guard    with no guard, each agent has a literal in the head, and the act changes a local state: the head has an
@@ -39,7 +39,10 @@ origin, the act of origins/ that gcsas.py writes.  The checks, by the names of t
                    head_of_super)
     C2             it declares person and k = 0, or it does not and k >= 1; the tools read a contract with a first
                    line as k >= 1, and one with none (Identity) as declaring person
-    C3             if an implication or its origin is introductory, the implication is its origin; the names of the
+    C3             if an implication or its origin is introductory, the implication is its origin; the implications whose
+                   origins have one contract and one name, a named act, have the same agents and the same pairs of
+                   names possibly one, create the same agents, and each has every variable of their heads
+                   (named_faults; the Calculus at 64788e3b); the names of the
                    predicates that the contract declares and of those of its supercontracts are distinct (name_faults)
     Union          each phrase is declared alike in the contract and in each contract of its first line (kind_faults)
     C4             no head has a literal of person; a head atom x:undertake(t) is in an implication with guards, x is
@@ -144,7 +147,7 @@ def check(n, w):
     # the agent variables: the names that are the agent of a literal, and each name of a kind of agent in the names line,
     # as Frank of Trading Company:1, the issuer of the coins and the agent of no literal (GO T20 and IVMAT T3, 2026-12-28)
     agentnames = {l[2][0] for e in acts for l in e['head'] + e['body'] if l[2] and (l[1] not in comp or gcsas.number_of_agent(l)) and is_var(l[2][0])} | {x for x in ag if is_var(x)}
-    faults = atom_faults(lex.basic, said) + clause_faults(der, comp) + name_faults(n, w) + kind_faults(n, w)
+    faults = atom_faults(lex.basic, said) + clause_faults(der, comp) + name_faults(n, w) + kind_faults(n, w) + named_faults(acts, consts)
     mine = declares(n, w)
     intro = []
     for e in acts:
@@ -171,7 +174,7 @@ def check(n, w):
             if l[1] in comp:
                 faults.append('%s: W1, %s is computable' % (lab, l[1]))
             if l[1] in der:
-                faults.append('%s: W1, %s is derived' % (lab, l[1]))
+                faults.append('%s: W1, %s is defined' % (lab, l[1]))
             if l[1] in refl and len(l[2]) == 2 and l[2][0] == l[2][1]:
                 faults.append('%s: W1, %s(%s) of a reflexive predicate' % (lab, l[1], ','.join(l[2])))
             if l[0] and l[1] in pers:
@@ -311,8 +314,30 @@ def c3(e, o):
     return all(set(e[f]) == set(o[f]) for f in ('head', 'body', 'guards')) or not (is_introductory(e) or is_introductory(o))
 
 
+def named_faults(acts, consts=frozenset()):
+    """C3: the implications of a named act, those whose origins have one contract and one name, have the same agents and
+    the same pairs of agents possibly one, create the same agents, and each has every variable of the head of each."""
+    first, heads, out = {}, {}, []
+    of = lambda e: re.fullmatch(r'(.*?):\d+ (.*?)(, sentence \d+)?', e.get('origin') or '')
+    vs = lambda ls: {x for l in ls for x in VS(l)} - set(consts)
+    for e in acts:
+        if of(e):
+            heads.setdefault(of(e).group(1, 2), set()).update(vs(e['head']))
+    for e in acts:
+        m = of(e)
+        if not m:
+            continue
+        lack = sorted(heads[m.group(1, 2)] - vs(e['head'] + e['body']) - set(e['guards']))
+        out += ['%s %s: C3, it does not have %s, which the head of another implication of %s has' % (e['label'], e['name'], ', '.join(lack), m.group(2))] if lack else []
+        agents = {l[2][0].lstrip('*#') for l in e['head'] + e['body'] if l[2] and l[1] not in NUM} | set(e['guards'])
+        have = {'agents': agents, 'pairs possibly one': set(e.get('same') or ()), 'created agents': made(e['guards'], e['head'], e['body'])}
+        o = first.setdefault(m.group(1, 2), have)
+        out += ['%s %s: C3, the implications of %s have other %s' % (e['label'], e['name'], m.group(2), k) for k in have if have[k] != o[k]]
+    return out
+
+
 def acts_of(n):
-    """The acts of n in sasx/, each with its origin, 'CLAUSE NAME', the line of origins/ in the same order that has its
+    """The acts of n in sasx/, each with its origin, 'CLAUSE NAME', or 'CLAUSE NAME, sentence K', the line of origins/ in the same order that has its
     label and its name: two citations of one clause may have one name."""
     lines = [l.split(': ') for l in gcsas.get('origins', n)]
     acts = [e for e in toglp.schemas(n, agents=True) if e['kind'] == 'act']
@@ -510,11 +535,11 @@ def kind_faults(n, w):
     declared as in each contract of the first line that has it."""
     out = []
     mine = {k: {t for t, p in pragma_phrases(w, n, k)} for k in KINDS}
-    mine['Derived'] = set(w.lexicon(n).der)
+    mine['Defined'] = set(w.lexicon(n).der)
     for q in gcsas.first_line(w.contract(n), w.known)[0]:
         lex = w.lexicon(q)
         his = {k: {t for t, p in pragma_phrases(w, q, k)} for k in KINDS}
-        his['Derived'] = set(lex.der)
+        his['Defined'] = set(lex.der)
         for t in sorted({t for t, p, a in lex.basic} & {t for t, p, a in w.lexicon(n).basic}):
             out += ["the union, '%s' is %s in %s and not in %s" % ((t, k.lower()) + ((n, q) if t in mine[k] else (q, n))) for k in mine if (t in mine[k]) != (t in his[k])]
     return out
@@ -584,7 +609,7 @@ def put(t, u, env):
 
 
 def clause_faults(der, comp):
-    """The faults of the clauses x:p(x1, ..., xk) <- x:s1, ..., x:sn of the derived predicates (the Calculus at 75ecfe1,
+    """The faults of the clauses x:p(x1, ..., xk) <- x:s1, ..., x:sn of the defined predicates (the Calculus at 75ecfe1,
     Definition Predicates and types; Udi, 2026-12-28 20:28 UTC): x, x1, ..., xk are different variables; the
     body has atoms only, of primitive and computable predicates, each of the agent x; no computable one has an anonymous
     variable; and each variable that is not x or one of x1, ..., xk is in a primitive atom.  A fact of numbers has no
@@ -600,7 +625,7 @@ def clause_faults(der, comp):
             if l[0]:
                 out.append('%s: a negative literal, %s' % (lab, at))
             if l[1] in der:
-                out.append('%s: %s is derived' % (lab, at))
+                out.append('%s: %s is defined' % (lab, at))
             if l[1] in comp and any(a in WILDS for a in l[2]):
                 out.append('%s: %s is computable and has an anonymous variable' % (lab, at))
             if l[1] not in NUM and l[2][:1] != args[:1]:

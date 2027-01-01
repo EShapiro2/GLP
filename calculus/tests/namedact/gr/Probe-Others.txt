@@ -1,0 +1,8 @@
+Probe Others
+Probe Others inherits from Acquaintance.
+Alice and Bob are persons, Slot a slot.
+1. ■ Keep: Alice may keep Slot, provided Alice knows Bob. Keep: Alice may leave Slot with Bob, provided Alice knows Bob.
+Logic pragmas.
+Vocabulary: x keeps s = keeps(x,s).
+After x keeps s: x keeps s.
+After x leaves s with y: y keeps s.

@@ -1,0 +1,5 @@
+Probe Heir
+Probe Heir inherits from Probe Late.
+Alice and Bob are persons, Slot a slot.
+1. ■ Call off: Probe Late:1 Call off, only if Alice knows Bob.
+Logic pragmas.

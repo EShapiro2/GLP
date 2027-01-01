@@ -22,6 +22,6 @@ P:3 Settle: W4, beyond(Alice,_) has an anonymous variable for y, which is in no 
 goal: derived([clause(beyond, ['X', 'Y'], [atom(points, ['X', 'Z']), atom(further, ['X', 'Z', 'Y'])])], environment([further], [sas(point, ['Alice', 'Bob'], ['Bob'], [atom(points, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), not(atom(beyond, ['Alice', 'Bob']))], true, ['Alice']), sas(unpoint, ['Alice', 'Bob', 'Carol'], ['Bob', 'Carol'], [not(atom(points, ['Alice', 'Bob']))], [atom(identity, ['Alice']), atom(beyond, ['Alice', 'Carol']), atom(knows, ['Alice', 'Carol']), atom(points, ['Alice', 'Bob'])], true, ['Alice']), sas(settle, ['Alice', 'Bob'], ['Bob'], [atom(settled, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), not(atom(beyond, ['Alice', '_']))], true, ['Alice'])])), []
 --- syntax Q
 the clause of linked: knows(y,x) is not of the agent x
-the clause of linked: old(x,y) is derived
+the clause of linked: old(x,y) is defined
 the clause of old: n is in no primitive atom
 goal: derived([clause(old, ['X', 'Y'], [atom(older, ['X', 'N', 'Y'])])], environment([older], [sas(record, ['Alice', 'Bob'], ['Bob'], [atom(recorded, ['Alice', 'Bob'])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob']), atom(old, ['Alice', 'Bob'])], true, ['Alice'])])), []
