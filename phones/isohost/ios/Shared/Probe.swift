@@ -4,7 +4,7 @@ import WebKit
 import SwiftUI
 
 /// What the host tells the web view's process: where its secrets are, as a worst-case attacker would know.
-@objc protocol HostSide { func say(_ text: String); func tap(_ text: String) }
+@objc protocol HostSide { func say(_ text: String); func tap(_ text: String); func extReady(pid: Int32, address: UInt64, file: String, dir: String) }
 @objc protocol WebSide { func begin(pid: Int32, file: String, dir: String, service: String, group: String, address: UInt64) }
 
 func osstatus(_ s: OSStatus) -> String { "\(s) (\(SecCopyErrorMessageString(s, nil) as String? ?? "?"))" }
@@ -37,7 +37,7 @@ func probe(pid: Int32, file: String, dir: String, service: String, group: String
     if let g = dlsym(lib, "mach_vm_read_overwrite") {
       var b = [UInt8](repeating: 0, count: 32); var n: UInt64 = 0
       let k = b.withUnsafeMutableBytes { unsafeBitCast(g, to: READ.self)(task, address, 32, UInt64(UInt(bitPattern: $0.baseAddress!)), &n) }
-      say("I7 read 32 bytes of the host's memory at \(String(address, radix: 16)): \(text(k))" + (k == 0 ? " READ \(b.map { String(format: "%02x", $0) }.joined())" : ""))
+      say("I7 read 32 bytes of the target's memory at \(String(address, radix: 16)): \(text(k))" + (k == 0 ? " READ \(b.map { String(format: "%02x", $0) }.joined())" : ""))
     }
   } else { say("I7 task_for_pid is not there") }
   // The same address in the caller's own address space: it holds no secret, unless the caller is the host.

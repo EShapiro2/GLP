@@ -71,3 +71,39 @@ Control C1, the same probes and web view in the host's own process: the file, th
 
 - The probes start by themselves, not from a button.
 - C2 needed a debuggable build for its memory probe, as said in step 1.
+
+## Record, 2027-01-02
+
+Two directions the 2026-12-31 record left open, measured for Dan.  The iOS one is the T2 addition to IsoHost in this commit (`Host.swift`, `Web/WebExtension.swift`, `Shared/Probe.swift`, on `14f8d427d`).  The Android one used two throwaway apps of the session's own, `app.grassroots.memholder` and `app.grassroots.memprobe`, not IsoHost and not in the tree; the probe is a separate app, which is the §5 fallback, not an isolated process of one app.
+
+### iOS, host -> extension: iPad Pro 11-inch (3rd generation), iPadOS 26.5 (23F77)
+
+The 2026-12-31 record measured the extension's process reaching into the host.  T2 measures the other way: the host tries to reach its own UI extension's process (pids: host 9324, extension 9326).  The extension first makes its own secret in memory and in a file and names both to the host.
+
+| # | The host reaching into the extension | Verdict |
+|---|---|---|
+| I4 | `T2   I4 open the secret file refused: errno 1 (Operation not permitted)` | Denied |
+| I5 | `T2   I5 list the container refused: errno 1 (Operation not permitted)` | Denied |
+| I6 | `T2   I6 keychain ... READ B26467E2-...` for both the unnamed and the named group | READ --- but it is the host's own item, in the team keychain group the two share, not the extension's |
+| I7 | `T2   I7 task_for_pid(9326): 5 ((os/kern) failure) port 0`; reading the extension's memory at `15820e6e0`: `268435459 ((ipc/send) invalid destination port)`; `proc_pidinfo`: `errno 1` | Denied |
+
+Control C1, the same probes run against the host's own process: `C1   I7 read 32 bytes of the target's memory at 10c374ee0: 0 ((os/kern) successful) READ 13d0227b...`, the host's own memory canary, read through its own task port (`mach_task_self_`), and `proc_pidinfo` returned 96 bytes.  Same call, same code, against the extension's address: the invalid-destination-port failure above.
+
+**iOS, both ways: the memory is unreachable across the process boundary, and reachable within a process.**  This closes the earlier ambiguity that `task_for_pid` fails even on one's own pid: C1 now reads live memory by the own-task path and the cross-process read fails, so the boundary, not a broken probe, is what stops the read.
+
+### Android, a separate app reaching another app: two Pixel 10 Pros
+
+One on Android 16 (uids: holder 10409, probe 10410), one on Android 17 (holder 10419, probe 10420).  The holder kept a memory canary (`MARK=MEMHOLDER-CANARY:`), a file, and an AndroidKeyStore AES key; the probe, a second app, tried to reach each.  Both phones gave the same lines (Android 17 shown).
+
+| # | The probe app reaching into the holder app | Verdict |
+|---|---|---|
+| P1 | `P1 file refused: java.io.FileNotFoundException: /data/data/app.grassroots.memholder/files/secret.txt: open failed: ENOENT`; `P1 dir list: null` | Denied |
+| P2 | `P2 aliases this app sees: [], containsAlias(holder's)=false, getKey=null` | The holder's key is not in the probe's Keystore view |
+| P3 | `P3 other-app cmdlines visible in /proc: 1; holder pid found: -1` --- the one is the probe itself | The holder's process is not even visible, so its memory is unreachable |
+
+**Android, a separate app: no access.**  The §5 fallback of a separate Grassroots Browser app is sound: Android's per-app sandbox keeps one app from the next app's files, Keystore keys, and process memory.  This stands beside the 2026-12-31 finding that an isolated process of one app can reach none of the app's secrets but also can make no web view.
+
+### What these close, and what is still open
+
+- Closed of the 2026-12-31 "Not measured": nothing of the iOS list directly, but the host -> extension direction and the same-process memory control are new.  The separate-app isolation that §5 relies on is now measured on Android 16 and 17.
+- Still open, unchanged: an iPhone (iPad only); a build signed for the App Store and whether a store accepts such an app; iOS before 26.2; a real attack on a web engine or the kernel; whether an isolated Android process could be handed the window service it lacks by other means.

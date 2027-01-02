@@ -43,6 +43,12 @@ extension AppExtensionPoint {
     (c.remoteObjectProxyWithErrorHandler { e in DispatchQueue.main.async { self.add("host xpc error \(e)") } } as! WebSide)
       .begin(pid: getpid(), file: file, dir: NSHomeDirectory(), service: service, group: group, address: UInt64(UInt(bitPattern: memory)))
   }
+  nonisolated func extReady(pid: Int32, address: UInt64, file: String, dir: String) {
+    DispatchQueue.main.async {
+      self.add("host --- T2: the host tries to reach the extension's own process \(pid), memory, file and container")
+      probe(pid: pid, file: file, dir: dir, service: self.service, group: self.group, address: address) { self.add("T2   " + $0) }
+    }
+  }
   func cookies() { WKWebsiteDataStore.default().httpCookieStore.getAllCookies { c in self.add("host I9 cookies the host sees: \(c.map { "\($0.domain) \($0.name)=\($0.value)" })") } }
   func runControl() {
     add("host --- C1: the probes and the web view in the host's own process")
