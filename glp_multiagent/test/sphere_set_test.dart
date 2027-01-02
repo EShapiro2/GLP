@@ -432,6 +432,63 @@ void main() {
     d.save('b04-work');
     d.end();
   }, skip: skip);
+
+  // Carol, a child of Alice, and Dave, a child of Bob, become friends by their
+  // own freedom, and Carol's phone introduces Dave to Alice.
+  test('a friend by her own freedom', () async {
+    final d = _Day();
+    await d.build();
+    final alice = await d.phone('alice'), bob = await d.phone('bob');
+    await d.begin(alice, 'Alice');
+    await d.begin(bob, 'Bob');
+    await d.know(alice, bob);
+    await d.press(bob, 'Befriend', [alice]);
+    await alice.until('friend', () => alice.has('Friends', bob.key));
+    final carol = await d.phone('carol', isOperated),
+        dave = await d.phone('dave', isOperated);
+    await d.child(carol, alice, 'Carol');
+    await d.child(dave, bob, 'Dave');
+    await d.childKnows(alice, carol, bob);
+    await d.press(alice, 'Child befriend', [carol, bob]);
+    await bob.until('friend', () => bob.has('Friends', carol.key));
+    await d.press(bob, 'Create name', [], values: ['Park']);
+    await d.press(bob, 'Guardian join', [dave], things: ['Park']);
+    await d.press(bob, 'Child join', [carol], things: ['Park']);
+    for (final (ward, guardian) in [(carol, alice), (dave, bob)]) {
+      for (final f in ['acquaintances', 'friendships']) {
+        final free = '${f[0].toUpperCase()}${f.substring(1)}';
+        await d.press(guardian, 'Agree to freedom', [ward], values: [free]);
+        await d.press(guardian, 'Grant $f', [ward]);
+      }
+    }
+    await d.press(bob, 'Free acquaint', [carol, dave]);
+    await carol.until('Dave', () => carol.has('Contacts', dave.key));
+    expect(alice.has('Contacts', dave.key), isFalse);
+    await d.press(carol, 'Free befriend', [dave]);
+    await carol.until('Dave', () => carol.has('Friends', dave.key));
+    await alice.until('Dave', () => alice.has('Contacts', dave.key));
+    await Future<void>.delayed(const Duration(seconds: 5));
+    d.save('c01-introduced');
+    expect(alice.view.mayBe(carol.key, 'person'), isFalse);
+    // By the contract the act Introduce friend does not say what Dave is, so
+    // Befriend still offers him to Alice (GUI T5 to CSSN T25, 2027-01-02).
+    // The act asks for a person, so it is never taken.
+    if (alice.view.mayBe(dave.key, 'person')) {
+      await d.press(alice, 'Befriend', [dave]);
+      await alice.until(
+          'the act waits',
+          () =>
+              alice.screen.waiting.isNotEmpty ||
+              alice.screen.refused.isNotEmpty ||
+              alice.view.notice != null);
+      await Future<void>.delayed(const Duration(seconds: 10));
+      expect(dave.screen.questions, isEmpty);
+      expect(alice.has('Friends', dave.key), isFalse);
+      expect(dave.has('Friends', alice.key), isFalse);
+      d.save('c02-befriend');
+    }
+    d.end();
+  }, skip: skip);
 }
 
 /// The keys of the phone of [name], the same in the two days.  The avatar takes
