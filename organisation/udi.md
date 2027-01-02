@@ -24,6 +24,7 @@ A session reads this file before it writes to Udi, or a text for him, and before
 - For every open question, one recommendation; if it is a close call, say so in one line and recommend anyway.
 - NEVER offer or prioritise an alternative that is not the right thing.  Offer several alternatives only when you cannot tell which one is right.
 - Ask one question at a time.  Several asks that must come together are numbered 1, 2, 3, one per line, at most two sentences each, each with its marker and answerable by its number.
+- **AFTER A QUESTION, WAIT FOR THE ANSWER**: "when you ask don't say more till i answer"  (Udi, 2027-01-02 00:44 UTC, in Papers Grassroots, reported by its coordinator).
 - A question that comes up mid-task is stated in two sentences, flagged blocker or non-blocker, and the work on it stops; under "work to completion" it is kept to the end.
 
 ## Discussion mode
