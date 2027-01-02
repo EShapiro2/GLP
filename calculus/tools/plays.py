@@ -226,6 +226,19 @@ def main():
     ok = got == ['not expired(Dave,Link)']
     bad += not ok
     print('Rendezvous: Use link: an expired link: %s' % ('refused' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
+    # Dora gives a link, or finds it expired, whichever act she takes first, and the other is then refused (Directory:3): a link is given only if Dora does
+    # not hold it expired.  The clock and its minute are of the platform (programs/vglp/cva/platform/expiry_test.sh).  ChatGPT, 2027-01-02 01:13 UTC, item 7
+    for lists, lookup, give, supply in (('List me', 'Lookup', 'Give link', 'Supply'), ('List me unshown', 'Lookup by address', 'Give link by address', 'Supply unshown')):
+        for first, then, want in ((give, 'Expire supplied', ['supplied(Dora,Link,_,_,_)']), ('Expire supplied', give, ['not expired(Dora,Link)'])):
+            p = Play('Directory')
+            setting(p)
+            for s in LINK + DIR + [(lists, {}), (supply, {}), (lookup, {}), (first, {})]:
+                p.take(*s)
+            p.comp = p.comp - {'expired'}
+            got = p.fails(p.act(then), {})
+            ok = got == want
+            bad += not ok
+            print('Directory: %s, and then %s: %s' % (first, then, 'refused' if ok else 'FAULT: ' + (', '.join(got) or 'ready')))
     # an organisation finds that a slot has passed, once, and only one that is booked (Booking:1)
     BOOKED = ORGA + MEMBER + [('Book', {'Alice': 'Bob'})]
     for what, steps, want in (('a booked slot', BOOKED, []),
