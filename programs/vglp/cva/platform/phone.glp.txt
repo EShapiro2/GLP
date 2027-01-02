@@ -77,8 +77,8 @@ reports_handed([S|Ss], [reports(S?)|Hs?]) :- reports_handed(Ss?, Hs).
 %% phone(Me, Kind, Seed, Xs, Rs, In, Out, Ds, Sh): what the person and the phone do, Xs, the reports of the machine, Rs, the messages In and Out, what the app does, Ds, with each screen, and what the agent goal shows, Sh, for a test.
 procedure phone(Agent?, Kind?, Integer?, Events?, Shown_s?, Nets?, Nets, Deeds_a, Shows).
 phone(Me, Kd, Sd, Xs, Rs, In, Out?, Ds?, Sh?) :- ground(Me?), ground(Kd?) |
-    from_net(In?, I1), agents # starts_up(Me?, Kd?, Sd?, I1?, Out, S0, As), shows_twice(S0?, S1, Sh), seen_by_app(S1?, X1),
-    merge(X1?, Xs?, X2), merge(Q1?, X2?, X3), app_of(Me?, Kd?, X3?, D0), deeds_twice(D0?, D1, Ds), deeds_handed(D1?, H1), reports_handed(Rs?, H2), merge(H1?, H2?, H3), handed_of(As?, H3?, Hs), hands(Hs?, hand(none, [], [], none, []), Q1).
+    from_net(In?, I1), agents # starts_up(Me?, Kd?, Sd?, I1?, Out, S0, As), shows_twice(S0?, S1, S2), shows_twice(S2?, S3, Sh), seen_by_app(S1?, X1), kinds_told(S3?, K0),
+    merge(X1?, Xs?, X2), merge(Q1?, X2?, X3), app_of(Me?, Kd?, X3?, D0), deeds_twice(D0?, D1, Da), merge(K0?, Da?, Ds), deeds_handed(D1?, H1), reports_handed(Rs?, H2), merge(H1?, H2?, H3), handed_of(As?, H3?, Hs), hands(Hs?, hand(none, [], [], none, []), Q1).
 procedure deeds_twice(Deeds_a?, Deeds_a, Deeds_a).
 deeds_twice([], [], []).
 deeds_twice([D|Ds], [D?|Es?], [D?|Fs?]) :- ground(D?) | deeds_twice(Ds?, Es, Fs).
@@ -97,3 +97,39 @@ procedure seen_after(Shows?, Show?, Events).
 seen_after([], _, []).
 seen_after([now(Me, S)|Sh], X, [sees(now(Me?, S?)), sees(X?)|Xs?]) :- seen_by_app(Sh?, Xs).
 seen_after([_|Sh], X, Xs?) :- otherwise | seen_after(Sh?, X?, Xs).
+%% --- What other agents are --------------------------------------------------
+%% An atom of another agent is not in the state of this one, but an act that both take tells it: one whose guard has person(B), or child(W).  The screen is told once what each implication says so, and after an act what the agent learnt by all that it took.  A button is by the state of the agent alone, so without these it offers a child where the act asks for a person.
+procedure kinds_told(Shows?, Deeds_a).
+kinds_told(Sh, [kinds_of(T?)|Ds?]) :- kinds_of_acts(T0), kinds_twice(T0?, T, T1), kinds_seen(Sh?, T1?, [], Ds).
+procedure kinds_twice(Kinds_of?, Kinds_of, Kinds_of).
+kinds_twice(T, T?, T?) :- ground(T?) | true.
+%% kinds_seen(Sh, T, Ks, Ds): Ks is what the screen was told.  It is told all of it again when there is more, as the names.
+procedure kinds_seen(Shows?, Kinds_of?, Nameds?, Deeds_a).
+kinds_seen([], _, _, []).
+kinds_seen([took(_, commits(_, G))|Sh], T, Ks, Ds?) :- ground(T?) | kinds_by(G?, T?, As), kinds_with(As?, Ks?, no, K1, B), kinds_deed(B?, K1?, K2, Ds, D1?), kinds_seen(Sh?, T?, K2?, D1).
+kinds_seen([took(_, closes(_, G))|Sh], T, Ks, Ds?) :- ground(T?) | kinds_by(G?, T?, As), kinds_with(As?, Ks?, no, K1, B), kinds_deed(B?, K1?, K2, Ds, D1?), kinds_seen(Sh?, T?, K2?, D1).
+kinds_seen([_|Sh], T, Ks, Ds?) :- otherwise | kinds_seen(Sh?, T?, Ks?, Ds).
+%% What the implication of an act says of its agents, each with its key.
+procedure kinds_by(Act?, Kinds_of?, Nameds).
+kinds_by(G, T, As?) :- ground(G?) | implication(G?, N), act_text(G?, X), kinds_at(T?, N?, Vs), kinds_keyed(Vs?, X?, As).
+procedure kinds_at(Kinds_of?, Constant?, Nameds).
+kinds_at([], _, []).
+kinds_at([kind_of(N, Vs)|_], M, Vs?) :- N? =?= M? | true.
+kinds_at([_|T], M, Vs?) :- otherwise | kinds_at(T?, M?, Vs).
+procedure kinds_keyed(Nameds?, Act_text?, Nameds).
+kinds_keyed([], _, []).
+kinds_keyed([named(X, P)|Vs], text_of(C, H, Ns), As?) :- ground(Ns?) | kinds_keyed(Vs?, text_of(C?, H?, Ns?), A1), kind_keyed(Ns?, X?, P?, A1?, As).
+procedure kind_keyed(Nameds?, Constant?, Value?, Nameds?, Nameds).
+kind_keyed([], _, _, As, As?).
+kind_keyed([named(X, Q)|_], Y, P, As, [named(Q1?, P?)|As?]) :- X? =?= Y?, string(Q?) | as_agent(Q?, Q1).
+kind_keyed([_|Ns], Y, P, As, Bs?) :- otherwise | kind_keyed(Ns?, Y?, P?, As?, Bs).
+%% kinds_with(As, Ks, B, K1, B1): Ks with those of As that it has not, and whether there is one.
+procedure kinds_with(Nameds?, Nameds?, YesNo?, Nameds, YesNo).
+kinds_with([], Ks, B, Ks?, B?).
+kinds_with([A|As], Ks, B, K1?, B1?) :- ground(A?), ground(Ks?) | in(A?, Ks?, C), kinds_with_1(C?, A?, As?, Ks?, B?, K1, B1).
+procedure kinds_with_1(YesNo?, Named?, Nameds?, Nameds?, YesNo?, Nameds, YesNo).
+kinds_with_1(yes, _, As, Ks, B, K1?, B1?) :- kinds_with(As?, Ks?, B?, K1, B1).
+kinds_with_1(no, A, As, Ks, _, K1?, B1?) :- kinds_with(As?, [A?|Ks?], yes, K1, B1).
+procedure kinds_deed(YesNo?, Nameds?, Nameds, Deeds_a, Deeds_a?).
+kinds_deed(no, Ks, Ks?, Ds?, Ds).
+kinds_deed(yes, Ks, Ks?, [is_a(Ks?)|Ds?], Ds) :- ground(Ks?) | true.

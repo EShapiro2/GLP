@@ -516,6 +516,40 @@ void main() {
     expect(row("shown(bob), word(' told '), shown(carol)"), 'Bob told carol');
   });
 
+  test(
+      'an act offers no child where it asks for a person, and no person '
+      'where it asks for a child', () {
+    final (v, _) = _view('alice', 2);
+    GTerm screen() => GStruct('screens', [
+          fixtureTerm("screen(yes, [], ["
+              "button(c, report, 'Report', [named('Bob', bob)], [], ''), "
+              "button(c, report, 'Report', [named('Bob', dave)], [], ''), "
+              "button(c, report, 'Report', [named('Bob', eve)], [], ''), "
+              "button(c, invite, 'Invite', [named('Will', bob)], [], ''), "
+              "button(c, invite, 'Invite', [named('Will', dave)], [], ''), "
+              "button(c, other, 'Other', [named('Bob', dave)], [], '')], "
+              "[], [], [], [], [], [], [], [])")
+        ]);
+    List<String> offered() => [
+          for (final b in v.screen!.buttons)
+            '${b.title} ${textOf(b.shown.single.value)}'
+        ];
+    v.handle(fixtureTerm("kinds_of([kind_of(report, [named('Wendy', child), "
+        "named('Bob', person)]), kind_of(invite, [named('Will', child), "
+        "named('Will', ward)])])"));
+    v.handle(screen());
+    expect(offered().length, 6, reason: 'nothing is known of them');
+    // It is learnt after the screen, and holds for the next screen too.
+    v.handle(fixtureTerm('is_a([named(bob, person), named(dave, child), '
+        'named(dave, ward)])'));
+    final left = ['Report bob', 'Report eve', 'Invite dave', 'Other dave'];
+    expect(offered(), left);
+    v.handle(screen());
+    expect(offered(), left);
+    expect(v.mayBe('dave', 'person'), isFalse);
+    expect(v.mayBe('eve', 'person'), isTrue);
+  });
+
   group('the lines of the pages that the program tells', () {
     const c = 'Digital Childhood';
     final file = SphereFile.parse('Name: Childhood\nPages: Old 🎈.\n'

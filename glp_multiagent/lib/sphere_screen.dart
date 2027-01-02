@@ -862,9 +862,11 @@ class _Place extends StatelessWidget {
                     child: _digits(view.show(GAtom(k)),
                         style: Theme.of(context).textTheme.titleMedium)),
                 for (final b in buttons)
-                  FilledButton(
-                      onPressed: free ? () => view.press(b, [GAtom(k)]) : null,
-                      child: Text(view.sphere.labelOf(b))),
+                  if (b.fields.every((f) => view.mayBe(k, f.type)))
+                    FilledButton(
+                        onPressed:
+                            free ? () => view.press(b, [GAtom(k)]) : null,
+                        child: Text(view.sphere.labelOf(b))),
               ]),
             ),
           ),
@@ -2288,12 +2290,15 @@ class _FormState extends State<_Form> {
 
   Widget _agents(_Entry e) {
     final f = e.field, view = widget.view, s = view.screen;
-    final agents = switch (f.from) {
-          'met' => s?.near,
-          'new_phone' => s?.newPhones,
-          _ => s?.known
-        } ??
-        const <String>[];
+    final agents = [
+      for (final k in switch (f.from) {
+            'met' => s?.near,
+            'new_phone' => s?.newPhones,
+            _ => s?.known
+          } ??
+          const <String>[])
+        if (view.mayBe(k, f.type == 'ward' ? 'child' : f.type)) k
+    ];
     if (agents.isEmpty && f.from != 'agent') return _Nobody(view);
     return Column(children: [
       for (final k in agents)

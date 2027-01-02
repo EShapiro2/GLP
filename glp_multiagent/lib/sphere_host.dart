@@ -541,6 +541,26 @@ class SphereView extends ChangeNotifier {
   Iterable<String> get othersWords => others
       .map((k) => word('another version').replaceFirst('...', show(GAtom(k))));
 
+  /// An agent is one of these, and never comes to be another.
+  static const _kinds = {'person', 'child', 'organisation'};
+
+  /// What each act asks of its agents, `kinds_of(Kinds)`, by the name of the
+  /// button, and what the program learnt that an agent is, `is_a(Nameds)`: the
+  /// state of one agent does not say what another is, but their acts do.
+  final Map<String, List<({String name, String kind})>> _asked = {};
+  final Map<String, String> _kindOf = {};
+
+  /// Whether the agent [who] may be a [kind]: not if it is known as another.
+  bool mayBe(String who, String kind) =>
+      !_kinds.contains(kind) || (_kindOf[who] ?? kind) == kind;
+
+  /// Whether each agent that [b] shows may be what its act asks, so that no
+  /// child is offered where the contract wants a person.
+  bool _fits(SphereButton b) =>
+      (_asked[b.name] ?? const []).every((a) => b.shown
+          .where((v) => v.name == a.name)
+          .every((v) => mayBe(textOf(v.value), a.kind)));
+
   /// The sites whose pages the person may open now, which the program tells,
   /// and what opens the first page of one: null where the phone has no Browser.
   List<String> pages = const [];
@@ -584,6 +604,25 @@ class SphereView extends ChangeNotifier {
               else if (functor == 'by_card')
                 textOf(k): '${textOf(v)} ${digits(textOf(k))}',
         };
+      case GStruct(functor: 'kinds_of', args: [final ks]):
+        for (final k in _items(ks)) {
+          if (k case GStruct(functor: 'kind_of', args: [final n, final vs])) {
+            _asked[textOf(n)] = [
+              for (final v in _items(vs))
+                if (v case GStruct(args: [final x, final p]))
+                  if (_kinds.contains(textOf(p)))
+                    (name: textOf(x), kind: textOf(p)),
+            ];
+          }
+        }
+      case GStruct(functor: 'is_a', args: [final ks]):
+        for (final k in _items(ks)) {
+          if (k case GStruct(args: [final who, final p])
+              when _kinds.contains(textOf(p))) {
+            _kindOf[textOf(who)] = textOf(p);
+          }
+        }
+        screen?.buttons.removeWhere((b) => !_fits(b));
       case GStruct(functor: 'web_pages', args: [final ss]):
         pages = [for (final p in _items(ss)) textOf(p)];
         onPages?.call(pages);
@@ -620,7 +659,7 @@ class SphereView extends ChangeNotifier {
             b.entry = sphere.entryOf(b);
             if (b.entry == sphere.help) _helpTitle = b.title;
           }
-          now.buttons.removeWhere((b) => !sphere.stands(now, b));
+          now.buttons.removeWhere((b) => !sphere.stands(now, b) || !_fits(b));
           final waiting = {for (final v in now.waiting) formatTerm(v)};
           _titles.removeWhere((k, _) => !waiting.contains(k));
           final pressed = _pressed;
