@@ -29,6 +29,8 @@
 # Names has goals on the cards of the agents, sphere.glp.txt, in the same way: names.goal, names.test.txt and names.lines, with the program of Names.
 # Fair has a machine that answers each question at once: the agent goal is to read a message that arrives later, fair.test.txt.  That run does not end by itself, so it has a limit of reductions.
 # Derived and Ward have a script and the lines that it is to print, NAME.lines: the first has the derived literals of both signs, with and without a witness, and the second a request that comes before the act that creates its agent.  Requests has them too, with its own answers of the persons, NAME.approves: a person refuses a request, for which there are two acts, with one answer.  Organisation has a script and lines too: a Join by the motion for another person, and a second Join by the same motion, are not taken.
+# Offline has two scripts for the same contracts: Alice presents Bob's permission to the server Dave while Bob's phone is off, and the act is taken; in the second his phone is on again, he withdraws the permission, and Dave votes no to the next request.
+# Directory has scripts for the contract Directory, in which the directory Dora may give Bob the link of Alice and may find it expired: the gift is first, or the expiry, or both are ready at once, and then the seed draws one of the two.  After the one the other is not taken.
 # Links has a script and lines for the contracts of Rendezvous, with the algorithms of links_test.glp in place of those of Rendezvous: a ward presents a link, and is refused.  A line for each, and exit 1 if a run has a fault, takes no act or prints other lines.
 D=$(cd "$(dirname "$0")" && pwd); R=$(cd "$D/../../../.." && pwd); C="$R/programs/tests/vglp/cvgi"
 W=$(mktemp -d "$D/../tmp.XXXXXX"); trap 'rm -r "$W"' EXIT
@@ -60,7 +62,7 @@ fair() {
   printf ':limit 1000000\n../%s/\ntest_fair(Read).\n:quit\n' "${W#"$R/"}/fair" | (cd "$R/glp_runtime" && ${GLPC:-bin/glpc}) > "$W/fair.out" 2>&1
   if l=$(sed 's/^GLP> //' "$W/fair.out" | grep '^Read = yes$'); then echo "ok fair: $l"; else echo "FAIL fair"; tail -5 "$W/fair.out"; fi
 }
-[ $# -gt 0 ] || set -- agent phones guardians starts conflicts proposer places names fair friendship coins bonds withdrawn stays derived ward requests counts organisation links
+[ $# -gt 0 ] || set -- agent phones guardians starts conflicts proposer places names fair friendship coins bonds withdrawn stays derived ward requests counts organisation links offline directory
 for n in "$@"; do
   case $n in
     agent) goals agent requests "$D/network.test.txt" "$D/test.glp.txt" "$D/approves.test.txt" "$D/agent.test.txt" "$D/minutes.test.txt" ;;
@@ -75,6 +77,8 @@ for n in "$@"; do
     friendship) OFFERS=1 run $n "runs([alice,bob,carol],1,40,1)." '^seed(1, [1-9][0-9]*, \[\],.*n(digital_friendship_1, ' "$D/persons.glp.txt" ;;
     coins|bonds) OFFERS=1 run $n "runs([alice,bob],1,40,1)." '^seed(1, [1-9][0-9]*, \[\],' "$D/persons.glp.txt" ;;
     withdrawn) run $n "$(cat "$C/$n.goal")" '^ended(3, \[\])' "$D/script.glp.txt" ;;
+    offline|directory) t=$n; [ $n = directory ] || t=rendezvous
+      sed "4s/heir('rendezvous',/heir('links_test',/;4s/heir('directory',/heir('links_test',/" "$C/$t.term" > "$W/$n.term"; phones $n "../../../vglp/cva/${W##*/}/$n" "$C/links.approves" ;;
     links) sed "4s/heir('rendezvous',/heir('links_test',/" "$C/rendezvous.term" > "$W/$n.term"; run $n "$(cat "$C/$n.goal")" '^ended([1-9][0-9]*, \[\])' "$D/script.glp.txt" ;;
     *) run $n "$(cat "$C/$n.goal")" '^ended([1-9][0-9]*, \[\])' "$D/script.glp.txt" ;;
   esac > "$W/$n.all" &

@@ -2,11 +2,11 @@
 # terms.sh TREE [NAME ...] --- is the set of the contracts of each NAME.term, its first line, that of the contracts now?  TREE is as in programs/vglp/cva/platform/term.sh.
 # A line for each term, and exit 1 if one is old.  With no NAME it tests each term that is of a digital contract.  The pragmas are not compared, since some terms have lines of their test.  Then it also tests that two contracts with no common subcontract that each declare one predicate name are refused (IVMAT, Section 3, "Renaming"), and a contract with a named act of two implications.
 C=$(cd "$(dirname "$0")" && pwd); P="$C/../../../vglp/cva/compiler/cvgi.py"; TREE=$1; r=0; A=; shift
-[ $# -gt 0 ] || { A=1; set -- friendship bonds auction dating denominated encounters rendezvous stays websites constitution disputes organisation; }
+[ $# -gt 0 ] || { A=1; set -- friendship bonds auction dating denominated encounters rendezvous directory stays websites constitution disputes organisation; }
 W=$(mktemp); trap 'rm "$W"' EXIT
 for n in "$@"; do
   case $n in
-    dating|rendezvous) c=$(echo "$n" | sed 's/^d/D/; s/^r/R/') ;;
+    dating|directory|rendezvous) c=$(echo "$n" | sed 's/^d/D/; s/^r/R/') ;;
     denominated) c="Digital Denominated Currencies" ;;
     *) c="Digital $(echo "$n" | cut -c1 | tr a-z A-Z)$(echo "$n" | cut -c2-)" ;;
   esac

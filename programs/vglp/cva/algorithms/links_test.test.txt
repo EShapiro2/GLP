@@ -1,3 +1,7 @@
 serial(7, S1). %% bound(7)
 serial("a", S2). %% unbound
 expired(7, "dave", [], X1). %% no
+permission_of(5, "bob", "dave", X2). %% yes
+permission_of("a", "bob", "dave", X3). %% no
+recipient(5, "alice", [], X4). %% yes
+judges_list('ListMe', "alice", 1, 2, "dora", [], X5). %% yes

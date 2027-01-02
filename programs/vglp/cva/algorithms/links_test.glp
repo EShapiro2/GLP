@@ -1,10 +1,15 @@
-%% The algorithms of Rendezvous for a test, programs/tests/vglp/cvgi/links.goal: a link is a whole number, its serial, that no one signs, and it never expires.  The runtime signs with the key of the agent of the test alone, so a script with several agents has no signed link.
+%% The algorithms of Rendezvous for a test, programs/tests/vglp/cvgi/links.goal and offline.goal: a link is a whole number, its serial, that no one signs, and it never expires.  A permission is a whole number too, and each agent reads it as a permission for itself, of the agent that the act names.  The runtime signs with the key of the agent of the test alone, so a script with several agents has no signed link.
 exported procedure expired(Value?, Agent?, Store?, YesNo).
 expired(_, _, _, no).
 exported procedure serial(Value?, Bound).
 serial(N, bound(N?)) :- integer(N?) | true.
 serial(_, unbound) :- otherwise | true.
 exported procedure permission_of(Value?, Value?, Value?, YesNo).
-permission_of(_, _, _, no).
+permission_of(N, _, _, yes) :- integer(N?) | true.
+permission_of(_, _, _, no) :- otherwise | true.
 exported procedure recipient(Value?, Agent?, Store?, YesNo).
-recipient(_, _, _, no).
+recipient(N, _, _, yes) :- integer(N?) | true.
+recipient(_, _, _, no) :- otherwise | true.
+%% The directory of a test judges each person who asks as one to list, with no code from an email address.
+exported procedure judges_list(Value?, Value?, Value?, Value?, Agent?, Store?, YesNo).
+judges_list(_, _, _, _, _, _, yes).

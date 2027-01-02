@@ -64,10 +64,15 @@ ALGORITHMS = {
     'lighter': lambda c, a, n: len(c.get('link', ())) + 2 <= int(n[1]),
     'gt': lambda c, a, n, m: int(n[1]) > int(m[1]),
     'le': lambda c, a, n, m: int(n[1]) <= int(m[1]),
+    'service': lambda c, a: True,                   # as rich
+    'permission_of': lambda c, a, n, y, d: n[1].isdigit(),      # a permission of the test is a whole number, ../algorithms/links_test.glp
+    'recipient': lambda c, a, n: n[1].isdigit(),
+    'judges_list': lambda c, a, k, x, e, m: True,   # the same file
 }
 # the functional ones: the value of the last argument by the others
 FUNCTIONS = {
     'links_of': lambda c, a: len(c.get('link', ())),
+    'serial': lambda c, a, n: int(n[1]) if n[1].isdigit() else None,
     'today': lambda c, a: ([t // DAY for t in minutes(c)] or [None])[0],
 }
 

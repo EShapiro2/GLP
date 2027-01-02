@@ -27,7 +27,8 @@ program() {
 }
 steps() {
   n=$1; O="$W/$n"; m=${n%_faults}; t="$C/${m%_acts}.term"; a="$C/$m.approves"
-  case $m in starts) t="$C/ward.term" ;; twice) t="$C/coins.term" ;; guardians) t="$C/children.term"; a="$C/children_acts.approves" ;; esac
+  case $m in offline|directory) t="$C/rendezvous.term"; [ $m = offline ] || t="$C/$m.term"; a="$C/links.approves"
+    sed "4s/heir('rendezvous',/heir('links_test',/;4s/heir('directory',/heir('links_test',/" "$t" > "$W/$m.term"; t="$W/$m.term" ;; starts) t="$C/ward.term" ;; twice) t="$C/coins.term" ;; guardians) t="$C/children.term"; a="$C/children_acts.approves" ;; esac
   [ -f "$t" ] || t="$C/friendship.term"; [ -f "$a" ] || a="$D/approves.test.txt"
   S=$(sed -n 1p "$t")
   I=; f=
@@ -77,7 +78,7 @@ faults() {
   wait
   cat "$W/f1" "$W/f2" "$W/f3" "$W/f4" "$W/f5" "$W/f6" "$W/f7"
 }
-[ $# -gt 0 ] || set -- friendship coins bonds hosts no_guard withdrawn stays derived ward requests counts phones twice starts guardians children_acts faults
+[ $# -gt 0 ] || set -- friendship coins bonds hosts no_guard withdrawn stays derived ward requests counts phones twice starts guardians offline directory children_acts faults
 k=0
 for n in "$@"; do
   case $n in friendship|hosts|children|faults) q='[alice,bob,carol]' ;; *) q='[alice,bob]' ;; esac
