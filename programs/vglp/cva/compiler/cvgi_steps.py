@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi_steps.py TERM CONTRACT PROGRAM SHOWS ... --- is each step of a run of a compiled program a step of the printed contract?
 
-The paper: EShapiro2/IVMAT at b02ed0b, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
+The paper: EShapiro2/IVMAT at 32623e3, Sections 3 and 8.  TERM has the set of the implications of the contracts, on its first
 line.  CONTRACT is the printed contract, which the goal cvgi(SET, RECIPIENTS) of cvgi.glp prints of that set.  PROGRAM is the
 file self.glp that compile.sh makes of it.  Each SHOWS has what the program showed in a run, with the state of the agent goal
 after each input that it read and after each own act that it took: `now(Agent, State)` after `read(Agent, Input)` or
@@ -272,13 +272,11 @@ def volition(t):
 
 
 def volition_of(con, g):
-    """The volition of the act g, or none if it has no guard: what the program does not write in a request of the agent."""
+    """The volition of the act g: what the program does not write in a request of the agent."""
     source = con.source[g[1]]
-    if not source['guards']:
-        return ('c', 'none')
     env, lits = dict(zip(con.acts[g[1]]['tvars'], g[2])), []
     for l in source['head']:
-        b = ('f', 'undertook' if l[2] == 'undertake' else l[2], tuple(cvgi_run.image(t, env) for t in l[3]))
+        b = ('f', 'undertook' if l[2] == 'undertake' else 'of_contracts_' + l[2] if 'of_contracts_' + l[2] in con.decl else l[2], tuple(cvgi_run.image(t, env) for t in l[3]))
         lits.append(('f', 'not', (b,)) if l[1] else b)
     for x in source['created']:                      # the line Source has no undertaking of an agent that the act creates
         todo, seen = [con.contract_of[g[1]]], set()

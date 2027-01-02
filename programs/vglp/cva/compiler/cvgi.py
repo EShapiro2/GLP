@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cvgi.py TREE NAME ... [--recipient 'ACT:Agent'] ... [--report | --term | --terms] --- volition-guarded two-phase commit as a mapping.
 
-The paper: EShapiro2/IVMAT at b02ed0b, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
+The paper: EShapiro2/IVMAT at 32623e3, Section 3 (sections/cvgi.tex), "The mapping", Figure 1 and the paragraphs after it.
 The mapping is of a finite set of contracts to one contract of communicating volition-guarded implications.  This program
 prints that contract for each contract NAME with its supercontracts.
 
@@ -644,9 +644,8 @@ class Mapping:
         at, req, cancel = lambda a: 'e(%s,Kn,%s)' % (p, a), 'req(%s,Kn,%s)' % (p, g), 'cancel(%s,Kn,%s)' % (p, g)
         E, E1 = at('An'), at('Ap')
         others, guards = [x for x in V if x != p], [x for x in Q if x != p]
-        asked = lambda a: L(False, 'asked', p, 'Kn', a, g, own)
-        unasked = lambda a: L(True, 'asked', p, 'Kn', a, g, own)
-        own = i if Q else 'none'                                                   # the volition of a request, or none for an act with no guard
+        asked = lambda a: L(False, 'asked', p, 'Kn', a, g, i)
+        unasked = lambda a: L(True, 'asked', p, 'Kn', a, g, i)
         first = L(True, 'sent', p, E, '_')
         names = lambda *xs: ', '.join(x for x in xs if x)
         b = lambda x: i if x in Q and x != p else 'none'
@@ -654,10 +653,10 @@ class Mapping:
         nr = lambda x, m: L(True, 'rec', x, m)
         # Ask
         for w, ready in self.ready(d, p):
-            quiet = [L(True, 'asked', p, '_', '_', g, '_'), nr(p, 'req(_,_,%s)' % g), L(False, 'first', p, g)]
-            e('Ask', names(by, w), [L(False, 'asked', p, 'Kp', '0', g, own), L(False, 'count', p, 'Kp'), L(True, 'count', p, 'Kn')] + [self.send(p, 'req(%s,Kp,%s)' % (p, g), y) for y in guards],
+            quiet = [L(True, 'asked', p, '_', '_', g, i), nr(p, 'req(_,_,%s)' % g), L(False, 'first', p, g)]
+            e('Ask', names(by, w), [L(False, 'asked', p, 'Kp', '0', g, i), L(False, 'count', p, 'Kp'), L(True, 'count', p, 'Kn')] + [self.send(p, 'req(%s,Kp,%s)' % (p, g), y) for y in guards],
               [L(False, 'count', p, 'Kn')] + ready + quiet + [L(False, 'next', p, 'Kn', 'Kp')])
-            e('Ask', names(by, w, 'with no number'), [L(False, 'asked', p, '1', '0', g, own), L(False, 'count', p, '1')] + [self.send(p, 'req(%s,1,%s)' % (p, g), y) for y in guards],
+            e('Ask', names(by, w, 'with no number'), [L(False, 'asked', p, '1', '0', g, i), L(False, 'count', p, '1')] + [self.send(p, 'req(%s,1,%s)' % (p, g), y) for y in guards],
               [L(True, 'count', p, '_')] + ready + quiet)
         # Consent
         for y in guards:
@@ -724,7 +723,7 @@ class Mapping:
         for x in d['recs']:
             e('Close', '%s, the commit, of the recipient %s' % (by, x), self.Hx(d, x) + [nr(x, com)], [rc(x, com)])
 
-    PROTOCOL = ('person()', 'persistent undertook(Contract)', 'willing(Volition)', 'met(Agent)', 'started(Agent)', 'maker(Agent)', 'rec(Message)', 'send(Message,Agent)',
+    PROTOCOL = ('person()', 'persistent undertook(Source)', 'willing(Volition)', 'met(Agent)', 'started(Agent)', 'maker(Agent)', 'rec(Message)', 'send(Message,Agent)',
                 'count(Number)', 'asked(Number,Number,Act,Volition)', 'sent(Attempt,Agent)', 'waits(Attempt,Agent)', 'tick(Number)', 'line(Attempt,Act,Number)', 'busy(Attempt,Act,Volition)',
                 'voted(Attempt,Act)', 'again(Attempt,Act)')
 

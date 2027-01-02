@@ -1,4 +1,4 @@
-%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT b02ed0b, Section 3, "The mapping", Figure 1 and the paragraphs after it).
+%% cvgi.glp --- the mapping of a set of contracts to one contract of communicating volition-guarded implications (IVMAT 32623e3, Section 3, "The mapping", Figure 1 and the paragraphs after it).
 %%
 %% voters(Set) prints the recipients that the check of Section 6 finds, and cvgi(Set) the contract with them.
 %% cvgi(Set, Recipients) prints the contract, one term a line: the declarations, a term mapped for each implication of the set, and the implications.  mapping(Set, Recipients, Out) gives them as a list.  A set and the contract printed have implications in one form, that of Definition "Syntax" of the Calculus: x:s is at(x, P, Ts), P the predicate and Ts the arguments of s.  cvgi.py --term prints the set of a contract with its supercontracts.
@@ -49,8 +49,8 @@ XSups  ::= [] ; [XSup | XSups].
 %% The conditions and the changes of an implication at an agent, the literals of its conditions that W2 and W3 require, and whether it guards.
 XPart  ::= part(Constant, XLits, XLits, XLits, XB).
 XParts ::= [] ; [XPart | XParts].
-%% cx(N, T, I, P, Part, Others, Q, Voters, OtherAgents, E, Own): the terms of Figure 2 for the proposer P: T the act, I its volition, Part that of P and Others those of the other voters, Q the other guards, E the attempt (P, k, a), and Own the volition of a request, which is none for an act with no guard.
-XCx    ::= cx(Constant, XTerm, XTerm, Constant, XPart, XParts, XNames, XNames, XNames, XTerm, XTerm).
+%% cx(N, T, I, P, Part, Others, Q, Voters, OtherAgents, E): the terms of Figure 2 for the proposer P: T the act, I its volition, Part that of P and Others those of the other voters, Q the other guards, E the attempt (P, k, a).
+XCx    ::= cx(Constant, XTerm, XTerm, Constant, XPart, XParts, XNames, XNames, XNames, XTerm).
 %% Bindings of variables to terms, no variable of a binding in the term of another.
 XBnd   ::= b(XTerm, XTerm).
 XTh    ::= [] ; [XBnd | XTh].
@@ -1031,8 +1031,7 @@ proposed([P|Ps], act(N, G, H, B, Q, Ag, Cr, Av, Vs, T, Nm, In, Vt, Rs, I, Iv, Of
     part_of(P?, G?, H?, B?, Q?, Cr?, Us?, Ds?, Y), n_minus(Vt?, [P?], V1), parts_all(V1?, G?, H?, B?, Q?, Cr?, Us?, Ds?, Ys), n_minus(Ag?, [P?], A1), n_minus(Q?, [P?], Q1),
     context(Y?, Ys?, N?, T?, I?, Q1?, Vt?, A1?, X), rules(X?, H?, Cr?, Ds?, Rs?, O1?, Os).
 procedure context(XPart?, XParts?, Constant?, XTerm?, XTerm?, XNames?, XNames?, XNames?, XCx).
-context(part(P, B, H, W, A), Ys, N, T, I, Q, V, Ot, cx(N?, T?, I?, P?, part(P?, B?, H?, W?, A?), Ys?, Q?, V?, Ot?, fn(e, [var(P?), var('Kn'), var('An')]), O?)) :-
-    ground(P?), ground(A?), ground(I?) | bond(A?, I?, O).
+context(part(P, B, H, W, A), Ys, N, T, I, Q, V, Ot, cx(N?, T?, I?, P?, part(P?, B?, H?, W?, A?), Ys?, Q?, V?, Ot?, fn(e, [var(P?), var('Kn'), var('An')]))) :- ground(P?) | true.
 %% The volition of a guard, and none for another agent.
 procedure bond(XB?, XTerm?, XTerm).
 bond(yes, I, I?).
@@ -1043,24 +1042,24 @@ rules(X, H, Cr, Ds, Rs, O0, Os?) :- ground(X?) |
     closes(X?, Cr?, Ds?, O8?, O7), recipients(Rs?, X?, H?, O0?, O8).
 %% The request of the number K with the number A of its attempts.
 procedure request(XCx?, XTerm?, XTerm?, XAtom).
-request(cx(_, T, _, P, _, _, _, _, _, _, O), K, A, at(P?, asked, [K?, A?, T?, O?])).
+request(cx(_, T, I, P, _, _, _, _, _, _), K, A, at(P?, asked, [K?, A?, T?, I?])).
 
 procedure asks(XCx?, XOuts?, XOuts).
 asks(X, O0, Os?) :- ground(X?) | request(X?, var('Kp'), con(0), A1), request(X?, con(1), con(0), A2), asks_1(X?, A1?, A2?, O0?, Os).
 procedure asks_1(XCx?, XAtom?, XAtom?, XOuts?, XOuts).
-asks_1(cx(N, T, I, P, part(_, B, _, _, A), _, Q, _, _, _, _), A1, A2, O0, Os?) :- ground(N?), ground(T?), ground(P?), ground(Q?) |
+asks_1(cx(N, T, I, P, part(_, B, _, _, A), _, Q, _, _, _), A1, A2, O0, Os?) :- ground(N?), ground(T?), ground(I?), ground(P?), ground(Q?) |
     is_ready(P?, B?, A?, I?, Ws), ws_twice(Ws?, W1, W2),
     send_names(Q?, P?, fn(req, [var(P?), var('Kp'), T?]), S1), send_names(Q?, P?, fn(req, [var(P?), con(1), T?]), S2),
     imps(W1?, 'Ask', N?, [pos(A1?), pos(at(P?, count, [var('Kp')])), neg(at(P?, count, [var('Kn')]))|S1?],
-         [pos(at(P?, count, [var('Kn')])), pos(at(P?, next, [var('Kn'), var('Kp')])), neg(at(P?, asked, [any, any, T?, any])), neg(at(P?, rec, [fn(req, [any, any, T?])])), pos(at(P?, first, [T?]))], O1?, Os),
+         [pos(at(P?, count, [var('Kn')])), pos(at(P?, next, [var('Kn'), var('Kp')])), neg(at(P?, asked, [any, any, T?, I?])), neg(at(P?, rec, [fn(req, [any, any, T?])])), pos(at(P?, first, [T?]))], O1?, Os),
     imps(W2?, 'Ask', N?, [pos(A2?), pos(at(P?, count, [con(1)]))|S2?],
-         [neg(at(P?, count, [any])), neg(at(P?, asked, [any, any, T?, any])), neg(at(P?, rec, [fn(req, [any, any, T?])])), pos(at(P?, first, [T?]))], O0?, O1).
+         [neg(at(P?, count, [any])), neg(at(P?, asked, [any, any, T?, I?])), neg(at(P?, rec, [fn(req, [any, any, T?])])), pos(at(P?, first, [T?]))], O0?, O1).
 procedure ws_twice(XLitss?, XLitss, XLitss).
 ws_twice(X, X?, X?) :- ground(X?) | true.
 
 %% The answer of each other guard to the request, and that of each other voter that the proposer asked again.
 procedure consents(XCx?, XOuts?, XOuts).
-consents(cx(N, T, I, P, _, Ys, _, _, _, E, _), O0, Os?) :- consents_1(Ys?, N?, T?, I?, P?, E?, O0?, Os).
+consents(cx(N, T, I, P, _, Ys, _, _, _, E), O0, Os?) :- consents_1(Ys?, N?, T?, I?, P?, E?, O0?, Os).
 procedure consents_1(XParts?, Constant?, XTerm?, XTerm?, Constant?, XTerm?, XOuts?, XOuts).
 consents_1([], _, _, _, _, _, Os, Os?).
 consents_1([part(Y, C, _, _, A)|Ys], N, T, I, P, E, O0, Os?) :- ground(N?), ground(T?), ground(I?), ground(P?), ground(E?), ground(Y?), ground(A?) |
@@ -1081,12 +1080,12 @@ clears(P, E, [neg(at(P?, sent, [E?, any])), neg(at(P?, waits, [E?, any])), neg(a
 procedure ends(XCx?, XLits).
 ends(X, Ls?) :- ground(X?) | request(X?, var('Kn'), var('An'), A), ends_1(X?, A?, Ls).
 procedure ends_1(XCx?, XAtom?, XLits).
-ends_1(cx(_, T, _, P, _, _, Q, _, _, E, _), A, [neg(A?)|Ls?]) :- ground(P?) | clears(P?, E?, C), send_names(Q?, P?, fn(cancel, [var(P?), var('Kn'), T?]), S), l_app(C?, S?, Ls).
+ends_1(cx(_, T, _, P, _, _, Q, _, _, E), A, [neg(A?)|Ls?]) :- ground(P?) | clears(P?, E?, C), send_names(Q?, P?, fn(cancel, [var(P?), var('Kn'), T?]), S), l_app(C?, S?, Ls).
 %% Cancel with no attempt, and while it waits for a voter.
 procedure cancels(XCx?, XOuts?, XOuts).
 cancels(X, O0, Os?) :- ground(X?) | request(X?, var('Kn'), var('An'), A), ends(X?, Es), cancels_1(X?, A?, Es?, O0?, Os).
 procedure cancels_1(XCx?, XAtom?, XLits?, XOuts?, XOuts).
-cancels_1(cx(N, T, I, P, part(_, B, _, _, G), Ys, _, _, _, E, _), A, Es, O0, Os?) :- ground(A?), ground(Es?), ground(N?), ground(P?), ground(E?) |
+cancels_1(cx(N, T, I, P, part(_, B, _, _, G), Ys, _, _, _, E), A, Es, O0, Os?) :- ground(A?), ground(Es?), ground(N?), ground(P?), ground(E?) |
     not_ready(P?, B?, G?, I?, Ws), ws_twice(Ws?, W1, W2),
     imps(W1?, 'Cancel', N?, Es?, [pos(A?), neg(at(P?, sent, [E?, any])), neg(at(P?, waits, [E?, any]))], O1?, Os), cancels_2(Ys?, W2?, N?, T?, P?, E?, A?, Es?, O0?, O1).
 procedure cancels_2(XParts?, XLitss?, Constant?, XTerm?, Constant?, XTerm?, XAtom?, XLits?, XOuts?, XOuts).
@@ -1097,7 +1096,7 @@ cancels_2([part(Y, _, _, _, G)|Ys], Ws, N, T, P, E, A, Es, O0, Os?) :- ground(Ws
 
 %% The implications that have a voter by its place, once for each order of the voters.
 procedure in_orders(XCx?, XOuts?, XOuts).
-in_orders(cx(N, T, I, P, Y, Ys, Q, V, Ot, E, O), O0, Os?) :- ground(V?) | orders(V?, Vss), in_each(Vss?, cx(N?, T?, I?, P?, Y?, Ys?, Q?, V?, Ot?, E?, O?), O0?, Os).
+in_orders(cx(N, T, I, P, Y, Ys, Q, V, Ot, E), O0, Os?) :- ground(V?) | orders(V?, Vss), in_each(Vss?, cx(N?, T?, I?, P?, Y?, Ys?, Q?, V?, Ot?, E?), O0?, Os).
 procedure in_each(XNamess?, XCx?, XOuts?, XOuts).
 in_each([], _, Os, Os?).
 in_each([V|Vss], X, O0, Os?) :- ground(X?), ground(V?) | in_order(V?, X?, Io), l_twice(Io?, I1, I2), attempts(V?, X?, I1?, O1?, Os), places(V?, [], X?, I2?, O2?, O1), in_each(Vss?, X?, O0?, O2).
@@ -1115,7 +1114,7 @@ ns_each([V|Vs], X, [[X?|V?]|Ws?]) :- ground(X?) | ns_each(Vs?, X?, Ws).
 procedure in_order(XNames?, XCx?, XLits).
 in_order([], _, []).
 in_order([_], _, []).
-in_order([X, Y|Vs], cx(_, _, _, P, _, _, _, _, _, _, _), [pos(at(P?, in_order, [fn(keys, [var(X?), var(Y?)|Ts?])]))]) :- vars_of(Vs?, Ts).
+in_order([X, Y|Vs], cx(_, _, _, P, _, _, _, _, _, _), [pos(at(P?, in_order, [fn(keys, [var(X?), var(Y?)|Ts?])]))]) :- vars_of(Vs?, Ts).
 
 %% Attempt: the first, the next after a vote no, and that to the next voter.
 procedure attempts(XNames?, XCx?, XLits?, XOuts?, XOuts).
@@ -1124,14 +1123,14 @@ attempts([V|Vs], X, Io, O0, Os?) :- ground(X?), ground(Io?), ground(V?) |
     request(X?, var('Kn'), con(0), A0), request(X?, var('Kn'), con(1), A1), request(X?, var('Kn'), var('An'), An), request(X?, var('Kn'), var('Ap'), Ap), l_twice([pos(An?)], As, As1),
     attempts_1(X?, V?, A0?, A1?, Io?, O1?, Os), attempts_2(X?, V?, As?, Ap?, Io?, O2?, O1), passes([V?|Vs?], X?, As1?, Io?, O0?, O2).
 procedure attempts_1(XCx?, Constant?, XAtom?, XAtom?, XLits?, XOuts?, XOuts).
-attempts_1(cx(N, T, I, P, part(_, B, _, _, G), _, Q, _, _, _, _), V, A0, A1, Io, O0, Os?) :- ground(P?), ground(A0?), ground(V?) |
+attempts_1(cx(N, T, I, P, part(_, B, _, _, G), _, Q, _, _, _), V, A0, A1, Io, O0, Os?) :- ground(P?), ground(A0?), ground(V?) |
     answers(Q?, P?, Rs), l_twice(Rs?, R1, R2), ls_compl(R1?, Rn), sent_to(P?, fn(att, [fn(e, [var(P?), var('Kn'), con(1)]), T?]), V?, S), is_ready(P?, B?, G?, I?, Ws),
     l_app(R2?, Io?, B1), imps(Ws?, 'Attempt', N?, [pos(A1?), neg(A0?), pos(at(P?, sent, [fn(e, [var(P?), var('Kn'), con(1)]), var(V?)])), S?|Rn?], [pos(A0?)|B1?], O0?, Os).
 procedure answers(XNames?, Constant?, XLits).
 answers([], _, []).
 answers([Y|Ys], P, [pos(at(P?, rec, [fn(ready, [fn(e, [var(P?), var('Kn'), con(0)]), var(Y?)])]))|Ls?]) :- ground(P?) | answers(Ys?, P?, Ls).
 procedure attempts_2(XCx?, Constant?, XLits?, XAtom?, XLits?, XOuts?, XOuts).
-attempts_2(cx(N, T, I, P, part(_, B, _, _, G), Ys, _, _, _, E, _), V, As, Ap, Io, O0, Os?) :- ground(P?), ground(As?), ground(V?) |
+attempts_2(cx(N, T, I, P, part(_, B, _, _, G), Ys, _, _, _, E), V, As, Ap, Io, O0, Os?) :- ground(P?), ground(As?), ground(V?) |
     is_ready(P?, B?, G?, I?, Ws), sent_to(P?, fn(att, [fn(e, [var(P?), var('Kn'), var('Ap')]), T?]), V?, S), ls_compl(As?, An),
     l_app(An?, [pos(Ap?), pos(at(P?, sent, [fn(e, [var(P?), var('Kn'), var('Ap')]), var(V?)])), S?], H), l_cat([As?, [pos(at(P?, next, [var('An'), var('Ap')]))], Io?], B1), again_each(Ys?, Ws?, N?, P?, E?, H?, B1?, O0?, Os).
 procedure again_each(XParts?, XLitss?, Constant?, Constant?, XTerm?, XLits?, XLits?, XOuts?, XOuts).
@@ -1143,7 +1142,7 @@ procedure passes(XNames?, XCx?, XLits?, XLits?, XOuts?, XOuts).
 passes([X, Y|Vs], C, As, Io, O0, Os?) :- ground(C?), ground(As?), ground(Io?), ground(Y?) | passes_1(C?, X?, Y?, As?, Io?, O1?, Os), passes([Y?|Vs?], C?, As?, Io?, O0?, O1).
 passes(_, _, _, _, Os, Os?) :- otherwise | true.
 procedure passes_1(XCx?, Constant?, Constant?, XLits?, XLits?, XOuts?, XOuts).
-passes_1(cx(N, T, I, P, part(_, B, _, _, G), _, _, _, _, E, _), X, Y, As, Io, O0, Os?) :- ground(P?), ground(E?), ground(X?), ground(Y?) |
+passes_1(cx(N, T, I, P, part(_, B, _, _, G), _, _, _, _, E), X, Y, As, Io, O0, Os?) :- ground(P?), ground(E?), ground(X?), ground(Y?) |
     is_ready(P?, B?, G?, I?, Ws), sent_to(P?, fn(att, [E?, T?]), Y?, S),
     l_cat([As?, [pos(at(P?, sent, [E?, var(X?)])), pos(at(P?, rec, [fn(yes, [E?, var(X?)])])), neg(at(P?, sent, [E?, var(Y?)]))], Io?], B1), imps(Ws?, 'Attempt', N?, [pos(at(P?, sent, [E?, var(Y?)])), S?], B1?, O0?, Os).
 
@@ -1153,7 +1152,7 @@ places([], _, _, _, Os, Os?).
 places([V|Vs], Us, X, Io, O0, Os?) :- ground(X?), ground(Io?), ground(V?), ground(Vs?), ground(Us?) |
     request(X?, var('Kn'), var('An'), A), ends(X?, Es), at_place(X?, V?, Vs?, Us?, A?, Es?, Io?, O1?, Os, Us1), places(Vs?, Us1?, X?, Io?, O0?, O1).
 procedure at_place(XCx?, Constant?, XNames?, XNames?, XAtom?, XLits?, XLits?, XOuts?, XOuts, XNames).
-at_place(cx(N, _, I, P, part(_, B, _, _, G), _, _, _, _, E, _), V, Vs, Us, A, Es, Io, O0, Os?, Us2?) :- ground(N?), ground(P?), ground(E?), ground(V?), ground(Us?), ground(A?), ground(Io?) |
+at_place(cx(N, _, I, P, part(_, B, _, _, G), _, _, _, _, E), V, Vs, Us, A, Es, Io, O0, Os?, Us2?) :- ground(N?), ground(P?), ground(E?), ground(V?), ground(Us?), ground(A?), ground(Io?) |
     n_minus([V?], [P?], V0), n_twice(V0?, V1, V2), n_union(Us?, V1?, U1), n_twice(U1?, Us1, Us2), send_names(Us1?, P?, fn(abort, [E?]), S), not_ready(P?, B?, G?, I?, Ws), not_at(Vs?, P?, E?, Nx), l_app(Es?, S?, H),
     l_cat([[pos(A?), pos(at(P?, sent, [E?, var(V?)]))], Nx?, Io?], B1), imps([[]|Ws?], 'Cancel', N?, H?, B1?, O1?, Os), aborts(V2?, Us?, N?, P?, E?, A?, Io?, O0?, O1).
 procedure not_at(XNames?, Constant?, XTerm?, XLits).
@@ -1165,7 +1164,7 @@ aborts([V|_], Us, N, P, E, A, Io, Os, [imp('Decide', N?, H?, [pos(A?), pos(at(P?
     clears(P?, E?, C), send_names(Us?, P?, fn(abort, [E?]), S), l_cat([C?, [neg(at(P?, sent, [E?, var(V?)])), pos(at(P?, waits, [E?, var(V?)])), pos(at(P?, send, [fn(retry, [E?]), var(V?)]))], S?], H).
 
 procedure lines_up(XCx?, XOuts?, XOuts).
-lines_up(cx(N, T, _, _, _, _, _, V, _, E, _), O0, Os?) :- lines_1(V?, N?, T?, E?, O0?, Os).
+lines_up(cx(N, T, _, _, _, _, _, V, _, E), O0, Os?) :- lines_1(V?, N?, T?, E?, O0?, Os).
 procedure lines_1(XNames?, Constant?, XTerm?, XTerm?, XOuts?, XOuts).
 lines_1([], _, _, _, Os, Os?).
 lines_1([X|Xs], N, T, E, O0,
@@ -1176,7 +1175,7 @@ lines_1([X|Xs], N, T, E, O0,
 
 %% Vote: the proposer votes yes, and each other voter yes or no.
 procedure votes(XCx?, XOuts?, XOuts).
-votes(cx(N, T, I, P, part(_, B, _, _, G), Ys, _, _, _, E, _), O0, Os?) :- ground(N?), ground(T?), ground(I?), ground(P?), ground(E?) |
+votes(cx(N, T, I, P, part(_, B, _, _, G), Ys, _, _, _, E), O0, Os?) :- ground(N?), ground(T?), ground(I?), ground(P?), ground(E?) |
     is_ready(P?, B?, G?, I?, Ws), votes_yes(Ws?, P?, con(none), N?, T?, P?, E?, O1?, Os), votes_1(Ys?, N?, T?, I?, P?, E?, O0?, O1).
 procedure votes_yes(XLitss?, Constant?, XTerm?, Constant?, XTerm?, Constant?, XTerm?, XOuts?, XOuts).
 votes_yes(Ws, X, Bo, N, T, P, E, O0, Os?) :- ground(X?), ground(Bo?), ground(T?), ground(E?) | sent_to(X?, fn(yes, [E?, var(X?)]), P?, S),
@@ -1195,7 +1194,7 @@ votes_2(X, Bo, W1, W2, N, T, P, E, O0, Os?) :- ground(X?), ground(Bo?), ground(N
 procedure commits(XCx?, XOuts?, XOuts).
 commits(X, O0, Os?) :- ground(X?) | request(X?, var('Kn'), var('An'), A), commits_1(X?, A?, O0?, Os).
 procedure commits_1(XCx?, XAtom?, XOuts?, XOuts).
-commits_1(cx(N, T, I, P, part(_, _, H, W, G), _, _, V, Ot, E, _), A, Os, [imp('Decide', N?, H1?, B1?, [])|Os?]) :- ground(T?), ground(P?), ground(E?), ground(A?) |
+commits_1(cx(N, T, I, P, part(_, _, H, W, G), _, _, V, Ot, E), A, Os, [imp('Decide', N?, H1?, B1?, [])|Os?]) :- ground(T?), ground(P?), ground(E?), ground(A?) |
     l_when(G?, [pos(at(P?, willing, [I?]))], Wl), l_twice(Wl?, W1, W2), ls_compl(W1?, Wn), clears(P?, E?, C), send_names(Ot?, P?, fn(commit, [E?, T?]), S), yes_all(V?, P?, E?, Y),
     l_cat([H?, Wn?, [neg(A?)], C?, S?], H1), l_cat([[pos(A?), pos(at(P?, busy, [E?, T?, con(none)]))], W2?, Y?, W?], B1).
 procedure yes_all(XNames?, Constant?, XTerm?, XLits).
@@ -1204,7 +1203,7 @@ yes_all([X|Xs], P, E, [pos(at(P?, rec, [fn(yes, [E?, var(X?)])]))|Ls?]) :- groun
 
 %% Close, of each other voter: with the commit, with the abort, with the abort by which it is asked again, and with the cancellation.
 procedure closes(XCx?, XNames?, XDecls?, XOuts?, XOuts).
-closes(cx(N, T, I, P, _, Ys, _, _, _, E, _), Cr, Ds, O0, Os?) :- closes_1(Ys?, N?, T?, I?, P?, E?, Cr?, Ds?, O0?, Os).
+closes(cx(N, T, I, P, _, Ys, _, _, _, E), Cr, Ds, O0, Os?) :- closes_1(Ys?, N?, T?, I?, P?, E?, Cr?, Ds?, O0?, Os).
 procedure closes_1(XParts?, Constant?, XTerm?, XTerm?, Constant?, XTerm?, XNames?, XDecls?, XOuts?, XOuts).
 closes_1([], _, _, _, _, _, _, _, Os, Os?).
 closes_1([part(X, _, H, W, G)|Ys], N, T, I, P, E, Cr, Ds, O0, Os?) :- ground(N?), ground(T?), ground(I?), ground(P?), ground(E?), ground(Cr?), ground(Ds?), ground(X?), ground(G?), ground(H?) |
@@ -1246,7 +1245,7 @@ procedure recipients(XNames?, XCx?, XLits?, XOuts?, XOuts).
 recipients([], _, _, Os, Os?).
 recipients([X|Xs], C, H, O0, Os?) :- ground(C?), ground(H?), ground(X?) | ls_at(H?, X?, H1), recipient_1(H1?, X?, C?, O1?, Os), recipients(Xs?, C?, H?, O0?, O1).
 procedure recipient_1(XLits?, Constant?, XCx?, XOuts?, XOuts).
-recipient_1(H, X, cx(N, T, _, _, _, _, _, _, _, E, _), Os, [imp('Close', N?, H1?, [pos(at(X?, rec, [fn(commit, [E?, T?])]))], [])|Os?]) :- ground(X?), ground(T?), ground(E?) |
+recipient_1(H, X, cx(N, T, _, _, _, _, _, _, _, E), Os, [imp('Close', N?, H1?, [pos(at(X?, rec, [fn(commit, [E?, T?])]))], [])|Os?]) :- ground(X?), ground(T?), ground(E?) |
     l_app(H?, [neg(at(X?, rec, [fn(commit, [E?, T?])]))], H1).
 
 %% --- The contract of the protocol -------------------------------------------
@@ -1266,7 +1265,7 @@ generic([
         [pos(at('Alice', rec, [fn(ready, [fn(e, [var('Alice'), var('Kn'), var('An')]), var('Bob')])])), pos(at('Alice', asked, [var('Kn'), var('Ap'), any, any])), pos(at('Alice', less, [var('An'), var('Ap')]))], [])]).
 
 procedure declarations(XDecls).
-declarations([primitive(person, [], []), primitive(undertook, [persistent], ['Contract']), primitive(willing, [], ['Volition']), primitive(met, [], ['Agent']), primitive(started, [], ['Agent']), primitive(maker, [], ['Agent']),
+declarations([primitive(person, [], []), primitive(undertook, [persistent], ['Source']), primitive(willing, [], ['Volition']), primitive(met, [], ['Agent']), primitive(started, [], ['Agent']), primitive(maker, [], ['Agent']),
     primitive(rec, [], ['Message']), primitive(send, [], ['Message', 'Agent']), primitive(count, [], ['Number']), primitive(asked, [], ['Number', 'Number', 'Act', 'Volition']),
     primitive(sent, [], ['Attempt', 'Agent']), primitive(waits, [], ['Attempt', 'Agent']), primitive(tick, [], ['Number']), primitive(line, [], ['Attempt', 'Act', 'Number']),
     primitive(busy, [], ['Attempt', 'Act', 'Volition']), primitive(voted, [], ['Attempt', 'Act']), primitive(again, [], ['Attempt', 'Act']),
@@ -1426,7 +1425,7 @@ decl_outs1([D|Ds], O0, [decl(D?)|Os?]) :- decl_outs1(Ds?, O0?, Os).
 exported procedure cvgi(XSet?, XRecs?).
 cvgi(S, Rc) :- mapping(S?, Rc?, Os), send_to_user(Os?).
 
-%% --- The check of the voters (IVMAT b02ed0b, Section 6) ----------------------
+%% --- The check of the voters (IVMAT 32623e3, Section 6) ----------------------
 %% found(Set, Recipients) finds the voters of each implication by the four steps of "Finding the voters", with the check on the implications, and gives the other agents as its recipients.  The check here has chains of one step, and an atom with the anonymous variable is given no instance; a removal with it removes each instance.  cvgi_voters.py is its test.
 %% chk(N, Ag, Av, Adds, Rems, Req, Forb, Plain, Must, Ders): what the implication N adds, removes, requires and forbids, each an atom as a positive literal at its agent; the agents at which it is plain; those that Definition "Voters, Recipient" has as voters by N; and the predicates that it derives from, each at its agent.  Av has its agents too.  chk is of a case of N: Must has agents of N, and Of the agents of N in whose place each agent of the case is.
 XDer   ::= from(Constant, Constant).
