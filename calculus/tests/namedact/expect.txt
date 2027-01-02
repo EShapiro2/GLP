@@ -1,6 +1,7 @@
 Identity   commute yes; return yes; recover same
 Acquaintance commute yes; return yes; recover same
 Probe Apart ERROR Probe Apart: two acts have the name Keep, of Probe Apart:1 and of Probe Apart:2
+Probe Close commute yes; return equivalent; recover equivalent
 Probe Desk commute yes; return equivalent; recover equivalent
 Probe Late commute yes; return equivalent; recover same
 Probe Heir commute yes; return equivalent; recover equivalent
@@ -10,7 +11,7 @@ Probe Twice commute yes; return equivalent; recover equivalent
 Probe Under commute yes; return equivalent; recover same
 Probe Value commute yes; return yes; recover same
 names: 0 names of two kinds neither of which is under the other
-11 contracts, 3 with a fault
+12 contracts, 3 with a fault
 --- sasx/Acquaintance.txt
 Acquaintance (expanded schemas)
 Acquaintance:0 - | Alice, Bob and Carol are persons.
@@ -24,6 +25,16 @@ Identity:0 - | A *person* has identity and will, and can create wards, each with
 Identity:0 - | Alice is a person.
 Identity:1 ○ | Accountability.
 Identity:1 ○ | Alice is known by her identity and will be accountable for every act taken under it.
+--- sasx/Probe-Close.txt
+Probe Close (expanded schemas)
+Probe Close:0 - | Alice, Bob and Carol are persons, Slot a slot.
+Acquaintance:0 - | Reflexive: x knows y.
+Acquaintance:1 ■ Acquaint: knows(Alice,Bob), knows(Bob,Alice) <- person(Alice), person(Bob) guarded by Alice, Bob.
+Acquaintance:2 ■ Introduce: knows(Bob,Carol) <- person(Alice), person(Bob), person(Carol), knows(Alice,Bob), knows(Bob,Alice), knows(Alice,Carol) guarded by Alice, Bob.
+Probe Close:0 - | In clause 3 Alice and Bob are possibly one person.
+Probe Close:1 ■ Book: booking(Alice,Bob,Slot) <- knows(Alice,Bob) guarded by Alice.
+Probe Close:2 ■ Cancel: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot), knows(Bob,Alice) guarded by Alice.
+Probe Close:3 ■ Undo: ~booking(Alice,Bob,Slot) <- booking(Alice,Bob,Slot), knows(Bob,Alice) guarded by Alice possibly Alice=Bob.
 --- sasx/Probe-Desk.txt
 Probe Desk (expanded schemas)
 Probe Desk:0 - | Alice, Bob and Carol are persons, Slot a slot.
@@ -91,6 +102,13 @@ reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), 
  sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob'])])
 --- term Identity
 []
+--- term Probe-Close
+reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
+ sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
+ sas(introduce, ['Bob', 'Alice', 'Carol'], [], [atom(knows, ['Bob', 'Carol'])], [atom(identity, ['Bob']), atom(identity, ['Alice']), atom(identity, ['Carol']), atom(person, ['Alice']), atom(person, ['Bob']), atom(person, ['Carol']), atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice']), atom(knows, ['Alice', 'Carol'])], true, ['Alice', 'Bob']),
+ sas(book, ['Alice', 'Bob'], ['Bob', 'Slot'], [atom(booking, ['Alice', 'Bob', const('Slot')])], [atom(identity, ['Alice']), atom(knows, ['Alice', 'Bob'])], true, ['Alice']),
+ sas(cancel, ['Alice', 'Bob'], ['Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(booking, ['Alice', 'Bob', const('Slot')]), atom(knows, ['Bob', 'Alice'])], true, ['Alice']),
+ sas(undo, ['Alice', one('Bob', 'Alice')], ['Slot'], [not(atom(booking, ['Alice', 'Bob', const('Slot')]))], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(booking, ['Alice', 'Bob', const('Slot')]), atom(knows, ['Bob', 'Alice'])], true, ['Alice'])])
 --- term Probe-Desk
 reflexive([knows], [sas(be_a_person, ['Alice'], [], [atom(identity, ['Alice']), atom(person, ['Alice'])], [not(atom(identity, ['Alice']))], true, ['Alice']),
  sas(acquaint, ['Alice', 'Bob'], [], [atom(knows, ['Alice', 'Bob']), atom(knows, ['Bob', 'Alice'])], [atom(identity, ['Alice']), atom(identity, ['Bob']), atom(person, ['Alice']), atom(person, ['Bob'])], true, ['Alice', 'Bob']),
@@ -147,6 +165,8 @@ origin ask_2: Probe Value
 no fault
 --- syntax Identity
 no fault
+--- syntax Probe-Close
+Probe Close:3 Undo: C3, it is one implication with Probe Close:2 Cancel
 --- syntax Probe-Desk
 no fault
 --- syntax Probe-Heir
@@ -160,6 +180,7 @@ no fault
 --- syntax Probe-Value
 Probe Value:1 Ask: C3, it does not have Next, which the head of another implication of Ask has
 --- relations.py
+Probe Close inherits from Acquaintance: holds
 Probe Desk inherits from Acquaintance: holds
 Probe Heir inherits from Probe Late: holds
 Probe Late inherits from Probe Desk: holds

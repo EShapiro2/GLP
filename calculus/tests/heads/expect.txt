@@ -93,6 +93,7 @@ Probe Bin:2 Span: C1, the head has range(Alice,Red,Blue), and the act augments n
 C3, holds is declared by Probe Shelf and by Probe Twin
 C3, kept is declared by Probe Shelf and by Probe Twin
 --- syntax Probe-Box
+Probe Box:4 Pass: C3, it is one implication with Probe Box:2 Lend
 Probe Box:1 Empty: C1, the head has holds(Alice,_), and the act augments no act of a supercontract that has it
 Probe Box:3 Find: C1, the head has holds(Bob,Thing), and the act augments no act of a supercontract that has it
 Probe Box:4 Pass: C1, the head has holds(Alice,Thing), holds(Bob,Thing), and the act augments no act of a supercontract that has it

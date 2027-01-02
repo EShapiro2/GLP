@@ -337,13 +337,13 @@ def named_faults(acts, consts=frozenset()):
 
 
 def twice_faults(acts):
-    """C3: each implication of a contract has one origin, so no two acts have the same head, body, guards and pairs
-    possibly one, with the same variables.  If one implication were of two named acts, its act would have two volitions
-    (ChatGPT, pull request 363 of the audit, 2027-01-01 21:46 UTC, item 1; the text of C3, Maths #54, 21:58 UTC)."""
+    """C3: each implication of a contract has one origin and one set of pairs possibly one, so no two acts have the same head, body and guards, with the
+    same variables.  If one implication were of two named acts, its act would have two volitions (ChatGPT, pull request 363 of the audit, 2027-01-01
+    21:46 UTC, item 1; the text of C3, Maths #54, 21:58 UTC).  Two acts that differ in their pairs only have one volition (2027-01-02 01:13 UTC, item 1)."""
     of, out = {}, []
     lits = lambda ls: frozenset((bool(l[0]), l[1], tuple(l[2])) for l in ls)
     for e in acts:
-        k = lits(e['head']), lits(e['body']), frozenset(e['guards']), frozenset(frozenset(p.split('=')) for p in e.get('same') or ())
+        k = lits(e['head']), lits(e['body']), frozenset(e['guards'])
         out += ['%s %s: C3, it is one implication with %s %s' % (e['label'], e['name'], of[k]['label'], of[k]['name'])] if k in of else []
         of.setdefault(k, e)
     return out

@@ -1,0 +1,10 @@
+Probe Close
+Probe Close inherits from Acquaintance.
+Alice and Bob are persons, Slot a slot; in clause 3 Alice and Bob are possibly one person.
+1. ■ Book: Alice may book Slot with Bob, provided Alice knows Bob.
+2. ■ Cancel: Alice may cancel the booking of Slot with Bob, provided Alice has a booking of Slot with Bob and Bob knows Alice.
+3. ■ Undo: Alice may cancel the booking of Slot with Bob, provided Alice has a booking of Slot with Bob and Bob knows Alice.
+Logic pragmas.
+Vocabulary: x has a booking of s with y = booking(x,y,s).
+After x books s with y: x has a booking of s with y.
+After x cancels the booking of s with y: no longer x has a booking of s with y.
