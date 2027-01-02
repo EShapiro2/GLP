@@ -544,6 +544,17 @@ b_word(T, _, fn(shown, [T?])) :- otherwise | true.
 procedure b_implications(PActs?, PItems?, PItems).
 b_implications([], Is, Is?).
 b_implications([pact(F, Xs, act(N, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _))|Ps], I0, [clause(implication, [in(fn(F?, Xs?)), out(con(N?))], [], [])|Is?]) :- b_implications(Ps?, I0?, Is).
+%% What each implication says with no argument of each of its agents, as person(B) and child(W), in its head and its body.
+procedure b_kinds_of(XContracts?, XTerms).
+b_kinds_of([], []).
+b_kinds_of([contract(_, _, Is)|Cs], Ks?) :- b_kinds_of(Cs?, K1), b_kinds_in(Is?, K1?, Ks).
+procedure b_kinds_in(XImps?, XTerms?, XTerms).
+b_kinds_in([], Ks, Ks?).
+b_kinds_in([vgi(N, H, B, _, _, _)|Is], K0, [fn(kind_of, [con(N?), fn(list, As?)])|Ks?]) :- b_bare(B?, [], A1), b_bare(H?, A1?, As), b_kinds_in(Is?, K0?, Ks).
+procedure b_bare(XLits?, XTerms?, XTerms).
+b_bare([], As, As?).
+b_bare([pos(at(X, P, []))|Ls], As, [fn(named, [con(X?), con(P?)])|Bs?]) :- b_bare(Ls?, As?, Bs).
+b_bare([_|Ls], As, Bs?) :- otherwise | b_bare(Ls?, As?, Bs).
 %% The shape of each implied undertaking, with its one agent.
 procedure b_implied(PActs?, XTerms).
 b_implied([], []).
@@ -662,12 +673,12 @@ b_facts_with([P|Ps], Us, [agreed(consent(facts, none, P?, []))|Vs?]) :- b_facts_
 procedure b_print_1(XActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOwners?, GOuts?, PItems?).
 b_print_1(As, Ms, D0, D1, Cs, Su, Mo, Os, On, Us, I0) :- ground(As?), ground(D1?) | voted(As?, Vs), suited(As?, Vs?, D1?, Bs, _), named_acts(Bs?, Ps), b_print_2(Ps?, Ms?, D0?, D1?, Cs?, Su?, Mo?, Os?, On?, Us?, I0?).
 procedure b_print_2(PActs?, XOuts?, XDecls?, XDecls?, XContracts?, XSups?, XNames?, GOwners?, GOwners?, GOuts?, PItems?).
-b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, On, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?), ground(Os?), ground(D0?) |
+b_print_2(Ps, Ms, D0, D1, Cs, Su, Mo, Os, On, Us, I0) :- ground(Ps?), ground(Ms?), ground(Us?), ground(Os?), ground(D0?), ground(Cs?) |
     b_places(D0?, Pl),
-    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_phrases(Us?, Ph), b_lists(Us?, Li), b_sent_lists(Us?, Ps?, Si), b_sounds(Us?, Sa, Sq), b_names(Us?, Na, Nc), b_web_pages(Us?, Wp), b_look(Us?, Lk), b_pages(Us?, Pg),
+    b_rows(Us?, bset(Cs?, Ms?, Os?, Ps?, Mo?, Su?, D0?, D1?, Us?), Rs), b_implications(Ps?, I0?, I1), b_implied(Ps?, Im), b_menu(Us?, Mn), b_phrases(Us?, Ph), b_lists(Us?, Li), b_sent_lists(Us?, Ps?, Si), b_sounds(Us?, Sa, Sq), b_names(Us?, Na, Nc), b_web_pages(Us?, Wp), b_look(Us?, Lk), b_pages(Us?, Pg), b_kinds_of(Cs?, Kn),
     b_act_texts(Ps?, Ms?, On?, [declared(implied_acts, [in(var('Agent')), out(var('Shapes'))]), clause(implied_acts, [in(var('M_')), out(fn(list, Im?))], [], []), declared(implication, [in(var('Act')), out(var('Constant'))])|I1?], I0a), b_named_acts(Ps?, Ms?, Os?, [declared(act_text, [in(var('Act')), out(var('Act_text'))])|I0a?], I2),
     b_asks_by(Ps?, Ms?, Os?, Us?, [declared(named_act, [in(var('Act')), out(var('Words'))])|I2?], I3), b_questions(Ps?, Ms?, Os?, Us?, [declared(asks_by, [in(var('Value')), out(var('Asks_by'))])|I3?], Is),
-    p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(page_lines, [out(var('Page_lines'))]), clause(page_lines, [out(fn(list, Pg?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(phrases, [out(var('Phrases_of'))]), clause(phrases, [out(fn(list, Ph?))], [], []), declared(agent_places, [out(var('Places'))]), clause(agent_places, [out(fn(list, Pl?))], [], []), declared(lists, [out(var('Lists_of'))]), clause(lists, [out(fn(list, Li?))], [], []), declared(sent_lists, [out(var('Sents_in'))]), clause(sent_lists, [out(fn(list, Si?))], [], []), declared(sounds, [out(var('Lists_of')), out(var('Names'))]), clause(sounds, [out(fn(list, Sa?)), out(fn(list, Sq?))], [], []), declared(names_by, [out(var('Names_of')), out(var('Names_of'))]), clause(names_by, [out(fn(list, Na?)), out(fn(list, Nc?))], [], []), declared(web_page_names, [out(var('Names'))]), clause(web_page_names, [out(fn(list, Wp?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).
+    p_items([heading('The buttons of the app.'), declared(looks, [out(var('Looks'))]), clause(looks, [out(fn(list, Lk?))], [], []), declared(page_lines, [out(var('Page_lines'))]), clause(page_lines, [out(fn(list, Pg?))], [], []), declared(kinds_of_acts, [out(var('Kinds_of'))]), clause(kinds_of_acts, [out(fn(list, Kn?))], [], []), declared(buttons, [in(var('Agent')), out(var('Btns'))]), clause(buttons, [in(var('M_')), out(fn(list, Rs?))], [], []), declared(motion_menu, [in(var('Agent')), out(var('Motions'))]), clause(motion_menu, [in(any), out(fn(list, Mn?))], [], []), declared(phrases, [out(var('Phrases_of'))]), clause(phrases, [out(fn(list, Ph?))], [], []), declared(agent_places, [out(var('Places'))]), clause(agent_places, [out(fn(list, Pl?))], [], []), declared(lists, [out(var('Lists_of'))]), clause(lists, [out(fn(list, Li?))], [], []), declared(sent_lists, [out(var('Sents_in'))]), clause(sent_lists, [out(fn(list, Si?))], [], []), declared(sounds, [out(var('Lists_of')), out(var('Names'))]), clause(sounds, [out(fn(list, Sa?)), out(fn(list, Sq?))], [], []), declared(names_by, [out(var('Names_of')), out(var('Names_of'))]), clause(names_by, [out(fn(list, Na?)), out(fn(list, Nc?))], [], []), declared(web_page_names, [out(var('Names'))]), clause(web_page_names, [out(fn(list, Wp?))], [], []), declared(questions, [in(var('Act')), out(var('Approval_qs'))])|Is?], Ss), send_to_user(Ss?).
 %% A value that a goal of the body gives, twice: a reader occurs more than once only with a guard by which it is ground.
 procedure b_int_twice(Integer?, Integer, Integer).
 b_int_twice(X, X?, X?) :- ground(X?) | true.

@@ -850,6 +850,8 @@ deeds_shown([asks_to_undertake(_)|Ds], Kd, Ls?, Fs?) :- Kd? =?\= is_person | dee
 deeds_shown([asks_to_undertake(Ts)|Ds], is_person, [tell(asks_to_undertake(Ts?))|Ls?], Fs?) :- deeds_shown(Ds?, is_person, Ls, Fs).
 deeds_shown([look(S, W)|Ds], Kd, [tell(look(S?, W?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([page_lines(Ps)|Ds], Kd, [tell(page_lines(Ps?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([kinds_of(Ks)|Ds], Kd, [tell(kinds_of(Ks?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
+deeds_shown([is_a(Ks)|Ds], Kd, [tell(is_a(Ks?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([web_pages(Vs)|Ds], Kd, [tell(web_pages(Vs?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([sounds(K)|Ds], Kd, [tell(sounds(K?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
 deeds_shown([name_taken(N)|Ds], Kd, [tell(name_taken(N?))|Ls?], Fs?) :- deeds_shown(Ds?, Kd?, Ls, Fs).
@@ -874,8 +876,10 @@ tells_person([], _, []).
 tells_person([again|Ls], L, Us?) :- ground(L?) | told_again(L?, U1?, Us), tells_person(Ls?, L?, U1).
 tells_person([tell(T)|Ls], L, [T?|Us?]) :- ground(T?) | told_last(T?, L?, L1), tells_person(Ls?, L1?, Us).
 procedure told_last(Told?, Last?, Last).
-told_last(look(S, V), last(M, _, P, C, X, W, Sc, Nm, Ot), last(M?, [look(S?, V?)], P?, C?, X?, W?, Sc?, Nm?, Ot?)).
+told_last(look(S, V), last(M, K, P, C, X, W, Sc, Nm, Ot), last(M?, [look(S?, V?)|K1?], P?, C?, X?, W?, Sc?, Nm?, Ot?)) :- looks_less(K?, K1).
 told_last(page_lines(Ps), last(M, K, P, C, X, W, Sc, Nm, Ot), last(M?, K1?, P?, C?, X?, W?, Sc?, Nm?, Ot?)) :- looks_then(K?, page_lines(Ps?), K1).
+told_last(kinds_of(Ks), last(M, K, P, C, X, W, Sc, Nm, Ot), last(M?, K1?, P?, C?, X?, W?, Sc?, Nm?, Ot?)) :- told_then(K?, kinds_of(Ks?), K1).
+told_last(is_a(Ks), last(M, K, P, C, X, W, Sc, Nm, Ot), last(M?, K1?, P?, C?, X?, W?, Sc?, Nm?, Ot?)) :- told_then(K?, is_a(Ks?), K1).
 told_last(place(P), last(M, K, _, C, X, W, Sc, Nm, Ot), last(M?, K?, P?, C?, X?, W?, Sc?, Nm?, Ot?)).
 told_last(chose(Q), last(M, K, P, _, X, W, Sc, Nm, Ot), last(M?, K?, P?, [chose(Q?)], X?, W?, Sc?, Nm?, Ot?)).
 told_last(asks_to_undertake(Ts), last(M, K, P, C, _, W, Sc, Nm, Ot), last(M?, K?, P?, C?, [asks_to_undertake(Ts?)], W?, Sc?, Nm?, Ot?)).
@@ -889,7 +893,18 @@ told_last(_, L, L?) :- otherwise | true.
 procedure looks_then(Tolds?, Told?, Tolds).
 looks_then([], T, [T?]).
 looks_then([look(S, V)|Ks], T, [look(S?, V?)|Ls?]) :- looks_then(Ks?, T?, Ls).
+looks_then([kinds_of(S)|Ks], T, [kinds_of(S?)|Ls?]) :- looks_then(Ks?, T?, Ls).
+looks_then([is_a(S)|Ks], T, [is_a(S?)|Ls?]) :- looks_then(Ks?, T?, Ls).
 looks_then([_|Ks], T, Ls?) :- otherwise | looks_then(Ks?, T?, Ls).
+procedure looks_less(Tolds?, Tolds).
+looks_less([], []).
+looks_less([look(_, _)|Ks], Ls?) :- looks_less(Ks?, Ls).
+looks_less([K|Ks], [K?|Ls?]) :- otherwise | looks_less(Ks?, Ls).
+%% What other agents are, in place of what was told of it.
+procedure told_then(Tolds?, Told?, Tolds).
+told_then([], T, [T?]).
+told_then([is_a(_)|Ks], is_a(S), Ls?) :- told_then(Ks?, is_a(S?), Ls).
+told_then([K|Ks], T, [K?|Ls?]) :- otherwise | told_then(Ks?, T?, Ls).
 procedure told_again(Last?, Stream(Told)?, Stream(Told)).
 told_again(last(M, K, P, C, X, W, Sc, Nm, Ot), Us, [M?|U1?]) :- tolds_before(K?, [place(P?)|U2?], U1), tolds_before(C?, U3?, U2), tolds_before(X?, U4?, U3), tolds_before(W?, U5?, U4), tolds_before(Sc?, U6?, U5), tolds_before(Nm?, U7?, U6), tolds_before(Ot?, Us?, U7).
 procedure tolds_before(Tolds?, Stream(Told)?, Stream(Told)).
