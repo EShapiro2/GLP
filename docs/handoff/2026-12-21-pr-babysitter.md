@@ -165,3 +165,19 @@ Check both reports against the logs and the diff before telling Dan. The results
 **Path scores** (GNA decision 45) are out of `main` and of the paper until discussed with Dan and tested on phones.
 
 **Offered to Dan, not answered:** checking his older open GLP issues (121, 207, 209, 210, 217 to 221, 227, 254, 255) against `main`.
+
+## 8. State on 2027-01-02 (after the 9th compaction)
+
+This section is newer than section 7.
+
+**EShapiro2/GLP#277** (`dan/device-test-fixes`): `main` (a07316de0) is merged in and pushed, aa0f8e559, with Dan's yes. Fast suite 4390 of 4390, Dart 109, Flutter section 356 of 356; not run on a phone. It waits for Udi: 1af0a3825 (server's address), 660229d55 (Befriend card), and his branch `code/background-start`.
+
+**Message test on the iPad** (a message that arrived in the background, then the app is ended): passed, 1 round, 16 of 16 checks. Posted: https://github.com/EShapiro2/GLP/pull/277#issuecomment-8253060310
+
+**Childhood app, childhood-27.apk** (EShapiro2/GLP#278): steps 1 to 7 pass over Bluetooth alone, steps 1 to 6 and a restart over Wi-Fi alone, one round each, on two Pixels. Five points looked wrong. Posted with Dan's yes: https://github.com/EShapiro2/GLP/issues/278#issuecomment-8295622341
+- Not run: steps 8 and later, the child's phone.
+- The logs hold home network addresses and both phones' keys: never attach them to a public issue. The comment offers Udi's side the parts for points 3 and 4; remove those first.
+
+**Phone tests:** Dan wants each test run once, unless there is a specific reason for more.
+
+**Offered to Dan, not answered:** phone tests of the newest `main` with EShapiro2/GLP#277 (start time, power cut, basic connections); iPhone runs of the background start and of the save time (udi-shapiro/Grassroots-Audit#339); the path scores; his older open GLP issues.
