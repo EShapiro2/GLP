@@ -1,0 +1,1249 @@
+Grassroots Contracts Calculus
+ANONYMOUS AUTHOR(S)
+Grassroots contracts are agreements among people, written for people to read; volition-guarded implications
+are their formal counterpart, from which grassroots applications are compiled. Here, we present a calculus of
+grassroots contracts: operations that build a contract from other contracts, and the corresponding operations
+on their implications. We prove that a contract of the form we define is grassroots, and that the operations
+keep this form. Groups of people can act under a grassroots contract independently of each other, and a person
+of one group and a person of another can always come to interact. We implemented the calculus and verified
+on 81 contracts that the acts of a contract and its implications determine each other, and that the operations
+on contracts and on implications commute.
+Additional Key Words and Phrases: grassroots contract, volition-guarded implication
+2                                                                                                                   Anon.
+
+
+1     INTRODUCTION
+      Grassroots Contracts
+    1. A speech act is an utterance, spoken or written, by which one or several agents perform an
+       acta , and if several they interact. The agents are persons and the wards they create. A person
+       has an identity and a will, and a ward has an identity and no will except as determined by
+       its own guardians, each a person or a ward, or by whoever operates it. Each agent has an
+       unforgeable and nonrepudiable signature.
+    2. An activity is a sequence of speech acts (henceforth, acts).
+    3. A contract is a sequence of clauses, each with one or more terms expressing undertakings or
+       permitted acts. The permitted acts together define a set of permitted activities, referred to
+       as activities under the contract.
+    4. To participate in an activity under a contract, an agent must undertake the contract, an act
+       by which it undertakes the terms of the contract towards the other agents who undertake it.
+       We assume the set of potential participants to be unbounded.
+    5. A run of several agents under several contracts is a sequence of acts of these agents whose
+       projection on each of these contracts is an activity under it. The projection of a run on the
+       acts in which an agent participates is the activity of the agent in this run.
+    6. A contract is grassroots if:
+       • It has an activity for any finite set of two or more persons.
+       • An interleaving of two activities under the contract whose sets of potential participants
+          are disjoint is an activity under the contract.
+       • If the two activities are finite with participating persons 𝑝 of one and 𝑞 of the other, an
+          interleaving of them is a prefix of an activity in which 𝑝 and 𝑞 interact.
+       A grassroots activity is an activity under a grassroots contract.
+    a A single agent performs a promise by speaking it and a will by writing it [3]. Several agents perform a bet or a
+
+    marriage by speaking [3], and a contract or an exchange of notes by writing. Hancher classified the acts that require
+    two participants, as giving, selling and contracting [7].
+
+
+      Agents of Grassroots Contracts
+    1. The agents are persons and the wards they create. A person has an identity and a will, and a
+       ward has an identity and no will (Identity, Ward).
+    2. A guardian of a ward is a person or a ward. A ward takes an act by a guardian, or by its
+       judgement if a guardian lets it take that act. A ward is not a guardian of itself, directly or
+       through other wards (Guardians).
+    3. An organisation is a ward with participants. Its guardians are its officers, each a participant
+       and a person with a role, and its organs, each a ward (Organisation).
+    4. A basic democratic organ is a ward whose guardians are its members, each a person with one
+       vote (Basic Democratic Organ).
+    5. An operated ward takes an act by the will of whoever operates it.
+
+      Grassroots Contracts in the Grassroots Language
+    In the grassroots language, a term that permits an act expresses an implication, potentially
+    guarded by participants’ volitions.
+    Example: Unfriend of Friendship:2, ‘Alice may end her friendship with Bob.’
+Grassroots Contracts Calculus                                                                               3
+
+
+                                                              Inheritance
+     Grassroots language               Contract 𝐺                                    Contract 𝐺 ′
+
+
+
+                    Logic           Implications of 𝐺                            Implications of 𝐺 ′
+
+                        Abstraction cascade
+             GLP running
+                                       Program 𝑃                                     Program 𝑃 ′
+                 on Dart
+
+Fig. 1. Grassroots Contracts, Volition-Guarded Implications and Programs. A contract inherits from the
+contracts it is obtained from by the operations.
+
+    Grassroots Contracts in Logic
+  The implications are volition-guarded, of the form 𝐻 ← 𝐵 guarded by 𝑄.
+  Conditions: 𝐵, a conjunction of agent literals, each referring to the local state of an agent.
+  Effects: 𝐻 , a conjunction of agent literals, each amending the local state of an agent.
+  Guards: 𝑄, a subset of the agents of these literals.
+  Example: Unfriend of Friendship:2,
+  ¬Alice:friend (Bob), ¬Bob:friend (Alice) ← Alice:person, Bob:person, Alice:friend (Bob),
+  Bob:friend (Alice) guarded by Alice.
+
+    Operations on Grassroots Contracts
+
+  Adding an implication: a contract is given one more implication.
+  Augmenting an implication: an implication is given additional conditions, effects or guards.
+  Lifting: predicates of a contract are given one more argument.
+  Including: a contract is given the predicates and the implications of a contract whose facts its
+  acts may require.
+  Union: the implications of two contracts are taken together.
+
+    Subcontracts and Inheritance among Grassroots Contracts
+  𝐺 is a subcontract of 𝐺 1, . . . , 𝐺𝑘 , its supercontracts, if its acts may require facts of theirs. An
+  act of 𝐺 that changes a fact of a supercontract augments one act of that supercontract with
+  conditions, effects or guards. An agent may undertake 𝐺 only after it undertook each of them,
+  or by the same act. An activity under 𝐺 may include acts under any of its supercontracts.
+  Example: ‘Friendship is a subcontract of Acquaintance.’
+  𝐺 inherits from 𝐺 1, . . . , 𝐺𝑘 if it is obtained from them by the operations. Inheritance is a concise
+  way of writing a contract: the terms, the predicates and the facts of 𝐺 are of 𝐺 only.
+  Example: ‘Warded Groups inherits from Groups and Guardians.’
+
+    Digital Realisation of Grassroots Contracts
+  Each term in a contract has a legal modality, defined by the result of an attempt to breach it in
+  a correct digital realisation of the contract:
+     Enforced if impossible.
+4                                                                                               Anon.
+
+
+
+      Attested if possible only with evidence of the breach.
+      Simply undertaken if possible and not attested.
+    Modalities can be nested. We will define the digital realisation of grassroots contracts in a
+    subsequent paper.
+   We define the grassroots language in Section 2, grassroots contracts in logic and their operational
+semantics in Section 3, and the operations and inheritance in Section 4. In Section 5 we prove that
+a syntactically grassroots contract is grassroots. We report the implementation and its checks on
+81 contracts in Section 6, and discuss related and future work in Section 7.
+
+1.1    Examples
+Identity, Acquaintance and Friendship follow, with their pragmas in Appendix B:
+      Identity
+    An identity is unique, and its party is known by it.
+    A person has identity and will, and can create wards, each with identity and no will. A party to
+    a contract is whoever has undertaken it.
+    Alice is a person.
+    1. Accountability. Alice is known by her identity and will be accountable for every act
+       taken under it.
+
+      Acquaintance
+    Acquaintance is a subcontract of Identity.
+    Alice, Bob and Carol are persons.
+    1. Acquaint: Alice and Bob may jointly come to know each other by their identities.
+    2. Introduce: Alice may introduce Carol to Bob by Carol’s identity, with the consent of Bob,
+       provided Alice and Bob know each other and Alice knows Carol.
+
+      Friendship
+    Friendship is a subcontract of Acquaintance.
+    Alice trusts Bob when she knows Bob personally and believes him to keep his undertakings
+    under grassroots contracts.
+    Alice and Bob are persons.
+    1. Befriend: Alice and Bob, who ( trust each other) and are not friends, may jointly become
+       friends.
+    2. Unfriend: Alice may end her friendship with Bob.
+    3. Loss of Trust. Alice will end her friendship with Bob if she ceases to trust him.
+    Friendship in Spanish and in Chinese, with their pragmas in Appendix B:
+      Amistad
+    Amistad es un subcontrato de Conocimiento.
+    Ana confía en Bruno cuando conoce a Bruno personalmente y cree que él cumple sus compro-
+    misos bajo contratos de base.
+    Ana y Bruno son personas.
+Grassroots Contracts Calculus                                                                              5
+
+
+
+    1.  Hacerse amigos: Ana y Bruno, que ( confían el uno en el otro) y no son amigos, pueden
+      conjuntamente hacerse amigos.
+    2. Romper: Ana puede terminar su amistad con Bruno.
+    3. Pérdida de confianza. Ana terminará su amistad con Bruno si deja de confiar en él.
+
+         友谊
+    友谊是相识的子合约。
+    小红信任小明，是指她亲自认识小明，并相信他会遵守他在草根合约下的承诺。
+    小红和小明是人。
+    1. 结交：( 互相信任)且尚非朋友的小红和小明可以共同成为朋友。
+    2. 绝交：小红可以结束她与小明的友谊。
+    3. 失去信任。若小红不再信任小明，她将结束与他的友谊。
+
+
+2        GRASSROOTS CONTRACTS: THE GRASSROOTS LANGUAGE
+Here we define the grassroots language, a formal subset of a natural language, in English. The
+Logic pragmas of a contract are written in it.
+
+
+2.1       Facts and Parametric Acts
+   Definition 1 (Vocabulary). A name is a word with a type, and a constant is a number or a word,
+with a type. A phrase is a sequence of words and of different variables, its places, each with a type,
+the first over agents. A vocabulary is a finite set of phrases. A phrase of a vocabulary may be
+declared reflexive, persistent, functional, counted, computable or derived. One place of a counted
+phrase, its number, is over the positive integers. A phrase 𝑠 is declared derived by ‘𝑠 if 𝑆’, with 𝑆 a
+list of phrases of the vocabulary that are not derived, with variables or ‘any’ in their places, each
+with the first place of 𝑠 as its first.
+   A fact is a phrase with a name or a constant, of the type of the place, in each of its places. It may
+have ‘any’ in a place other than the first. A condition is 𝑠 or ‘not 𝑠’, and an effect is 𝑠 or ‘no longer 𝑠’,
+with 𝑠 a fact, without ‘any’ in an effect 𝑠.
+   Definition 2 (Parametric act). A sentence ‘𝑁 : 𝑃 may jointly 𝐸, provided 𝐾.’ is a parametric act
+over a vocabulary if 𝑁 is a string, its name, 𝑃 a list of different names of agents, who guard it, 𝐸 a
+nonempty list of effects and 𝐾 a list of conditions, all of the vocabulary. ‘Jointly’ is left out if 𝑃 has
+one name, ‘𝑃 may jointly’ if it has none, and ‘, provided 𝐾’ if 𝐾 is empty.
+   We consider vocabularies with two properties. Each parametric act has one such reading. Each
+fact is one phrase with one name, one constant or ‘any’ in each place. For example, ‘Carol holds the
+role Treasurer in Orga’ has the names Carol and Orga and the constant Treasurer. The parametric
+acts Acquaint of Acquaintance:1 and Deliver proposal of DAO:3 are:
+    Acquaint: Alice and Bob may jointly Alice knows Bob and Bob knows Alice, provided Alice is
+    a person and Bob is a person.
+    Deliver proposal: Alice has delivered Prop of Delos to Bob and Bob holds Prop of Alice’s Delos,
+    provided Alice is the steward of Delos, Alice holds Prop of Alice’s Delos, Alice has Bob as a
+    member of Delos, not Alice has delivered Prop of Delos to Bob and not Bob holds Prop of
+    Alice’s Delos.
+6                                                                                                       Anon.
+
+
+2.2   Grassroots Contracts in the Grassroots Language
+   Definition 3 (Contract in the grassroots language). A contract in the grassroots language is a string
+of the following grammar, with 𝑇 ′ :𝑛 the clause 𝑛 of a contract 𝑇 ′ :
+                         contract ::= name. [first line.] definition∗ names. clause∗
+                                           Logic pragmas Legal pragmas
+                         first line ::= name (inherits from | is a subcontract of) names of contracts
+                            names ::= type declaration, . . .
+                                           [, [in clause number] name is possibly
+                                              (name | any of the others), . . . ]
+                            clause ::= number modality natural language.
+                   Logic pragmas ::= (number term+ )∗ pragma∗
+                              term ::= act | citation | natural language.
+                                act ::= Name: [agents may [jointly]] (act phrase | effects)
+                                           [, with the consent of agents] [, provided conditions].
+                          citation ::= Name: 𝑇 ′ :𝑛 [Name] [, only if conditions]
+                                           [, with the consent of agents] [, and then effects].
+                          pragma ::= Vocabulary: phrase = atom; . . . .
+                                      | defined phrase: facts | effects.
+                                      | After act phrase [, which requires that conditions]: effects.
+                                      | (Reflexive | Persistent | Functional | Counted
+                                           | Computable): phrase, . . . .
+                                      | phrase if facts.
+                             effect ::= fact | no longer fact
+                        condition ::= fact | not fact
+       definition, Legal pragmas ::= natural language
+
+   Let 𝑇 be such a contract.
+(1) 𝑇 inherits from the contracts that its first line names after ‘inherits from’, and from each contract
+     that one of them inherits from.
+(2) Let 𝑇 not inherit from 𝑆. Then 𝑇 is a subcontract of 𝑆 if its first line names 𝑆 after ‘is a subcontract
+     of’, or 𝑇 inherits from or is a subcontract of a contract that is a subcontract of 𝑆.
+(3) The vocabulary of 𝑇 has the phrases of its pragma ‘Vocabulary’ and, for each phrase of a contract
+     that 𝑇 inherits from, that phrase or a phrase with one more place, which 𝑇 has for it. The facts
+     of 𝑇 are of its vocabulary and of the vocabularies of the contracts that it is a subcontract of.
+(4) Two names of agents of an act of 𝑇 are possibly one if the names line declares them so, for the
+     clause of the act or for every clause.
+(5) The pragma ‘𝑠: 𝑆.’ defines the phrase 𝑠 as the list 𝑆, and ‘not’ or ‘no longer’ before 𝑠 is before
+     each member of 𝑆.
+(6) The pragma ‘After 𝑓 , which requires that 𝐾 𝑓 : 𝐸 𝑓 .’ defines the act phrase 𝑓 by the conditions 𝐾 𝑓
+     and the effects 𝐸 𝑓 .
+(7) The pragma ‘Functional: 𝑠, . . . .’ declares each phrase 𝑠 functional. A pragma that begins with
+     another of these five words declares its phrases in the same way.
+   A contract has a primary language, a natural language, and a default jurisdiction, in which that
+language is accepted, both written in its Legal pragmas. Each participant may declare an ordered
+list of jurisdictions. A dispute will be heard in the first jurisdiction on the list of the participant
+the claim is against that is also on the list of the participant who claims. If there is none, it will be
+heard in the default jurisdiction. The parametric acts of an enforced clause say what it enforces, in
+every translation. A term or a phrase that is not enforced is authoritative in the primary language
+Grassroots Contracts Calculus                                                                               7
+
+
+only. That the clauses of a contract say the same as its Logic pragmas, and that a translation says
+the same as the contract, is checked by a person who reads both.
+   Definition 4 (Acts and citations of a contract). Let 𝑇 be a contract in the grassroots language, with
+each defined phrase replaced by its definition.
+(1) A sentence ‘𝑁 : 𝐴 may jointly 𝑓 , with the consent of 𝐴′ , provided 𝐾.’ of 𝑇 is the parametric act
+     named 𝑁 that 𝐴 and 𝐴′ guard, with the effects 𝐸 𝑓 and the conditions 𝐾 𝑓 and 𝐾. With a list 𝐸 of
+     effects in place of 𝑓 , its effects are 𝐸 and its conditions 𝐾.
+(2) A sentence ‘𝑁 : 𝑇 ′ :𝑛 𝑁 ′ , only if 𝐾, with the consent of 𝐴, and then 𝐸.’ of 𝑇 cites the act named
+     𝑁 ′ of clause 𝑛 of 𝑇 ′ , adds to it the conditions 𝐾, the agents 𝐴 and the effects 𝐸, and names it 𝑁 .
+   Definition 5 (Full text). Let 𝑇 be a contract in the grassroots language that inherits from 𝑇1, . . . ,𝑇𝑘 ,
+𝑘 ≥ 0. Each act of the full text of 𝑇 has an origin, a contract and the act as that contract has it. The
+additions of an act are those of its conditions, its agents and its effects that its origin does not have.
+The full text of 𝑇 has:
+(1) Each act of the full text of each 𝑇𝑖 , the act and its origin in the phrases that 𝑇 has for those of 𝑇𝑖 .
+     If 𝑇 has a phrase 𝑠 ′ with one more place for a phrase 𝑠 of 𝑇𝑖 , one name 𝑤 is in the new place
+     of each fact of 𝑠 ′ , in the act and in its origin. The name 𝑤 is the first name of the names line
+     of 𝑇 that is of the type of the new place and is new to the act. Acts of one origin are one act,
+     with the conditions, the agents and the effects that citations added to any of them. Let 𝑁 be the
+     name of the act in its origin. If some 𝑇𝑖 has another name than 𝑁 for the act, the one act has
+     the name that the first such 𝑇𝑖 has for it, and else 𝑁 .
+(2) Each act that 𝑇 cites of a contract 𝑇 ′ that 𝑇 is a subcontract of, with the origin that the act has
+     in the full text of 𝑇 ′ .
+(3) The additions of each citation of 𝑇 , added to the act it cites.
+(4) Each act of 𝑇 , with 𝑇 and the act as its origin.
+(5) The contracts that 𝑇 is a subcontract of.
+A name 𝑤 in 𝑇 has the type that the names line of 𝑇 declares for 𝑤, or else the type of 𝑤 in the
+first of 𝑇1, . . . ,𝑇𝑘 that has 𝑤. A name in an act of 𝑇𝑖 keeps its type in the full text of 𝑇 . A word in a
+place of a fact of 𝑇 is a constant if none of these names lines declares it. Two names of an act of the
+full text of 𝑇 are possibly one if and only if they are so in its origin. Two contracts in the grassroots
+language are equivalent if they have the same full text.
+   For example, the full text of Friendship has the act Befriend. With its defined phrases and its act
+phrase it is ‘Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is
+a person, Alice and Bob know each other and Alice and Bob are not friends.’
+
+
+
+
+3     GRASSROOTS CONTRACTS: SYNTAX AND OPERATIONAL SEMANTICS
+3.1    Grassroots Contracts: Syntax
+      Definition 6 (Syntax)
+
+    Terms, atoms and literals. Variables are written 𝑥, 𝑦, 𝑧, . . ., and each occurrence of the anony-
+    mous variable _ is a different variable. A constant is an integer, a rational number or a string.
+    With 𝑓 a functor and 𝜑 the name of a predicate, of arity 𝑘:
+8                                                                                                                   Anon.
+
+
+
+    term               𝑡 ::= 𝑥 | _ | constant | 𝑓 (𝑡 1, . . . , 𝑡𝑘 )
+    atom               𝑠 ::= 𝜑 (𝑡 1, . . . , 𝑡𝑘 )
+    agent literal      ℓ ::= 𝑥:𝑠 | ¬𝑥:𝑠
+    implication      𝐶 ::= 𝐻 ← 𝐵 guarded by 𝑄
+    declaration      𝐷 ::= [reflexive | persistent | functional | counted]
+                                  primitive predicate 𝜑 (𝜏1, . . . , 𝜏𝑘 )
+                            | [functional] computable predicate 𝜑 (𝜏1, . . . , 𝜏𝑘 )
+                            | derived predicate 𝜑 (𝜏1, . . . , 𝜏𝑘 ) with
+                                  𝑥:𝜑 (𝑥 1, . . . , 𝑥𝑘 ) ← 𝑥:𝑠 1, . . . , 𝑥:𝑠𝑛
+    In an agent literal, 𝑥 is a variable over agents, and 𝑥:𝑠 is an agent atom. In a volition-guarded
+    implication 𝐶, or implication, the head 𝐻 is a finite nonempty set of agent literals and the body
+    𝐵 a finite set of agent literals. The anonymous variable is only in 𝐵 and in the negated atoms of
+    𝐻 . Each occurrence of the anonymous variable is existentially quantified within its atom, and
+    every other variable is universally quantified. The agents of 𝐶 are the variables 𝑥 of its literals
+    𝑥:𝑠 and ¬𝑥:𝑠, and its guards are the set 𝑄 of agents of 𝐶, which may be empty. An agent atom
+    of 𝐻 is a head atom, and an agent atom of 𝐵 a body atom. If 𝑄 is not empty, an agent of 𝐶 that
+    is not a guard and does not occur in 𝐵 is created by 𝐶.
+    Predicates and types. In a declaration, 𝜑 is the name of a predicate and 𝜏𝑖 is the type of
+    its argument 𝑖. A contract declares the predicates of its declarations. A predicate is declared
+    primitive, computable or derived, and a primitive predicate may be declared reflexive, persistent,
+    functional or counted. The last argument of a counted predicate is a positive integer. A com-
+    putable predicate may be declared functional. The declaration of a derived predicate 𝜑 has its
+    clause 𝑥:𝜑 (𝑥 1, . . . , 𝑥𝑘 ) ← 𝑥:𝑠 1, . . . , 𝑥:𝑠𝑛 , with 𝑛 ≥ 1. In it 𝑥, 𝑥 1, . . . , 𝑥𝑘 are different variables, 𝑥
+    over agents, and 𝑠 1, . . . , 𝑠𝑛 are atoms of primitive and computable predicates, the computable
+    ones with no anonymous variable. Each variable of the clause that is not 𝑥 or one of 𝑥 1, . . . , 𝑥𝑘
+    is in a primitive atom of the clause. As in an implication, each occurrence of the anonymous
+    variable in a clause is existentially quantified within its atom, and every other variable is
+    universally quantified. Terms, atoms, implications and clauses are typed, with the types of
+    Typed GLP [14]. A variable of a type that includes an agent is an agent variable, and a type
+    with no recursion or parameters is an answer type.
+    Introduction. An implication with agents 𝑥 and 𝑦, both its guards, and with body
+    𝑥:person, 𝑦:person is introductory if its head has only atoms, with 𝑦 in each head atom of
+    𝑥 and 𝑥 in each head atom of 𝑦. An implication 𝐶 ′ augments an implication 𝐶 if the head, the
+    body and the guards of 𝐶 ′ include those of 𝐶 and, for each agent 𝑥 of 𝐶, 𝐶 ′ creates 𝑥 if and only
+    if 𝐶 creates 𝑥.
+    Well-formed implications. An implication 𝐶 = 𝐻 ← 𝐵 guarded by 𝑄 is well-formed if:
+    (W1) Head. Each literal of 𝐻 is of a primitive predicate. No literal of 𝐻 is 𝑥:𝜑 (𝑥) or ¬𝑥:𝜑 (𝑥)
+           for a reflexive predicate 𝜑, and no literal ¬𝑥:𝑠 of 𝐻 is of a persistent predicate.
+    (W2) Deletion. 𝐵 has 𝑥:𝑠 for each literal ¬𝑥:𝑠 of 𝐻 with no anonymous variable.
+    (W3) Functional and counted. Let 𝐻 have an atom 𝑥:𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑣) of a functional predicate 𝜑.
+           Then 𝐻 has no other atom of 𝜑 at 𝑥, and 𝐵 or 𝐻 has ¬𝑥:𝜑 (𝑡 1, . . . , 𝑡𝑘 , _) if 𝐶 does not create
+           𝑥. Let 𝐻 have two atoms 𝑥:𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑛) and 𝑥:𝜑 (𝑡 1′ , . . . , 𝑡𝑘′ , 𝑛 ′ ) of a counted predicate
+           𝜑, or the negations of two such atoms. Then 𝜑 (𝑡 1, . . . , 𝑡𝑘 , _) and 𝜑 (𝑡 1′ , . . . , 𝑡𝑘′ , _) have no
+           common instance.
+Grassroots Contracts Calculus                                                                                 9
+
+
+
+  (W4) Computable atoms. No computable atom of 𝐶 has an anonymous variable. A derived atom
+         of 𝐶 has the anonymous variable as its argument 𝑖 only if 𝑥𝑖 is in a primitive atom of its
+         clause.
+  (W5) No guard. If 𝑄 is empty, each agent of 𝐶 has a literal in 𝐻 , and one of two holds. Either 𝐻
+         has an atom 𝑥:𝑠 and 𝐵 has ¬𝑥:𝑠 ′ , where 𝑠 is 𝑠 ′ with a term in place of each anonymous
+         variable. Or 𝐻 has ¬𝑥:𝑠, 𝐵 has 𝑥:𝑠, and 𝐻 has no atom at 𝑥 that has a common instance
+         with 𝑠. In this case 𝑠 has no anonymous variable if its predicate is reflexive or counted.
+  (W6) Guard. If 𝑄 is not empty, each variable of 𝐻 is of an answer type.
+  (W7) Initiator. The variables given by an agent 𝑥 are defined inductively. A variable is given
+         by 𝑥 if it occurs in a primitive body atom of 𝑥. It is also given by 𝑥 if 𝑥 ∈ 𝑄, it occurs
+         in 𝐻 , and one of three holds: it is not an agent variable, 𝐶 creates it, or it is an agent of
+         an introductory implication that 𝐶 is or augments. The last argument of a functional
+         computable body atom of 𝑥 is also given by 𝑥 if it has no agent variable and each variable
+         of the other arguments of that atom is given by 𝑥. An agent 𝑥 of 𝐶 is an initiator if each
+         other universally quantified variable is given by 𝑥. 𝐶 has an initiator. If 𝑄 is not empty,
+         an initiator is in 𝑄.
+  (W8) Agent provenance. Each agent variable in a head atom is an agent of 𝐶 or occurs in a
+         primitive body atom.
+  (W9) Volition. The graph of 𝐶 has its agents as vertices, with an edge between 𝑢 and 𝑣 if 𝑣
+         occurs in a primitive body atom of 𝑢. It is connected, or each of its connected components
+         has a guard or an agent that 𝐶 creates.
+  Contracts. A finite set of predicate declarations with a finite set of well-formed implications is
+  a well-formed contract 𝐺, a subcontract of well-formed contracts 𝐺 1, . . . , 𝐺𝑘 , 𝑘 ≥ 0, if:
+  (C1) Its implications and the clauses of its declarations are of the predicates that it declares,
+        of the predicates of 𝐺 1, . . . , 𝐺𝑘 and of undertake. An atom with the name of one of these
+        predicates is an atom of that predicate. The head of each implication 𝐶 of 𝐺 has only literals
+        of predicates that 𝐺 declares and of undertake, and the head literals of one implication 𝐶 ′
+        of 𝐺 1, . . . , 𝐺𝑘 that 𝐶 augments, with the variables of 𝐶 ′ renamed.
+  (C2) It declares person, a primitive predicate with no arguments, and 𝑘 = 0; or it does not
+        declare person, and 𝑘 ≥ 1.
+  (C3) It has a name and each of its implications has a name, a name being a string. Each
+        implication 𝐶 of 𝐺 has an origin, a name of a contract and an implication 𝐶 ′ that 𝐶
+        augments, with the name of 𝐶 ′ . Each implication has also a set of pairs of its variables over
+        agents, each pair possibly one, and 𝐶 has the set of 𝐶 ′ . An introductory implication is in
+        its own origin and in the origin of no other implication. The names of the predicates that
+        it declares and of the predicates of 𝐺 1, . . . , 𝐺𝑘 are distinct. Each predicate that it declares,
+        other than person, has an origin, a contract that declares a predicate of the same name.
+  (C4) No head of its implications has a literal of person. A head atom of undertake, a persistent
+        primitive predicate that no contract declares, is 𝑥:undertake(𝑡) with 𝑡 of the type contract
+        and 𝑥 not a guard, in an implication with guards.
+  A subcontract of a subcontract of a contract 𝐺 ′ is a subcontract of 𝐺 ′ . The contracts that
+  𝐺 is a subcontract of are its supercontracts, and its predicates are those that it declares and
+  those of its supercontracts. A well-formed contract is syntactically grassroots if it or one of its
+  supercontracts has an introductory implication.
+  Sets of contracts. G is a set of well-formed contracts such that:
+10                                                                                                                 Anon.
+
+
+
+     (S1) Each contract of G has a string, its canonical text, and no two have the same canonical
+          text. The canonical texts of the contracts of G are the values of the type contract.
+     (S2) G has each supercontract of each of its contracts.
+     (S3) Each predicate that a contract 𝐺 of G declares, other than person, is a pair of the canonical
+          text of 𝐺 and the name of the predicate.
+     The implied undertaking of a contract 𝐺 of G, with canonical text 𝑇 , is the implication
+     𝑥:undertake(𝑇 ) ← 𝑥:person, 𝑥:undertake(𝑇1 ), . . . , 𝑥:undertake(𝑇𝑘 ) guarded by 𝑥. Here 𝑇1, . . . ,𝑇𝑘
+     are the canonical texts of the supercontracts of 𝐺. The implications of 𝐺 in G are the implied
+     undertaking 𝐶 of 𝐺, with the name of 𝐺 and 𝐶 as its origin, and the implications of 𝐺. The
+     head of an implication of 𝐺 has also 𝑥:undertake(𝑇 ), 𝑥:undertake(𝑇1 ), . . . , 𝑥:undertake(𝑇𝑘 ) for
+     each agent 𝑥 that the implication creates.
+   For example, let points be primitive and further computable, and let beyond be derived, with the
+clause 𝑥:beyond (𝑦) ← 𝑥:points(𝑧), 𝑥:further (𝑧, 𝑦). Then ¬Alice:beyond (Bob) holds if Alice points
+to no agent that is further from her than Bob.
+   The implication Alice:knows(Bob), Bob:knows(Alice) ← Alice:person, Bob:person, with no guard,
+fails W7 and W9. By it two persons would come to know each other with neither willing it.
+
+3.2      Grassroots Contracts: Operational Semantics
+       Definition 7 (Operational semantics)
+     Let G be as in Definition 6, Π a countably infinite set of agents, countably many of them persons,
+     countably many operated and countably many neither, and 𝑃 ⊂ Π finite and nonempty.
+     Configurations. A ground term is an agent of Π, a constant, or a compound term of ground
+     terms, and an atom of ground terms is a ground atom. A local state is a finite set of ground
+     primitive atoms. It has at most one atom 𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑣) of each functional or counted predicate
+     𝜑 for each 𝑡 1, . . . , 𝑡𝑘 . The empty set is the initial local state. A function 𝑐 from 𝑃 to local states is
+     a configuration over 𝑃, with 𝑐 𝑝 the local state of 𝑝 ∈ 𝑃.
+     Acts. A ground instance 𝑔 of an implication 𝐶 has a well-typed value, an agent or a ground term,
+     for each universally quantified variable of 𝐶. Its head, its body, its guards, its participants and
+     the agents it creates are the head, the body, the guards, the agents and the agents created by 𝐶,
+     with these values, the head without its atoms 𝑝:𝜑 (𝑝) of reflexive predicates. Its literals are 𝑝:𝑠
+     and ¬𝑝:𝑠, with 𝑝 an agent and 𝑠 an atom, which is ground if it has no existentially quantified
+     variable. Let 𝐶 ′ be 𝐶 with one variable in place of each set of variables over agents with the
+     same value, and without its head atoms 𝑥:𝜑 (𝑥) of reflexive predicates. The ground instance
+     is proper if each two variables over agents with the same value are possibly one, and 𝐶 ′ is
+     well-formed and creates the agents that 𝐶 creates. A proper ground instance of an implication
+     of 𝐺 in G, taken with 𝐺, is an act of 𝐺.
+     Truth. A computable predicate has an algorithm that determines, for each agent 𝑝, each
+     local state of 𝑝 and each of its ground atoms, whether the atom is true of 𝑝 in that local
+     state. This depends only on the atoms in the local state of the predicates of the contract that
+     declares the computable predicate. If the predicate is functional, at most one of its ground atoms
+     𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑣) is true of 𝑝 in a local state for each 𝑡 1, . . . , 𝑡𝑘 . The algorithm then determines this
+     𝑣, or that there is none. The model of an agent 𝑝 in a configuration 𝑐 is 𝑐 𝑝 with the atom 𝜑 (𝑝)
+     for each reflexive predicate 𝜑, and with person if 𝑝 is a person. A primitive atom is true in a
+     model if it has an instance in the model. An atom 𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑛) of a counted predicate, with 𝑛
+Grassroots Contracts Calculus                                                                                   11
+
+
+
+  an integer, is true in a model that has an instance of 𝜑 (𝑡 1, . . . , 𝑡𝑘 , _) with the last argument 𝑛 or
+  more. An atom is true at 𝑝 in 𝑐 if it is primitive and true in the model of 𝑝 in 𝑐, or computable
+  and true of 𝑝 in 𝑐 𝑝 . Let 𝑥:𝜑 (𝑥 1, . . . , 𝑥𝑘 ) ← 𝑥:𝑠 1, . . . , 𝑥:𝑠𝑛 be the clause of a derived predicate 𝜑,
+  with an agent 𝑝 for 𝑥. An atom 𝑠 of 𝜑 is true at 𝑝 in 𝑐 if some well-typed values of the other
+  variables make 𝜑 (𝑥 1, . . . , 𝑥𝑘 ) an instance of 𝑠 and each of 𝑠 1, . . . , 𝑠𝑛 true at 𝑝 in 𝑐. Let ℎ and 𝑏 be
+  the head and the body of a ground instance with participants in 𝑃, and 𝑐 a configuration over 𝑃.
+     𝑐 |= 𝑏, and 𝑏 holds in 𝑐, if 𝑠 is true at 𝑝 in 𝑐 for each 𝑝:𝑠 ∈ 𝑏, and is not for each ¬𝑝:𝑠 ∈ 𝑏.
+     If 𝑏 holds in 𝑐, then 𝑐 ⊕ ℎ is the configuration over 𝑃 that ℎ produces from 𝑐. In it the local state
+     of each 𝑝 is 𝑐 𝑝 with 𝑠 removed for each ¬𝑝:𝑠 ∈ ℎ, and then 𝑠 added for each 𝑝:𝑠 ∈ ℎ. If 𝑠 has
+     the anonymous variable, each atom of the local state that is an instance of 𝑠 is removed. To
+     remove a ground atom 𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑛) of a counted predicate from a local state is to subtract
+     𝑛 from the last argument of its atom 𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑚). If 𝑚 = 𝑛, that atom is removed. To add
+     𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑛) is to add 𝑛 to that argument, or to add the atom if the local state has no atom
+     𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑚).
+  Undertaking. An agent 𝑝 has undertaken a contract 𝐺 of G, with canonical text 𝑇 , in 𝑐 if 𝑐 𝑝
+  has undertake(𝑇 ). It undertakes the terms of 𝐺 by an act with 𝑝:undertake(𝑇 ) in its head. An
+  act of 𝐺 is ready in 𝑐 if:
+  (R1) Its body holds in 𝑐.
+  (R2) Each of its participants has undertaken 𝐺 in 𝑐, or undertakes its terms by the act.
+  (R3) Each agent that it creates is not a person, and has the empty local state in 𝑐.
+  (R4) For each atom 𝑝:undertake(𝑇 ′ ) of its head, with 𝑇 ′ the canonical text of a contract 𝐺 ′ of
+         G, 𝑝 has undertaken the supercontracts of 𝐺 ′ in 𝑐 or undertakes their terms by the act. If
+         𝑝 neither guards the act nor is created by it, then 𝑝 is not a person and has undertaken 𝐺
+         in 𝑐.
+  Volitions and states. The pair ⟨𝐴 ⊢ ℎ⟩ is the volition of an act with participants 𝐴 and head ℎ.
+  It is a volition over 𝑃 if 𝐴 ⊆ 𝑃 and the atoms of ℎ have only agents of 𝑃. Let 𝑊 be a finite set
+  of pairs (𝑝, 𝑖) of an agent 𝑝 ∈ 𝑃 that is a person or operated and a volition 𝑖 over 𝑃 of an act
+  that 𝑝 guards. A configuration 𝑐 over 𝑃 with 𝑊 is a state (𝑐,𝑊 ) of G over 𝑃. The volitions of
+  𝑊𝑝 = {𝑖 : (𝑝, 𝑖) ∈ 𝑊 } are willed for 𝑝. In the initial state of G over 𝑃 each local state is empty
+  and 𝑊 is empty.
+  Transitions. A transition of G over 𝑃 is between two states of G over 𝑃, by one of three rules,
+  with its label on the arrow:
+            𝑖 a volition over 𝑃 of an act that 𝑝 guards                 𝑝 a person, or operated with 𝑐 𝑝 ≠ ∅      (𝑝, 𝑖) ∉ 𝑊
+  Will                                                           𝑝+𝑖
+                                                      (𝑐,𝑊 ) −−−→ (𝑐,𝑊 ∪ {(𝑝, 𝑖)})
+                                                         (𝑝, 𝑖) ∈ 𝑊
+                                  Unwill               𝑝 −𝑖
+                                             (𝑐,𝑊 ) −−−−→ (𝑐,𝑊 \ {(𝑝, 𝑖)})
+                 𝑔 an act of 𝐺 ∈ G with participants in 𝑃, head ℎ, guards 𝑄 and volition 𝑖
+                                 𝑔 ready in 𝑐    (𝑞, 𝑖) ∈ 𝑊 for each 𝑞 ∈ 𝑄
+         Act                                   𝑔
+                                   (𝑐,𝑊 ) −−→ (𝑐 ⊕ ℎ, {(𝑝, 𝑗) ∈ 𝑊 : 𝑗 ≠ 𝑖})
+  An act may be taken in a state if the premises of Act hold of it. The transition by Act takes the
+  act, and transitions that take different acts are different.
+  Runs. A finite or infinite sequence of transitions of G over 𝑃 from the initial state of G over 𝑃
+  is a run of G over 𝑃. A run is correct if each act that may be taken in every state of a suffix of it
+12                                                                                                       Anon.
+
+
+
+     is taken in that suffix; the last state of a finite run is a suffix of it. A run of a contract 𝐺 of G
+     over 𝑃 is a run over 𝑃 of 𝐺 with its supercontracts.
+  Two acts may have the same volition and different guards. For example, Unfriend with 𝑝 for
+Alice and 𝑞 for Bob is guarded by 𝑝, and with 𝑞 for Alice and 𝑝 for Bob by 𝑞; both have the volition
+⟨{𝑝, 𝑞} ⊢ ¬𝑝:friend (𝑞), ¬𝑞:friend (𝑝)⟩. If 𝑝 and 𝑞 both will it, taking either act fulfils the will of both.
+  Let a run of G over 𝑃 take an act with a participant 𝑝.
+  Observation 8 (Consent). If 𝑝 is a person, it guards the act or has undertaken its contract when
+the act is taken.
+
+  Proof. The act is ready, so 𝑝 has undertaken its contract or undertakes its terms by the act, with
+𝑝:undertake(𝑇 ) in its head. By R3 the act does not create 𝑝, so by R4 𝑝 guards it.                □
+
+  Observation 9 (First act). The first act of the run with the participant 𝑝 is guarded by 𝑝 if 𝑝 is a
+person, and creates 𝑝 otherwise.
+
+   Proof. An act changes the local states of its participants only, so the local state of 𝑝 is empty
+when the act is taken, and 𝑝 has undertaken no contract. Since the act is ready, 𝑝 undertakes its
+terms by the act, so its head has 𝑝:undertake(𝑇 ), with 𝑇 the canonical text of a contract. By R4, 𝑝
+guards the act or the act creates 𝑝, since 𝑝 has not undertaken its contract. If 𝑝 guards the act, then
+its volition was willed for 𝑝 by a Will before the act. The local state of 𝑝 was empty then, so 𝑝 is a
+person. By R3 an act creates 𝑝 only if 𝑝 is not a person.                                             □
+
+   Let an act be taken in a state with configuration 𝑐, and let its head produce 𝑐 ′ from 𝑐. Let 𝜑 be a
+functional primitive predicate.
+   Lemma 10 (Functional predicates). Each local state of 𝑐 ′ has at most one atom 𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑣)
+for each 𝑡 1, . . . , 𝑡𝑘 .
+
+   Proof. The local states of 𝑐 are such. Let the act add 𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑣) to the local state of an agent
+𝑝. By W3, ¬𝑝:𝜑 (𝑡 1, . . . , 𝑡𝑘 , _) holds in 𝑐, or is in the head of the act, or the act creates 𝑝. If the act
+creates 𝑝, the local state of 𝑝 in 𝑐 is empty, by R3. When the act adds it, the state has no atom
+𝜑 (𝑡 1, . . . , 𝑡𝑘 , 𝑤), and the act adds no other atom of 𝜑 to it.                                           □
+
+     Let 𝜓 be a primitive predicate with 𝑛 arguments. The agent of an atom 𝑡 0 :𝜓 (𝑡 1, . . . , 𝑡𝑛 ) of 𝜓 is
+its argument 0. Let 0 ≤ 𝑗 ≤ 𝑛, and let each implication of a contract of G with a head atom
+𝑡 0 :𝜓 (𝑡 1, . . . , 𝑡𝑛 ) have an agent 𝑦 as 𝑡 𝑗 and 𝑦:person in its body.
+     Observation 11 (Persons). In each configuration of a run of G, each agent that is argument 𝑗 of
+an atom of 𝜓 in a local state is a person.
+
+  Proof. By induction on the run. The local states of the initial state are empty. The body of an
+act that adds such an atom has person at the agent that is its argument 𝑗, and holds when the act is
+taken. By C4, person is true at a person only.                                                    □
+
+   For example, if each implication of a contract of G with 𝑦:guardian(𝑧) or 𝑧:has_guardian(𝑦) in
+its head has 𝑦:person in its body, as each such implication of Ward has, then each guardian of a
+ward is a person.
+   Let G be Identity, Acquaintance and Friendship, with canonical texts 𝑇 , 𝑇 ′ and 𝑇 ′′ , and 𝑃 = {𝑝, 𝑞},
+two persons. The following is a run of G over 𝑃, from the initial state:
+Grassroots Contracts Calculus                                                                              13
+
+
+  1. Will: 𝑝 wills 𝑖 1 = ⟨{𝑝} ⊢ 𝑝:undertake(𝑇 )⟩.
+  2. Act: the implied undertaking of Identity, with 𝑝 for 𝑥. Then 𝑐 𝑝 = {undertake(𝑇 )}, 𝑊𝑝 is
+     empty, and 𝑝 has undertaken Identity.
+  3. Will and Act: 𝑞 likewise. Then 𝑐𝑞 = {undertake(𝑇 )}.
+  4. Will and Act: 𝑝 undertakes the terms of Acquaintance, a subcontract of Identity, and then 𝑞
+     undertakes them. Then 𝑐 𝑝 and 𝑐𝑞 have undertake(𝑇 ′ ).
+  5. Will: 𝑝 wills 𝑖 2 = ⟨{𝑝, 𝑞} ⊢ 𝑝:knows(𝑞), 𝑞:knows(𝑝)⟩. No act with the volition 𝑖 2 may be
+     taken, since 𝑞 does not will it.
+  6. Will: 𝑞 wills 𝑖 2 .
+  7. Act: Acquaint, with 𝑝 for Alice and 𝑞 for Bob. Then
+     𝑐 𝑝 = {undertake(𝑇 ), undertake(𝑇 ′ ), knows(𝑞)},
+     𝑐𝑞 = {undertake(𝑇 ), undertake(𝑇 ′ ), knows(𝑝)}, and 𝑊𝑝 and 𝑊𝑞 are empty.
+  8. Will and Act: 𝑝 undertakes the terms of Friendship, a subcontract of Acquaintance, and
+     then 𝑞 undertakes them. Then 𝑐 𝑝 and 𝑐𝑞 have undertake(𝑇 ′′ ).
+  9. Will: 𝑝 wills 𝑖 3 = ⟨{𝑝, 𝑞} ⊢ 𝑝:friend (𝑞), 𝑞:friend (𝑝)⟩, and then 𝑞 wills 𝑖 3 .
+ 10. Act: Befriend, with 𝑝 for Alice and 𝑞 for Bob. Then 𝑐 𝑝 has friend (𝑞) and 𝑐𝑞 has friend (𝑝).
+ 11. Will: 𝑝 wills 𝑖 4 = ⟨{𝑝, 𝑞} ⊢ ¬𝑝:friend (𝑞), ¬𝑞:friend (𝑝)⟩.
+ 12. Act: Unfriend, with 𝑝 for Alice and 𝑞 for Bob, which 𝑝 guards. Then 𝑐 𝑝 and 𝑐𝑞 are as after
+     step 8.
+   No act may be taken in the last state, so the run is correct. Had 𝑝 willed 𝑖 3 in the initial state, 𝑖 3
+would have stayed in 𝑊𝑝 until step 10.
+   Definition 12 (Induced protocol). The machine state of an agent has a local state and a finite
+sequence of volitions. Its initial machine state has the initial local state and the empty sequence.
+Let an act with participants 𝐴, guards 𝑄 and volition 𝑖 be ready in a configuration 𝑑 over 𝐴. It
+induces the volition-guarded transactions [10] guarded by 𝑄 that do two things. They change the
+local states of 𝐴 from 𝑑 to the configuration that its head produces from 𝑑. They add 𝑖 at the end
+of the sequence of each agent of 𝐴. Let 𝑅 be the set of the volition-guarded transactions that the
+acts of the contracts of G induce, and ∼ the equivalence of the transactions that acts with the same
+volition induce. If the acts with a volition induce any transactions, these constitute the class of the
+volition. For 𝑃 ⊂ Π, let 𝑆 (𝑃) be the set of the machine states whose atoms and volitions have only
+agents of 𝑃. A class is over 𝑃 if it has a transaction with participants in 𝑃 and machine states in
+𝑆 (𝑃). Let F be the volitional transactions-based protocol over 𝑅, 𝑆 and ∼ [10, Definition Volitional
+Transactions-Based Protocol]. The agent configuration of a state of a run of G over 𝑃 has a machine
+state and a volitional state for each agent. The machine state has the local state of the agent and, in
+their order, the volitions of the acts taken before with the agent as a participant. The volitional
+state has the classes over 𝑃 of the volitions willed for the agent. The agent configurations of a run
+of G over 𝑃 are those of its states, in their order, with consecutive equal ones taken once.
+  Proposition 13 (Volition-guarded transactions). The agent configurations of each run of G
+over 𝑃 are a safe run of F (𝑃).
+
+3.3   Grassroots Contracts: Realising the Grassroots Language
+   Definition 14 (Atoms of a vocabulary). Let 𝑇 be a contract in the grassroots language. A name
+is a variable of its type, a constant is itself, and ‘any’ is the anonymous variable. Each phrase
+of the vocabulary of 𝑇 with places 𝑥, 𝑥 1, . . . , 𝑥𝑘 has an atom 𝜑 (𝑥, 𝑥 1, . . . , 𝑥𝑘 ), with the last place
+of a functional phrase and the number of a counted phrase as 𝑥𝑘 , and no two of these atoms
+have a common instance. The vocabulary declares the predicate 𝜑, with the types of 𝑥 1, . . . , 𝑥𝑘 , as
+14                                                                                                    Anon.
+
+
+computable or derived if the phrase is so declared and as primitive otherwise, and as reflexive,
+persistent, functional or counted if the phrase is. The clause of 𝜑, for a phrase 𝑠 declared derived by
+‘𝑠 if 𝑆’, has the atom of 𝑠 as its head and the atoms of the members of 𝑆 as its body. A phrase of a
+contract that 𝑇 is a subcontract of has the atom that it has there. The origin of the predicate of a
+phrase 𝑠 is 𝑇 if no contract that 𝑇 inherits from or is a subcontract of has 𝑠, and otherwise its origin
+there. The phrase ‘𝑥 has undertaken 𝑐’, of every vocabulary, has the atom undertake(𝑥, 𝑐), with 𝑐
+of the type contract, and no vocabulary declares undertake. The agent atom of a fact is the atom
+𝜑 (𝑥, 𝑡 1, . . . , 𝑡𝑘 ) of its phrase with the names and the constants of the fact, and ‘any’, in its places,
+written 𝑥:𝜑 (𝑡 1, . . . , 𝑡𝑘 ).
+    For example, ‘𝑥 holds 𝑛 𝑦-coins’ has the atom note(𝑥, 𝑦, coin, 𝑛), and the agent atom of ‘Alice
+holds 5 Bob-coins’ is Alice:note(Bob, coin, 5).
+    Definition 15 (Implication of an act, act of an implication). The implication of the parametric act
+‘𝑁 : 𝑃 may jointly 𝐸, provided 𝐾.’ is 𝐻 ← 𝐵 guarded by 𝑃, named 𝑁 . 𝐻 has the agent atom of each
+fact of 𝐸, negated if the fact follows ‘no longer’. 𝐵 has the agent atom of each fact of 𝐾, negated
+if the fact follows ‘not’. Let 𝐻 ← 𝐵 guarded by 𝑄 be an implication named 𝑁 . The parametric
+act of the implication is ‘𝑁 : 𝑄 may jointly 𝐸, provided 𝐾.’ 𝐸 has the fact of each 𝑥:𝑠 ∈ 𝐻 and, for
+each ¬𝑥:𝑠 ∈ 𝐻 , ‘no longer’ followed by the fact of 𝑥:𝑠. 𝐾 has the fact of each 𝑥:𝑠 ∈ 𝐵 and, for each
+¬𝑥:𝑠 ∈ 𝐵, ‘not’ followed by the fact of 𝑥:𝑠. Two variables over agents of an implication are possibly
+one if and only if their names are possibly one.
+    The implications of the two parametric acts of Section 2.1 are:
+     Alice:knows(Bob), Bob:knows(Alice) ← Alice:person, Bob:person guarded by Alice, Bob.
+     Alice:delivered (Prop, Delos, Bob), Bob:proposal(Prop, Delos, Alice) ←
+          Alice:steward (Delos), Alice:proposal(Prop, Delos, Alice), Alice:listed (Bob, Delos),
+          ¬Alice:delivered (Prop, Delos, Bob), ¬Bob:proposal(Prop, Delos, Alice).
+   Definition 16 (The two maps). For a contract 𝑇 in the grassroots language, 𝜆(𝑇 ) is the well-formed
+contract with the declarations of the predicates of the vocabulary of 𝑇 and with the implications
+of the acts of the full text of 𝑇 as its implications. For an act 𝑎 whose origin is a contract 𝑇 ′′ and
+an act 𝑎 ′′ , the origin of the implication of 𝑎 is the name of 𝑇 ′′ and the implication of 𝑎 ′′ . If 𝑇
+is a subcontract of 𝑇 ′ , then 𝜆(𝑇 ) is a subcontract of 𝜆(𝑇 ′ ). For a well-formed contract 𝐺 and a
+vocabulary in which each atom of 𝐺 is the agent atom of a fact, 𝜀 (𝐺) is the set of the parametric
+acts of its implications. For an implication 𝐶 whose origin is the name of a contract 𝑇 ′′ and an
+implication 𝐶 ′′ , the origin of the parametric act of 𝐶 is 𝑇 ′′ and the parametric act of 𝐶 ′′ . If 𝐺 is a
+subcontract of 𝐺 ′ , then 𝜀 (𝐺) is a subcontract of 𝜀 (𝐺 ′ ). With the vocabulary, 𝜀 (𝐺) is a contract in
+the grassroots language whose full text is 𝜀 (𝐺).
+   We consider contracts 𝑇 for which 𝜆(𝑇 ) is a well-formed contract, and with no citation of an act
+whose implication is introductory.
+   Proposition 17 (A contract and its implications). 𝜀 (𝜆(𝑇 )) is the full text of 𝑇 for every
+contract 𝑇 in the grassroots language, and 𝜆(𝜀 (𝐺)) = 𝐺 for every well-formed contract 𝐺 that declares
+the predicates of the vocabulary and no other. Hence 𝑇 and 𝑇 ′ with the same vocabulary are equivalent
+if and only if 𝜆(𝑇 ) = 𝜆(𝑇 ′ ).
+
+
+   Proof. A parametric act is read in one way, each fact is read in one way, and no two atoms of
+the vocabulary have a common instance. So, by Definition 15, the act of the implication of an act 𝑎
+is 𝑎, and the implication of the act of an implication 𝐶 is 𝐶, with lists read as sets. The same holds
+of the origin of an act and of the contracts that a contract is a subcontract of. An act and its origin
+Grassroots Contracts Calculus                                                                            15
+
+
+determine its additions. The two equalities follow. If 𝜆(𝑇 ) = 𝜆(𝑇 ′ ) then 𝑇 and 𝑇 ′ have the same full
+text, 𝜀 (𝜆(𝑇 )); the converse holds by Definition 16.                                                 □
+
+   Definition 18 (Canonical text). Let a contract 𝑇 inherit from 𝑇1, . . . ,𝑇𝑘 , 𝑘 ≥ 0. The full contract of
+𝑇 is the string that has the full contract of each 𝑇𝑖 , in the phrases that 𝑇 has for the phrases of 𝑇𝑖 ,
+and then 𝑇 . A contract that would be in it more than once in the same words is in it once, where it
+first occurs. The plain text of 𝑇 is its full contract without the Logic pragmas, with one space for
+each run of spaces and line breaks. A writing of 𝑇 is a string with four parts:
+(1) The plain text of 𝑇 .
+(2) The canonical text of each contract that 𝑇 is a subcontract of.
+(3) The declarations of 𝜆(𝑇 ), each clause with its universally quantified variables named as in
+     item 4.
+(4) The implications of 𝜆(𝑇 ), each with its origin, with the pairs of its variables that are possibly one,
+     and with each of its 𝑛 universally quantified variables named by a different one of 𝑥 1, . . . , 𝑥𝑛 .
+A writing has each predicate that 𝜆(𝑇 ) declares by its name, and each predicate of a contract 𝑇 ′′
+that 𝑇 is a subcontract of as the pair of the canonical text of 𝑇 ′′ and the name of the predicate. It has
+the members of each of the last three parts, the atoms of the body of each clause, and the literals
+and the guards of each implication, in any order. The canonical text of 𝑇 is the first of its writings in
+lexicographic order. In a set G of Definition 6, 𝜆(𝑇 ) is taken with the canonical text of 𝑇 , and each
+predicate that it declares, other than person, is the pair of this text and the name of the predicate.
+   Let 𝑇 be a contract in its primary language, and let 𝑇 ′ have the lines of 𝑇 in another natural
+language. Then 𝑇 ′ is a translation of 𝑇 if 𝜆(𝑇 ′ ) is 𝜆(𝑇 ) up to the names of variables, of implications
+and of contracts. Its canonical text is that of 𝑇 . Two contracts in the grassroots language are the
+same contract if they have the same canonical text.
+   Observation 19 (The set of the contracts). The contracts 𝜆(𝑇 ), one for each canonical text,
+are a set G of Definition 6, with the canonical text of 𝑇 as that of 𝜆(𝑇 ).
+
+   Proof. S1 holds, since the contracts are one for each canonical text. S2 holds, since by Defini-
+tion 16 each supercontract of 𝜆(𝑇 ) is 𝜆(𝑇 ′ ) for a contract 𝑇 ′ that 𝑇 is a subcontract of. S3 holds
+with each predicate that 𝜆(𝑇 ) declares, other than person, taken as the pair of the canonical text of
+𝑇 and the name of the predicate.                                                                     □
+
+4     GRASSROOTS CONTRACTS: OPERATIONS
+4.1    Operations and Inheritance
+   Definition 20 (Operations on well-formed contracts). Let 𝐺, 𝐺 ′ and 𝐺 1, . . . , 𝐺𝑘 be well-formed
+contracts, and 𝑆 a supercontract of 𝐺.
+(1) Adding an implication. 𝐺 with an implication 𝐶 added has the implications of 𝐺 and 𝐶, with a
+    name and an origin. It has the declarations of 𝐺, and declarations of the predicates of 𝐶, other
+    than undertake, that are not predicates of 𝐺. The origin of 𝐶 is 𝐶, or the origin of an implication
+    of a supercontract of 𝐺 that 𝐶 augments.
+(2) Augmenting an implication. Let 𝐶 be an implication of 𝐺 that is not introductory, and let 𝐶 ′
+    augment 𝐶. Then 𝐺 with 𝐶 augmented has 𝐶 ′ in place of 𝐶, with the origin of 𝐶. It has the
+    declarations of 𝐺, and declarations of the predicates of 𝐶 ′ , other than undertake, that are not
+    predicates of 𝐺.
+(3) Lifting. Let 𝐹 be a set of primitive and derived predicates that 𝐺 declares, other than person,
+    none of them reflexive. For a type 𝜏 and a position in each predicate of 𝐹 , 𝐺 ′ is the lift of 𝐺 at
+    𝐹 if it is 𝐺 with one more argument, of type 𝜏, at that position of each predicate of 𝐹 . In each
+    implication and in its origin, that argument is one variable, new to the implication, in every
+16                                                                                                      Anon.
+
+
+     atom of a predicate of 𝐹 . So it is in each clause, with a variable new to the clause. The lift is
+     defined if its implications and its clauses are as Section 3.1 requires.
+(4) Including a supercontract. 𝐺 with 𝑆 included has the declarations and the implications of 𝐺 and
+     of 𝑆, and the supercontracts of 𝐺 other than 𝑆. It is defined if no other supercontract of 𝐺 is a
+     subcontract of 𝑆.
+(5) Union. 𝐺 1 ∪ · · · ∪ 𝐺𝑘 has the declarations, the implications and the supercontracts of 𝐺 1, . . . , 𝐺𝑘 .
+     It is defined if it has one declaration of each predicate name, with one origin.
+Adding, augmenting and lifting applied to a subcontract of a contract 𝐻 produce a subcontract of
+𝐻 . Each operation is defined if the implications of the result are well-formed and of its predicates
+and undertake, and C2, C3 and C4 hold of the result. Adding and augmenting are defined if also the
+head of the implication added, or of the implication that augments, is as C1 requires of the result. A
+predicate declared or lifted by an operation has the result as its origin, and each other predicate of
+the result has the origin that it has in 𝐺, in 𝐺 ′ or in 𝑆.
+   Proposition 21 (The operations produce syntactically grassroots contracts). Each
+operation of Definition 20 applied to well-formed contracts produces a well-formed contract, and
+applied to syntactically grassroots contracts produces a syntactically grassroots contract.
+
+    Proof. The operation being defined, the implications of the result are well-formed and of
+its predicates and undertake, and C2, C3 and C4 hold of it. Each implication of the result is an
+implication of 𝐺, of 𝐺 ′ or of 𝑆, such an implication lifted, the implication added or the implication
+that augments. The head of an implication of 𝐺, of 𝐺 ′ or of 𝑆 has only literals of predicates that the
+result declares and of undertake, and the head literals of one implication of a supercontract of the
+result that it augments. A lift keeps this. The head of the implication added or of the implication
+that augments is as C1 requires, the operation being defined. So C1 holds of the result. Let 𝐺 or a
+supercontract 𝑆 ′ of 𝐺 have an introductory implication 𝐼 . The result has each implication of 𝐺, as it
+is, augmented or lifted. An introductory implication is not augmented, and a lift of it is introductory.
+So the result has 𝐼 or a lift of it if 𝐺 has 𝐼 . Otherwise the result is a subcontract of 𝑆 ′ , or 𝑆 ′ is 𝑆 and
+the result is 𝐺 with 𝑆 included, which has 𝐼 .                                                                □
+
+   Definition 22 (Inheritance). A well-formed contract 𝐺 inherits from well-formed contracts 𝐺 1, . . . , 𝐺𝑘 ,
+𝑘 ≥ 1, if 𝐺 is obtained from 𝐺 1, . . . , 𝐺𝑘 , all of them, by the operations.
+   Definition 23 (Grassroots contracts inheritance graph). A grassroots contracts inheritance graph
+has contracts as its nodes, each with a name unique within the graph. Each of its hyperedges is
+from a contract to contracts it inherits from.
+
+4.2   The Operations in the Grassroots Language
+   Definition 24 (Operations of a contract). Let 𝑇 be a contract in the grassroots language that inherits
+from 𝑇1, . . . ,𝑇𝑘 , 𝑘 ≥ 0. The operations of 𝑇 are:
+(1) Adding the implication of each parametric act of 𝑇 , and of each act that 𝑇 cites of a contract
+    that 𝑇 is a subcontract of, with the conditions, the agents and the effects that the citation adds.
+(2) Augmenting the implication of each act of 𝑇1, . . . ,𝑇𝑘 that 𝑇 cites, with the conditions, the agents
+    and the effects that the citation adds.
+(3) Lifting, at each phrase 𝑠 of 𝑇𝑖 for which 𝑇 has a phrase 𝑠 ′ with one more place, in the position
+    that this place has in the atom of 𝑠 ′ .
+(4) Including, in each 𝑇𝑖 , the contracts that 𝑇𝑖 is a subcontract of and that 𝑇 inherits from, a
+    subcontract before its supercontracts.
+(5) Union, if 𝑘 > 1, of 𝑇1, . . . ,𝑇𝑘 with these contracts included. Let two of them, 𝑇𝑖 and 𝑇 𝑗 , have acts
+    𝑎 and 𝑎 ′ of one origin, whose implication is not introductory. The implications of 𝑎 and of 𝑎 ′
+Grassroots Contracts Calculus                                                                                17
+
+
+    are then augmented, each with the additions of the other, also where 𝑎 or 𝑎 ′ has no additions.
+    Both get the name of the one act (Definition 5, item 1).
+If 𝑘 = 0, they are applied to the declarations of the vocabulary of 𝑇 , with no implication, and
+with the contracts that 𝑇 is a subcontract of as its supercontracts. For every 𝑘, the result has the
+declarations of the vocabulary of 𝑇 .
+   For example, Guardians:1 augments Create of Ward:1 by effects: ‘Create: Ward:1 Create, and
+then Alice is the creator of Wendy, Alice and Wendy know each other and Alice and Wendy are
+friends.’ Denominated Coins lifts Coins: it has the phrase ‘𝑥 holds 𝑛 𝑓 -denominated 𝑦-coins’, with
+the place 𝑓 of the denomination, for the phrase ‘𝑥 holds 𝑛 𝑦-coins’. Its names line has Dollar, a fiat
+currency, and so Dollar is in the place 𝑓 in each act of Coins. Guardians includes Acquaintance in
+Friendship: ‘Guardians inherits from Ward and Friendship’, with ‘Ward inherits from Acquaintance’
+and ‘Friendship is a subcontract of Acquaintance’. Warded Groups is a union: ‘Warded Groups
+inherits from Groups and Guardians.’ Groups cites Unfriend of Friendship:2 as Unfriend and
+Guardians cites it as Person unfriend, and so the act is Person unfriend in Warded Groups.
+   Let 𝑇 be a contract in the grassroots language that inherits from 𝑇1, . . . ,𝑇𝑘 .
+   Proposition 25 (The operations commute). The contract 𝜆(𝑇 ) is obtained from 𝜆(𝑇1 ), . . . , 𝜆(𝑇𝑘 )
+by the operations of 𝑇 .
+
+    Proof. We follow the five items of Definition 5. First, the phrases that 𝑇 has for those of 𝑇𝑖 are a
+lifting of 𝜆(𝑇𝑖 ), and the implication of an act in these phrases is the implication of the act so lifted.
+So the implications of the acts of the full texts of 𝑇1, . . . ,𝑇𝑘 are implications of the union. Each other
+implication of the union is of a contract 𝑆 that item 4 includes. 𝑇 inherits from 𝑆, so one of 𝑇1, . . . ,𝑇𝑘
+is 𝑆 or inherits from 𝑆, and its full text has an act of the origin of that implication. The implication
+of the one act of acts 𝑎 1, . . . , 𝑎𝑚 of one origin is the implication of each 𝑎 𝑗 , augmented with the
+literals of the additions of the others. If it is introductory, no citation adds to it, and 𝑎 1, . . . , 𝑎𝑚 have
+the same implication. Second and third, let 𝑎 be an act that 𝑇 cites, and 𝐶 the implication of 𝑎. By
+Definition 15, the implication of 𝑎 with the additions of the citation is 𝐶 with the literals of the
+additions added to its guards, to its head and to its body. If 𝑎 is of the full text of some 𝑇𝑖 , it is 𝐶,
+augmented. If 𝑎 is of a contract that 𝑇 is a subcontract of, it is the implication that item 1 of the
+operations adds. Fourth, the implication of each act of 𝑇 is added. Fifth, 𝜆(𝑇 ) is a subcontract of
+𝜆(𝑇 ′ ) for each contract 𝑇 ′ of item 5, as is the contract that the operations produce. Both have the
+declarations of the vocabulary of 𝑇 . Each implication has the same origin in both. By C3 the pairs
+of its variables that are possibly one are those of its origin.                                                □
+
+  So the square of contracts and implications of Figure 1 commutes, with 𝜆 and 𝜀 as its arrows
+between a contract and its implications.
+
+5   GRASSROOTS CONTRACTS: THE GRASSROOTS PROPERTY
+   Definition 26 (Interleaving). Let G be as in Definition 6, and 𝑃 and 𝑃 ′ disjoint. A state of G over
+𝑃 and a state of G over 𝑃 ′ together are a state of G over 𝑃 ∪ 𝑃 ′ . Let 𝑟 be a run of G over 𝑃 and 𝑟 ′ a
+run of G over 𝑃 ′ . A sequence from the initial state of G over 𝑃 ∪ 𝑃 ′ whose transitions are those of
+𝑟 and of 𝑟 ′ , each in its order, is an interleaving of 𝑟 and 𝑟 ′ .
+   Definition 27 (Activity). The acts that a run takes, in their order, are its speech acts. Let 𝐺 ∈ G,
+and let 𝑠 be a sequence of acts. The subsequence of 𝑠 that has the acts of 𝐺 and of its supercontracts,
+the acts with a predicate of 𝐺 in their heads, and the acts that create an agent, is the projection on 𝐺
+of 𝑠. The projection also has the acts by which an agent undertakes the terms of a contract of G.
+The projection on 𝐺 of the speech acts of a correct run of G over 𝑃 ⊂ Π is an activity under 𝐺 over
+𝑃. Its participants are the participants of its acts of 𝐺. Two agents interact in it if it has an act of 𝐺
+18                                                                                                   Anon.
+
+
+or of a supercontract of 𝐺 with both as participants, which each of them that is a person guards.
+The subsequence of the speech acts of a run of G over 𝑃 that have an agent 𝑝 as a participant is the
+activity of 𝑝 in the run. A local state records the agents that occur in its atoms.
+   Let 𝑝 ∈ 𝑃, and let 𝑡 and 𝑡 ′ be the transitions of a run that take two consecutive acts of the activity
+of 𝑝 in it.
+   Observation 28 (Local state). The local state of 𝑝 after 𝑡 is its local state before 𝑡 ′ .
+
+   Proof. A transition by Will or Unwill changes no local state, and an act changes the local states
+of its participants only. So no transition of the run between 𝑡 and 𝑡 ′ changes the local state of 𝑝. □
+
+  Let 𝑠 be a sequence of acts of contracts of G with participants in 𝑃.
+  Proposition 29 (Runs and activities). The sequence 𝑠 is the sequence of the speech acts of a
+correct run of G over 𝑃 if and only if its projection on each contract of G is an activity under that
+contract over 𝑃.
+   Lemma 30 (Extension). Every finite run of G over 𝑃 is a prefix of a correct run of G over 𝑃.
+   Let 𝑟 be a finite run of G over 𝑉 , and 𝑈 ⊆ 𝑉 such that each act taken in 𝑟 has all its participants
+in 𝑈 or none.
+   Lemma 31 (Records). Each local state of an agent of 𝑈 at the end of 𝑟 records only agents of 𝑈 .
+   Let 𝑟 be a finite run of G over 𝑉 , and 𝑝 and 𝑞 two persons of 𝑉 .
+   Theorem 32 (Grassroots). (1) Every interleaving of a correct run of G over 𝑃 and a correct run
+    of G over 𝑃 ′ is a correct run of G over 𝑃 ∪ 𝑃 ′ .
+(2) For each syntactically grassroots contract 𝐺 of G, the run 𝑟 is a prefix of a correct run of G over 𝑉
+    that takes an act guarded by 𝑝 and 𝑞, of 𝐺 or of a supercontract of 𝐺, when both have undertaken
+    𝐺.
+(3) The first act with a participant in 𝑃 and a participant in 𝑃 ′ that a run of G over 𝑃 ∪ 𝑃 ′ takes has a
+    guard in 𝑃 and a guard in 𝑃 ′ , or creates each of its participants in one of them.
+  Corollary 33 (Grassroots contracts). Each syntactically grassroots contract of G is grassroots.
+  Let no implication of a contract of G create an agent.
+  Observation 34 (Participants are persons). Each participant of an activity under a contract of
+G is a person.
+
+  Proof. By Observation 9, the first act with a participant that is not a person creates it, and no
+act of a contract of G creates an agent.                                                          □
+
+     Ward acquaint of Guardians:3 is the implication
+     Wendy:knows(Bob), Bob:knows(Wendy) ← Wendy:ward, Alice:guardian(Wendy),
+     Wendy:has_guardian(Alice), Alice:knows(Bob), Alice:person, Bob:person
+        guarded by Alice, Bob.
+     and Wards acquaint of Guardians:4 is the implication
+     Wendy:knows(Will), Will:knows(Wendy) ← Wendy:ward, Alice:guardian(Wendy),
+     Wendy:has_guardian(Alice), Will:ward, Will:has_guardian(Bob), Alice:person, Bob:person,
+     Alice:knows(Will), Alice:knows(Bob), Bob:knows(Alice)
+          guarded by Alice, Bob.
+Grassroots Contracts Calculus                                                                        19
+
+
+  Let two finite activities under Guardians, of runs of Guardians, be over disjoint sets of agents.
+Let 𝑝 be a participant of one and 𝑞 of the other, each a person or a ward with a guardian that is a
+person at the end of its activity.
+  Proposition 35 (Wards). An interleaving of the two activities is a prefix of an activity in which 𝑝
+and 𝑞 interact.
+
+
+   Proof. A participant of the two activities that is not a person was created by Create of Guardians:1,
+the one implication of Guardians that creates an agent (Observation 9). Create adds ward at that
+participant, and no implication of Guardians removes it. If 𝑝 and 𝑞 are persons, the claim holds by
+Corollary 33. Let 𝑝 be such a ward and 𝑞 a person, let 𝑔 be a guardian of 𝑝 that is a person, and
+let 𝑟 be as in the proof of Corollary 33. Extend 𝑟 as in the proof of item 2 by Acquaint of 𝑔 and 𝑞,
+then by a Will for each of 𝑔 and 𝑞 of the volition of Ward acquaint with 𝑝 for Wendy, 𝑔 for Alice
+and 𝑞 for Bob, and then by that act. Its body holds, since after Acquaint 𝑔 knows 𝑞. By Lemma 30
+the extended run is a prefix of a correct run. If 𝑞 is such a ward, let 𝑔 be a guardian of 𝑝 and 𝑔′
+a guardian of 𝑞, two persons. Extend 𝑟 as in the proof of item 2 by Acquaint of 𝑔 and 𝑔′ , then by
+Ward acquaint with 𝑞 for Wendy, 𝑔′ for Alice and 𝑔 for Bob, and then by Wards acquaint with 𝑝 for
+Wendy, 𝑞 for Will, 𝑔 for Alice and 𝑔′ for Bob, each of the two after a Will of its volition for each
+of 𝑔 and 𝑔′ . By Ward acquaint 𝑔 comes to know 𝑞, so the body of each of the two acts holds. By
+Lemma 30 the extended run is a prefix of a correct run.                                              □
+
+
+  Let 𝜎 be a permutation of Π that maps the persons onto the persons and the operated agents
+onto the operated agents, and under which the computable predicates of the contracts of G are
+invariant.
+  Proposition 36 (No privileged agent). The permutation 𝜎 carries the runs of G over 𝑃 to the
+runs of G over 𝜎 (𝑃), and the correct runs to the correct runs.
+
+6     IMPLEMENTATION
+We implemented the calculus. The programs and the contracts are in the public repository https:
+//github.com/EShapiro2/GLP, with the contracts in https://github.com/EShapiro2/GLP/tree/spheres/
+calculus/abstract.
+
+6.1    The Checks
+For each contract 𝑇 the implementation computes the implications of 𝑇 in two ways. One is from
+the full text of 𝑇 , with the operations of 𝑇 taken on the text. The other is from the implications
+of the contracts that 𝑇 inherits from, with the same operations taken on the implications. It also
+writes contracts in the grassroots language from implications. It checks three properties of 𝑇 :
+(1) Commute. The implications of the full text of 𝑇 are the implications obtained by the operations
+    on the implications.
+(2) Return. The parametric acts written from these implications are the full text of 𝑇 , or acts with
+    the same implications.
+(3) Recover. The contract in the grassroots language written from the implications of the parametric
+    acts of 𝑇 , its citations and its first line is 𝑇 itself, or a contract with the same implications,
+    citations and first line.
+Commute is Proposition 25 of 𝑇 . Return is Proposition 17 of 𝑇 when the acts written are the full
+text.
+20                                                                                                               Anon.
+
+
+6.2    The Contracts
+We ran the three checks on 81 contracts of the abstract sphere, and all passed. Commute held of all.
+The contracts for children are of another sphere, Childhood (in preparation), which inherits from
+the child-safe social contract (Child-Safe Social Networking, in preparation).
+  A separate program checks what Section 3.1 requires of the implications of each contract. By it,
+each of the contracts other than Identity, Time and Place is syntactically grassroots. Identity, Time
+and Place are well-formed and have no introductory implication.
+
+6.3    The Abstraction Cascade
+A grassroots contract is compiled to a grassroots application through the abstraction cascade [9].
+
+7     RELATED AND FUTURE WORK
+Inheritance, refinement and generics. In programming, adding implications is subclassing, a
+class adding methods to its parent’s, and augmenting an implication is overriding, a class rewriting
+a method. Behavioural subtyping [11] and design by contract [12] let a subclass weaken a method’s
+precondition and strengthen its postcondition, so that it stands in for the parent, as does the
+refinement calculus [4]. In contrast, an act of an implication augmented by a condition or a guard
+may be taken only where an act of the original may be taken, as a refinement in CSP [8] has fewer
+behaviours. In the specification calculi, including a Z schema in another [15] is union, and the
+B method’s refinement [1] weakens preconditions as the refinement calculus does. In algebraic
+specification [6] an extension that proves nothing new of the old symbols is conservative. Contract
+law has the words: an amendment modifies a contract’s terms, a supplement adds to them, and a
+novation replaces the contract by another [2, §§89, 280].
+Operational semantics. We present the operational semantics by rules for transitions, as in
+structural operational semantics [13]. As in STRIPS [5], an act has conditions and adds and deletes
+facts. The volition of an act must be willed for each of its guards. Following Lewis-Pye and
+Shapiro [10], the act fulfils every will for the same effect with the same participants.
+Future work. Eventually, grassroots contracts will need a general type system, with parametric
+types, subtypes and recursive types. In the future the operations may be extended as needed.
+Transnational contracts are a subject of future work.
+
+REFERENCES
+ [1] Jean-Raymond Abrial. 1996. The B-Book: Assigning Programs to Meanings. Cambridge University Press.
+ [2] American Law Institute. 1981. Restatement (Second) of Contracts. American Law Institute Publishers, St. Paul, MN.
+ [3] J. L. Austin. 1962. How to Do Things with Words. Oxford University Press, Oxford.
+ [4] Ralph-Johan Back and Joakim von Wright. 1998. Refinement Calculus: A Systematic Introduction. Springer.
+ [5] Richard E. Fikes and Nils J. Nilsson. 1971. STRIPS: A New Approach to the Application of Theorem Proving to Problem
+     Solving. Artificial Intelligence 2 (1971), 189–208.
+ [6] Joseph A. Goguen and Rod M. Burstall. 1992. Institutions: Abstract Model Theory for Specification and Programming.
+     J. ACM 39, 1 (1992), 95–146.
+ [7] Michael Hancher. 1979. The classification of cooperative illocutionary acts. Language in Society 8, 1 (1979), 1–14.
+     https://doi.org/10.1017/S0047404500005911
+ [8] C. A. R. Hoare. 1985. Communicating Sequential Processes. Prentice-Hall.
+ [9] Idit Keidar and Ehud Shapiro. 2026. Volition Elicitation: Operational Semantics for People and Their Machines.
+     arXiv:2607.14138. arXiv:2607.14138 [cs.DC] https://arxiv.org/abs/2607.14138
+[10] Andy Lewis-Pye and Ehud Shapiro. 2026. Volition-Guarded Multiagent Atomic Transactions: Describing People and
+     their Machines. arXiv preprint arXiv:2604.25596 (2026). https://arxiv.org/abs/2604.25596
+[11] Barbara H. Liskov and Jeannette M. Wing. 1994. A Behavioral Notion of Subtyping. ACM Transactions on Programming
+     Languages and Systems 16, 6 (1994), 1811–1841. https://doi.org/10.1145/197320.197383
+[12] Bertrand Meyer. 1997. Object-Oriented Software Construction (2nd ed.). Prentice Hall. Introduces Design by Contract.
+Grassroots Contracts Calculus                                                                                    21
+
+
+[13] Gordon D Plotkin. 1981. A structural approach to operational semantics. Aarhus university.
+[14] Ehud Shapiro. 2026. Types for Grassroots Logic Programs (Full version). arXiv preprint arXiv:2601.17957 (2026).
+     https://arxiv.org/abs/2601.17957
+[15] J. Michael Spivey. 1992. The Z Notation: A Reference Manual (2nd ed.). Prentice Hall.
+
+A PROOFS
+In this appendix G is as in Definition 6. 𝐴(𝐶) is the set of the agents of an implication 𝐶. For a
+ground instance 𝑔 of 𝐶, 𝑔(𝑣) is the agent or the ground term in place of a universally quantified
+variable 𝑣. An atom 𝑠 with these values in place of its universally quantified variables is 𝑔(𝑠), and
+the participants of 𝑔 are 𝑔(𝐴(𝐶)). We take each type to have a ground term.
+   Let 𝐶 = 𝐻 ← 𝐵 guarded by 𝑄 be an implication and 𝑠 an atom. We write
+                𝐻 + := {𝑥:𝑠 : 𝑥:𝑠 ∈ 𝐻 },
+                𝐵 + := {𝑥:𝑠 ∈ 𝐵 : 𝑠 is primitive},
+             ag(𝑠) := {𝑝 : 𝑝 is an agent or a variable over agents, and occurs in 𝑠},
+             𝑁 (𝐶) := {𝑣 : 𝑣 is a variable of 𝐶, and an agent occurs in a term of its type},
+             Γ(𝐶) := (𝐴(𝐶), {{𝑢, 𝑣 } ⊆ 𝐴(𝐶) : 𝑢 ≠ 𝑣, 𝑢:𝑠 ∈ 𝐵 +, 𝑣 ∈ ag(𝑠)}).
+𝑁 (𝐶) is the set of agent variables of 𝐶, and Γ(𝐶) its graph.
+  Let 𝑠 be a sequence of acts of contracts of G with participants in 𝑃.
+  Proposition 29 (Runs and activities). The sequence 𝑠 is the sequence of the speech acts of a
+correct run of G over 𝑃 if and only if its projection on each contract of G is an activity under that
+contract over 𝑃.
+    Proof. The projection on a contract 𝐺 of the speech acts of a correct run of G over 𝑃 is an
+activity under 𝐺 over 𝑃, by its definition.
+    Conversely, for each 𝐺 ∈ G let 𝑟𝐺 be a correct run of G over 𝑃 whose speech acts have the
+projection of 𝑠 on 𝐺 as their projection on 𝐺. The part of a configuration at 𝐺 has, for each agent 𝑝,
+the atoms of 𝑐 𝑝 of the predicates of 𝐺, and its atoms of undertake.
+    An act that is not in the projection on 𝐺 does not change the part of a configuration at 𝐺. It
+changes atoms of the predicates of its head, none a predicate of 𝐺 or undertake. Whether R1, R2
+and R4 hold of an act of 𝐺 in a configuration depends on the part of the configuration at 𝐺 only. Its
+body has literals of the predicates of 𝐺, of undertake, and of computable and reflexive predicates.
+The atom 𝜑 (𝑝) of a reflexive predicate 𝜑 is true at 𝑝 in each configuration, and a computable atom
+depends on the atoms of the predicates of 𝐺 only. By C1 a derived atom of a predicate of 𝐺 is true
+by atoms of these predicates. R2 and R4 are of the contracts that its participants have undertaken.
+    We define a run 𝑟 of G over 𝑃 whose speech acts are 𝑠, by induction on the prefixes of 𝑠. After
+each act of 𝑟 every 𝑊𝑝 is empty. For each 𝐺, the part at 𝐺 of the configuration of 𝑟 is then the part at
+𝐺 of the configuration of 𝑟𝐺 after the same number of acts of the projection on 𝐺. This holds of the
+initial state. Let 𝑥 be the next act of 𝑠, of a contract 𝐺. It is in the projection of 𝑠 on 𝐺, so 𝑟𝐺 takes it,
+in a configuration with the same part at 𝐺 as the configuration after the act of the projection before
+it. So R1, R2 and R4 hold of 𝑥 in the last configuration 𝑐 of 𝑟 . An agent that 𝑥 creates is not a person,
+and no act of 𝑠 before 𝑥 creates it, since an act that creates an agent is in every projection and 𝑟𝐺
+takes 𝑥. By Observation 9, it has the empty local state in 𝑐, so R3 holds of 𝑥 in 𝑐. So 𝑥 is ready in
+𝑐, whose atoms have only agents of 𝑃, by Lemma 31. An atom that its head adds has only agents
+of 𝑃, by Agent provenance, as in the proof of Lemma 31. An atom that its head removes has only
+agents of 𝑃, by Initiator, since each agent variable of an implication is an agent of the implication
+or occurs in a primitive body atom. So its volition is over 𝑃. Each guard of 𝑥 is a person or operated,
+since 𝑟𝐺 takes 𝑥 after a Will of its volition for that guard. Let a guard of 𝑥 not be a person. The Will
+22                                                                                                  Anon.
+
+
+of 𝑟𝐺 for it is in a state in which its local state is not empty, so 𝑟𝐺 takes an act before 𝑥 with it as a
+participant. By Observation 9, the first such act creates it. That act is in every projection, so it is in
+𝑠 before 𝑥. It adds an atom of undertake at the guard, and no act removes this atom. So the local
+state of that guard in 𝑐 is not empty, and 𝑥 may be taken after a Will of its volition for each of its
+guards. Taking it empties every 𝑊𝑝 . For each contract 𝐺 ′ with 𝑥 in the projection on 𝐺 ′ , the part at
+𝐺 ′ changes in 𝑟 as it does in 𝑟𝐺 ′ . For each other contract it does not change.
+   We show that 𝑟 is correct. Let 𝑔 be an act of a contract 𝐺 that may be taken in every state of a
+suffix of 𝑟 , and let 𝑟 not take 𝑔 in the suffix. In a state of the suffix in which every 𝑊𝑝 is empty, an
+act that may be taken has no guard. So 𝑔 has no guard, and it may be taken wherever it is ready. It
+creates no agent and its head has no atom of undertake, so R3 and R4 hold of it. The part at 𝐺 of
+each configuration of a suffix of 𝑟𝐺 is the part at 𝐺 of such a state of 𝑟 . There R1 and R2 hold of 𝑔
+by the part at 𝐺. So 𝑔 may be taken in every state of that suffix of 𝑟𝐺 . The act 𝑔 is of 𝐺, so it is in
+the projection on 𝐺. The run 𝑟 does not take it in its suffix, so 𝑟𝐺 does not take it in its suffix. So 𝑟𝐺
+is not correct: a contradiction.                                                                         □
+
+     Lemma 30 (Extension). Every finite run of G over 𝑃 is a prefix of a correct run of G over 𝑃.
+
+   Proof. No two contracts of G have the same canonical text, so they are countably many, as are
+the ground terms. So the acts with participants in 𝑃 are countably many. Let 𝑔1, 𝑔2, . . . enumerate
+them, with repetitions if they are finitely many. Extend the run in rounds. Round 𝑛 considers
+𝑔1, . . . , 𝑔𝑛 in this order, and takes the act it considers if that act may be taken. The extension ends
+at the start of a round at which no act may be taken.
+   If the extension ends, the run is finite and no act may be taken in its last state, so it is correct.
+Otherwise there are infinitely many rounds. Let 𝑔𝑘 be an act that may be taken in every state of a
+suffix. A round 𝑛 ≥ 𝑘 that starts in the suffix considers 𝑔𝑘 and takes it. So the run is correct.       □
+
+   Let 𝑟 be a finite run of G over 𝑉 , and 𝑈 ⊆ 𝑉 such that each act taken in 𝑟 has all its participants
+in 𝑈 or none.
+   Lemma 31 (Records). Each local state of an agent of 𝑈 at the end of 𝑟 records only agents of 𝑈 .
+
+   Proof. By induction on the length of 𝑟 . In the initial state each local state is empty and records
+no agent. Will and Unwill change no local state. An act with no participant in 𝑈 changes no local
+state of an agent of 𝑈 . Let the last transition of 𝑟 take an act with all its participants in 𝑈 , a ground
+instance 𝑔 of an implication 𝐶, in a state with configuration 𝑐. An atom that it adds at an agent is
+𝑔(𝑠) for a literal 𝑥:𝑠 ∈ 𝐻 + or, for a counted predicate, an atom with the agents of 𝑔(𝑠). An agent of
+ag(𝑔(𝑠)) is 𝑔(𝑣) or occurs in 𝑔(𝑣), for a variable 𝑣 ∈ 𝑁 (𝐶) that occurs in 𝑠. By Agent provenance
+𝑣 ∈ 𝐴(𝐶), and then 𝑔(𝑣) is a participant, in 𝑈 ; or 𝑣 occurs in 𝑠 ′′ for a literal 𝑏:𝑠 ′′ ∈ 𝐵 + . The body
+holds in 𝑐, so 𝑐𝑔 (𝑏 ) has an instance of 𝑔(𝑠 ′′ ) or, for a counted predicate, an atom that differs from
+one in its last argument only, an integer. It records only agents of 𝑈 by the induction hypothesis,
+𝑔(𝑏) being in 𝑈 . Or 𝑔(𝑠 ′′ ) is the atom 𝜑 (𝑔(𝑏)) of a reflexive predicate 𝜑. Either way the agent is in
+𝑈.                                                                                                        □
+
+  Proposition 13 (Volition-guarded transactions). The agent configurations of each run of G
+over 𝑃 are a safe run of F (𝑃).
+
+   Proof. A transaction of 𝑅 over 𝐴 has one volition, the last of the sequence of each agent of 𝐴
+after it, and its participants are 𝐴. So ∼ is an equivalence of the machine transactions of 𝑅, two
+equivalent transactions have the same participants, and its classes are countably many, as the
+volitions are [10, Definition Transaction Equivalence].
+Grassroots Contracts Calculus                                                                           23
+
+
+   Let 𝑃 ⊂ Π. Two machine transactions of F (𝑃) of different classes, each induced by an act with
+no guard, have disjoint 𝑃-closures, as [10, Definition Volitional Multiagent Transition System]
+requires. Each participant of such an act gets the volition of the act at the end of its sequence.
+So a transition of the 𝑃-closure of its transaction changes the machine states of its participants
+only. Two such transactions with a transition in common have the same participants and the same
+volition, and so are of one class.
+   Let the machine states of a state of a run of G over 𝑃, with configuration 𝑐, be in 𝑆 (𝑃). A class
+over 𝑃 has a transaction of 𝑅(𝑃) [10, Definition Transactions Over a Local-State Function], and
+an agent for which a volition is willed is a participant of the transactions of its class. So the agent
+configuration of the state is an agent configuration of F (𝑃). Let an act be ready in 𝑐. It is ready in
+the configuration 𝑑 of its participants in 𝑐, and each atom that its head adds or removes has only
+agents of 𝑃, by Agent provenance and Initiator, as in the proof of Proposition 29. So it induces
+from the machine states of its participants a transaction of 𝑅(𝑃), and the class of its volition is over
+𝑃. The initial state has the initial agent configuration. By Lemma 31, with 𝑃 for 𝑉 and for 𝑈 , the
+atoms of the local states of each state of a run of G over 𝑃 have only agents of 𝑃. The volition of
+each act that the run takes is over 𝑃. So the machine states of each state of the run are in 𝑆 (𝑃).
+A transition by Will or by Unwill of a volition whose class is over 𝑃 is a volition change of its
+agent, since two volitions have no transaction in common. A transition by Will or by Unwill of
+any other volition changes no agent configuration. A transition by Act takes an act that is ready
+in 𝑐 and whose volition is willed for each of its guards. The act induces the transaction of F (𝑃)
+from 𝑐 over its participants, whose class is willed for its guards, and the transition is the volitional
+machine transaction that this transaction induces [10, Definition Volitional Transaction]. So the
+agent configurations of each run of G over 𝑃 are a safe run of F (𝑃).                                 □
+   Let 𝑃 and 𝑃 ′ be disjoint, and 𝑐 a configuration over 𝑃 ∪ 𝑃 ′ . Let each local state of an agent of 𝑃 in
+𝑐 record only agents of 𝑃, and each local state of an agent of 𝑃 ′ only agents of 𝑃 ′ .
+   Lemma 37 (A guard on each side). An act of a contract of G with a participant in 𝑃 and a
+participant in 𝑃 ′ whose body holds in 𝑐 has, in each of 𝑃 and 𝑃 ′ , a guard or only participants that it
+creates.
+   Proof. Let the act be a ground instance 𝑔 of an implication 𝐶. Let {𝑢, 𝑣 } be an edge of Γ(𝐶), with
+𝑢:𝑠 ∈ 𝐵 + and 𝑣 ∈ ag(𝑠). The body holds in 𝑐, so 𝑔(𝑢) is 𝑔(𝑣), or the local state of 𝑔(𝑢) records 𝑔(𝑣),
+and the two are both in 𝑃 or both in 𝑃 ′ . Hence the agents in place of a connected component of
+Γ(𝐶) are all in 𝑃 or all in 𝑃 ′ . The act has a participant in each, so Γ(𝐶) is not connected. By Volition
+each component has a guard or an agent that 𝐶 creates, which is the one agent of its component,
+since it occurs in no body atom. So a participant in 𝑃 that the act does not create is in a component
+with a guard, which is in 𝑃, and the same holds of 𝑃 ′ .                                                 □
+   Let 𝑃 and 𝑃 ′ be disjoint. Let 𝑟 be a finite run of G over 𝑉 , and 𝑝 and 𝑞 two persons of 𝑉 .
+   Theorem 32 (Grassroots). (1) Every interleaving of a correct run of G over 𝑃 and a correct run
+    of G over 𝑃 ′ is a correct run of G over 𝑃 ∪ 𝑃 ′ .
+(2) For each syntactically grassroots contract 𝐺 of G, the run 𝑟 is a prefix of a correct run of G over 𝑉
+    that takes an act guarded by 𝑝 and 𝑞, of 𝐺 or of a supercontract of 𝐺, when both have undertaken
+    𝐺.
+(3) The first act with a participant in 𝑃 and a participant in 𝑃 ′ that a run of G over 𝑃 ∪ 𝑃 ′ takes has a
+    guard in 𝑃 and a guard in 𝑃 ′ , or creates each of its participants in one of them.
+  Proof. Item 2. Let 𝐺 ∈ G be syntactically grassroots, and 𝐾 be 𝐺 or a supercontract of 𝐺 that
+has an introductory implication 𝐼 , with 𝑥 and 𝑦 as in Definition 6. Let 𝑔 be a ground instance of 𝐼
+24                                                                                                    Anon.
+
+
+with 𝑔(𝑥) = 𝑝 and 𝑔(𝑦) = 𝑞, and 𝑐 the configuration at the end of 𝑟 . It is proper, since 𝑝 ≠ 𝑞, so it is
+an act of 𝐾, with participants 𝑝 and 𝑞 in 𝑉 . The body of 𝑔 holds in 𝑐, 𝑝 and 𝑞 being persons. Extend
+𝑟 so that 𝑝 and 𝑞 have undertaken 𝐺 and its supercontracts. Each undertakes the terms of those
+that it has not undertaken, the supercontracts first, by an Act for each, after a Will of its volition
+where that volition is not willed for the agent. Extend it by a Will of the volition of 𝑔 for each of 𝑝
+and 𝑞 for which that volition is not willed. Then take 𝑔, which 𝑝 and 𝑞 guard. The extended run is
+finite, so by Lemma 30 it is a prefix of a correct run of G over 𝑉 .
+    Item 3. Let the act be taken in a state with configuration 𝑐. Each act taken before it has all its
+participants in 𝑃 or all in 𝑃 ′ . By Lemma 31, with 𝑃 and then 𝑃 ′ for 𝑈 , each local state of an agent of
+𝑃 in 𝑐 records only agents of 𝑃, and each local state of an agent of 𝑃 ′ only agents of 𝑃 ′ . The body of
+the act holds in 𝑐. By Lemma 37 the act has, in each of 𝑃 and 𝑃 ′ , a guard or only participants that it
+creates. So it has a guard in 𝑃 and a guard in 𝑃 ′ , or creates each of its participants in one of them.
+    Item 1. Let 𝑟 be a correct run of G over 𝑃, 𝑟 ′ a correct run of G over 𝑃 ′ , and 𝑟 ′′ an interleaving of
+them. Each state of 𝑟 ′′ is a state of 𝑟 together with a state of 𝑟 ′ .
+    We show that 𝑟 ′′ is a run of G over 𝑃 ∪ 𝑃 ′ . A volition over 𝑃 is a volition over 𝑃 ∪ 𝑃 ′ , so the same
+holds of a transition of 𝑟 by Will or by Unwill. Let a transition of 𝑟 take an act of a contract 𝐺 ′ , with
+volition 𝑖. Its participants are in 𝑃. So with the state of 𝑟 ′ added the act is ready, and 𝑖 is willed for
+its guards. Its head produces the same local states at the agents of 𝑃 and does not change those of
+𝑃 ′ . A volition is willed only for its participants, so 𝑖 is willed for no agent of 𝑃 ′ , and removing 𝑖
+changes no 𝑊𝑝 ′ with 𝑝 ′ ∈ 𝑃 ′ . The same holds of a transition of 𝑟 ′ .
+    We show that 𝑟 ′′ is correct. Let 𝑔 be an act, with participants 𝐴 and volition 𝑖, that may be taken
+in a state 𝑒 of 𝑟 ′′ . Let 𝐴 have an agent in 𝑃 and an agent in 𝑃 ′ . By Lemma 31, with 𝑃 for both 𝑉
+and 𝑈 , each local state of 𝑟 records only agents of 𝑃, and the same holds of 𝑟 ′ and 𝑃 ′ . The act has a
+participant that it does not create: a guard, if it has one, and otherwise each participant, since an
+implication with no guard creates no agent. By Lemma 37 it has a guard in 𝑃 or in 𝑃 ′ , say in 𝑃, for
+which 𝑖 is willed in 𝑒, and so in a state of 𝑟 . But 𝑖 is not a volition over 𝑃: a contradiction. So 𝐴 ⊆ 𝑃
+or 𝐴 ⊆ 𝑃 ′ . Let 𝐴 ⊆ 𝑃. Whether 𝑔 may be taken depends on the local states of the agents of 𝑃 and
+the volitions willed for them. So 𝑔 may be taken in 𝑒 if and only if it may be taken in the state of 𝑟
+that 𝑒 has. Let 𝑔 be an act that may be taken in every state of a suffix of 𝑟 ′′ that does not take 𝑔.
+The states of 𝑟 in that suffix are a suffix of 𝑟 , the last state of 𝑟 if 𝑟 has no transition in it. In each
+of them 𝑔 may be taken, and 𝑟 does not take 𝑔 in it. So 𝑟 is not correct: a contradiction. The same
+holds if 𝐴 ⊆ 𝑃 ′ .                                                                                          □
+
+     Corollary 33 (Grassroots contracts). Each syntactically grassroots contract of G is grassroots.
+
+   Proof. Let 𝐺 ∈ G be syntactically grassroots. Every set 𝑃 ⊂ Π of persons has an activity under
+𝐺 in which each agent of 𝑃 is a participant. By Lemma 30 a correct run extends the following
+run. Each agent of 𝑃 undertakes 𝐺 and its supercontracts, the supercontracts first. Let 𝑃 and 𝑃 ′ be
+disjoint. By item 1 of Theorem 32, an interleaving of an activity under 𝐺 over 𝑃 and an activity
+under 𝐺 over 𝑃 ′ is an activity under 𝐺 over 𝑃 ∪ 𝑃 ′ .
+   Let the two activities be finite, and let 𝑝 be a participant of one and 𝑞 of the other, each a person.
+Each activity is the projection on 𝐺 of the speech acts of a correct run. Take an interleaving of the
+two runs whose speech acts have the interleaving of the two activities as their projection on 𝐺.
+By item 1 it is a correct run of G over 𝑃 ∪ 𝑃 ′ . Let 𝑟 be its prefix that ends with the last act of the
+interleaving of the two activities. By item 2, 𝑟 is a prefix of a correct run that takes an act of 𝐺 or of
+a supercontract of 𝐺 guarded by 𝑝 and 𝑞. So the interleaving of the two activities is a prefix of an
+activity under 𝐺 in which 𝑝 and 𝑞 interact.                                                             □
+Grassroots Contracts Calculus                                                                          25
+
+
+  Let 𝜎 be a permutation of Π that maps the persons onto the persons and the operated agents
+onto the operated agents, and under which the computable predicates of the contracts of G are
+invariant.
+  Proposition 36 (No privileged agent). The permutation 𝜎 carries the runs of G over 𝑃 to the
+runs of G over 𝜎 (𝑃), and the correct runs to the correct runs.
+
+   Proof. Apply 𝜎 to the agents of ground terms, atoms, local states, configurations, volitions and
+states. Let 𝑔 be a ground instance of an implication. Then 𝜎 ◦ 𝑔 is a ground instance of it: two
+variables have one agent in their place under it exactly if they have under 𝑔. An implication has
+variables over agents and no agent, so the literals of 𝜎 ◦𝑔 are those of 𝑔 under 𝜎. The body of 𝑔 holds
+in 𝑐 exactly if the body of 𝜎 ◦ 𝑔 holds in 𝜎 (𝑐), the computable predicates, the atoms of reflexive
+predicates and the persons being invariant. The head of 𝜎 ◦ 𝑔 produces 𝜎 (𝑐 ′ ) from 𝜎 (𝑐) if the head
+of 𝑔 produces 𝑐 ′ from 𝑐. The volition and the guards of 𝜎 ◦ 𝑔 are those of 𝑔 under 𝜎. So a state 𝑒 of
+G over 𝑃 has a transition to 𝑒 ′ by a rule exactly if 𝜎 (𝑒), a state of G over 𝜎 (𝑃), has a transition to
+𝜎 (𝑒 ′ ) by that rule, and 𝜎 keeps the initial state. Hence 𝜎 carries the runs of G over 𝑃 to the runs
+of G over 𝜎 (𝑃). An act 𝑔 may be taken in 𝑒 exactly if 𝜎 ◦ 𝑔 may be taken in 𝜎 (𝑒), so 𝜎 carries the
+correct runs to the correct runs.                                                                       □
+
+B     THE PRAGMAS OF IDENTITY, ACQUAINTANCE AND FRIENDSHIP
+The pragmas of Identity, of Acquaintance, of Friendship, and of Friendship in Spanish and in
+Chinese:
+      Identity
+
+     Logic pragmas
+    1. Accountability. Alice is known by her identity and will be accountable for every act taken
+       under it.
+    Vocabulary: 𝑥 is a person = person(𝑥).
+     Legal pragmas
+    The default jurisdiction of Identity is England and Wales, and its primary language is English.
+
+      Acquaintance
+
+     Logic pragmas
+    1. Acquaint: Alice and Bob may jointly come to know each other, provided Alice is a person
+       and Bob is a person.
+    2. Introduce: Alice may introduce Carol to Bob, with the consent of Bob, provided Alice is a
+       person, Bob is a person, Carol is a person, Alice and Bob know each other and Alice knows
+       Carol.
+    Vocabulary: 𝑥 knows 𝑦 = knows(𝑥, 𝑦).
+    𝑥 and 𝑦 know each other: 𝑥 knows 𝑦 and 𝑦 knows 𝑥.
+    After 𝑥 and 𝑦 come to know each other: 𝑥 and 𝑦 know each other.
+    After 𝑥 introduces 𝑧 to 𝑦: 𝑦 knows 𝑧.
+    Reflexive: 𝑥 knows 𝑦.
+     Legal pragmas
+26                                                                                                Anon.
+
+
+
+     The default jurisdiction of Acquaintance is England and Wales, and its primary language is
+     English.
+
+       Friendship
+
+      Logic pragmas
+     1. Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a
+        person and Alice and Bob know each other.
+     2. Unfriend: Alice may end her friendship with Bob, provided Alice is a person and Bob is a
+        person.
+     Vocabulary: 𝑥 counts 𝑦 as a friend = friend (𝑥, 𝑦).
+     𝑥 and 𝑦 are friends: 𝑥 counts 𝑦 as a friend and 𝑦 counts 𝑥 as a friend.
+     After 𝑥 and 𝑦 become friends, which requires that 𝑥 and 𝑦 are not friends: 𝑥 and 𝑦 are friends.
+     𝑥 and 𝑦 are no longer friends: no longer 𝑥 and 𝑦 are friends.
+     After 𝑥 ends 𝑥’s friendship with 𝑦, which requires that 𝑥 and 𝑦 are friends: 𝑥 and 𝑦 are no
+     longer friends.
+      Legal pragmas
+     The default jurisdiction of Friendship is England and Wales, and its primary language is English.
+
+       Amistad
+
+      Pragmas
+     1. Hacerse amigos: Ana y Bruno pueden conjuntamente hacerse amigos, siempre que Ana
+        sea una persona, Bruno sea una persona y Ana y Bruno se conozcan.
+     2. Romper: Ana puede terminar su amistad con Bruno, siempre que Ana sea una persona y
+        Bruno sea una persona.
+     Vocabulario: 𝑥 cuenta a 𝑦 como amigo = friend (𝑥, 𝑦).
+     𝑥 e 𝑦 son amigos: 𝑥 cuenta a 𝑦 como amigo e 𝑦 cuenta a 𝑥 como amigo.
+     Después de que 𝑥 e 𝑦 se hacen amigos, lo que requiere que 𝑥 e 𝑦 no sean amigos: 𝑥 e 𝑦 son
+     amigos.
+     𝑥 e 𝑦 ya no son amigos: deja de ser cierto que 𝑥 e 𝑦 son amigos.
+     Después de que 𝑥 termina la amistad de 𝑥 con 𝑦, lo que requiere que 𝑥 e 𝑦 sean amigos: 𝑥 e 𝑦
+     ya no son amigos.
+     La jurisdicción por defecto de Amistad es Inglaterra y Gales, y su idioma principal es el inglés.
+
+       友谊
+
+      Pragmas
+     1. 结交：小红和小明可以共同成为朋友，前提是小红是人、小明是人，且小红和小明
+        互相认识。
+     2. 绝交：小红可以结束她与小明的友谊，前提是小红是人且小明是人。
+     词汇：𝑥 把 𝑦 当作朋友 = friend (𝑥, 𝑦)。
+     𝑥 和 𝑦 是朋友：𝑥 把 𝑦 当作朋友，且 𝑦 把 𝑥 当作朋友。
+Grassroots Contracts Calculus                   27
+
+
+
+  𝑥 和 𝑦 成为朋友之后，这要求 𝑥 和 𝑦 不是朋友：𝑥 和 𝑦 是朋友。
+  𝑥 和 𝑦 不再是朋友：“𝑥 和 𝑦 是朋友”不再成立。
+  𝑥 结束 𝑥 与 𝑦 的友谊之后，这要求 𝑥 和 𝑦 是朋友：𝑥 和 𝑦 不再是朋友。
+  友谊的默认司法管辖区是英格兰和威尔士，其主要语言是英语。
+

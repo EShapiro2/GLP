@@ -1,0 +1,502 @@
+Grassroots Contracts: The Digital Sphere
+ANONYMOUS AUTHOR(S)
+Grassroots contracts are agreements among persons, each with an identity and a will, who can create wards,
+each with an identity and no will. An act under a grassroots contract is volition-guarded: it may be taken
+when its volition is willed for each of its guards. Here, we present the digital realisation of grassroots contracts.
+Each person operates a personal machine, each ward is realised by a digital agent, and an act is realised by an
+atomic transaction of its participants. We define the legal modality of each term of a contract by the result
+of an attempt to breach it in a correct digital realisation. We prove that the digital sphere implements the
+abstract sphere. We present the contracts that need keys, a phone or a machine.
+Additional Key Words and Phrases: grassroots contract, digital realisation, personal machine, atomic transac-
+tion, legal modality
+
+1    INTRODUCTION
+The Calculus (Grassroots Contracts Calculus, in preparation) defines grassroots contracts in the
+abstract sphere. A person has an identity and a will, and can create wards, each with an identity
+and no will. An act may be taken when its volition is willed for each of its guards. Here we present
+the digital sphere, which implements the abstract sphere of grassroots contracts and enriches it
+with personal machines, digital agents and keys, the legal modalities, and contracts that need a
+phone or a machine. Its rules hold of all its contracts:
+      Digital Grassroots Contracts
+    1. In the digital sphere, each ward is realised by a digital agent, which has the state and the
+       key pair of the ward. Each person operates a personal machine, which has their state and
+       their key pair, and takes their acts on their behalf. A person and their personal machine are
+       one agent.
+    2. Each agent has a unique cryptographic key pair and is identified by its public key. An agent
+       signs with its private key.
+    3. A personal machine has no will. It adds a volition for its person only at their decision, and
+       removes it at their decision or once an act fulfils it. The digital agent of an operated ward
+       may add a volition for the ward only at the decision of whoever operates it, and removes it
+       at their decision or once an act fulfils it.
+    4. An act of a grassroots contract may be taken when its conditions hold and its volition is
+       willed for each of its guards. It is realised by an atomic transaction of its participants.
+    5. A digital realisation of a set of contracts is correct if each of its runs induces a run of the
+       contracts with the same acts and the same wills, each of its correct runs induces a correct
+       run, and each correct run of the contracts is induced by a correct run of it.
+    6. Each term in a contract has a legal modality, defined by the result of an attempt to breach it
+       in a correct digital realisation of the contract:
+          Enforced if impossible.
+          Attested if possible only with evidence of the breach.
+          Simply undertaken if possible and not attested.
+       Modalities can be nested. The evidence of a breach is the transaction of the act that breaches
+       the term, signed by its guards. It proves who took the act. A fact of the physical world by
+       which the act breaches the term, as who is a legal parent of a child, needs other evidence.
+       Several acts may together make a ward a guardian of itself through other wards, and the
+       last of them breaches a term of Guardians. The order of these acts needs other evidence.
+2                                                                                                   Anon.
+
+
+      Agents of the Digital Sphere
+
+    1. The agents of the digital sphere are the persons and the wards of the abstract sphere (the
+       Calculus, the box Agents of Grassroots Contracts).
+    2. The code of a digital agent is signed by its developer, a person or an organisation; a li-
+       cense agreed for the use of the digital agent may determine terms of use including who is
+       accountable for faults in its construction.
+    3. An AI agent is a ward whose judgement is by its code (AI Agents). A service is a ward hosted
+       by a machine at an address every person can reach (Services).
+  Operated wards are the subject of another paper (Child-Safe Social Networking, in preparation).
+  The implementation of atomic transactions by message passing is the subject of another paper,
+and fault tolerance of another [1]. We assume that a person operates one personal machine; its loss
+and its replacement are also subjects of that paper.
+  We present the digital contracts in Section 2, their realisation and its theorem in Section 3, and
+the contracts with keys, a phone or a machine in Section 4.
+
+2    THE DIGITAL CONTRACTS
+   Definition 1 (Digital 𝑋 ). Let 𝑋 be a contract of the abstract sphere. A contract inherits 𝑋 if after
+its first line it has the text of 𝑋 after the first line of 𝑋 , with Digital 𝑃 in place of each contract 𝑃.
+Digital 𝑋 is a contract that inherits 𝑋 . Its first line names 𝑋 , and Digital 𝑃 for each contract 𝑃 that
+the first line of 𝑋 names.
+   Of a contract Digital 𝑋 we write the first line and the lines that 𝑋 does not have. For example:
+    Digital Community Bank inherits Community Bank, and inherits from Digital Bank.
+    Digital Friendship inherits Friendship, and is a subcontract of Digital Acquaintance.
+    The pragmas of the contracts presented here are in Appendix A.
+      Digital Identity
+    Digital Identity inherits Identity.
+    A digital identity is the public key of a key pair. It is unique, and its party is known by it and
+    signs with the private key of the pair.
+    Alice is a person.
+    2. Adopt: Alice adopts a key pair by making public that its public key is her digital identity.
+
+      Digital Acquaintance
+    Digital Acquaintance inherits Acquaintance, and is a subcontract of Digital Identity.
+
+      Digital Friendship
+    Digital Friendship inherits Friendship, and is a subcontract of Digital Acquaintance.
+
+3    THE DIGITAL REALISATION
+Let G be a set of contracts of the abstract sphere, as in Definition Syntax of the Calculus, with
+Identity in G. We use the notation of the Calculus. A person adopts their key pair by Adopt, Digital
+Identity:2, which is not an act of a run. The key pair of a ward is made by a guard of the act that
+creates the ward, before that act is willed.
+Digital Grassroots Contracts                                                                              3
+
+
+    Definition 2 (Digital contracts). For each 𝐺 ∈ G, Digital 𝐺 has the predicate declarations and
+the implications of 𝐺, with the canonical text of Digital 𝐺 ′ in place of that of each 𝐺 ′ ∈ G in their
+terms of the type contract, and its supercontracts are Digital 𝐺 ′ for each supercontract 𝐺 ′ of 𝐺.
+The origin of a predicate or of an implication of Digital 𝐺 is its origin in 𝐺, with Digital 𝐺 ′ for each
+contract 𝐺 ′ . The set G 𝐷 has the contracts Digital 𝐺 for 𝐺 ∈ G, and S1 of the Calculus holds of it.
+Let 𝑇 be the canonical text of Digital 𝐺 and 𝑇 ′ the canonical text of 𝐺, for 𝐺 ∈ G. The map 𝜇 carries
+𝑇 to 𝑇 ′ in each term of the type contract of each atom, also inside a compound term. A predicate
+that Digital 𝐺 declares, other than person, is the pair of 𝑇 and a name (S3 of the Calculus), and 𝜇
+carries each atom of it to the atom of the pair of 𝑇 ′ and that name. It is applied to local states and
+heads atom by atom, to a configuration at each local state, to a volition at its head, and to a state
+(𝑐,𝑊 ) at 𝑐 and at each volition of 𝑊 . For an act 𝑔 of Digital 𝐺, 𝜇 (𝑔) is the ground instance of 𝑔
+with 𝜇 (𝑠) for each atom 𝑠, taken with 𝐺. The map 𝜇 is applied to a transition at its states and at the
+volition or the act of its label, and to a run at each transition. We consider computable predicates
+such that a computable atom 𝑠 is true of an agent in a local state if and only if 𝜇 (𝑠) is true of the
+agent in 𝜇 of that local state.
+    Definition 3 (Transaction of an act). The transaction of an act is its contract and its ground
+instance. If the term of the act is attested, or has an attested phrase, its transaction is signed by
+each guard of the act, with the private key of the guard.
+    For example, Recommend of Digital Recommendations:1 is attested, and the transaction of an
+act of it that a person 𝑝 guards is signed with the private key of 𝑝, by their personal machine.
+    Definition 4 (Correct digital realisation). Let H be a set of contracts as in Definition Syntax of
+the Calculus. For each finite nonempty 𝑃 ⊂ Π, let 𝜈 map the transitions of H over 𝑃 to transitions
+of G over 𝑃, such that a transition and its image:
+1. are by the same rule;
+2. are of the same agent, if the rule is Will or Unwill;
+3. take acts with the same participants and the same guards, if the rule is Act.
+The map 𝜈 is applied to a run at each transition. The set H is a correct digital realisation of G by 𝜈
+if, for each 𝑃, 𝜈 maps the runs of H over 𝑃 one-to-one onto the runs of G over 𝑃, and the correct
+runs onto the correct runs.
+    Theorem 5 (Digital realisation). The set G 𝐷 is a correct digital realisation of G by 𝜇.
+
+
+   Proof. Let 𝑃 ⊂ Π be finite and nonempty. By S1 of the Calculus, no two contracts of G have
+the same canonical text, and no two of G 𝐷 . So 𝜇 is one-to-one on atoms, and on local states,
+configurations, volitions and states. It carries the predicate declarations, the implications and
+the supercontracts of Digital 𝐺 to those of 𝐺, each implication with its origin, and the implied
+undertaking of Digital 𝐺 to that of 𝐺. So for each act 𝑔 of Digital 𝐺, 𝜇 (𝑔) is an act of 𝐺, with the
+participants, the guards and the created agents of 𝑔. The values of the type contract in G are the
+canonical texts of its contracts, so each act of a contract of G is 𝜇 (𝑔) for one act 𝑔 of a contract of
+G𝐷 .
+   Let 𝑐 be a configuration over 𝑃 and 𝑔 an act of Digital 𝐺 with participants in 𝑃 and head ℎ. The
+map 𝜇 carries the instances of a primitive atom 𝑠 onto the instances of 𝜇 (𝑠), the atoms 𝜑 (𝑝) of
+the reflexive predicates of G 𝐷 onto those of G, and person to person. So 𝑠 is true in the model of
+an agent 𝑝 in 𝑐 if and only if 𝜇 (𝑠) is true in the model of 𝑝 in 𝜇 (𝑐). A computable atom 𝑠 is true
+of 𝑝 in 𝑐 𝑝 if and only if 𝜇 (𝑠) is true of 𝑝 in 𝜇 (𝑐)𝑝 . The map 𝜇 carries the clause of each derived
+predicate of Digital 𝐺 to that of 𝐺, so a derived atom 𝑠 is true at 𝑝 in 𝑐 if and only if 𝜇 (𝑠) is true at 𝑝
+in 𝜇 (𝑐). So the body of 𝑔 holds in 𝑐 if and only if the body of 𝜇 (𝑔) holds in 𝜇 (𝑐). If it holds, then
+4                                                                                                        Anon.
+
+
+𝜇 (𝑐 ⊕ ℎ) = 𝜇 (𝑐) ⊕ 𝜇 (ℎ). For each 𝐺 ′ ∈ G, an agent has undertaken Digital 𝐺 ′ in 𝑐 if and only if it
+has undertaken 𝐺 ′ in 𝜇 (𝑐). So R1 to R4 hold of 𝑔 in 𝑐 if and only if they hold of 𝜇 (𝑔) in 𝜇 (𝑐).
+   The map 𝜇 carries the volition of 𝑔 to the volition of 𝜇 (𝑔), and a volition over 𝑃 to a volition over
+𝑃. By the first paragraph, an agent guards an act with a volition 𝑖 if and only if it guards an act with
+the volition 𝜇 (𝑖). The local state of an agent in 𝑐 is empty if and only if its local state in 𝜇 (𝑐) is. So a
+state 𝑒 of G 𝐷 over 𝑃 has a transition to 𝑒 ′ by Will or by Unwill of a volition 𝑖 if and only if 𝜇 (𝑒) has
+a transition to 𝜇 (𝑒 ′ ) by that rule of 𝜇 (𝑖). It has a transition to 𝑒 ′ that takes 𝑔 if and only if 𝜇 (𝑒) has
+a transition to 𝜇 (𝑒 ′ ) that takes 𝜇 (𝑔). The map 𝜇 carries the initial state of G 𝐷 over 𝑃 to the initial
+state of G over 𝑃. So it carries each run of G 𝐷 over 𝑃 to a run of G over 𝑃. Each volition over 𝑃 of
+an act of G is 𝜇 (𝑖) for a volition 𝑖 over 𝑃. So by induction each finite run of G over 𝑃 is 𝜇 of a run
+of G 𝐷 over 𝑃. It is 𝜇 of one such run, since 𝜇 is one-to-one on states. So is each infinite run.
+   Let the run of G 𝐷 be correct, and let an act of G be one that may be taken in every state of
+a suffix of the run of G. It is 𝜇 (𝑔) for one act 𝑔 of G 𝐷 , and 𝑔 may be taken in every state of the
+corresponding suffix of the run of G 𝐷 . That run is correct, so it takes 𝑔 in its suffix, and the run
+of G takes 𝜇 (𝑔) in its suffix. So the run of G is correct. By the same argument with the two runs
+exchanged, the run of G 𝐷 is correct if the run of G is.                                                      □
+
+   Corollary 6 (Atomic transactions). Let 𝑃 ⊂ Π be finite and nonempty. The agent configu-
+rations of each run of G 𝐷 over 𝑃 are a safe run of a protocol of volition-guarded multiagent atomic
+transactions [2].
+
+  Proof. The set G 𝐷 is a set of contracts as in Definition Syntax of the Calculus, so Proposition
+Volition-guarded transactions of the Calculus holds of it.                                       □
+
+4    CONTRACTS WITH KEYS, A PHONE OR A MACHINE
+Each contract of this section other than Encounters and Digital Encounters is of the digital sphere
+only.
+      AI Agents
+    AI Agents inherits from Digital Warded Signing.
+    An AI agent is a ward whose judgement is by its code.
+
+      Encounters
+    Encounters inherits from Acquaintance and Place.
+    Two parties are nearby each other when they are in one place.
+    Alice and Bob are persons.
+    1. Open place: Alice may declare her place open, and so consent to Encounter while it stays
+       open; it stays open wherever she goes. Close place: Alice may close it.
+    2. Encounter: Alice and Bob, nearby each other, who have both declared their places open,
+       come to know each other, by the consent each gave at Open place.
+
+      Digital Encounters
+    Digital Encounters inherits Encounters, and inherits from Digital Acquaintance and Digital
+    Place.
+  Theorem 5 holds of Digital Encounters where the phones of any two parties who are in one
+place reach each other by Bluetooth or the local network, without the Internet.
+Digital Grassroots Contracts                                                                         5
+
+
+   By item 3 of the box Digital Grassroots Contracts, the personal machine of Alice adds the volition
+of Encounter with each person nearby while her place is open, at her decision at Open place. At
+Close place it removes each of these volitions that no act has fulfilled. A run in which the personal
+machines do so is a run of Digital Encounters, so 𝜇 maps it to a run of Encounters, and to a correct
+run if it is correct.
+    Services
+  Services inherits from Digital Guardians.
+  A service is a ward hosted by a machine at an address every person can reach.
+
+    Rendezvous
+  Rendezvous inherits from Services and Digital Time.
+  An invitation link of Alice’s is a term she signs, naming her, a rendezvous server, a serial and
+  an expiry.
+  A permission of Bob’s is a term he signs, naming him, a person and a rendezvous server.
+  Alice, Bob and Carol are persons, Dave a service.
+  1. Open server: Carol may make her service Dave a rendezvous server.
+  2. Invite by link: Alice may register with Dave an invitation link of hers that names Dave,
+     with a new serial.
+  3. Use link: Bob may present to Dave an invitation link of Alice’s registered with Dave that
+     has not expired; Dave then gives Alice Bob’s address and Bob Alice’s, and the link is spent.
+  4. Reconnection. Permit: Bob may give Alice, who knows him, a permission of his that
+     names her and Dave. Reach: Alice may present the permission to Dave; Dave then gives
+     Alice Bob’s address and Bob Alice’s. Withdraw: Bob may withdraw the permission with
+     Dave.
+
+    Directory
+  Directory inherits from Rendezvous.
+  A directory is a service with a page every person can read.
+  Alice, Bob and Carol are persons, Dora a service.
+  1. Open directory: Carol may make her service Dora a directory.
+  2. Listing. List me: Alice may list herself with Dora by an email address of hers, with a
+     name if she chooses, shown on Dora’s page or not, with the consent of Dora. Dora consents
+     by its judgement, when allowed (Digital Guardians:2 Allow), once it has verified the email
+     address as Alice’s. Supply: Alice, listed with Dora, may give Dora invitation links of hers
+     registered with a rendezvous server (Rendezvous:2). Delist me: Alice may delist herself.
+  3. Lookup: Bob may look Alice up, on Dora’s page if she is shown there, and by her email
+     address and name if not; Dora then gives Bob an invitation link that Alice supplied, which
+     Dora then no longer holds.
+
+    Anonymous Rendezvous
+  Anonymous Rendezvous inherits from Rendezvous.
+  A meeting key is a key pair its maker uses for anonymous meetings.
+  Alice and Bob are persons, Dave a rendezvous server.
+6                                                                                                                    Anon.
+
+
+
+    1.     Meet. Present: Alice and Bob, each holding a meeting key and knowing the public key of
+         the other’s, may each present to Dave the two public keys, signed with their own. Match:
+         Dave then gives each the address of the other.
+  Alice and Bob each learn at Match who holds the meeting key of the other. Dave learns at Present
+who holds each key.
+         Anonymous Matching
+    Anonymous Matching inherits from Digital Matching and Anonymous Rendezvous.
+    Each post carries the public key of a meeting key of its maker, and names a rendezvous server.
+    Alice and Carol are persons.
+    1. Meet: Digital Matching:2, only by Anonymous Rendezvous:1 with the meeting keys of
+       the two posts, at the rendezvous server named by the post whose public key has the smaller
+       hash.
+
+REFERENCES
+[1] Ohad Eitan, Idit Keidar, and Ehud Shapiro. 2026. Securing People and their Machines Against Major Faults (Full Version).
+    Proceedings of The 28th International Symposium on Stabilization, Safety, and Security of Distributed Systems (SSS 2026),
+    to appear (2026). https://arxiv.org/abs/2607.02304 arXiv:2607.02304.
+[2] Andy Lewis-Pye and Ehud Shapiro. 2026. Volition-Guarded Multiagent Atomic Transactions: Describing People and
+    their Machines. arXiv preprint arXiv:2604.25596 (2026). https://arxiv.org/abs/2604.25596
+
+A        PRAGMAS
+The Logic pragmas of the contracts presented here:
+         Digital Identity
+
+     Logic pragmas
+    1. Accountability. Alice is known by her identity and will be accountable for every act taken
+       under it.
+    2. Adopt. Alice adopts a key pair by making public that its public key is her digital identity.
+    Vocabulary: 𝑥 is a person = person(𝑥).
+
+         Digital Acquaintance
+
+     Logic pragmas
+    1. Acquaint: Alice and Bob may jointly come to know each other, provided Alice is a person
+       and Bob is a person.
+    2. Introduce: Alice may introduce Carol to Bob, with the consent of Bob, provided Alice is a
+       person, Bob is a person, Carol is a person, Alice and Bob know each other and Alice knows
+       Carol.
+    Vocabulary: 𝑥 knows 𝑦 = knows(𝑥, 𝑦).
+    𝑥 and 𝑦 know each other: 𝑥 knows 𝑦 and 𝑦 knows 𝑥.
+    After 𝑥 and 𝑦 come to know each other: 𝑥 and 𝑦 know each other.
+    After 𝑥 introduces 𝑧 to 𝑦: 𝑦 knows 𝑧.
+    Reflexive: 𝑥 knows 𝑦.
+Digital Grassroots Contracts                                                                             7
+
+
+    Digital Friendship
+
+    Logic pragmas
+  1. Befriend: Alice and Bob may jointly become friends, provided Alice is a person, Bob is a
+     person and Alice and Bob know each other.
+  2. Unfriend: Alice may end her friendship with Bob, provided Alice is a person and Bob is a
+     person.
+  Vocabulary: 𝑥 counts 𝑦 as a friend = friend (𝑥, 𝑦).
+  𝑥 and 𝑦 are friends: 𝑥 counts 𝑦 as a friend and 𝑦 counts 𝑥 as a friend.
+  After 𝑥 and 𝑦 become friends, which requires that 𝑥 and 𝑦 are not friends: 𝑥 and 𝑦 are friends.
+  𝑥 and 𝑦 are no longer friends: no longer 𝑥 and 𝑦 are friends.
+  After 𝑥 ends 𝑥’s friendship with 𝑦, which requires that 𝑥 and 𝑦 are friends: 𝑥 and 𝑦 are no
+  longer friends.
+
+    Encounters
+
+    Logic pragmas
+  Alice and Bob are persons, Spot a place.
+  1. Open place: Alice may declare her place open. Close place: Alice may close her place.
+  2. Encounter: Alice and Bob may jointly meet at an open place, provided Alice is a person,
+     Bob is a person, Alice does not know Bob, Bob does not know Alice, Alice and Bob are
+     nearby each other at Spot, Alice has declared the place open and Bob has declared the place
+     open.
+  Vocabulary: x has declared the place open = open_place(x); x has met y at an open place =
+  encountered(x,y).
+  After x and y meet at an open place: x and y know each other, x has met y at an open place and
+  y has met x at an open place.
+  x and y are nearby each other at p: x is at the place p since any and y is at the place p since any.
+  After x declares x’s place open, which requires that x has not declared the place open: x has
+  declared the place open.
+  After x closes x’s place, which requires that x has declared the place open: no longer x has
+  declared the place open.
+
+    Rendezvous
+
+    Logic pragmas
+  Alice, Bob and Carol are persons, Dave a service, Link an invitation link, Serial a serial, Perm a
+  permission, Req a request.
+  1. Open server: Carol may make Dave a rendezvous server, provided Carol is a guardian of
+     Dave.
+  2. Invite by link. Sign link: Alice may sign Link as an invitation link that names Dave,
+     provided Alice knows Dave. Invite by link: Alice may register Link with Dave under Serial,
+     provided Alice has signed Link as an invitation link that names Dave, Alice knows Dave,
+     Dave reads Serial as the serial of Link, Dave is a rendezvous server and Dave has not reserved
+     the serial Serial for Alice.
+8                                                                                                     Anon.
+
+
+
+    3. Use link. Use link: Bob may present Link to Dave, provided Bob knows Dave, Dave is a
+        rendezvous server, Dave has Link registered for any and Dave does not hold Link expired.
+        Give addresses: Dave gives Alice and Bob the address of each other by Link. The link is
+        then spent.
+    4. Reconnection. Permit: Bob may give Alice Perm that names Dave, provided Alice reads
+        Perm as a permission of Bob at Dave, Alice is the recipient of Perm, Alice knows Bob, Bob
+        knows Alice and Bob knows Dave. Reach: Alice may present Perm of Bob to Dave as
+        a permission in Req, provided Alice knows Dave, Dave is a rendezvous server and Dave
+        does not hold the permission Perm withdrawn. Req is a new request. Withdraw: Bob may
+        withdraw Perm with Dave, provided Dave reads Perm as a permission of Bob at Dave and
+        Bob knows Dave.
+    Vocabulary: d is a rendezvous server = rendezvous_server(d); x has signed n as an invitation
+    link that names d = link(x,n,d); d has n registered for x = registered(d,n,x); d holds n expired
+    = expired(d,n); d has received the link n from y = link_received(d,n,y); d holds n spent for
+    x = spent(d,n,x); x has the address of y by n = address(x,y,n); x holds n of y that names d =
+    permission(x,y,n,d); d holds the permission n withdrawn = permission_withdrawn(d,n); d has
+    received the permission n from x in r = permission_received(d,n,x,r); d has reserved the serial s
+    for x = serial_reserved(d,s,x); d reads s as the serial of n = serial(d,n,s); z reads n as a permission
+    of y at d = permission_of(z,n,y,d); x is the recipient of n = recipient(x,n).
+    After x makes d a rendezvous server, which requires that d is not a rendezvous server: d is a
+    rendezvous server.
+    After x signs n as an invitation link that names d, which requires that x has not signed n as an
+    invitation link that names d: x has signed n as an invitation link that names d.
+    After x registers n with d under s, which requires that d reads s as the serial of n and d has not
+    reserved the serial s for x: d has n registered for x and d has reserved the serial s for x.
+    After y presents n to d, which requires that d has not received the link n from any: d has
+    received the link n from y.
+    After d gives x and y the address of each other by n, which requires that d has n registered
+    for x and d has received the link n from y: no longer d has n registered for x, no longer d has
+    received the link n from y, d holds n spent for x, x has the address of y by n and y has the
+    address of x by n.
+    After y gives x n that names d, which requires that x does not hold n of y that names d: x holds
+    n of y that names d.
+    After x presents n of y to d as a permission in r, which requires that x holds n of y that names d
+    and d has not received the permission n from x in r: d has received the permission n from x in
+    r, x has the address of y by r and y has the address of x by r.
+    After y withdraws n with d, which requires that d does not hold the permission n withdrawn:
+    d holds the permission n withdrawn.
+    Computable: d holds n expired; d reads s as the serial of n; z reads n as a permission of y at d; x
+    is the recipient of n.
+    Functional: d reads s as the serial of n.
+
+      Directory
+
+     Logic pragmas
+Digital Grassroots Contracts                                                                              9
+
+
+
+  Alice, Bob and Carol are persons, Dora and Dave services, Mail an email address, Name a name,
+  Code a code, Link an invitation link.
+  1. Open directory: Carol may make Dora a directory, provided Carol is a guardian of Dora.
+  2. Listing. Ask to verify: Alice may ask Dora to verify Mail by Code, provided Dora is a
+      directory, Alice knows Dora and Dora is not retired. Code is a new code. Verify: Dora
+      receives Code from Mail, provided Dora is asked by any to verify Mail by Code and Dora is
+      not retired. List me: Alice may list with Dora by Mail under Name on its page, provided
+      Dora is a directory, Alice knows Dora, Dora is not retired, Dora is allowed the act ListMe
+      and Dora judges by ListMe to list Alice by Mail under Name. List me unshown: Alice may
+      list with Dora by Mail under Name off its page, provided Dora is a directory, Alice knows
+      Dora, Dora is not retired, Dora is allowed the act ListMe and Dora judges by ListMe to list
+      Alice by Mail under Name. Dora judges so once Alice has asked Dora to verify Mail by a
+      code and Dora has received that code from Mail. Alice lists with a name if she chooses,
+      shown on Dora’s page or not. Supply: Alice may supply Dora with Link by Mail under
+      Name, provided Alice knows Dora, Alice has signed Link as an invitation link that names
+      Dave, Dave has Link registered for Alice and Dora lists Alice by Mail under Name on its
+      page. Supply unshown: Alice may supply Dora with Link by Mail under Name, provided
+      Alice knows Dora, Alice has signed Link as an invitation link that names Dave, Dave has
+      Link registered for Alice and Dora lists Alice by Mail under Name off its page. Delist me:
+      Alice may delist from Dora by Mail under Name on its page, provided Alice knows Dora.
+      Delist me unshown: Alice may delist from Dora by Mail under Name off its page, provided
+      Alice knows Dora.
+  3. Lookup. Lookup: Bob may look up Mail under Name on Dora’s page, provided Bob knows
+      Dora and Dora is a directory. Give link: Dora gives Bob Link of Alice by Mail under Name
+      on its page, provided Dora lists Alice by Mail under Name on its page. Lookup by address:
+      Bob may look up Mail under Name with Dora by address, provided Bob knows Dora and
+      Dora is a directory. Give link by address: Dora gives Bob Link of Alice by Mail under
+      Name off its page, provided Dora lists Alice by Mail under Name off its page. Bob looks
+      Alice up on Dora’s page if she is shown there, and by her email address and name if not.
+  Vocabulary: d is a directory = directory(d); d lists x by e under m on its page =
+  lists_shown(d,x,e,m); d lists x by e under m off its page = lists_unshown(d,x,e,m); d holds
+  n supplied by x by e under m = supplied(d,n,x,e,m); y holds the invitation link n of x from d by
+  e under m = holds_link(y,n,x,d,e,m); d is asked by x to verify e by c = asked_to_verify(d,x,e,c); d
+  has received the code c from e = code_received(d,c,e); d judges by k to list x by e under m =
+  judges_list(d,k,x,e,m); d has from y a lookup of e under m on its page = lookup_shown(d,y,e,m);
+  d has from y a lookup of e under m off its page = lookup_unshown(d,y,e,m).
+  Computable: d judges by k to list x by e under m.
+  After x makes d a directory, which requires that d is not a directory: d is a directory.
+  After x asks d to verify e by c, which requires that d is not asked by x to verify e by c: d is asked
+  by x to verify e by c.
+  After d receives c from e, which requires that d has not received the code c from e: d has
+  received the code c from e.
+  After x lists with d by e under m on its page, which requires that d does not list x by e under m
+  on its page: d lists x by e under m on its page.
+  After x lists with d by e under m off its page, which requires that d does not list x by e under m
+  off its page: d lists x by e under m off its page.
+10                                                                                               Anon.
+
+
+
+     After x delists from d by e under m on its page, which requires that d lists x by e under m on
+     its page: no longer d lists x by e under m on its page.
+     After x delists from d by e under m off its page, which requires that d lists x by e under m off
+     its page: no longer d lists x by e under m off its page.
+     After x supplies d with n by e under m, which requires that d does not hold n supplied by x by
+     e under m: d holds n supplied by x by e under m.
+     After y looks up e under m on d’s page, which requires that d does not have from y a lookup of
+     e under m on its page: d has from y a lookup of e under m on its page.
+     After d gives y n of x by e under m on its page, which requires that d has from y a lookup of
+     e under m on its page and d holds n supplied by x by e under m: no longer d has from y a
+     lookup of e under m on its page, no longer d holds n supplied by x by e under m and y holds
+     the invitation link n of x from d by e under m.
+     After y looks up e under m with d by address, which requires that d does not have from y a
+     lookup of e under m off its page: d has from y a lookup of e under m off its page.
+     After d gives y n of x by e under m off its page, which requires that d has from y a lookup
+     of e under m off its page and d holds n supplied by x by e under m: no longer d has from y a
+     lookup of e under m off its page, no longer d holds n supplied by x by e under m and y holds
+     the invitation link n of x from d by e under m.
+
+       Anonymous Rendezvous
+
+      Logic pragmas
+     Alice and Bob are persons, Dave a service, Key and Pair meeting keys.
+     1. Meet. Make key: Alice may make the meeting key Key. Key is a new key pair. Learn key:
+        Alice may record the public key of Pair. Present: Alice may present to Dave the keys Key
+        and Pair signed with Key, provided Alice holds the meeting key Key, Alice knows the public
+        key of Pair, Alice knows Dave and Dave is a rendezvous server. Match: Dave matches Alice
+        and Bob on Key and Pair.
+     Vocabulary: x holds the meeting key k = meeting_key(x,k); x knows the public key of k =
+     knows_key(x,k); d has the keys k and l presented by x = presented_keys(d,k,l,x); x has the
+     address of y by k and l from d = address_by(x,y,k,l,d).
+     After x makes the meeting key k, which requires that x does not hold the meeting key k: x
+     holds the meeting key k.
+     After x records the public key of k, which requires that x does not know the public key of k: x
+     knows the public key of k.
+     After x presents to d the keys k and l signed with k, which requires that d does not have the
+     keys k and l presented by x: d has the keys k and l presented by x.
+     After d matches x and y on k and l, which requires that d has the keys k and l presented by x
+     and d has the keys l and k presented by y: no longer d has the keys k and l presented by x, no
+     longer d has the keys l and k presented by y, x has the address of y by k and l from d and y has
+     the address of x by l and k from d.
+Digital Grassroots Contracts                                                                       11
+
+
+    Anonymous Matching
+
+    Logic pragmas
+  Alice, Bob and Carol are persons, Dave a service, Post and Reply posts, Key and Pair meeting
+  keys.
+  1. Meet. Post: Digital Gossip:1, only if Alice sees that Post carries the public key of Key, Alice
+     does not hold the meeting key Key, Alice sees that Post names Dave and Alice knows Dave,
+     and then Alice holds the meeting key Key. Key is a new key pair. Tell: Digital Gossip:2, only
+     if Alice sees that Post carries the public key of Key, and then Bob knows the public key of
+     Key. Return: Digital Matching:1, only if Bob sees that Reply carries the public key of Pair,
+     and then Alice knows the public key of Pair. Present: Anonymous Rendezvous:1 Present,
+     only if Alice has made the post Post, Alice holds the post Reply, Alice sees that Post carries
+     the public key of Key, Alice sees that Reply carries the public key of Pair and Alice sees that
+     the one of Post and Reply whose public key has the smaller hash names Dave. Meet: Digital
+     Matching:2, only if Alice sees that Post carries the public key of Key, Alice sees that Reply
+     carries the public key of Pair, Alice has the address of Carol by Key and Pair from Dave,
+     Carol has the address of Alice by Pair and Key from Dave and Alice sees that the one of Post
+     and Reply whose public key has the smaller hash names Dave.
+  Vocabulary: x sees that p carries the public key of k = post_key(x,p,k); x sees that p names d
+  = names_server(x,p,d); x sees that the one of p and q whose public key has the smaller hash
+  names d = pair_server(x,p,q,d).
+  Computable: x sees that p carries the public key of k; x sees that p names d; x sees that the one
+  of p and q whose public key has the smaller hash names d.
+  Functional: x sees that p carries the public key of k.
+
