@@ -89,8 +89,11 @@ Page_lines ::= [] ; [Page_line | Page_lines].
 %% The text of a contract: its name and its lines.
 Text_of  ::= text(Constant, Names).
 Texts    ::= [] ; [Text_of | Texts].
+%% What an implication says with no argument of an agent, by the name of its variable, as person(B) and child(W).
+Kind_of    ::= kind_of(Constant, Nameds).
+Kinds_of   ::= [] ; [Kind_of | Kinds_of].
 %% What the app does: it gives its icon and its colours at its start, shows the text of the contract and those of the contracts that it inherits from and of its supercontracts, and asks its person to undertake it, tells that it finds no value for a variable of an act that the person requests, answers the request question and an approval question, starts the agent goal of an agent that its person makes, and shows a screen.
-Deed_a   ::= Look ; page_lines(Page_lines) ; names(Known_ass) ; card(Constant) ; sounds(Agent) ; web_pages(Values) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
+Deed_a   ::= Look ; page_lines(Page_lines) ; kinds_of(Kinds_of) ; is_a(Nameds) ; names(Known_ass) ; card(Constant) ; sounds(Agent) ; web_pages(Values) ; name_taken(Constant) ; asks_to_undertake(Texts) ; no_value(Constant, Constant) ; requests(Request) ; approves(Asked, YesNo) ; starts(Agent, Constant) ; screens(Screen).
 %% names(Ks): the names by which the app shows agents, each agent once: named(K, N) by a line "Shown as", and by_card(K, N) by the card of the agent, which only the program of a phone has.  card(N): the name of the card of the agent.
 Known_as  ::= named(Agent, Value) ; by_card(Agent, Constant).
 Known_ass ::= [] ; [Known_as | Known_ass].

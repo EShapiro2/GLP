@@ -41,6 +41,8 @@ SphereView _view(String who) =>
             GStruct('named', [GAtom(_key(key)), GAtom(value)]),
         ])
       ]))
+      ..handle(childhoodKinds)
+      ..handle(fixtureTerm(_of(who)[2]))
       ..handle(fixtureTerm(_of(who)[1]));
 
 /// Opens the app of [who], and taps each of [steps]: a tab, a key, or a word.
@@ -222,9 +224,11 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
-    for (final n in ['Alice', 'Bob', 'Dave']) {
+    for (final n in ['Alice', 'Bob']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
+    // Dave is a child, and a report is to a person.
+    expect(find.text('Dave'), findsNothing);
     await t.tap(find.text('0800 1111'));
     expect(_dialled, ['0800 1111']);
   });
@@ -262,6 +266,9 @@ void main() {
     }
 
     await tap(find.byIcon(Icons.flag_outlined));
+    expect(find.text('Dave'), findsNothing);
+    expect(find.text('Bob'), findsOneWidget);
+    expect(find.text('0800 1111'), findsOneWidget);
     await tap(find.text('Alice').first);
     expect(
         find.textContaining('Dave: Do you come to the park?'), findsOneWidget);

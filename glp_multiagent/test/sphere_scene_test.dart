@@ -71,12 +71,13 @@ void main() {
         dave = phone('dave', _keys(), isOperated),
         school = phone('school', _keys(), isOperated);
     final all = [alice, bob, carol, dave, school];
-    final last = <String, GTerm>{};
+    final last = <String, GTerm>{}, kinds = <String, GTerm>{};
     for (final p in all) {
       final told = p.host.onUserOutput;
       p.host.onUserOutput = (t) {
         final s = screenTermOf(t);
         if (s case GStruct(functor: 'screens')) last[p.name] = s;
+        if (s case GStruct(functor: 'is_a')) kinds[p.name] = s;
         told?.call(t);
       };
       await p.host.start();
@@ -201,8 +202,11 @@ void main() {
     void save() {
       Directory(out!).createSync(recursive: true);
       for (final p in all) {
-        File('$out/${p.name}.txt')
-            .writeAsStringSync('${p.key}\n${formatTerm(last[p.name]!)}\n');
+        File('$out/${p.name}.txt').writeAsStringSync([
+          p.key,
+          for (final t in [last[p.name], kinds[p.name]].nonNulls) formatTerm(t),
+          ''
+        ].join('\n'));
       }
     }
 

@@ -18,3 +18,8 @@ final SphereFile childhoodSphere = SphereFile.parse(
             .trim()) as GStruct)
         .args
         .single);
+
+/// What each act asks of its agents, as the program told it, `kinds_of(Kinds)`:
+/// a line of the same phone.
+final GTerm childhoodKinds = fixtureTerm(
+    File('test/fixtures/childhood_kinds.txt').readAsStringSync().trim());

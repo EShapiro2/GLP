@@ -298,12 +298,38 @@ void main() {
             .any((l) => l.name == 'Alarms' && l.rows.isNotEmpty));
     await Future<void>.delayed(const Duration(seconds: 5));
     d.save('a10-day');
+    // A report is to a person, so no child is offered, and each person is.
+    expect({
+      for (final b in carol.screen.buttons)
+        if (b.title == 'Report') b.shown.single.value.toString()
+    }, {
+      for (final p in [alice, bob, frank]) GAtom(p.key).toString()
+    });
+    // No act offers a child where it asks for a person, or the other way.
+    bool offers(String title, String variable, SpherePhone who) =>
+        alice.screen.buttons.any((b) =>
+            b.title == title &&
+            b.shown
+                .any((v) => v.name == variable && textOf(v.value) == who.key));
+    for (final c in [carol, dave, eve]) {
+      expect(offers('Befriend', 'Bob', c), isFalse);
+      expect(offers('Child befriend', 'Bob', c), isFalse);
+    }
+    for (final p in [bob, frank]) {
+      expect(offers('Children befriend', 'Will', p), isFalse);
+    }
     await d.press(alice, 'Site disallow', [carol],
         values: ['games.example', 'It asks for your address and your photo.']);
     await carol.until(
         'the reason', () => carol.has('Reasons for sites', 'games.example'));
     await Future<void>.delayed(const Duration(seconds: 5));
     d.save('a11-reason');
+    await d.press(carol, 'Report', [frank], values: ['Will is unkind to me.']);
+    await frank.until(
+        'the report',
+        () => frank.screen.lists.any((l) => l.rows.any((r) => r.any((w) =>
+            w.value != null &&
+            textOf(w.value!).contains('Will is unkind to me.')))));
     d.end();
   }, skip: skip);
 
