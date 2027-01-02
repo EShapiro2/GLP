@@ -116,7 +116,7 @@ Stoods   ::= [] ; [Stood | Stoods].
 Phone    ::= ph(Agents, Agents, Integer, Integer, Nameds).
 %% auto(Requested, Wants, Found, Standing, Stoods): the answers that the app gives: the undertakings that it requested, the volitions that wait, the atoms found, what stands, and the volitions requested for it.
 Auto     ::= auto(Vols, Wants, FoundAts, Stands, Stoods).
-%% A request by a button: the implication, the values that the button shows, the volition, and whether the agent came to be willing it.  agreed(P, K, I): the request K of P, and its volition, which the agent came to be willing by the answer yes to this request.
+%% A request by a button: the implication, the values that the button shows, the volition, and whether the agent came to be willing it.  agreed(P, N, I): the agent came to be willing the volition I by the answer yes to a request of P, who became willing I then for the time N.  The yes is for each request of this will of P.
 Ask_held  ::= ask_held(Constant, Values, Vol, YesNo) ; agreed(Agent, Integer, Vol).
 Asks_held ::= [] ; [Ask_held | Asks_held].
 %% sents(Asks, Acts, Held): the volitions that the app requested for an act of a list `H: [N].', with whether the agent came to be willing each, and the acts of these lists that were taken by them, each with the minute, the last first; and the requests by buttons, with those of others that the person agreed to.
@@ -253,7 +253,7 @@ reads(sees(took(_, commits(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1)
 reads(sees(took(_, closes(_, G))), T, A, A1?, Ds?, Ds) :- taken(G?, T?, A?, A1).
 reads(asks(Q), _, app(S, P, A, Qs, Snt), app(S2?, P?, A?, Q1?, Snt?), Ds?, D1) :- copy(S?, S1, S2), askeds_twice(Qs?, Qa, Qb), still_open([Q?|Qa?], S1?, Q0), askeds_twice(Q0?, Q1, Q2), sounds(_, Ns), sounds_asked(Q2?, Qb?, Ns?, Ds, D1?).
 %% By a yes to a request the agent came to be willing its volition, or keeps the answer.  By a request of the person the volition is the person's.
-reads(sees(read(_, approval(about(rq(P, K, G), _), yes))), _, app(S, Ph, A, Qs, sents(Ks, Ac, Hd)), app(S?, Ph?, A?, Qs?, sents(Ks?, Ac?, H1?)), Ds?, Ds) :- vol_of(G?, I), agreed_to(I?, P?, K?, Hd?, H1).
+reads(sees(read(_, approval(about(rq(P, _, G), N), yes))), _, app(S, Ph, A, Qs, sents(Ks, Ac, Hd)), app(S?, Ph?, A?, Qs?, sents(Ks?, Ac?, H1?)), Ds?, Ds) :- vol_of(G?, I), agreed_to(I?, P?, N?, Hd?, H1).
 reads(sees(read(_, person(request(I)))), _, app(S, Ph, A, Qs, sents(Ks, Ac, Hd)), app(S?, Ph?, A?, Qs?, sents(Ks?, Ac?, H1?)), Ds?, Ds) :- not_agreed(Hd?, I?, H1).
 reads(meets(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs, Snt), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?, Snt?), Ds?, Ds) :- with(Q?, Ne?, Ne1).
 reads(parts(Q), _, app(S, ph(Ne, Ks, M, N, Nm), A, Qs, Snt), app(S?, ph(Ne1?, Ks?, M?, N?, Nm?), A?, Qs?, Snt?), Ds?, Ds) :- without(Q?, Ne?, Ne1).
@@ -572,13 +572,13 @@ no_held([ask_held(_, _, I, _)|Hs], J, H1?) :- I? =?= J?, ground(J?) | no_held(Hs
 no_held([agreed(_, _, I)|Hs], J, H1?) :- I? =?= J?, ground(J?) | no_held(Hs?, J?, H1).
 no_held([H|Hs], J, [H?|H1?]) :- otherwise | no_held(Hs?, J?, H1).
 procedure agreed_to(Vol?, Agent?, Integer?, Asks_held?, Asks_held).
-agreed_to(I, P, K, Hs, [agreed(P?, K?, I?)|H1?]) :- ground(I?) | no_held(Hs?, I?, H1).
+agreed_to(I, P, N, Hs, [agreed(P?, N?, I?)|H1?]) :- ground(I?) | no_held(Hs?, I?, H1).
 %% The requests of others that the person agreed to but for one with the volition.
 procedure not_agreed(Asks_held?, Vol?, Asks_held).
 not_agreed([], _, []).
 not_agreed([agreed(_, _, I)|Hs], J, Hs?) :- I? =?= J? | true.
 not_agreed([H|Hs], J, [H?|H1?]) :- otherwise | not_agreed(Hs?, J?, H1).
-%% A request by a button lasts for as long as the person has the button (IVMAT, Appendix B, "Buttons", 1): while an act of the implication shows these values and each literal of the person is true whose variables have values before the person fills in a field.  Then the app cancels it.  A request ends also once the agent ceases to be willing it, by the act or by the button Cancel.  The person agreed to the request of another for as long as a request of that person with the volition is in the record of the agent: then the app cancels the volition, if the agent is willing it still (Appendix C, "Cancelled requests").
+%% A request by a button lasts for as long as the person has the button (IVMAT, Appendix B, "Buttons", 1): while an act of the implication shows these values and each literal of the person is true whose variables have values before the person fills in a field.  Then the app cancels it.  A request ends also once the agent ceases to be willing it, by the act or by the button Cancel.  The person agreed to the request of another for as long as a request of this will of that person is in the record of the agent: then the app cancels the volition, if the agent is willing it still (Appendix C, "Cancelled requests").
 procedure held_now(App?, Btns?, App, Deeds_a, Deeds_a?).
 held_now(app(S, P, A, Qs, sents(Ks, Ac, [])), _, app(S?, P?, A?, Qs?, sents(Ks?, Ac?, [])), Ds?, Ds).
 held_now(app(S, P, auto(Rq, Wa, Fo, Sn, So), Qs, sents(Ks, Ac, [X|Hs])), Bs, app(S?, P?, auto(Rq?, Wa1?, Fo?, Sn?, So?), Qs?, sents(Ks?, Ac?, H2?)), Ds?, D2) :- ground(S?) |
@@ -587,16 +587,16 @@ procedure held_of(State?, Asks_held?, Btns?, Vols?, Wants?, Asks_held, Wants, De
 held_of(st(who(Me, Kd, _), St, _, _, _), Hs, Bs, Ws, Wa, H1?, Wa1?, Ds?, D1) :- held_each(Hs?, Bs?, Me?, Kd?, St?, Ws?, Wa?, H1, Wa1, Ds, D1?).
 procedure agreed_each(Asks_held?, Msgs?, Vols?, Asks_held, Deeds_a, Deeds_a?).
 agreed_each([], _, _, [], Ds?, Ds).
-agreed_each([agreed(P, K, I)|Hs], Rc, Ws, H1?, Ds?, D2) :- ground(P?), ground(K?), ground(I?), ground(Rc?), ground(Ws?) | in(I?, Ws?, A), has_with(Rc?, P?, I?, B), agreed_if(A?, B?, agreed(P?, K?, I?), H0?, H1, Ds, D1?), agreed_each(Hs?, Rc?, Ws?, H0, D1, D2?).
+agreed_each([agreed(P, N, I)|Hs], Rc, Ws, H1?, Ds?, D2) :- ground(P?), ground(N?), ground(I?), ground(Rc?), ground(Ws?) | in(I?, Ws?, A), has_with(Rc?, P?, N?, I?, B), agreed_if(A?, B?, agreed(P?, N?, I?), H0?, H1, Ds, D1?), agreed_each(Hs?, Rc?, Ws?, H0, D1, D2?).
 agreed_each([H|Hs], Rc, Ws, [H?|H1?], Ds?, D1) :- otherwise | agreed_each(Hs?, Rc?, Ws?, H1, Ds, D1?).
-%% Whether the person who made the request has one with the volition in the record.
-procedure has_with(Msgs?, Agent?, Vol?, YesNo).
-has_with([], _, _, no).
-has_with([req(Q, _, G, _, _)|Rc], P, I, B?) :- P? =?= Q?, ground(P?), ground(I?) | vol_of(G?, J), same_vol(I?, J?, A), has_with_1(A?, Rc?, P?, I?, B).
-has_with([_|Rc], P, I, B?) :- otherwise | has_with(Rc?, P?, I?, B).
-procedure has_with_1(YesNo?, Msgs?, Agent?, Vol?, YesNo).
-has_with_1(yes, _, _, _, yes).
-has_with_1(no, Rc, P, I, B?) :- has_with(Rc?, P?, I?, B).
+%% Whether a request of P by the will N of the volition is in the record.  It has the number of the will: a request of a later will of P brings a question of its own, and so no two persons keep a yes that rests on the yes of the other.
+procedure has_with(Msgs?, Agent?, Integer?, Vol?, YesNo).
+has_with([], _, _, _, no).
+has_with([req(Q, _, G, M, _)|Rc], P, N, I, B?) :- P? =?= Q?, N? =?= M?, ground(P?), ground(N?), ground(I?) | vol_of(G?, J), same_vol(I?, J?, A), has_with_1(A?, Rc?, P?, N?, I?, B).
+has_with([_|Rc], P, N, I, B?) :- otherwise | has_with(Rc?, P?, N?, I?, B).
+procedure has_with_1(YesNo?, Msgs?, Agent?, Integer?, Vol?, YesNo).
+has_with_1(yes, _, _, _, _, yes).
+has_with_1(no, Rc, P, N, I, B?) :- has_with(Rc?, P?, N?, I?, B).
 procedure agreed_if(YesNo?, YesNo?, Ask_held?, Asks_held?, Asks_held, Deeds_a, Deeds_a?).
 agreed_if(yes, yes, H, Hs, [H?|Hs?], Ds?, Ds).
 agreed_if(yes, no, agreed(_, _, I), Hs, Hs?, [requests(cancel(I?))|Ds?], Ds).
