@@ -19,7 +19,7 @@ Code T51, 2026-12-31.  The app is a Grassroots Sphere App: it runs one program, 
 4. A: tap "Acquaint" beside B's name.  B: tap "yes".  Each is now in the other's Contacts.
 5. A: tap B in Contacts, then "Befriend".  B: tap "yes".  Each is now in the other's Friends.
 6. A: tap B in Friends, type a message, tap "Message".  B: tap A in Friends, and read it.  B answers in the same way.
-7. A: close the app from the list of recent apps, and open it again.  B is still a friend, and the message of B is there.  A writes again, and B reads it.
+7. A: end the app by force, in the phone's Settings, Apps, Force stop, and open it again.  A swipe in the list of recent apps does not end it.  B is still a friend, and the message of B is there.  A writes again, and B reads it.
 8. A: tap "Groups", type a name, tap "Create"; then open the group, tap "Join" and pick B.  B: tap "yes".  Wait until each phone shows both in the group.  Then A types in the group and taps "Post own", and B types there and taps "Post".  A and B read both posts.  A post that is made just while a member joins may wait for ever: known.
 
 An agent whose name has not arrived is shown by eight digits: known.
