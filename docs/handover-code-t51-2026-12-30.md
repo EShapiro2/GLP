@@ -8,7 +8,7 @@ After the 19th compaction.
 - "[apk]" and "[iphone]" in the last commit message of a push start the two runs.  They always end green (Udi, 08:16 UTC).  Read the line RESULT.
 - 🔴 Stopped at 15:11 UTC, until the coordinator says go on: Udi, 15:10 UTC, wants the papers Childhood, CSSN and IVMAT first.
 - b23c0e2f2 has everything for the next file but one correction, and its tests pass.  Left:
-  1. IVMAT's new protocol, on vGLP T43's branch claude/project-thread-uqv0q3.  I ran the app's tests over its 724f44725: one fault, a question asked again after the act is taken (my mail in the inbox vGLP, 2027-01-01 23:11 UTC).  When vGLP T43 names a commit with the correction, run them again.
+  1. IVMAT's new protocol, on vGLP T43's branch claude/project-thread-uqv0q3.  The app's tests pass at its 1ba2a48c4, but the page line "Forum:2 Take back" (CSSN T25), and the two tests of questions at 661de2cd5.  Run all once more at the commit that is merged.  The old app reads the same state file, so testers delete it first.
   2. The new term of CSSN T25, with the whole of Whereabouts and what a guardian sees (Udi's "ok", 14:36 UTC), if it is there.
   3. Join GUI T5's c90a4bf0f, whose buttons have a person's words ("Found an organisation", "Send", "Become friends"): change phones/plays/s1-childhood.md and phones/tools/try-sphere.sh to them.
   4. The tests of the phones, a push with "[apk] [iphone]", and both results.  Read run 52983613816 for the Browser on Android.
